@@ -287,10 +287,9 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// 4. Pushes [database]'s own un-pushed local edits to that transport
   ///    ([OcptChangesetService.pushLocalEdits]) — the append that actually creates the project on
   ///    the relay.
-  /// 5. Reads how far that push just advanced this replica's own delivery cursor
-  ///    ([OcptChangesetService.highestAppendedSequence]) and [publishSnapshot]s the project as of
-  ///    that position, so a joiner fetching the relay's latest snapshot lands exactly there
-  ///    (the first device to append uploads a snapshot).
+  /// 5. Reads how far this replica's file already reflects the relay's log
+  ///    ([OcptChangesetService.appliedSequence]) and [publishSnapshot]s the project as of that
+  ///    position, so the relay only ever prunes what the snapshot covers.
   /// 6. [startSyncSession]s against the same transport for the ongoing sync — [enrolmentSecret]
   ///    being sent again on whatever it appends from here on is harmless, per
   ///    [openRelayRemoteStorage]'s own doc comment.
@@ -333,7 +332,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
       return ResultWithStatus(status: _flowStatusOf(pushed.status), extraInfo: pushed.extraInfo);
     }
 
-    final sequenceUpTo = await changesetService.highestAppendedSequence(
+    final sequenceUpTo = await changesetService.appliedSequence(
       database: database,
       relayId: relayId,
     );
@@ -396,9 +395,9 @@ class OcptSyncManager extends AbsWithLifeCycle {
   ///    [pairProjectToRelay] does for a brand new one.
   /// 4. Pushes [database]'s own un-pushed local edits to that transport
   ///    ([OcptChangesetService.pushLocalEdits]).
-  /// 5. Reads how far that push just advanced this replica's own delivery cursor
-  ///    ([OcptChangesetService.highestAppendedSequence]) and [publishSnapshot]s the project as of
-  ///    that position, so a joiner fetching this relay's latest snapshot lands exactly there.
+  /// 5. Reads how far this replica's file already reflects the relay's log
+  ///    ([OcptChangesetService.appliedSequence]) and [publishSnapshot]s the project as of that
+  ///    position, so the relay only ever prunes what the snapshot covers.
   /// 6. [startSyncSession]s against the same transport for the ongoing sync.
   ///
   /// [relayIdFor] keys a pairing's delivery cursor by relay base URL, so re-pointing to a
@@ -448,7 +447,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
       return StatusWithExtraInfo(status: _flowStatusOf(pushed.status), extraInfo: pushed.extraInfo);
     }
 
-    final sequenceUpTo = await changesetService.highestAppendedSequence(
+    final sequenceUpTo = await changesetService.appliedSequence(
       database: database,
       relayId: relayId,
     );

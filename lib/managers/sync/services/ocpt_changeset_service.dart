@@ -288,21 +288,24 @@ class OcptChangesetService extends AbsOcptService {
     return stamps.length;
   }
 
-  /// Get [relayId]'s current `outboxHighWaterMark` against [database], as [pushLocalEdits] itself
-  /// would
-  /// read it, wrapped as an [OcptSequenceNumber] — [OcptSequenceNumber.zero] when this replica has
-  /// appended nothing to [relayId] yet.
+  /// Get the position of [relayId]'s changeset log this replica's file already reflects, as an
+  /// [OcptSequenceNumber] — its `lastAppliedSequence`, [OcptSequenceNumber.zero] when this replica
+  /// has pulled nothing from [relayId] yet.
   ///
-  /// A read-only counterpart to [_outboxHighWaterMark], for a caller outside this service that
-  /// needs the position a just-published changeset log stands at right now — the create-and-share
-  /// orchestration reads this immediately after [pushLocalEdits] to know what a snapshot it
-  /// publishes in the same breath should declare as its own [OcptSnapshotDescriptor.sequenceUpTo].
-  /// Behaviourally inert on its own, exactly like [countUnpushedEdits]: nothing about calling this
-  /// changes [relayId]'s cursor or anything else in [database].
-  Future<OcptSequenceNumber> highestAppendedSequence({
+  /// What a snapshot published in the same breath as a push declares as its own
+  /// [OcptSnapshotDescriptor.sequenceUpTo]: the relay drops every changeset at or below that
+  /// number once it holds the snapshot, so it has to be a position **in the relay's log** that the
+  /// snapshot really covers. `outboxHighWaterMark` is not one — it is a Lamport version of this
+  /// device's own stamps, a number of another nature — and a relay already holding another
+  /// replica's changesets would lose those this file never applied. A changeset this replica has
+  /// just pushed sits above that position and stays on the relay, where a joiner applies it again,
+  /// harmlessly, since applying one is idempotent. Behaviourally inert on its own, exactly like
+  /// [countUnpushedEdits]: nothing about calling this changes [relayId]'s cursor or anything else
+  /// in [database].
+  Future<OcptSequenceNumber> appliedSequence({
     required OcptProjectDatabase database,
     required String relayId,
-  }) async => OcptSequenceNumber(await _outboxHighWaterMark(database: database, relayId: relayId));
+  }) => _lastAppliedSequence(database: database, relayId: relayId);
 
   /// Get [relayId]'s current `lastAppliedSequence` against [database], or [OcptSequenceNumber.zero]
   /// when this replica has never pulled anything from it yet.

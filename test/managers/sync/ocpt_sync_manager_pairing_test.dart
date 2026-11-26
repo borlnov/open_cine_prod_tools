@@ -23,6 +23,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_pairing_service
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_project_pairing.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_changeset.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_invite.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
@@ -74,6 +75,10 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
   /// The envelopes appended so far.
   final List<OcptChangesetEnvelope> appended = [];
 
+  /// The relay's own log: what it held before this replica pushed anything (see [seed]), and every
+  /// changeset appended since, each under its own sequence number.
+  final List<OcptStoredChangeset> log = [];
+
   /// The last snapshot uploaded, or null before any.
   (OcptSnapshotDescriptor, Uint8List)? uploaded;
 
@@ -102,18 +107,29 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
       return ResultWithStatus(status: failure);
     }
     appended.add(envelope);
+    final sequence = OcptSequenceNumber(log.isEmpty ? 1 : log.last.sequenceNumber.value + 1);
+    log.add(OcptStoredChangeset(sequenceNumber: sequence, envelope: envelope));
 
-    return ResultWithStatus(
-      status: OcptRemoteStorageStatus.ok,
-      value: OcptSequenceNumber(appended.length),
-    );
+    return ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: sequence);
   }
 
-  /// Answer with an empty log.
+  /// Hold [envelope] in the log as a changeset another replica appended before this test began.
+  void seed(OcptChangesetEnvelope envelope) {
+    final sequence = OcptSequenceNumber(log.isEmpty ? 1 : log.last.sequenceNumber.value + 1);
+    log.add(OcptStoredChangeset(sequenceNumber: sequence, envelope: envelope));
+  }
+
+  /// Answer with every changeset of the log above [cursor].
   @override
   Future<ResultWithStatus<OcptRemoteStorageStatus, List<OcptStoredChangeset>>> readSince(
     OcptSequenceNumber cursor,
-  ) async => const ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: []);
+  ) async => ResultWithStatus(
+    status: OcptRemoteStorageStatus.ok,
+    value: [
+      for (final entry in log)
+        if (entry.sequenceNumber.value > cursor.value) entry,
+    ],
+  );
 
   /// Fail with the canned failure when there is one, otherwise keep the snapshot as the latest.
   @override
@@ -126,6 +142,8 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
       return StatusWithExtraInfo(status: failure);
     }
     uploaded = (descriptor, bytes);
+    // What a relay does with a snapshot: the log it covers is dropped.
+    log.removeWhere((entry) => entry.sequenceNumber.value <= descriptor.sequenceUpTo.value);
 
     return const StatusWithExtraInfo(status: OcptRemoteStorageStatus.ok);
   }
@@ -339,7 +357,7 @@ void main() {
       expect(storage.appended, hasLength(1));
     });
 
-    test('publishes a snapshot whose sequenceUpTo is the highest sequence just appended', () async {
+    test('publishes a snapshot that covers nothing of a log it has not applied yet', () async {
       await manager.pairProjectToRelay(
         database: database,
         projectId: projectId,
@@ -352,16 +370,7 @@ void main() {
       );
 
       expect(storage.uploaded, isNotNull);
-
-      final relayId = OcptSyncManager.relayIdFor(
-        OcptProjectPairing(relayBaseUri: relayBaseUri, token: 't'),
-      );
-      final sequenceUpTo = await const OcptChangesetService(
-        logger: SilentLogger(),
-        mergeService: OcptMergeService(logger: SilentLogger()),
-      ).highestAppendedSequence(database: database, relayId: relayId);
-      expect(storage.uploaded!.$1.sequenceUpTo, sequenceUpTo);
-      expect(sequenceUpTo, isNot(OcptSequenceNumber.zero));
+      expect(storage.uploaded!.$1.sequenceUpTo, OcptSequenceNumber.zero);
     });
 
     test('starts the ongoing sync session', () async {
@@ -511,14 +520,70 @@ void main() {
       expect(newStorage.uploaded, isNotNull);
       expect(manager.syncStatus, isNotNull);
 
-      final relayId = OcptSyncManager.relayIdFor(
-        OcptProjectPairing(relayBaseUri: newRelayBaseUri, token: 't'),
+      expect(newStorage.uploaded!.$1.sequenceUpTo, OcptSequenceNumber.zero);
+
+      await newStorage.dispose();
+    });
+
+    test('prunes no changeset of another replica that its snapshot does not cover', () async {
+      await manager.pairProjectToRelay(
+        database: database,
+        projectId: projectId,
+        projectFilePath: projectPath,
+        projectName: 'Les Vagues',
+        appVersion: '0.1.0',
+        relayBaseUri: relayBaseUri,
+        enrolmentSecret: 'enrolment-secret-1',
+        deviceId: deviceId,
       );
-      final sequenceUpTo = await const OcptChangesetService(
-        logger: SilentLogger(),
-        mergeService: OcptMergeService(logger: SilentLogger()),
-      ).highestAppendedSequence(database: database, relayId: relayId);
-      expect(newStorage.uploaded!.$1.sequenceUpTo, sequenceUpTo);
+
+      // This device's clock has run well ahead of the other replica's log position: its Lamport
+      // versions say nothing about where a relay's log stands.
+      for (var tick = 0; tick < 5; tick++) {
+        final location = await (database.select(
+          database.ocptLocationsTable,
+        )..where((table) => table.id.equals('location-1'))).getSingle();
+        final stamps = await OcptRowStampService.seed(database: database, deviceId: deviceId);
+        await OcptRowStampService.writeAndStamp(
+          database: database,
+          table: database.ocptLocationsTable,
+          rowId: location.id,
+          current: location,
+          next: location.copyWith(name: 'Name $tick'),
+          stamps: stamps,
+        );
+        await stamps.flush(database);
+      }
+
+      // The set relay already carries three changesets of another replica, none of which this
+      // file has ever applied.
+      final newStorage = _FakeRemoteStorage();
+      for (var index = 0; index < 3; index++) {
+        newStorage.seed(
+          OcptChangesetEnvelope(
+            changesetId: 'other-$index',
+            originDeviceId: 'other-device',
+            lamport: index + 1,
+            createdAt: DateTime.utc(2026),
+            payload: const OcptChangeset(fieldStamps: []).encode(),
+          ),
+        );
+      }
+      manager.storageOverride = newStorage;
+
+      await manager.repointProjectToRelay(
+        database: database,
+        projectId: projectId,
+        projectFilePath: projectPath,
+        projectName: 'Les Vagues',
+        appVersion: '0.1.0',
+        relayBaseUri: newRelayBaseUri,
+        enrolmentSecret: 'set-relay-secret',
+        deviceId: deviceId,
+      );
+
+      final remaining = newStorage.log.map((entry) => entry.envelope.changesetId);
+      expect(remaining, containsAll(['other-0', 'other-1', 'other-2']));
 
       await newStorage.dispose();
     });

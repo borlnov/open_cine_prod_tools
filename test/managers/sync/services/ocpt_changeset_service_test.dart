@@ -5,6 +5,7 @@
 import 'dart:io';
 
 import 'package:act_test_utility/act_test_utility.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
@@ -424,15 +425,15 @@ void main() {
     });
   });
 
-  group('highestAppendedSequence', () {
-    test('is zero when this replica has never pushed anything to this relay', () async {
+  group('appliedSequence', () {
+    test('is zero when this replica has never pulled anything from this relay', () async {
       expect(
-        await service.highestAppendedSequence(database: database, relayId: relayId),
+        await service.appliedSequence(database: database, relayId: relayId),
         OcptSequenceNumber.zero,
       );
     });
 
-    test('reflects the outbox water mark a push just advanced', () async {
+    test('is not moved by a push, whose version is a clock and no log position', () async {
       final location = await insertLocation('location-1');
       final stamps = await OcptRowStampService.seed(database: database, deviceId: deviceId);
       await OcptRowStampService.writeAndStamp(
@@ -444,8 +445,6 @@ void main() {
         stamps: stamps,
       );
       await stamps.flush(database);
-      final stampedVersion =
-          (await database.select(database.ocptRowFieldVersionsTable).getSingle()).version;
 
       await service
           .pushLocalEdits(
@@ -457,35 +456,27 @@ void main() {
           .okOrFail;
 
       expect(
-        await service.highestAppendedSequence(database: database, relayId: relayId),
-        OcptSequenceNumber(stampedVersion),
+        await service.appliedSequence(database: database, relayId: relayId),
+        OcptSequenceNumber.zero,
       );
     });
 
-    test('never advances for a relay nothing has been pushed to', () async {
-      final location = await insertLocation('location-1');
-      final stamps = await OcptRowStampService.seed(database: database, deviceId: deviceId);
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptLocationsTable,
-        rowId: location.id,
-        current: location,
-        next: location.copyWith(name: 'Exterior'),
-        stamps: stamps,
-      );
-      await stamps.flush(database);
-
-      await service
-          .pushLocalEdits(
-            database: database,
-            storage: storage,
-            relayId: relayId,
-            deviceId: deviceId,
-          )
-          .okOrFail;
+    test('follows the sequence a pull applied, for that relay alone', () async {
+      await database
+          .into(database.ocptSyncRelayCursorsTable)
+          .insert(
+            OcptSyncRelayCursorsTableCompanion.insert(
+              relayId: relayId,
+              lastAppliedSequence: const Value(4),
+            ),
+          );
 
       expect(
-        await service.highestAppendedSequence(database: database, relayId: 'another-relay'),
+        await service.appliedSequence(database: database, relayId: relayId),
+        const OcptSequenceNumber(4),
+      );
+      expect(
+        await service.appliedSequence(database: database, relayId: 'another-relay'),
         OcptSequenceNumber.zero,
       );
     });
