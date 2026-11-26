@@ -20,8 +20,10 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_sync_session.da
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_screenplay_merge_conflict.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_merge_failure.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_sync_parked.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_transport_failure.dart';
+import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_session_status.dart';
 
@@ -304,6 +306,31 @@ void main() {
       expect(changesetService.pullAndApplyCalls, 1);
       expect(await sceneStampCount(), 0);
     });
+  });
+
+  test('the status reports the changesets parked, with the reason most of them wait for', () async {
+    await database
+        .into(database.ocptSyncParkedChangesetsTable)
+        .insert(
+          OcptSyncParkedChangesetsTableCompanion.insert(
+            relayId: relayId,
+            sequence: 1,
+            changesetId: 'changeset-1',
+            originDeviceId: 'device-2',
+            payload: Uint8List(0),
+            reason: OcptParkedChangesetReason.newerPeer,
+            parkedAt: DateTime.utc(2026),
+          ),
+        );
+
+    await session.start();
+
+    expect(
+      session.status,
+      const OcptSyncStatusInSync(
+        parked: OcptSyncParked(count: 1, dominantReason: OcptParkedChangesetReason.newerPeer),
+      ),
+    );
   });
 
   test('start runs an initial syncOnce and settles before returning', () async {

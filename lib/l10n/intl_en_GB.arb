@@ -17472,6 +17472,33 @@
       }
     }
   },
+  "workspaceSyncParkedTitle": "{count, plural, one{{count} change waiting} other{{count} changes waiting}}",
+  "@workspaceSyncParkedTitle": {
+    "description": "Title of the sync panel's block about the changes received from another device that could not be applied yet, and label of the status bar's sync indicator when that is all there is to say",
+    "context": "Displayed in the workspace status bar and in the sync panel it opens",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workspaceSyncParkedNewerPeer": "A device uses a newer version of the app. Update this one to apply its changes.",
+  "@workspaceSyncParkedNewerPeer": {
+    "description": "Detail of the sync panel's waiting-changes block when most of them come from a device running a newer version of the app"
+  },
+  "workspaceSyncParkedOlderPeer": "A device uses an older version of the app. Its changes will apply once it is updated; nothing else is blocked.",
+  "@workspaceSyncParkedOlderPeer": {
+    "description": "Detail of the sync panel's waiting-changes block when most of them come from a device running an older version of the app"
+  },
+  "workspaceSyncParkedMissingDependency": "Some changes are waiting for others that have not arrived yet.",
+  "@workspaceSyncParkedMissingDependency": {
+    "description": "Detail of the sync panel's waiting-changes block when most of them wait for another change that has not arrived"
+  },
+  "workspaceSyncParkedUnreadable": "Some changes could not be read.",
+  "@workspaceSyncParkedUnreadable": {
+    "description": "Detail of the sync panel's waiting-changes block when most of them could not be read at all"
+  },
   "workspaceSyncActionSyncNow": "Sync now",
   "@workspaceSyncActionSyncNow": {
     "description": "Action of the sync panel that runs a sync right away"

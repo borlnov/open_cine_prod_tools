@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_screenplay_merge_conflict.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_merge_failure.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_sync_parked.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_transport_failure.dart';
 import 'package:open_cine_prod_tools/types/ocpt_diagnostics_category.dart';
@@ -276,7 +277,7 @@ class OcptSyncSession extends AbsOcptService {
     final conflicts = result.value;
     if (result.status.isSuccess && conflicts != null) {
       _conflicts.addAll(conflicts);
-      _setStatus(const OcptSyncStatusInSync());
+      _setStatus(OcptSyncStatusInSync(parked: await _parkedOrNone()));
       return;
     }
 
@@ -308,7 +309,12 @@ class OcptSyncSession extends AbsOcptService {
   }) async {
     logger.w('$failureLabel for project $projectId: ${_typeOf(error)}', null, stackTrace);
     _logOfflineCause(error);
-    _setStatus(OcptSyncStatusOffline(pendingEditCount: await _pendingEditCountOrNull()));
+    _setStatus(
+      OcptSyncStatusOffline(
+        pendingEditCount: await _pendingEditCountOrNull(),
+        parked: await _parkedOrNone(),
+      ),
+    );
   }
 
   /// Get [OcptChangesetService.countUnpushedEdits] against [database], or null when even that cheap
@@ -331,6 +337,24 @@ class OcptSyncSession extends AbsOcptService {
     }
 
     return count;
+  }
+
+  /// Get what [OcptChangesetService.parkedSummary] reports against [database], or
+  /// [OcptSyncParked.none] when even that read failed: the status is still worth showing without it.
+  Future<OcptSyncParked> _parkedOrNone() async {
+    var parked = OcptSyncParked.none;
+    try {
+      final summary = await changesetService.parkedSummary(database: database);
+      parked = OcptSyncParked(count: summary.count, dominantReason: summary.dominantReason);
+    } catch (error, stackTrace) {
+      logger.w(
+        'Could not read the parked changesets of project $projectId: ${error.runtimeType}',
+        null,
+        stackTrace,
+      );
+    }
+
+    return parked;
   }
 
   /// Record [status], emit it on [statusStream] unless that is closed, and log it.

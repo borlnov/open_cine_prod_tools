@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:equatable/equatable.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_sync_parked.dart';
 
 /// What `OcptSyncSession` reports of itself, at every moment it runs — the four states the
 /// workspace status bar's indicator shows: in sync, syncing, offline with a pending count, or an
@@ -12,8 +13,12 @@ import 'package:equatable/equatable.dart';
 /// render — see `OcptSyncSession`'s own doc comment for what actually drives it from one state to
 /// the next.
 sealed class OcptSyncStatus extends Equatable {
+  /// The changesets received and not applied yet: reported by an in-sync and an offline status,
+  /// which are the two a run settles on; [OcptSyncParked.none] for the others.
+  final OcptSyncParked parked;
+
   /// Class constructor
-  const OcptSyncStatus();
+  const OcptSyncStatus({this.parked = OcptSyncParked.none});
 }
 
 /// Every local edit this replica knows about has been pushed, and every changeset the relay held
@@ -21,15 +26,15 @@ sealed class OcptSyncStatus extends Equatable {
 /// run.
 final class OcptSyncStatusInSync extends OcptSyncStatus {
   /// Class constructor
-  const OcptSyncStatusInSync();
+  const OcptSyncStatusInSync({super.parked});
 
   /// Get a string representation of the object, useful for debugging and logging.
   @override
-  String toString() => "OcptSyncStatusInSync()";
+  String toString() => "OcptSyncStatusInSync(parked: $parked)";
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => const [];
+  List<Object?> get props => [parked];
 }
 
 /// A push-then-pull is running right now, whether it was `OcptSyncSession.start`'s own initial
@@ -61,15 +66,16 @@ final class OcptSyncStatusOffline extends OcptSyncStatus {
   final int? pendingEditCount;
 
   /// Class constructor
-  const OcptSyncStatusOffline({this.pendingEditCount});
+  const OcptSyncStatusOffline({this.pendingEditCount, super.parked});
 
   /// Get a string representation of the object, useful for debugging and logging.
   @override
-  String toString() => "OcptSyncStatusOffline(pendingEditCount: $pendingEditCount)";
+  String toString() =>
+      "OcptSyncStatusOffline(pendingEditCount: $pendingEditCount, parked: $parked)";
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [pendingEditCount];
+  List<Object?> get props => [pendingEditCount, parked];
 }
 
 /// The relay itself rejected the last run's request — a bad or expired token, a stale cursor,

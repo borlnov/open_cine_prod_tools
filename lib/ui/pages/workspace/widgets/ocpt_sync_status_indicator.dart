@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dar
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_specific_colors.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
@@ -293,7 +294,7 @@ class _OcptSyncStatusPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(_labelFor(tr, status), style: theme.textTheme.titleSmall),
+                Text(_labelFor(tr, status, namesParked: false), style: theme.textTheme.titleSmall),
                 if (status is OcptSyncStatusError) ...[
                   const SizedBox(height: 4),
                   Text(
@@ -306,6 +307,28 @@ class _OcptSyncStatusPanel extends StatelessWidget {
               ],
             ),
           ),
+          if (status.parked.isWaiting) ...[
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr.workspaceSyncParkedTitle(status.parked.count),
+                    style: theme.textTheme.titleSmall?.copyWith(color: ocptWarningColor(context)),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _parkedDetailFor(tr, status.parked.dominantReason),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const Divider(height: 1),
           MenuItemButton(onPressed: onSyncNowRequested, child: Text(tr.workspaceSyncActionSyncNow)),
           MenuItemButton(onPressed: onSharingRequested, child: Text(tr.workspaceSyncActionShowQr)),
@@ -320,10 +343,23 @@ class _OcptSyncStatusPanel extends StatelessWidget {
   }
 }
 
+/// Get the sentence telling why [reason], the one most of the waiting changes are parked for,
+/// keeps them from applying.
+String _parkedDetailFor(Tr tr, OcptParkedChangesetReason? reason) => switch (reason) {
+  OcptParkedChangesetReason.newerPeer => tr.workspaceSyncParkedNewerPeer,
+  OcptParkedChangesetReason.olderPeer => tr.workspaceSyncParkedOlderPeer,
+  OcptParkedChangesetReason.unreadable => tr.workspaceSyncParkedUnreadable,
+  OcptParkedChangesetReason.missingDependency || null => tr.workspaceSyncParkedMissingDependency,
+};
+
 /// Get [status]'s own label, shared by the badge and the panel's header so the two never say
-/// something
-/// different about the very same status.
-String _labelFor(Tr tr, OcptSyncStatus status) => switch (status) {
+/// something different about the very same status.
+///
+/// An in-sync status with changes waiting is labelled by their count, unless [namesParked] is
+/// false: the panel says it in a block of its own, below its header.
+String _labelFor(Tr tr, OcptSyncStatus status, {bool namesParked = true}) => switch (status) {
+  OcptSyncStatusInSync(parked: final parked) when namesParked && parked.isWaiting =>
+    tr.workspaceSyncParkedTitle(parked.count),
   OcptSyncStatusInSync() => tr.workspaceSyncStatusInSync,
   OcptSyncStatusSyncing() => tr.workspaceSyncStatusSyncing,
   OcptSyncStatusOffline(pendingEditCount: final count) =>
@@ -341,6 +377,7 @@ Color _colorFor(BuildContext context, OcptSyncStatus status) {
   final theme = Theme.of(context);
 
   return switch (status) {
+    OcptSyncStatusInSync(parked: final parked) when parked.isWaiting => ocptWarningColor(context),
     OcptSyncStatusInSync() =>
       theme.extension<OcptSpecificColors>()?.shotStatusShot ?? theme.colorScheme.primary,
     OcptSyncStatusSyncing() => theme.colorScheme.primary,
