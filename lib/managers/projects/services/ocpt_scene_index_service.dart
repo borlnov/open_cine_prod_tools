@@ -57,11 +57,15 @@ class OcptSceneIndexService extends AbsOcptService {
   /// [stamps]; `charStart` and `charEnd` are local to each replica
   /// (`ocptSynchronisedLocalColumns`) and are recomputed here on every call.
   ///
-  /// **Duplicates first.** More live rows under a heading than the text holds occurrences of it are
-  /// scenes that two replicas each minted: when [onScenesMerged] is given, the surplus rows are
-  /// folded into the one with the lowest id (`OcptSceneIndexMergeOps.mergeScene`, which also
-  /// re-points what hung off them and tombstones them). It runs on both paths below, since it is a
-  /// pure function of the rows and the text.
+  /// **Duplicates, on the engine path.** More live rows under a heading than the text holds
+  /// occurrences of it are scenes that two replicas each minted: when [isIncomingMerge] is true and
+  /// [onScenesMerged] is given, the surplus rows are folded into the one with the lowest id
+  /// (`OcptSceneIndexMergeOps.mergeScene`, which also re-points what hung off them and tombstones
+  /// them). It never runs on a user's save: a replica mints a scene only for an occurrence that
+  /// matches no row, and a deletion syncs as a tombstone, so duplicates only come from rows
+  /// received from another replica — and a heading that repeats in a screenplay whose user deletes
+  /// one occurrence must lose that scene's row, with its children detached, not fold it into
+  /// another.
   ///
   /// What follows depends on who is writing:
   ///
@@ -109,7 +113,7 @@ class OcptSceneIndexService extends AbsOcptService {
     var existingRows = await _liveRows(database: database, screenplayId: screenplayId);
     final parsedScenes = _buildParsedScenes(document);
 
-    if (onScenesMerged != null) {
+    if (onScenesMerged != null && isIncomingMerge) {
       final merged = await _mergeDuplicates(
         rows: existingRows,
         parsedScenes: parsedScenes,

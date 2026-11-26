@@ -182,7 +182,7 @@ void main() {
         database.ocptShotsTable,
       )).write(const OcptShotsTableCompanion(sceneId: Value('zzz-twin')));
 
-      await reconcile(text);
+      await reconcile(text, isIncomingMerge: true);
 
       final live = await liveScenes();
       expect(live, hasLength(2));
@@ -190,6 +190,49 @@ void main() {
       expect((await allScenes()).firstWhere((row) => row.id == 'zzz-twin').isDeleted, isTrue);
       expect((await database.select(database.ocptShotsTable).getSingle()).sceneId, lowest);
     });
+
+    test(
+      'are never folded by a user save: the deleted scene is tombstoned, children apart',
+      () async {
+        const twoKitchens =
+            'INT. KITCHEN - DAY\n\nOne.\n\nEXT. STREET - DAY\n\nMid.\n\nINT. KITCHEN - DAY\n\nTwo.';
+        await reconcile(twoKitchens);
+        final scenes = await liveScenes();
+        final firstKitchen = scenes.first;
+        final secondKitchen = scenes.last;
+        await (database.update(
+          database.ocptShotsTable,
+        )).write(OcptShotsTableCompanion(sceneId: Value(secondKitchen.id)));
+        final deleted = <String>[];
+
+        final stamps = await seed();
+        await service.reconcile(
+          database: database,
+          screenplayId: screenplayId,
+          document: const FountainParser().parse(
+            'INT. KITCHEN - DAY\n\nOne.\n\nEXT. STREET - DAY\n\nMid.',
+          ),
+          stamps: stamps,
+          onScenesDeleted: (rows) async => deleted.addAll(rows.map((row) => row.id)),
+          onScenesMerged: ({required sourceSceneId, required targetSceneId}) =>
+              fail('a user save folds nothing'),
+        );
+
+        expect(deleted, [secondKitchen.id]);
+        final live = await liveScenes();
+        expect(live.map((row) => row.id), contains(firstKitchen.id));
+        expect(live.map((row) => row.id), isNot(contains(secondKitchen.id)));
+        expect(
+          (await allScenes()).firstWhere((row) => row.id == secondKitchen.id).isDeleted,
+          isTrue,
+        );
+        expect(
+          (await database.select(database.ocptShotsTable).getSingle()).sceneId,
+          secondKitchen.id,
+          reason: 'the hook detaches children; nothing was re-pointed onto the kept scene',
+        );
+      },
+    );
 
     test('are not folded when the text holds as many scenes under the heading', () async {
       // Two replicas each appended a different scene under one heading: both rows sit at the same

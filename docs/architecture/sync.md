@@ -177,7 +177,8 @@ Documented as schema in [`foundations.md`](foundations.md); its sync meaning:
   received, 0 on a row received for the first time until the derivation measures it. A new scene's
   id is deterministic (`ocptDeterministicSceneId`, UUID v5 of the screenplay, the text's digest and
   the heading index), the engine path of the scene index (`isIncomingMerge`) matches and measures
-  but never creates nor tombstones a scene, and the live rows of a heading beyond the number of
+  but never creates nor tombstones a scene, and — on that engine path only, never on a user's save —
+  the live rows of a heading beyond the number of
   times the text holds it are folded into the lowest id (`OcptSceneIndexMergeOps.mergeScene`),
   their children re-pointed and what the user wrote on them merged into the survivor's.
 - **A changeset carries a `format`** (`OcptChangeset.currentFormat`, 2; absent reads as 1). A build

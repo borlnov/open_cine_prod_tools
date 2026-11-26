@@ -62,11 +62,13 @@ scene; only the rows beyond it are one scene minted twice, and they are folded i
 (`OcptSceneIndexMergeOps.mergeScene`), every row naming them re-pointed (deduped where the survivor
 has the equivalent). What the user wrote on a deduped row is merged into the survivor's first: the
 breakdown status further along, the larger element quantity, the notes joined (the survivor's first,
-a blank line between) when they differ. It is a pure function of the rows and the text, so it runs
-identically on every replica. It also heals a project shared before this decision, once its scene
-rows are stamped: the session does it at start (`OcptChangesetService.stampUnstampedScenes`), after
-pulling what the relay still carries, since a stamp needs the device id a schema migration does not
-have.
+a blank line between) when they differ. It runs on the engine path only, as a pure function of the
+rows and the text, so identically on every replica: duplicates only come from rows received from
+another replica, and a user who deletes one of several same-heading scenes must lose that scene's
+row, its children detached, not fold it into another. It also heals a project shared before this
+decision, once its scene rows are stamped: the session does it at start
+(`OcptChangesetService.stampUnstampedScenes`), after pulling what the relay still carries, since a
+stamp needs the device id a schema migration does not have.
 
 **A changeset never blocks the others.** One the merge cannot apply — a foreign key or a NOT NULL
 constraint failing (a row naming one this replica lacks, or editing a column of one it lacks), a
