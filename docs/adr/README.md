@@ -92,6 +92,7 @@ number is a stable identifier other documents and commits can reference.
 | [0033](0033-generated-code-under-the-generated-folder.md) | Generated code lives under `lib/generated/`, outside version control | Accepted |
 | [0034](0034-one-bloc-per-view-inside-a-production-mode.md) | One bloc per view inside a production mode | Accepted |
 | [0035](0035-dual-dialogue-as-a-two-cell-row.md) | Dual dialogue as a two-cell row | Accepted |
+| [0036](0036-scene-identity-is-synchronised.md) | Scene identity is synchronised, and a changeset never blocks | Accepted |
 
 ## Candidates
 

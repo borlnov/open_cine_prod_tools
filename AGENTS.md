@@ -207,16 +207,21 @@ What follows is the short list of rules that hold **everywhere**, and that a fil
   The workspace shell is a stateless slot widget and knows nothing about a mode's content. The
   recipe and the rules are in `docs/architecture/foundations.md`.
 - **No service ever deletes a synchronised row** (ADR 0010): every synchronised table carries
-  `isDeleted`, a "delete" is an update to it, and every read filters tombstones back out. The two
-  local tables — `project_versions` and `local_erasures` — are the only exceptions.
+  `isDeleted`, a "delete" is an update to it, and every read filters tombstones back out. The
+  local tables — `project_versions`, `local_erasures`, `sync_relay_cursors`, `sync_pairings` and
+  `sync_parked_changesets` — are the only exceptions.
 - Ordering is `sortKey`, a fractional index (`lib/models/rules/ocpt_fractional_key.dart`), so a move
   writes exactly one row. On a table that has a `sortKey`, the legacy `position` column is never
   renumbered and nothing reads it. `scenes.position` is the exception: it is the scene's index in the
   screenplay, rewritten at every index and sorted on by several services.
 - A schema number is allocated **at merge time, not at branch time** (ADR 0007), and a new
-  synchronised table has to reach `OcptProjectVersionCodec`'s payload, its `contentDigest` and its
-  `OcptProjectVersionsRestoreOps.applyPayload` together (its `hydratePreview` sits in the same
-  file).
+  synchronised table holding what the user edits has to reach `OcptProjectVersionCodec`'s payload,
+  its `contentDigest` and its `OcptProjectVersionsRestoreOps.applyPayload` together (its
+  `hydratePreview` sits in the same file). A table recording history or sync state — a local one, or
+  a synchronised one such as `screenplay_snapshots` — stays out of the payload, since a restore would
+  otherwise tombstone rows other replicas need (ADR 0036); say why beside it. A column that is
+  derived from the replica's own state (`scenes.charStart`, `scenes.charEnd`) is local to it and is
+  named in `ocptSynchronisedLocalColumns`: never stamped, never pushed.
 - **An irreversible action is always confirmed by `OcptConfirmDialog`**, opened by the page or the
   mode: a widget only ever asks, through a nullable `on…Requested` callback.
 - Under a **read-only preview**, an affordance that writes is **withheld, not disabled** — widgets

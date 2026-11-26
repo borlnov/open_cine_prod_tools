@@ -8,7 +8,8 @@ SPDX-License-Identifier: Apache-2.0
 
 ## Status
 
-Accepted
+Accepted. Amended by [ADR-0036](0036-scene-identity-is-synchronised.md): `scenes` is synchronised for
+its identity columns, and a changeset that cannot apply is parked instead of blocking the pull.
 
 ## Context
 
@@ -57,10 +58,11 @@ Applying a changeset runs inside a transaction with `PRAGMA defer_foreign_keys =
 0007 turned foreign keys on and a changeset can legitimately arrive in an order that violates one
 part way through.
 
-Two tables stay out of the merge. `scenes` is never synchronised at all: it is derived from the
-screenplay text and is recomputed locally after every merge. `screenplays.fountainText` is not
-merged column-wise either — it is a whole document, reconciled by a three-way line merge against
-the nearest common `screenplay_snapshots` row, which is what that table already holds.
+One column stays out of the generic merge. `screenplays.fountainText` is not merged column-wise: it
+is a whole document, reconciled by a three-way line merge against the nearest common
+`screenplay_snapshots` row, which is what that table already holds. (`scenes` was first left out of
+the merge too, as derived from the text and recomputed locally after every merge; ADR 0036
+synchronises its identity.)
 
 ## Consequences
 

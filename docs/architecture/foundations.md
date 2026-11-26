@@ -596,7 +596,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   devcontainer carries no Android SDK, so the Android build is **CI-verified only**; the local
   verification gate stays `flutter build linux --debug`.
 
-- Persistence: drift schema v5, frozen by 0.3.1 (ADR 0029). `onCreate` creates the whole
+- Persistence: drift schema v6, the cycle now open (v5 frozen by 0.3.1, ADR 0029). `onCreate`
+  creates the whole
   schema at once — `project_info`, `screenplays`, `screenplay_snapshots`, `scenes`, the three shot
   list tables, the five storyboard and floor plan tables (`storyboard_panels`,
   `storyboard_annotations`, `floor_plan_sets`, `floor_plan_symbols`, `floor_plan_arrows`,
@@ -606,11 +607,13 @@ the persistence, the project versions, the sync-ready data model and the read-on
   (`budget_postes`, `budget_lines`, `budget_entries`, `budget_commitments`, `budget_resources`,
   `budget_mileage_rates`, `budget_revenues`, `budget_shares`, `budget_allowances`),
   `project_dictionary_words`, `row_field_versions`, `project_versions`, `sync_relay_cursors` (the
-  changeset engine's per-relay delivery state) and `sync_pairings` (a project's relay base URL) —
-  the last two both local to this replica and never synchronised (see [`sync.md`](sync.md)) — with
+  changeset engine's per-relay delivery state), `sync_pairings` (a project's relay base URL) and
+  `sync_parked_changesets` (the changesets received and not yet applied) — the last three all
+  local to this replica and never synchronised (see [`sync.md`](sync.md)) — with
   `storeDateTimeAsText: true`,
   `beforeOpen` turning SQLite's `foreign_keys` pragma on, and scene reconciliation in 3 passes
-  (explicit scene number → exact heading → relative order). Schema v1 carries **no pre-stable
+  (explicit scene number → exact heading → relative order, the third pass for a user's save
+  only). Schema v1 carries **no pre-stable
   migration history**: the 34 migration steps four alpha tags accumulated — a column added,
   renamed and dropped again while a feature was designed — were pre-release workshop churn, owed to
   nobody because none reached a user's disk, and were squashed to that one fresh schema (ADR 0029).
@@ -622,9 +625,12 @@ the persistence, the project versions, the sync-ready data model and the read-on
   above, fully additive, the shot list's storyboard and floor plans (`shot-list.md`); the 0.3.1
   release froze v5 — `ocpt_migration_v5.dart`, which reshapes no table and renames the `labelText`
   stamps of `storyboard_annotations` in `row_field_versions` to `text` (see [`sync.md`](sync.md)).
-  Two constants govern this: `currentSchemaVersion` (5) and `lastStableSchemaVersion` (5, frozen at
+  The open cycle's step is v6 — `ocpt_migration_v6.dart`, which creates the local
+  `sync_parked_changesets` table (`scenes` becoming synchronised needs no step: its rows are stamped
+  by the first session, which has the device id a migration lacks, see [`sync.md`](sync.md)).
+  Two constants govern this: `currentSchemaVersion` (6) and `lastStableSchemaVersion` (5, frozen at
   0.3.1). While `current == lastStable + 1` a cycle is open and the pending step is rewritten in
-  place; while `current == lastStable` the top step is frozen — the state today — so the next
+  place — the state today; while `current == lastStable` the top step is frozen, so the next
   schema change creates a new one.
   Freezing sets `lastStableSchemaVersion` to `currentSchemaVersion` at release (`docs/RELEASING.md`),
   which a fail-closed CI guard on a stable tag enforces — a forgotten freeze blocks the release,
@@ -690,7 +696,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   that column held and under the local `deviceId`. A hard delete would be re-inserted by an offline
   replica, and an unstamped rewrite would be undone by the next merge; a column already matching the
   payload is left unstamped, so a restore never stomps a concurrent edit that agreed with it.
-  `scenes` is the exception that carries no stamp (never merged) but still goes back verbatim, ids
+  `scenes` is stamped like any synchronised table for its identity columns (its `charStart` and
+  `charEnd` are local to each replica and never stamped, ADR 0036) and goes back verbatim, ids
   included. There is no fork operation: starting from an older state *is* restoring it, after which
   the working copy descends from it and the user names their branch when they seal it — a dedicated
   fork only ever added a card whose content duplicated the version it branched from. The margins
@@ -700,8 +707,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
 - Sync-ready data model (ADR 0010): **no service ever deletes a synchronised row** (the two local
   tables are the exceptions: `project_versions` above, and `local_erasures` below). Every
   synchronised table carries `isDeleted`, a "delete" is an update to it, and every read filters
-  tombstones back out — including `scenes`, which is never synchronised but whose rows are
-  referenced by two tables that are. Ordering is `sortKey`, a fractional index
+  tombstones back out — `scenes` included, whose identity is synchronised (ADR 0036). Ordering is
+  `sortKey`, a fractional index
   (`lib/models/rules/ocpt_fractional_key.dart`, base-62 strings, never ending on the lowest digit so
   two keys always have room for a third): `ocptFractionalKeyBetween` allocates one,
   `ocptFractionalKeySequence` backfills a whole group, `ocptFractionalKeyRekeyPlan` gives the

@@ -44,10 +44,23 @@ one-service-per-responsibility split `OcptExportManager` set:
   appends it (`pushLocalEdits`), and applies every changeset a relay holds that this replica has not
   seen (`pullAndApply`); `syncOnce` is push-then-pull. Applying runs in a transaction with
   `PRAGMA defer_foreign_keys = ON`, since a changeset can violate a foreign key part way through.
+  **A changeset never blocks the others** (ADR 0036): one that cannot apply is parked in the local
+  `sync_parked_changesets` table (reasons: `missingDependency`, `newerPeer`, `olderPeer`,
+  `unreadable`), the pull cursor moves on, and every parked changeset is tried again at the start of
+  each pull and after each changeset applied — through whichever relay what it waits for arrives.
+  Those of one device on one relay keep their order; the other devices are not held back.
+  `parkedSummary` gives the count and the dominant reason. The same service carries the upgrade
+  step of a project shared before scenes were synchronised: `stampUnstampedScenes`, which the
+  session runs at start, after a pull, when a scene row has no stamp.
 - **`OcptMergeService`** — per-column resolution against `row_field_versions`, plus tombstone
   handling. The winner is the column's own `(counter, deviceId)` Lamport stamp, never a relay
   sequence number — so the same edits converge on the same value whichever relay carried them and in
-  whichever order they arrived.
+  whichever order they arrived. A changeset applies **in two phases**: every generic row first
+  (`scenes` and the rows naming them included), then the screenplay texts, then the
+  `screenplay_snapshots` rows, then one derivation (scene index, cast, coverage, breakdown) for each
+  screenplay a changeset touched, so the derivation matches the rows its author wrote instead of
+  minting its own. A refusal comes back as a status — `unknownTable`, `unknownColumn`,
+  `missingDependency` (a foreign key failing at commit) — and leaves the file untouched.
 - **`OcptScreenplayMergeService`** — the three-way line merge for `screenplays.fountainText` against
   the nearest common `screenplay_snapshots` row, and the only place that can surface a conflict to
   the user. Merged text is written through `OcptScreenplayService.saveScreenplayText` like any edit,
@@ -55,7 +68,9 @@ one-service-per-responsibility split `OcptExportManager` set:
 - **`OcptSnapshotService`** — turns the project into snapshot bytes and back by **reusing the
   portable package** (`OcptProjectPackageService`): the zip of the `.ocpt` and its assets *is* the
   opaque snapshot payload, so nothing new is serialised. `buildSnapshot` packages the project and
-  stamps a descriptor (a fresh id, the relay sequence it reflects, the byte length, a sha256 digest);
+  stamps a descriptor (a fresh id, the relay sequence it reflects — the replica's own
+  `lastAppliedSequence` of that relay, `OcptChangesetService.appliedSequence`, never its Lamport
+  clock, since the relay prunes its log up to that number —, the byte length, a sha256 digest);
   `applySnapshot` verifies the digest and unpacks the bytes into a fresh project.
 - **`OcptPairingService`** — reads and writes a project's pairing: the relay base URL in the local
   `sync_pairings` table, the project token through `OcptSecretsManager` (secure storage), never in
@@ -144,10 +159,24 @@ Documented as schema in [`foundations.md`](foundations.md); its sync meaning:
   unaffected, since a restore only folds the stamps in as a clock floor and never writes them
   verbatim, and the floor of the `text` column may then sit one step low in the rare case a
   version held a higher `labelText` stamp than the working copy does.
-- Two tables are **local to a replica and never synchronised** — no `is_deleted`, so the rule in
+- Some tables are **local to a replica and never synchronised** — no `is_deleted`, so the rule in
   `lib/models/rules/ocpt_synchronised_tables.dart` drops them out on its own: `sync_relay_cursors` (one
-  delivery cursor per relay) and `sync_pairings` (a project's relay base URL). `project_versions`
-  and `local_erasures` are local too, and `scenes` is derived and recomputed, never merged.
+  delivery cursor per relay), `sync_pairings` (a project's relay base URL) and
+  `sync_parked_changesets` (the changesets received and not yet applied, schema v6). `project_versions`
+  and `local_erasures` are local too.
+- **`scenes` is synchronised for its identity** (ADR 0036): `id`, `screenplayId`, `heading`,
+  `sceneNumber`, `position` and `isDeleted` are stamped and merged like any table, and the eight
+  tables naming a scene by id can therefore be applied anywhere. `charStart` and `charEnd` are
+  **local columns** (`ocptSynchronisedLocalColumns`): never stamped, never pushed, ignored when
+  received, 0 on a row received for the first time until the derivation measures it. A new scene's
+  id is deterministic (`ocptDeterministicSceneId`, UUID v5 of the screenplay, the text's digest and
+  the heading index), the engine path of the scene index (`isIncomingMerge`) matches and measures
+  but never creates nor tombstones a scene, and two live rows with the same heading, number and
+  position are folded into the lowest id (`OcptSceneIndexMergeOps.mergeScene`), their children
+  re-pointed.
+- **A changeset carries a `format`** (`OcptChangeset.currentFormat`, 2; absent reads as 1). A build
+  that predates synchronised scenes refuses these changesets (`unknownTable`) and goes offline; a
+  current one parks what an older peer sends and cannot be applied, as `olderPeer`.
 
 ## The relay server
 
