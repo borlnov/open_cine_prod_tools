@@ -178,35 +178,6 @@ class OcptSyncSession extends AbsOcptService {
     return OcptSyncSessionStatus.ok;
   }
 
-  /// Bring a project shared before `scenes` was synchronised up to date: apply what the relay still
-  /// carries first, then stamp the scene rows nobody ever stamped, which the sync that follows
-  /// pushes. A no-op, with no pull, once every scene is stamped. A failure here only means the step runs again at
-  /// the next start: it is logged, never raised.
-  Future<void> _upgradeScenes() async {
-    try {
-      if (!await changesetService.hasUnstampedScenes(database: database)) {
-        return;
-      }
-
-      final pulled = await changesetService.pullAndApply(
-        database: database,
-        storage: storage,
-        relayId: relayId,
-      );
-      if (!pulled.status.isSuccess) {
-        logger.w('The pull before the scene upgrade of project $projectId did not succeed');
-      }
-
-      await changesetService.stampUnstampedScenes(database: database, deviceId: deviceId);
-    } catch (error, stackTrace) {
-      logger.w(
-        'The scene upgrade of project $projectId failed: ${error.runtimeType}',
-        null,
-        stackTrace,
-      );
-    }
-  }
-
   /// Cancel the [pushInterval] timer and the [OcptRemoteStorage.newWorkStream] subscription, and
   /// close [statusStream] — nothing this session holds outlives this call. Safe to call more than
   /// once, and safe to call before [start] ever ran.
@@ -224,6 +195,36 @@ class OcptSyncSession extends AbsOcptService {
 
   /// Run [OcptChangesetService.syncOnce] once, on demand — what the status indicator's tap calls.
   Future<void> syncNow() => _runSyncOnce();
+
+  /// Bring a project shared before `scenes` was synchronised up to date: apply what the relay still
+  /// carries first, then stamp the scene rows nobody ever stamped, which the sync that follows
+  /// pushes. A no-op, with no pull, once every scene is stamped. A failure here only means the
+  /// step runs again at the next start: it is logged, never raised.
+  Future<void> _upgradeScenes() async {
+    var isPullFailed = false;
+    try {
+      if (await changesetService.hasUnstampedScenes(database: database)) {
+        final pulled = await changesetService.pullAndApply(
+          database: database,
+          storage: storage,
+          relayId: relayId,
+        );
+        isPullFailed = !pulled.status.isSuccess;
+
+        await changesetService.stampUnstampedScenes(database: database, deviceId: deviceId);
+      }
+    } catch (error, stackTrace) {
+      logger.w(
+        'The scene upgrade of project $projectId failed: ${error.runtimeType}',
+        null,
+        stackTrace,
+      );
+    }
+
+    if (isPullFailed) {
+      logger.w('The pull before the scene upgrade of project $projectId did not succeed');
+    }
+  }
 
   /// React to a [OcptRemoteStorage.newWorkStream] ping: only [OcptChangesetService.pullAndApply]
   /// runs, since a ping means another replica pushed something, not that this one has anything new

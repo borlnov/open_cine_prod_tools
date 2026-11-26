@@ -11,7 +11,6 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_scene_index
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_scene_index_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_scene_id.dart';
-import '../../../ocpt_result_expectations.dart';
 
 /// Run the tests of the scene index as a synchronised table: stamps, deterministic ids, the
 /// engine path and the merge of duplicate scenes.
@@ -54,24 +53,21 @@ void main() {
     OcptRowStampService? stamps,
   }) async {
     final theStamps = stamps ?? await seed();
-    await service
-        .reconcile(
-          database: database,
-          screenplayId: screenplayId,
-          document: const FountainParser().parse(source),
-          stamps: theStamps,
-          isIncomingMerge: isIncomingMerge,
-          onScenesMerged: merging
-              ? ({required sourceSceneId, required targetSceneId}) =>
-                    OcptSceneIndexMergeOps.mergeScene(
-                      database: database,
-                      sourceSceneId: sourceSceneId,
-                      targetSceneId: targetSceneId,
-                      stamps: theStamps,
-                    )
-              : null,
-        )
-        .okOrFail;
+    await service.reconcile(
+      database: database,
+      screenplayId: screenplayId,
+      document: const FountainParser().parse(source),
+      stamps: theStamps,
+      isIncomingMerge: isIncomingMerge,
+      onScenesMerged: merging
+          ? ({required sourceSceneId, required targetSceneId}) => OcptSceneIndexMergeOps.mergeScene(
+              database: database,
+              sourceSceneId: sourceSceneId,
+              targetSceneId: targetSceneId,
+              stamps: theStamps,
+            )
+          : null,
+    );
     await theStamps.flush(database);
   }
 
@@ -111,14 +107,12 @@ void main() {
         );
     await reconcile(text);
     final otherStamps = await OcptRowStampService.seed(database: other, deviceId: 'device-2');
-    await service
-        .reconcile(
-          database: other,
-          screenplayId: screenplayId,
-          document: const FountainParser().parse(text),
-          stamps: otherStamps,
-        )
-        .okOrFail;
+    await service.reconcile(
+      database: other,
+      screenplayId: screenplayId,
+      document: const FountainParser().parse(text),
+      stamps: otherStamps,
+    );
 
     final idsOther = (await other.select(other.ocptScenesTable).get()).map((row) => row.id);
     expect(idsOther, unorderedEquals((await allScenes()).map((row) => row.id)));

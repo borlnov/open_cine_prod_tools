@@ -6,8 +6,6 @@ import 'package:drift/drift.dart';
 import 'package:fountain_kit/fountain_kit.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
-import 'package:open_cine_prod_tools/managers/ocpt_database_outcome_abort.dart';
-import 'package:open_cine_prod_tools/managers/ocpt_database_result_abort.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_breakdown_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_index_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
@@ -319,28 +317,25 @@ class OcptScreenplayService extends AbsOcptService {
     bool isIncomingMerge = false,
   }) async {
     final document = _fountainParser.parse(fountainText);
-    await _sceneIndexService
-        .reconcile(
-          database: database,
-          screenplayId: screenplayId,
-          document: document,
-          stamps: stamps,
-          isIncomingMerge: isIncomingMerge,
-          onScenesDeleted: (scenesAboutToBeDeleted) =>
-              _shotListService.detachShotsFromDeletedScenes(
-                database: database,
-                scenesAboutToBeDeleted: scenesAboutToBeDeleted,
-                stamps: stamps,
-              ),
-          onScenesMerged: ({required sourceSceneId, required targetSceneId}) =>
-              OcptSceneIndexMergeOps.mergeScene(
-                database: database,
-                sourceSceneId: sourceSceneId,
-                targetSceneId: targetSceneId,
-                stamps: stamps,
-              ),
-        )
-        .okOrAbort();
+    await _sceneIndexService.reconcile(
+      database: database,
+      screenplayId: screenplayId,
+      document: document,
+      stamps: stamps,
+      isIncomingMerge: isIncomingMerge,
+      onScenesDeleted: (scenesAboutToBeDeleted) => _shotListService.detachShotsFromDeletedScenes(
+        database: database,
+        scenesAboutToBeDeleted: scenesAboutToBeDeleted,
+        stamps: stamps,
+      ),
+      onScenesMerged: ({required sourceSceneId, required targetSceneId}) =>
+          OcptSceneIndexMergeOps.mergeScene(
+            database: database,
+            sourceSceneId: sourceSceneId,
+            targetSceneId: targetSceneId,
+            stamps: stamps,
+          ),
+    );
 
     await _roleIndexService.reconcile(
       database: database,
@@ -595,13 +590,11 @@ class OcptScreenplayService extends AbsOcptService {
 
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
 
-      final sceneIds = (await _sceneIndexService
-          .tombstoneScenesOfScreenplay(
-            database: database,
-            screenplayId: screenplayId,
-            stamps: stamps,
-          )
-          .valueOrAbort())!;
+      final sceneIds = await _sceneIndexService.tombstoneScenesOfScreenplay(
+        database: database,
+        screenplayId: screenplayId,
+        stamps: stamps,
+      );
       final shotIds = await _shotListService.tombstoneShotsOfScreenplay(
         database: database,
         screenplayId: screenplayId,

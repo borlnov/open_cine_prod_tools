@@ -10,7 +10,8 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
 /// puts on every synchronised table — the one column [ocptSynchronisedTables] tests for.
 const _ocptTombstoneColumnSqlName = 'is_deleted';
 
-/// The columns of a synchronised table that stay **local to each replica**, keyed by the table's SQL
+/// The columns of a synchronised table that stay **local to each replica**, keyed by the table's
+/// SQL
 /// name, each with the value a row received from another replica starts with.
 ///
 /// A local column is never stamped in `row_field_versions`, so it is never pushed and never

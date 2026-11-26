@@ -17,15 +17,15 @@ import 'package:open_cine_prod_tools/models/sync/ocpt_field_stamp.dart';
 /// [OcptChangeset.decode] are the two ends of that opaque byte string; every other member is this
 /// class's own JSON shape, carried the same way every other model in `lib/models/` carries one.
 class OcptChangeset extends Equatable {
+  /// The format this build writes: 2 since `scenes` is synchronised for its identity, the format a
+  /// changeset had before (which has no [_formatKey] at all) being read as 1.
+  static const currentFormat = 2;
+
   /// The JSON key of the field stamps.
   static const _fieldStampsKey = 'fieldStamps';
 
   /// The JSON key of the format.
   static const _formatKey = 'format';
-
-  /// The format this build writes: 2 since `scenes` is synchronised for its identity, the format a
-  /// changeset had before (which has no [_formatKey] at all) being read as 1.
-  static const currentFormat = 2;
 
   /// The format of the build that wrote this changeset.
   final int format;

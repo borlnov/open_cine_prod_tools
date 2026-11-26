@@ -99,7 +99,8 @@ void main() {
     final [a, b] = await shareProject(2);
     const garage = '\n\nINT. GARAGE - DAY\n\nAction three.';
 
-    // The two texts differ elsewhere (A edited a line), so each replica mints a scene id of its own for the garage.
+    // The two texts differ elsewhere (A edited a line), so each replica mints a scene id of its
+    // own for the garage.
     await a.save('${base.replaceFirst('Action one.', 'Action one, A.')}$garage');
     await b.save('$base$garage');
     final garageOnA = (await a.liveSceneIds())['INT. GARAGE - DAY']!;

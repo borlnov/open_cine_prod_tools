@@ -139,23 +139,6 @@ class OcptSyncReplica {
     required this.changesetService,
   });
 
-  /// Create the first replica: an in-memory project holding the empty screenplay.
-  static Future<OcptSyncReplica> first(String deviceId) async {
-    final database = OcptProjectDatabase.memory();
-    await database
-        .into(database.ocptScreenplaysTable)
-        .insert(
-          OcptScreenplaysTableCompanion.insert(
-            id: ocptSyncReplicaScreenplayId,
-            title: 'Title',
-            fountainText: const Value(''),
-            updatedAt: DateTime.utc(2026),
-          ),
-        );
-
-    return OcptSyncReplica(deviceId, database);
-  }
-
   /// Create a replica as a joiner does: a byte copy of this one's file, written to [file].
   Future<OcptSyncReplica> copyTo(String newDeviceId, File file) async {
     await database.customStatement("VACUUM INTO '${file.path}'");
@@ -214,6 +197,23 @@ class OcptSyncReplica {
             .get();
 
     return [for (final scene in scenes) (scene.id, scene.position, scene.heading)];
+  }
+
+  /// Create the first replica: an in-memory project holding the empty screenplay.
+  static Future<OcptSyncReplica> first(String deviceId) async {
+    final database = OcptProjectDatabase.memory();
+    await database
+        .into(database.ocptScreenplaysTable)
+        .insert(
+          OcptScreenplaysTableCompanion.insert(
+            id: ocptSyncReplicaScreenplayId,
+            title: 'Title',
+            fountainText: const Value(''),
+            updatedAt: DateTime.utc(2026),
+          ),
+        );
+
+    return OcptSyncReplica(deviceId, database);
   }
 
   /// Close the replica's file.

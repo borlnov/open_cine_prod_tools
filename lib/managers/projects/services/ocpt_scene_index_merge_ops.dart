@@ -30,7 +30,8 @@ abstract final class OcptSceneIndexMergeOps {
   /// - `shots`, `shot_coverages`, `breakdown_tags`, `shooting_day_blocks` and
   ///   `floor_plan_symbols`: each row is its own object, so each one is simply re-pointed.
   ///
-  /// Every write is stamped through [stamps], which the caller owns: it must already be seeded, runs
+  /// Every write is stamped through [stamps], which the caller owns: it must already be seeded,
+  /// runs
   /// inside the caller's transaction, and is flushed by the caller once. A merged scene is never
   /// deleted (`docs/adr/0010-sync-ready-data-model-prerequisites.md`): the tombstone it leaves is
   /// what a later changeset naming it resolves against.

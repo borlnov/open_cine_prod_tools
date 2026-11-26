@@ -230,21 +230,43 @@ class OcptMergeService extends AbsOcptService {
       }
     }
 
-    final conflicts = <OcptScreenplayMergeConflict>[];
-    final derivedScreenplayIds = <String>{};
     final mergeService = screenplayMergeService;
     if (mergeService == null) {
-      return conflicts;
+      return const <OcptScreenplayMergeConflict>[];
     }
 
+    return _mergeTextsAndDerive(
+      mergeService: mergeService,
+      database: fileDatabase,
+      pendingTexts: pendingTexts,
+      snapshotGroups: snapshotGroups,
+      touchedScreenplayIds: touchedScreenplayIds,
+      tablesByName: tablesByName,
+    );
+  });
+
+  /// Merge the screenplay texts [pendingTexts], apply the [snapshotGroups] held back until they are
+  /// in, then derive what depends on the text of every screenplay of [touchedScreenplayIds] whose
+  /// merge did not already write one. Answers the conflicts the text merges raised, and throws
+  /// [_OcptMergeRefusal] when one of the steps fails, which rolls the changeset back.
+  Future<List<OcptScreenplayMergeConflict>> _mergeTextsAndDerive({
+    required OcptScreenplayMergeService mergeService,
+    required OcptProjectDatabase database,
+    required Map<String, OcptFieldStamp> pendingTexts,
+    required List<MapEntry<(String tableName, String rowId), List<OcptFieldStamp>>> snapshotGroups,
+    required Set<String> touchedScreenplayIds,
+    required Map<String, TableInfo<Table, Object?>> tablesByName,
+  }) async {
+    final conflicts = <OcptScreenplayMergeConflict>[];
+    final derivedScreenplayIds = <String>{};
     for (final MapEntry(key: screenplayId, value: stamp) in pendingTexts.entries) {
       final textBefore = await _textOf(
         mergeService: mergeService,
-        database: fileDatabase,
+        database: database,
         screenplayId: screenplayId,
       );
       final merged = await mergeService.mergeIncomingFountainText(
-        fileDatabase: fileDatabase,
+        fileDatabase: database,
         screenplayId: screenplayId,
         incomingText: stamp.value! as String,
       );
@@ -261,7 +283,7 @@ class OcptMergeService extends AbsOcptService {
       // A clean merge that wrote a text has derived everything already.
       final textAfter = await _textOf(
         mergeService: mergeService,
-        database: fileDatabase,
+        database: database,
         screenplayId: screenplayId,
       );
       if (textBefore != textAfter) {
@@ -271,7 +293,7 @@ class OcptMergeService extends AbsOcptService {
 
     for (final MapEntry(key: (tableName, rowId), value: incomingStamps) in snapshotGroups) {
       await _applyRowGroup(
-        database: fileDatabase,
+        database: database,
         table: tablesByName[tableName]!,
         rowId: rowId,
         incoming: incomingStamps,
@@ -280,7 +302,7 @@ class OcptMergeService extends AbsOcptService {
 
     for (final screenplayId in touchedScreenplayIds.difference(derivedScreenplayIds)) {
       final derived = await mergeService.deriveFromCurrentText(
-        fileDatabase: fileDatabase,
+        fileDatabase: database,
         screenplayId: screenplayId,
       );
       if (!derived.status.isSuccess) {
@@ -292,7 +314,7 @@ class OcptMergeService extends AbsOcptService {
     }
 
     return conflicts;
-  });
+  }
 
   /// Get the screenplay the scene [sceneId] belongs to, or null when this replica holds no such
   /// scene.
@@ -307,7 +329,8 @@ class OcptMergeService extends AbsOcptService {
     return scene?.screenplayId;
   }
 
-  /// Get the text of the screenplay [screenplayId] through [mergeService], throwing the refusal that
+  /// Get the text of the screenplay [screenplayId] through [mergeService], throwing the refusal
+  /// that
   /// rolls the changeset back when it cannot be read.
   Future<String> _textOf({
     required OcptScreenplayMergeService mergeService,
@@ -318,12 +341,11 @@ class OcptMergeService extends AbsOcptService {
       database: database,
       screenplayId: screenplayId,
     );
-    final text = loaded.value;
-    if (loaded.isError || text == null) {
+    if (loaded.isError) {
       throw _OcptMergeRefusal.databaseFailure(loaded);
     }
 
-    return text;
+    return loaded.value!;
   }
 
   /// Apply every incoming stamp of one `(tableName, rowId)` group but the text: separates a
@@ -333,7 +355,8 @@ class OcptMergeService extends AbsOcptService {
   /// from two different devices are exactly the case a three-way merge exists for, and the generic
   /// win/lose comparison would arbitrarily drop one of them by device id alone. Every other column
   /// of the row (including `title`/`updatedAt`/`isDeleted` on the very same `screenplays` row)
-  /// still goes through the ordinary [ocptIncomingStampWins] overlay, **now**; the stamp of the text
+  /// still goes through the ordinary [ocptIncomingStampWins] overlay, **now**; the stamp of the
+  /// text
   /// is handed back for [_applyGroups] to merge once every row is in. Answers null when the group
   /// carries no text to merge (including every ordinary, non-screenplay row group).
   ///

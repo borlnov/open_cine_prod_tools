@@ -126,14 +126,12 @@ void main() {
   /// Reconciles the scene index from [source] and returns the resulting scene rows, ordered by
   /// position.
   Future<List<OcptSceneRow>> reconcile(String source) async {
-    await sceneIndexService
-        .reconcile(
-          database: database,
-          screenplayId: screenplayId,
-          document: parse(source),
-          stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
-        )
-        .okOrFail;
+    await sceneIndexService.reconcile(
+      database: database,
+      screenplayId: screenplayId,
+      document: parse(source),
+      stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+    );
     return (database.select(database.ocptScenesTable)
           ..where((row) => row.isDeleted.equals(false))
           ..orderBy([(row) => OrderingTerm.asc(row.position)]))
