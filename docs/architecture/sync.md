@@ -47,10 +47,14 @@ one-service-per-responsibility split `OcptExportManager` set:
   **A changeset never blocks the others** (ADR 0036): one that cannot apply is parked in the local
   `sync_parked_changesets` table (reasons: `missingDependency`, `newerPeer`, `olderPeer`,
   `unreadable`), the pull cursor moves on, and every parked changeset is tried again at the start of
-  each pull and after each changeset applied — through whichever relay what it waits for arrives.
+  each pull and after its batch, only the ones waiting for another changeset (`missingDependency`,
+  which a foreign key or a NOT NULL failure raises) — through whichever relay what it waits for
+  arrives; the other reasons change only with a new build and are retried once per session start.
   Those of one device on one relay keep their order; the other devices are not held back.
-  `parkedSummary` gives the count and the dominant reason. The same service carries the upgrade
-  step of a project shared before scenes were synchronised: `stampUnstampedScenes`, which the
+  `parkedSummary` gives the count and the dominant reason, which `OcptSyncSession` puts in the
+  in-sync and offline statuses (`OcptSyncParked`): the status bar's badge counts the waiting
+  changes in its warning tone, and the panel it opens says why, by reason. The same service
+  carries the upgrade step of a project shared before scenes were synchronised: `stampUnstampedScenes`, which the
   session runs at start, after a pull, when a scene row has no stamp.
 - **`OcptMergeService`** — per-column resolution against `row_field_versions`, plus tombstone
   handling. The winner is the column's own `(counter, deviceId)` Lamport stamp, never a relay
@@ -69,8 +73,9 @@ one-service-per-responsibility split `OcptExportManager` set:
   portable package** (`OcptProjectPackageService`): the zip of the `.ocpt` and its assets *is* the
   opaque snapshot payload, so nothing new is serialised. `buildSnapshot` packages the project and
   stamps a descriptor (a fresh id, the relay sequence it reflects — the replica's own
-  `lastAppliedSequence` of that relay, `OcptChangesetService.appliedSequence`, never its Lamport
-  clock, since the relay prunes its log up to that number —, the byte length, a sha256 digest);
+  `lastAppliedSequence` of that relay, held short of the lowest changeset parked for it,
+  `OcptChangesetService.appliedSequence`, never its Lamport clock, since the relay prunes its log up
+  to that number —, the byte length, a sha256 digest);
   `applySnapshot` verifies the digest and unpacks the bytes into a fresh project.
 - **`OcptPairingService`** — reads and writes a project's pairing: the relay base URL in the local
   `sync_pairings` table, the project token through `OcptSecretsManager` (secure storage), never in
@@ -171,9 +176,9 @@ Documented as schema in [`foundations.md`](foundations.md); its sync meaning:
   received, 0 on a row received for the first time until the derivation measures it. A new scene's
   id is deterministic (`ocptDeterministicSceneId`, UUID v5 of the screenplay, the text's digest and
   the heading index), the engine path of the scene index (`isIncomingMerge`) matches and measures
-  but never creates nor tombstones a scene, and two live rows with the same heading, number and
-  position are folded into the lowest id (`OcptSceneIndexMergeOps.mergeScene`), their children
-  re-pointed.
+  but never creates nor tombstones a scene, and the live rows of a heading beyond the number of
+  times the text holds it are folded into the lowest id (`OcptSceneIndexMergeOps.mergeScene`),
+  their children re-pointed and what the user wrote on them merged into the survivor's.
 - **A changeset carries a `format`** (`OcptChangeset.currentFormat`, 2; absent reads as 1). A build
   that predates synchronised scenes refuses these changesets (`unknownTable`) and goes offline; a
   current one parks what an older peer sends and cannot be applied, as `olderPeer`.

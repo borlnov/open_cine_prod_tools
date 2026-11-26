@@ -54,20 +54,29 @@ merge is the newest snapshot this replica holds and the sender's copies must not
 identity column: every heading of a text another replica wrote arrived with its row, and a replica
 must not destroy a scene in the name of a text it alone holds. Only a user's save does either.
 
-**Duplicates are folded.** Two live rows of one screenplay sharing a heading, a number and a
-position are one scene minted twice; the lowest id stays, every row naming the other is re-pointed
-(deduped where the survivor already has the equivalent) and the other is tombstoned
-(`OcptSceneIndexMergeOps.mergeScene`). It is a pure function of the rows, so it runs identically on
-every replica. It also heals a project shared before this decision, once its scene rows are stamped:
-the session does it at start (`OcptChangesetService.stampUnstampedScenes`), after pulling what the
-relay still carries, since a stamp needs the device id a schema migration does not have.
+**Duplicates are folded, by count.** A heading may name several scenes, so two rows are not
+duplicates for sharing a heading and a position — two replicas that each appended a different scene
+under one heading put both at the same position. For each heading the live rows are counted against
+the occurrences of that heading in the text being reconciled: up to that count each row is its own
+scene; only the rows beyond it are one scene minted twice, and they are folded into the lowest id
+(`OcptSceneIndexMergeOps.mergeScene`), every row naming them re-pointed (deduped where the survivor
+has the equivalent). What the user wrote on a deduped row is merged into the survivor's first: the
+breakdown status further along, the larger element quantity, the notes joined (the survivor's first,
+a blank line between) when they differ. It is a pure function of the rows and the text, so it runs
+identically on every replica. It also heals a project shared before this decision, once its scene
+rows are stamped: the session does it at start (`OcptChangesetService.stampUnstampedScenes`), after
+pulling what the relay still carries, since a stamp needs the device id a schema migration does not
+have.
 
-**A changeset never blocks the others.** One the merge cannot apply — a foreign key failing, a table
-or a column this build does not know, a payload it cannot read — is kept in the local
-`sync_parked_changesets` table (schema v6) and the pull cursor moves on. Parked changesets are tried
-again at the start of each pull and after each changeset applied, whichever relay carried what they
-wait for. Parking is safe because the resolution of a column is commutative: the order in which
-changesets apply does not change the result. One order is kept: once a changeset of a device is
+**A changeset never blocks the others.** One the merge cannot apply — a foreign key or a NOT NULL
+constraint failing (a row naming one this replica lacks, or editing a column of one it lacks), a
+table or a column this build does not know, a payload it cannot read — is kept in the local
+`sync_parked_changesets` table (schema v6) and the pull cursor moves on. Those waiting for another
+changeset are tried again before each pull and after its batch, whichever relay carried what they
+wait for; the others only change with a new build and are tried once per session. Other database
+errors (disk, I/O) still raise. What is parked is visible: the sync status carries the count and the
+dominant reason, and the status bar's panel says it. Parking is safe because the resolution of a
+column is commutative: the order in which changesets apply does not change the result. One order is kept: once a changeset of a device is
 parked, the later ones of that device **on the same relay** are parked behind it.
 
 **Mixed builds fail closed.** A changeset now carries a `format` (2; the absent key reads as 1). A
@@ -79,7 +88,8 @@ opening by an older build (ADR 0022). Every replica of a shared project has to u
 **A snapshot's `sequenceUpTo` is a position in the relay's log.** It was the outbox high-water mark,
 a Lamport version of the device's own stamps, while the relay deletes every changeset at or below
 it: a replica pointed at a relay already holding other replicas' changesets pruned changesets its
-snapshot did not cover. It is now the `lastAppliedSequence` of that relay.
+snapshot did not cover. It is now the `lastAppliedSequence` of that relay, held short of the lowest
+changeset this replica has parked for it, which is not in its file.
 
 ## The rule about synchronised tables
 
