@@ -20,11 +20,11 @@ class OcptSyncParked extends Equatable {
   /// The reason most of them wait for, or null when none waits.
   final OcptParkedChangesetReason? dominantReason;
 
-  /// Class constructor
-  const OcptSyncParked({required this.count, this.dominantReason});
-
   /// Tell whether any changeset waits.
   bool get isWaiting => count > 0;
+
+  /// Class constructor
+  const OcptSyncParked({required this.count, this.dominantReason});
 
   /// Get a string representation of the object, useful for debugging and logging.
   @override

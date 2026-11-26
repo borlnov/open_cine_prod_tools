@@ -340,7 +340,8 @@ class OcptSyncSession extends AbsOcptService {
   }
 
   /// Get what [OcptChangesetService.parkedSummary] reports against [database], or
-  /// [OcptSyncParked.none] when even that read failed: the status is still worth showing without it.
+  /// [OcptSyncParked.none] when even that read failed: the status is still worth showing without
+  /// it.
   Future<OcptSyncParked> _parkedOrNone() async {
     var parked = OcptSyncParked.none;
     try {

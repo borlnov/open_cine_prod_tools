@@ -24,8 +24,8 @@ abstract final class OcptSceneIndexMergeOps {
   ///
   /// What moves, table by table — every one of these names a scene through a `sceneId` column:
   /// - `scene_breakdowns` (a scene has one): *source*'s row is re-pointed when *target* has none;
-  ///   otherwise what the user wrote on it moves to *target*'s first — the status further along, the
-  ///   notes joined (*target*'s first, a blank line between, when both differ) — and it is
+  ///   otherwise what the user wrote on it moves to *target*'s first — the status further along,
+  ///   the notes joined (*target*'s first, a blank line between, when both differ) — and it is
   ///   tombstoned.
   /// - `scene_sets` (a scene is linked to a set once): *source*'s link is tombstoned when *target*
   ///   already has the same set live, and re-pointed otherwise.
