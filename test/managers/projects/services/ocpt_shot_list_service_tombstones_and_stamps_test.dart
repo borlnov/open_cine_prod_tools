@@ -123,7 +123,12 @@ void main() {
   /// position.
   Future<List<OcptSceneRow>> reconcile(String source) async {
     await sceneIndexService
-        .reconcile(database: database, screenplayId: screenplayId, document: parse(source))
+        .reconcile(
+          database: database,
+          screenplayId: screenplayId,
+          document: parse(source),
+          stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+        )
         .okOrFail;
     return (database.select(database.ocptScenesTable)
           ..where((row) => row.isDeleted.equals(false))

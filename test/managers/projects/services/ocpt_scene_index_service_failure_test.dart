@@ -6,6 +6,7 @@ import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fountain_kit/fountain_kit.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_scene_index_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -39,7 +40,12 @@ void main() {
           ),
         );
     await service
-        .reconcile(database: database, screenplayId: screenplayId, document: parse(firstText))
+        .reconcile(
+          database: database,
+          screenplayId: screenplayId,
+          document: parse(firstText),
+          stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+        )
         .okOrFail;
   });
 
@@ -64,10 +70,12 @@ void main() {
       database: database,
       screenplayId: screenplayId,
       document: parse(nextText),
+      stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
     )).status,
     "tombstoneScenesOfScreenplay": () async => (await service.tombstoneScenesOfScreenplay(
       database: database,
       screenplayId: screenplayId,
+      stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
     )).status,
   };
 
@@ -117,6 +125,7 @@ void main() {
           await database.customStatement("UPDATE screenplays SET title = 'Written by the hook'");
           throw StateError("The hook failed.");
         },
+        stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
       );
 
       expect(result.status, OcptDatabaseStatus.databaseError);
@@ -132,6 +141,7 @@ void main() {
             screenplayId: screenplayId,
             document: parse(firstText),
             onScenesDeleted: (scenes) async => called = true,
+            stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
           )
           .okOrFail;
 
@@ -144,7 +154,11 @@ void main() {
       final live = await database.select(database.ocptScenesTable).get();
 
       final ids = await service
-          .tombstoneScenesOfScreenplay(database: database, screenplayId: screenplayId)
+          .tombstoneScenesOfScreenplay(
+            database: database,
+            screenplayId: screenplayId,
+            stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+          )
           .valueOrFail;
 
       expect(ids, unorderedEquals([for (final row in live) row.id]));
@@ -153,7 +167,11 @@ void main() {
     test("answers an empty list for a screenplay with no live scene", () async {
       expect(
         await service
-            .tombstoneScenesOfScreenplay(database: database, screenplayId: "other")
+            .tombstoneScenesOfScreenplay(
+              database: database,
+              screenplayId: "other",
+              stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+            )
             .valueOrFail,
         isEmpty,
       );

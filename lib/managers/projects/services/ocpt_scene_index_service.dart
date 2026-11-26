@@ -6,9 +6,10 @@ import 'package:drift/drift.dart';
 import 'package:fountain_kit/fountain_kit.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_scene_id.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
-import 'package:uuid/uuid.dart';
 
 /// A parsed scene heading paired with the character range of the scene it opens.
 ///
@@ -40,10 +41,10 @@ class _ParsedScene {
 ///
 /// This service knows nothing about what else references a scene by id: **dependencies never
 /// reference their dependents**, so it cannot call into, say, the shot list service directly.
-/// [reconcile]'s optional `onScenesDeleted` callback is the one place it offers a dependent a hook
-/// at the single moment the information a dependent might need (a scene row about to disappear)
-/// still exists, without this service ever importing or knowing the shape of what that dependent
-/// does with it.
+/// [reconcile]'s optional `onScenesDeleted` and `onScenesMerged` callbacks are the places it offers
+/// a dependent a hook at the single moment the information a dependent might need (a scene row
+/// about to disappear, or to be folded into another) still exists, without this service ever
+/// importing or knowing the shape of what that dependent does with it.
 ///
 /// {@macro open_cine_prod_tools.tombstones}
 class OcptSceneIndexService extends AbsOcptService {
@@ -53,25 +54,39 @@ class OcptSceneIndexService extends AbsOcptService {
   /// Reconcile the `scenes` table of [screenplayId] in [database] against the scene headings of
   /// [document].
   ///
-  /// The matching happens in three passes, each only considering rows/headings that the previous
-  /// pass left unmatched:
+  /// `scenes` is synchronised for its identity columns (`id`, `screenplayId`, `heading`,
+  /// `sceneNumber`, `position`, `isDeleted`), so every write of one of them is stamped through
+  /// [stamps]; `charStart` and `charEnd` are local to each replica
+  /// (`ocptSynchronisedLocalColumns`) and are recomputed here on every call.
   ///
-  /// 1. By explicit [FountainSceneHeading.sceneNumber]: an existing row and a parsed heading that
-  ///    carry the same non-null scene number are matched, even if their heading text differs.
-  /// 2. By exact heading text: an existing row and a parsed heading with the same
-  ///    [FountainSceneHeading.headingText] are matched.
-  /// 3. By relative order: whatever is left of both sides is paired up in the order it appears
-  ///    (i-th still-unmatched existing row with the i-th still-unmatched parsed heading), so a
-  ///    plain rename (no number involved) is treated as an edit of the scene at that position
-  ///    rather than a delete followed by an insert.
+  /// **Duplicates first.** Two live rows sharing a heading, a number and a position are one scene
+  /// that two replicas each minted: when [onScenesMerged] is given, the one with the lowest id stays
+  /// and the other is folded into it (`OcptSceneIndexMergeOps.mergeScene`, which also re-points
+  /// what hung off it and tombstones it). It runs on both paths below, since it is a pure function
+  /// of the rows.
   ///
-  /// Matched rows keep their id and get their `position`/`heading`/`sceneNumber`/`charStart`/
-  /// `charEnd` refreshed. Parsed headings left unmatched after all three passes become new rows,
-  /// with a freshly generated UUID. Existing rows left unmatched after all three passes are
-  /// **tombstoned** — their scene is gone from the screenplay, and only the reads above stop
-  /// seeing it. `scenes` is derived and never synchronised, so its tombstones are not there to be
-  /// merged; they are there because `shots.sceneId` and `shot_coverages.sceneId` reference these
-  /// rows and those tables' own tombstones keep pointing at them (see `OcptScenesTable.isDeleted`).
+  /// What follows depends on who is writing:
+  ///
+  /// - [isIncomingMerge] false, **a user's save**: the matching happens in three passes, each only
+  ///   considering rows/headings that the previous pass left unmatched:
+  ///   1. By explicit [FountainSceneHeading.sceneNumber]: an existing row and a parsed heading that
+  ///      carry the same non-null scene number are matched, even if their heading text differs.
+  ///   2. By exact heading text: an existing row and a parsed heading with the same
+  ///      [FountainSceneHeading.headingText] are matched.
+  ///   3. By relative order: whatever is left of both sides is paired up in the order it appears
+  ///      (i-th still-unmatched existing row with the i-th still-unmatched parsed heading), so a
+  ///      plain rename (no number involved) is treated as an edit of the scene at that position
+  ///      rather than a delete followed by an insert.
+  ///
+  ///   Matched rows keep their id and get their `position`/`heading`/`sceneNumber` refreshed.
+  ///   Parsed headings left unmatched become new rows, whose id is deterministic
+  ///   ([ocptDeterministicSceneId]): two replicas saving the same text mint the same scene. A row
+  ///   that exists only as a tombstone under that id is revived. Existing rows left unmatched are
+  ///   **tombstoned**; their scene is gone from the screenplay.
+  /// - [isIncomingMerge] true, **the engine applying what another replica sent**: only the first
+  ///   two passes run, and nothing is created or tombstoned, nor any identity column rewritten —
+  ///   every heading of a text another replica wrote arrived with its row, and a replica must not
+  ///   destroy a scene in the name of a text it alone holds. Only the local geometry is recomputed.
   ///
   /// [onScenesDeleted], when given, is awaited inside this method's own transaction, immediately
   /// before those rows are tombstoned, and only when there is at least one to tombstone: it is the
@@ -80,52 +95,98 @@ class OcptSceneIndexService extends AbsOcptService {
   /// copy elsewhere. See the class doc comment for why this is a callback rather than a direct
   /// call.
   ///
-  /// A failure of the database, or of [onScenesDeleted], is answered as `databaseError` with the
-  /// whole call rolled back; a caller inside a transaction of its own aborts that transaction on it
+  /// A failure of the database, or of a callback, is answered as `databaseError` with the whole
+  /// call rolled back; a caller inside a transaction of its own aborts that transaction on it
   /// (`okOrAbort`), since only an exception leaving the transaction makes it roll back.
   @useResult
   Future<OcptDatabaseOutcome> reconcile({
     required OcptProjectDatabase database,
     required String screenplayId,
     required FountainDocument document,
+    required OcptRowStampService stamps,
+    bool isIncomingMerge = false,
     Future<void> Function(List<OcptSceneRow> scenesAboutToBeDeleted)? onScenesDeleted,
+    Future<void> Function({required String sourceSceneId, required String targetSceneId})?
+    onScenesMerged,
   }) => guardOutcome("reconcile", () async {
-    final existingRows =
-        await (database.select(database.ocptScenesTable)
-              ..where((row) => row.screenplayId.equals(screenplayId) & row.isDeleted.not())
-              ..orderBy([(row) => OrderingTerm.asc(row.position)]))
-            .get();
-
-    final parsedScenes = _buildParsedScenes(document);
-    final matches = _matchScenes(existingRows: existingRows, parsedScenes: parsedScenes);
-
     await database.transaction(() async {
-      if (matches.rowsToDelete.isNotEmpty && onScenesDeleted != null) {
-        await onScenesDeleted(matches.rowsToDelete);
+      var existingRows = await _liveRows(database: database, screenplayId: screenplayId);
+
+      if (onScenesMerged != null) {
+        final merged = await _mergeDuplicates(rows: existingRows, onScenesMerged: onScenesMerged);
+        if (merged) {
+          existingRows = await _liveRows(database: database, screenplayId: screenplayId);
+        }
       }
 
-      for (final row in matches.rowsToDelete) {
-        await (database.update(database.ocptScenesTable)..where((table) => table.id.equals(row.id)))
-            .write(const OcptScenesTableCompanion(isDeleted: Value(true)));
+      final parsedScenes = _buildParsedScenes(document);
+      final matches = _matchScenes(
+        existingRows: existingRows,
+        parsedScenes: parsedScenes,
+        isIncomingMerge: isIncomingMerge,
+      );
+
+      if (!isIncomingMerge) {
+        if (matches.rowsToDelete.isNotEmpty && onScenesDeleted != null) {
+          await onScenesDeleted(matches.rowsToDelete);
+        }
+
+        for (final row in matches.rowsToDelete) {
+          await OcptRowStampService.writeAndStamp(
+            database: database,
+            table: database.ocptScenesTable,
+            rowId: row.id,
+            current: row,
+            next: row.copyWith(isDeleted: true),
+            stamps: stamps,
+          );
+        }
       }
 
+      final rowsById = {for (final row in existingRows) row.id: row};
       for (var position = 0; position < parsedScenes.length; position++) {
         final parsedScene = parsedScenes[position];
         final matchedId = matches.idsByHeadingIndex[position];
 
-        await database
-            .into(database.ocptScenesTable)
-            .insertOnConflictUpdate(
-              OcptScenesTableCompanion.insert(
-                id: matchedId ?? const Uuid().v4(),
+        final OcptSceneRow? current;
+        final OcptSceneRow next;
+        if (isIncomingMerge) {
+          current = matchedId == null ? null : rowsById[matchedId];
+          if (current == null) {
+            continue;
+          }
+          next = current.copyWith(charStart: parsedScene.charStart, charEnd: parsedScene.charEnd);
+        } else {
+          final id =
+              matchedId ??
+              ocptDeterministicSceneId(
                 screenplayId: screenplayId,
-                position: position,
-                heading: parsedScene.heading.headingText,
-                sceneNumber: Value(parsedScene.heading.sceneNumber),
-                charStart: parsedScene.charStart,
-                charEnd: parsedScene.charEnd,
-              ),
-            );
+                fountainText: document.sourceText,
+                headingIndex: position,
+              );
+          // A row sitting under the id of a new scene is a tombstone of the very same scene, which
+          // typing the heading again revives.
+          current = rowsById[id] ?? await _anyRowOf(database: database, id: id);
+          next = OcptSceneRow(
+            id: id,
+            screenplayId: screenplayId,
+            position: position,
+            heading: parsedScene.heading.headingText,
+            sceneNumber: parsedScene.heading.sceneNumber,
+            charStart: parsedScene.charStart,
+            charEnd: parsedScene.charEnd,
+            isDeleted: false,
+          );
+        }
+
+        await OcptRowStampService.writeAndStamp(
+          database: database,
+          table: database.ocptScenesTable,
+          rowId: next.id,
+          current: current,
+          next: next,
+          stamps: stamps,
+        );
       }
     });
   });
@@ -138,12 +199,14 @@ class OcptSceneIndexService extends AbsOcptService {
   /// **Unguarded**, exactly as `OcptElementsService.tombstoneRoleLinksOfRole` is: its only caller
   /// has already refused the write on a preview connection and is already inside the transaction
   /// removing the episode, so a second guard here would only be able to disagree with the first.
+  /// Every tombstone is stamped through [stamps], which that caller owns and flushes.
   ///
   /// {@macro open_cine_prod_tools.tombstones}
   @useResult
   Future<OcptDatabaseResult<List<String>>> tombstoneScenesOfScreenplay({
     required OcptProjectDatabase database,
     required String screenplayId,
+    required OcptRowStampService stamps,
   }) => guardResult("tombstoneScenesOfScreenplay", () async {
     final rows = await (database.select(
       database.ocptScenesTable,
@@ -152,14 +215,66 @@ class OcptSceneIndexService extends AbsOcptService {
       return const [];
     }
 
-    final ids = rows.map((row) => row.id).toList(growable: false);
+    for (final row in rows) {
+      await OcptRowStampService.writeAndStamp(
+        database: database,
+        table: database.ocptScenesTable,
+        rowId: row.id,
+        current: row,
+        next: row.copyWith(isDeleted: true),
+        stamps: stamps,
+      );
+    }
 
-    await (database.update(database.ocptScenesTable)..where((table) => table.id.isIn(ids))).write(
-      const OcptScenesTableCompanion(isDeleted: Value(true)),
-    );
-
-    return ids;
+    return rows.map((row) => row.id).toList(growable: false);
   });
+
+  /// Get every live scene row of [screenplayId], in position order, ties broken by id.
+  Future<List<OcptSceneRow>> _liveRows({
+    required OcptProjectDatabase database,
+    required String screenplayId,
+  }) =>
+      (database.select(database.ocptScenesTable)
+            ..where((row) => row.screenplayId.equals(screenplayId) & row.isDeleted.not())
+            ..orderBy([(row) => OrderingTerm.asc(row.position), (row) => OrderingTerm.asc(row.id)]))
+          .get();
+
+  /// Get the row named [id], tombstone or not, or null when there is none.
+  Future<OcptSceneRow?> _anyRowOf({required OcptProjectDatabase database, required String id}) =>
+      (database.select(
+        database.ocptScenesTable,
+      )..where((row) => row.id.equals(id))).getSingleOrNull();
+
+  /// Fold every group of duplicate rows of [rows] into its lowest id, through [onScenesMerged], and
+  /// tell whether any was.
+  ///
+  /// A duplicate is a live row sharing its heading, its scene number and its position with
+  /// another one: the same scene, minted twice by two replicas.
+  Future<bool> _mergeDuplicates({
+    required List<OcptSceneRow> rows,
+    required Future<void> Function({required String sourceSceneId, required String targetSceneId})
+    onScenesMerged,
+  }) async {
+    final groups = <(String, String?, int), List<OcptSceneRow>>{};
+    for (final row in rows) {
+      groups.putIfAbsent((row.heading, row.sceneNumber, row.position), () => []).add(row);
+    }
+
+    var merged = false;
+    for (final group in groups.values) {
+      if (group.length < 2) {
+        continue;
+      }
+
+      final ids = group.map((row) => row.id).toList()..sort();
+      for (final sourceId in ids.skip(1)) {
+        await onScenesMerged(sourceSceneId: sourceId, targetSceneId: ids.first);
+        merged = true;
+      }
+    }
+
+    return merged;
+  }
 
   /// Build the ordered list of [_ParsedScene] for [document], computing each scene's character
   /// range as spanning from its heading's start offset to the next scene heading's start offset
@@ -179,10 +294,12 @@ class OcptSceneIndexService extends AbsOcptService {
     ];
   }
 
-  /// Run the three matching passes described in [reconcile] and return the resulting plan.
+  /// Run the matching passes described in [reconcile] and return the resulting plan: the third
+  /// one, by relative order, only when [isIncomingMerge] is false.
   static _SceneMatchPlan _matchScenes({
     required List<OcptSceneRow> existingRows,
     required List<_ParsedScene> parsedScenes,
+    required bool isIncomingMerge,
   }) {
     final unmatchedRows = List<OcptSceneRow>.of(existingRows);
     final idsByHeadingIndex = List<String?>.filled(parsedScenes.length, null);
@@ -211,6 +328,10 @@ class OcptSceneIndexService extends AbsOcptService {
       if (matchIndex != -1) {
         idsByHeadingIndex[i] = unmatchedRows.removeAt(matchIndex).id;
       }
+    }
+
+    if (isIncomingMerge) {
+      return _SceneMatchPlan(idsByHeadingIndex: idsByHeadingIndex, rowsToDelete: const []);
     }
 
     // Pass 3: match whatever is left, in relative order.

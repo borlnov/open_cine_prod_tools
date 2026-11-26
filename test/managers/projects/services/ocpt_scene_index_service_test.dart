@@ -6,6 +6,7 @@ import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fountain_kit/fountain_kit.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_scene_index_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import '../../../ocpt_result_expectations.dart';
@@ -65,6 +66,7 @@ EXT. STREET - NIGHT
 
 Action.
 '''),
+          stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
         )
         .okOrFail;
 
@@ -92,6 +94,7 @@ EXT. STREET - NIGHT
 
 Action.
 '''),
+          stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
         )
         .okOrFail;
 
@@ -116,6 +119,7 @@ EXT. STREET - NIGHT
 
 Action.
 '''),
+          stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
         )
         .okOrFail;
 
@@ -147,6 +151,7 @@ EXT. STREET - NIGHT #2#
 
 Action.
 '''),
+            stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
           )
           .okOrFail;
 
@@ -166,6 +171,7 @@ EXT. STREET - NIGHT #2#
 
 Action.
 '''),
+            stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
           )
           .okOrFail;
 
@@ -193,6 +199,7 @@ EXT. STREET - NIGHT #2#
 
 Action.
 '''),
+            stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
           )
           .okOrFail;
 
@@ -212,6 +219,7 @@ EXT. STREET - NIGHT #2#
 
 Action.
 '''),
+            stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
           )
           .okOrFail;
 
@@ -237,6 +245,7 @@ EXT. STREET - NIGHT
 
 Action.
 '''),
+          stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
         )
         .okOrFail;
 
@@ -257,6 +266,7 @@ INT. HOUSE - DAY
 
 Action.
 '''),
+          stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
         )
         .okOrFail;
 
@@ -283,6 +293,7 @@ EXT. STREET - NIGHT
 
 Action.
 '''),
+          stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
         )
         .okOrFail;
 
@@ -298,6 +309,7 @@ INT. HOUSE - DAY
 
 Action.
 '''),
+          stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
         )
         .okOrFail;
 
@@ -332,6 +344,7 @@ EXT. STREET - NIGHT
 
 Action.
 '''),
+            stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
           )
           .okOrFail;
 
@@ -352,6 +365,7 @@ EXT. STREET - NIGHT
 
 Action.
 '''),
+            stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
           )
           .okOrFail;
 
@@ -380,7 +394,12 @@ Action.
       final document = _parse(source);
 
       await service
-          .reconcile(database: database, screenplayId: screenplayId, document: document)
+          .reconcile(
+            database: database,
+            screenplayId: screenplayId,
+            document: document,
+            stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+          )
           .okOrFail;
 
       final scenes = await readScenes();

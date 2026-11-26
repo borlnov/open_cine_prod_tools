@@ -169,9 +169,11 @@ void main() {
   });
 
   Future<List<String>> sceneHeadingsOf(OcptProjectDatabase database) async {
-    final scenes = await (database.select(
-      database.ocptScenesTable,
-    )..orderBy([(table) => OrderingTerm.asc(table.position)])).get();
+    final scenes =
+        await (database.select(database.ocptScenesTable)
+              ..where((table) => table.isDeleted.equals(false))
+              ..orderBy([(table) => OrderingTerm.asc(table.position)]))
+            .get();
     return scenes.map((scene) => scene.heading).toList();
   }
 
@@ -243,15 +245,15 @@ void main() {
         mergedText,
       );
 
-      // scenes is derived and recomputed from the merged text, not merged itself — both replicas
-      // must show the very same two scene headings.
+      // Each replica minted its own row for each heading when it saved: the duplicates are folded
+      // into one on both, so both show the very same two scene headings.
       const expectedHeadings = ['INT. HOUSE - DAY', 'EXT. STREET - NIGHT'];
       expect(await sceneHeadingsOf(replicaA), expectedHeadings);
       expect(await sceneHeadingsOf(replicaB), expectedHeadings);
     },
   );
 
-  test('scenes is never named by any changeset pushed while syncing a screenplay merge', () async {
+  test('a changeset names the identity of a scene and never its local geometry', () async {
     final deviceA = buildDevice('device-a');
     final deviceB = buildDevice('device-b');
 
@@ -296,12 +298,19 @@ void main() {
     final stored = (await storage.readSince(OcptSequenceNumber.zero)).value!;
     expect(stored, isNotEmpty);
 
+    final sceneColumns = <String>{};
     for (final entry in stored) {
       final changeset = OcptChangeset.decode(entry.envelope.payload);
       for (final stamp in changeset.fieldStamps) {
-        expect(stamp.tableName, isNot('scenes'));
+        if (stamp.tableName == 'scenes') {
+          sceneColumns.add(stamp.columnName);
+        }
       }
     }
+
+    expect(sceneColumns, containsAll(['id', 'screenplayId', 'heading', 'position', 'isDeleted']));
+    expect(sceneColumns, isNot(contains('charStart')));
+    expect(sceneColumns, isNot(contains('charEnd')));
   });
 
   test(

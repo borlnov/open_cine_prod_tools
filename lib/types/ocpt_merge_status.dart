@@ -19,6 +19,11 @@ enum OcptMergeStatus with MixinResultStatus {
   /// A stamp names a column that no column of its table maps to.
   unknownColumn(isSuccess: false, canBeRetried: false),
 
+  /// A row of the changeset names another one this replica does not hold (a shot whose scene has
+  /// not arrived yet, say): nothing of the changeset is applied, and it can be tried again once
+  /// what it depends on is here. The `extraInfo` is an `OcptSyncMergeFailure`.
+  missingDependency(isSuccess: false, canBeRetried: true),
+
   /// The merge of a screenplay's text failed on the database: nothing of the changeset is applied.
   /// The `extraInfo` is an `OcptSyncMergeFailure` carrying the type of what failed.
   databaseError(isSuccess: false, canBeRetried: true);

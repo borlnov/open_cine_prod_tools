@@ -26,13 +26,14 @@ abstract final class OcptProjectVersionsRestoreOps {
   /// {@macro open_cine_prod_tools.OcptProjectVersionsService.restoreIsAnEdit}
   ///
   /// The tables are walked in dependency order — a screenplay before its scenes, a scene before the
-  /// shots pointing at it — and `scenes` is the one that carries no stamp at all: ADR 0010 keeps it
-  /// out of the merge entirely, since it is derived from the screenplay text and recomputed
-  /// locally. Its rows still go back **verbatim, ids included**, which is what stops the restored
-  /// `shots.sceneId` and `shot_coverages.sceneId` references from dangling; and a scene the payload
-  /// doesn't carry is tombstoned rather than deleted, for the reason `OcptScenesTable.isDeleted`
-  /// gives — the tombstoned shots and coverages still left over from the working copy reference it,
-  /// and `PRAGMA foreign_keys` is on.
+  /// shots pointing at it. `scenes` is stamped like any synchronised table, for its identity
+  /// columns only: `charStart` and `charEnd` are local to each replica
+  /// (`ocptSynchronisedLocalColumns`), written back but never stamped. Its rows go back **verbatim,
+  /// ids included**, which is what stops the restored `shots.sceneId` and `shot_coverages.sceneId`
+  /// references from dangling; and a scene the payload doesn't carry is tombstoned rather than
+  /// deleted, for the reason `OcptScenesTable.isDeleted` gives — the tombstoned shots and
+  /// coverages still left over from the working copy reference it, and `PRAGMA foreign_keys` is
+  /// on.
   ///
   /// `budget_mileage_rates` is restored **before** the twelve resources tables below, for the one
   /// reason it has to be: `people.mileageRateId` may name one of its rows, and a row the payload
@@ -158,7 +159,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       payloadRows: payload.scenes,
       rowIdOf: (row) => row.id,
       tombstonedOf: (row) => row.copyWith(isDeleted: true),
-      stamps: null,
+      stamps: stamps,
     );
 
     await restoreTable(

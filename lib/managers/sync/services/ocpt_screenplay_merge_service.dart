@@ -117,6 +117,44 @@ class OcptScreenplayMergeService extends AbsOcptService {
     }
   });
 
+  /// Rerun what is derived from the screenplay [screenplayId]'s current text on [fileDatabase] —
+  /// its scene index, its cast, its coverage and its breakdown tags, the way a clean merge does
+  /// after writing a text — without writing any text, for a screenplay whose scenes another replica
+  /// sent while its text did not change.
+  ///
+  /// Answers `ok` with nothing to do for a screenplay this replica does not hold, or holds only as
+  /// a tombstone. Like a merge, it is the engine path: no preview guard, and nothing is created or
+  /// tombstoned in the scene index.
+  @useResult
+  Future<OcptDatabaseOutcome> deriveFromCurrentText({
+    required OcptProjectDatabase fileDatabase,
+    required String screenplayId,
+  }) => guardOutcome("deriveFromCurrentText", () async {
+    final screenplay = await (fileDatabase.select(
+      fileDatabase.ocptScreenplaysTable,
+    )..where((table) => table.id.equals(screenplayId) & table.isDeleted.not())).getSingleOrNull();
+    if (screenplay == null) {
+      return;
+    }
+
+    await fileDatabase.transaction(() async {
+      final stamps = await OcptRowStampService.seed(
+        database: fileDatabase,
+        deviceId: await deviceId(),
+      );
+
+      await screenplayService.reconcileDerivedData(
+        database: fileDatabase,
+        screenplayId: screenplayId,
+        fountainText: screenplay.fountainText,
+        stamps: stamps,
+        isIncomingMerge: true,
+      );
+
+      await stamps.flush(fileDatabase);
+    });
+  });
+
   /// Write [mergedText] back as the screenplay [screenplayId]'s new text, through
   /// `OcptScreenplayService.reconcileScreenplayText`, seeding and flushing its own
   /// [OcptRowStampService] around one transaction — nested inside
@@ -139,6 +177,7 @@ class OcptScreenplayMergeService extends AbsOcptService {
       fountainText: mergedText,
       snapshotReason: OcptSnapshotReason.merge,
       stamps: stamps,
+      isIncomingMerge: true,
     );
 
     await stamps.flush(fileDatabase);

@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_index_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_scene_index_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_service.dart';
@@ -126,7 +127,12 @@ void main() {
   /// position.
   Future<List<OcptSceneRow>> reconcile(String source) async {
     await sceneIndexService
-        .reconcile(database: database, screenplayId: screenplayId, document: parse(source))
+        .reconcile(
+          database: database,
+          screenplayId: screenplayId,
+          document: parse(source),
+          stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+        )
         .okOrFail;
     return (database.select(database.ocptScenesTable)
           ..where((row) => row.isDeleted.equals(false))

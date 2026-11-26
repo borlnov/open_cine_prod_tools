@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_database_result_abort.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_breakdown_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_index_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_scene_index_merge_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_scene_index_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_coverage_service.dart';
@@ -252,6 +253,10 @@ class OcptScreenplayService extends AbsOcptService {
   /// that, since both read the scenes' `charStart`/`charEnd` as the new text has just redefined
   /// them, and both re-check stored anchors against the text just saved.
   ///
+  /// [isIncomingMerge] is true for the engine path alone: the scene index then only matches and
+  /// measures what another replica already sent, and neither creates nor tombstones a scene
+  /// (`OcptSceneIndexService.reconcile`).
+  ///
   /// Neither the transaction nor [stamps] is this method's own: it must run inside an
   /// already-open transaction, [stamps] must already be seeded, and the caller flushes it exactly
   /// once, after this returns — never twice inside the same transaction.
@@ -261,6 +266,7 @@ class OcptScreenplayService extends AbsOcptService {
     required String fountainText,
     required OcptSnapshotReason snapshotReason,
     required OcptRowStampService stamps,
+    bool isIncomingMerge = false,
   }) async {
     final currentScreenplay = await (database.select(
       database.ocptScreenplaysTable,
@@ -283,16 +289,54 @@ class OcptScreenplayService extends AbsOcptService {
       stamps: stamps,
     );
 
+    await reconcileDerivedData(
+      database: database,
+      screenplayId: screenplayId,
+      fountainText: fountainText,
+      stamps: stamps,
+      isIncomingMerge: isIncomingMerge,
+    );
+
+    await _pruneSnapshots(database: database, screenplayId: screenplayId, stamps: stamps);
+  }
+
+  /// Rerun everything that is derived from the text [fountainText] of the screenplay
+  /// [screenplayId] in [database], without writing that text: the scene index
+  /// (`OcptSceneIndexService.reconcile`, passing `OcptShotListService.detachShotsFromDeletedScenes`
+  /// as `onScenesDeleted`, so a scene removed by a save orphans its shots rather than silently
+  /// dropping them, and `OcptSceneIndexMergeOps.mergeScene` as `onScenesMerged`), the cast
+  /// (`OcptRoleIndexService.reconcile`), the shots' scenario coverage staleness and the breakdown
+  /// tags' anchors (`OcptBreakdownService.reconcileTags`).
+  ///
+  /// The tail of [reconcileScreenplayText], and what the engine runs by itself for a screenplay
+  /// whose scenes another replica sent while its text did not change. [isIncomingMerge] and
+  /// [stamps] are as in [reconcileScreenplayText]; the same transaction rules apply.
+  Future<void> reconcileDerivedData({
+    required OcptProjectDatabase database,
+    required String screenplayId,
+    required String fountainText,
+    required OcptRowStampService stamps,
+    bool isIncomingMerge = false,
+  }) async {
     final document = _fountainParser.parse(fountainText);
     await _sceneIndexService
         .reconcile(
           database: database,
           screenplayId: screenplayId,
           document: document,
+          stamps: stamps,
+          isIncomingMerge: isIncomingMerge,
           onScenesDeleted: (scenesAboutToBeDeleted) =>
               _shotListService.detachShotsFromDeletedScenes(
                 database: database,
                 scenesAboutToBeDeleted: scenesAboutToBeDeleted,
+                stamps: stamps,
+              ),
+          onScenesMerged: ({required sourceSceneId, required targetSceneId}) =>
+              OcptSceneIndexMergeOps.mergeScene(
+                database: database,
+                sourceSceneId: sourceSceneId,
+                targetSceneId: targetSceneId,
                 stamps: stamps,
               ),
         )
@@ -318,8 +362,6 @@ class OcptScreenplayService extends AbsOcptService {
       currentFountainText: fountainText,
       stamps: stamps,
     );
-
-    await _pruneSnapshots(database: database, screenplayId: screenplayId, stamps: stamps);
   }
 
   /// Load every live episode of the project in [database] — every live `screenplays` row — in
@@ -554,7 +596,11 @@ class OcptScreenplayService extends AbsOcptService {
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
 
       final sceneIds = (await _sceneIndexService
-          .tombstoneScenesOfScreenplay(database: database, screenplayId: screenplayId)
+          .tombstoneScenesOfScreenplay(
+            database: database,
+            screenplayId: screenplayId,
+            stamps: stamps,
+          )
           .valueOrAbort())!;
       final shotIds = await _shotListService.tombstoneShotsOfScreenplay(
         database: database,

@@ -7,6 +7,7 @@ import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_diff.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_version.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_synchronised_tables.dart';
 
 /// Resolve the device id a domain service's own writes stamp with, once per write rather than
 /// baked in at construction: `OcptPropertiesManager.loadOrCreateDeviceId` is the only
@@ -42,10 +43,10 @@ typedef OcptDeviceIdGetter = Future<String> Function();
 /// One instance covers one transaction: [seed] it once, hand it to every table write that
 /// transaction makes — [writeAndStamp] for a single row, or a caller's own loop that calls
 /// [writeAndStamp] once per row — and [flush] it exactly once, at the end, after every write has
-/// been recorded. A table no merge ever needs to see (`scenes`, derived from the screenplay text
-/// and never synchronised) simply never receives a stamp: every stamping call in this class takes
-/// the accumulator itself as an optional parameter or method, and the caller passes `null` to skip
-/// it, exactly as [OcptRowFieldVersionRow]'s own class doc names `scenes` as the one exception.
+/// been recorded. A write whose caller passes `null` for the accumulator records nothing, and so
+/// does a column the synchronised-table rule keeps local to each replica
+/// (`ocptSynchronisedLocalColumns`, `scenes.char_start` and `scenes.char_end`): the row is written
+/// whole, and only its other columns are stamped.
 class OcptRowStampService extends AbsWithLifeCycle {
   /// The device id every stamp this instance writes carries: this replica's own.
   final String deviceId;
@@ -107,6 +108,11 @@ class OcptRowStampService extends AbsWithLifeCycle {
     final version = _version ??= ocptNextRowStampVersion(_clock);
 
     for (final columnName in columnNames) {
+      if (ocptIsLocalColumn(table.actualTableName, columnName)) {
+        // A column local to each replica is written, never stamped: nothing of it is pushed.
+        continue;
+      }
+
       _pending.add(
         OcptRowFieldVersionsTableCompanion.insert(
           targetTableName: table.actualTableName,
@@ -149,8 +155,8 @@ class OcptRowStampService extends AbsWithLifeCycle {
   /// and its own tombstoned copy as [next], and only the tombstone column (or whichever few columns
   /// that copy actually flips) ends up written and stamped.
   ///
-  /// [stamps] is `null` for a table no merge ever needs to see (`scenes`): the row is still
-  /// written, simply with nothing recorded about it in `row_field_versions`.
+  /// [stamps] is `null` for a write no merge ever needs to see: the row is still written, simply
+  /// with nothing recorded about it in `row_field_versions`.
   static Future<void> writeAndStamp<D extends DataClass>({
     required OcptProjectDatabase database,
     required TableInfo<Table, D> table,
