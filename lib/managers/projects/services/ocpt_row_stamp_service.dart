@@ -87,6 +87,14 @@ class OcptRowStampService extends AbsWithLifeCycle {
     }
   }
 
+  /// Stamp every column of [row] — the row [rowId] of [table], already in the database — as
+  /// written now, for a row that was written before anything stamped its table.
+  void stampExistingRow<D extends DataClass>({
+    required TableInfo<Table, D> table,
+    required String rowId,
+    required D row,
+  }) => _stamp(table: table, rowId: rowId, columnNames: row.toJson().keys);
+
   /// Write every stamp handed out since this instance was seeded into [database].
   Future<void> flush(OcptProjectDatabase database) async {
     if (_pending.isEmpty) {

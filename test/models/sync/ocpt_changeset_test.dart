@@ -96,4 +96,12 @@ void main() {
     expect(json['value'], isA<String>());
     expect(OcptFieldStamp.fromJson(json), stringStamp);
   });
+
+  test('a changeset carries the current format, and one without a format reads as the first', () {
+    const changeset = OcptChangeset(fieldStamps: []);
+
+    expect(changeset.format, OcptChangeset.currentFormat);
+    expect(OcptChangeset.decode(changeset.encode()).format, OcptChangeset.currentFormat);
+    expect(OcptChangeset.fromJson(const {'fieldStamps': <dynamic>[]}).format, 1);
+  });
 }

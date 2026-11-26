@@ -7,6 +7,7 @@ import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -17,8 +18,34 @@ import 'package:open_cine_prod_tools/models/sync/ocpt_changeset.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_stamp.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_screenplay_merge_conflict.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_merge_failure.dart';
+import 'package:open_cine_prod_tools/types/ocpt_merge_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:uuid/uuid.dart';
+
+/// How an attempt to apply one received changeset went: applied (with the conflicts it raised),
+/// parked for a reason, or failed on the database.
+class _OcptApplyAttempt {
+  /// The conflicts a screenplay merge raised, when it was applied.
+  final List<OcptScreenplayMergeConflict> conflicts;
+
+  /// Why it has to be parked, or null.
+  final OcptParkedChangesetReason? parkedReason;
+
+  /// What failed on the database, or null.
+  final Object? failure;
+
+  /// Create the attempt that applied, raising [conflicts].
+  const _OcptApplyAttempt.applied(this.conflicts) : parkedReason = null, failure = null;
+
+  /// Create the attempt that has to park the changeset, for [parkedReason].
+  const _OcptApplyAttempt.parked(OcptParkedChangesetReason this.parkedReason)
+    : conflicts = const [],
+      failure = null;
+
+  /// Create the attempt that failed on the database, with [failure] as detail.
+  const _OcptApplyAttempt.failed(this.failure) : conflicts = const [], parkedReason = null;
+}
 
 /// Turn a replica's own un-pushed local edits into a changeset and append it to a relay
 /// ([pushLocalEdits]), and apply every changeset a relay holds that this replica hasn't seen yet
@@ -183,12 +210,21 @@ class OcptChangesetService extends AbsOcptService {
   /// this one call, not one per changeset. When [storage] has nothing new, this does nothing: no
   /// merge runs and [relayId]'s cursor is left untouched.
   ///
+  /// **A changeset never blocks the others.** One the merge cannot apply — a row naming one this
+  /// replica does not hold yet, a table or a column it does not know, a payload it cannot read — is
+  /// parked in `sync_parked_changesets` and the cursor moves past it. Every parked changeset is
+  /// tried again at the start of each pull and after each changeset applied, so one waiting for a
+  /// row that arrives later (through this relay or another) applies as soon as it can. Once a
+  /// changeset of a device is parked, the later ones of that device are parked behind it; the other
+  /// devices' are not held back. Parking is safe because the resolution of a column is
+  /// commutative: the order changesets apply in does not change the result.
+  ///
   /// Returns every [OcptScreenplayMergeConflict] raised while applying any of those changesets, in
   /// the order they were applied — empty when nothing conflicted, which is the ordinary case — or
-  /// the status of a [storage] that could not be read, with nothing applied. A changeset the merge
-  /// refuses answers `unreachable` with the merge's own detail and the cursor is not advanced, so
-  /// the next pull reads the batch again; the changesets applied before it stay applied. A failure
-  /// of the database itself is not answered but raised, for the caller to settle.
+  /// the status of a [storage] that could not be read, with nothing applied. A failure of the
+  /// project database while applying one answers `unreachable` with its detail and the cursor is
+  /// not advanced, so the next pull reads the batch again; the changesets applied before it stay
+  /// applied.
   @useResult
   Future<ResultWithStatus<OcptRemoteStorageStatus, List<OcptScreenplayMergeConflict>>>
   pullAndApply({
@@ -196,6 +232,9 @@ class OcptChangesetService extends AbsOcptService {
     required OcptRemoteStorage storage,
     required String relayId,
   }) async {
+    final conflicts = <OcptScreenplayMergeConflict>[];
+    conflicts.addAll(await _replayParked(database: database));
+
     final cursor = await _lastAppliedSequence(database: database, relayId: relayId);
     final read = await storage.readSince(cursor);
     final stored = read.value;
@@ -203,26 +242,33 @@ class OcptChangesetService extends AbsOcptService {
       return ResultWithStatus(status: read.status, extraInfo: read.extraInfo);
     }
     if (stored.isEmpty) {
-      return const ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: []);
+      return ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: conflicts);
     }
 
     var highestSequence = cursor;
-    final conflicts = <OcptScreenplayMergeConflict>[];
     for (final entry in stored) {
-      final applied = await mergeService.applyChangeset(
-        fileDatabase: database,
-        changeset: OcptChangeset.decode(entry.envelope.payload),
+      final isBehindParked = await _hasParkedChangesetOf(
+        database: database,
+        relayId: relayId,
+        originDeviceId: entry.envelope.originDeviceId,
       );
-      final appliedConflicts = applied.value;
-      if (applied.isError || appliedConflicts == null) {
+      final attempt = isBehindParked
+          ? const _OcptApplyAttempt.parked(OcptParkedChangesetReason.missingDependency)
+          : await _tryApply(database, entry.envelope.payload, entry.sequenceNumber);
+      final failure = attempt.failure;
+      if (failure != null) {
         // The cursor stays where it was, so the next pull reads this changeset again.
-        return ResultWithStatus(
-          status: OcptRemoteStorageStatus.unreachable,
-          extraInfo: applied.extraInfo,
-        );
+        return ResultWithStatus(status: OcptRemoteStorageStatus.unreachable, extraInfo: failure);
       }
 
-      conflicts.addAll(appliedConflicts);
+      final reason = attempt.parkedReason;
+      if (reason != null) {
+        await _park(database: database, relayId: relayId, entry: entry, reason: reason);
+      } else {
+        conflicts.addAll(attempt.conflicts);
+        conflicts.addAll(await _replayParked(database: database));
+      }
+
       if (entry.sequenceNumber > highestSequence) {
         highestSequence = entry.sequenceNumber;
       }
@@ -235,6 +281,195 @@ class OcptChangesetService extends AbsOcptService {
     );
 
     return ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: conflicts);
+  }
+
+  /// Summarise the changesets this replica holds parked, whatever relay carried them: how many, and
+  /// the reason most of them wait for (null when none does) — what the sync status panel shows.
+  Future<({int count, OcptParkedChangesetReason? dominantReason})> parkedSummary({
+    required OcptProjectDatabase database,
+  }) async {
+    final rows = await database.select(database.ocptSyncParkedChangesetsTable).get();
+
+    final counts = <OcptParkedChangesetReason, int>{};
+    for (final row in rows) {
+      counts[row.reason] = (counts[row.reason] ?? 0) + 1;
+    }
+
+    OcptParkedChangesetReason? dominant;
+    for (final reason in OcptParkedChangesetReason.values) {
+      if ((counts[reason] ?? 0) > (counts[dominant] ?? 0)) {
+        dominant = reason;
+      }
+    }
+
+    return (count: rows.length, dominantReason: dominant);
+  }
+
+  /// Tell whether [database] holds a `scenes` row no stamp names: a project shared before `scenes`
+  /// was synchronised, whose rows were never pushed (see [stampUnstampedScenes]).
+  Future<bool> hasUnstampedScenes({required OcptProjectDatabase database}) async =>
+      (await _unstampedScenes(database: database)).isNotEmpty;
+
+  /// Stamp, as written by [deviceId], every `scenes` row of [database] that no stamp names yet.
+  ///
+  /// The upgrade step of a project that was shared before `scenes` was synchronised: its rows were
+  /// never stamped, so none of them was ever pushed, and each replica holds scene ids of its own.
+  /// Once stamped they leave with the next push, and the duplicates the replicas minted for the
+  /// same scene are folded together by the derivation that follows their arrival. A stamp needs
+  /// the device id, which a schema migration does not have, hence a step of the session. Does
+  /// nothing once every row is stamped.
+  Future<void> stampUnstampedScenes({
+    required OcptProjectDatabase database,
+    required String deviceId,
+  }) => database.transaction(() async {
+    final unstamped = await _unstampedScenes(database: database);
+    if (unstamped.isEmpty) {
+      return;
+    }
+
+    final stamps = await OcptRowStampService.seed(database: database, deviceId: deviceId);
+    for (final row in unstamped) {
+      stamps.stampExistingRow(table: database.ocptScenesTable, rowId: row.id, row: row);
+    }
+    await stamps.flush(database);
+  });
+
+  /// Get every `scenes` row of [database] that no `row_field_versions` stamp names.
+  Future<List<OcptSceneRow>> _unstampedScenes({required OcptProjectDatabase database}) async {
+    final scenes = await database.select(database.ocptScenesTable).get();
+    if (scenes.isEmpty) {
+      return const [];
+    }
+
+    final stamped =
+        (await (database.select(database.ocptRowFieldVersionsTable)..where(
+                  (table) => table.targetTableName.equals(database.ocptScenesTable.actualTableName),
+                ))
+                .get())
+            .map((row) => row.rowId)
+            .toSet();
+
+    return scenes.where((row) => !stamped.contains(row.id)).toList();
+  }
+
+  /// Decode and apply the changeset [payload], and say how it went: applied, parked for a reason,
+  /// or failed on the database.
+  Future<_OcptApplyAttempt> _tryApply(
+    OcptProjectDatabase database,
+    Uint8List payload,
+    OcptSequenceNumber sequence,
+  ) async {
+    final OcptChangeset changeset;
+    try {
+      changeset = OcptChangeset.decode(payload);
+    } catch (_) {
+      logger.w("The changeset at sequence ${sequence.value} cannot be read: it is parked");
+      return const _OcptApplyAttempt.parked(OcptParkedChangesetReason.unreadable);
+    }
+
+    final applied = await mergeService.applyChangeset(fileDatabase: database, changeset: changeset);
+    final isOlder = changeset.format < OcptChangeset.currentFormat;
+
+    return switch (applied.status) {
+      OcptMergeStatus.ok => _OcptApplyAttempt.applied(applied.value ?? const []),
+      OcptMergeStatus.unknownTable || OcptMergeStatus.unknownColumn => _OcptApplyAttempt.parked(
+        isOlder ? OcptParkedChangesetReason.olderPeer : OcptParkedChangesetReason.newerPeer,
+      ),
+      OcptMergeStatus.missingDependency => _OcptApplyAttempt.parked(
+        isOlder ? OcptParkedChangesetReason.olderPeer : OcptParkedChangesetReason.missingDependency,
+      ),
+      OcptMergeStatus.databaseError => _OcptApplyAttempt.failed(applied.extraInfo),
+    };
+  }
+
+  /// Keep [entry] aside in `sync_parked_changesets`, for [reason].
+  Future<void> _park({
+    required OcptProjectDatabase database,
+    required String relayId,
+    required OcptStoredChangeset entry,
+    required OcptParkedChangesetReason reason,
+  }) {
+    logger.w("The changeset at sequence ${entry.sequenceNumber.value} is parked: ${reason.name}");
+
+    return database
+        .into(database.ocptSyncParkedChangesetsTable)
+        .insertOnConflictUpdate(
+          OcptSyncParkedChangesetsTableCompanion.insert(
+            relayId: relayId,
+            sequence: entry.sequenceNumber.value,
+            changesetId: entry.envelope.changesetId,
+            originDeviceId: entry.envelope.originDeviceId,
+            payload: entry.envelope.payload,
+            reason: reason,
+            parkedAt: DateTime.now(),
+          ),
+        );
+  }
+
+  /// Tell whether a changeset written by [originDeviceId] is parked from [relayId]: whatever that
+  /// device sent after it, through the same relay, has to wait behind it, so its edits still apply
+  /// in the order it made them. Another relay's order says nothing about this one's.
+  Future<bool> _hasParkedChangesetOf({
+    required OcptProjectDatabase database,
+    required String relayId,
+    required String originDeviceId,
+  }) async {
+    final rows =
+        await (database.select(database.ocptSyncParkedChangesetsTable)
+              ..where(
+                (table) =>
+                    table.relayId.equals(relayId) & table.originDeviceId.equals(originDeviceId),
+              )
+              ..limit(1))
+            .get();
+
+    return rows.isNotEmpty;
+  }
+
+  /// Try again every parked changeset, whichever relay carried it — what one is waiting for may
+  /// arrive through another — in the order they were parked, until a whole pass applies none, and
+  /// answer the conflicts they raised.
+  ///
+  /// A parked changeset that still cannot be applied stays parked, and holds back the later ones of
+  /// its own device on its own relay for this pass; the other devices' changesets are not held back.
+  Future<List<OcptScreenplayMergeConflict>> _replayParked({
+    required OcptProjectDatabase database,
+  }) async {
+    final conflicts = <OcptScreenplayMergeConflict>[];
+
+    var progressed = true;
+    while (progressed) {
+      progressed = false;
+
+      final parked =
+          await (database.select(database.ocptSyncParkedChangesetsTable)..orderBy([
+                (table) => OrderingTerm.asc(table.parkedAt),
+                (table) => OrderingTerm.asc(table.sequence),
+              ]))
+              .get();
+      final blockedDevices = <String>{};
+
+      for (final row in parked) {
+        if (blockedDevices.contains('${row.relayId}|${row.originDeviceId}')) {
+          continue;
+        }
+
+        final attempt = await _tryApply(database, row.payload, OcptSequenceNumber(row.sequence));
+        if (attempt.parkedReason != null || attempt.failure != null) {
+          blockedDevices.add('${row.relayId}|${row.originDeviceId}');
+          continue;
+        }
+
+        await (database.delete(database.ocptSyncParkedChangesetsTable)..where(
+              (table) => table.relayId.equals(row.relayId) & table.sequence.equals(row.sequence),
+            ))
+            .go();
+        conflicts.addAll(attempt.conflicts);
+        progressed = true;
+      }
+    }
+
+    return conflicts;
   }
 
   /// Run [pushLocalEdits] followed by [pullAndApply], against the very same [relayId]: what a

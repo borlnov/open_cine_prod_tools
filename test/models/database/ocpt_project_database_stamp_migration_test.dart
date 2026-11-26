@@ -77,7 +77,7 @@ void main() {
         .getSingle();
     expect(other.data['column_name'], 'labelText');
     final userVersion = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(userVersion.data['user_version'], 5);
+    expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);
   });
 
   test('a text stamp already there is kept when it is the higher one', () async {

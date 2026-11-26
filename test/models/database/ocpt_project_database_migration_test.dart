@@ -94,6 +94,34 @@ void main() {
     expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);
   });
 
+  test('a v5 database migrates to v6, gaining the empty local parked changesets table', () async {
+    final tempDir = Directory.systemTemp.createTempSync('ocpt_migration_v5_to_v6_test_');
+    addTearDown(() => tempDir.delete(recursive: true));
+    final filePath = p.join(tempDir.path, 'movie.ocpt');
+
+    // The 5 to 6 step only creates `sync_parked_changesets` (additive): a real v5 file is what
+    // `onCreate` builds minus that table.
+    final seeded = OcptProjectDatabase(File(filePath));
+    await seeded
+        .into(seeded.ocptScreenplaysTable)
+        .insert(
+          OcptScreenplaysTableCompanion.insert(id: 's1', title: 'Draft', updatedAt: DateTime(2026)),
+        );
+    await seeded.close();
+    sqlite3.open(filePath)
+      ..execute('DROP TABLE sync_parked_changesets')
+      ..execute('PRAGMA user_version = 5')
+      ..dispose();
+
+    final migrated = OcptProjectDatabase(File(filePath));
+    addTearDown(migrated.close);
+
+    expect(await migrated.select(migrated.ocptScreenplaysTable).get(), hasLength(1));
+    expect(await migrated.select(migrated.ocptSyncParkedChangesetsTable).get(), isEmpty);
+    final userVersion = await migrated.customSelect('PRAGMA user_version').getSingle();
+    expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);
+  });
+
   test('a v1 database migrates to v2, keeping its rows, gaining the two empty local tables and the '
       'budget_lines.in_kind_resource_id column', () async {
     final tempDir = await Directory.systemTemp.createTemp('ocpt_migration_v1_to_v2_test_');

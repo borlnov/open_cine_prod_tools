@@ -169,12 +169,42 @@ class OcptSyncSession extends AbsOcptService {
     }
     _isRunning = true;
 
+    await _upgradeScenes();
     await _runSyncOnce();
 
     _newWorkSubscription = storage.newWorkStream.listen((_) => unawaited(_runPullOnly()));
     _pushTimer = Timer.periodic(pushInterval, (_) => unawaited(_runSyncOnce()));
 
     return OcptSyncSessionStatus.ok;
+  }
+
+  /// Bring a project shared before `scenes` was synchronised up to date: apply what the relay still
+  /// carries first, then stamp the scene rows nobody ever stamped, which the sync that follows
+  /// pushes. A no-op, with no pull, once every scene is stamped. A failure here only means the step runs again at
+  /// the next start: it is logged, never raised.
+  Future<void> _upgradeScenes() async {
+    try {
+      if (!await changesetService.hasUnstampedScenes(database: database)) {
+        return;
+      }
+
+      final pulled = await changesetService.pullAndApply(
+        database: database,
+        storage: storage,
+        relayId: relayId,
+      );
+      if (!pulled.status.isSuccess) {
+        logger.w('The pull before the scene upgrade of project $projectId did not succeed');
+      }
+
+      await changesetService.stampUnstampedScenes(database: database, deviceId: deviceId);
+    } catch (error, stackTrace) {
+      logger.w(
+        'The scene upgrade of project $projectId failed: ${error.runtimeType}',
+        null,
+        stackTrace,
+      );
+    }
   }
 
   /// Cancel the [pushInterval] timer and the [OcptRemoteStorage.newWorkStream] subscription, and

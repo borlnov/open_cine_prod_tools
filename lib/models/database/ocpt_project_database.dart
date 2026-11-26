@@ -25,6 +25,7 @@ import 'package:open_cine_prod_tools/models/database/converters/ocpt_floor_plan_
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_image_rights_status_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_location_availability_kind_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_page_format_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_parked_changeset_reason_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_permit_status_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_role_candidate_status_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_role_kind_converter.dart';
@@ -39,6 +40,7 @@ import 'package:open_cine_prod_tools/models/database/converters/ocpt_storyboard_
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v3.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v4.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v5.dart';
+import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v6.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_assets_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_breakdown_tags_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_budget_accounts_table.dart';
@@ -90,6 +92,7 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_shots_table.dar
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_storyboard_annotations_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_storyboard_panels_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_pairings_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_parked_changesets_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_relay_cursors_table.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_weekday_mask.dart';
 
@@ -128,6 +131,7 @@ import 'package:open_cine_prod_tools/types/ocpt_floor_plan_set_element_shape.dar
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_location_availability_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
+import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_permit_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_candidate_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
@@ -176,7 +180,8 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
 /// talks to, local to this replica and never synchronised
 /// ([OcptSyncRelayCursorsTable], `docs/architecture/sync.md`); which relay this
 /// replica's project is paired with, also local and never synchronised
-/// ([OcptSyncPairingsTable], `docs/architecture/sync.md`); and the shot list's
+/// ([OcptSyncPairingsTable], `docs/architecture/sync.md`); the changesets received and not yet
+/// applied, equally local ([OcptSyncParkedChangesetsTable]); and the shot list's
 /// storyboard and floor plans — a shot's ordered panels
 /// ([OcptStoryboardPanelsTable]) and each panel's light annotation marks
 /// ([OcptStoryboardAnnotationsTable]), and a sequence's floor plan sets
@@ -195,7 +200,8 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
 /// `ocptMigrateToSchemaV3`. Schema version 4 creates the five storyboard and floor plan tables
 /// above — additive only, carried out by `ocptMigrateToSchemaV4`. Schema version 5, frozen by
 /// 0.3.1, renames the `labelText` stamps of `storyboard_annotations` to `text` in
-/// `row_field_versions` (`ocptMigrateToSchemaV5`).
+/// `row_field_versions` (`ocptMigrateToSchemaV5`). Schema version 6 creates
+/// [OcptSyncParkedChangesetsTable] (`ocptMigrateToSchemaV6`).
 ///
 /// `OcptProjectsManager` owns the single instance open at a time.
 @DriftDatabase(
@@ -252,6 +258,7 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
     OcptFloorPlanArrowsTable,
     OcptSyncRelayCursorsTable,
     OcptSyncPairingsTable,
+    OcptSyncParkedChangesetsTable,
   ],
 )
 class OcptProjectDatabase extends _$OcptProjectDatabase {
@@ -272,7 +279,7 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
   /// always one of those two values. Freezing a stable release is the one line
   /// `lastStableSchemaVersion = currentSchemaVersion`, done at release prep (see
   /// `docs/RELEASING.md`).
-  static const currentSchemaVersion = 5;
+  static const currentSchemaVersion = 6;
 
   /// The highest schema version a stable release has frozen.
   ///
@@ -312,10 +319,9 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
   /// shipped before schema version 1, so that version itself carries no pre-stable migration
   /// history — no real `.ocpt` file is ever found below it. Each stable release then froze the next
   /// number in turn: 0.1.0 froze [lastStableSchemaVersion] at 1, 0.2.0 froze it at 2, 0.2.1 froze
-  /// it at 3, 0.3.0 froze it at 4, and 0.3.1 froze it at 5, so a new schema change creates
-  /// version 6. Every `onUpgrade` step below follows the additive-only guidance
-  /// `docs/adr/0007-schema-migration-policy.md` gives, except v3's, called out where it runs, and
-  /// v5's, which rewrites stamps and no table.
+  /// it at 3, 0.3.0 froze it at 4, and 0.3.1 froze it at 5, and version 6 is the cycle now open. Every `onUpgrade` step below follows
+  /// the additive-only guidance `docs/adr/0007-schema-migration-policy.md` gives, except v3's,
+  /// called out where it runs, and v5's, which rewrites stamps and no table.
   ///
   /// From 1 to 2, `onUpgrade` creates [OcptSyncRelayCursorsTable] — the changeset engine's own
   /// local, never-synchronised delivery-cursor table (`docs/architecture/sync.md`) — and
@@ -341,6 +347,10 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
   /// (`lib/models/database/migrations/ocpt_migration_v5.dart`): it renames the `labelText` stamps
   /// of `storyboard_annotations` to `text` in `row_field_versions` and touches no other row.
   ///
+  /// From 5 to 6, `onUpgrade` delegates to `ocptMigrateToSchemaV6`
+  /// (`lib/models/database/migrations/ocpt_migration_v6.dart`): it creates the local
+  /// `sync_parked_changesets` table and touches nothing else.
+  ///
   /// `beforeOpen` turns SQLite's `foreign_keys` pragma on: `NativeDatabase` leaves it at SQLite's
   /// own default, which is off, so the `references()` declared on the tables above would otherwise
   /// never actually be enforced.
@@ -361,6 +371,9 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
       }
       if (from < 5) {
         await ocptMigrateToSchemaV5(migrator: m, database: this);
+      }
+      if (from < 6) {
+        await ocptMigrateToSchemaV6(migrator: m, database: this);
       }
     },
     beforeOpen: (details) async {

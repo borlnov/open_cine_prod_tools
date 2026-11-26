@@ -20,14 +20,25 @@ class OcptChangeset extends Equatable {
   /// The JSON key of the field stamps.
   static const _fieldStampsKey = 'fieldStamps';
 
+  /// The JSON key of the format.
+  static const _formatKey = 'format';
+
+  /// The format this build writes: 2 since `scenes` is synchronised for its identity, the format a
+  /// changeset had before (which has no [_formatKey] at all) being read as 1.
+  static const currentFormat = 2;
+
+  /// The format of the build that wrote this changeset.
+  final int format;
+
   /// Every field stamp this changeset carries.
   final List<OcptFieldStamp> fieldStamps;
 
-  /// Create a changeset out of [fieldStamps].
-  const OcptChangeset({required this.fieldStamps});
+  /// Create a changeset out of [fieldStamps], in the [currentFormat] unless told otherwise.
+  const OcptChangeset({required this.fieldStamps, this.format = currentFormat});
 
   /// Parse a changeset from the JSON object [toJson] writes.
   factory OcptChangeset.fromJson(Map<String, dynamic> json) => OcptChangeset(
+    format: json[_formatKey] as int? ?? 1,
     fieldStamps: [
       for (final entry in json[_fieldStampsKey] as List<dynamic>)
         OcptFieldStamp.fromJson(entry as Map<String, dynamic>),
@@ -41,6 +52,7 @@ class OcptChangeset extends Equatable {
 
   /// Serialise this changeset to the JSON object it is carried as.
   Map<String, dynamic> toJson() => {
+    _formatKey: format,
     _fieldStampsKey: [for (final stamp in fieldStamps) stamp.toJson()],
   };
 
@@ -50,9 +62,9 @@ class OcptChangeset extends Equatable {
 
   /// Describe this [OcptChangeset] for debugging and logging.
   @override
-  String toString() => 'OcptChangeset(fieldStamps: $fieldStamps)';
+  String toString() => 'OcptChangeset(format: $format, fieldStamps: $fieldStamps)';
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [fieldStamps];
+  List<Object?> get props => [format, fieldStamps];
 }
