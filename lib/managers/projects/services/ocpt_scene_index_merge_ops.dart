@@ -5,6 +5,7 @@
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/types/ocpt_breakdown_scene_status.dart';
 
 /// The merge of one scene row into another, with everything that names either.
 ///
@@ -22,11 +23,15 @@ abstract final class OcptSceneIndexMergeOps {
   /// equal, or when either scene is missing or already tombstoned.
   ///
   /// What moves, table by table — every one of these names a scene through a `sceneId` column:
-  /// - `scene_breakdowns` (a scene has one): *source*'s row is tombstoned when *target* has a live
-  ///   one, and re-pointed otherwise.
-  /// - `scene_sets` and `scene_elements` (a scene is linked to a set, or to an element, once):
-  ///   *source*'s link is tombstoned when *target* already has the same set or element live, and
-  ///   re-pointed otherwise.
+  /// - `scene_breakdowns` (a scene has one): *source*'s row is re-pointed when *target* has none;
+  ///   otherwise what the user wrote on it moves to *target*'s first — the status further along, the
+  ///   notes joined (*target*'s first, a blank line between, when both differ) — and it is
+  ///   tombstoned.
+  /// - `scene_sets` (a scene is linked to a set once): *source*'s link is tombstoned when *target*
+  ///   already has the same set live, and re-pointed otherwise.
+  /// - `scene_elements` (a scene is linked to an element once): re-pointed, or, when *target*
+  ///   already has the element, folded into that link — the larger quantity, the notes joined as
+  ///   above — and tombstoned.
   /// - `shots`, `shot_coverages`, `breakdown_tags`, `shooting_day_blocks` and
   ///   `floor_plan_symbols`: each row is its own object, so each one is simply re-pointed.
   ///
@@ -157,17 +162,43 @@ abstract final class OcptSceneIndexMergeOps {
     final targetRows = await (database.select(
       database.ocptSceneBreakdownsTable,
     )..where((table) => table.sceneId.equals(targetSceneId) & table.isDeleted.not())).get();
-    var taken = targetRows.isNotEmpty;
+    var target = targetRows.firstOrNull;
     for (final row in sourceRows) {
+      if (target == null) {
+        await _write(
+          database: database,
+          table: database.ocptSceneBreakdownsTable,
+          rowId: row.id,
+          current: row,
+          next: row.copyWith(sceneId: targetSceneId),
+          stamps: stamps,
+        );
+        target = row.copyWith(sceneId: targetSceneId);
+        continue;
+      }
+
+      // Both scenes were broken down: what the user wrote on either is kept before the row goes.
+      final merged = target.copyWith(
+        status: _furtherStatus(target.status, row.status),
+        notes: _joinedText(target.notes, row.notes),
+      );
+      await _write(
+        database: database,
+        table: database.ocptSceneBreakdownsTable,
+        rowId: target.id,
+        current: target,
+        next: merged,
+        stamps: stamps,
+      );
+      target = merged;
       await _write(
         database: database,
         table: database.ocptSceneBreakdownsTable,
         rowId: row.id,
         current: row,
-        next: taken ? row.copyWith(isDeleted: true) : row.copyWith(sceneId: targetSceneId),
+        next: row.copyWith(isDeleted: true),
         stamps: stamps,
       );
-      taken = true;
     }
   }
 
@@ -220,19 +251,76 @@ abstract final class OcptSceneIndexMergeOps {
     final targetRows = await (database.select(
       database.ocptSceneElementsTable,
     )..where((table) => table.sceneId.equals(targetSceneId) & table.isDeleted.not())).get();
-    final taken = targetRows.map((row) => row.elementId).toSet();
+    final targetByElement = {for (final row in targetRows) row.elementId: row};
     for (final row in sourceRows) {
+      final target = targetByElement[row.elementId];
+      if (target == null) {
+        await _write(
+          database: database,
+          table: database.ocptSceneElementsTable,
+          rowId: row.id,
+          current: row,
+          next: row.copyWith(sceneId: targetSceneId),
+          stamps: stamps,
+        );
+        targetByElement[row.elementId] = row.copyWith(sceneId: targetSceneId);
+        continue;
+      }
+
+      final merged = target.copyWith(
+        quantity: _largerQuantity(target.quantity, row.quantity),
+        notes: _joinedText(target.notes, row.notes),
+      );
+      await _write(
+        database: database,
+        table: database.ocptSceneElementsTable,
+        rowId: target.id,
+        current: target,
+        next: merged,
+        stamps: stamps,
+      );
+      targetByElement[row.elementId] = merged;
       await _write(
         database: database,
         table: database.ocptSceneElementsTable,
         rowId: row.id,
         current: row,
-        next: taken.add(row.elementId)
-            ? row.copyWith(sceneId: targetSceneId)
-            : row.copyWith(isDeleted: true),
+        next: row.copyWith(isDeleted: true),
         stamps: stamps,
       );
     }
+  }
+
+  /// Get the breakdown status that is further along: done, then in progress, then to do.
+  static OcptBreakdownSceneStatus _furtherStatus(
+    OcptBreakdownSceneStatus first,
+    OcptBreakdownSceneStatus second,
+  ) => first.index >= second.index ? first : second;
+
+  /// Get [target] and [source] as one text: whichever is empty gives way to the other, equal texts
+  /// stay as one, and two different ones are kept both, [target]'s first, a blank line between.
+  static String _joinedText(String target, String source) {
+    if (source.isEmpty || source == target) {
+      return target;
+    }
+
+    return target.isEmpty ? source : '$target\n\n$source';
+  }
+
+  /// Get the larger of two quantities, decimal numbers stored as text: an empty one gives way to
+  /// the other, and a text that is no number keeps [target]'s.
+  static String _largerQuantity(String target, String source) {
+    if (target.isEmpty) {
+      return source;
+    }
+
+    final targetValue = double.tryParse(target);
+    final sourceValue = double.tryParse(source);
+    if (targetValue == null || sourceValue == null) {
+      return target;
+    }
+
+    return sourceValue > targetValue ? source : target;
   }
 
   /// Write [next] over [current] in [table], stamped through [stamps].
