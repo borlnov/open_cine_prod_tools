@@ -57,12 +57,11 @@ class OcptSceneIndexService extends AbsOcptService {
   /// [stamps]; `charStart` and `charEnd` are local to each replica
   /// (`ocptSynchronisedLocalColumns`) and are recomputed here on every call.
   ///
-  /// **Duplicates first.** Two live rows sharing a heading, a number and a position are one scene
-  /// that two replicas each minted: when [onScenesMerged] is given, the one with the lowest id
-  /// stays
-  /// and the other is folded into it (`OcptSceneIndexMergeOps.mergeScene`, which also re-points
-  /// what hung off it and tombstones it). It runs on both paths below, since it is a pure function
-  /// of the rows.
+  /// **Duplicates first.** More live rows under a heading than the text holds occurrences of it are
+  /// scenes that two replicas each minted: when [onScenesMerged] is given, the surplus rows are
+  /// folded into the one with the lowest id (`OcptSceneIndexMergeOps.mergeScene`, which also
+  /// re-points what hung off them and tombstones them). It runs on both paths below, since it is a
+  /// pure function of the rows and the text.
   ///
   /// What follows depends on who is writing:
   ///
@@ -108,15 +107,19 @@ class OcptSceneIndexService extends AbsOcptService {
     onScenesMerged,
   }) => database.transaction(() async {
     var existingRows = await _liveRows(database: database, screenplayId: screenplayId);
+    final parsedScenes = _buildParsedScenes(document);
 
     if (onScenesMerged != null) {
-      final merged = await _mergeDuplicates(rows: existingRows, onScenesMerged: onScenesMerged);
+      final merged = await _mergeDuplicates(
+        rows: existingRows,
+        parsedScenes: parsedScenes,
+        onScenesMerged: onScenesMerged,
+      );
       if (merged) {
         existingRows = await _liveRows(database: database, screenplayId: screenplayId);
       }
     }
 
-    final parsedScenes = _buildParsedScenes(document);
     final matches = _matchScenes(
       existingRows: existingRows,
       parsedScenes: parsedScenes,
@@ -240,29 +243,41 @@ class OcptSceneIndexService extends AbsOcptService {
         database.ocptScenesTable,
       )..where((row) => row.id.equals(id))).getSingleOrNull();
 
-  /// Fold every group of duplicate rows of [rows] into its lowest id, through [onScenesMerged], and
-  /// tell whether any was.
+  /// Fold the surplus rows of [rows] into the lowest id of their heading, through
+  /// [onScenesMerged], and tell whether any was.
   ///
-  /// A duplicate is a live row sharing its heading, its scene number and its position with
-  /// another one: the same scene, minted twice by two replicas.
+  /// A heading may legitimately name several scenes, so a duplicate cannot be told by the rows
+  /// alone: for each heading, the live rows are counted against the occurrences of that heading in
+  /// [parsedScenes]. Up to as many rows as occurrences, each row is its own scene — two replicas
+  /// that appended different scenes under one heading keep both. Only the rows beyond that count
+  /// are one scene minted twice by two replicas: the rows being sorted by id, those past the
+  /// count are folded into the first, which every replica computes the same way. A heading the
+  /// text no longer holds is left to the matching, which tombstones its rows on a user's save.
   Future<bool> _mergeDuplicates({
     required List<OcptSceneRow> rows,
+    required List<_ParsedScene> parsedScenes,
     required Future<void> Function({required String sourceSceneId, required String targetSceneId})
     onScenesMerged,
   }) async {
-    final groups = <(String, String?, int), List<OcptSceneRow>>{};
+    final occurrences = <String, int>{};
+    for (final scene in parsedScenes) {
+      occurrences.update(scene.heading.headingText, (count) => count + 1, ifAbsent: () => 1);
+    }
+
+    final idsByHeading = <String, List<String>>{};
     for (final row in rows) {
-      groups.putIfAbsent((row.heading, row.sceneNumber, row.position), () => []).add(row);
+      idsByHeading.putIfAbsent(row.heading, () => []).add(row.id);
     }
 
     var merged = false;
-    for (final group in groups.values) {
-      if (group.length < 2) {
+    for (final MapEntry(key: heading, value: ids) in idsByHeading.entries) {
+      final count = occurrences[heading] ?? 0;
+      if (count == 0 || ids.length <= count) {
         continue;
       }
 
-      final ids = group.map((row) => row.id).toList()..sort();
-      for (final sourceId in ids.skip(1)) {
+      ids.sort();
+      for (final sourceId in ids.skip(count)) {
         await onScenesMerged(sourceSceneId: sourceId, targetSceneId: ids.first);
         merged = true;
       }

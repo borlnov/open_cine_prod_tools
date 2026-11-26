@@ -191,6 +191,48 @@ void main() {
       expect((await database.select(database.ocptShotsTable).getSingle()).sceneId, lowest);
     });
 
+    test('are not folded when the text holds as many scenes under the heading', () async {
+      // Two replicas each appended a different scene under one heading: both rows sit at the same
+      // position, and each carries its own shot.
+      const twice =
+          'INT. HOUSE - DAY\n\nAction.\n\nEXT. STREET - DAY\n\nOne.\n\nEXT. STREET - DAY\n\nTwo.';
+      await reconcile('INT. HOUSE - DAY\n\nAction.\n\nEXT. STREET - DAY\n\nOne.');
+      final street = (await liveScenes()).last;
+      await database
+          .into(database.ocptScenesTable)
+          .insert(
+            OcptScenesTableCompanion.insert(
+              id: 'zzz-other-street',
+              screenplayId: screenplayId,
+              position: street.position,
+              heading: 'EXT. STREET - DAY',
+              charStart: 0,
+              charEnd: 1,
+            ),
+          );
+      await database
+          .into(database.ocptShotsTable)
+          .insert(
+            OcptShotsTableCompanion.insert(
+              id: 'shot-2',
+              screenplayId: screenplayId,
+              sceneId: const Value('zzz-other-street'),
+              position: 1,
+            ),
+          );
+      await (database.update(database.ocptShotsTable)..where((table) => table.id.equals('shot-1')))
+          .write(OcptShotsTableCompanion(sceneId: Value(street.id)));
+
+      await reconcile(twice, isIncomingMerge: true);
+
+      expect(await liveScenes(), hasLength(3));
+      final shots = {
+        for (final shot in await database.select(database.ocptShotsTable).get())
+          shot.id: shot.sceneId,
+      };
+      expect(shots, {'shot-1': street.id, 'shot-2': 'zzz-other-street'});
+    });
+
     test('are left alone by the engine when nothing is wired to merge them', () async {
       await reconcile(text);
       await insertTwin();
