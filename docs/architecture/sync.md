@@ -54,8 +54,9 @@ one-service-per-responsibility split `OcptExportManager` set:
   `parkedSummary` gives the count and the dominant reason, which `OcptSyncSession` puts in the
   in-sync and offline statuses (`OcptSyncParked`): the status bar's badge counts the waiting
   changes in its warning tone, and the panel it opens says why, by reason. The same service
-  carries the upgrade step of a project shared before scenes were synchronised: `stampUnstampedScenes`, which the
-  session runs at start, after a pull, when a scene row has no stamp.
+  carries the upgrade step of a project shared before scenes were synchronised:
+  `stampUnstampedScenes`, which the session runs at start, after a pull, when a scene row has no
+  stamp.
 - **`OcptMergeService`** — per-column resolution against `row_field_versions`, plus tombstone
   handling. The winner is the column's own `(counter, deviceId)` Lamport stamp, never a relay
   sequence number — so the same edits converge on the same value whichever relay carried them and in

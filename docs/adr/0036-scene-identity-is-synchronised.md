@@ -76,8 +76,9 @@ changeset are tried again before each pull and after its batch, whichever relay 
 wait for; the others only change with a new build and are tried once per session. Other database
 errors (disk, I/O) still raise. What is parked is visible: the sync status carries the count and the
 dominant reason, and the status bar's panel says it. Parking is safe because the resolution of a
-column is commutative: the order in which changesets apply does not change the result. One order is kept: once a changeset of a device is
-parked, the later ones of that device **on the same relay** are parked behind it.
+column is commutative: the order in which changesets apply does not change the result. One order
+is kept: once a changeset of a device is parked, the later ones of that device **on the same
+relay** are parked behind it.
 
 **Mixed builds fail closed.** A changeset now carries a `format` (2; the absent key reads as 1). A
 build that predates `scenes` being synchronised refuses its changesets as naming an unknown table
