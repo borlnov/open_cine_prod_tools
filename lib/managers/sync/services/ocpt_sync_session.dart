@@ -170,7 +170,7 @@ class OcptSyncSession extends AbsOcptService {
     _isRunning = true;
 
     await _upgradeScenes();
-    await _runSyncOnce();
+    await _runSyncOnce(retriesEveryParked: true);
 
     _newWorkSubscription = storage.newWorkStream.listen((_) => unawaited(_runPullOnly()));
     _pushTimer = Timer.periodic(pushInterval, (_) => unawaited(_runSyncOnce()));
@@ -198,8 +198,9 @@ class OcptSyncSession extends AbsOcptService {
 
   /// Bring a project shared before `scenes` was synchronised up to date: apply what the relay still
   /// carries first, then stamp the scene rows nobody ever stamped, which the sync that follows
-  /// pushes. A no-op, with no pull, once every scene is stamped. A failure here only means the
-  /// step runs again at the next start: it is logged, never raised.
+  /// pushes. A no-op, with no pull, once every scene is stamped. The conflicts that pull raises are
+  /// collected like any run's. Nothing is stamped when the pull did not succeed, so the step runs
+  /// again at the next start; a failure here is logged, never raised.
   Future<void> _upgradeScenes() async {
     var isPullFailed = false;
     try {
@@ -208,10 +209,14 @@ class OcptSyncSession extends AbsOcptService {
           database: database,
           storage: storage,
           relayId: relayId,
+          retriesEveryParked: true,
         );
-        isPullFailed = !pulled.status.isSuccess;
-
-        await changesetService.stampUnstampedScenes(database: database, deviceId: deviceId);
+        final conflicts = pulled.value;
+        isPullFailed = !pulled.status.isSuccess || conflicts == null;
+        if (!isPullFailed) {
+          _conflicts.addAll(conflicts);
+          await changesetService.stampUnstampedScenes(database: database, deviceId: deviceId);
+        }
       }
     } catch (error, stackTrace) {
       logger.w(
@@ -244,7 +249,7 @@ class OcptSyncSession extends AbsOcptService {
   }
 
   /// Run one sync through the changeset service and settle the status on its result.
-  Future<void> _runSyncOnce() async {
+  Future<void> _runSyncOnce({bool retriesEveryParked = false}) async {
     _setStatus(const OcptSyncStatusSyncing());
     try {
       final result = await changesetService.syncOnce(
@@ -252,6 +257,7 @@ class OcptSyncSession extends AbsOcptService {
         storage: storage,
         relayId: relayId,
         deviceId: deviceId,
+        retriesEveryParked: retriesEveryParked,
       );
       await _settle(result, failureLabel: 'Sync failed');
     } catch (error, stackTrace) {

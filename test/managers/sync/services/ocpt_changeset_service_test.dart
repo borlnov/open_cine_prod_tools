@@ -19,6 +19,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_key.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_changeset.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_stamp.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_merge_failure.dart';
+import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
@@ -458,6 +459,37 @@ void main() {
       expect(
         await service.appliedSequence(database: database, relayId: relayId),
         OcptSequenceNumber.zero,
+      );
+    });
+
+    test('stops short of the lowest changeset parked for that relay', () async {
+      await database
+          .into(database.ocptSyncRelayCursorsTable)
+          .insert(
+            OcptSyncRelayCursorsTableCompanion.insert(
+              relayId: relayId,
+              lastAppliedSequence: const Value(9),
+            ),
+          );
+      for (final (relay, sequence) in [(relayId, 6), (relayId, 4), ('another-relay', 2)]) {
+        await database
+            .into(database.ocptSyncParkedChangesetsTable)
+            .insert(
+              OcptSyncParkedChangesetsTableCompanion.insert(
+                relayId: relay,
+                sequence: sequence,
+                changesetId: 'changeset-$relay-$sequence',
+                originDeviceId: 'device-x',
+                payload: const OcptChangeset(fieldStamps: []).encode(),
+                reason: OcptParkedChangesetReason.missingDependency,
+                parkedAt: DateTime.utc(2026),
+              ),
+            );
+      }
+
+      expect(
+        await service.appliedSequence(database: database, relayId: relayId),
+        const OcptSequenceNumber(3),
       );
     });
 

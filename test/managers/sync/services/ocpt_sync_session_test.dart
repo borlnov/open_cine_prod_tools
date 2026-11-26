@@ -119,6 +119,7 @@ class _FakeChangesetService extends OcptChangesetService {
     required OcptRemoteStorage storage,
     required String relayId,
     required String deviceId,
+    bool retriesEveryParked = false,
   }) async {
     syncOnceCalls++;
 
@@ -132,6 +133,7 @@ class _FakeChangesetService extends OcptChangesetService {
     required OcptProjectDatabase database,
     required OcptRemoteStorage storage,
     required String relayId,
+    bool retriesEveryParked = false,
   }) async {
     pullAndApplyCalls++;
 
@@ -244,6 +246,64 @@ void main() {
     await session.stop();
     await storage.dispose();
     await database.close();
+  });
+
+  group('the scene upgrade of a project shared before scenes were synchronised', () {
+    Future<void> insertUnstampedScene() async {
+      await database
+          .into(database.ocptScreenplaysTable)
+          .insert(
+            OcptScreenplaysTableCompanion.insert(
+              id: 'screenplay-1',
+              title: 'Draft',
+              updatedAt: DateTime.utc(2026),
+            ),
+          );
+      await database
+          .into(database.ocptScenesTable)
+          .insert(
+            OcptScenesTableCompanion.insert(
+              id: 'scene-1',
+              screenplayId: 'screenplay-1',
+              position: 0,
+              heading: 'INT. HOUSE - DAY',
+              charStart: 0,
+              charEnd: 1,
+            ),
+          );
+    }
+
+    Future<int> sceneStampCount() async =>
+        (await database.select(database.ocptRowFieldVersionsTable).get())
+            .where((row) => row.targetTableName == 'scenes')
+            .length;
+
+    test('pulls, then stamps the scenes, keeping the conflicts the pull raised', () async {
+      await insertUnstampedScene();
+      const conflict = OcptScreenplayMergeConflict(
+        screenplayId: 'screenplay-1',
+        baseText: 'a',
+        localText: 'b',
+        incomingText: 'c',
+      );
+      changesetService.pullAndApplyOutcomes.add(const [conflict]);
+
+      await session.start();
+
+      expect(changesetService.pullAndApplyCalls, 1);
+      expect(await sceneStampCount(), greaterThan(0));
+      expect(session.conflicts, [conflict]);
+    });
+
+    test('stamps nothing when the pull did not succeed, so it runs again next start', () async {
+      await insertUnstampedScene();
+      changesetService.pullAndApplyOutcomes.add(OcptRemoteStorageStatus.unreachable);
+
+      await session.start();
+
+      expect(changesetService.pullAndApplyCalls, 1);
+      expect(await sceneStampCount(), 0);
+    });
   });
 
   test('start runs an initial syncOnce and settles before returning', () async {

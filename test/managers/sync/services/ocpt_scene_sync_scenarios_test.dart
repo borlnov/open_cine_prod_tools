@@ -340,6 +340,58 @@ void main() {
     expect((await b.changesetService.parkedSummary(database: b.database)).count, 2);
   });
 
+  test('a changeset read again after the cursor was lost keeps its parking', () async {
+    final [_, b] = await shareProject(2);
+    await relay.append(
+      OcptChangesetEnvelope(
+        changesetId: 'garbage',
+        originDeviceId: 'device-garbage',
+        lamport: 1,
+        createdAt: DateTime.utc(2026),
+        payload: Uint8List.fromList([1, 2, 3]),
+      ),
+    );
+    await b.sync(relay);
+    final first = await b.database.select(b.database.ocptSyncParkedChangesetsTable).getSingle();
+
+    await b.database.customStatement('UPDATE sync_relay_cursors SET last_applied_sequence = 0');
+    await b.sync(relay);
+
+    final second = await b.database.select(b.database.ocptSyncParkedChangesetsTable).getSingle();
+    expect(second.parkedAt, first.parkedAt);
+    expect(second.reason, first.reason);
+  });
+
+  test('only the changesets waiting for another are retried, until the next session', () async {
+    final [_, b] = await shareProject(2);
+    await relay.append(
+      OcptChangesetEnvelope(
+        changesetId: 'garbage',
+        originDeviceId: 'device-garbage',
+        lamport: 1,
+        createdAt: DateTime.utc(2026),
+        payload: Uint8List.fromList([1, 2, 3]),
+      ),
+    );
+    await b.sync(relay);
+    // What this build could not read, a build that can would: the payload is mended.
+    await b.database.customStatement('UPDATE sync_parked_changesets SET payload = ?', [
+      const OcptChangeset(fieldStamps: []).encode(),
+    ]);
+
+    await b.sync(relay);
+    expect((await b.changesetService.parkedSummary(database: b.database)).count, 1);
+
+    final retried = await b.changesetService.pullAndApply(
+      database: b.database,
+      storage: relay,
+      relayId: 'relay-1',
+      retriesEveryParked: true,
+    );
+    expect(retried.status.isSuccess, isTrue);
+    expect((await b.changesetService.parkedSummary(database: b.database)).count, 0);
+  });
+
   test('what a device sent after a parked changeset waits behind it, the others do not', () async {
     final [a, b] = await shareProject(2);
 
