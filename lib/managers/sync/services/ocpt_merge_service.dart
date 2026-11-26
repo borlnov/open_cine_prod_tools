@@ -86,9 +86,11 @@ class _OcptMergeRefusal implements Exception {
 /// [OcptMergeStatus.unknownColumn], [OcptMergeStatus.missingDependency]) leaves the file as it was,
 /// and is for the caller to park (`OcptChangesetService.pullAndApply`).
 class OcptMergeService extends AbsOcptService {
-  /// The extended SQLite result code of a failed foreign key constraint
-  /// (`SQLITE_CONSTRAINT_FOREIGNKEY`).
-  static const _foreignKeyConstraintCode = 787;
+  /// The extended SQLite result codes of a constraint a changeset fails for want of a row it
+  /// depends on: a foreign key (`SQLITE_CONSTRAINT_FOREIGNKEY`), and a column with no value
+  /// (`SQLITE_CONSTRAINT_NOTNULL`) — a row this replica does not hold, written only in part by a
+  /// changeset that edits one of its columns.
+  static const _missingDependencyCodes = {787, 1299};
 
   /// The Dart field name `screenplays.fountainText` stamps carry — see [_applyRowGroup] for why
   /// this one column is pulled out of the generic overlay.
@@ -150,12 +152,12 @@ class OcptMergeService extends AbsOcptService {
     } on _OcptMergeRefusal catch (refusal) {
       result = ResultWithStatus(status: refusal.status, extraInfo: refusal.failure);
     } on SqliteException catch (error, stackTrace) {
-      if (error.extendedResultCode != _foreignKeyConstraintCode) {
+      if (!_missingDependencyCodes.contains(error.extendedResultCode)) {
         rethrow;
       }
 
-      // A row of the changeset names one this replica does not hold yet — the commit is where a
-      // deferred foreign key is checked, and the transaction has been rolled back.
+      // A row of the changeset names, or is, one this replica does not hold yet: the transaction
+      // has been rolled back.
       logger.w("An incoming changeset names a row this replica does not hold yet");
       result = ResultWithStatus(
         status: OcptMergeStatus.missingDependency,

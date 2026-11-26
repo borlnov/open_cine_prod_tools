@@ -232,6 +232,67 @@ void main() {
     expect(await b.database.select(b.database.ocptShotsTable).get(), hasLength(1));
   });
 
+  test(
+    'an edit of a row this replica does not hold is parked, then applied with its row',
+    () async {
+      final [a, b] = await shareProject(2);
+      final laterRelay = OcptFolderRemoteStorage(Directory('${tempDir.path}/later')..createSync());
+      final sceneId = (await a.liveSceneIds())['INT. HOUSE - DAY']!;
+
+      // D creates a shot; its changeset reaches B through another relay only.
+      final shotId = await a.shotListService
+          .createShot(
+            database: a.database,
+            screenplayId: ocptSyncReplicaScreenplayId,
+            sceneId: sceneId,
+          )
+          .valueOrFail;
+      await a.changesetService
+          .pushLocalEdits(
+            database: a.database,
+            storage: laterRelay,
+            relayId: 'later',
+            deviceId: a.deviceId,
+          )
+          .okOrFail;
+
+      // C edits a column of that shot: nothing else of the row reaches B with it.
+      await relay.append(
+        OcptChangesetEnvelope(
+          changesetId: 'c-edit',
+          originDeviceId: 'device-c',
+          lamport: 1000000,
+          createdAt: DateTime.utc(2026),
+          payload: OcptChangeset(
+            fieldStamps: [
+              OcptFieldStamp(
+                tableName: 'shots',
+                rowId: shotId,
+                columnName: 'notes',
+                value: 'Edited by C',
+                version: 1000000,
+                deviceId: 'device-c',
+              ),
+            ],
+          ).encode(),
+        ),
+      );
+
+      await b.sync(relay);
+      final parked = await b.changesetService.parkedSummary(database: b.database);
+      expect(parked.count, 1);
+      expect(parked.dominantReason, OcptParkedChangesetReason.missingDependency);
+
+      await b.sync(laterRelay, relayId: 'later');
+
+      expect((await b.changesetService.parkedSummary(database: b.database)).count, 0);
+      final shot = await (b.database.select(
+        b.database.ocptShotsTable,
+      )..where((table) => table.id.equals(shotId))).getSingle();
+      expect(shot.notes, 'Edited by C');
+    },
+  );
+
   test('a changeset naming an unknown table is parked, and the other devices carry on', () async {
     final [a, b] = await shareProject(2);
 
