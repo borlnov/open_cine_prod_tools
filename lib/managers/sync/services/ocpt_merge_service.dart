@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/models/sync/ocpt_field_stamp.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_merge_failure.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_merge_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_screenplay_merge_outcome.dart';
 import 'package:sqlite3/sqlite3.dart' show SqliteException;
 
 /// Thrown inside [OcptMergeService.applyChangeset]'s transaction when the changeset names a table
@@ -265,10 +266,20 @@ class OcptMergeService extends AbsOcptService {
         throw _OcptMergeRefusal.databaseFailure(merged);
       }
 
-      if (merged.value ?? false) {
-        // A merge that wrote a text has derived everything already.
-        rewritten.add(screenplayId);
-        continue;
+      switch (merged.value) {
+        case OcptScreenplayMergeOutcome.waiting:
+          // Thrown for the transaction to roll back: the changeset is parked and tried again once
+          // the revision it waits for has arrived.
+          throw _OcptMergeRefusal(
+            status: OcptMergeStatus.missingDependency,
+            message: "A revision of a screenplay waits for one that has not arrived",
+          );
+        case OcptScreenplayMergeOutcome.written:
+          // A merge that wrote a text has derived everything already.
+          rewritten.add(screenplayId);
+          continue;
+        case OcptScreenplayMergeOutcome.unchanged || null:
+          break;
       }
 
       final derived = await mergeService.deriveFromCurrentText(

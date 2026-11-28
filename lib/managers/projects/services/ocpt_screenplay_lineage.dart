@@ -23,6 +23,16 @@ import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_status.dart';
 /// `OcptScreenplayService` for an editor buffer older than the stored text. Every method must run
 /// inside the caller's transaction, and its stamps are flushed by the caller, once.
 class OcptScreenplayLineage {
+  /// The version every root revision carries: a root is identified by the digest of its text, so
+  /// its row must be the very same on every replica, authorship included.
+  static const rootAuthorVersion = 0;
+
+  /// The device every root revision names: none, for the reason [rootAuthorVersion] gives.
+  static const rootAuthorDeviceId = '';
+
+  /// The creation time every root revision carries, for the reason [rootAuthorVersion] gives.
+  static final rootCreatedAt = DateTime.utc(2000);
+
   /// Class constructor
   const OcptScreenplayLineage._();
 
@@ -118,9 +128,9 @@ class OcptScreenplayLineage {
           screenplayId: screenplayId,
           delta: workingText,
           textDigest: digest,
-          authorVersion: stamps.version,
-          authorDeviceId: deviceId,
-          createdAt: DateTime.now(),
+          authorVersion: rootAuthorVersion,
+          authorDeviceId: rootAuthorDeviceId,
+          createdAt: rootCreatedAt,
           isDeleted: false,
         ),
       );
@@ -166,7 +176,9 @@ class OcptScreenplayLineage {
     return loadHead(database: database, screenplayId: screenplayId);
   }
 
-  /// Write the conflict [row], stamping what changed against the row already stored under its id.
+  /// Write the conflict [row] unless a row already holds its id: a conflict once recorded is never
+  /// written over, so a resolution made since stays what it is when a later merge recomputes the
+  /// step that raised it.
   static Future<void> writeConflict({
     required OcptProjectDatabase database,
     required OcptRowStampService stamps,
@@ -175,12 +187,15 @@ class OcptScreenplayLineage {
     final current = await (database.select(
       database.ocptSyncConflictsTable,
     )..where((table) => table.id.equals(row.id))).getSingleOrNull();
+    if (current != null) {
+      return;
+    }
 
     await OcptRowStampService.writeAndStamp(
       database: database,
       table: database.ocptSyncConflictsTable,
       rowId: row.id,
-      current: current,
+      current: null,
       next: row,
       stamps: stamps,
     );

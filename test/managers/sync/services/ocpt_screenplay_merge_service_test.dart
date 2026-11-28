@@ -6,12 +6,17 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_line_delta.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_changeset.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_field_stamp.dart';
+import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_status.dart';
 
 import 'ocpt_sync_replica_test_doubles.dart';
 
@@ -80,6 +85,10 @@ void main() {
 
       final root = (await revisionsOf(replica)).single;
       expect(root.parentId, isNull);
+      // A root is the same row on every replica: its authorship is fixed.
+      expect(root.authorVersion, 0);
+      expect(root.authorDeviceId, isEmpty);
+      expect(root.createdAt, DateTime.utc(2000));
       expect(root.delta, base);
       expect(root.textDigest, ocptTextDigest(base));
       expect(
@@ -191,6 +200,94 @@ void main() {
         expect(await b.conflicts(), [conflict]);
         expect(conflict.kind, OcptSyncConflictKind.screenplayFullText);
         expect({await a.text(), conflict.loserText}, {base, 'Something else entirely.'});
+      },
+    );
+  });
+
+  group('what the merge keeps and what it waits for', () {
+    test('a conflict once recorded is never written over by a later merge', () async {
+      final a = await first();
+      await a.save(base);
+      await a.sync(relay);
+      final b = await a.copyTo('device-1', File('${tempDir.path}/b.ocpt'));
+      replicas.add(b);
+      await a.save(base.replaceFirst('Action one.', 'Action one, A.'));
+      await b.save(base.replaceFirst('Action one.', 'Action one, B.'));
+      for (var round = 0; round < 3; round++) {
+        await a.sync(relay);
+        await b.sync(relay);
+      }
+      final conflict = (await a.conflicts()).single;
+
+      await a.database.customStatement(
+        "UPDATE sync_conflicts SET status = 'resolved', resolution = 'kept'",
+      );
+      await a.database.customStatement('DELETE FROM screenplay_sync_heads');
+      await a.save(base.replaceFirst('Action one.', 'Action one, A.').replaceFirst('two', 'TWO'));
+      for (var round = 0; round < 3; round++) {
+        await a.sync(relay);
+        await b.sync(relay);
+      }
+
+      final after = (await a.conflicts()).firstWhere((row) => row.id == conflict.id);
+      expect(after.status, OcptSyncConflictStatus.resolved);
+      expect(after.resolution, 'kept');
+    });
+
+    test(
+      'a revision whose text cannot be rebuilt parks its changeset, which is not applied',
+      () async {
+        final a = await first();
+        await a.save(base);
+        await a.sync(relay);
+        final b = await a.copyTo('device-1', File('${tempDir.path}/b.ocpt'));
+        replicas.add(b);
+        final parent = (await revisionsOf(b)).single;
+        const text = 'Rewritten.';
+        const id = 'broken-revision';
+        final columns = <String, Object?>{
+          'id': id,
+          'screenplayId': ocptSyncReplicaScreenplayId,
+          'parentId': parent.id,
+          'mergedParentIds': null,
+          'delta': ocptComputeLineDelta(base, text).encode(),
+          // A digest that is not the text's: the revision cannot be verified.
+          'textDigest': ocptTextDigest('something else'),
+          'authorVersion': 90,
+          'authorDeviceId': 'device-x',
+          'createdAt': DateTime.utc(2026, 5).toIso8601String(),
+          'isDeleted': 0,
+        };
+        await relay.append(
+          OcptChangesetEnvelope(
+            changesetId: 'broken-1',
+            originDeviceId: 'device-x',
+            lamport: 90,
+            createdAt: DateTime.utc(2026, 5),
+            payload: OcptChangeset(
+              fieldStamps: [
+                for (final MapEntry(:key, :value) in columns.entries)
+                  OcptFieldStamp(
+                    tableName: 'screenplay_revisions',
+                    rowId: id,
+                    columnName: key,
+                    value: value,
+                    version: 90,
+                    deviceId: 'device-x',
+                  ),
+              ],
+            ).encode(),
+          ),
+        );
+
+        await b.sync(relay);
+
+        final parked = await b.database.select(b.database.ocptSyncParkedChangesetsTable).get();
+        expect(parked.single.reason, OcptParkedChangesetReason.missingDependency);
+        expect(await revisionsOf(b), [parent], reason: 'the revision was not kept');
+        expect(await b.text(), base);
+        final summary = await b.changesetService.parkedSummary(database: b.database);
+        expect(summary.count, 1);
       },
     );
   });

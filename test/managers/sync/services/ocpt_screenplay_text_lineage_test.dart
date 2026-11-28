@@ -13,7 +13,6 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_changeset.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_stamp.dart';
-import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_status.dart';
 
@@ -75,7 +74,7 @@ void main() {
   Future<int> appendedCount(OcptFolderRemoteStorage storage) async =>
       (await storage.readSince(OcptSequenceNumber.zero)).value!.length;
 
-  /// Sync every replica of [of] in turn until a whole round pushes nothing to any of [storages],
+  /// Sync every replica of [of] in turn until two whole rounds push nothing to any of [storages],
   /// and expect that to come within [maxRounds]: a history that kept merging itself would not.
   Future<void> settle(
     List<OcptSyncReplica> of, {
@@ -83,6 +82,7 @@ void main() {
     int maxRounds = 12,
   }) async {
     final targets = [(relay, 'relay-1'), ...storages];
+    var silentRounds = 0;
     for (var round = 0; round < maxRounds; round++) {
       final before = [for (final (storage, _) in targets) await appendedCount(storage)];
       for (final replica in of) {
@@ -92,7 +92,9 @@ void main() {
       }
 
       final after = [for (final (storage, _) in targets) await appendedCount(storage)];
-      if (after.toString() == before.toString()) {
+      // What the last replica merged in a silent round is only pushed by the next one.
+      silentRounds = after.toString() == before.toString() ? silentRounds + 1 : 0;
+      if (silentRounds == 2) {
         return;
       }
     }
@@ -510,7 +512,7 @@ void main() {
     });
   });
 
-  group('an older peer', () {
+  group('a peer that predates the revisions', () {
     OcptChangesetEnvelope oldChangeset() => OcptChangesetEnvelope(
       changesetId: 'old-1',
       originDeviceId: 'device-old',
@@ -588,28 +590,26 @@ void main() {
       );
     }
 
-    test('its changeset is parked, then replayed once it wrote a revision', () async {
+    test('its changeset applies at once, its text left out, until it updates', () async {
       final [a, b] = await shareProject(2);
+      final before = await b.text();
       await relay.append(oldChangeset());
 
       await b.sync(relay);
-
-      final parked = await b.database.select(b.database.ocptSyncParkedChangesetsTable).get();
-      expect(parked.single.reason, OcptParkedChangesetReason.olderPeer);
-      expect(await b.database.select(b.database.ocptProjectDictionaryWordsTable).get(), isEmpty);
-
-      await relay.append(updatedChangeset());
-      await converge([b, a], rounds: 2);
 
       expect(await b.database.select(b.database.ocptSyncParkedChangesetsTable).get(), isEmpty);
       expect(
         (await b.database.select(b.database.ocptProjectDictionaryWordsTable).get()).single.word,
         'olderbuild',
       );
-      expect(
-        (await a.database.select(a.database.ocptProjectDictionaryWordsTable).get()),
-        isNotEmpty,
-      );
+      expect(await b.text(), before);
+
+      // Once it updated, its text arrives as its own root.
+      await relay.append(updatedChangeset());
+      await settle([b, a]);
+
+      expect(await b.database.select(b.database.ocptSyncParkedChangesetsTable).get(), isEmpty);
+      expect(await a.database.select(a.database.ocptProjectDictionaryWordsTable).get(), isNotEmpty);
       await expectConverged([a, b]);
       await expectQuiescent([a, b]);
     });

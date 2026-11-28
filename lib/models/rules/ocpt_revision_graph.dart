@@ -116,9 +116,11 @@ class OcptRevisionGraph {
   /// both were written over the same several leaves, whose merge is then the base.
   Set<String> maximalCommonAncestors(Iterable<String> a, Iterable<String> b) {
     final common = ancestorsOfAll(a).intersection(ancestorsOfAll(b));
+    // The common ancestors are closed under "ancestor of": one is dominated exactly when it is a
+    // parent of another one, so a single pass over their parents finds the maximal ones.
     final dominated = <String>{};
     for (final id in common) {
-      dominated.addAll(ancestorsOf(id)..remove(id));
+      dominated.addAll(parentsOf(nodes[id]!));
     }
 
     return common.difference(dominated);

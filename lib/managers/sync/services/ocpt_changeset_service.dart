@@ -274,12 +274,7 @@ class OcptChangesetService extends AbsOcptService {
       );
       final attempt = isBehindParked
           ? const _OcptApplyAttempt.parked(OcptParkedChangesetReason.missingDependency)
-          : await _tryApply(
-              database,
-              entry.envelope.payload,
-              entry.sequenceNumber,
-              entry.envelope.originDeviceId,
-            );
+          : await _tryApply(database, entry.envelope.payload, entry.sequenceNumber);
       final failure = attempt.failure;
       if (failure != null) {
         // The cursor stays where it was, so the next pull reads this changeset again.
@@ -496,7 +491,6 @@ class OcptChangesetService extends AbsOcptService {
     OcptProjectDatabase database,
     Uint8List payload,
     OcptSequenceNumber sequence,
-    String originDeviceId,
   ) async {
     OcptChangeset? changeset;
     try {
@@ -509,16 +503,10 @@ class OcptChangesetService extends AbsOcptService {
       return const _OcptApplyAttempt.parked(OcptParkedChangesetReason.unreadable);
     }
 
+    // A changeset of an older format applies like any other: the text it stamps as a column is a
+    // local column here and is dropped, and a snapshot row it carries is ignored. The text itself
+    // reaches the others once its sender updates and seals its own.
     final isOlder = changeset.format < OcptChangeset.currentFormat;
-    if (isOlder &&
-        await _hasHeads(database: database) &&
-        !await _hasWrittenRevision(database: database, deviceId: originDeviceId)) {
-      // This project already shares its texts as revisions, and the sender still stamps them as
-      // columns: what it sent of a text is not something to merge. It is kept until the sender
-      // updates and records its own text as a revision.
-      return const _OcptApplyAttempt.parked(OcptParkedChangesetReason.olderPeer);
-    }
-
     final applied = await mergeService.applyChangeset(fileDatabase: database, changeset: changeset);
 
     return switch (applied.status) {
@@ -576,9 +564,7 @@ class OcptChangesetService extends AbsOcptService {
 
   /// Tell whether a changeset written by [originDeviceId] is parked from [relayId]: whatever that
   /// device sent after it, through the same relay, has to wait behind it, so its edits still apply
-  /// in the order it made them. Another relay's order says nothing about this one's. A changeset
-  /// parked as an older peer's holds nothing back: what follows it is the peer's update, which is
-  /// what releases it.
+  /// in the order it made them. Another relay's order says nothing about this one's.
   Future<bool> _hasParkedChangesetOf({
     required OcptProjectDatabase database,
     required String relayId,
@@ -588,9 +574,7 @@ class OcptChangesetService extends AbsOcptService {
         await (database.select(database.ocptSyncParkedChangesetsTable)
               ..where(
                 (table) =>
-                    table.relayId.equals(relayId) &
-                    table.originDeviceId.equals(originDeviceId) &
-                    table.reason.equalsValue(OcptParkedChangesetReason.olderPeer).not(),
+                    table.relayId.equals(relayId) & table.originDeviceId.equals(originDeviceId),
               )
               ..limit(1))
             .get();
@@ -607,10 +591,9 @@ class OcptChangesetService extends AbsOcptService {
   /// back.
   ///
   /// Only the changesets waiting for another one (`missingDependency`) are tried, since what they
-  /// wait for can arrive at any time, and the ones of an older peer once that peer has written a
-  /// revision, which says it updated; the others — an unknown table or column, a newer peer, an
-  /// unreadable payload — only change with a new build, so [retriesEveryParked], set once per
-  /// session, tries them too. One that is not tried still holds back its device.
+  /// wait for can arrive at any time; the others — an unknown table or column, an older or newer
+  /// peer, an unreadable payload — only change with a new build, so [retriesEveryParked], set once
+  /// per session, tries them too. One that is not tried still holds back its device.
   Future<OcptAppliedChanges> _replayParked({
     required OcptProjectDatabase database,
     bool retriesEveryParked = false,
@@ -634,28 +617,14 @@ class OcptChangesetService extends AbsOcptService {
           continue;
         }
 
-        final isTried =
-            retriesEveryParked ||
-            row.reason == OcptParkedChangesetReason.missingDependency ||
-            (row.reason == OcptParkedChangesetReason.olderPeer &&
-                await _hasWrittenRevision(database: database, deviceId: row.originDeviceId));
-        if (!isTried) {
-          if (row.reason != OcptParkedChangesetReason.olderPeer) {
-            blockedDevices.add('${row.relayId}|${row.originDeviceId}');
-          }
+        if (!retriesEveryParked && row.reason != OcptParkedChangesetReason.missingDependency) {
+          blockedDevices.add('${row.relayId}|${row.originDeviceId}');
           continue;
         }
 
-        final attempt = await _tryApply(
-          database,
-          row.payload,
-          OcptSequenceNumber(row.sequence),
-          row.originDeviceId,
-        );
+        final attempt = await _tryApply(database, row.payload, OcptSequenceNumber(row.sequence));
         if (attempt.parkedReason != null || attempt.failure != null) {
-          if (row.reason != OcptParkedChangesetReason.olderPeer) {
-            blockedDevices.add('${row.relayId}|${row.originDeviceId}');
-          }
+          blockedDevices.add('${row.relayId}|${row.originDeviceId}');
           continue;
         }
 
@@ -670,21 +639,6 @@ class OcptChangesetService extends AbsOcptService {
 
     return changes;
   }
-
-  /// Tell whether this replica shares the text of a screenplay as revisions yet.
-  Future<bool> _hasHeads({required OcptProjectDatabase database}) async =>
-      (await (database.select(database.ocptScreenplaySyncHeadsTable)..limit(1)).get()).isNotEmpty;
-
-  /// Tell whether [deviceId] wrote a screenplay revision: it runs a build that shares texts so.
-  Future<bool> _hasWrittenRevision({
-    required OcptProjectDatabase database,
-    required String deviceId,
-  }) async =>
-      (await (database.select(database.ocptScreenplayRevisionsTable)
-                ..where((table) => table.authorDeviceId.equals(deviceId))
-                ..limit(1))
-              .get())
-          .isNotEmpty;
 
   /// Get [relayId]'s current `lastAppliedSequence` against [database], or [OcptSequenceNumber.zero]
   /// when this replica has never pulled anything from it yet.

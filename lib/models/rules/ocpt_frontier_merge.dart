@@ -71,7 +71,8 @@ class OcptFrontierMerge {
 }
 
 /// Merge the leaves [frontier] of the history [graph] into one text, reading the text of a
-/// revision through [textOf], or answer null when one of the texts is not available.
+/// revision through [textOf], or answer null when a text it needs, a leaf's or a common
+/// ancestor's, is not available.
 ///
 /// This is how a replica holding several leaves has one text: **nothing is written for the
 /// merge**, the text is a function of the revisions alone, so the replicas that hold the same
@@ -128,7 +129,13 @@ OcptFrontierMerge? ocptMergeFrontier({
         ? textOf(baseIds.single)
         : ocptMergeFrontier(graph: graph, frontier: baseIds, textOf: textOf)?.text;
 
-    if (baseIds.isEmpty || baseText == null) {
+    // A common ancestor that exists but cannot be rebuilt is not an absence of ancestor: the merge
+    // waits for it, instead of setting a whole text aside.
+    if (baseIds.isNotEmpty && baseText == null) {
+      return null;
+    }
+
+    if (baseText == null) {
       final winnerText = isLeftWinner ? leftText : rightText;
       final loserText = isLeftWinner ? rightText : leftText;
       if (loserText.trim().isNotEmpty && loserText != winnerText) {

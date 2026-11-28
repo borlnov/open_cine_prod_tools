@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_frontier_merge.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_screenplay_merge_outcome.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 
 /// The text half of the changeset engine: it seals a screenplay's edits into revisions before they
@@ -99,12 +100,13 @@ class OcptScreenplayMergeService extends AbsOcptService {
   /// Bring the text of the screenplay [screenplayId] of [fileDatabase] up to date with every
   /// revision it holds: seal the working text, merge the leaves of the history, record what the
   /// merge set aside, and write the result back when it differs from the working text. Answers
-  /// whether a text was written, which has derived everything from it already.
+  /// how it ended ([OcptScreenplayMergeOutcome]): a written text has derived everything from it
+  /// already, and a merge that cannot rebuild a text it needs writes nothing and says it waits.
   ///
-  /// Answers `false` with nothing done for a screenplay this replica does not hold, or holds only
-  /// as a tombstone, and for one whose leaves are the ones it already integrated.
+  /// Answers `unchanged` for a screenplay this replica does not hold, or holds only as a
+  /// tombstone, and for one whose leaves are the ones it already integrated.
   @useResult
-  Future<OcptDatabaseResult<bool>> mergeScreenplay({
+  Future<OcptDatabaseResult<OcptScreenplayMergeOutcome>> mergeScreenplay({
     required OcptProjectDatabase fileDatabase,
     required String screenplayId,
   }) => guardResult("mergeScreenplay", () async {
@@ -112,7 +114,7 @@ class OcptScreenplayMergeService extends AbsOcptService {
       fileDatabase.ocptScreenplaysTable,
     )..where((table) => table.id.equals(screenplayId) & table.isDeleted.not())).getSingleOrNull();
     if (screenplay == null) {
-      return false;
+      return OcptScreenplayMergeOutcome.unchanged;
     }
 
     return fileDatabase.transaction(() async {
@@ -140,15 +142,14 @@ class OcptScreenplayMergeService extends AbsOcptService {
       if (leaves.isEmpty || OcptScreenplayLineage.joinIds(leaves) == head?.headRevisionIds) {
         await stamps.flush(fileDatabase);
 
-        return false;
+        return OcptScreenplayMergeOutcome.unchanged;
       }
 
       final merge = ocptMergeFrontier(graph: texts.graph, frontier: leaves, textOf: texts.textOf);
       if (merge == null) {
         logger.w("A revision of a screenplay cannot be reconstructed: the merge waits for it");
-        await stamps.flush(fileDatabase);
 
-        return false;
+        return OcptScreenplayMergeOutcome.waiting;
       }
 
       for (final conflict in merge.conflicts) {
@@ -188,7 +189,9 @@ class OcptScreenplayMergeService extends AbsOcptService {
       );
       await stamps.flush(fileDatabase);
 
-      return isTextWritten;
+      return isTextWritten
+          ? OcptScreenplayMergeOutcome.written
+          : OcptScreenplayMergeOutcome.unchanged;
     });
   });
 
