@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/types/ocpt_screenplay_language.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
 import '../../ocpt_result_expectations.dart';
 
 /// Run the tests of the projects manager create open and close.
@@ -90,7 +91,7 @@ void main() {
 
       // Under `flutter test` no `--dart-define=APP_VERSION=...` is passed, so this is the
       // manager's own local/dev fallback — see `OcptProjectsManager._appVersion`.
-      expect(info.migratedByAppVersion, "0.5.0");
+      expect(info.migratedByAppVersion, "0.5.1");
       expect(info.appVersionAtCreation, info.migratedByAppVersion);
     },
   );

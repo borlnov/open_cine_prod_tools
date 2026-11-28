@@ -10,6 +10,7 @@ import 'package:act_local_storage_manager/act_local_storage_manager.dart';
 import 'package:act_logger_manager/act_logger_manager.dart';
 import 'package:act_themes_manager/act_themes_manager.dart';
 import 'package:fountain_kit/fountain_kit.dart';
+import 'package:open_cine_prod_tools/managers/legacy_app_data/ocpt_legacy_app_data_manager.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recent_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_page_zoom.dart';
@@ -23,13 +24,17 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_list_column.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_right_dock_tab.dart';
 import 'package:uuid/uuid.dart';
 
-/// The maximum number of projects kept in [OcptPropertiesManager.recentProjects].
-const _maxRecentProjects = 10;
-
 /// This is the builder for the properties manager of the app
 class OcptPropertiesManagerBuilder extends AbstractPropertiesBuilder<OcptPropertiesManager> {
   /// Class constructor
   const OcptPropertiesManagerBuilder() : super(OcptPropertiesManager.new);
+
+  /// {@macro act_life_cycle.AbsLifeCycleFactory.dependsOn}
+  ///
+  /// The legacy application data migration comes first: the preferences file is cached on its
+  /// first read, so nothing may read it before the migration has written it.
+  @override
+  Iterable<Type> dependsOn() => [...super.dependsOn(), OcptLegacyAppDataManager];
 }
 
 /// This is the properties manager of the app.
@@ -279,7 +284,7 @@ class OcptPropertiesManager extends AbstractPropertiesManager
 
   /// Class constructor
   OcptPropertiesManager()
-    : recentProjects = SharedPrefsItemWithParser<List<OcptRecentProjectModel>, String>(
+    : recentProjects = const SharedPrefsItemWithParser<List<OcptRecentProjectModel>, String>(
         "RECENT_PROJECTS",
         parser: _parseRecentProjects,
         castTo: _castRecentProjects,
@@ -294,41 +299,55 @@ class OcptPropertiesManager extends AbstractPropertiesManager
         parser: _parseFirstWeekday,
         castTo: (value) => value.name,
       ),
-      isPageSimulationEnabled = SharedPreferencesItem<bool>("PAGE_SIMULATION_ENABLED"),
-      styledSceneNumbersVisible = SharedPreferencesItem<bool>("STYLED_SCENE_NUMBERS_VISIBLE"),
+      isPageSimulationEnabled = const SharedPreferencesItem<bool>("PAGE_SIMULATION_ENABLED"),
+      styledSceneNumbersVisible = const SharedPreferencesItem<bool>("STYLED_SCENE_NUMBERS_VISIBLE"),
       styledPageZoom = SharedPrefsItemWithParser<OcptPageZoom, String>(
         "STYLED_PAGE_ZOOM",
         parser: OcptPageZoom.tryParse,
         castTo: (value) => value.serialized,
       ),
-      spellCheckVisible = SharedPreferencesItem<bool>("SPELL_CHECK_VISIBLE"),
-      editorLeftDockFraction = SharedPreferencesItem<double>("EDITOR_LEFT_DOCK_FRACTION"),
-      editorRightDockFraction = SharedPreferencesItem<double>("EDITOR_RIGHT_DOCK_FRACTION"),
-      shotListLeftDockFraction = SharedPreferencesItem<double>("SHOT_LIST_LEFT_DOCK_FRACTION"),
-      shotListRightDockFraction = SharedPreferencesItem<double>("SHOT_LIST_RIGHT_DOCK_FRACTION"),
-      resourcesLeftDockFraction = SharedPreferencesItem<double>("RESOURCES_LEFT_DOCK_FRACTION"),
-      resourcesRightDockFraction = SharedPreferencesItem<double>("RESOURCES_RIGHT_DOCK_FRACTION"),
-      breakdownLeftDockFraction = SharedPreferencesItem<double>("BREAKDOWN_LEFT_DOCK_FRACTION"),
-      breakdownRightDockFraction = SharedPreferencesItem<double>("BREAKDOWN_RIGHT_DOCK_FRACTION"),
+      spellCheckVisible = const SharedPreferencesItem<bool>("SPELL_CHECK_VISIBLE"),
+      editorLeftDockFraction = const SharedPreferencesItem<double>("EDITOR_LEFT_DOCK_FRACTION"),
+      editorRightDockFraction = const SharedPreferencesItem<double>("EDITOR_RIGHT_DOCK_FRACTION"),
+      shotListLeftDockFraction = const SharedPreferencesItem<double>(
+        "SHOT_LIST_LEFT_DOCK_FRACTION",
+      ),
+      shotListRightDockFraction = const SharedPreferencesItem<double>(
+        "SHOT_LIST_RIGHT_DOCK_FRACTION",
+      ),
+      resourcesLeftDockFraction = const SharedPreferencesItem<double>(
+        "RESOURCES_LEFT_DOCK_FRACTION",
+      ),
+      resourcesRightDockFraction = const SharedPreferencesItem<double>(
+        "RESOURCES_RIGHT_DOCK_FRACTION",
+      ),
+      breakdownLeftDockFraction = const SharedPreferencesItem<double>(
+        "BREAKDOWN_LEFT_DOCK_FRACTION",
+      ),
+      breakdownRightDockFraction = const SharedPreferencesItem<double>(
+        "BREAKDOWN_RIGHT_DOCK_FRACTION",
+      ),
       breakdownLastRightDockTab = SharedPrefsItemWithParser<OcptBreakdownRightDockTab, String>(
         "BREAKDOWN_LAST_RIGHT_DOCK_TAB",
         parser: _parseBreakdownRightDockTab,
         castTo: (value) => value.name,
       ),
-      scheduleLeftDockFraction = SharedPreferencesItem<double>("SCHEDULE_LEFT_DOCK_FRACTION"),
-      scheduleRightDockFraction = SharedPreferencesItem<double>("SCHEDULE_RIGHT_DOCK_FRACTION"),
+      scheduleLeftDockFraction = const SharedPreferencesItem<double>("SCHEDULE_LEFT_DOCK_FRACTION"),
+      scheduleRightDockFraction = const SharedPreferencesItem<double>(
+        "SCHEDULE_RIGHT_DOCK_FRACTION",
+      ),
       scheduleLastRightDockTab = SharedPrefsItemWithParser<OcptScheduleRightDockTab, String>(
         "SCHEDULE_LAST_RIGHT_DOCK_TAB",
         parser: _parseScheduleRightDockTab,
         castTo: (value) => value.name,
       ),
-      budgetRightDockFraction = SharedPreferencesItem<double>("BUDGET_RIGHT_DOCK_FRACTION"),
+      budgetRightDockFraction = const SharedPreferencesItem<double>("BUDGET_RIGHT_DOCK_FRACTION"),
       budgetLastRightDockTab = SharedPrefsItemWithParser<OcptBudgetRightDockTab, String>(
         "BUDGET_LAST_RIGHT_DOCK_TAB",
         parser: _parseBudgetRightDockTab,
         castTo: (value) => value.name,
       ),
-      shotListVisibleColumns = SharedPrefsItemWithParser<Set<OcptShotListColumn>, String>(
+      shotListVisibleColumns = const SharedPrefsItemWithParser<Set<OcptShotListColumn>, String>(
         "SHOT_LIST_VISIBLE_COLUMNS",
         parser: _parseShotListColumns,
         castTo: _castShotListColumns,
@@ -343,9 +362,9 @@ class OcptPropertiesManager extends AbstractPropertiesManager
         parser: _parseShotListCentreView,
         castTo: (value) => value.name,
       ),
-      deviceId = SharedPreferencesItem<String>("DEVICE_ID"),
-      lastProjectsDirectory = SharedPreferencesItem<String>("LAST_PROJECTS_DIRECTORY"),
-      pageMargins = SharedPrefsItemWithParser<FountainPageMargins, String>(
+      deviceId = const SharedPreferencesItem<String>("DEVICE_ID"),
+      lastProjectsDirectory = const SharedPreferencesItem<String>("LAST_PROJECTS_DIRECTORY"),
+      pageMargins = const SharedPrefsItemWithParser<FountainPageMargins, String>(
         "PAGE_MARGINS",
         parser: _parsePageMargins,
         castTo: _castPageMargins,
@@ -389,11 +408,11 @@ class OcptPropertiesManager extends AbstractPropertiesManager
   /// Add [project] to [recentProjects], or move it to the front if it's already there.
   ///
   /// The list is kept sorted with the most recently opened project first and capped at
-  /// [_maxRecentProjects] entries; the oldest entries are dropped past that cap.
+  /// [ocptMaxRecentProjects] entries; the oldest entries are dropped past that cap.
   Future<void> addRecentProject(OcptRecentProjectModel project) async {
     final current = await recentProjects.load() ?? const [];
     final withoutDuplicate = current.where((element) => element.path != project.path);
-    final updated = [project, ...withoutDuplicate].take(_maxRecentProjects).toList();
+    final updated = [project, ...withoutDuplicate].take(ocptMaxRecentProjects).toList();
 
     await recentProjects.store(updated);
   }

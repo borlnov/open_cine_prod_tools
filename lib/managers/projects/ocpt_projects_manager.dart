@@ -142,7 +142,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   // value the CI passes deliberately (`--dart-define=APP_VERSION=...`), with a documented,
   // version-controlled default for every build that doesn't pass one.
   // ignore: do_not_use_environment
-  static const _appVersion = String.fromEnvironment("APP_VERSION", defaultValue: "0.5.0");
+  static const _appVersion = String.fromEnvironment("APP_VERSION", defaultValue: "0.5.1");
 
   /// The service used to load/save a screenplay's text and manage its snapshots.
   final OcptScreenplayService screenplayService;
@@ -321,14 +321,13 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
 
   /// Class constructor, taking the services already built for this manager.
   OcptProjectsManager._withServices({
-    required LogsHelper logger,
+    required this._logger,
     required OcptProjectsServices services,
     required OcptPropertiesManager? propertiesManager,
     required OcptAppLanguageCodeGetter? appLanguageCode,
     required PlatformManager? platformManager,
   }) : _isBusy = false,
        _unsavedChangesReporters = <bool Function()>[],
-       _logger = logger,
        _propertiesManager = propertiesManager ?? globalGetIt().get<OcptPropertiesManager>(),
        _appLanguageCode = appLanguageCode ?? _localesManagerLanguageCode,
        _platformManager = platformManager ?? PlatformManager(),

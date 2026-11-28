@@ -25,6 +25,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
 import '../../../../../ocpt_result_expectations.dart';
 
 /// A router manager whose [pop] only records that it was called: these bloc tests don't build a
@@ -228,17 +229,15 @@ void main() {
         secondEpisodeId,
       ]);
       expect(state.shotListSnapshots, hasLength(2));
-      expect(
-        state.shotListSnapshots.map((shotList) => shotList.screenplayId),
-        [project.primaryScreenplayId, secondEpisodeId],
-        reason: "episode 1's own shot list before episode 2's, the episodes' own order",
-      );
+      expect(state.shotListSnapshots.map((shotList) => shotList.screenplayId), [
+        project.primaryScreenplayId,
+        secondEpisodeId,
+      ], reason: "episode 1's own shot list before episode 2's, the episodes' own order");
 
-      expect(
-        state.unplacedGroups.map((group) => group.heading),
-        ["INT. HOUSE - DAY", "EXT. STREET - NIGHT"],
-        reason: "the unplaced-shots grouping lists episode 1's sequences before episode 2's",
-      );
+      expect(state.unplacedGroups.map((group) => group.heading), [
+        "INT. HOUSE - DAY",
+        "EXT. STREET - NIGHT",
+      ], reason: "the unplaced-shots grouping lists episode 1's sequences before episode 2's");
 
       await bloc.close();
     });
@@ -483,6 +482,67 @@ void main() {
       expect(withDay.selectedDayId, fixture.dayId);
       expect(withDay.selectedBlockId, isNull);
       expect(withDay.selectedShotId, isNull);
+
+      await bloc.close();
+    });
+  });
+
+  group("the storyboard thumbnails", () {
+    test("hold the first panel's image of each shot, and nothing for a shot without one", () async {
+      final fixture = await writePlacedShot();
+      final project = projectsManager.currentProject!;
+      final storyboardService = projectsManager.storyboardService;
+      final firstPanelId = await storyboardService
+          .addPanel(database: project.database, shotId: fixture.shotId)
+          .valueOrFail;
+      final secondPanelId = await storyboardService
+          .addPanel(database: project.database, shotId: fixture.shotId)
+          .valueOrFail;
+      await storyboardService
+          .replacePanelImage(
+            database: project.database,
+            panelId: firstPanelId,
+            path: "/tmp/first.jpg",
+          )
+          .okOrFail;
+      await storyboardService
+          .replacePanelImage(
+            database: project.database,
+            panelId: secondPanelId,
+            path: "/tmp/second.jpg",
+          )
+          .okOrFail;
+
+      final bloc = buildBloc();
+      final state = await waitForState(bloc, (state) => !state.isLoading);
+
+      expect(state.storyboardThumbnailPathByShotId, {fixture.shotId: "/tmp/first.jpg"});
+
+      await bloc.close();
+    });
+
+    test("leave a shot whose first panel has no image out", () async {
+      final fixture = await writePlacedShot();
+      final project = projectsManager.currentProject!;
+      final storyboardService = projectsManager.storyboardService;
+      await storyboardService
+          .addPanel(database: project.database, shotId: fixture.shotId)
+          .valueOrFail;
+      final secondPanelId = await storyboardService
+          .addPanel(database: project.database, shotId: fixture.shotId)
+          .valueOrFail;
+      await storyboardService
+          .replacePanelImage(
+            database: project.database,
+            panelId: secondPanelId,
+            path: "/tmp/second.jpg",
+          )
+          .okOrFail;
+
+      final bloc = buildBloc();
+      final state = await waitForState(bloc, (state) => !state.isLoading);
+
+      expect(state.storyboardThumbnailPathByShotId, isEmpty);
 
       await bloc.close();
     });

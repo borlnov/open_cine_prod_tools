@@ -125,7 +125,7 @@ no file any more.
 
 ## Toolchain
 
-The Flutter SDK (3.44.6, the version pinned by `actlibs/tool/.flutter_version`) lives in the
+The Flutter SDK (3.47.9, the version pinned by `actlibs/tool/.flutter_version`) lives in the
 devcontainer; the developer's host has **no usable one**. An agent session normally starts
 **inside that container already** — cwd `/workspaces/open_cine_prod_tools`, `flutter` on the
 `PATH`, and no `docker` binary at all — so run `flutter analyze`, `flutter test`,
@@ -344,7 +344,8 @@ A project rule overrides these. The overrides this project has made:
 - **RFL26:** a model owned by no manager builds its `LogsHelper` where it logs instead of keeping one,
   since the global logger it hangs from can be replaced. `OcptConfigManager` logs through
   `appLogger()`: it is built first and the logger manager is built from it, so no manager logger
-  exists yet.
+  exists yet. So does `OcptLegacyAppDataManager`, which must run before the properties manager
+  reads the preferences and so before the logger manager exists.
 - **RFL35:** `AbstractSecretsManager` is what stores the secrets, in secure storage; the rule and
   the "look in `actlibs/` first" rule above contradict each other on this point, so the latter wins.
 - **RFL36:** a `build` may look an id up in a list, or filter or sum a list, when the list is already
@@ -453,10 +454,21 @@ minimum before each commit):
 ## Known pitfalls
 
 - **super_editor is pinned to `0.3.0-dev.52` exactly** — dev.50 and below do not compile with
-  Flutter 3.44.6 (`DocumentImeInputClient` misses the now-abstract
+  Flutter 3.44 and later (`DocumentImeInputClient` misses the now-abstract
   `TextInputConnection.updateStyle(TextInputStyle)`). dev.52 re-exports `BlinkController`, so
   tests get it from `package:super_editor/super_editor.dart` with no direct `super_text_layout`
   dependency.
+- **Material comes from `package:material_ui`**, never `package:flutter/material.dart`: Flutter
+  3.47 publishes it out of the framework, and the two libraries declare distinct types, so a
+  `ThemeData` built from the framework's copy cannot be handed to `ActThemesManager`, and a widget
+  from it silently misses the app's theme. The analyzer says nothing about such an import;
+  `test/material_ui_import_test.dart` fails on one. super_editor still imports the framework's
+  Material: a `Theme.of` inside it does not see the app's theme (it only reads the brightness that
+  way, on mobile and in `SuperDesktopTextField`, which the app does not use), and its Android
+  toolbar throws without the framework's `MaterialLocalizations`. So every app root, and every
+  test's, installs `ocptDesignLocalizationsDelegates`
+  (`lib/constants/ocpt_localizations_delegates.dart`), which carries both copies; it is the one
+  file that imports `flutter_localizations`.
 - **A `MenuItemButton` may not go inside a `Wrap`**, and the failure is a thrown
   `RenderFlex children have non-zero flex but incoming width constraints are unbounded`, not a
   layout that merely looks wrong. A menu item lays its child out inside an `Expanded`, itself inside

@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_list_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_project_version_card.dart';
@@ -216,7 +216,7 @@ void main() {
 
     await harness.mount(tester);
     final tr = harness.trOf(tester);
-    final collision = tr.roleAlertCompactCollisionLine("SAM");
+    final collision = tr.roleAlertCompactSummary(2);
     expect(find.text(tr.resourcesStatsPeople(2)), findsOneWidget);
     expect(find.text(collision), findsWidgets);
     await harness.tap(tester, find.text("Alice"));

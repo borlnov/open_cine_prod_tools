@@ -6,8 +6,8 @@ import 'dart:async';
 
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:act_platform_manager/act_platform_manager.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
@@ -20,6 +20,7 @@ import 'package:open_cine_prod_tools/ui/pages/sharing/sharing_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/sharing/widgets/ocpt_hosting_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/sharing/widgets/ocpt_sharing_configure_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/sharing/widgets/ocpt_sharing_invite_view.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_readout_chip.dart';
 
@@ -47,12 +48,10 @@ class OcptSharingView extends StatelessWidget {
 
   /// Class constructor
   ///
-  /// [platformManager] and [isReadOnly] are the injectable seams over `globalGetIt()` a widget
+  /// [_platformManager] and [_isReadOnly] are the injectable seams over `globalGetIt()` a widget
   /// test hands in instead — see [_isDesktop]/[_readOnly]'s own doc comments, exactly
   /// `OcptSyncStatusIndicator`'s own `syncManager`/`isReadOnly` reasoning.
-  const OcptSharingView({super.key, PlatformManager? platformManager, bool? isReadOnly})
-    : _platformManager = platformManager,
-      _isReadOnly = isReadOnly;
+  const OcptSharingView({super.key, this._platformManager, this._isReadOnly});
 
   /// Build the sharing view as a [BlocConsumer].
   @override
@@ -136,9 +135,7 @@ class OcptSharingView extends StatelessWidget {
   /// Show [OcptSharingState.pairingFailed]'s own snack bar, then dispatch the event that clears
   /// it, so a later rebuild doesn't show it again — `OcptEditorPage`'s own `hasSaveError` handling.
   void _onPairingFailed(BuildContext context, OcptSharingState state) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(Tr.of(context).sharingPairingErrorMessage)));
+    ocptShowNotice(context, Tr.of(context).sharingPairingErrorMessage, isError: true);
     context.read<OcptSharingBloc>().add(const OcptSharingPairingErrorDismissedEvent());
   }
 

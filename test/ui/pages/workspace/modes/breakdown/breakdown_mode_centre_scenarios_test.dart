@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_target_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
@@ -203,14 +203,16 @@ void main() {
     await harness.seedRole("Sam");
     await harness.mount(tester);
     final tr = harness.trOf(tester);
-    final line = find.text(tr.roleAlertCompactCollisionLine("SAM"));
+    // The collision names two roles, so the banner shows them behind its summary.
+    final summary = find.text(tr.roleAlertCompactSummary(2));
 
-    expect(line, findsWidgets);
+    expect(summary, findsOneWidget);
     // It sits above whichever centre is shown.
     await harness.tap(tester, find.text(tr.breakdownHeaderRecapSegmentLabel));
-    expect(line, findsWidgets);
+    expect(summary, findsOneWidget);
 
-    await harness.tap(tester, line.first);
+    await harness.tap(tester, summary);
+    await harness.tap(tester, find.text(tr.roleAlertCompactCollisionLine("SAM")).first);
     final state = harness.workspaceBlocOf(tester).state;
     expect(state.mode, OcptWorkspaceMode.resources);
     final request = state.revealRequest! as OcptResourcesRevealRequest;

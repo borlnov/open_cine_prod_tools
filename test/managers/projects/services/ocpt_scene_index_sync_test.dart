@@ -178,9 +178,8 @@ void main() {
       final lowest = (await liveScenes()).first.id;
       await insertTwin();
       // `zzz-twin` sorts above any hex id, so the original survives.
-      await (database.update(
-        database.ocptShotsTable,
-      )).write(const OcptShotsTableCompanion(sceneId: Value('zzz-twin')));
+      await (database.update(database.ocptShotsTable))
+          .write(const OcptShotsTableCompanion(sceneId: Value('zzz-twin')));
 
       await reconcile(text, isIncomingMerge: true);
 
@@ -200,9 +199,8 @@ void main() {
         final scenes = await liveScenes();
         final firstKitchen = scenes.first;
         final secondKitchen = scenes.last;
-        await (database.update(
-          database.ocptShotsTable,
-        )).write(OcptShotsTableCompanion(sceneId: Value(secondKitchen.id)));
+        await (database.update(database.ocptShotsTable))
+            .write(OcptShotsTableCompanion(sceneId: Value(secondKitchen.id)));
         final deleted = <String>[];
 
         final stamps = await seed();
