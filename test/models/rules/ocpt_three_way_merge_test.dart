@@ -138,4 +138,57 @@ void main() {
 
     expect(result, isA<OcptThreeWayMergeConflict>());
   });
+
+  group('a conflict keeps every clean region of both sides', () {
+    const base = 'a\nb\nc\nd\ne\nf\ng\nh';
+    const left = 'a\nL1\nc\nd\ne\nf\nL2\nh';
+    const right = 'a\nR1\nc\nd\nR3\nf\ng\nh';
+
+    OcptThreeWayMergeConflict conflictOf(String left, String right) =>
+        ocptThreeWayMerge(base: base, left: left, right: right) as OcptThreeWayMergeConflict;
+
+    test('the left side kept in each overlap, the other changes still applied', () {
+      final resolved = conflictOf(left, right).resolve(leftWins: true);
+
+      expect(resolved.text, 'a\nL1\nc\nd\nR3\nf\nL2\nh');
+      expect(resolved.hunks, hasLength(1));
+    });
+
+    test('the right side kept in each overlap', () {
+      // `b` is changed by both sides, `e` by the right one only, `g` by the left one only.
+      final resolved = conflictOf(left, right).resolve(leftWins: false);
+
+      expect(resolved.text, 'a\nR1\nc\nd\nR3\nf\nL2\nh');
+    });
+
+    test('swapping the sides swaps the hunks and nothing else', () {
+      final one = conflictOf(left, right);
+      final other = conflictOf(right, left);
+
+      expect(other.resolve(leftWins: false).text, one.resolve(leftWins: true).text);
+      expect(other.hunks.single.leftLines, one.hunks.single.rightLines);
+      expect(other.hunks.single.rightLines, one.hunks.single.leftLines);
+    });
+
+    test('a resolved hunk names where it landed and its context', () {
+      final resolved = conflictOf(left, right).resolve(leftWins: true);
+
+      expect(resolved.hunks.single.startLine, 1);
+      expect(resolved.hunks.single.contextBefore, ['a']);
+      expect(resolved.hunks.single.contextAfter, ['c', 'd', 'R3']);
+    });
+  });
+
+  test('an edit in the middle of a long text merges like one in a short text', () {
+    final base = [for (var i = 0; i < 3000; i++) 'line $i'].join('\n');
+    final left = base.replaceFirst('line 1000\n', 'left 1000\n');
+    final right = base.replaceFirst('line 2000\n', 'right 2000\n');
+
+    final result = ocptThreeWayMerge(base: base, left: left, right: right);
+
+    expect(
+      clean(result),
+      base.replaceFirst('line 1000\n', 'left 1000\n').replaceFirst('line 2000\n', 'right 2000\n'),
+    );
+  });
 }
