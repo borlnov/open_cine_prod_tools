@@ -182,4 +182,26 @@ void main() {
       expect(stored, merged.text);
     },
   );
+
+  test(
+    'a dirty buffer flushed when the bloc is disposed merges the stored text, not overwrites it',
+    () async {
+      bloc.add(
+        OcptEditorTextChangedEvent(text: loaded.replaceFirst('Line three.', 'Line three, typed.')),
+      );
+      await waitForState((state) => state.isDirty);
+      // Another replica's text lands in the project while the buffer is still dirty.
+      await storeAndAnnounce(loaded.replaceFirst('Line one.', 'Line one, from elsewhere.'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      await bloc.disposeLifeCycle();
+
+      final project = projectsManager.currentProject!;
+      final stored = await projectsManager.screenplayService
+          .loadScreenplayText(database: project.database, screenplayId: project.primaryScreenplayId)
+          .valueOrFail;
+      expect(stored, contains('Line one, from elsewhere.'));
+      expect(stored, contains('Line three, typed.'));
+    },
+  );
 }

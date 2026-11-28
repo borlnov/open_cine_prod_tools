@@ -990,6 +990,7 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
         screenplayId: screenplayIdOf(project),
         fountainText: undeliveredText ?? state.text,
         snapshotReason: OcptSnapshotReason.timer,
+        baseText: state.baseText,
       );
     }
 
