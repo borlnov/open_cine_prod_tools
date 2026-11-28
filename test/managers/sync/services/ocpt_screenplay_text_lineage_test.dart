@@ -207,6 +207,18 @@ void main() {
       final conflicts = await a.conflicts();
       expect(conflicts, hasLength(1));
       expect(conflicts.single.status, OcptSyncConflictStatus.open);
+      // The service read gives the same open conflict, on both replicas.
+      for (final replica in [a, b]) {
+        expect(
+          await replica.screenplayService
+              .loadOpenConflicts(
+                database: replica.database,
+                screenplayId: ocptSyncReplicaScreenplayId,
+              )
+              .valueOrFail,
+          conflicts,
+        );
+      }
       expect(conflicts.single.baseText, 'Line 1.');
       expect(merged, contains('Line 3, B.'));
       expect(merged, contains('Line 4, A.'));
