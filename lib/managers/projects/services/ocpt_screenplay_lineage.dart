@@ -30,12 +30,12 @@ class OcptScreenplayLineage {
   /// The device every root revision names: none, for the reason [rootAuthorVersion] gives.
   static const rootAuthorDeviceId = '';
 
-  /// The creation time every root revision carries, for the reason [rootAuthorVersion] gives.
-  static final rootCreatedAt = DateTime.utc(2000);
-
   /// How many revisions of a chain lie between two checkpoints: the most deltas a rebuild applies
   /// from a text it already has.
   static const checkpointInterval = 50;
+
+  /// The creation time every root revision carries, for the reason [rootAuthorVersion] gives.
+  static final rootCreatedAt = DateTime.utc(2000);
 
   /// Class constructor
   const OcptScreenplayLineage._();
