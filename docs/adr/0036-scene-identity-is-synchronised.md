@@ -164,10 +164,10 @@ checked. A history of two thousand revisions over a five thousand line text stay
 a fast-forward and for a merge forking deep in it, which a test pins; the first rebuild on a
 history that has no checkpoint yet walks from its root once.
 
-**Older builds.** A changeset of format 1 applies like any other: the text it stamps as a column
-is a local column here and is dropped, and a snapshot row it carries is ignored; it is parked
-only on a real failure (reason: older peer). Its text reaches the others once its sender updates
-and seals its own, as a root; two replicas whose texts had already diverged then get a whole-text conflict, which
+**Older builds.** A changeset of format 1 applies like any other: the text it stamps as a column is
+a local column here and is dropped, and a snapshot row it carries is ignored; it is parked only on a
+real failure (reason: older peer). Its text reaches the others once its sender updates and seals its
+own, as a root; two replicas whose texts had already diverged then get a whole-text conflict, which
 is the truth of their state. Every replica of a shared project has to update.
 
 ## The rule about synchronised tables
