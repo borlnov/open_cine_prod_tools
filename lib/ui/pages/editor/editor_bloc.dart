@@ -912,8 +912,12 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
       database: project.database,
       screenplayId: screenplayIdOf(project),
     );
+    if (read.isError) {
+      return;
+    }
+
     final stored = read.value;
-    if (read.isError || stored == null || stored == state.baseText || state.isDirty) {
+    if (stored == null || stored == state.baseText || state.isDirty) {
       return;
     }
 

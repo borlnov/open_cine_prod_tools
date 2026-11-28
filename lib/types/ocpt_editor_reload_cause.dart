@@ -20,8 +20,8 @@ enum OcptEditorReloadCause {
   /// title page rewrite, or a read of the stored text.
   textReplaced,
 
-  /// The text another replica's changes brought in replaced the buffer, silently: the caret stays on
-  /// the same place of the text.
+  /// The text another replica's changes brought in replaced the buffer, silently: the caret stays
+  /// on the same place of the text.
   storedText,
 
   /// The page setup changed, which repaginates the screenplay.
