@@ -89,8 +89,12 @@ class OcptLineDelta extends Equatable {
 
   /// Apply this delta to [text], answering the result, or null when [text] is not what the delta
   /// was computed against (a removed line is not where it should be).
-  String? applyTo(String text) {
-    final lines = text.split('\n');
+  String? applyTo(String text) => applyToLines(text.split('\n'))?.join('\n');
+
+  /// Apply this delta to the [lines] of a text, answering the lines of the result, or null when
+  /// the lines are not what the delta was computed against. What a chain of deltas is applied
+  /// through, so the text is split and joined once for the whole chain and not at every step.
+  List<String>? applyToLines(List<String> lines) {
     final result = <String>[];
     var cursor = 0;
     for (final hunk in hunks) {
@@ -110,7 +114,7 @@ class OcptLineDelta extends Equatable {
 
     result.addAll(lines.sublist(cursor));
 
-    return result.join('\n');
+    return result;
   }
 
   /// Read a delta [encode] wrote, or answer null when [encoded] is not one.

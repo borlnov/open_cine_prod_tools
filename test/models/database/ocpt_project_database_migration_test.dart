@@ -115,6 +115,7 @@ void main() {
       ..execute('DROP TABLE sync_parked_changesets')
       ..execute('DROP TABLE screenplay_revisions')
       ..execute('DROP TABLE screenplay_sync_heads')
+      ..execute('DROP TABLE screenplay_text_checkpoints')
       ..execute('DROP TABLE sync_conflicts')
       ..execute(
         'INSERT INTO row_field_versions (table_name, row_id, column_name, version, device_id) '

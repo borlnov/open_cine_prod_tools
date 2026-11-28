@@ -136,6 +136,10 @@ class OcptScreenplayMergeService extends AbsOcptService {
         ),
         headIds: OcptScreenplayLineage.splitIds(head?.headRevisionIds),
         headText: head?.headText,
+        checkpoints: await OcptScreenplayLineage.loadCheckpoints(
+          database: fileDatabase,
+          screenplayId: screenplayId,
+        ),
       );
 
       final leaves = texts.graph.leaves();
@@ -187,6 +191,12 @@ class OcptScreenplayMergeService extends AbsOcptService {
         revisionIds: leaves,
         text: merge.text,
       );
+      await _keepCheckpoints(
+        database: fileDatabase,
+        screenplayId: screenplayId,
+        texts: texts,
+        leaves: leaves,
+      );
       await stamps.flush(fileDatabase);
 
       return isTextWritten
@@ -232,6 +242,30 @@ class OcptScreenplayMergeService extends AbsOcptService {
       await stamps.flush(fileDatabase);
     });
   });
+
+  /// Keep the texts the merge rebuilt on the way to the leaves, the leaves' own, and the head's
+  /// when it is one revision at an aligned depth, so the next rebuild starts from them.
+  Future<void> _keepCheckpoints({
+    required OcptProjectDatabase database,
+    required String screenplayId,
+    required OcptRevisionTexts texts,
+    required List<String> leaves,
+  }) {
+    final checkpoints = texts.takeNewCheckpoints();
+    for (final leafId in leaves) {
+      final text = texts.textOf(leafId);
+      if (text != null) {
+        checkpoints[leafId] = (depth: texts.depthOf(leafId), text: text);
+      }
+    }
+
+    return OcptScreenplayLineage.saveCheckpoints(
+      database: database,
+      screenplayId: screenplayId,
+      checkpoints: checkpoints,
+      keepIds: leaves,
+    );
+  }
 
   /// Get the creation time of the latest of the revisions [ids]: the same on every replica that
   /// holds them, so a merge does not make each of them stamp a different one and send it back.

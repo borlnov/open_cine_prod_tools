@@ -10,7 +10,8 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 ///
 /// - creates the local `sync_parked_changesets`, where a changeset this replica cannot apply yet
 ///   waits to be tried again;
-/// - creates `screenplay_revisions`, the history of a screenplay's text, and `sync_conflicts`,
+/// - creates the local `screenplay_text_checkpoints`, the whole texts that spare a walk through the
+///   history, and `screenplay_revisions`, the history of a screenplay's text, and `sync_conflicts`,
 ///   what a merge set aside — both synchronised, and out of the version payload
 ///   (`docs/adr/0036-scene-identity-is-synchronised.md`) — and the local `screenplay_sync_heads`,
 ///   where each replica remembers which revision it integrated;
@@ -31,6 +32,7 @@ Future<void> ocptMigrateToSchemaV6({
   await migrator.createTable(database.ocptSyncParkedChangesetsTable);
   await migrator.createTable(database.ocptScreenplayRevisionsTable);
   await migrator.createTable(database.ocptScreenplaySyncHeadsTable);
+  await migrator.createTable(database.ocptScreenplayTextCheckpointsTable);
   await migrator.createTable(database.ocptSyncConflictsTable);
 
   await database.customStatement(

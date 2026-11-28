@@ -181,11 +181,22 @@ leaves of the history it integrated and the text they merge into.
   editor replaces a clean buffer with the stored text silently (`ocptMapCaretOffset` keeps the
   caret on the same place of the raw text; the styled editor puts it back on the block its line now
   lives in). A buffer with typing in it is left alone, its next save merges.
-- **Older builds.** A changeset of `format` 1 carries the text as a column stamp, which is ignored.
-  Once the project shares its texts as revisions, such a changeset is parked (`olderPeer`) and
-  replayed when its device has written a revision, which says it updated: it then seals its own
+- **Older builds.** A changeset of `format` 1 applies like any other: the text it stamps as a column
+  is a local column and is dropped, and its snapshot rows are ignored; it is parked (`olderPeer`)
+  only on a real failure. Its text reaches the others once its sender updates and seals its own
   text as its root. Two replicas whose texts had already diverged get a whole-text conflict, which
   is the truth of their state.
+- **Roots, waiting, conflicts.** A root has a fixed authorship (version 0, no device, a fixed
+  creation time) so its row is the same everywhere. A revision whose text cannot be rebuilt (a delta
+  that does not apply, a digest that does not match, a common ancestor that cannot be rebuilt) makes
+  `mergeScreenplay` answer `waiting`: the changeset that brought it is rolled back and parked as
+  `missingDependency`, shown by the sync panel and tried again after each pull. A conflict row is
+  written only when absent, so a resolution is never reopened; a superseded step can leave a
+  duplicate of the same lost passage, which the conflict view groups.
+- **Rebuilding costs a distance.** `OcptRevisionTexts` starts from the nearest text known — the
+  head, a checkpoint (`screenplay_text_checkpoints`, local, one revision in fifty of a chain plus
+  the leaves last integrated), a root — and applies the deltas back down on the lines, checking the
+  digest of the target and of the checkpoints it makes.
 
 ### The sync session and its status
 
@@ -239,7 +250,8 @@ Documented as schema in [`foundations.md`](foundations.md); its sync meaning:
   `lib/models/rules/ocpt_synchronised_tables.dart` drops them out on its own: `sync_relay_cursors` (one
   delivery cursor per relay), `sync_pairings` (a project's relay base URL),
   `sync_parked_changesets` (the changesets received and not yet applied, schema v6) and
-  `screenplay_sync_heads` (where this replica stands in a screenplay's history, schema v6).
+  `screenplay_sync_heads` (where this replica stands in a screenplay's history, schema v6) and
+  `screenplay_text_checkpoints` (whole texts that spare a walk through it).
   `project_versions` and `local_erasures` are local too. `screenplay_snapshots` keeps its
   `is_deleted` column, which pruning marks, and is local all the same
   (`ocptLocalTombstonedTables`): the safety copies of a device's own text, which a push no longer

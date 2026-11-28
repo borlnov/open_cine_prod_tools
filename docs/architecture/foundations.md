@@ -638,7 +638,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   `project_dictionary_words`, `row_field_versions`, `project_versions`, `sync_relay_cursors` (the
   changeset engine's per-relay delivery state), `sync_pairings` (a project's relay base URL),
   `sync_parked_changesets` (the changesets received and not yet applied) and
-  `screenplay_sync_heads` (where this replica stands in a screenplay's history) — all four local to
+  `screenplay_sync_heads` (where this replica stands in a screenplay's history) and
+  `screenplay_text_checkpoints` (whole texts that spare a walk through it) — all five local to
   this replica and never synchronised (see [`sync.md`](sync.md)) — `screenplay_revisions` and
   `sync_conflicts` (the history of the texts and what the merges set aside, synchronised) — with
   `storeDateTimeAsText: true`,
@@ -657,7 +658,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   release froze v5 — `ocpt_migration_v5.dart`, which reshapes no table and renames the `labelText`
   stamps of `storyboard_annotations` in `row_field_versions` to `text` (see [`sync.md`](sync.md)).
   The open cycle's step is v6 — `ocpt_migration_v6.dart`, which creates `sync_parked_changesets`,
-  `screenplay_sync_heads`, `screenplay_revisions` and `sync_conflicts`, and drops the
+  `screenplay_sync_heads`, `screenplay_text_checkpoints`, `screenplay_revisions` and
+  `sync_conflicts`, and drops the
   `row_field_versions` stamps of `screenplays.fountainText` and of `screenplay_snapshots`, which are
   local now (`scenes` becoming synchronised needs no step: its rows are stamped by the first
   session, which has the device id a migration lacks, nor does the first revision of a text, made by

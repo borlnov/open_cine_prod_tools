@@ -33,6 +33,10 @@ class OcptScreenplayLineage {
   /// The creation time every root revision carries, for the reason [rootAuthorVersion] gives.
   static final rootCreatedAt = DateTime.utc(2000);
 
+  /// How many revisions of a chain lie between two checkpoints: the most deltas a rebuild applies
+  /// from a text it already has.
+  static const checkpointInterval = 50;
+
   /// Class constructor
   const OcptScreenplayLineage._();
 
@@ -79,6 +83,49 @@ class OcptScreenplayLineage {
     )..where((table) => table.screenplayId.equals(screenplayId) & table.isDeleted.not())).get();
 
     return {for (final row in rows) row.id: row};
+  }
+
+  /// Load the checkpoint texts of the screenplay [screenplayId], by revision id.
+  static Future<Map<String, String>> loadCheckpoints({
+    required OcptProjectDatabase database,
+    required String screenplayId,
+  }) async {
+    final rows = await (database.select(
+      database.ocptScreenplayTextCheckpointsTable,
+    )..where((table) => table.screenplayId.equals(screenplayId))).get();
+
+    return {for (final row in rows) row.revisionId: row.checkpointText};
+  }
+
+  /// Keep [checkpoints], the texts of revisions of the screenplay [screenplayId], and forget the
+  /// ones that are neither a multiple of [checkpointInterval] deep nor in [keepIds], the leaves
+  /// of the head.
+  static Future<void> saveCheckpoints({
+    required OcptProjectDatabase database,
+    required String screenplayId,
+    required Map<String, ({int depth, String text})> checkpoints,
+    required Iterable<String> keepIds,
+  }) async {
+    for (final MapEntry(:key, :value) in checkpoints.entries) {
+      await database
+          .into(database.ocptScreenplayTextCheckpointsTable)
+          .insertOnConflictUpdate(
+            OcptScreenplayTextCheckpointsTableCompanion.insert(
+              revisionId: key,
+              screenplayId: screenplayId,
+              depth: value.depth,
+              checkpointText: value.text,
+            ),
+          );
+    }
+
+    await (database.delete(database.ocptScreenplayTextCheckpointsTable)..where(
+          (table) =>
+              table.screenplayId.equals(screenplayId) &
+              table.revisionId.isNotIn(keepIds) &
+              const CustomExpression<int>('depth % $checkpointInterval').equals(0).not(),
+        ))
+        .go();
   }
 
   /// Get the graph of [revisions].
@@ -261,12 +308,14 @@ class OcptScreenplayLineage {
 /// history merge into.
 ///
 /// The text of a revision is its delta applied to the text of what it was written over — its
-/// parent, or the merge of its parents ([foldTextOf]) — and a root's is its delta. Starting from
-/// the head, whose text the replica holds, every ancestor of a single-parent chain is first
-/// recovered **backwards**, by the inverse of each delta, so a revision close to the head costs
-/// a few deltas; otherwise the text is rebuilt forwards from the nearest text known. Every text
-/// is checked against the digest its revision recorded, and one that does not match, or a chain
-/// with a missing parent, answers null: the merge then leaves that revision out.
+/// parent, or the merge of its parents ([foldTextOf]) — and a root's is its delta. A text is
+/// rebuilt from the **nearest text already known**: the head, a checkpoint
+/// ([OcptScreenplayLineage.checkpointInterval]), a root, or a revision written over several
+/// parents. Climbing from the target up its first parents finds it, and the deltas are applied
+/// back down on the lines of the text, split once, so the cost follows the distance to that text
+/// and not the length of the history. Only the digest of the target, and of the checkpoints made
+/// on the way ([takeNewCheckpoints]), is checked: a delta that does not apply, or a text that does
+/// not match its digest, answers null and the merge waits.
 class OcptRevisionTexts {
   /// The graph of the revisions.
   final OcptRevisionGraph graph;
@@ -274,35 +323,82 @@ class OcptRevisionTexts {
   /// The revisions of the screenplay, by id.
   final Map<String, OcptScreenplayRevisionRow> _rows;
 
-  /// The texts found so far, by revision id.
+  /// The texts found so far, by revision id: the head, the checkpoints, and what was asked for.
   final Map<String, String> _known;
 
   /// The merged texts found so far, by the ids merged.
   final Map<String, String?> _folds;
 
-  /// The revision whose text the head gives, when the head is a single revision.
-  final String? _headId;
+  /// The length of the chain of first parents of the revisions looked at so far.
+  final Map<String, int> _depths;
 
-  /// Whether the chain above the head was already recovered.
-  bool _isHeadWalked;
+  /// The checkpoints made since this resolver was built, by revision id.
+  final Map<String, ({int depth, String text})> _newCheckpoints;
 
-  /// Build the resolver of [rows], knowing that the leaves [headIds] merge into [headText].
+  /// Build the resolver of [rows], knowing that the leaves [headIds] merge into [headText] and
+  /// that [checkpoints] are the texts of some revisions.
   OcptRevisionTexts({
     required Map<String, OcptScreenplayRevisionRow> rows,
     required List<String> headIds,
     required String? headText,
+    Map<String, String> checkpoints = const {},
   }) : _rows = rows,
        graph = OcptScreenplayLineage.graphOf(rows),
-       _known = {if (headIds.length == 1 && headText != null) headIds.single: headText},
+       _known = {
+         ...checkpoints,
+         if (headIds.length == 1 && headText != null) headIds.single: headText,
+       },
        _folds = {
          if (headIds.length > 1 && headText != null)
            OcptScreenplayLineage.joinIds(headIds): headText,
        },
-       _headId = headIds.length == 1 ? headIds.single : null,
-       _isHeadWalked = false;
+       _depths = {},
+       _newCheckpoints = {};
 
   /// Get the row of the revision [id], or null when it is unknown.
   OcptScreenplayRevisionRow? rowOf(String id) => _rows[id];
+
+  /// Get the checkpoints made since this resolver was built, and forget them.
+  Map<String, ({int depth, String text})> takeNewCheckpoints() {
+    final taken = Map.of(_newCheckpoints);
+    _newCheckpoints.clear();
+
+    return taken;
+  }
+
+  /// Get the length of the chain of first parents from the revision [id] down to its root.
+  int depthOf(String id) {
+    final chain = <String>[];
+    var current = id;
+    var depth = -1;
+    while (true) {
+      final known = _depths[current];
+      if (known != null) {
+        depth = known;
+        break;
+      }
+
+      final row = _rows[current];
+      if (row == null) {
+        break;
+      }
+
+      chain.add(current);
+      final parentId = row.parentId;
+      if (parentId == null) {
+        break;
+      }
+
+      current = parentId;
+    }
+
+    for (final step in chain.reversed) {
+      depth++;
+      _depths[step] = depth;
+    }
+
+    return _depths[id] ?? 0;
+  }
 
   /// Get the text the leaves [ids] merge into, or null when one cannot be reconstructed.
   String? foldTextOf(Iterable<String> ids) {
@@ -326,21 +422,16 @@ class OcptRevisionTexts {
       return known;
     }
 
-    // Climb from [id] to a revision whose text is known, a root, or one written over several
-    // parents, remembering the single-parent steps to walk back down.
+    // Climb from [id] to a text already known, a root, or a revision written over several
+    // parents, remembering the single-parent steps to apply back down.
     final steps = <OcptScreenplayRevisionRow>[];
     var currentId = id;
-    String? text;
-    while (text == null) {
+    String? anchor;
+    while (anchor == null) {
       final cached = _known[currentId];
       if (cached != null) {
-        text = cached;
+        anchor = cached;
         break;
-      }
-
-      if (!_isHeadWalked) {
-        _walkHead();
-        continue;
       }
 
       final row = _rows[currentId];
@@ -357,70 +448,52 @@ class OcptRevisionTexts {
           return null;
         }
 
-        _known[row.id] = row.delta;
-        text = row.delta;
+        anchor = row.delta;
+        _known[row.id] = anchor;
       } else if (parents.length > 1) {
         final base = foldTextOf(parents);
-        final next = base == null ? null : _apply(row.delta, base);
+        final next = base == null ? null : OcptLineDelta.tryDecode(row.delta)?.applyTo(base);
         if (next == null || ocptTextDigest(next) != row.textDigest) {
           return null;
         }
 
-        _known[row.id] = next;
-        text = next;
+        anchor = next;
+        _known[row.id] = anchor;
       } else {
         steps.add(row);
         currentId = parents.single;
       }
     }
 
-    for (final row in steps.reversed) {
-      final next = _apply(row.delta, text!);
-      if (next == null || ocptTextDigest(next) != row.textDigest) {
+    var lines = anchor.split('\n');
+    for (var index = steps.length - 1; index >= 0; index--) {
+      final row = steps[index];
+      final next = OcptLineDelta.tryDecode(row.delta)?.applyToLines(lines);
+      if (next == null) {
         return null;
       }
 
-      _known[row.id] = next;
-      text = next;
+      lines = next;
+      final isTarget = index == 0;
+      final depth = isTarget ? 0 : depthOf(row.id);
+      if (!isTarget && depth % OcptScreenplayLineage.checkpointInterval == 0) {
+        final text = lines.join('\n');
+        if (ocptTextDigest(text) != row.textDigest) {
+          return null;
+        }
+
+        _known[row.id] = text;
+        _newCheckpoints[row.id] = (depth: depth, text: text);
+      }
     }
 
-    return _known[id];
-  }
-
-  /// Recover the text of every ancestor of the head along its single-parent chain, undoing each
-  /// delta in turn, until a root or a revision written over several parents.
-  void _walkHead() {
-    _isHeadWalked = true;
-    var currentId = _headId;
-    while (currentId != null) {
-      final row = _rows[currentId];
-      final text = _known[currentId];
-      if (row == null || text == null || row.parentId == null) {
-        return;
-      }
-      if (row.mergedParentIds != null) {
-        return;
-      }
-
-      final parent = _rows[row.parentId!];
-      if (parent == null) {
-        return;
-      }
-
-      final previous = _undo(row.delta, text);
-      if (previous == null || ocptTextDigest(previous) != parent.textDigest) {
-        return;
-      }
-
-      _known[parent.id] = previous;
-      currentId = parent.id;
+    final text = lines.join('\n');
+    if (ocptTextDigest(text) != _rows[id]!.textDigest) {
+      return null;
     }
+
+    _known[id] = text;
+
+    return text;
   }
-
-  /// Apply the encoded [delta] to [text], or answer null when it is not a delta that applies.
-  String? _apply(String delta, String text) => OcptLineDelta.tryDecode(delta)?.applyTo(text);
-
-  /// Undo the encoded [delta] on [text], or answer null when it is not a delta that applies.
-  String? _undo(String delta, String text) =>
-      OcptLineDelta.tryDecode(delta)?.invert().applyTo(text);
 }

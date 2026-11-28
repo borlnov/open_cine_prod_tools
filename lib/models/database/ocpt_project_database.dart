@@ -80,6 +80,7 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_scenes_table.da
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_screenplay_revisions_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_screenplay_snapshots_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_screenplay_sync_heads_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_screenplay_text_checkpoints_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_screenplays_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sets_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_shooting_block_candidates_table.dart';
@@ -190,7 +191,9 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
 /// ([OcptSyncPairingsTable], `docs/architecture/sync.md`); the changesets received and not yet
 /// applied, equally local ([OcptSyncParkedChangesetsTable]); the history of each screenplay's text
 /// as immutable revisions ([OcptScreenplayRevisionsTable]), where each replica's own text stood
-/// when it last exchanged it ([OcptScreenplaySyncHeadsTable], local), and what the merges set aside
+/// when it last exchanged it ([OcptScreenplaySyncHeadsTable], local) with the whole texts that
+/// spare it a walk through the history ([OcptScreenplayTextCheckpointsTable], local), and what the
+/// merges set aside
 /// ([OcptSyncConflictsTable]); and the shot list's
 /// storyboard and floor plans — a shot's ordered panels
 /// ([OcptStoryboardPanelsTable]) and each panel's light annotation marks
@@ -272,6 +275,7 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
     OcptSyncParkedChangesetsTable,
     OcptScreenplayRevisionsTable,
     OcptScreenplaySyncHeadsTable,
+    OcptScreenplayTextCheckpointsTable,
     OcptSyncConflictsTable,
   ],
 )
@@ -364,9 +368,10 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
   ///
   /// From 5 to 6, `onUpgrade` delegates to `ocptMigrateToSchemaV6`
   /// (`lib/models/database/migrations/ocpt_migration_v6.dart`): it creates the local
-  /// `sync_parked_changesets` and `screenplay_sync_heads` tables and the synchronised
-  /// `screenplay_revisions` and `sync_conflicts` ones, and drops the `row_field_versions` stamps of
-  /// the two things that stop being synchronised, the screenplay text and the snapshots.
+  /// `sync_parked_changesets`, `screenplay_sync_heads` and `screenplay_text_checkpoints` tables and
+  /// the synchronised `screenplay_revisions` and `sync_conflicts` ones, and drops the
+  /// `row_field_versions` stamps of the two things that stop being synchronised, the screenplay
+  /// text and the snapshots.
   ///
   /// `beforeOpen` turns SQLite's `foreign_keys` pragma on: `NativeDatabase` leaves it at SQLite's
   /// own default, which is off, so the `references()` declared on the tables above would otherwise

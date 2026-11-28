@@ -140,11 +140,35 @@ base changed meanwhile, and the three are merged instead of the buffer overwriti
 `OcptSyncManager` announces what each run applied, the mode blocs read their data again, and the
 editor replaces a clean buffer with the stored text silently.
 
-**Older builds.** A changeset of format 1 carries the text as a column stamp, which is ignored.
-Once the project shares its texts as revisions, a format 1 changeset is parked as an older peer's,
-and replayed when its device wrote a revision, which says it updated: it then seals its text as its
-root. Two replicas whose texts had already diverged get a whole-text conflict, which is the truth of
-their state. Every replica of a shared project has to update.
+**Roots are the same row everywhere.** A root's id derives from the digest of its text, so its
+authorship is fixed too (version 0, no device, a fixed creation time): the whole-text fallback and
+the choice of a winner read the authorship, and two replicas that wrote their own would pick
+different winners and stay diverged.
+
+**A text that cannot be rebuilt makes the merge wait, visibly.** A revision whose delta does not
+apply or whose digest does not match, or a common ancestor that cannot be rebuilt, is not set aside
+silently: the merge writes nothing, the changeset that brought the revision is rolled back and
+parked (`missingDependency`, which the sync panel counts) and tried again after each pull, once what
+it waits for has arrived. A whole text is set aside only for truly unrelated roots.
+
+**A conflict, once recorded, is never written over.** Its row is written only when absent, so a
+resolution made since cannot be reopened by a later merge recomputing the step. The price is that a
+step superseded when another leaf arrives can leave a conflict about a passage a later step repeats:
+the same lost passage can appear in more than one row, and the conflict view groups them by passage.
+
+**Rebuilding a text costs the distance to a text already known.** The head's text, a **checkpoint**
+(`screenplay_text_checkpoints`, local: one revision in fifty of a chain, and the leaves last
+integrated), a root, or a revision written over several parents is the nearest anchor; the deltas
+are applied back down on the lines, split once, and only the target's digest (and a checkpoint's) is
+checked. A history of two thousand revisions over a five thousand line text stays near a second for
+a fast-forward and for a merge forking deep in it, which a test pins; the first rebuild on a
+history that has no checkpoint yet walks from its root once.
+
+**Older builds.** A changeset of format 1 applies like any other: the text it stamps as a column
+is a local column here and is dropped, and a snapshot row it carries is ignored; it is parked
+only on a real failure (reason: older peer). Its text reaches the others once its sender updates
+and seals its own, as a root; two replicas whose texts had already diverged then get a whole-text conflict, which
+is the truth of their state. Every replica of a shared project has to update.
 
 ## The rule about synchronised tables
 
