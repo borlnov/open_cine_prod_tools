@@ -141,6 +141,12 @@ void main() {
     expect(result.conflicts, isEmpty);
   });
 
+  test('a common ancestor that cannot be rebuilt makes the merge wait, not set a text aside', () {
+    final texts = {'x': base.replaceFirst('b', 'from x'), 'y': base.replaceFirst('b', 'from y')};
+
+    expect(merge(nodes, texts, ['x', 'y']), isNull);
+  });
+
   test('a text that is not available is answered as null', () {
     expect(merge(nodes, {'r': base, 'x': base}, ['x', 'y']), isNull);
     expect(merge(nodes, {}, []), isNull);
