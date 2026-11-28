@@ -383,12 +383,16 @@ void main() {
 
       // Bring B online: a single pullAndApply catches up on everything appended since the
       // baseline, in one call.
-      final conflicts = (await deviceB.changesetService.pullAndApply(
+      final _ = await deviceB.changesetService.pullAndApply(
         database: replicaB,
         storage: storage,
         relayId: relayId,
-      )).value!;
-      expect(conflicts, isEmpty, reason: "B made no edit of its own, so this merges cleanly");
+      );
+      expect(
+        await replicaB.select(replicaB.ocptSyncConflictsTable).get(),
+        isEmpty,
+        reason: "B made no edit of its own, so this merges cleanly",
+      );
 
       // The screenplay text converges to A's restored text through the three-way merge — B's own
       // side of that merge is unchanged since the baseline, so this is the clean case.

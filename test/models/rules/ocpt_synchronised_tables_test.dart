@@ -26,7 +26,8 @@ void main() {
   /// column check under test.
   const expectedSynchronisedTableNames = {
     'screenplays',
-    'screenplay_snapshots',
+    'screenplay_revisions',
+    'sync_conflicts',
     'scenes',
     'shots',
     'shot_characters',
@@ -95,16 +96,19 @@ void main() {
       'sync_relay_cursors',
       'sync_pairings',
       'sync_parked_changesets',
+      'screenplay_sync_heads',
+      'screenplay_snapshots',
     };
 
     expect(names.intersection(localTableNames), isEmpty);
   });
 
-  test('is carried, stamps included, by every version payload but the screenplay snapshots', () {
-    // `screenplay_snapshots` is a safety net with its own retention, which a version deliberately
-    // does not copy.
+  test('is carried, stamps included, by every version payload but the history tables', () {
+    // `screenplay_revisions` and `sync_conflicts` record the history of the merges rather than
+    // what the user edits: a restore that tombstoned them would remove what the other replicas
+    // merge against. The screenplay snapshots are local and were never in a version.
     final expected = {...ocptSynchronisedTables(database).map((table) => table.actualTableName)}
-      ..remove('screenplay_snapshots');
+      ..removeAll({'screenplay_revisions', 'sync_conflicts'});
 
     expect(OcptProjectVersionsPayloadOps.payloadTableNames.toSet(), expected);
     expect(
@@ -127,10 +131,13 @@ void main() {
       }
     });
 
-    test('are the character range of a scene, and nothing else', () {
+    test('are the character range of a scene and the working text of a screenplay', () {
       expect(ocptSynchronisedLocalColumns, {
         'scenes': {'char_start': 0, 'char_end': 0},
+        'screenplays': {'fountain_text': ''},
       });
+      expect(ocptIsLocalColumn('screenplays', 'fountainText'), isTrue);
+      expect(ocptIsLocalColumn('screenplays', 'title'), isFalse);
       expect(ocptIsLocalColumn('scenes', 'charStart'), isTrue);
       expect(ocptIsLocalColumn('scenes', 'charEnd'), isTrue);
       expect(ocptIsLocalColumn('scenes', 'heading'), isFalse);

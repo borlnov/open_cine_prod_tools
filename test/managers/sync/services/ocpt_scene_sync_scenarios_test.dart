@@ -69,19 +69,13 @@ void main() {
   test('three replicas adding scenes at different places converge on the same scenes', () async {
     final [a, b, c] = await shareProject(3);
 
-    // Two replicas write in parallel, at the two ends of the text; the third catches up, then
-    // writes in the middle.
+    // All three replicas write in parallel, at the two ends and in the middle of the text.
     await a.save('INT. GARAGE - DAY\n\nAction zero.\n\n$base');
     await b.save('$base\n\nINT. ROOF - DAY\n\nAction three.');
-    await converge([a, b], rounds: 2);
-    await c.sync(relay);
     await c.save(
-      (await c.text()).replaceFirst(
-        'Action one.\n\n',
-        'Action one.\n\nINT. CELLAR - DAY\n\nAction half.\n\n',
-      ),
+      base.replaceFirst('Action one.\n\n', 'Action one.\n\nINT. CELLAR - DAY\n\nAction half.\n\n'),
     );
-    await converge([a, b, c], rounds: 2);
+    await converge([a, b, c], rounds: 4);
 
     final texts = {await a.text(), await b.text(), await c.text()};
     expect(texts, hasLength(1));

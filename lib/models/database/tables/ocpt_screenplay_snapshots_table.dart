@@ -10,6 +10,11 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_screenplays_tab
 /// recover from an unwanted edit, a crash, or a bad export.
 ///
 /// {@macro open_cine_prod_tools.OcptScreenplayService.snapshotPolicy}
+///
+/// **This table is local to each replica** (`ocptLocalTombstonedTables`): a snapshot is a copy a
+/// device keeps of its own text, which no other replica needs. It keeps its `is_deleted` column
+/// because pruning marks a row and clears its text, but it is never stamped, pushed nor merged, and
+/// it is outside `OcptProjectVersionPayload` as it always was.
 @DataClassName('OcptScreenplaySnapshotRow')
 class OcptScreenplaySnapshotsTable extends Table {
   /// {@macro open_cine_prod_tools.OcptScreenplaySnapshotsTable}

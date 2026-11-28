@@ -32,6 +32,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.d
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_screenplay_merge_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_sync_session.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_changeset.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_stamp.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_merge_failure.dart';
@@ -199,6 +200,36 @@ void main() {
     await tempDir.delete(recursive: true);
   });
 
+  /// Build the stamps of the root revision of another replica, whose text is `incoming text`.
+  List<OcptFieldStamp> incomingRevisionStamps() {
+    const text = 'incoming text';
+    final id = ocptRootRevisionId(screenplayId: screenplayId, textDigest: ocptTextDigest(text));
+    final columns = <String, Object?>{
+      'id': id,
+      'screenplayId': screenplayId,
+      'parentId': null,
+      'mergedParentIds': null,
+      'delta': text,
+      'textDigest': ocptTextDigest(text),
+      'authorVersion': 5,
+      'authorDeviceId': 'device-2',
+      'createdAt': DateTime.utc(2026, 2).toIso8601String(),
+      'isDeleted': 0,
+    };
+
+    return [
+      for (final MapEntry(:key, :value) in columns.entries)
+        OcptFieldStamp(
+          tableName: 'screenplay_revisions',
+          rowId: id,
+          columnName: key,
+          value: value,
+          version: 5,
+          deviceId: 'device-2',
+        ),
+    ];
+  }
+
   /// Append to the transport a changeset of another replica carrying a new text for the screenplay.
   Future<void> appendIncomingText() async {
     await storage.append(
@@ -207,18 +238,7 @@ void main() {
         originDeviceId: 'device-2',
         lamport: 5,
         createdAt: DateTime.utc(2026, 2),
-        payload: const OcptChangeset(
-          fieldStamps: [
-            OcptFieldStamp(
-              tableName: 'screenplays',
-              rowId: screenplayId,
-              columnName: 'fountainText',
-              value: 'incoming text',
-              version: 5,
-              deviceId: 'device-2',
-            ),
-          ],
-        ).encode(),
+        payload: OcptChangeset(fieldStamps: incomingRevisionStamps()).encode(),
       ),
     );
   }
@@ -269,6 +289,8 @@ void main() {
   test('a failed text merge goes offline with the label of the pull alone', () async {
     await session.start();
     expect(session.status, isA<OcptSyncStatusInSync>());
+    // The first run pushed the text of the replica, and read its own changeset back.
+    final cursorBeforeFailure = await lastAppliedSequence();
     await appendIncomingText();
     await breakTheText();
 
@@ -283,7 +305,7 @@ void main() {
       'Sync pull failed for project $projectId: SqliteException',
     );
     expect(causes(), ['offline cause: project=$projectId SqliteException']);
-    expect(await lastAppliedSequence(), 0, reason: 'the cursor did not advance');
+    expect(await lastAppliedSequence(), cursorBeforeFailure, reason: 'the cursor did not advance');
 
     await repairAndSyncAgain();
 
@@ -302,9 +324,9 @@ void main() {
           screenplayMergeService: mergeService,
         ).applyChangeset(
           fileDatabase: database,
-          changeset: const OcptChangeset(
+          changeset: OcptChangeset(
             fieldStamps: [
-              OcptFieldStamp(
+              const OcptFieldStamp(
                 tableName: 'locations',
                 rowId: 'location-1',
                 columnName: 'name',
@@ -312,14 +334,7 @@ void main() {
                 version: 5,
                 deviceId: 'device-2',
               ),
-              OcptFieldStamp(
-                tableName: 'screenplays',
-                rowId: screenplayId,
-                columnName: 'fountainText',
-                value: 'incoming text',
-                version: 5,
-                deviceId: 'device-2',
-              ),
+              ...incomingRevisionStamps(),
             ],
           ),
         );

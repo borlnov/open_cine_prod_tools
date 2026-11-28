@@ -27,9 +27,9 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_screenplay_merg
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_snapshot_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_sync_session.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_presence_roster.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_invite.dart';
-import 'package:open_cine_prod_tools/models/sync/ocpt_screenplay_merge_conflict.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
@@ -63,7 +63,7 @@ class OcptSyncManagerBuilder extends AbsLifeCycleFactory<OcptSyncManager> {
 /// the whole engine with no network at all and stays as the desktop fallback
 /// (`docs/adr/0009-offline-first-sync-through-a-domain-blind-relay.md`) — and
 /// [OcptScreenplayMergeService], the one column [OcptMergeService] hands off instead of resolving
-/// generically: the three-way line merge for `screenplays.fountainText`.
+/// generically: the merge of a screenplay's text, which the replicas exchange as revisions.
 ///
 /// This manager depends on [OcptPropertiesManager] (the device id a changeset — and a screenplay
 /// merge's own write — is stamped with) and [OcptProjectsManager] (the open project a changeset is
@@ -112,6 +112,13 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// [_syncStatus], cancelled when the session stops.
   StreamSubscription<OcptSyncStatus>? _sessionStatusForwarder;
 
+  /// Emits what the sessions applied, across the whole session lifecycle — see [appliedChanges].
+  final StreamController<OcptAppliedChanges> _appliedChanges;
+
+  /// The subscription piping the running session's [OcptSyncSession.appliedChangesStream] onto
+  /// [_appliedChanges], cancelled when the session stops.
+  StreamSubscription<OcptAppliedChanges>? _appliedChangesForwarder;
+
   /// Emits this manager's presence roster across the whole session lifecycle — the presence
   /// counterpart of [_syncStatus], for the same reason.
   final ValueKeeperWithStream<OcptPresenceRoster?> _presenceRoster;
@@ -153,11 +160,10 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// built.
   Stream<OcptSyncStatus?> get syncStatusChanges => _syncStatus.valueStream;
 
-  // TODO(borlnov): Read by the screen that resolves a screenplay conflict,
-  // https://github.com/borlnov/open_cine_prod_tools/issues/116
-  /// Get every screenplay merge conflict the running session has raised so far, oldest first, or an
-  /// empty list when no session is running.
-  List<OcptScreenplayMergeConflict> get syncConflicts => _syncSession?.conflicts ?? const [];
+  /// Get what the running sessions applied from other replicas — the tables written and the
+  /// screenplays rewritten — across the whole session lifecycle, for the modes to reload on. Like
+  /// [syncStatusChanges] it outlives any one session, and never replays a past value.
+  Stream<OcptAppliedChanges> get appliedChanges => _appliedChanges.stream;
 
   /// Get the running presence service's current roster, or null when none is running.
   /// [presenceRosterStream] never replays this to a new listener — read this first to seed a fresh
@@ -212,6 +218,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
     required this._pairingService,
   }) : _logger = logger,
        _syncStatus = ValueKeeperWithStream<OcptSyncStatus?>(value: null, emitUnchangedValue: true),
+       _appliedChanges = StreamController<OcptAppliedChanges>.broadcast(),
        _presenceRoster = ValueKeeperWithStream<OcptPresenceRoster?>(
          value: null,
          emitUnchangedValue: true,
@@ -640,6 +647,9 @@ class OcptSyncManager extends AbsWithLifeCycle {
     );
     _syncSession = session;
 
+    // Listened to before the session starts: its first run may already apply what the relay
+    // holds, which the modes have to reload on.
+    _appliedChangesForwarder = session.appliedChangesStream.listen(_appliedChanges.add);
     final started = await session.start();
     if (!started.isSuccess) {
       // A session built a few lines above has never run, so this cannot happen; were it to, there
@@ -717,6 +727,8 @@ class OcptSyncManager extends AbsWithLifeCycle {
 
     await _sessionStatusForwarder?.cancel();
     _sessionStatusForwarder = null;
+    await _appliedChangesForwarder?.cancel();
+    _appliedChangesForwarder = null;
     await _presenceRosterForwarder?.cancel();
     _presenceRosterForwarder = null;
 
@@ -804,6 +816,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
     _logger.i("The sync manager is being disposed");
     await stopSyncSession();
     await _syncStatus.disposeLifeCycle();
+    await _appliedChanges.close();
     await _presenceRoster.disposeLifeCycle();
     await _pairingService?.disposeLifeCycle();
     await snapshotService.disposeLifeCycle();

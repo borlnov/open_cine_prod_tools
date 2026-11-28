@@ -6,19 +6,35 @@ import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 
 /// Run schema version 6's own `onUpgrade` step, called from [OcptProjectDatabase.migration] for a
-/// file opened below it: creates the local `sync_parked_changesets` table, where a changeset this
-/// replica cannot apply yet waits to be tried again.
+/// file opened below it:
 ///
-/// Additive only (`docs/adr/0007-schema-migration-policy.md`): nothing existing is touched.
-/// `scenes`
-/// becoming a synchronised table needs no step of its own: a synchronised table is whichever table
-/// carries `is_deleted`, which `scenes` always did, and its stamps are written by the first session
-/// that runs on this build, since a stamp needs this replica's device id, which a migration does
-/// not
-/// have (`OcptChangesetService.stampUnstampedScenes`).
+/// - creates the local `sync_parked_changesets`, where a changeset this replica cannot apply yet
+///   waits to be tried again;
+/// - creates `screenplay_revisions`, the history of a screenplay's text, and `sync_conflicts`,
+///   what a merge set aside — both synchronised, and out of the version payload
+///   (`docs/adr/0036-scene-identity-is-synchronised.md`) — and the local `screenplay_sync_heads`,
+///   where each replica remembers which revision it integrated;
+/// - drops the `row_field_versions` stamps of `screenplays.fountainText` and of every
+///   `screenplay_snapshots` row: the working text and the safety copies are now local to each
+///   replica, and a stamp left behind would push them again.
+///
+/// Additive for the data (`docs/adr/0007-schema-migration-policy.md`): no row of any other table is
+/// touched. `scenes` becoming a synchronised table needs no step of its own: a synchronised table
+/// is whichever table carries `is_deleted`, which `scenes` always did, and its stamps are written
+/// by the first session that runs on this build, since a stamp needs this replica's device id,
+/// which a migration does not have (`OcptChangesetService.stampUnstampedScenes`). The first
+/// revision of each screenplay is made by the first push, for the same reason.
 Future<void> ocptMigrateToSchemaV6({
   required Migrator migrator,
   required OcptProjectDatabase database,
 }) async {
   await migrator.createTable(database.ocptSyncParkedChangesetsTable);
+  await migrator.createTable(database.ocptScreenplayRevisionsTable);
+  await migrator.createTable(database.ocptScreenplaySyncHeadsTable);
+  await migrator.createTable(database.ocptSyncConflictsTable);
+
+  await database.customStatement(
+    "DELETE FROM row_field_versions WHERE table_name = 'screenplay_snapshots' "
+    "OR (table_name = 'screenplays' AND column_name = 'fountainText')",
+  );
 }

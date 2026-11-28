@@ -5,22 +5,24 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_revision_graph.dart';
 
+/// Build the history node [id] written over [parent] and the revisions [merged], by [device].
 OcptRevisionNode _node(
   String id, {
   String? parent,
-  String? merged,
+  List<String> merged = const [],
   int version = 1,
   String device = 'd',
 }) => OcptRevisionNode(
   id: id,
   parentId: parent,
-  mergedParentId: merged,
+  mergedParentIds: merged,
   authorVersion: version,
   authorDeviceId: device,
 );
 
+/// Run the tests of the revision graph.
 void main() {
-  group('the common ancestor', () {
+  group('the maximal common ancestors', () {
     test('of two branches is where they forked', () {
       final graph = OcptRevisionGraph([
         _node('r'),
@@ -29,50 +31,56 @@ void main() {
         _node('b1', parent: 'a1'),
       ]);
 
-      expect(graph.bestCommonAncestor('a2', 'b1'), 'a1');
-      expect(graph.bestCommonAncestor('b1', 'a2'), 'a1');
+      expect(graph.maximalCommonAncestors(['a2'], ['b1']), {'a1'});
+      expect(graph.maximalCommonAncestors(['b1'], ['a2']), {'a1'});
     });
 
     test('of a revision and its descendant is the revision', () {
       final graph = OcptRevisionGraph([_node('r'), _node('a', parent: 'r')]);
 
-      expect(graph.bestCommonAncestor('r', 'a'), 'r');
+      expect(graph.maximalCommonAncestors(['r'], ['a']), {'r'});
     });
 
-    test('goes through the second parent of a merge', () {
+    test('go through every parent of a revision written over several leaves', () {
       final graph = OcptRevisionGraph([
         _node('r'),
         _node('a', parent: 'r'),
         _node('b', parent: 'r'),
-        _node('m', parent: 'a', merged: 'b'),
+        _node('m', parent: 'a', merged: ['b']),
         _node('c', parent: 'b'),
       ]);
 
-      // `b` is the freshest ancestor shared by the merge and `c`, not `r`.
-      expect(graph.bestCommonAncestor('m', 'c'), 'b');
+      // `b` is the freshest ancestor shared by `m` and `c`, not `r`.
+      expect(graph.maximalCommonAncestors(['m'], ['c']), {'b'});
     });
 
-    test('of crossed histories is the most recent of the maximal ones', () {
+    test('are several when both sides were written over the same several leaves', () {
       final graph = OcptRevisionGraph([
         _node('r'),
-        _node('x', parent: 'r', version: 5),
-        _node('y', parent: 'r', version: 9),
-        _node('m1', parent: 'x', merged: 'y', version: 10),
-        _node('m2', parent: 'y', merged: 'x', version: 11),
-        _node('p', parent: 'm1'),
-        _node('q', parent: 'm2'),
+        _node('x', parent: 'r'),
+        _node('y', parent: 'r'),
+        _node('p', parent: 'x', merged: ['y']),
+        _node('q', parent: 'x', merged: ['y']),
       ]);
 
-      // `x` and `y` are both maximal common ancestors of `p` and `q`: the later one is taken,
-      // whichever side asks.
-      expect(graph.bestCommonAncestor('p', 'q'), 'y');
-      expect(graph.bestCommonAncestor('q', 'p'), 'y');
+      expect(graph.maximalCommonAncestors(['p'], ['q']), {'x', 'y'});
     });
 
-    test('is null for two roots', () {
+    test('of sets of revisions are the ones the whole sets descend from', () {
+      final graph = OcptRevisionGraph([
+        _node('r'),
+        _node('a', parent: 'r'),
+        _node('b', parent: 'r'),
+        _node('c', parent: 'r'),
+      ]);
+
+      expect(graph.maximalCommonAncestors(['a', 'b'], ['c']), {'r'});
+    });
+
+    test('are none for two roots', () {
       final graph = OcptRevisionGraph([_node('r1'), _node('r2')]);
 
-      expect(graph.bestCommonAncestor('r1', 'r2'), isNull);
+      expect(graph.maximalCommonAncestors(['r1'], ['r2']), isEmpty);
     });
   });
 
@@ -82,7 +90,7 @@ void main() {
         _node('r'),
         _node('a', parent: 'r'),
         _node('b', parent: 'r'),
-        _node('m', parent: 'a', merged: 'b'),
+        _node('m', parent: 'a', merged: ['b']),
         _node('c', parent: 'b'),
       ]);
 
@@ -104,24 +112,11 @@ void main() {
       final graph = OcptRevisionGraph([
         _node('r'),
         _node('a', parent: 'r'),
-        _node('m', parent: 'a', merged: 'missing'),
+        _node('m', parent: 'a', merged: ['missing']),
       ]);
 
       expect(graph.leaves(), ['a']);
     });
-  });
-
-  test('a chain of first parents ends at the root, or is broken', () {
-    final graph = OcptRevisionGraph([
-      _node('r'),
-      _node('a', parent: 'r'),
-      _node('m', parent: 'a', merged: 'r'),
-      _node('lost', parent: 'gone'),
-    ]);
-
-    expect(graph.firstParentChain('m'), ['m', 'a', 'r']);
-    expect(graph.firstParentChain('lost'), isNull);
-    expect(graph.firstParentChain('unknown'), isNull);
   });
 
   test('the authorship order is total and reads the version, then the device, then the id', () {

@@ -142,6 +142,8 @@ class OcptSyncReplica {
 
   /// Create a replica as a joiner does: a byte copy of this one's file, written to [file].
   Future<OcptSyncReplica> copyTo(String newDeviceId, File file) async {
+    // A project is paired by pushing it, which records its text in the history first.
+    await seal();
     await database.customStatement("VACUUM INTO '${file.path}'");
 
     final copy = OcptSyncReplica(newDeviceId, OcptProjectDatabase.alongsideAnother(file));
@@ -163,7 +165,13 @@ class OcptSyncReplica {
       )
       .okOrFail;
 
-  /// Push and pull against [storage] as [relayId], and expect it to succeed and raise no conflict.
+  /// Record the text in the history, as the first push does: the common ancestor of what the
+  /// replicas then write apart.
+  Future<void> seal() async {
+    await changesetService.mergeService.sealScreenplayTexts(fileDatabase: database).okOrFail;
+  }
+
+  /// Push and pull against [storage] as [relayId], and expect it to succeed.
   Future<void> sync(OcptRemoteStorage storage, {String relayId = 'relay-1'}) async {
     final synced = await changesetService.syncOnce(
       database: database,
@@ -172,8 +180,12 @@ class OcptSyncReplica {
       deviceId: deviceId,
     );
     expect(synced.status.isSuccess, isTrue, reason: '$deviceId: ${synced.extraInfo}');
-    expect(synced.value, isEmpty, reason: '$deviceId raised a conflict');
   }
+
+  /// Get the conflicts the merges recorded, oldest first by id.
+  Future<List<OcptSyncConflictRow>> conflicts() => (database.select(
+    database.ocptSyncConflictsTable,
+  )..orderBy([(table) => OrderingTerm.asc(table.id)])).get();
 
   /// Get the screenplay's text.
   Future<String> text() => screenplayService

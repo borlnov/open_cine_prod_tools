@@ -20,6 +20,12 @@ abstract final class OcptProjectVersionsPayloadOps {
   ///
   /// The stamps of those tables — and of no others — travel with a version (see
   /// [captureRowFieldVersions]).
+  // `screenplay_revisions` and `sync_conflicts` are synchronised and yet absent from this list,
+  // from `OcptProjectVersionCodec.contentDigest`, from `applyPayload` and from `hydratePreview`:
+  // they record the history of the screenplay texts and of the merges, not what the user edits,
+  // and a restore that tombstoned them would remove what the other replicas merge against. A text
+  // a restore writes differs from its replica's head and is sealed at the next push like any edit
+  // (`docs/adr/0036-scene-identity-is-synchronised.md`). The local tables are absent as well.
   static const payloadTableNames = [
     'screenplays',
     'scenes',

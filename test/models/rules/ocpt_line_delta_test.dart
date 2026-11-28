@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_line_delta.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
 
+/// Run the tests of the line deltas and of the identifiers of revisions.
 void main() {
   const texts = [
     '',
@@ -67,11 +68,6 @@ void main() {
   });
 
   group('the identifiers of revisions', () {
-    test('a merge has the same id whichever side names its parents first', () {
-      expect(ocptMergeRevisionId('x', 'y'), ocptMergeRevisionId('y', 'x'));
-      expect(ocptMergeRevisionId('x', 'y'), isNot(ocptMergeRevisionId('x', 'z')));
-    });
-
     test('two replicas holding one text derive one root', () {
       final digest = ocptTextDigest('a\nb');
 
@@ -85,14 +81,18 @@ void main() {
       );
     });
 
-    test('a hunk of a merge has a stable conflict id', () {
+    test('a conflict has the same id whichever order the revisions merged were listed in', () {
       expect(
-        ocptHunkConflictId(revisionId: 'm', hunkIndex: 1),
-        ocptHunkConflictId(revisionId: 'm', hunkIndex: 1),
+        ocptHunkConflictId(mergedIds: ['x', 'y'], leafId: 'z', hunkIndex: 1),
+        ocptHunkConflictId(mergedIds: ['y', 'x'], leafId: 'z', hunkIndex: 1),
       );
       expect(
-        ocptHunkConflictId(revisionId: 'm', hunkIndex: 1),
-        isNot(ocptHunkConflictId(revisionId: 'm', hunkIndex: 2)),
+        ocptHunkConflictId(mergedIds: ['x', 'y'], leafId: 'z', hunkIndex: 1),
+        isNot(ocptHunkConflictId(mergedIds: ['x', 'y'], leafId: 'z', hunkIndex: 2)),
+      );
+      expect(
+        ocptHunkConflictId(mergedIds: ['x', 'y'], leafId: 'z', hunkIndex: 1),
+        isNot(ocptFullTextConflictId(mergedIds: ['x', 'y'], leafId: 'z')),
       );
     });
   });

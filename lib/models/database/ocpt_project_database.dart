@@ -37,6 +37,8 @@ import 'package:open_cine_prod_tools/models/database/converters/ocpt_shot_check_
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_shot_status_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_snapshot_reason_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_storyboard_annotation_kind_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_sync_conflict_kind_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_sync_conflict_status_converter.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v3.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v4.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v5.dart';
@@ -75,7 +77,9 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_scene_breakdown
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_scene_elements_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_scene_sets_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_scenes_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_screenplay_revisions_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_screenplay_snapshots_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_screenplay_sync_heads_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_screenplays_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sets_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_shooting_block_candidates_table.dart';
@@ -91,6 +95,7 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_shot_coverages_
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_shots_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_storyboard_annotations_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_storyboard_panels_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_conflicts_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_pairings_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_parked_changesets_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_relay_cursors_table.dart';
@@ -143,6 +148,8 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_check_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_status.dart';
 
 part '../../generated/models/database/ocpt_project_database.g.dart';
 
@@ -181,7 +188,10 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
 /// ([OcptSyncRelayCursorsTable], `docs/architecture/sync.md`); which relay this
 /// replica's project is paired with, also local and never synchronised
 /// ([OcptSyncPairingsTable], `docs/architecture/sync.md`); the changesets received and not yet
-/// applied, equally local ([OcptSyncParkedChangesetsTable]); and the shot list's
+/// applied, equally local ([OcptSyncParkedChangesetsTable]); the history of each screenplay's text
+/// as immutable revisions ([OcptScreenplayRevisionsTable]), where each replica's own text stood
+/// when it last exchanged it ([OcptScreenplaySyncHeadsTable], local), and what the merges set aside
+/// ([OcptSyncConflictsTable]); and the shot list's
 /// storyboard and floor plans — a shot's ordered panels
 /// ([OcptStoryboardPanelsTable]) and each panel's light annotation marks
 /// ([OcptStoryboardAnnotationsTable]), and a sequence's floor plan sets
@@ -201,7 +211,8 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
 /// above — additive only, carried out by `ocptMigrateToSchemaV4`. Schema version 5, frozen by
 /// 0.3.1, renames the `labelText` stamps of `storyboard_annotations` to `text` in
 /// `row_field_versions` (`ocptMigrateToSchemaV5`). Schema version 6 creates
-/// [OcptSyncParkedChangesetsTable] (`ocptMigrateToSchemaV6`).
+/// [OcptSyncParkedChangesetsTable], [OcptScreenplayRevisionsTable],
+/// [OcptScreenplaySyncHeadsTable] and [OcptSyncConflictsTable] (`ocptMigrateToSchemaV6`).
 ///
 /// `OcptProjectsManager` owns the single instance open at a time.
 @DriftDatabase(
@@ -259,6 +270,9 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
     OcptSyncRelayCursorsTable,
     OcptSyncPairingsTable,
     OcptSyncParkedChangesetsTable,
+    OcptScreenplayRevisionsTable,
+    OcptScreenplaySyncHeadsTable,
+    OcptSyncConflictsTable,
   ],
 )
 class OcptProjectDatabase extends _$OcptProjectDatabase {
@@ -350,7 +364,9 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
   ///
   /// From 5 to 6, `onUpgrade` delegates to `ocptMigrateToSchemaV6`
   /// (`lib/models/database/migrations/ocpt_migration_v6.dart`): it creates the local
-  /// `sync_parked_changesets` table and touches nothing else.
+  /// `sync_parked_changesets` and `screenplay_sync_heads` tables and the synchronised
+  /// `screenplay_revisions` and `sync_conflicts` ones, and drops the `row_field_versions` stamps of
+  /// the two things that stop being synchronised, the screenplay text and the snapshots.
   ///
   /// `beforeOpen` turns SQLite's `foreign_keys` pragma on: `NativeDatabase` leaves it at SQLite's
   /// own default, which is off, so the `references()` declared on the tables above would otherwise

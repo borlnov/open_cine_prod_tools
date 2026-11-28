@@ -28,15 +28,15 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.d
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_screenplay_merge_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_changeset.dart';
-import 'package:open_cine_prod_tools/models/sync/ocpt_screenplay_merge_conflict.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 
 import '../../../ocpt_result_expectations.dart';
 
 /// Two replicas of the same project, converging over one shared [OcptFolderRemoteStorage], exactly
 /// as `ocpt_changeset_service_test.dart` and `ocpt_merge_service_test.dart` already exercise for
-/// every other synchronised column — this file is the same setup for `screenplays.fountainText`
-/// specifically: the one column reconciled by a three-way line merge rather than last-writer-wins
+/// every other synchronised column — this file is the same setup for a screenplay's text, which the
+/// replicas exchange as revisions and merge by a three-way line merge rather than last-writer-wins
 /// (`OcptScreenplayMergeService`).
 void main() {
   // Refusing a write on a previewed version, and the screenplay merge service's own "no common
@@ -140,6 +140,20 @@ void main() {
   late OcptProjectDatabase replicaA;
   late OcptProjectDatabase replicaB;
 
+  /// Record the text both replicas start from in their history, as the first push of a shared
+  /// project does: the common ancestor of what they then write apart.
+  Future<void> shareProject(
+    ({OcptScreenplayService screenplayService, OcptChangesetService changesetService}) deviceA,
+    ({OcptScreenplayService screenplayService, OcptChangesetService changesetService}) deviceB,
+  ) async {
+    await deviceA.changesetService.mergeService
+        .sealScreenplayTexts(fileDatabase: replicaA)
+        .okOrFail;
+    await deviceB.changesetService.mergeService
+        .sealScreenplayTexts(fileDatabase: replicaB)
+        .okOrFail;
+  }
+
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('ocpt_screenplay_merge_convergence_test_');
     storage = OcptFolderRemoteStorage(tempDir);
@@ -184,6 +198,7 @@ void main() {
     () async {
       final deviceA = buildDevice('device-a');
       final deviceB = buildDevice('device-b');
+      await shareProject(deviceA, deviceB);
 
       await deviceA.screenplayService
           .saveScreenplayText(
@@ -207,28 +222,27 @@ void main() {
       // The usual round-robin: A pushes and pulls (nothing new to pull yet), B pushes and pulls
       // (picks up A's edit alongside its own, merging the two), and a second round for A picks up
       // what B pushed — including the merged text B's own merge just produced.
-      final conflictsA1 = (await deviceA.changesetService.syncOnce(
+      await deviceA.changesetService.syncOnce(
         database: replicaA,
         storage: storage,
         relayId: relayId,
         deviceId: 'device-a',
-      )).value!;
-      final conflictsB = (await deviceB.changesetService.syncOnce(
+      );
+      await deviceB.changesetService.syncOnce(
         database: replicaB,
         storage: storage,
         relayId: relayId,
         deviceId: 'device-b',
-      )).value!;
-      final conflictsA2 = (await deviceA.changesetService.syncOnce(
+      );
+      await deviceA.changesetService.syncOnce(
         database: replicaA,
         storage: storage,
         relayId: relayId,
         deviceId: 'device-a',
-      )).value!;
+      );
 
-      expect(conflictsA1, isEmpty);
-      expect(conflictsB, isEmpty);
-      expect(conflictsA2, isEmpty);
+      expect(await replicaA.select(replicaA.ocptSyncConflictsTable).get(), isEmpty);
+      expect(await replicaB.select(replicaB.ocptSyncConflictsTable).get(), isEmpty);
 
       const mergedText =
           'INT. HOUSE - DAY\n\nAction one, from A.\n\nEXT. STREET - NIGHT\n\nAction two, from B.';
@@ -257,6 +271,7 @@ void main() {
   test('a changeset names the identity of a scene and never its local geometry', () async {
     final deviceA = buildDevice('device-a');
     final deviceB = buildDevice('device-b');
+    await shareProject(deviceA, deviceB);
 
     await deviceA.screenplayService
         .saveScreenplayText(
@@ -315,13 +330,15 @@ void main() {
   });
 
   test(
-    'the same lines edited differently on both replicas raise a recorded conflict, losing nothing',
+    'the same lines edited differently on both replicas end as one text and one recorded conflict, '
+    'losing nothing',
     () async {
       final deviceA = buildDevice('device-a');
       final deviceB = buildDevice('device-b');
+      await shareProject(deviceA, deviceB);
 
       const localTextOnA =
-          'INT. HOUSE - DAY\n\nAction one, from A.\n\nEXT. STREET - NIGHT\n\nAction two.';
+          'INT. HOUSE - DAY\n\nAction one, from A.\n\nEXT. STREET - NIGHT\n\nAction two, from A.';
       const localTextOnB =
           'INT. HOUSE - DAY\n\nAction one, from B.\n\nEXT. STREET - NIGHT\n\nAction two.';
 
@@ -342,57 +359,49 @@ void main() {
           )
           .okOrFail;
 
-      await deviceA.changesetService.syncOnce(
-        database: replicaA,
-        storage: storage,
-        relayId: relayId,
-        deviceId: 'device-a',
-      );
-      final conflictsB = (await deviceB.changesetService.syncOnce(
-        database: replicaB,
-        storage: storage,
-        relayId: relayId,
-        deviceId: 'device-b',
-      )).value!;
+      for (var round = 0; round < 3; round++) {
+        await deviceA.changesetService.syncOnce(
+          database: replicaA,
+          storage: storage,
+          relayId: relayId,
+          deviceId: 'device-a',
+        );
+        await deviceB.changesetService.syncOnce(
+          database: replicaB,
+          storage: storage,
+          relayId: relayId,
+          deviceId: 'device-b',
+        );
+      }
 
-      expect(conflictsB, [
-        const OcptScreenplayMergeConflict(
-          screenplayId: screenplayId,
-          baseText: originalText,
-          localText: localTextOnB,
-          incomingText: localTextOnA,
-        ),
-      ]);
+      Future<String> textOf(OcptScreenplayService service, OcptProjectDatabase database) =>
+          service.loadScreenplayText(database: database, screenplayId: screenplayId).valueOrFail;
+      final textA = await textOf(deviceA.screenplayService, replicaA);
+      final textB = await textOf(deviceB.screenplayService, replicaB);
 
-      // Nothing was lost or silently overwritten: B's own text is exactly as it stood.
+      // The clean change of A is there whoever wins the contested line, and the contested line
+      // is the version of exactly one of them.
+      expect(textB, textA);
+      expect(textA, contains('Action two, from A.'));
       expect(
-        await deviceB.screenplayService
-            .loadScreenplayText(database: replicaB, screenplayId: screenplayId)
-            .valueOrFail,
-        localTextOnB,
+        textA.contains('Action one, from A.') != textA.contains('Action one, from B.'),
+        isTrue,
       );
 
-      final conflictsA = (await deviceA.changesetService.syncOnce(
-        database: replicaA,
-        storage: storage,
-        relayId: relayId,
-        deviceId: 'device-a',
-      )).value!;
+      final conflictsA = await replicaA.select(replicaA.ocptSyncConflictsTable).get();
+      final conflictsB = await replicaB.select(replicaB.ocptSyncConflictsTable).get();
+      expect(conflictsA, hasLength(1));
+      expect(conflictsB, conflictsA);
 
-      expect(conflictsA, [
-        const OcptScreenplayMergeConflict(
-          screenplayId: screenplayId,
-          baseText: originalText,
-          localText: localTextOnA,
-          incomingText: localTextOnB,
-        ),
-      ]);
+      final conflict = conflictsA.single;
+      expect(conflict.kind, OcptSyncConflictKind.screenplayHunk);
+      expect(conflict.baseText, 'Action one.');
       expect(
-        await deviceA.screenplayService
-            .loadScreenplayText(database: replicaA, screenplayId: screenplayId)
-            .valueOrFail,
-        localTextOnA,
+        {conflict.winnerText, conflict.loserText},
+        {'Action one, from A.', 'Action one, from B.'},
       );
+      expect(textA, contains(conflict.winnerText));
+      expect(textA, isNot(contains(conflict.loserText)));
     },
   );
 }

@@ -11,8 +11,9 @@ class OcptRevisionNode {
   /// The revision it was written from, or null for a root.
   final String? parentId;
 
-  /// The second revision a merge combined, or null outside a merge.
-  final String? mergedParentId;
+  /// The other revisions this one was written over, when its author held several leaves of the
+  /// history at once: empty for a revision with one parent or none.
+  final List<String> mergedParentIds;
 
   /// The Lamport version its author stamped it with.
   final int authorVersion;
@@ -24,7 +25,7 @@ class OcptRevisionNode {
   const OcptRevisionNode({
     required this.id,
     required this.parentId,
-    required this.mergedParentId,
+    required this.mergedParentIds,
     required this.authorVersion,
     required this.authorDeviceId,
   });
@@ -48,7 +49,7 @@ int ocptCompareRevisionAuthorship(OcptRevisionNode a, OcptRevisionNode b) {
 }
 
 /// The history of one screenplay's revisions: a graph whose edges go from a revision to its parent
-/// and, for a merge, to the revision it merged.
+/// and to the other revisions its author held at once ([OcptRevisionNode.mergedParentIds]).
 ///
 /// A pure value over [nodes]. A revision whose ancestry is not all here yet (a parent that has not
 /// arrived) is **incomplete**: it takes no part in [leaves] nor in a common ancestor, and joins
@@ -77,13 +78,7 @@ class OcptRevisionGraph {
   List<String> leaves() {
     final parents = <String>{};
     for (final id in _complete) {
-      final node = nodes[id]!;
-      if (node.parentId != null) {
-        parents.add(node.parentId!);
-      }
-      if (node.mergedParentId != null) {
-        parents.add(node.mergedParentId!);
-      }
+      parents.addAll(parentsOf(nodes[id]!));
     }
 
     return _complete.where((id) => !parents.contains(id)).toList()..sort();
@@ -101,12 +96,7 @@ class OcptRevisionGraph {
         continue;
       }
 
-      if (node.parentId != null) {
-        stack.add(node.parentId!);
-      }
-      if (node.mergedParentId != null) {
-        stack.add(node.mergedParentId!);
-      }
+      stack.addAll(parentsOf(node));
     }
 
     return seen;
@@ -116,43 +106,29 @@ class OcptRevisionGraph {
   bool isAncestor({required String ancestorId, required String id}) =>
       ancestorsOf(id).contains(ancestorId);
 
-  /// Get the best common ancestor of [a] and [b], or null when they share none: among the common
-  /// ancestors, the ones no other common ancestor descends from, and when several remain the most
-  /// recent by [ocptCompareRevisionAuthorship].
-  String? bestCommonAncestor(String a, String b) {
-    final common = ancestorsOf(a).intersection(ancestorsOf(b));
-    if (common.isEmpty) {
-      return null;
-    }
+  /// Get [ids] and every revision any of them descends from.
+  Set<String> ancestorsOfAll(Iterable<String> ids) => {for (final id in ids) ...ancestorsOf(id)};
 
+  /// Get the maximal common ancestors of the two sets of revisions [a] and [b]: the revisions both
+  /// descend from (or are) that no other common ancestor descends from. Empty when they share none.
+  ///
+  /// A single revision when the histories fork once, which is the ordinary case; several when
+  /// both were written over the same several leaves, whose merge is then the base.
+  Set<String> maximalCommonAncestors(Iterable<String> a, Iterable<String> b) {
+    final common = ancestorsOfAll(a).intersection(ancestorsOfAll(b));
     final dominated = <String>{};
     for (final id in common) {
       dominated.addAll(ancestorsOf(id)..remove(id));
     }
 
-    final candidates = common.difference(dominated).toList()
-      ..sort((x, y) => ocptCompareRevisionAuthorship(nodes[y]!, nodes[x]!));
-
-    return candidates.first;
+    return common.difference(dominated);
   }
 
-  /// Get the chain of first parents from [id] up to its root, [id] first, or null when the chain
-  /// is broken (a parent is not here) or [id] is unknown.
-  List<String>? firstParentChain(String id) {
-    final chain = <String>[];
-    String? current = id;
-    while (current != null) {
-      final node = nodes[current];
-      if (node == null) {
-        return null;
-      }
-
-      chain.add(current);
-      current = node.parentId;
-    }
-
-    return chain;
-  }
+  /// Get the ids of the revisions [node] was written over, the first parent first.
+  static List<String> parentsOf(OcptRevisionNode node) => [
+    if (node.parentId != null) node.parentId!,
+    ...node.mergedParentIds,
+  ];
 
   /// Find which revisions of [nodes] have their whole ancestry in [nodes]: a revision is complete
   /// once all its parents are, a root being complete from the start, so a missing parent (or a
@@ -162,10 +138,7 @@ class OcptRevisionGraph {
     final waitingFor = <String, int>{};
     final ready = <String>[];
     for (final node in nodes.values) {
-      final parents = [
-        if (node.parentId != null) node.parentId!,
-        if (node.mergedParentId != null) node.mergedParentId!,
-      ];
+      final parents = parentsOf(node);
       waitingFor[node.id] = parents.length;
       if (parents.isEmpty) {
         ready.add(node.id);

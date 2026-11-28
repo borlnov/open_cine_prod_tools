@@ -12,18 +12,18 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_winner.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_synchronised_tables.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_changeset.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_stamp.dart';
-import 'package:open_cine_prod_tools/models/sync/ocpt_screenplay_merge_conflict.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_merge_failure.dart';
+import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_merge_status.dart';
 import 'package:sqlite3/sqlite3.dart' show SqliteException;
 
 /// Thrown inside [OcptMergeService.applyChangeset]'s transaction when the changeset names a table
 /// or a column this replica does not know, or when the merge of a screenplay's text fails, so the
-/// transaction rolls back what the changeset had
-/// already applied; caught by the same method, which answers it as a status. It never leaves the
-/// service.
+/// transaction rolls back what the changeset had already applied; caught by the same method, which
+/// answers it as a status. It never leaves the service.
 class _OcptMergeRefusal implements Exception {
   /// Which of the two the changeset got wrong.
   final OcptMergeStatus status;
@@ -64,24 +64,20 @@ class _OcptMergeRefusal implements Exception {
 /// losing column keeps its current value and its current stamp untouched, exactly where it stood
 /// before this changeset arrived.
 ///
-/// `screenplays.fountainText` is the one column that is **not** resolved this way: when
-/// [screenplayMergeService] is configured and an incoming group names the `screenplays` table with
-/// a `fountainText` stamp, that column is pulled out of the generic overlay entirely — **never
-/// gated by [ocptIncomingStampWins]** — and handed to [OcptScreenplayMergeService] instead,
-/// whatever that stamp's own `(version, deviceId)` compares as against the column's local one:
-/// merging combines two edits, it does not replace-if-newer, and two independent edits made at the
-/// very same Lamport tick from two different devices are exactly the case the three-way merge
-/// exists for — the generic win/lose comparison would arbitrarily drop one of them by device id
-/// alone. Every other column of that same row (`title`, `updatedAt`, `isDeleted`) still resolves
-/// generically, alongside it, in the very same row group. [screenplayMergeService] is nullable so
-/// this class stays cheaply testable against tables that have nothing to do with screenplays (see
-/// this class's own tests): `OcptSyncManager` is the one place that always wires a real one for the
-/// running app.
+/// `screenplays.fountainText` is not resolved this way, nor exchanged column by column at all: it
+/// is local to each replica (`ocptSynchronisedLocalColumns`), and a stamp naming it is dropped.
+/// What replicas exchange of a text is its revisions (`screenplay_revisions`, immutable
+/// synchronised rows, applied like any other), merged into the working text once they are in
+/// ([OcptScreenplayMergeService]). [screenplayMergeService] is nullable so this class stays cheaply
+/// testable against tables that have nothing to do with screenplays (see this class's own tests):
+/// `OcptSyncManager` is the one place that always wires a real one for the running app.
 ///
 /// A changeset is applied **in two phases** ([_applyGroups]): every generic row first — `scenes`
 /// rows included, which are synchronised for their identity columns, `charStart` and `charEnd`
-/// staying local — then the texts, then what is derived from them, once per screenplay touched.
-/// The derivation finds the rows the author wrote and matches them instead of minting its own.
+/// staying local, and the revisions of a text — then the texts, merged from their revisions, and
+/// what is derived from them, once per screenplay touched. The derivation finds the rows the author
+/// wrote and matches them instead of minting its own. A group naming a table that is local to each
+/// replica but that an older build synchronised (`ocptLocalTombstonedTables`) is ignored.
 /// A changeset that cannot be applied at all ([OcptMergeStatus.unknownTable],
 /// [OcptMergeStatus.unknownColumn], [OcptMergeStatus.missingDependency]) leaves the file as it was,
 /// and is for the caller to park (`OcptChangesetService.pullAndApply`).
@@ -92,12 +88,8 @@ class OcptMergeService extends AbsOcptService {
   /// changeset that edits one of its columns.
   static const _missingDependencyCodes = {787, 1299};
 
-  /// The Dart field name `screenplays.fountainText` stamps carry — see [_applyRowGroup] for why
-  /// this one column is pulled out of the generic overlay.
-  static const _fountainTextColumnName = 'fountainText';
-
-  /// The three-way merge [_applyRowGroup] hands a winning `fountainText` stamp to, or `null` to
-  /// keep resolving that column exactly like any other (see this class's own doc comment).
+  /// The merge of the screenplay texts a changeset's revisions bring, or `null` to leave them
+  /// unmerged (see this class's own doc comment).
   final OcptScreenplayMergeService? screenplayMergeService;
 
   /// Class constructor
@@ -112,24 +104,33 @@ class OcptMergeService extends AbsOcptService {
     await screenplayMergeService?.initLifeCycle();
   }
 
+  /// Seal the working text of every screenplay of [fileDatabase] into its history, before a push
+  /// collects what to send: see [OcptScreenplayMergeService.sealAll]. Answers `ok` with nothing
+  /// done when no screenplay merge service is configured.
+  @useResult
+  Future<OcptDatabaseOutcome> sealScreenplayTexts({
+    required OcptProjectDatabase fileDatabase,
+  }) async =>
+      await screenplayMergeService?.sealAll(fileDatabase: fileDatabase) ??
+      const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
+
   /// Apply every field stamp [changeset] carries to [fileDatabase], row group by row group, in one
   /// transaction with `PRAGMA defer_foreign_keys = ON` — a changeset can legitimately arrive in an
   /// order that violates a foreign key part way through (ADR 0010), exactly the situation
-  /// `OcptProjectVersionsService.restoreVersion` already defers the same way — and return every
-  /// [OcptScreenplayMergeConflict] a screenplay text merge raised along the way, for the caller to
-  /// record (this service only collects them; it never resolves one).
+  /// `OcptProjectVersionsService.restoreVersion` already defers the same way — and return what it
+  /// touched ([OcptAppliedChanges]), for the caller to announce.
   ///
   /// A changeset naming a table or a column this replica does not know is refused whole: the
   /// transaction rolls back and the answer is [OcptMergeStatus.unknownTable] or
   /// [OcptMergeStatus.unknownColumn], its `extraInfo` an [OcptSyncMergeFailure]. A failure of the
   /// database itself still raises.
   @useResult
-  Future<ResultWithStatus<OcptMergeStatus, List<OcptScreenplayMergeConflict>>> applyChangeset({
+  Future<ResultWithStatus<OcptMergeStatus, OcptAppliedChanges>> applyChangeset({
     required OcptProjectDatabase fileDatabase,
     required OcptChangeset changeset,
   }) async {
     if (changeset.fieldStamps.isEmpty) {
-      return const ResultWithStatus(status: OcptMergeStatus.ok, value: []);
+      return const ResultWithStatus(status: OcptMergeStatus.ok, value: OcptAppliedChanges.none);
     }
 
     final tablesByName = {
@@ -141,14 +142,14 @@ class OcptMergeService extends AbsOcptService {
       grouped.putIfAbsent((stamp.tableName, stamp.rowId), () => []).add(stamp);
     }
 
-    ResultWithStatus<OcptMergeStatus, List<OcptScreenplayMergeConflict>> result;
+    ResultWithStatus<OcptMergeStatus, OcptAppliedChanges> result;
     try {
-      final conflicts = await _applyGroups(
+      final applied = await _applyGroups(
         fileDatabase: fileDatabase,
         grouped: grouped,
         tablesByName: tablesByName,
       );
-      result = ResultWithStatus(status: OcptMergeStatus.ok, value: conflicts);
+      result = ResultWithStatus(status: OcptMergeStatus.ok, value: applied);
     } on _OcptMergeRefusal catch (refusal) {
       result = ResultWithStatus(status: refusal.status, extraInfo: refusal.failure);
     } on SqliteException catch (error, stackTrace) {
@@ -168,35 +169,33 @@ class OcptMergeService extends AbsOcptService {
     return result;
   }
 
-  /// Apply every group of [grouped] to [fileDatabase] in one transaction, and give the conflicts a
-  /// screenplay text merge raised. Throws [_OcptMergeRefusal] when a group names an unknown table
-  /// or column, which rolls the transaction back.
+  /// Apply every group of [grouped] to [fileDatabase] in one transaction, and give what they
+  /// touched. Throws [_OcptMergeRefusal] when a group names an unknown table or column, which rolls
+  /// the transaction back.
   ///
-  /// **In two phases.** The generic groups come first, every row of every table, `scenes` and the
-  /// rows naming them included; the texts and what is derived from them come last. A merged text
-  /// reconciles the scene index, the cast and the breakdown against the rows of the replica that
-  /// wrote it, which must therefore already be here: reconciling first would mint a second
-  /// copy of each. A screenplay is derived once its text was merged, or when only its scenes were
-  /// sent.
-  Future<List<OcptScreenplayMergeConflict>> _applyGroups({
+  /// **In two phases.** The generic groups come first, every row of every table, `scenes`, the
+  /// rows naming them and the revisions of a text included; the texts and what is derived from them
+  /// come last. A merged text reconciles the scene index, the cast and the breakdown against the
+  /// rows of the replica that wrote it, which must therefore already be here: reconciling first
+  /// would mint a second copy of each. A screenplay is derived once its text was merged, or when
+  /// only its scenes were sent.
+  Future<OcptAppliedChanges> _applyGroups({
     required OcptProjectDatabase fileDatabase,
     required Map<(String tableName, String rowId), List<OcptFieldStamp>> grouped,
     required Map<String, TableInfo<Table, Object?>> tablesByName,
   }) => fileDatabase.transaction(() async {
     await fileDatabase.customStatement('PRAGMA defer_foreign_keys = ON');
 
-    final pendingTexts = <String, OcptFieldStamp>{};
     final touchedScreenplayIds = <String>{};
-    final snapshotsTableName = fileDatabase.ocptScreenplaySnapshotsTable.actualTableName;
-    final snapshotGroups = <MapEntry<(String tableName, String rowId), List<OcptFieldStamp>>>[];
+    final touchedTableNames = <String>{};
+    final revisionsTableName = fileDatabase.ocptScreenplayRevisionsTable.actualTableName;
+    final scenesTableName = fileDatabase.ocptScenesTable.actualTableName;
 
     for (final group in grouped.entries) {
       final MapEntry(key: (tableName, rowId), value: incomingStamps) = group;
-      if (tableName == snapshotsTableName && screenplayMergeService != null) {
-        // The base of a text merge is the newest snapshot this replica holds: the copies of the
-        // text the sender is about to overwrite, which come in this very changeset, are history
-        // and must not stand in for it. They are applied once the texts are merged.
-        snapshotGroups.add(group);
+      if (ocptLocalTombstonedTables.contains(tableName)) {
+        // A table an older build synchronised and this one keeps to itself: what it sent is its
+        // own copy of something this replica has too.
         continue;
       }
 
@@ -213,96 +212,65 @@ class OcptMergeService extends AbsOcptService {
         );
       }
 
-      final textStamp = await _applyRowGroup(
+      await _applyRowGroup(
         database: fileDatabase,
         table: table,
         rowId: rowId,
         incoming: incomingStamps,
       );
-      if (textStamp != null) {
-        pendingTexts[rowId] = textStamp;
-        touchedScreenplayIds.add(rowId);
-      }
+      touchedTableNames.add(tableName);
 
-      if (tableName == fileDatabase.ocptScenesTable.actualTableName) {
-        final screenplayId = await _screenplayIdOfScene(database: fileDatabase, sceneId: rowId);
-        if (screenplayId != null) {
-          touchedScreenplayIds.add(screenplayId);
-        }
+      final screenplayId = tableName == revisionsTableName || tableName == scenesTableName
+          ? await _screenplayIdOfRow(database: fileDatabase, tableName: tableName, rowId: rowId)
+          : null;
+      if (screenplayId != null) {
+        touchedScreenplayIds.add(screenplayId);
       }
     }
 
     final mergeService = screenplayMergeService;
     if (mergeService == null) {
-      return const <OcptScreenplayMergeConflict>[];
+      return OcptAppliedChanges(tableNames: touchedTableNames, screenplayIds: const {});
     }
 
-    return _mergeTextsAndDerive(
+    final derived = await _mergeTextsAndDerive(
       mergeService: mergeService,
       database: fileDatabase,
-      pendingTexts: pendingTexts,
-      snapshotGroups: snapshotGroups,
       touchedScreenplayIds: touchedScreenplayIds,
-      tablesByName: tablesByName,
+    );
+
+    return OcptAppliedChanges(
+      tableNames: {...touchedTableNames, if (derived.isNotEmpty) ...ocptDerivedTableNames},
+      screenplayIds: derived,
     );
   });
 
-  /// Merge the screenplay texts [pendingTexts], apply the [snapshotGroups] held back until they are
-  /// in, then derive what depends on the text of every screenplay of [touchedScreenplayIds] whose
-  /// merge did not already write one. Answers the conflicts the text merges raised, and throws
-  /// [_OcptMergeRefusal] when one of the steps fails, which rolls the changeset back.
-  Future<List<OcptScreenplayMergeConflict>> _mergeTextsAndDerive({
+  /// Merge the text of every screenplay of [touchedScreenplayIds] from its revisions, and derive
+  /// what depends on the text of the ones whose merge did not write one. Answers the screenplays
+  /// whose text or derived data were rewritten, and throws [_OcptMergeRefusal] when a step fails,
+  /// which rolls the changeset back.
+  Future<Set<String>> _mergeTextsAndDerive({
     required OcptScreenplayMergeService mergeService,
     required OcptProjectDatabase database,
-    required Map<String, OcptFieldStamp> pendingTexts,
-    required List<MapEntry<(String tableName, String rowId), List<OcptFieldStamp>>> snapshotGroups,
     required Set<String> touchedScreenplayIds,
-    required Map<String, TableInfo<Table, Object?>> tablesByName,
   }) async {
-    final conflicts = <OcptScreenplayMergeConflict>[];
-    final derivedScreenplayIds = <String>{};
-    for (final MapEntry(key: screenplayId, value: stamp) in pendingTexts.entries) {
-      final textBefore = await _textOf(
-        mergeService: mergeService,
-        database: database,
-        screenplayId: screenplayId,
-      );
-      final merged = await mergeService.mergeIncomingFountainText(
+    final rewritten = <String>{};
+    for (final screenplayId in touchedScreenplayIds) {
+      final merged = await mergeService.mergeScreenplay(
         fileDatabase: database,
         screenplayId: screenplayId,
-        incomingText: stamp.value! as String,
       );
       if (merged.isError) {
         // Thrown for the transaction to roll back what the changeset had already applied.
         throw _OcptMergeRefusal.databaseFailure(merged);
       }
 
-      final conflict = merged.value;
-      if (conflict != null) {
-        conflicts.add(conflict);
+      if (merged.value ?? false) {
+        // A merge that wrote a text has derived everything already.
+        rewritten.add(screenplayId);
+        continue;
       }
 
-      // A clean merge that wrote a text has derived everything already.
-      final textAfter = await _textOf(
-        mergeService: mergeService,
-        database: database,
-        screenplayId: screenplayId,
-      );
-      if (textBefore != textAfter) {
-        derivedScreenplayIds.add(screenplayId);
-      }
-    }
-
-    for (final MapEntry(key: (tableName, rowId), value: incomingStamps) in snapshotGroups) {
-      await _applyRowGroup(
-        database: database,
-        table: tablesByName[tableName]!,
-        rowId: rowId,
-        incoming: incomingStamps,
-      );
-    }
-
-    for (final screenplayId in touchedScreenplayIds.difference(derivedScreenplayIds)) {
       final derived = await mergeService.deriveFromCurrentText(
         fileDatabase: database,
         screenplayId: screenplayId,
@@ -313,118 +281,81 @@ class OcptMergeService extends AbsOcptService {
           message: "The derivation of a screenplay's data failed",
         );
       }
+
+      rewritten.add(screenplayId);
     }
 
-    return conflicts;
+    return rewritten;
   }
 
-  /// Get the screenplay the scene [sceneId] belongs to, or null when this replica holds no such
-  /// scene.
-  Future<String?> _screenplayIdOfScene({
+  /// Get the screenplay the row [rowId] of [tableName] (a `scenes` or `screenplay_revisions` row)
+  /// belongs to, or null when this replica holds no such row.
+  Future<String?> _screenplayIdOfRow({
     required OcptProjectDatabase database,
-    required String sceneId,
+    required String tableName,
+    required String rowId,
   }) async {
-    final scene = await (database.select(
-      database.ocptScenesTable,
-    )..where((table) => table.id.equals(sceneId))).getSingleOrNull();
+    final row = await database
+        .customSelect(
+          'SELECT screenplay_id FROM "$tableName" WHERE id = ?',
+          variables: [Variable<String>(rowId)],
+        )
+        .getSingleOrNull();
 
-    return scene?.screenplayId;
+    return row?.read<String>('screenplay_id');
   }
 
-  /// Get the text of the screenplay [screenplayId] through [mergeService], throwing the refusal
-  /// that
-  /// rolls the changeset back when it cannot be read.
-  Future<String> _textOf({
-    required OcptScreenplayMergeService mergeService,
-    required OcptProjectDatabase database,
-    required String screenplayId,
-  }) async {
-    final loaded = await mergeService.screenplayService.loadScreenplayText(
-      database: database,
-      screenplayId: screenplayId,
-    );
-    if (loaded.isError) {
-      throw _OcptMergeRefusal.databaseFailure(loaded);
-    }
-
-    return loaded.value!;
-  }
-
-  /// Apply every incoming stamp of one `(tableName, rowId)` group but the text: separates a
-  /// `screenplays` row's `fountainText` stamp out first, when [screenplayMergeService] is
-  /// configured — that column is never gated by [ocptIncomingStampWins] at all, since **merging
-  /// combines, it does not replace-if-newer**: two independent edits made at the same Lamport tick
-  /// from two different devices are exactly the case a three-way merge exists for, and the generic
-  /// win/lose comparison would arbitrarily drop one of them by device id alone. Every other column
-  /// of the row (including `title`/`updatedAt`/`isDeleted` on the very same `screenplays` row)
-  /// still goes through the ordinary [ocptIncomingStampWins] overlay, **now**; the stamp of the
-  /// text
-  /// is handed back for [_applyGroups] to merge once every row is in. Answers null when the group
-  /// carries no text to merge (including every ordinary, non-screenplay row group).
+  /// Apply every incoming stamp of one `(tableName, rowId)` group, each column through the
+  /// [ocptIncomingStampWins] overlay.
   ///
   /// A stamp naming a column local to each replica (`ocptSynchronisedLocalColumns`) is dropped:
   /// nothing stamps such a column, so a sender that did is not following the rule, and what this
-  /// replica holds there is its own.
-  Future<OcptFieldStamp?> _applyRowGroup({
+  /// replica holds there is its own — the text of a screenplay an older build still stamped
+  /// included.
+  Future<void> _applyRowGroup({
     required OcptProjectDatabase database,
     required TableInfo<Table, Object?> table,
     required String rowId,
     required List<OcptFieldStamp> incoming,
   }) async {
-    final mergeService = screenplayMergeService;
-    final isScreenplaysTable =
-        table.actualTableName == database.ocptScreenplaysTable.actualTableName;
-
-    OcptFieldStamp? fountainTextStamp;
-    final genericIncoming = <OcptFieldStamp>[];
-    for (final stamp in incoming) {
-      if (ocptIsLocalColumn(table.actualTableName, stamp.columnName)) {
-        continue;
-      }
-
-      if (mergeService != null &&
-          isScreenplaysTable &&
-          stamp.columnName == _fountainTextColumnName) {
-        fountainTextStamp = stamp;
-      } else {
-        genericIncoming.add(stamp);
-      }
+    final genericIncoming = [
+      for (final stamp in incoming)
+        if (!ocptIsLocalColumn(table.actualTableName, stamp.columnName)) stamp,
+    ];
+    if (genericIncoming.isEmpty) {
+      return;
     }
 
-    if (genericIncoming.isNotEmpty) {
-      final localStamps = await _localStamps(
+    final localStamps = await _localStamps(
+      database: database,
+      tableName: table.actualTableName,
+      rowId: rowId,
+    );
+
+    final genericWinners = [
+      for (final stamp in genericIncoming)
+        if (ocptIncomingStampWins(
+          incomingVersion: stamp.version,
+          incomingDeviceId: stamp.deviceId,
+          localVersion: localStamps[stamp.columnName]?.version,
+          localDeviceId: localStamps[stamp.columnName]?.deviceId,
+        ))
+          stamp,
+    ];
+
+    if (genericWinners.isNotEmpty) {
+      await _applyGenericWinners(
         database: database,
-        tableName: table.actualTableName,
+        table: table,
         rowId: rowId,
+        winners: genericWinners,
       );
-
-      final genericWinners = [
-        for (final stamp in genericIncoming)
-          if (ocptIncomingStampWins(
-            incomingVersion: stamp.version,
-            incomingDeviceId: stamp.deviceId,
-            localVersion: localStamps[stamp.columnName]?.version,
-            localDeviceId: localStamps[stamp.columnName]?.deviceId,
-          ))
-            stamp,
-      ];
-
-      if (genericWinners.isNotEmpty) {
-        await _applyGenericWinners(
-          database: database,
-          table: table,
-          rowId: rowId,
-          winners: genericWinners,
-        );
-      }
     }
-
-    return fountainTextStamp;
   }
 
   /// Overlay [winners] onto [table]'s row [rowId] in [database] and advance `row_field_versions`
-  /// for exactly those columns — the generic per-column resolution every synchronised column but
-  /// `screenplays.fountainText` goes through.
+  /// for exactly those columns — the generic per-column resolution every synchronised column goes
+  /// through.
   Future<void> _applyGenericWinners({
     required OcptProjectDatabase database,
     required TableInfo<Table, Object?> table,

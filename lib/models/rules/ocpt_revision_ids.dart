@@ -19,20 +19,26 @@ String ocptTextDigest(String text) => sha256.convert(utf8.encode(text)).toString
 String ocptRootRevisionId({required String screenplayId, required String textDigest}) =>
     const Uuid().v5(_ocptRevisionIdNamespace, 'root/$screenplayId/$textDigest');
 
-/// Get the id of the revision merging [firstId] and [secondId], whichever order they are given in:
-/// the two replicas that merge the same two revisions write the same row.
-String ocptMergeRevisionId(String firstId, String secondId) {
-  final sorted = [firstId, secondId]..sort();
+/// Get a new id for a revision a replica seals from its own edits: unique, and nothing else.
+String ocptSealedRevisionId() => const Uuid().v4();
 
-  return const Uuid().v5(_ocptRevisionIdNamespace, 'merge/${sorted[0]}/${sorted[1]}');
-}
+/// Get the id of the conflict raised by the hunk number [hunkIndex] of the step that merged the
+/// revision [leafId] into the revisions [mergedIds]: a conflict two replicas detect is a single
+/// row, whatever order they received the revisions in.
+String ocptHunkConflictId({
+  required Iterable<String> mergedIds,
+  required String leafId,
+  required int hunkIndex,
+}) => const Uuid().v5(
+  _ocptRevisionIdNamespace,
+  'hunk/${(mergedIds.toList()..sort()).join(',')}/$leafId/$hunkIndex',
+);
 
-/// Get the id of the conflict raised by the hunk number [hunkIndex] of the merge [revisionId]: a
-/// conflict both replicas detect is a single row.
-String ocptHunkConflictId({required String revisionId, required int hunkIndex}) =>
-    const Uuid().v5(_ocptRevisionIdNamespace, 'hunk/$revisionId/$hunkIndex');
-
-/// Get the id of the conflict raised when the whole text of one side of the merge [revisionId] had
-/// to be set aside, for want of a common ancestor.
-String ocptFullTextConflictId({required String revisionId}) =>
-    const Uuid().v5(_ocptRevisionIdNamespace, 'text/$revisionId');
+/// Get the id of the conflict raised when the whole text of one side of the step that merged the
+/// revision [leafId] into the revisions [mergedIds] had to be set aside, for want of a common
+/// ancestor.
+String ocptFullTextConflictId({required Iterable<String> mergedIds, required String leafId}) =>
+    const Uuid().v5(
+      _ocptRevisionIdNamespace,
+      'text/${(mergedIds.toList()..sort()).join(',')}/$leafId',
+    );

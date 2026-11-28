@@ -12,7 +12,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_diagnostics_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
-import 'package:open_cine_prod_tools/models/sync/ocpt_screenplay_merge_conflict.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_merge_failure.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_parked.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
@@ -60,9 +60,9 @@ const ocptDefaultSyncPushInterval = Duration(seconds: 60);
 /// its current value to a late subscriber — no ACT stream does (`CLAUDE.md`'s own pitfalls list) —
 /// so a caller seeds its own first render from [status] before it ever listens.
 ///
-/// Every [OcptScreenplayMergeConflict] any run has raised so far is kept, in order, in [conflicts]
-/// — the one conflict a user is ever asked to resolve, for a screenplay conflict view to read. This
-/// class only collects them; it builds no UI of its own.
+/// Whatever a run applied from another replica is announced on [appliedChangesStream], for the
+/// modes to reload on. What a merge set aside is not kept here: it is written to `sync_conflicts`,
+/// a synchronised table, so it survives the session. This class builds no UI of its own.
 class OcptSyncSession extends AbsOcptService {
   /// The project this session keeps in sync.
   final String projectId;
@@ -100,8 +100,8 @@ class OcptSyncSession extends AbsOcptService {
   /// Whether [_status] has been disposed by [stop], after which it must not be written to.
   bool _isStatusClosed;
 
-  /// The merge conflicts met so far, exposed through [conflicts].
-  final List<OcptScreenplayMergeConflict> _conflicts;
+  /// What the runs applied, announced through [appliedChangesStream].
+  final StreamController<OcptAppliedChanges> _appliedChanges;
 
   /// The subscription to the new work the storage announces, or null while the session is stopped.
   StreamSubscription<void>? _newWorkSubscription;
@@ -128,9 +128,9 @@ class OcptSyncSession extends AbsOcptService {
   /// never its current value at subscription time (see [status] and this class's own doc comment).
   Stream<OcptSyncStatus> get statusStream => _status.valueStream;
 
-  /// Get every [OcptScreenplayMergeConflict] raised by any run since this session started, oldest
-  /// first.
-  List<OcptScreenplayMergeConflict> get conflicts => List.unmodifiable(_conflicts);
+  /// Emit what each run applied from another replica, when it applied anything: the tables it
+  /// wrote and the screenplays it rewrote. Never replays a past value to a new listener.
+  Stream<OcptAppliedChanges> get appliedChangesStream => _appliedChanges.stream;
 
   /// Tell whether [start] has run and [stop] has not been called since.
   bool get isRunning => _isRunning;
@@ -153,7 +153,7 @@ class OcptSyncSession extends AbsOcptService {
          emitUnchangedValue: true,
        ),
        _isStatusClosed = false,
-       _conflicts = [],
+       _appliedChanges = StreamController<OcptAppliedChanges>.broadcast(),
        _isRunning = false,
        _wasOffline = false;
 
@@ -191,6 +191,7 @@ class OcptSyncSession extends AbsOcptService {
     if (!_isStatusClosed) {
       _isStatusClosed = true;
       await _status.disposeLifeCycle();
+      await _appliedChanges.close();
     }
   }
 
@@ -199,8 +200,8 @@ class OcptSyncSession extends AbsOcptService {
 
   /// Bring a project shared before `scenes` was synchronised up to date: apply what the relay still
   /// carries first, then stamp the scene rows nobody ever stamped, which the sync that follows
-  /// pushes. A no-op, with no pull, once every scene is stamped. The conflicts that pull raises are
-  /// collected like any run's. Nothing is stamped when the pull did not succeed, so the step runs
+  /// pushes. A no-op, with no pull, once every scene is stamped. What that pull applied is
+  /// announced like any run's. Nothing is stamped when the pull did not succeed, so the step runs
   /// again at the next start; a failure here is logged, never raised.
   Future<void> _upgradeScenes() async {
     var isPullFailed = false;
@@ -212,10 +213,10 @@ class OcptSyncSession extends AbsOcptService {
           relayId: relayId,
           retriesEveryParked: true,
         );
-        final conflicts = pulled.value;
-        isPullFailed = !pulled.status.isSuccess || conflicts == null;
+        final changes = pulled.value;
+        isPullFailed = !pulled.status.isSuccess || changes == null;
         if (!isPullFailed) {
-          _conflicts.addAll(conflicts);
+          _announce(changes);
           await changesetService.stampUnstampedScenes(database: database, deviceId: deviceId);
         }
       }
@@ -267,16 +268,23 @@ class OcptSyncSession extends AbsOcptService {
     }
   }
 
-  /// Move this session to the status [result] stands for: in sync with its conflicts collected,
+  /// Announce [changes] on [appliedChangesStream] unless they are empty or the session stopped.
+  void _announce(OcptAppliedChanges changes) {
+    if (!changes.isEmpty && !_appliedChanges.isClosed) {
+      _appliedChanges.add(changes);
+    }
+  }
+
+  /// Move this session to the status [result] stands for: in sync with what it applied announced,
   /// an error carrying the relay's own message when the relay refused the call, or offline when the
   /// transport could not reach it.
   Future<void> _settle(
-    ResultWithStatus<OcptRemoteStorageStatus, List<OcptScreenplayMergeConflict>> result, {
+    ResultWithStatus<OcptRemoteStorageStatus, OcptAppliedChanges> result, {
     required String failureLabel,
   }) async {
-    final conflicts = result.value;
-    if (result.status.isSuccess && conflicts != null) {
-      _conflicts.addAll(conflicts);
+    final changes = result.value;
+    if (result.status.isSuccess && changes != null) {
+      _announce(changes);
       _setStatus(OcptSyncStatusInSync(parked: await _parkedOrNone()));
       return;
     }

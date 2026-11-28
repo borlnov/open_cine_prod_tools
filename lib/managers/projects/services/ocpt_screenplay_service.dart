@@ -12,11 +12,16 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_s
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_scene_index_merge_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_scene_index_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_lineage.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_coverage_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_frontier_merge.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_revision_graph.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_three_way_merge.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:uuid/uuid.dart';
@@ -130,9 +135,7 @@ class OcptScreenplayService extends AbsOcptService {
     () => _readScreenplayText(database: database, screenplayId: screenplayId),
   );
 
-  /// Take the project-open safety snapshot of the screenplay [screenplayId] in [database]: unlike
-  /// [snapshotBeforeRestore], nothing has already opened a transaction or seeded an
-  /// [OcptRowStampService] around this call, so [_snapshotCurrentText] seeds and flushes its own.
+  /// Take the project-open safety snapshot of the screenplay [screenplayId] in [database].
   ///
   /// {@macro open_cine_prod_tools.OcptScreenplayService.snapshotPolicy}
   ///
@@ -148,7 +151,6 @@ class OcptScreenplayService extends AbsOcptService {
       screenplayId: screenplayId,
       reason: OcptSnapshotReason.open,
       operation: "snapshotOnProjectOpen",
-      stamps: null,
     ),
   );
 
@@ -158,10 +160,7 @@ class OcptScreenplayService extends AbsOcptService {
   ///
   /// Called by `OcptProjectVersionsService._applyPayload`, from inside the restore's own
   /// transaction, and by nothing else: unlike every other snapshot here, this one is not about
-  /// recovering from a mistake — see [OcptSnapshotReason.restore] for what it is about. It hands
-  /// [_snapshotCurrentText] [stamps] — that caller's own, already-seeded [OcptRowStampService] —
-  /// rather than one seeded here, so the snapshot it takes stamps into the very same instance the
-  /// restore itself flushes once, at the end.
+  /// recovering from a mistake — see [OcptSnapshotReason.restore] for what it is about.
   ///
   /// {@macro open_cine_prod_tools.OcptScreenplayService.snapshotPolicy}
   ///
@@ -169,51 +168,75 @@ class OcptScreenplayService extends AbsOcptService {
   Future<void> snapshotBeforeRestore({
     required OcptProjectDatabase database,
     required String screenplayId,
-    required OcptRowStampService stamps,
   }) => _snapshotCurrentText(
     database: database,
     screenplayId: screenplayId,
     reason: OcptSnapshotReason.restore,
     operation: "snapshotBeforeRestore",
-    stamps: stamps,
   );
 
-  /// Save [fountainText] as the new text of the screenplay [screenplayId] in [database].
+  /// Save [fountainText] as the new text of the screenplay [screenplayId] in [database], and answer
+  /// the text that was saved.
   ///
   /// This is the user path onto [reconcileScreenplayText] — see its own doc comment for what the
   /// reconciliation actually does. All this method adds on top: refusing the write outright when
-  /// [database] is a version preview ([OcptProjectDatabase.refusesUserWrite]), and seeding and
-  /// flushing the [OcptRowStampService] the reconciliation stamps into, around one transaction.
+  /// [database] is a version preview ([OcptProjectDatabase.refusesUserWrite], answering no text),
+  /// and seeding and flushing the [OcptRowStampService] the reconciliation stamps into, around one
+  /// transaction.
+  ///
+  /// [baseText] is the text the editor's buffer was loaded from, when the caller knows it. A
+  /// stored text that is no longer [baseText] changed since — another replica's edit was merged in
+  /// — and overwriting it with the buffer would lose it: the three texts are merged instead
+  /// ([ocptThreeWayMerge], the stored text on one side and the buffer on the other), and the
+  /// merged text is saved and answered, for the editor to take. A passage both changed is kept as
+  /// the buffer has it, since it is what the person just typed, and the stored version of it is
+  /// recorded in `sync_conflicts` when the project shares its text. Without [baseText] the buffer
+  /// is saved as it is.
   ///
   /// {@macro open_cine_prod_tools.OcptScreenplayService.snapshotPolicy}
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   @useResult
-  Future<OcptDatabaseOutcome> saveScreenplayText({
+  Future<OcptDatabaseResult<String>> saveScreenplayText({
     required OcptProjectDatabase database,
     required String screenplayId,
     required String fountainText,
     required OcptSnapshotReason snapshotReason,
-  }) => guardOutcome("saveScreenplayText", () async {
+    String? baseText,
+  }) => guardResult("saveScreenplayText", () async {
     if (database.refusesUserWrite("saveScreenplayText")) {
-      return;
+      return null;
     }
 
-    await database.transaction(() async {
+    return database.transaction(() async {
       // Seeded once for the whole save, and flushed once at the end: `detachShotsFromDeletedScenes`
       // and `refreshStaleness` both stamp into it below, and a version's own floor is never folded
       // in here — that is `OcptProjectVersionsService.raiseFloor`'s job, not an ordinary save's.
-      final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
+      final thisDevice = await deviceId();
+      final stamps = await OcptRowStampService.seed(database: database, deviceId: thisDevice);
+
+      final textToSave = baseText == null
+          ? fountainText
+          : await _mergeIntoStoredText(
+              database: database,
+              screenplayId: screenplayId,
+              baseText: baseText,
+              bufferText: fountainText,
+              stamps: stamps,
+              deviceId: thisDevice,
+            );
 
       await reconcileScreenplayText(
         database: database,
         screenplayId: screenplayId,
-        fountainText: fountainText,
+        fountainText: textToSave,
         snapshotReason: snapshotReason,
         stamps: stamps,
       );
 
       await stamps.flush(database);
+
+      return textToSave;
     });
   });
 
@@ -248,7 +271,9 @@ class OcptScreenplayService extends AbsOcptService {
   ///
   /// [isIncomingMerge] is true for the engine path alone: the scene index then only matches and
   /// measures what another replica already sent, and neither creates nor tombstones a scene
-  /// (`OcptSceneIndexService.reconcile`).
+  /// (`OcptSceneIndexService.reconcile`). [updatedAt] defaults to now; the engine path passes the
+  /// time of the revision it writes, the same on every replica, so a merge does not make each of
+  /// them stamp a different one and send it back.
   ///
   /// Neither the transaction nor [stamps] is this method's own: it must run inside an
   /// already-open transaction, [stamps] must already be seeded, and the caller flushes it exactly
@@ -260,6 +285,7 @@ class OcptScreenplayService extends AbsOcptService {
     required OcptSnapshotReason snapshotReason,
     required OcptRowStampService stamps,
     bool isIncomingMerge = false,
+    DateTime? updatedAt,
   }) async {
     final currentScreenplay = await (database.select(
       database.ocptScreenplaysTable,
@@ -270,7 +296,6 @@ class OcptScreenplayService extends AbsOcptService {
       screenplayId: screenplayId,
       fountainText: currentScreenplay.fountainText,
       reason: snapshotReason,
-      stamps: stamps,
     );
 
     await OcptRowStampService.writeAndStamp(
@@ -278,7 +303,10 @@ class OcptScreenplayService extends AbsOcptService {
       table: database.ocptScreenplaysTable,
       rowId: screenplayId,
       current: currentScreenplay,
-      next: currentScreenplay.copyWith(fountainText: fountainText, updatedAt: DateTime.now()),
+      next: currentScreenplay.copyWith(
+        fountainText: fountainText,
+        updatedAt: updatedAt ?? DateTime.now(),
+      ),
       stamps: stamps,
     );
 
@@ -290,7 +318,7 @@ class OcptScreenplayService extends AbsOcptService {
       isIncomingMerge: isIncomingMerge,
     );
 
-    await _pruneSnapshots(database: database, screenplayId: screenplayId, stamps: stamps);
+    await _pruneSnapshots(database: database, screenplayId: screenplayId);
   }
 
   /// Rerun everything that is derived from the text [fountainText] of the screenplay
@@ -622,7 +650,7 @@ class OcptScreenplayService extends AbsOcptService {
           rowId: snapshotRow.id,
           current: snapshotRow,
           next: snapshotRow.copyWith(isDeleted: true),
-          stamps: stamps,
+          stamps: null,
         );
       }
 
@@ -640,6 +668,89 @@ class OcptScreenplayService extends AbsOcptService {
       return true;
     });
   });
+
+  /// Get the text to save for [bufferText], an editor buffer loaded from [baseText], over the text
+  /// the screenplay [screenplayId] stores now: the buffer when nothing changed underneath it, the
+  /// stored text when the buffer holds no edit, otherwise the merge of both against [baseText].
+  ///
+  /// The passages both changed keep the buffer's version, and the stored one is written to
+  /// `sync_conflicts` when the replica has a history for the text (it shares it), against the head
+  /// revision. Must run inside the caller's transaction, and [stamps] is the caller's.
+  Future<String> _mergeIntoStoredText({
+    required OcptProjectDatabase database,
+    required String screenplayId,
+    required String baseText,
+    required String bufferText,
+    required OcptRowStampService stamps,
+    required String deviceId,
+  }) async {
+    final storedText = await _readScreenplayText(database: database, screenplayId: screenplayId);
+    if (storedText == baseText || storedText == bufferText) {
+      return bufferText;
+    }
+    if (bufferText == baseText) {
+      return storedText;
+    }
+
+    switch (ocptThreeWayMerge(base: baseText, left: storedText, right: bufferText)) {
+      case OcptCleanThreeWayMerge(:final mergedText):
+        return mergedText;
+      case final OcptThreeWayMergeConflict conflict:
+        final resolved = conflict.resolve(leftWins: false);
+        final head = await OcptScreenplayLineage.loadHead(
+          database: database,
+          screenplayId: screenplayId,
+        );
+        final headRows = head == null
+            ? const <OcptScreenplayRevisionRow>[]
+            : await (database.select(database.ocptScreenplayRevisionsTable)..where(
+                    (table) => table.id.isIn(OcptScreenplayLineage.splitIds(head.headRevisionIds)),
+                  ))
+                  .get();
+        if (head != null && headRows.isNotEmpty) {
+          // The stored text is the merge of the head's leaves: its author is the latest of them.
+          final storedAuthor =
+              (headRows.map(OcptScreenplayLineage.nodeOf).toList()
+                    ..sort(ocptCompareRevisionAuthorship))
+                  .last;
+          final idSeed = '${head.headRevisionIds}/${ocptTextDigest(bufferText)}';
+          final writer = OcptRevisionNode(
+            id: '',
+            parentId: null,
+            mergedParentIds: const [],
+            authorVersion: stamps.version,
+            authorDeviceId: deviceId,
+          );
+          for (var i = 0; i < resolved.hunks.length; i++) {
+            final hunk = resolved.hunks[i];
+            await OcptScreenplayLineage.writeConflict(
+              database: database,
+              stamps: stamps,
+              row: OcptScreenplayLineage.conflictRow(
+                screenplayId: screenplayId,
+                id: ocptHunkConflictId(mergedIds: [idSeed], leafId: storedAuthor.id, hunkIndex: i),
+                detectedAt: DateTime.now(),
+                conflict: OcptFrontierConflict(
+                  id: '',
+                  isFullText: false,
+                  leafId: storedAuthor.id,
+                  startLine: hunk.startLine,
+                  baseText: hunk.hunk.baseLines.join('\n'),
+                  winnerText: hunk.hunk.rightLines.join('\n'),
+                  loserText: hunk.hunk.leftLines.join('\n'),
+                  contextBefore: hunk.contextBefore.join('\n'),
+                  contextAfter: hunk.contextAfter.join('\n'),
+                  winner: writer,
+                  loser: storedAuthor,
+                ),
+              ),
+            );
+          }
+        }
+
+        return resolved.text;
+    }
+  }
 
   /// Read the current Fountain text of the screenplay [screenplayId] in [database].
   ///
@@ -659,17 +770,13 @@ class OcptScreenplayService extends AbsOcptService {
   /// Snapshot the text the screenplay [screenplayId] currently holds in [database], tagged
   /// [reason], and prune the older snapshots — both within one transaction.
   ///
-  /// [operation] is what the preview guard names in the log when it refuses the write. [stamps] is
-  /// `null` for [snapshotOnProjectOpen], which has nothing else seeded yet, so a fresh
-  /// [OcptRowStampService] is seeded and flushed around the whole transaction here; it is the
-  /// caller's own, already-seeded instance for [snapshotBeforeRestore], which stamps into it and
-  /// leaves flushing it to that caller.
+  /// [operation] is what the preview guard names in the log when it refuses the write. Snapshots
+  /// are local to the replica, so nothing here is stamped.
   Future<void> _snapshotCurrentText({
     required OcptProjectDatabase database,
     required String screenplayId,
     required OcptSnapshotReason reason,
     required String operation,
-    required OcptRowStampService? stamps,
   }) async {
     if (database.refusesUserWrite(operation)) {
       return;
@@ -678,32 +785,22 @@ class OcptScreenplayService extends AbsOcptService {
     final currentText = await _readScreenplayText(database: database, screenplayId: screenplayId);
 
     await database.transaction(() async {
-      final ownStamps =
-          stamps ?? await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-
       await _createSnapshot(
         database: database,
         screenplayId: screenplayId,
         fountainText: currentText,
         reason: reason,
-        stamps: ownStamps,
       );
-      await _pruneSnapshots(database: database, screenplayId: screenplayId, stamps: ownStamps);
-
-      if (stamps == null) {
-        await ownStamps.flush(database);
-      }
+      await _pruneSnapshots(database: database, screenplayId: screenplayId);
     });
   }
 
-  /// Insert a new snapshot row for [screenplayId] in [database], capturing [fountainText], and
-  /// stamp every column of it through [stamps].
+  /// Insert a new snapshot row for [screenplayId] in [database], capturing [fountainText].
   Future<void> _createSnapshot({
     required OcptProjectDatabase database,
     required String screenplayId,
     required String fountainText,
     required OcptSnapshotReason reason,
-    required OcptRowStampService? stamps,
   }) async {
     final id = const Uuid().v4();
 
@@ -720,24 +817,22 @@ class OcptScreenplayService extends AbsOcptService {
         fountainText: fountainText,
         isDeleted: false,
       ),
-      stamps: stamps,
+      stamps: null,
     );
   }
 
   /// Prune the snapshots of [screenplayId] in [database] beyond the
-  /// [maxSnapshotsPerScreenplay] most recent ones, stamping each pruned row through [stamps].
+  /// [maxSnapshotsPerScreenplay] most recent ones.
   ///
   /// {@macro open_cine_prod_tools.tombstones}
   ///
   /// The pruned rows also have their `fountainText` cleared, in the same write: this is the one
   /// tombstone in the app that discards what it tombstones, because pruning exists precisely to
   /// bound the project file's size and a tombstone still carrying a whole screenplay would defeat
-  /// it. Nothing reads a tombstoned snapshot's text — the merge base a three-way screenplay merge
-  /// looks for is by definition one both replicas still hold.
+  /// it. Nothing reads a tombstoned snapshot's text.
   Future<void> _pruneSnapshots({
     required OcptProjectDatabase database,
     required String screenplayId,
-    required OcptRowStampService? stamps,
   }) async {
     final snapshots =
         await (database.select(database.ocptScreenplaySnapshotsTable)
@@ -756,7 +851,7 @@ class OcptScreenplayService extends AbsOcptService {
         rowId: snapshot.id,
         current: snapshot,
         next: snapshot.copyWith(fountainText: "", isDeleted: true),
-        stamps: stamps,
+        stamps: null,
       );
     }
   }

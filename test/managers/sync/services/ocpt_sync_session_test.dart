@@ -18,7 +18,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.d
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_sync_session.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
-import 'package:open_cine_prod_tools/models/sync/ocpt_screenplay_merge_conflict.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_merge_failure.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_parked.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
@@ -80,9 +80,10 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
 }
 
 /// An [OcptChangesetService] whose `syncOnce`/`pullAndApply`/`countUnpushedEdits` never touch a
-/// real database or transport: each call counts itself and pops its own queued outcome (a list of
-/// conflicts to return, an [OcptSyncError] the relay refused with, an exception the transport hit,
-/// or a [_DatabaseFailure] to throw), defaulting to "succeeded with no conflicts" once
+/// real database or transport: each call counts itself and pops its own queued outcome (an
+/// [OcptAppliedChanges] to return, an [OcptSyncError] the relay refused with, an exception the
+/// transport hit,
+/// or a [_DatabaseFailure] to throw), defaulting to "succeeded applying nothing" once
 /// its queue runs dry. This is what lets this file test [OcptSyncSession]'s own scheduling and
 /// status logic without a real merge to drive.
 class _FakeChangesetService extends OcptChangesetService {
@@ -116,7 +117,7 @@ class _FakeChangesetService extends OcptChangesetService {
 
   /// Count the sync and answer with the next outcome.
   @override
-  Future<ResultWithStatus<OcptRemoteStorageStatus, List<OcptScreenplayMergeConflict>>> syncOnce({
+  Future<ResultWithStatus<OcptRemoteStorageStatus, OcptAppliedChanges>> syncOnce({
     required OcptProjectDatabase database,
     required OcptRemoteStorage storage,
     required String relayId,
@@ -130,8 +131,7 @@ class _FakeChangesetService extends OcptChangesetService {
 
   /// Count the pull and answer with the next outcome.
   @override
-  Future<ResultWithStatus<OcptRemoteStorageStatus, List<OcptScreenplayMergeConflict>>>
-  pullAndApply({
+  Future<ResultWithStatus<OcptRemoteStorageStatus, OcptAppliedChanges>> pullAndApply({
     required OcptProjectDatabase database,
     required OcptRemoteStorage storage,
     required String relayId,
@@ -159,15 +159,18 @@ class _FakeChangesetService extends OcptChangesetService {
 
   /// Answer with the next of [outcomes], throwing it when it is an error and repeating a success
   /// when none is left.
-  Future<ResultWithStatus<OcptRemoteStorageStatus, List<OcptScreenplayMergeConflict>>> _resolve(
+  Future<ResultWithStatus<OcptRemoteStorageStatus, OcptAppliedChanges>> _resolve(
     List<Object> outcomes,
   ) async {
     if (outcomes.isEmpty) {
-      return const ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: []);
+      return const ResultWithStatus(
+        status: OcptRemoteStorageStatus.ok,
+        value: OcptAppliedChanges.none,
+      );
     }
 
     final outcome = outcomes.removeAt(0);
-    if (outcome is List<OcptScreenplayMergeConflict>) {
+    if (outcome is OcptAppliedChanges) {
       return ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: outcome);
     }
     if (outcome is OcptSyncError) {
@@ -280,21 +283,19 @@ void main() {
             .where((row) => row.targetTableName == 'scenes')
             .length;
 
-    test('pulls, then stamps the scenes, keeping the conflicts the pull raised', () async {
+    test('pulls, then stamps the scenes, announcing what the pull applied', () async {
       await insertUnstampedScene();
-      const conflict = OcptScreenplayMergeConflict(
-        screenplayId: 'screenplay-1',
-        baseText: 'a',
-        localText: 'b',
-        incomingText: 'c',
-      );
-      changesetService.pullAndApplyOutcomes.add(const [conflict]);
+      const applied = OcptAppliedChanges(tableNames: {'scenes'}, screenplayIds: {'screenplay-1'});
+      changesetService.pullAndApplyOutcomes.add(applied);
+      final announced = <OcptAppliedChanges>[];
+      session.appliedChangesStream.listen(announced.add);
 
       await session.start();
+      await Future<void>.delayed(Duration.zero);
 
       expect(changesetService.pullAndApplyCalls, 1);
       expect(await sceneStampCount(), greaterThan(0));
-      expect(session.conflicts, [conflict]);
+      expect(announced, [applied]);
     });
 
     test('stamps nothing when the pull did not succeed, so it runs again next start', () async {
@@ -453,18 +454,19 @@ void main() {
     expect(session.status, const OcptSyncStatusInSync());
   });
 
-  test('screenplay merge conflicts raised by a run are collected, in order', () async {
-    const conflict = OcptScreenplayMergeConflict(
-      screenplayId: 'screenplay-1',
-      baseText: 'base',
-      localText: 'local',
-      incomingText: 'incoming',
-    );
-    changesetService.syncOnceOutcomes.add([conflict]);
+  test('what a run applied is announced, and a run that applied nothing is not', () async {
+    const applied = OcptAppliedChanges(tableNames: {'shots'}, screenplayIds: {});
+    changesetService.syncOnceOutcomes
+      ..add(applied)
+      ..add(OcptAppliedChanges.none);
+    final announced = <OcptAppliedChanges>[];
+    session.appliedChangesStream.listen(announced.add);
 
     await session.start();
+    await session.syncNow();
+    await Future<void>.delayed(Duration.zero);
 
-    expect(session.conflicts, [conflict]);
+    expect(announced, [applied]);
   });
 
   test('stopSyncSession cancels the timer and the subscription, with no leak afterwards', () async {

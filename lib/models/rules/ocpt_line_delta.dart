@@ -41,6 +41,9 @@ class OcptLineDelta extends Equatable {
   /// Every change, in document order.
   final List<OcptLineDeltaHunk> hunks;
 
+  /// Tell whether this delta changes nothing.
+  bool get isEmpty => hunks.isEmpty;
+
   /// Create a delta.
   const OcptLineDelta(this.hunks);
 
@@ -60,9 +63,6 @@ class OcptLineDelta extends Equatable {
         ),
     ]);
   }
-
-  /// Tell whether this delta changes nothing.
-  bool get isEmpty => hunks.isEmpty;
 
   /// Write this delta as a text a revision row stores.
   String encode() => jsonEncode({
@@ -111,6 +111,18 @@ class OcptLineDelta extends Equatable {
     result.addAll(lines.sublist(cursor));
 
     return result.join('\n');
+  }
+
+  /// Read a delta [encode] wrote, or answer null when [encoded] is not one.
+  static OcptLineDelta? tryDecode(String encoded) {
+    OcptLineDelta? delta;
+    try {
+      delta = OcptLineDelta.decode(encoded);
+    } on FormatException {
+      delta = null;
+    }
+
+    return delta;
   }
 
   /// List the fields that decide equality.

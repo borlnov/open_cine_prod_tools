@@ -132,15 +132,16 @@ class _RecordingScreenplayService extends OcptScreenplayService {
 
   /// {@macro open_cine_prod_tools.OcptScreenplayService.snapshotPolicy}
   @override
-  Future<OcptDatabaseOutcome> saveScreenplayText({
+  Future<OcptDatabaseResult<String>> saveScreenplayText({
     required OcptProjectDatabase database,
     required String screenplayId,
     required String fountainText,
     required OcptSnapshotReason snapshotReason,
+    String? baseText,
   }) async {
     savedTexts.add(fountainText);
 
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
+    return OcptDatabaseResult(status: OcptDatabaseStatus.ok, value: fountainText);
   }
 }
 

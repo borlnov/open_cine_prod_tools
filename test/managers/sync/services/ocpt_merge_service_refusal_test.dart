@@ -106,14 +106,14 @@ void main() {
     },
   );
 
-  test('a changeset that is known applies and answers ok with its conflicts', () async {
+  test('a changeset that is known applies and answers ok with what it touched', () async {
     final result = await mergeService.applyChangeset(
       fileDatabase: database,
       changeset: const OcptChangeset(fieldStamps: [knownStamp]),
     );
 
     expect(result.status, OcptMergeStatus.ok);
-    expect(result.value, isEmpty);
+    expect(result.value!.screenplayIds, isEmpty);
     expect(await locationName(), 'Merged');
   });
 
@@ -155,7 +155,7 @@ void main() {
       );
 
       expect(pulled.status, OcptRemoteStorageStatus.ok);
-      expect(pulled.value, isEmpty);
+      expect(pulled.value!.screenplayIds, isEmpty);
       final cursors = await database.select(database.ocptSyncRelayCursorsTable).get();
       expect(cursors.single.lastAppliedSequence, 1);
       final parked = await database.select(database.ocptSyncParkedChangesetsTable).get();

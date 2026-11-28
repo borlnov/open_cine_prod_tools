@@ -2,391 +2,196 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:act_test_utility/act_test_utility.dart';
+import 'dart:io';
+
 import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:open_cine_prod_tools/managers/ocpt_database_abort.dart';
-import 'package:open_cine_prod_tools/managers/ocpt_database_result_abort.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_breakdown_service.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_index_service.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_scene_index_service.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_service.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_service.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_coverage_service.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
-import 'package:open_cine_prod_tools/managers/sync/services/ocpt_screenplay_merge_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
-import 'package:open_cine_prod_tools/models/sync/ocpt_screenplay_merge_conflict.dart';
-import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
-import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
-import 'package:sqlite3/sqlite3.dart' show SqliteException;
-import 'package:uuid/uuid.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_line_delta.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 
-import '../../../ocpt_result_expectations.dart';
+import 'ocpt_sync_replica_test_doubles.dart';
 
-/// Run the tests of [OcptScreenplayMergeService].
+/// Run the tests of the sealing and merging of a screenplay's text from its revisions.
 void main() {
-  // Refusing a write on a previewed version logs through appLogger(), which requires a global
-  // manager instance to be set; merely accessing it creates the (otherwise unused) singleton —
-  // this class's own `_nearestCommonBaseText` "no snapshot found" path logs the same way.
   setUpAll(() => OcptGlobalManager.instance);
 
-  const screenplayId = 'screenplay-1';
-  const deviceId = 'test-device';
-  Future<String> testDeviceId() async => deviceId;
+  const base = 'INT. HOUSE - DAY\n\nAction one.\n\nEXT. STREET - NIGHT\n\nAction two.';
 
-  final assetsService = OcptAssetsService(logger: const SilentLogger(), deviceId: testDeviceId);
-  final roleCandidatesService = OcptRoleCandidatesService(
-    logger: const SilentLogger(),
-    deviceId: testDeviceId,
-  );
-  final elementsService = OcptElementsService(
-    logger: const SilentLogger(),
-    assetsService: assetsService,
-    deviceId: testDeviceId,
-  );
-  final locationsService = OcptLocationsService(
-    logger: const SilentLogger(),
-    assetsService: assetsService,
-    floorPlanService: OcptFloorPlanService(
-      logger: const SilentLogger(),
-      assetsService: assetsService,
-      deviceId: testDeviceId,
-    ),
-    deviceId: testDeviceId,
-  );
-  final roleIndexService = OcptRoleIndexService(
-    logger: const SilentLogger(),
-    elementsService: elementsService,
-    roleCandidatesService: roleCandidatesService,
-    deviceId: testDeviceId,
-  );
-  final breakdownService = OcptBreakdownService(
-    logger: const SilentLogger(),
-    elementsService: elementsService,
-    locationsService: locationsService,
-    deviceId: testDeviceId,
-  );
-  final scheduleService = OcptScheduleService(logger: const SilentLogger(), deviceId: testDeviceId);
-  const sceneIndexService = OcptSceneIndexService(logger: SilentLogger());
-  final shotListService = OcptShotListService(
-    logger: const SilentLogger(),
-    roleIndexService: roleIndexService,
-    storyboardService: OcptStoryboardService(
-      logger: const SilentLogger(),
-      assetsService: assetsService,
-      deviceId: testDeviceId,
-    ),
-    floorPlanService: OcptFloorPlanService(
-      logger: const SilentLogger(),
-      assetsService: assetsService,
-      deviceId: testDeviceId,
-    ),
-    deviceId: testDeviceId,
-  );
-  final shotCoverageService = OcptShotCoverageService(
-    logger: const SilentLogger(),
-    deviceId: testDeviceId,
-  );
-  final screenplayService = OcptScreenplayService(
-    logger: const SilentLogger(),
-    sceneIndexService: sceneIndexService,
-    shotListService: shotListService,
-    shotCoverageService: shotCoverageService,
-    roleIndexService: roleIndexService,
-    breakdownService: breakdownService,
-    scheduleService: scheduleService,
-    deviceId: testDeviceId,
-  );
-  final mergeService = OcptScreenplayMergeService(
-    logger: const SilentLogger(),
-    screenplayService: screenplayService,
-    deviceId: testDeviceId,
-  );
-
-  late OcptProjectDatabase database;
+  late Directory tempDir;
+  late OcptFolderRemoteStorage relay;
+  final replicas = <OcptSyncReplica>[];
 
   setUp(() async {
-    database = OcptProjectDatabase.memory();
-    await database
-        .into(database.ocptScreenplaysTable)
-        .insert(
-          OcptScreenplaysTableCompanion.insert(
-            id: screenplayId,
-            title: 'Title',
-            updatedAt: DateTime.utc(2026),
-          ),
-        );
+    tempDir = await Directory.systemTemp.createTemp('ocpt_screenplay_merge_service_test_');
+    relay = OcptFolderRemoteStorage(tempDir);
   });
 
   tearDown(() async {
-    await database.close();
+    for (final replica in replicas) {
+      await replica.close();
+    }
+    replicas.clear();
+    await tempDir.delete(recursive: true);
   });
 
-  /// Sets the screenplay's stored text directly, bypassing `saveScreenplayText` entirely — used to
-  /// put the row in a known state without generating a snapshot or a stamp of its own, exactly as
-  /// `ocpt_merge_service_test.dart`'s own fixtures bypass `OcptRowStampService` for a baseline.
-  Future<void> setStoredTextDirectly(String text) async {
-    final current = await (database.select(
-      database.ocptScreenplaysTable,
-    )..where((table) => table.id.equals(screenplayId))).getSingle();
-    await database
-        .into(database.ocptScreenplaysTable)
-        .insertOnConflictUpdate(current.copyWith(fountainText: text).toCompanion(false));
+  Future<OcptSyncReplica> first() async {
+    final replica = await OcptSyncReplica.first('device-0');
+    replicas.add(replica);
+
+    return replica;
   }
 
-  /// Inserts a live snapshot row for the screenplay directly, with a caller-chosen `createdAt` —
-  /// used to control which of several snapshots the "nearest common base" heuristic should pick.
-  Future<void> insertSnapshotDirectly({
-    required String fountainText,
-    required DateTime createdAt,
-  }) => database
-      .into(database.ocptScreenplaySnapshotsTable)
-      .insert(
-        OcptScreenplaySnapshotsTableCompanion.insert(
-          id: const Uuid().v4(),
-          screenplayId: screenplayId,
-          createdAt: createdAt,
-          reason: OcptSnapshotReason.manual,
-          fountainText: fountainText,
-        ),
+  Future<List<OcptScreenplayRevisionRow>> revisionsOf(OcptSyncReplica replica) =>
+      (replica.database.select(
+        replica.database.ocptScreenplayRevisionsTable,
+      )..orderBy([(table) => OrderingTerm.asc(table.authorVersion)])).get();
+
+  Future<OcptScreenplaySyncHeadRow?> headOf(OcptSyncReplica replica) =>
+      replica.database.select(replica.database.ocptScreenplaySyncHeadsTable).getSingleOrNull();
+
+  group('sealing', () {
+    test('a project nobody shares holds no revision', () async {
+      final replica = await first();
+
+      await replica.save(base);
+      await replica.save('$base\n\nMore.');
+
+      expect(await revisionsOf(replica), isEmpty);
+      expect(await headOf(replica), isNull);
+    });
+
+    test('a replica with no text and no history records nothing', () async {
+      final replica = await first();
+
+      await replica.seal();
+
+      expect(await revisionsOf(replica), isEmpty);
+    });
+
+    test('the first seal records the text as a root whose id comes from its digest', () async {
+      final replica = await first();
+      await replica.save(base);
+
+      await replica.seal();
+
+      final root = (await revisionsOf(replica)).single;
+      expect(root.parentId, isNull);
+      expect(root.delta, base);
+      expect(root.textDigest, ocptTextDigest(base));
+      expect(
+        root.id,
+        ocptRootRevisionId(screenplayId: ocptSyncReplicaScreenplayId, textDigest: root.textDigest),
       );
+      expect((await headOf(replica))!.headRevisionIds, root.id);
+      expect((await headOf(replica))!.headText, base);
+    });
 
-  Future<String> storedText() => screenplayService
-      .loadScreenplayText(database: database, screenplayId: screenplayId)
-      .valueOrFail;
+    test(
+      'a later edit is recorded as a child of the head, by a delta that gives it back',
+      () async {
+        final replica = await first();
+        await replica.save(base);
+        await replica.seal();
+        await replica.save(base.replaceFirst('Action one.', 'Action 1.'));
 
-  test('an incoming text identical to the local one needs no merge at all', () async {
-    await setStoredTextDirectly('INT. HOUSE - DAY\n\nAction.');
+        await replica.seal();
+        await replica.seal();
 
-    final conflict = await mergeService
-        .mergeIncomingFountainText(
-          fileDatabase: database,
-          screenplayId: screenplayId,
-          incomingText: 'INT. HOUSE - DAY\n\nAction.',
-        )
-        .maybeValueOrFail;
+        final revisions = await revisionsOf(replica);
+        expect(revisions, hasLength(2), reason: 'a text sealed twice is recorded once');
+        final child = revisions.last;
+        expect(child.parentId, revisions.first.id);
+        expect(child.authorDeviceId, 'device-0');
+        expect(OcptLineDelta.decode(child.delta).applyTo(base), await replica.text());
+        expect(child.textDigest, ocptTextDigest(await replica.text()));
+      },
+    );
 
-    expect(conflict, isNull);
-    expect(await storedText(), 'INT. HOUSE - DAY\n\nAction.');
+    test('the revisions are stamped, and so leave with the next push', () async {
+      final replica = await first();
+      await replica.save(base);
+
+      await replica.sync(relay);
+
+      final stamped =
+          (await replica.database.select(replica.database.ocptRowFieldVersionsTable).get()).where(
+            (stamp) => stamp.targetTableName == 'screenplay_revisions',
+          );
+      expect(stamped, isNotEmpty);
+    });
+
+    test('a text the replica restores is sealed like any edit', () async {
+      final replica = await first();
+      await replica.save(base);
+      await replica.seal();
+
+      // A restore overwrites the working text without going through the history.
+      await replica.database.customStatement("UPDATE screenplays SET fountain_text = 'Restored.'");
+      await replica.seal();
+
+      expect((await headOf(replica))!.headText, 'Restored.');
+      expect(await revisionsOf(replica), hasLength(2));
+    });
   });
 
-  test('no common snapshot at all is surfaced as a full-text conflict, not a crash', () async {
-    await setStoredTextDirectly('local text');
+  group('merging', () {
+    test('a replica with no text adopts the text of the revision another replica sent', () async {
+      final a = await first();
+      await a.save(base);
+      await a.sync(relay);
 
-    final conflict = await mergeService
-        .mergeIncomingFountainText(
-          fileDatabase: database,
-          screenplayId: screenplayId,
-          incomingText: 'incoming text',
-        )
-        .maybeValueOrFail;
+      final b = await OcptSyncReplica.first('device-1');
+      replicas.add(b);
+      await b.sync(relay);
 
-    expect(
-      conflict,
-      const OcptScreenplayMergeConflict(
-        screenplayId: screenplayId,
-        baseText: '',
-        localText: 'local text',
-        incomingText: 'incoming text',
-      ),
+      expect(await b.text(), base);
+      expect((await headOf(b))!.headRevisionIds, (await headOf(a))!.headRevisionIds);
+      expect(await b.conflicts(), isEmpty);
+    });
+
+    test('a revision that descends from the head moves the head without a merge', () async {
+      final a = await first();
+      await a.save(base);
+      await a.sync(relay);
+      final b = await a.copyTo('device-1', File('${tempDir.path}/b.ocpt'));
+      replicas.add(b);
+
+      await a.save(base.replaceFirst('Action one.', 'Action 1.'));
+      await a.sync(relay);
+      await b.sync(relay);
+
+      expect(await b.text(), await a.text());
+      expect(
+        (await revisionsOf(b)).where((revision) => revision.mergedParentIds != null),
+        isEmpty,
+        reason: 'no merge revision was needed',
+      );
+    });
+
+    test(
+      'two histories with no common ancestor keep the later whole text and set the other aside',
+      () async {
+        final a = await first();
+        final b = await OcptSyncReplica.first('device-1');
+        replicas.add(b);
+        await a.save(base);
+        await b.save('Something else entirely.');
+
+        for (var round = 0; round < 3; round++) {
+          await a.sync(relay);
+          await b.sync(relay);
+        }
+
+        expect(await a.text(), await b.text());
+        final conflict = (await a.conflicts()).single;
+        expect(await b.conflicts(), [conflict]);
+        expect(conflict.kind, OcptSyncConflictKind.screenplayFullText);
+        expect({await a.text(), conflict.loserText}, {base, 'Something else entirely.'});
+      },
     );
-    // Nothing was overwritten.
-    expect(await storedText(), 'local text');
-  });
-
-  test('a clean merge writes the merged text back and recomputes scenes', () async {
-    // The snapshot is what saveScreenplayText itself takes, right before the overwrite: it
-    // captures the original text as the merge base, exactly like a real edit would.
-    await setStoredTextDirectly(
-      'INT. HOUSE - DAY\n\nAction one.\n\nEXT. STREET - NIGHT\n\nAction two.',
-    );
-    await screenplayService
-        .saveScreenplayText(
-          database: database,
-          screenplayId: screenplayId,
-          fountainText:
-              'INT. HOUSE - DAY\n\nAction one, local.\n\nEXT. STREET - NIGHT\n\nAction two.',
-          snapshotReason: OcptSnapshotReason.manual,
-        )
-        .okOrFail;
-
-    final conflict = await mergeService
-        .mergeIncomingFountainText(
-          fileDatabase: database,
-          screenplayId: screenplayId,
-          incomingText:
-              'INT. HOUSE - DAY\n\nAction one.\n\nEXT. STREET - NIGHT\n\nAction two, incoming.',
-        )
-        .maybeValueOrFail;
-
-    expect(conflict, isNull);
-    expect(
-      await storedText(),
-      'INT. HOUSE - DAY\n\nAction one, local.\n\nEXT. STREET - NIGHT\n\nAction two, incoming.',
-    );
-
-    final scenes = await (database.select(
-      database.ocptScenesTable,
-    )..orderBy([(table) => OrderingTerm.asc(table.position)])).get();
-    expect(scenes.map((scene) => scene.heading), ['INT. HOUSE - DAY', 'EXT. STREET - NIGHT']);
-  });
-
-  test('a clean merge snapshots the pre-merge text, tagged merge', () async {
-    // "c" sits between the two edits, unchanged on both sides: the anchor line3 alignment needs
-    // between two independent edits to be treated as non-overlapping, exactly as
-    // `ocpt_three_way_merge_test.dart`'s own "non-overlapping changes" case does.
-    await setStoredTextDirectly('a\nb\nc\nd\ne');
-    await screenplayService
-        .saveScreenplayText(
-          database: database,
-          screenplayId: screenplayId,
-          fountainText: 'a\nb-local\nc\nd\ne',
-          snapshotReason: OcptSnapshotReason.manual,
-        )
-        .okOrFail;
-
-    await mergeService
-        .mergeIncomingFountainText(
-          fileDatabase: database,
-          screenplayId: screenplayId,
-          incomingText: 'a\nb\nc\nd-incoming\ne',
-        )
-        .maybeValueOrFail;
-
-    final mergeSnapshots = await (database.select(
-      database.ocptScreenplaySnapshotsTable,
-    )..where((table) => table.reason.equalsValue(OcptSnapshotReason.merge))).get();
-
-    expect(mergeSnapshots, hasLength(1));
-    expect(mergeSnapshots.single.fountainText, 'a\nb-local\nc\nd\ne');
-  });
-
-  test('overlapping edits are a conflict, and the local text is left untouched', () async {
-    await setStoredTextDirectly('a\nb\nc');
-    await screenplayService
-        .saveScreenplayText(
-          database: database,
-          screenplayId: screenplayId,
-          fountainText: 'a\nb-local\nc',
-          snapshotReason: OcptSnapshotReason.manual,
-        )
-        .okOrFail;
-
-    final conflict = await mergeService
-        .mergeIncomingFountainText(
-          fileDatabase: database,
-          screenplayId: screenplayId,
-          incomingText: 'a\nb-incoming\nc',
-        )
-        .maybeValueOrFail;
-
-    expect(
-      conflict,
-      const OcptScreenplayMergeConflict(
-        screenplayId: screenplayId,
-        baseText: 'a\nb\nc',
-        localText: 'a\nb-local\nc',
-        incomingText: 'a\nb-incoming\nc',
-      ),
-    );
-
-    // Nothing was lost or overwritten: the local text is exactly as it stood.
-    expect(await storedText(), 'a\nb-local\nc');
-    final scenes = await database.select(database.ocptScenesTable).get();
-    expect(scenes, isEmpty);
-  });
-
-  test('the nearest common base is the most recent live snapshot, not just any snapshot', () async {
-    // An older snapshot holding content unrelated to what local/incoming actually derive from: if
-    // this were picked as the base by mistake, neither side's text would share a single line with
-    // it, and the merge would see a whole-document rewrite on both sides — a conflict, not the
-    // clean merge this test expects.
-    await insertSnapshotDirectly(fountainText: 'AAAA\nBBBB\nCCCC', createdAt: DateTime.utc(2026));
-    // The true, more recent common ancestor both local and incoming actually edited from.
-    await insertSnapshotDirectly(
-      fountainText: 'line1\nline2\nline3',
-      createdAt: DateTime.utc(2026, 6),
-    );
-
-    await setStoredTextDirectly('line1-edited\nline2\nline3');
-
-    final conflict = await mergeService
-        .mergeIncomingFountainText(
-          fileDatabase: database,
-          screenplayId: screenplayId,
-          incomingText: 'line1\nline2\nline3-edited',
-        )
-        .maybeValueOrFail;
-
-    expect(conflict, isNull);
-    expect(await storedText(), 'line1-edited\nline2\nline3-edited');
-  });
-
-  test('a local text that cannot be read is answered as a failure of the database', () async {
-    await setStoredTextDirectly('local text');
-    await database.customStatement('ALTER TABLE screenplays RENAME TO screenplays_gone');
-
-    final merged = await mergeService.mergeIncomingFountainText(
-      fileDatabase: database,
-      screenplayId: screenplayId,
-      incomingText: 'incoming text',
-    );
-
-    expect(merged.status, OcptDatabaseStatus.databaseError);
-    expect(merged.extraInfo, SqliteException);
-  });
-
-  test('a merge whose local text cannot be read rolls back the transaction it runs in', () async {
-    await setStoredTextDirectly('local text');
-    await insertSnapshotDirectly(fountainText: 'base text', createdAt: DateTime.utc(2026));
-    final snapshots = (await database.select(database.ocptScreenplaySnapshotsTable).get()).length;
-    await database.customStatement('ALTER TABLE screenplays RENAME TO screenplays_gone');
-
-    await expectLater(
-      database.transaction(() async {
-        await database.customStatement('DELETE FROM screenplay_snapshots');
-        await mergeService
-            .mergeIncomingFountainText(
-              fileDatabase: database,
-              screenplayId: screenplayId,
-              incomingText: 'incoming text',
-            )
-            .valueOrAbort();
-      }),
-      throwsA(isA<OcptDatabaseAbort>()),
-    );
-
-    expect((await database.select(database.ocptScreenplaySnapshotsTable).get()).length, snapshots);
-  });
-
-  test('a write that the database refuses is answered, and leaves the text as it was', () async {
-    await setStoredTextDirectly('line1\nline2\nline3');
-    await insertSnapshotDirectly(
-      fountainText: 'line1\nline2\nline3',
-      createdAt: DateTime.utc(2026, 6),
-    );
-    await setStoredTextDirectly('line1-edited\nline2\nline3');
-    await database.customStatement(
-      "CREATE TRIGGER refuse_text BEFORE UPDATE ON screenplays "
-      "BEGIN SELECT RAISE(ABORT, 'refused'); END",
-    );
-
-    final merged = await mergeService.mergeIncomingFountainText(
-      fileDatabase: database,
-      screenplayId: screenplayId,
-      incomingText: 'line1\nline2\nline3-edited',
-    );
-
-    expect(merged.status, OcptDatabaseStatus.databaseError);
-    expect(merged.extraInfo, SqliteException);
-    expect(await storedText(), 'line1-edited\nline2\nline3');
   });
 }

@@ -141,7 +141,6 @@ abstract final class OcptProjectVersionsRestoreOps {
       database: database,
       payload: payload,
       screenplayService: screenplayService,
-      stamps: stamps,
     );
 
     await restoreTable(
@@ -723,15 +722,10 @@ abstract final class OcptProjectVersionsRestoreOps {
   /// and it has to happen before a single character of `screenplays.fountainText` changes. Only the
   /// screenplays whose text actually differs are snapshotted: a restore that changes nothing must
   /// not push thirty real snapshots out of the rolling window for nothing.
-  ///
-  /// [stamps] is [applyPayload]'s own instance, already seeded and floor-raised: passed straight
-  /// through to `OcptScreenplayService.snapshotBeforeRestore`, which stamps the snapshot it takes
-  /// into it rather than seeding one of its own.
   static Future<void> snapshotScreenplaysAboutToChange({
     required OcptProjectDatabase database,
     required OcptProjectVersionPayload payload,
     required OcptScreenplayService screenplayService,
-    required OcptRowStampService stamps,
   }) async {
     final currentRows = {
       for (final row in await database.select(database.ocptScreenplaysTable).get()) row.id: row,
@@ -749,7 +743,6 @@ abstract final class OcptProjectVersionsRestoreOps {
       await screenplayService.snapshotBeforeRestore(
         database: database,
         screenplayId: screenplay.id,
-        stamps: stamps,
       );
     }
   }

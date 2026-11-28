@@ -65,6 +65,11 @@ class OcptRowStampService extends AbsWithLifeCycle {
   /// The stamps written so far, waiting for [flush].
   final List<OcptRowFieldVersionsTableCompanion> _pending;
 
+  /// Get the one tick every stamp this instance writes carries, reserving it when no stamp has been
+  /// written yet: what a row records of the moment its author wrote it, such as the version of a
+  /// screenplay revision, so that it orders against the stamps of the same transaction.
+  int get version => _version ??= ocptNextRowStampVersion(_clock);
+
   /// Create a service for [deviceId] whose clock starts at [_clock], with nothing pending.
   OcptRowStampService._({required this.deviceId, required this._clock})
     : _pending = <OcptRowFieldVersionsTableCompanion>[];
@@ -112,8 +117,6 @@ class OcptRowStampService extends AbsWithLifeCycle {
     required String rowId,
     required Iterable<String> columnNames,
   }) {
-    final version = _version ??= ocptNextRowStampVersion(_clock);
-
     for (final columnName in columnNames) {
       if (ocptIsLocalColumn(table.actualTableName, columnName)) {
         // A column local to each replica is written, never stamped: nothing of it is pushed.

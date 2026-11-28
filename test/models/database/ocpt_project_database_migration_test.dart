@@ -95,13 +95,15 @@ void main() {
     expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);
   });
 
-  test('a v5 database migrates to v6, gaining the empty local parked changesets table', () async {
+  test('a v5 database migrates to v6, gaining the sync tables and shedding the stamps of what '
+      'is now local', () async {
     final tempDir = Directory.systemTemp.createTempSync('ocpt_migration_v5_to_v6_test_');
     addTearDown(() => tempDir.delete(recursive: true));
     final filePath = p.join(tempDir.path, 'movie.ocpt');
 
-    // The 5 to 6 step only creates `sync_parked_changesets` (additive): a real v5 file is what
-    // `onCreate` builds minus that table.
+    // The 5 to 6 step creates four tables (additive) and drops the stamps of the screenplay text
+    // and of the snapshots: a real v5 file is what `onCreate` builds minus those tables, with the
+    // stamps the older build wrote.
     final seeded = OcptProjectDatabase(File(filePath));
     await seeded
         .into(seeded.ocptScreenplaysTable)
@@ -111,6 +113,15 @@ void main() {
     await seeded.close();
     sqlite3.open(filePath)
       ..execute('DROP TABLE sync_parked_changesets')
+      ..execute('DROP TABLE screenplay_revisions')
+      ..execute('DROP TABLE screenplay_sync_heads')
+      ..execute('DROP TABLE sync_conflicts')
+      ..execute(
+        'INSERT INTO row_field_versions (table_name, row_id, column_name, version, device_id) '
+        "VALUES ('screenplays', 's1', 'fountainText', 3, 'd1'), "
+        "('screenplays', 's1', 'title', 3, 'd1'), "
+        "('screenplay_snapshots', 'snap1', 'fountainText', 3, 'd1')",
+      )
       ..execute('PRAGMA user_version = 5')
       ..dispose();
 
@@ -119,6 +130,13 @@ void main() {
 
     expect(await migrated.select(migrated.ocptScreenplaysTable).get(), hasLength(1));
     expect(await migrated.select(migrated.ocptSyncParkedChangesetsTable).get(), isEmpty);
+    expect(await migrated.select(migrated.ocptScreenplayRevisionsTable).get(), isEmpty);
+    expect(await migrated.select(migrated.ocptScreenplaySyncHeadsTable).get(), isEmpty);
+    expect(await migrated.select(migrated.ocptSyncConflictsTable).get(), isEmpty);
+    final stamps = await migrated.select(migrated.ocptRowFieldVersionsTable).get();
+    expect(stamps.map((stamp) => '${stamp.targetTableName}.${stamp.columnName}'), [
+      'screenplays.title',
+    ]);
     final userVersion = await migrated.customSelect('PRAGMA user_version').getSingle();
     expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);
   });

@@ -233,7 +233,7 @@ void main() {
       deviceId: 'device-a',
     );
     expect(synced.status.isSuccess, isTrue, reason: '${synced.extraInfo}');
-    expect(synced.value, isEmpty);
+    expect(await replicaA.select(replicaA.ocptSyncConflictsTable).get(), isEmpty);
   }
 
   Future<String> textOf(OcptProjectDatabase database) => deviceA.screenplayService
@@ -256,7 +256,7 @@ void main() {
     );
 
     expect(pulled.status.isSuccess, isTrue);
-    expect(pulled.value, isEmpty);
+    expect(await replicaB.select(replicaB.ocptSyncConflictsTable).get(), isEmpty);
     expect(await textOf(replicaB), extendedText);
 
     final idsOnA = await sceneIdsByHeading(replicaA);
@@ -314,7 +314,7 @@ void main() {
     );
 
     expect(pulled.status.isSuccess, isTrue);
-    expect(pulled.value, isEmpty);
+    expect(await replicaB.select(replicaB.ocptSyncConflictsTable).get(), isEmpty);
     expect(await textOf(replicaB), extendedText);
   });
 }
