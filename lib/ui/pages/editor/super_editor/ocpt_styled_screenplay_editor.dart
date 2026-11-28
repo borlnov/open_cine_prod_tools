@@ -8,7 +8,6 @@ import 'package:fountain_kit/fountain_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_caret_mapping.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_script_page_number.dart';
 import 'package:open_cine_prod_tools/types/ocpt_inline_style.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_state.dart';
@@ -344,6 +343,7 @@ class _OcptStyledScreenplayEditorState extends State<OcptStyledScreenplayEditor>
   /// The scene jump handling.
   late final OcptStyledJumpHandler _jumpHandler = OcptStyledJumpHandler(
     documentOf: () => _document,
+    composerOf: () => _composer,
     editorOf: () => _editor,
     mappingOf: () => _mapping,
     titlePageNodeCountOf: () => _titlePageNodeCount,
@@ -416,29 +416,20 @@ class _OcptStyledScreenplayEditorState extends State<OcptStyledScreenplayEditor>
     super.didUpdateWidget(oldWidget);
 
     if (widget.text != oldWidget.text && widget.text != _lastSyncedText) {
-      // A text that arrives while someone writes (another replica's, merged) must not take the
-      // caret away: where it was is read first, and put back on the same place of the new text.
-      final caret = _captureCaret();
+      // A text that arrives while someone writes must not take the caret away.
+      final caret = _jumpHandler.captureCaret(_lastSyncedText, _lastReportedLine);
       setState(() {
         _disposeEditor();
         _rebuildEditorFrom(widget.text);
         _pageSimulation.recompute();
       });
-      if (caret != null) {
-        _restoreCaret(caret);
-      }
+      _jumpHandler.restoreCaret(caret, widget.text);
       _syncSceneNumbers();
       _readState.report();
-      // The document (and every node id it holds) was just rebuilt from scratch: any match this
-      // widget computed against the previous one is stale, and must never keep highlighting/
-      // navigating against node ids that no longer exist.
+      // Every node id is fresh: a match or a spelling error computed against the previous document
+      // is stale, and a fresh spell-check report goes out at once (this is what makes a mode
+      // switch, an import and a version restore leave the styled surface correct).
       _search.recompute(navigateToCurrent: false);
-      // The same is true of every spelling error this widget was holding: none of them addresses a
-      // node id the fresh document still has, so they are dropped outright rather than left to
-      // linger unreachable in `_spellingAndGrammarStyler`'s own internal map, and a fresh report
-      // over the new document's own node ids is sent right away — this is what makes the raw ⇄
-      // styled mode switch (and an import, and a version restore) leave the styled surface correct
-      // rather than showing stale squiggles or none at all until the next edit.
       _spellCheck.styler.clearAllErrors();
       _reportSpellCheckTexts();
     } else if (widget.isPageSimulationEnabled != oldWidget.isPageSimulationEnabled) {
@@ -797,71 +788,6 @@ class _OcptStyledScreenplayEditorState extends State<OcptStyledScreenplayEditor>
     _composer.preferences.addListener(_onComposerPreferencesChanged);
     _composer.composingRegion.addListener(_onComposingRegionChanged);
     _notes.refresh();
-  }
-
-  /// Read where the caret stands, when the editor has the focus and the caret is in the body of
-  /// the text: the character offset of its line in the source text, and its offset in its block.
-  /// Null when there is nothing to put back.
-  ({String text, int lineCharOffset, int offsetInNode})? _captureCaret() {
-    final selection = _composer.selection;
-    if (selection == null || !selection.isCollapsed || !_focusNode.hasFocus) {
-      return null;
-    }
-
-    final nodeIndex = _document.getNodeIndexById(selection.extent.nodeId);
-    final position = selection.extent.nodePosition;
-    if (nodeIndex < _titlePageNodeCount || position is! TextNodePosition) {
-      return null;
-    }
-
-    var lineCharOffset = 0;
-    var line = 0;
-    while (line < _lastReportedLine) {
-      final next = _lastSyncedText.indexOf('\n', lineCharOffset);
-      if (next < 0) {
-        break;
-      }
-
-      lineCharOffset = next + 1;
-      line++;
-    }
-
-    return (text: _lastSyncedText, lineCharOffset: lineCharOffset, offsetInNode: position.offset);
-  }
-
-  /// Put the caret read by [_captureCaret] back on the same place of the text just loaded: the
-  /// block holding the character its line started at, mapped through what changed, at the same
-  /// offset in the block when it still holds that many characters.
-  void _restoreCaret(({String text, int lineCharOffset, int offsetInNode}) caret) {
-    final mappedOffset = ocptMapCaretOffset(
-      from: caret.text,
-      to: _lastSyncedText,
-      offset: caret.lineCharOffset,
-    );
-    final bodyOffset = mappedOffset <= _titlePagePrefixLength
-        ? 0
-        : mappedOffset - _titlePagePrefixLength;
-    final node = _document.getNodeAt(
-      _mapping.nodeIndexOfCharOffset(bodyOffset) + _titlePageNodeCount,
-    );
-    if (node is! TextNode) {
-      return;
-    }
-
-    _editor.execute([
-      ChangeSelectionRequest(
-        DocumentSelection.collapsed(
-          position: DocumentPosition(
-            nodeId: node.id,
-            nodePosition: TextNodePosition(
-              offset: caret.offsetInNode > node.text.length ? node.text.length : caret.offsetInNode,
-            ),
-          ),
-        ),
-        SelectionChangeType.placeCaret,
-        SelectionReason.contentChange,
-      ),
-    ]);
   }
 
   /// Stop listening to [_document] and [_composer] and dispose them, before they're replaced or

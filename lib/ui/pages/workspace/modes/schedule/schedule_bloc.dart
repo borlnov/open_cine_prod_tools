@@ -556,23 +556,13 @@ class OcptScheduleBloc extends BlocForMixin<OcptScheduleState>
   /// across the whole project rather than one screenplay (`docs/adr/0019`): a shooting day belongs
   /// to no episode, and regularly places shots of more than one.
   ///
-  /// This bloc reads the project's live episodes through [_projectsManager]'s own
-  /// `screenplayService` (never through [_shotListService], which `OcptScreenplayService` already
-  /// depends on) and resolves each episode's own number with `ocptEpisodePrefixNumberOf`, null on a
-  /// single-episode project, so every shot list's own scene numbers are prefixed exactly as
-  /// `OcptShotListBloc`'s own single-episode read prefixes its one.
-  ///
-  /// Returns the episodes alongside their shot lists rather than the shot lists alone: every caller
-  /// (the initial load and [reloadScopesIn]) puts both into
-  /// [OcptScheduleState.episodes]/[OcptScheduleState.shotListSnapshots] in one write, and a second
-  /// read of [_projectsManager]'s own `screenplayService` right after this one returned would risk
-  /// disagreeing with it if an episode was renamed or reordered in between.
-  ///
-  /// Each episode's storyboard is read right after its shot list, and only the first panel's image
-  /// of every shot is kept, in the third member: it is what a shot row draws as its thumbnail.
-  ///
-  /// Answers the failure of the episodes, of the first shot list or of the first storyboard that
-  /// could not be read, in place of the episodes and their shot lists.
+  /// The episodes are read through [_projectsManager]'s own `screenplayService` (never through
+  /// [_shotListService], which `OcptScreenplayService` already depends on), each with its own
+  /// number from `ocptEpisodePrefixNumberOf` (null on a single-episode project), and answered
+  /// alongside their shot lists: a second read right after could disagree with this one if an
+  /// episode was renamed or reordered in between. Each episode's storyboard is read right after its
+  /// shot list, and only the first panel's image of every shot is kept: it is what a shot row draws
+  /// as its thumbnail. Answers the first failure met in place of the episodes and their shot lists.
   @useResult
   Future<OcptDatabaseResult<OcptScheduleShotListsRead>> _loadShotLists(
     OcptOpenProjectModel project,

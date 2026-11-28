@@ -84,9 +84,9 @@ mixin MixinOcptModeBloc<S extends MixinOcptModeState<S>, Scope extends Enum> on 
   /// manager. A test overrides it to hand in its own stream.
   @protected
   Stream<OcptAppliedChanges>? get appliedChangesSource {
-    final managers = globalGetIt();
+    final managers = AbsGlobalManager.instance?.managers;
 
-    return managers.isRegistered<OcptSyncManager>()
+    return managers != null && managers.isRegistered<OcptSyncManager>()
         ? managers.get<OcptSyncManager>().appliedChanges
         : null;
   }

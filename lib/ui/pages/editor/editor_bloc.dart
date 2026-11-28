@@ -24,6 +24,7 @@ import 'package:open_cine_prod_tools/types/ocpt_editor_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_editor_title_page_entries.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_mode_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_project_package_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_project_versions_bloc.dart';
@@ -74,16 +75,6 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
 
   /// The parser used to build the [FountainDocument] shown in the preview and the scene panel.
   static const _fountainParser = FountainParser();
-
-  /// A placeholder source range for the title-page entries built from a title-page change event's
-  /// fields: [FountainTitlePageWriter] only reads an entry's key and values, never its source
-  /// range, so this stands in without needing a real one.
-  static const _placeholderTitlePageEntryRange = FountainSourceRange(
-    startLine: 0,
-    endLine: 0,
-    startOffset: 0,
-    endOffset: 0,
-  );
 
   /// The manager used to access the project currently open.
   final OcptProjectsManager _projectsManager;
@@ -545,8 +536,7 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
       return;
     }
 
-    // What the project stored: the buffer, or its merge with a text another replica brought in
-    // since the buffer was loaded.
+    // What the project stored: the buffer, or its merge with another replica's text.
     final storedText = saved.value ?? textToSave;
     if (storedText != textToSave && state.text == textToSave) {
       // Nothing was typed meanwhile: the editor takes the merged text, silently.
@@ -557,8 +547,7 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
       );
       await _onParseRequested(const OcptEditorParseRequestedEvent(), emitter);
     } else {
-      // The buffer is what was saved plus whatever was typed since, so it still derives from the
-      // text that was saved: the next save merges the stored text in.
+      // The buffer still derives from the text that was saved: the next save merges.
       emitter(
         state.copyWithSaved(
           isDirty: state.text != textToSave || storedText != textToSave,
@@ -891,10 +880,9 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
     emitter(state.copyWithTextReplaced());
   }
 
-  /// Read the stored text again, and replace the buffer with it when nothing unsaved is in it: the
-  /// text another replica's changes brought in is applied silently, the caret staying where the
-  /// surfaces can best keep it. A buffer with typing in it is left alone: its next save merges
-  /// the stored text in (see [_saveCurrentText]).
+  /// Read the stored text again, and replace the buffer with it when nothing unsaved is in it,
+  /// silently. A buffer with typing in it is left alone: its next save merges (see
+  /// [_saveCurrentText]).
   Future<void> _onStoredTextChanged(
     OcptEditorStoredTextChangedEvent event,
     Emitter<OcptEditorState> emitter,
@@ -935,7 +923,7 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
     Emitter<OcptEditorState> emitter,
   ) async {
     final entries = [
-      ..._titlePageEntriesFrom(event),
+      ...ocptTitlePageEntriesOf(event),
       ...ocptNonStandardTitlePageEntries(state.document?.titlePage),
     ];
     final newText = const FountainTitlePageWriter().apply(
@@ -952,32 +940,6 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
     await _saveCurrentText(reason: OcptSnapshotReason.manual, emitter: emitter);
     await _onParseRequested(const OcptEditorParseRequestedEvent(), emitter);
     emitter(state.copyWithTextReplaced());
-  }
-
-  /// Build the title-page entries [event] describes, skipping every field left blank.
-  List<FountainTitlePageEntry> _titlePageEntriesFrom(OcptEditorTitlePageChangedEvent event) {
-    final values = [
-      event.title,
-      event.credit,
-      event.author,
-      event.draftDate,
-      event.contact,
-      event.source,
-    ];
-    final fields = {
-      for (var index = 0; index < ocptTitlePageStandardKeys.length; index++)
-        ocptTitlePageStandardKeys[index]: values[index],
-    };
-
-    return [
-      for (final field in fields.entries)
-        if (field.value.trim().isNotEmpty)
-          FountainTitlePageEntry(
-            key: field.key,
-            values: [field.value.trim()],
-            sourceRange: _placeholderTitlePageEntryRange,
-          ),
-    ];
   }
 
   /// Leave the editor: cancels the pending debounce timers, flushes the unsaved change if there
