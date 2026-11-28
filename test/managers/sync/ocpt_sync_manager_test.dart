@@ -75,6 +75,9 @@ class _FakeChangesetService extends OcptChangesetService {
   /// How many times a sync was run.
   int syncOnceCalls = 0;
 
+  /// What each sync answers it applied.
+  OcptAppliedChanges applied = OcptAppliedChanges.none;
+
   /// Class constructor
   _FakeChangesetService()
     : super(
@@ -93,10 +96,7 @@ class _FakeChangesetService extends OcptChangesetService {
   }) async {
     syncOnceCalls++;
 
-    return const ResultWithStatus(
-      status: OcptRemoteStorageStatus.ok,
-      value: OcptAppliedChanges.none,
-    );
+    return ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: applied);
   }
 
   /// Answer that the pull went well, with no conflict.
@@ -253,6 +253,28 @@ void main() {
         );
       },
     );
+
+    test('appliedChanges carries what the session applied, from its very first run', () async {
+      const applied = OcptAppliedChanges(tableNames: {'shots'}, screenplayIds: {'screenplay-1'});
+      changesetService.applied = applied;
+      final received = <OcptAppliedChanges>[];
+      final subscription = manager.appliedChanges.listen(received.add);
+      addTearDown(subscription.cancel);
+
+      await manager.startSyncSession(
+        projectId: 'project-1',
+        database: database,
+        deviceId: 'device-1',
+        relayId: 'relay-1',
+        storage: storage,
+      );
+      await pumpEventQueue();
+
+      expect(received, [applied]);
+
+      await manager.stopSyncSession();
+      changesetService.applied = OcptAppliedChanges.none;
+    });
 
     test('starting a session again replaces the one already running', () async {
       await manager.startSyncSession(

@@ -465,6 +465,39 @@ void main() {
     });
   });
 
+  group('a project shared before texts had a history', () {
+    test('two replicas holding the same text make the same root, and merge from it', () async {
+      final a = await OcptSyncReplica.first('device-0');
+      replicas.add(a);
+      await a.save(base);
+      final b = await a.copyTo('device-1', File('${tempDir.path}/replica_1.ocpt'));
+      replicas.add(b);
+      // Neither replica has a history: what a project shared by an older build looks like.
+      for (final replica in [a, b]) {
+        await replica.database.customStatement('DELETE FROM screenplay_sync_heads');
+        await replica.database.customStatement('DELETE FROM screenplay_revisions');
+        await replica.database.customStatement(
+          "DELETE FROM row_field_versions WHERE table_name = 'screenplay_revisions'",
+        );
+      }
+      await a.sync(relay);
+      await b.sync(relay);
+      await a.save(base.replaceFirst('Line 1.', 'Line 1, A.'));
+      await b.save(base.replaceFirst('Line 7.', 'Line 7, B.'));
+
+      await settle([a, b]);
+
+      final revisions = await a.database.select(a.database.ocptScreenplayRevisionsTable).get();
+      expect(revisions.where((revision) => revision.parentId == null), hasLength(1));
+      final merged = await expectConverged([a, b]);
+      expect(
+        merged,
+        base.replaceFirst('Line 1.', 'Line 1, A.').replaceFirst('Line 7.', 'Line 7, B.'),
+      );
+      expect(await a.conflicts(), isEmpty);
+    });
+  });
+
   group('an older peer', () {
     OcptChangesetEnvelope oldChangeset() => OcptChangesetEnvelope(
       changesetId: 'old-1',
