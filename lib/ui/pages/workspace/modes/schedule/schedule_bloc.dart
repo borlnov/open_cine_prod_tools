@@ -29,6 +29,7 @@ import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_scene_display_number.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_first_weekday.dart';
 import 'package:open_cine_prod_tools/types/ocpt_schedule_reload_scope.dart';
@@ -244,6 +245,15 @@ class OcptScheduleBloc extends BlocForMixin<OcptScheduleState>
   @override
   Future<bool> flushAllPendingWritesIn(Emitter<OcptScheduleState> emitter) =>
       _flushAllPendingWrites(emitter);
+
+  /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesForAppliedChanges}
+  ///
+  /// In this mode: every scope, since whatever another replica's changes touched may be on screen
+  /// and a read of the shared data is cheap.
+  @protected
+  @override
+  Set<OcptScheduleReloadScope> reloadScopesForAppliedChanges(OcptAppliedChanges changes) =>
+      OcptScheduleReloadScope.values.toSet();
 
   /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesIn}
   ///

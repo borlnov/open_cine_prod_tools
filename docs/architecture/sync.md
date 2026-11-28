@@ -61,15 +61,21 @@ one-service-per-responsibility split `OcptExportManager` set:
   handling. The winner is the column's own `(counter, deviceId)` Lamport stamp, never a relay
   sequence number — so the same edits converge on the same value whichever relay carried them and in
   whichever order they arrived. A changeset applies **in two phases**: every generic row first
-  (`scenes` and the rows naming them included), then the screenplay texts, then the
-  `screenplay_snapshots` rows, then one derivation (scene index, cast, coverage, breakdown) for each
-  screenplay a changeset touched, so the derivation matches the rows its author wrote instead of
-  minting its own. A refusal comes back as a status — `unknownTable`, `unknownColumn`,
-  `missingDependency` (a foreign key failing at commit) — and leaves the file untouched.
-- **`OcptScreenplayMergeService`** — the three-way line merge for `screenplays.fountainText` against
-  the nearest common `screenplay_snapshots` row, and the only place that can surface a conflict to
-  the user. Merged text is written through `OcptScreenplayService.saveScreenplayText` like any edit,
-  so scene reconciliation reruns after a merge exactly as after typing.
+  (`scenes`, the rows naming them and the `screenplay_revisions` included), then, for each
+  screenplay the changeset touched, the merge of its text from its revisions and one derivation
+  (scene index, cast, coverage, breakdown), so the derivation matches the rows its author wrote
+  instead of minting its own. A stamp naming a column local to the replica
+  (`screenplays.fountainText`), and a group naming a table an older build still synchronised
+  (`screenplay_snapshots`), are ignored, not refused. It answers an `OcptAppliedChanges` — the
+  tables written and the screenplays rewritten — which the session announces. A refusal comes back
+  as a status — `unknownTable`, `unknownColumn`, `missingDependency` (a foreign key failing at
+  commit) — and leaves the file untouched.
+- **`OcptScreenplayMergeService`** — the text half of the engine, see [The text of a
+  screenplay](#the-text-of-a-screenplay): `sealAll` records the working text of every screenplay in
+  its history before each push, `mergeScreenplay` merges the leaves of the history into the text
+  the replica holds, writes what that set aside to `sync_conflicts` and writes the text through
+  `OcptScreenplayService.reconcileScreenplayText`, so scene reconciliation reruns after a merge
+  exactly as after typing.
 - **`OcptSnapshotService`** — turns the project into snapshot bytes and back by **reusing the
   portable package** (`OcptProjectPackageService`): the zip of the `.ocpt` and its assets *is* the
   opaque snapshot payload, so nothing new is serialised. `buildSnapshot` packages the project and
@@ -116,6 +122,70 @@ implementations, both converting the exceptions of their third-party layer (`pac
   own frames back up it; a drop reconnects with a small backoff and emits nothing meanwhile (the
   engine falls back to polling `readSince`). The bearer token rides the socket's request headers —
   which works because the client is `dart:io`'s `IOWebSocketChannel`.
+
+### The text of a screenplay
+
+`screenplays.fountainText` is **local to each replica** (ADR 0036): the working text, never stamped
+nor pushed. What the replicas exchange of it is the history in `screenplay_revisions`, a synchronised
+table of **immutable** rows (`id`, `screenplayId`, `parentId`, `mergedParentIds`, `delta`,
+`textDigest`, `authorVersion`, `authorDeviceId`, `createdAt`, `isDeleted`). A revision holds a line
+delta against the text of what it was written over (`ocptComputeLineDelta`, which keeps what it
+removed so it applies backwards too), or the whole text for a root; `textDigest` checks every
+reconstruction. `screenplay_sync_heads` is the local table saying where this replica stands: the
+leaves of the history it integrated and the text they merge into.
+
+- **Sealing.** At every push (`OcptChangesetService.pushLocalEdits` first calls `sealAll`) a text that
+  differs from the head is recorded as a revision written over the head's leaves, authored by this
+  device at its stamp tick. A replica with no head records its text as a **root** whose id derives
+  from the text's digest, so two replicas that hold the same text when they start sharing make the
+  same root: that is what brings a project shared by an older build up to date, and what the
+  first push of a newly shared one does. A project nobody shares holds no revision. A text a
+  version restore wrote differs from the head and is sealed like any edit. A replica with no head
+  and no text records nothing, and adopts the revision another replica sent.
+- **Merging.** `mergeScreenplay` seals first, then takes the **leaves** of the history (the complete
+  revisions nothing descends from; one whose ancestry has not all arrived waits). One leaf is the
+  text, whether it is the replica's head or a revision that descends from it. Several are merged by
+  `ocptMergeFrontier`: in id order, each into what came before, by a three-way line merge
+  (`ocptThreeWayMerge`) against the maximal common ancestors of the two sides. **The merge is
+  written nowhere**: it is a function of the revisions, so replicas that hold the same revisions hold
+  the same text whatever order they received them in, and no replica's merge is a new fact the
+  others have to merge in turn. The next edit records it, as a revision written over all the leaves
+  (`parentId` plus `mergedParentIds`), whose delta is against their merge: that takes them off every
+  replica's frontier. (Writing a merge revision per replica was tried first and does not settle:
+  replicas that merge different subsets build different merge trees, and keep merging each
+  other's.) Reconstruction goes backwards from the head by the inverse deltas, then forwards to the
+  target; an unreconstructible revision (digest mismatch, missing parent) leaves the merge waiting.
+- **Overlaps.** The three-way merge keeps every clean region of both sides. On a passage both
+  changed differently the side whose revision has the greater `(authorVersion, authorDeviceId)`
+  stays in the text, whichever replica computes it; the other is written to `sync_conflicts`, one
+  row per passage, with an id derived from the step of the merge and the passage
+  (`ocptHunkConflictId`) so the replicas that detect it write one row. With no common ancestor (an
+  older build, a history not whole) the whole text of the later side stays and the other whole text
+  is a conflict of kind `screenplayFullText`; a blank loser is none. A replica that merged a subset
+  of the revisions before the rest arrived may have written a conflict row the final merge does not
+  repeat, so a passage can be told more than once.
+- **`sync_conflicts`** is synchronised: `kind`, `targetTableName`/`rowId`/`columnName`,
+  `screenplayId`, `revisionId`, the base, winning and losing passages with their context and start
+  line, the device and version of each side, `detectedAt` (the creation time of the leaf merged, so
+  every replica agrees), and `status`/`resolution`/`resolvedBy…`/`resolvedAt` for the resolution.
+  `OcptSyncSession` keeps no list in memory any more; the rows survive the session. Both history
+  tables stay out of the version payload (see [`foundations.md`](foundations.md)).
+- **The editor.** `OcptScreenplayService.saveScreenplayText` takes the `baseText` the editor's
+  buffer was loaded from and answers the text it saved. A stored text that is no longer the base
+  changed since (another replica's text was merged in): the three are merged (the stored text on one
+  side, the buffer on the other, the buffer's version kept on an overlap and the stored one recorded
+  in `sync_conflicts` against the head) and the merged text is saved and handed back, instead of the
+  buffer overwriting it. `OcptSyncManager.appliedChanges` announces what each run applied
+  (`OcptAppliedChanges`); every production mode bloc listens through `MixinOcptModeBloc`
+  (`reloadScopesForAppliedChanges`, all of the mode's scopes) and reads its data again, and the
+  editor replaces a clean buffer with the stored text silently (`ocptMapCaretOffset` keeps the
+  caret on the same place of the raw text; the styled editor puts it back on the block its line now
+  lives in). A buffer with typing in it is left alone, its next save merges.
+- **Older builds.** A changeset of `format` 1 carries the text as a column stamp, which is ignored.
+  Once the project shares its texts as revisions, such a changeset is parked (`olderPeer`) and
+  replayed when its device has written a revision, which says it updated: it then seals its own
+  text as its root. Two replicas whose texts had already diverged get a whole-text conflict, which
+  is the truth of their state.
 
 ### The sync session and its status
 
@@ -167,9 +237,13 @@ Documented as schema in [`foundations.md`](foundations.md); its sync meaning:
   version held a higher `labelText` stamp than the working copy does.
 - Some tables are **local to a replica and never synchronised** — no `is_deleted`, so the rule in
   `lib/models/rules/ocpt_synchronised_tables.dart` drops them out on its own: `sync_relay_cursors` (one
-  delivery cursor per relay), `sync_pairings` (a project's relay base URL) and
-  `sync_parked_changesets` (the changesets received and not yet applied, schema v6). `project_versions`
-  and `local_erasures` are local too.
+  delivery cursor per relay), `sync_pairings` (a project's relay base URL),
+  `sync_parked_changesets` (the changesets received and not yet applied, schema v6) and
+  `screenplay_sync_heads` (where this replica stands in a screenplay's history, schema v6).
+  `project_versions` and `local_erasures` are local too. `screenplay_snapshots` keeps its
+  `is_deleted` column, which pruning marks, and is local all the same
+  (`ocptLocalTombstonedTables`): the safety copies of a device's own text, which a push no longer
+  carries and a merge no longer reads.
 - **`scenes` is synchronised for its identity** (ADR 0036): `id`, `screenplayId`, `heading`,
   `sceneNumber`, `position` and `isDeleted` are stamped and merged like any table, and the eight
   tables naming a scene by id can therefore be applied anywhere. `charStart` and `charEnd` are
@@ -184,6 +258,10 @@ Documented as schema in [`foundations.md`](foundations.md); its sync meaning:
 - **A changeset carries a `format`** (`OcptChangeset.currentFormat`, 2; absent reads as 1). A build
   that predates synchronised scenes refuses these changesets (`unknownTable`) and goes offline; a
   current one parks what an older peer sends and cannot be applied, as `olderPeer`.
+- **History tables out of the version payload.** `screenplay_revisions` and `sync_conflicts` are
+  synchronised yet absent from `OcptProjectVersionCodec`'s payload, `contentDigest`, `applyPayload`
+  and `hydratePreview` (ADR 0036): a restore that tombstoned them would remove what the other
+  replicas merge against.
 
 ## The relay server
 

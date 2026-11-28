@@ -25,6 +25,7 @@ import 'package:open_cine_prod_tools/models/ocpt_breakdown_tag.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_breakdown_legend.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_scene_display_number.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_centre_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_right_dock_tab.dart';
@@ -246,6 +247,15 @@ class OcptBreakdownBloc extends BlocForMixin<OcptBreakdownState>
     await runPendingWritesFlushers();
     return true;
   }
+
+  /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesForAppliedChanges}
+  ///
+  /// In this mode: every scope, since whatever another replica's changes touched may be on screen
+  /// and a read of the shared data is cheap.
+  @protected
+  @override
+  Set<OcptBreakdownReloadScope> reloadScopesForAppliedChanges(OcptAppliedChanges changes) =>
+      OcptBreakdownReloadScope.values.toSet();
 
   /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesIn}
   ///

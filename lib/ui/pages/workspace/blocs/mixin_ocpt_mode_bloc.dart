@@ -5,8 +5,11 @@
 import 'dart:async';
 
 import 'package:act_flutter_utility/act_flutter_utility.dart';
+import 'package:act_global_manager/act_global_manager.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/types/ocpt_pending_writes_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_mode_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_mode_events.dart';
@@ -26,6 +29,10 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_pending_write
 /// [Scope] is the mode's own enum of the parts of its shared data that can be read again: a view
 /// can only name a scope the mode declares, and the mode's hook switches over the enum, so a part
 /// of the data nobody can ask for, or that nobody reads, does not compile.
+///
+/// A mode also reads again its data when another replica's changes were applied to the project
+/// (`OcptSyncManager.appliedChanges`): [reloadScopesForAppliedChanges] says what to read, or
+/// [onAppliedChanges] is overridden by a mode that does something else of it.
 ///
 /// The mode answers two hooks:
 ///
@@ -60,6 +67,10 @@ mixin MixinOcptModeBloc<S extends MixinOcptModeState<S>, Scope extends Enum> on 
   /// The tail of every read queued through [runSerially] so far.
   Future<void> _serialReads = Future.value();
 
+  /// The subscription to the changes another replica's sync applied, or null when none is
+  /// listened to (no sync manager, or a mode that was never built over one).
+  StreamSubscription<OcptAppliedChanges>? _appliedChangesSubscription;
+
   /// Whether [close] was called, from which point nothing new can be dispatched to this bloc.
   bool _isClosing = false;
 
@@ -68,6 +79,17 @@ mixin MixinOcptModeBloc<S extends MixinOcptModeState<S>, Scope extends Enum> on 
   /// `isClosed` is not enough: it stays false until every handler still running has finished, a
   /// window in which the event queue is already shut and `add` already throws.
   bool get isClosing => _isClosing || isClosed;
+
+  /// Get what the changes another replica's sync applied arrive on, or null when there is no sync
+  /// manager. A test overrides it to hand in its own stream.
+  @protected
+  Stream<OcptAppliedChanges>? get appliedChangesSource {
+    final managers = globalGetIt();
+
+    return managers.isRegistered<OcptSyncManager>()
+        ? managers.get<OcptSyncManager>().appliedChanges
+        : null;
+  }
 
   /// Count how many flushers are registered, so a test can tell that every view bloc of a mode was
   /// built
@@ -233,6 +255,25 @@ mixin MixinOcptModeBloc<S extends MixinOcptModeState<S>, Scope extends Enum> on 
   @protected
   Future<bool> reloadScopesIn(Set<Scope> scopes, Emitter<S> emitter) async => false;
 
+  /// {@template open_cine_prod_tools.MixinOcptModeBloc.reloadScopesForAppliedChanges}
+  /// Get the scopes to read again once [changes], another replica's, were applied to the project.
+  /// None by default: a mode that shows the rows those changes may touch names the scopes that
+  /// show them.
+  /// {@endtemplate}
+  @protected
+  Set<Scope> reloadScopesForAppliedChanges(OcptAppliedChanges changes) => const {};
+
+  /// React to [changes], another replica's, applied to the project: read again what
+  /// [reloadScopesForAppliedChanges] names. A mode that has a surface of its own to refresh
+  /// overrides it.
+  @protected
+  void onAppliedChanges(OcptAppliedChanges changes) {
+    final scopes = reloadScopesForAppliedChanges(changes);
+    if (scopes.isNotEmpty) {
+      unawaited(reload(scopes));
+    }
+  }
+
   /// Run [action], a read of the shared data that ends in an emit, only once every action already
   /// queued through this has settled, and queues it in turn.
   ///
@@ -258,6 +299,12 @@ mixin MixinOcptModeBloc<S extends MixinOcptModeState<S>, Scope extends Enum> on 
 
     on<OcptModeFlushRequestedEvent>(_onFlushRequested);
     on<OcptModeReloadRequestedEvent<Scope>>(_onReloadRequested);
+
+    _appliedChangesSubscription = appliedChangesSource?.listen((changes) {
+      if (!isClosing) {
+        onAppliedChanges(changes);
+      }
+    });
   }
 
   /// Tell the oldest dispatcher waiting on [event] that its handler is done. Events are told
@@ -300,6 +347,7 @@ mixin MixinOcptModeBloc<S extends MixinOcptModeState<S>, Scope extends Enum> on 
   @override
   Future<void> close() {
     _isClosing = true;
+    unawaited(_appliedChangesSubscription?.cancel());
     return super.close();
   }
 }

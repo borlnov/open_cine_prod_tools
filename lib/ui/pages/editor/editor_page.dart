@@ -10,9 +10,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_caret_mapping.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_page_zoom.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
+import 'package:open_cine_prod_tools/types/ocpt_editor_reload_cause.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_settings_reveal.dart';
@@ -836,9 +838,25 @@ class _EditorViewState extends State<_EditorView> {
       _isApplyingProgrammaticChange = true;
       try {
         final previousSelection = _textController.selection;
+        final previousText = _textController.text;
         _textController.text = state.text;
+        // A text that arrives while someone writes (another replica's, merged) keeps the caret on
+        // the same place of the text: what moved is mapped, not reset.
         _textController.selection =
-            previousSelection.isValid && previousSelection.end <= state.text.length
+            previousSelection.isValid && state.reloadCause == OcptEditorReloadCause.storedText
+            ? TextSelection(
+                baseOffset: ocptMapCaretOffset(
+                  from: previousText,
+                  to: state.text,
+                  offset: previousSelection.baseOffset,
+                ),
+                extentOffset: ocptMapCaretOffset(
+                  from: previousText,
+                  to: state.text,
+                  offset: previousSelection.extentOffset,
+                ),
+              )
+            : previousSelection.isValid && previousSelection.end <= state.text.length
             ? previousSelection
             : const TextSelection.collapsed(offset: 0);
         _lastReportedText = state.text;

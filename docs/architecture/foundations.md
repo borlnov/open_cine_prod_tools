@@ -174,6 +174,12 @@ the persistence, the project versions, the sync-ready data model and the read-on
     selection **after**: a plain `add` would land the view's emit before the mode started, and the
     view's reaction to the move would then clear it. Everything else the view asks of the mode
     goes through `addToMode`, which is safe on a mode that is closing.
+  - **Changes applied by the sync.** `MixinOcptModeBloc` listens, from the moment the bloc is
+    built, to `OcptSyncManager.appliedChanges` (what a sync run applied from another replica,
+    `OcptAppliedChanges`; none when no sync manager is registered), and calls
+    `onAppliedChanges`, which reloads the scopes `reloadScopesForAppliedChanges` names: every scope
+    of the five data modes. The editor has no scope; it overrides `onAppliedChanges` to read its
+    screenplay's text again and replace a clean buffer with it, silently.
   - **The serial queue.** Every read of the shared data that ends in an emit — a view's reload,
     the read half of a flush, the full load — goes through `runSerially`, one at a time: two writers
     finishing together each read, and a slower read finishing after a newer one would put older
@@ -630,9 +636,11 @@ the persistence, the project versions, the sync-ready data model and the read-on
   (`budget_postes`, `budget_lines`, `budget_entries`, `budget_commitments`, `budget_resources`,
   `budget_mileage_rates`, `budget_revenues`, `budget_shares`, `budget_allowances`),
   `project_dictionary_words`, `row_field_versions`, `project_versions`, `sync_relay_cursors` (the
-  changeset engine's per-relay delivery state), `sync_pairings` (a project's relay base URL) and
-  `sync_parked_changesets` (the changesets received and not yet applied) — the last three all
-  local to this replica and never synchronised (see [`sync.md`](sync.md)) — with
+  changeset engine's per-relay delivery state), `sync_pairings` (a project's relay base URL),
+  `sync_parked_changesets` (the changesets received and not yet applied) and
+  `screenplay_sync_heads` (where this replica stands in a screenplay's history) — all four local to
+  this replica and never synchronised (see [`sync.md`](sync.md)) — `screenplay_revisions` and
+  `sync_conflicts` (the history of the texts and what the merges set aside, synchronised) — with
   `storeDateTimeAsText: true`,
   `beforeOpen` turning SQLite's `foreign_keys` pragma on, and scene reconciliation in 3 passes
   (explicit scene number → exact heading → relative order, the third pass for a user's save
@@ -648,9 +656,12 @@ the persistence, the project versions, the sync-ready data model and the read-on
   above, fully additive, the shot list's storyboard and floor plans (`shot-list.md`); the 0.3.1
   release froze v5 — `ocpt_migration_v5.dart`, which reshapes no table and renames the `labelText`
   stamps of `storyboard_annotations` in `row_field_versions` to `text` (see [`sync.md`](sync.md)).
-  The open cycle's step is v6 — `ocpt_migration_v6.dart`, which creates the local
-  `sync_parked_changesets` table (`scenes` becoming synchronised needs no step: its rows are stamped
-  by the first session, which has the device id a migration lacks, see [`sync.md`](sync.md)).
+  The open cycle's step is v6 — `ocpt_migration_v6.dart`, which creates `sync_parked_changesets`,
+  `screenplay_sync_heads`, `screenplay_revisions` and `sync_conflicts`, and drops the
+  `row_field_versions` stamps of `screenplays.fountainText` and of `screenplay_snapshots`, which are
+  local now (`scenes` becoming synchronised needs no step: its rows are stamped by the first
+  session, which has the device id a migration lacks, nor does the first revision of a text, made by
+  the first push, see [`sync.md`](sync.md)).
   Two constants govern this: `currentSchemaVersion` (6) and `lastStableSchemaVersion` (5, frozen at
   0.3.1). While `current == lastStable + 1` a cycle is open and the pending step is rewritten in
   place — the state today; while `current == lastStable` the top step is frozen, so the next
@@ -714,7 +725,9 @@ the persistence, the project versions, the sync-ready data model and the read-on
   would otherwise mint a byte-for-byte duplicate of the base's card; the promise holds either way,
   the state replaced then being exactly the base version's, still in the list. It snapshots every
   screenplay whose text it changes (`OcptSnapshotReason.restore` — the merge base a three-way
-  screenplay merge looks for), then inserts/updates/**tombstones** row by row and stamps, in
+  screenplay merge looked for, before texts were merged from their revisions; the text a restore
+  writes is sealed at the next push like any edit), then inserts/updates/**tombstones** row by row
+  and stamps, in
   `row_field_versions`, every column whose value actually changed, at a version strictly above what
   that column held and under the local `deviceId`. A hard delete would be re-inserted by an offline
   replica, and an unstamped rewrite would be undone by the next merge; a column already matching the

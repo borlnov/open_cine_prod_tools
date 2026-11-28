@@ -4,12 +4,12 @@ SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# 0036 - Scene identity is synchronised, and a changeset never blocks
+# 0036 - Scene identity is synchronised, the text has a lineage, and a changeset never blocks
 
 ## Status
 
 Accepted. Amends [ADR-0010](0010-sync-ready-data-model-prerequisites.md): `scenes` is no longer kept
-out of the merge.
+out of the merge, and the text of a screenplay is no longer a column merged against a snapshot.
 
 ## Context
 
@@ -47,8 +47,7 @@ same scene, and a tombstone under that id is revived when the heading is typed a
 **A changeset applies in two phases.** Every generic row first, scenes and the rows naming them
 included; then the texts, then what is derived from them (scene index, cast, coverage, breakdown),
 once for each screenplay a changeset touched. The derivation finds the rows the author wrote and
-matches them. `screenplay_snapshots` rows are applied after the texts, since the base of a text
-merge is the newest snapshot this replica holds and the sender's copies must not stand in for it.
+matches them.
 
 **The derivation of the engine path never creates nor tombstones a scene**, and rewrites no
 identity column: every heading of a text another replica wrote arrived with its row, and a replica
@@ -94,6 +93,59 @@ it: a replica pointed at a relay already holding other replicas' changesets prun
 snapshot did not cover. It is now the `lastAppliedSequence` of that relay, held short of the lowest
 changeset this replica has parked for it, which is not in its file.
 
+## The text of a screenplay has a lineage
+
+The text was the other column two replicas could not agree on. It was merged by a three-way line
+merge against the newest `screenplay_snapshots` row, which is wrong as soon as one side saved twice
+(its newest snapshot predates only its own last save) and absent once pruned; on an overlap nothing
+was written, so the replicas stayed diverged, and the conflict lived in a list in memory; a clean
+merge rewrote the text under a stamp of the merging device, which sent it back; and an editor buffer
+loaded before a merge overwrote it on its next save, in a successor stamp no detection could see.
+
+**`screenplays.fountainText` is local to each replica** (`ocptSynchronisedLocalColumns`), the working
+text, never stamped nor pushed. What replicas exchange is **`screenplay_revisions`**, a synchronised
+table of immutable rows: a line delta against what the revision was written over (which also says
+what it removed, so it applies backwards), a digest of the text, the author's version and device.
+**`screenplay_sync_heads`**, local, remembers the leaves of the history this replica integrated and
+the text they merge into. At every push the text is **sealed**: recorded as a revision written over
+the head, or as a root whose id derives from the digest of the text when the replica has no head,
+so two replicas holding the same text when they start sharing make the same root (the upgrade of a
+project shared by an older build is that very push). A project nobody shares holds no revision.
+
+The text of a replica is the **merge of the leaves** of the history: the complete revisions nothing
+descends from. One leaf is the text; several are merged in id order by a three-way line merge
+against their maximal common ancestors, which keeps every clean region of both sides. **The merge is
+written nowhere.** A first design wrote a merge revision with an id derived from its two parents;
+it does not settle, since replicas that merge different subsets of the leaves build different merge
+trees and keep merging each other's, a revision per replica per round, for ever. As a function of
+the revisions alone, the text is the same on every replica that holds the same ones, whatever the
+order they arrived in. The next edit records the merge: it is written over all the leaves, which
+takes them off every frontier.
+
+On a passage both sides changed, the side whose revision has the greater `(authorVersion,
+authorDeviceId)` stays in the text — a rule that does not depend on which replica computes it — and
+the other is written to **`sync_conflicts`**, a synchronised table with an id derived from the step
+of the merge and the passage, so a conflict two replicas detect is one row. Without a common
+ancestor to reconstruct (a history not whole, an older build) the whole text of the later side
+stays and the other whole text is the conflict. The conflicts survive the session. Resolving them
+is not part of this decision.
+
+`screenplay_snapshots` becomes **local**: a device's own safety copies, stamped and pushed no
+longer, its pruning tombstones kept as marks (`ocptLocalTombstonedTables`). The migration removes
+its stamps and those of `screenplays.fountainText`, and an older build's changeset naming them is
+ignored for those columns and that table rather than refused.
+
+The editor's save takes the text its buffer was loaded from. A stored text that is no longer that
+base changed meanwhile, and the three are merged instead of the buffer overwriting the stored text.
+`OcptSyncManager` announces what each run applied, the mode blocs read their data again, and the
+editor replaces a clean buffer with the stored text silently.
+
+**Older builds.** A changeset of format 1 carries the text as a column stamp, which is ignored.
+Once the project shares its texts as revisions, a format 1 changeset is parked as an older peer's,
+and replayed when its device wrote a revision, which says it updated: it then seals its text as its
+root. Two replicas whose texts had already diverged get a whole-text conflict, which is the truth of
+their state. Every replica of a shared project has to update.
+
 ## The rule about synchronised tables
 
 AGENTS.md says a new synchronised table has to reach `OcptProjectVersionCodec`'s payload, its
@@ -101,8 +153,12 @@ AGENTS.md says a new synchronised table has to reach `OcptProjectVersionCodec`'s
 what the user edits. It does **not** hold for a table that records history or sync state rather than
 content — the screenplay snapshots already were such a case — because putting it in a version would
 make a restore tombstone rows other replicas need. Such a table is either local (no `is_deleted`,
-and so not synchronised at all: `sync_parked_changesets`, `sync_relay_cursors`) or synchronised and
-left out of the payload on purpose, with the reason written beside it.
+and so not synchronised at all: `sync_parked_changesets`, `sync_relay_cursors`,
+`screenplay_sync_heads`, or `screenplay_snapshots`, which keeps its pruning mark and is listed in
+`ocptLocalTombstonedTables`) or synchronised and left out of the payload on purpose, with the
+reason written beside it: `screenplay_revisions` and `sync_conflicts`, which a restore must not
+tombstone — the text a restore writes differs from the head and is sealed at the next push like any
+edit.
 
 ## Consequences
 
@@ -111,11 +167,15 @@ diverge converge, and the shot added on the new scene reaches the other replica.
 by an earlier build converges once each replica has stamped its scenes; the duplicates fold, and the
 changesets the old engine refused are replayed from the parked table.
 
-Not solved here: two edits of the same heading that contradict each other still leave the texts
-diverged, as before, since the base of a text merge is still the newest snapshot and a conflict
-still writes nothing. A scene contested that way can be tombstoned and recreated at each save of one
-side, which detaches its shots. Both belong to how a screenplay's text is merged, not to its
-identity.
+Two edits of the same heading that contradict each other no longer leave the texts diverged: the
+texts converge, the heading of the side written last stays, and the other is a conflict. A scene
+contested that way keeps its identity (`ocptDeterministicSceneId`), but the text under it may still
+move, which detaches nothing.
+
+Not solved here: resolving a conflict (choosing the other side, editing the passage, the concurrent
+resolutions), showing them, and the conflicts of the other modes' columns. A replica that merged a
+subset of the revisions before the rest arrived may have written a conflict row the final merge does
+not repeat, so a passage can be told more than once. The history is never pruned.
 
 A scene whose id was minted by a replica and folded into another leaves a tombstone; a changeset
 adding a child to that tombstoned id that arrives after the fold stays pointing at it, hidden with

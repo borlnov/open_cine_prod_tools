@@ -168,7 +168,16 @@ model, the title page, the spell-checking, the docks and the syntax guide.
   `OcptStyledEditorController extends ChangeNotifier`
   (`lib/ui/pages/editor/ocpt_styled_editor_controller.dart`) bridges the toolbar's block-type
   dropdown and B/I/U toggles to the live editor without a `package:super_editor` import; it is
-  attached only while a styled editor is mounted (detached in raw mode). Debounces: parse
+  attached only while a styled editor is mounted (detached in raw mode). The editor state keeps the
+  `baseText` its buffer derives from (the text last loaded or saved) and a save hands it to
+  `OcptScreenplayService.saveScreenplayText`: when the stored text is no longer that base, another
+  replica's text was merged in meanwhile, and the service merges the buffer with it instead of
+  overwriting it — the buffer's version wins an overlap, the stored one goes to `sync_conflicts` —
+  and answers the merged text, which the editor takes silently (`ocptMapCaretOffset` keeps the
+  raw caret in place; the styled editor puts its caret back on the block its line now lives in). The
+  same replacement happens, with no save, when the sync announces changes on a clean buffer
+  (`OcptEditorStoredTextChangedEvent`); typing in the buffer postpones it to the next save. See
+  [`sync.md`](sync.md). Debounces: parse
   150 ms, autosave 2 s, styled reclassify 120 ms (flushed synchronously on `deactivate()` so a
   pending edit survives a mode toggle or back navigation). Ctrl+S saves, Ctrl+Shift+M toggles
   mode, both left unclaimed by the styled editor's `keyboardActions` and bubbling to the page.

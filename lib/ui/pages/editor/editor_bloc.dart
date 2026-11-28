@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_page_zoom.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_title_page_standard_keys.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
@@ -204,6 +205,19 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
     on<OcptEditorTitlePageChangedEvent>(_onTitlePageChanged);
     onAwaited<OcptEditorSaveForExportRequestedEvent>(_onSaveForExportRequested);
     onAwaited<OcptEditorImportedTextAppliedEvent>(_onImportedTextApplied);
+    on<OcptEditorStoredTextChangedEvent>(_onStoredTextChanged);
+  }
+
+  /// Tell the editor that another replica's changes touched the screenplay it shows, so it reads
+  /// the stored text again when its buffer holds nothing unsaved
+  /// (`OcptEditorStoredTextChangedEvent`).
+  @protected
+  @override
+  void onAppliedChanges(OcptAppliedChanges changes) {
+    final project = _projectsManager.currentProject;
+    if (project != null && changes.screenplayIds.contains(screenplayIdOf(project))) {
+      addUnlessClosing(const OcptEditorStoredTextChangedEvent());
+    }
   }
 
   /// {@macro bloc.Bloc.add}
@@ -524,13 +538,35 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
       screenplayId: screenplayIdOf(project),
       fountainText: textToSave,
       snapshotReason: reason,
+      baseText: state.baseText,
     );
     if (saved.isError) {
       emitter(state.copyWithSaveFailed());
       return;
     }
 
-    emitter(state.copyWithSaved(isDirty: state.text != textToSave, lastSavedAt: DateTime.now()));
+    // What the project stored: the buffer, or its merge with a text another replica brought in
+    // since the buffer was loaded.
+    final storedText = saved.value ?? textToSave;
+    if (storedText != textToSave && state.text == textToSave) {
+      // Nothing was typed meanwhile: the editor takes the merged text, silently.
+      emitter(
+        state
+            .copyWithSaved(isDirty: false, lastSavedAt: DateTime.now(), baseText: storedText)
+            .copyWithStoredText(text: storedText),
+      );
+      await _onParseRequested(const OcptEditorParseRequestedEvent(), emitter);
+    } else {
+      // The buffer is what was saved plus whatever was typed since, so it still derives from the
+      // text that was saved: the next save merges the stored text in.
+      emitter(
+        state.copyWithSaved(
+          isDirty: state.text != textToSave || storedText != textToSave,
+          lastSavedAt: DateTime.now(),
+          baseText: textToSave,
+        ),
+      );
+    }
 
     // The other of the two moments the working-copy card needs a fresh read for (see
     // `_onRightDockTabSelected`): a save that lands while the tab showing it is already open.
@@ -853,6 +889,36 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
     emitter(state.copyWithImportedText(text: event.text));
     await _onParseRequested(const OcptEditorParseRequestedEvent(), emitter);
     emitter(state.copyWithTextReplaced());
+  }
+
+  /// Read the stored text again, and replace the buffer with it when nothing unsaved is in it: the
+  /// text another replica's changes brought in is applied silently, the caret staying where the
+  /// surfaces can best keep it. A buffer with typing in it is left alone: its next save merges
+  /// the stored text in (see [_saveCurrentText]).
+  Future<void> _onStoredTextChanged(
+    OcptEditorStoredTextChangedEvent event,
+    Emitter<OcptEditorState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    if (project == null ||
+        state.isLoading ||
+        state.isDirty ||
+        state.isSaving ||
+        state.previewedVersionId != null) {
+      return;
+    }
+
+    final read = await _screenplayService.loadScreenplayText(
+      database: project.database,
+      screenplayId: screenplayIdOf(project),
+    );
+    final stored = read.value;
+    if (read.isError || stored == null || stored == state.baseText || state.isDirty) {
+      return;
+    }
+
+    emitter(state.copyWithStoredText(text: stored));
+    await _onParseRequested(const OcptEditorParseRequestedEvent(), emitter);
   }
 
   /// Rewrite the screenplay's title-page section from [event]'s six fields, save the result (tagged

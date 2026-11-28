@@ -172,3 +172,13 @@ class OcptEditorImportedTextAppliedEvent extends OcptEditorDocumentEvent {
   @override
   List<Object?> get props => [...super.props, text];
 }
+
+/// Report that another replica's changes rewrote the text this screenplay stores, which the editor
+/// reads again unless its buffer holds typing nobody saved yet.
+///
+/// Dispatched by `OcptEditorBloc` itself when the sync manager announces applied changes; it isn't
+/// meant to be sent by widgets.
+class OcptEditorStoredTextChangedEvent extends OcptEditorDocumentEvent {
+  /// Class constructor
+  const OcptEditorStoredTextChangedEvent();
+}
