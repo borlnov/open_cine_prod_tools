@@ -53,17 +53,35 @@ class OcptConflictsResolveRequestedEvent extends OcptConflictsEvent {
   /// The candidate of a reopened conflict a "take" puts in the text, or null.
   final String? takenDecisionId;
 
+  /// Whether the person already confirmed a decision that asks for it (putting the other whole
+  /// text in place of the screenplay): without it the bloc asks the page to confirm first.
+  final bool isConfirmed;
+
   /// Class constructor
   const OcptConflictsResolveRequestedEvent({
     required this.group,
     required this.choice,
     this.editedText,
     this.takenDecisionId,
+    this.isConfirmed = false,
   });
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [...super.props, group, choice, editedText, takenDecisionId];
+  List<Object?> get props => [
+    ...super.props,
+    group,
+    choice,
+    editedText,
+    takenDecisionId,
+    isConfirmed,
+  ];
+}
+
+/// Notification that the page has taken the pending confirmation request in hand.
+class OcptConflictsConfirmationConsumedEvent extends OcptConflictsEvent {
+  /// Class constructor
+  const OcptConflictsConfirmationConsumedEvent();
 }
 
 /// Notification that the person has been told of the pending notice.

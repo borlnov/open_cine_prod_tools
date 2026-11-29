@@ -35,6 +35,23 @@ class OcptConflictsNotice extends Equatable {
   List<Object?> get props => [count, otherDeviceId, outcome, isFailure];
 }
 
+/// A decision the person has to confirm before it is written: the page opens the dialog, and sends
+/// the same decision again, confirmed, when they agree.
+class OcptConflictsConfirmation extends Equatable {
+  /// The card the decision is about.
+  final OcptConflictGroup group;
+
+  /// The candidate of a reopened conflict the decision puts in the text, or null.
+  final String? takenDecisionId;
+
+  /// Class constructor
+  const OcptConflictsConfirmation({required this.group, this.takenDecisionId});
+
+  /// List the fields that decide equality.
+  @override
+  List<Object?> get props => [group, takenDecisionId];
+}
+
 /// The state of the conflicts bloc: every conflict of the open project, grouped into cards, and
 /// what the panels, the signals and the notices read of them.
 class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
@@ -59,6 +76,12 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
 
   /// The notice waiting to be shown, or null.
   final OcptConflictsNotice? notice;
+
+  /// The decision waiting for the person's confirmation, or null.
+  final OcptConflictsConfirmation? confirmation;
+
+  /// How many confirmations were asked for so far, so two equal ones are still told apart.
+  final int confirmationEpoch;
 
   /// How many notices were raised so far, so two equal ones are still told apart.
   final int noticeEpoch;
@@ -97,6 +120,8 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     required this.noticeEpoch,
     required this.tabRequestEpoch,
     required this.localDecisionEpoch,
+    this.confirmation,
+    this.confirmationEpoch = 0,
   }) : openGroups = _openOf(groups),
        resolvedGroups = _resolvedOf(groups);
 
@@ -112,6 +137,8 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
       noticeEpoch = 0,
       tabRequestEpoch = 0,
       localDecisionEpoch = 0,
+      confirmation = null,
+      confirmationEpoch = 0,
       openGroups = const [],
       resolvedGroups = const [];
 
@@ -150,6 +177,9 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     int? noticeEpoch,
     int? tabRequestEpoch,
     int? localDecisionEpoch,
+    OcptConflictsConfirmation? confirmation,
+    bool forceConfirmationValue = false,
+    int? confirmationEpoch,
   }) => OcptConflictsState(
     groups: groups ?? this.groups,
     deviceNames: deviceNames ?? this.deviceNames,
@@ -161,6 +191,8 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     noticeEpoch: noticeEpoch ?? this.noticeEpoch,
     tabRequestEpoch: tabRequestEpoch ?? this.tabRequestEpoch,
     localDecisionEpoch: localDecisionEpoch ?? this.localDecisionEpoch,
+    confirmation: confirmation ?? (forceConfirmationValue ? null : this.confirmation),
+    confirmationEpoch: confirmationEpoch ?? this.confirmationEpoch,
   );
 
   /// Get this state showing the conflicts of every mode when [isAllModes], of the active one
@@ -176,6 +208,13 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
 
   /// Get this state with its notice told.
   OcptConflictsState copyWithNoticeConsumed() => copyWith(forceNoticeValue: true);
+
+  /// Get this state with the confirmation taken in hand.
+  OcptConflictsState copyWithConfirmationConsumed() => copyWith(forceConfirmationValue: true);
+
+  /// Get this state asking the page to confirm [confirmation].
+  OcptConflictsState copyWithConfirmation(OcptConflictsConfirmation confirmation) =>
+      copyWith(confirmation: confirmation, confirmationEpoch: confirmationEpoch + 1);
 
   /// Get this state with [notice], a new one.
   OcptConflictsState copyWithNotice(OcptConflictsNotice notice) =>
@@ -213,5 +252,7 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     noticeEpoch,
     tabRequestEpoch,
     localDecisionEpoch,
+    confirmation,
+    confirmationEpoch,
   ];
 }

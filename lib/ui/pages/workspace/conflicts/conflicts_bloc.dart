@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_synchronised_tables.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
+import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_state.dart';
@@ -115,6 +116,9 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     on<OcptConflictsResolveRequestedEvent>(_onResolveRequested);
     on<OcptConflictsTabRequestedEvent>((event, emit) => emit(state.copyWithTabRequested()));
     on<OcptConflictsNoticeConsumedEvent>((event, emit) => emit(state.copyWithNoticeConsumed()));
+    on<OcptConflictsConfirmationConsumedEvent>(
+      (event, emit) => emit(state.copyWithConfirmationConsumed()),
+    );
 
     _appliedChangesSubscription = _syncManager?.appliedChanges.listen((changes) {
       if (!isClosed && changes.tableNames.any(_watchedTableNames.contains)) {
@@ -160,6 +164,20 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     final project = _projectsManager?.currentProject;
     final service = _syncManager?.conflictService;
     if (project == null || service == null || project.isReadOnly) {
+      return;
+    }
+
+    if (event.group.isFullText &&
+        event.choice == OcptConflictChoice.takeOther &&
+        !event.isConfirmed) {
+      // Putting another whole text in place of the screenplay replaces what was written since:
+      // the page asks the person first.
+      emit(
+        state.copyWithConfirmation(
+          OcptConflictsConfirmation(group: event.group, takenDecisionId: event.takenDecisionId),
+        ),
+      );
+
       return;
     }
 

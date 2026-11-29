@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_mode
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_confirmation.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_wired_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_mode_switcher.dart';
@@ -57,10 +58,19 @@ class _WorkspaceView extends StatelessWidget {
 
   /// Build the workspace view as a [Scaffold], telling the conflicts notices as they come.
   @override
-  Widget build(BuildContext context) => BlocListener<OcptConflictsBloc, OcptConflictsState>(
-    listenWhen: (previous, current) =>
-        previous.noticeEpoch != current.noticeEpoch && current.notice != null,
-    listener: _showConflictsNotice,
+  Widget build(BuildContext context) => MultiBlocListener(
+    listeners: [
+      BlocListener<OcptConflictsBloc, OcptConflictsState>(
+        listenWhen: (previous, current) =>
+            previous.noticeEpoch != current.noticeEpoch && current.notice != null,
+        listener: _showConflictsNotice,
+      ),
+      BlocListener<OcptConflictsBloc, OcptConflictsState>(
+        listenWhen: (previous, current) =>
+            previous.confirmationEpoch != current.confirmationEpoch && current.confirmation != null,
+        listener: ocptConfirmConflictDecision,
+      ),
+    ],
     child: Scaffold(
       body: BlocBuilder<OcptWorkspaceBloc, OcptWorkspaceState>(
         builder: (context, state) {

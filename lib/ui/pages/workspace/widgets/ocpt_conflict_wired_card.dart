@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_decisions.dart';
@@ -15,7 +13,6 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_stat
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_edit_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
-import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 
 /// Get how the device [deviceId] is shown in the conflicts of [state]: "You" for this one, the name
 /// its person gave it, or its presence label.
@@ -96,42 +93,23 @@ class OcptConflictWiredCard extends StatelessWidget {
       keptLabel: keptLabel,
       onKeepRequested: isReadOnly || !group.isPresentKnown
           ? null
-          : () => unawaited(_resolve(context, OcptConflictChoice.keep)),
+          : () => _resolve(context, OcptConflictChoice.keep),
       onTakeOtherRequested:
           isReadOnly || !group.canTakeOther || group.verdict.phase != OcptConflictPhase.open
           ? null
-          : () => unawaited(_resolve(context, OcptConflictChoice.takeOther)),
+          : () => _resolve(context, OcptConflictChoice.takeOther),
       onTakeCandidateRequested: isReadOnly || !group.canTakeOther || group.others.isEmpty
           ? null
-          : (id) => unawaited(_resolve(context, OcptConflictChoice.takeOther, takenId: id)),
+          : (id) => _resolve(context, OcptConflictChoice.takeOther, takenId: id),
       onEditRequested: isReadOnly || group.isFullText ? null : () => _edit(context, label),
       onGoToRequested: onGoToRequested,
     );
   }
 
   /// Send the decision [choice] about the card. Putting the other whole text in place of the
-  /// screenplay replaces everything written since, so it is confirmed first.
-  Future<void> _resolve(BuildContext context, OcptConflictChoice choice, {String? takenId}) async {
-    final tr = Tr.of(context);
-    final bloc = ocptMaybeConflictsBloc(context);
-    if (group.isFullText && choice == OcptConflictChoice.takeOther) {
-      onDialogOpening?.call();
-      final confirmed = await OcptConfirmDialog.show(
-        context,
-        title: tr.conflictTakeOtherWholeTitle,
-        message: tr.conflictTakeOtherWholeMessage,
-        cancelLabel: tr.conflictEditCancel,
-        confirmLabel: tr.conflictTakeOtherWholeConfirm,
-        isDestructive: false,
-      );
-      if (confirmed != true) {
-        onDialogClosed?.call();
-
-        return;
-      }
-    }
-
-    bloc?.add(
+  /// screenplay replaces everything written since: the bloc asks the page to confirm it.
+  void _resolve(BuildContext context, OcptConflictChoice choice, {String? takenId}) {
+    ocptMaybeConflictsBloc(context)?.add(
       OcptConflictsResolveRequestedEvent(group: group, choice: choice, takenDecisionId: takenId),
     );
     onActed?.call();

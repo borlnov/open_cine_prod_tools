@@ -322,6 +322,40 @@ void main() {
     await bloc.close();
   });
 
+  test('putting the other whole text in place asks the page to confirm first', () async {
+    await insertConflict(
+      'whole',
+      winnerDeviceId: 'device-julie',
+      loserDeviceId: ownDeviceId,
+      loserText: 'The other whole text.',
+      kind: OcptSyncConflictKind.screenplayFullText,
+    );
+    final bloc = buildBloc();
+    final loaded = await waitFor(bloc, (state) => state.groups.isNotEmpty);
+    final group = loaded.groups.single;
+
+    bloc.add(
+      OcptConflictsResolveRequestedEvent(group: group, choice: OcptConflictChoice.takeOther),
+    );
+    final asked = await waitFor(bloc, (state) => state.confirmation != null);
+    expect(asked.confirmation?.group.id, group.id);
+    expect(asked.openCount, 1);
+
+    bloc.add(const OcptConflictsConfirmationConsumedEvent());
+    await waitFor(bloc, (state) => state.confirmation == null);
+    bloc.add(
+      OcptConflictsResolveRequestedEvent(
+        group: group,
+        choice: OcptConflictChoice.takeOther,
+        isConfirmed: true,
+      ),
+    );
+    final resolved = await waitFor(bloc, (state) => state.openCount == 0);
+
+    expect(resolved.confirmation, isNull);
+    await bloc.close();
+  });
+
   test('the open and resolved cards are worked out once with the state', () async {
     await insertConflict('c', winnerDeviceId: 'device-julie', loserDeviceId: ownDeviceId);
     final bloc = buildBloc();
