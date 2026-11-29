@@ -146,6 +146,38 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     tabRequestEpoch: tabRequestEpoch ?? this.tabRequestEpoch,
   );
 
+  /// Get this state showing the conflicts of every mode when [isAllModes], of the active one
+  /// otherwise.
+  OcptConflictsState copyWithScope({required bool isAllModes}) => copyWith(isAllModes: isAllModes);
+
+  /// Get this state recording that the `Conflicts` tab was asked for once more.
+  OcptConflictsState copyWithTabRequested() => copyWith(tabRequestEpoch: tabRequestEpoch + 1);
+
+  /// Get this state with its notice told.
+  OcptConflictsState copyWithNoticeConsumed() => copyWith(forceNoticeValue: true);
+
+  /// Get this state with [notice], a new one.
+  OcptConflictsState copyWithNotice(OcptConflictsNotice notice) =>
+      copyWith(notice: notice, noticeEpoch: noticeEpoch + 1);
+
+  /// Get this state with what was just read of the project.
+  OcptConflictsState copyWithRead({
+    required List<OcptConflictGroup> groups,
+    required Map<String, String> deviceNames,
+    required String ownDeviceId,
+    required String latestForeignAuthorId,
+    required bool isReadOnly,
+    required OcptConflictsNotice? notice,
+  }) => copyWith(
+    groups: groups,
+    deviceNames: deviceNames,
+    ownDeviceId: ownDeviceId,
+    latestForeignAuthorId: latestForeignAuthorId,
+    isReadOnly: isReadOnly,
+    notice: notice,
+    noticeEpoch: notice == null ? null : noticeEpoch + 1,
+  );
+
   /// List the fields that decide equality.
   @override
   List<Object?> get props => [

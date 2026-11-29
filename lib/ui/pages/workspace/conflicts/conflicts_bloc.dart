@@ -86,15 +86,11 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     super.registerMixinEvents();
     on<OcptConflictsReloadRequestedEvent>(_onReloadRequested);
     on<OcptConflictsScopeSelectedEvent>(
-      (event, emit) => emit(state.copyWith(isAllModes: event.isAllModes)),
+      (event, emit) => emit(state.copyWithScope(isAllModes: event.isAllModes)),
     );
     on<OcptConflictsResolveRequestedEvent>(_onResolveRequested);
-    on<OcptConflictsTabRequestedEvent>(
-      (event, emit) => emit(state.copyWith(tabRequestEpoch: state.tabRequestEpoch + 1)),
-    );
-    on<OcptConflictsNoticeConsumedEvent>(
-      (event, emit) => emit(state.copyWith(forceNoticeValue: true)),
-    );
+    on<OcptConflictsTabRequestedEvent>((event, emit) => emit(state.copyWithTabRequested()));
+    on<OcptConflictsNoticeConsumedEvent>((event, emit) => emit(state.copyWithNoticeConsumed()));
 
     _appliedChangesSubscription = _syncManager?.appliedChanges.listen((changes) {
       if (!isClosed && changes.tableNames.any(_watchedTableNames.contains)) {
@@ -153,12 +149,7 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     if (failed ||
         outcome == OcptConflictResolveOutcome.passageNotFound ||
         outcome == OcptConflictResolveOutcome.resolvedWithoutPlacing) {
-      emit(
-        state.copyWith(
-          notice: OcptConflictsNotice(outcome: outcome, isFailure: failed),
-          noticeEpoch: state.noticeEpoch + 1,
-        ),
-      );
+      emit(state.copyWithNotice(OcptConflictsNotice(outcome: outcome, isFailure: failed)));
     }
   }
 
@@ -200,14 +191,13 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
       _announcedIds.addAll(cards.where((card) => card.isOpen).expand((card) => card.rowIds));
 
       emit(
-        state.copyWith(
+        state.copyWithRead(
           groups: cards,
-          deviceNames: names.value,
+          deviceNames: names.value ?? const {},
           ownDeviceId: ownDeviceId,
           latestForeignAuthorId: author.isError ? '' : (author.value ?? ''),
           isReadOnly: project.isReadOnly,
           notice: notice,
-          noticeEpoch: notice == null ? null : state.noticeEpoch + 1,
         ),
       );
     }

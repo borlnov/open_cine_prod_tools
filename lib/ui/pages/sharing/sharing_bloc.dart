@@ -128,7 +128,7 @@ class OcptSharingBloc extends BlocForMixin<OcptSharingState>
     final deviceName = event.deviceName;
     if (deviceName != null) {
       await _propertiesManager.storeDeviceName(deviceName);
-      emitter(state.copyWith(isDeviceNameMissing: false));
+      emitter(state.copyWithDeviceNameKnown());
     }
 
     final project = _projectsManager.currentProject!;

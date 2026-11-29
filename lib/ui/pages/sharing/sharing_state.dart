@@ -92,6 +92,9 @@ class OcptSharingState extends BlocStateForMixin<OcptSharingState> {
     forceInviteValue: invite == null,
   );
 
+  /// Get this state knowing a name is stored for this device now.
+  OcptSharingState copyWithDeviceNameKnown() => copyWith(isDeviceNameMissing: false);
+
   /// Copy this state with a pairing under way and the previous failure forgotten.
   OcptSharingState copyWithPairing() => copyWith(isPairing: true, pairingFailed: false);
 
