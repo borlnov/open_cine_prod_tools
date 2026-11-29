@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/ui/pages/editor/editor_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_editor_search_sync.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_editor_search_text_controller.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_styled_editor_controller.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_conflict_bars_layer.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_styled_screenplay_editor.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_find_bar_slot.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_preview.dart';
@@ -192,10 +193,12 @@ class OcptEditorCentre extends StatelessWidget {
                 onSpellingSuggestionsRequested: spellCheckBloc.spellingSuggestionsFor,
                 onWordIgnored: (word) => spellCheckBloc.add(OcptEditorWordIgnoredEvent(word: word)),
                 onWordLearned: (word) => spellCheckBloc.add(OcptEditorWordLearnedEvent(word: word)),
-                conflictSpans: _conflictSpansOf(context, conflicts),
-                conflictTooltip: Tr.of(context).conflictMarginBarTooltip,
-                onConflictTapped: (groupId, position) => unawaited(
-                  OcptConflictPopover.show(context, groupId: groupId, globalPosition: position),
+                conflictBars: OcptConflictBars(
+                  spans: _conflictSpansOf(context, conflicts),
+                  tooltip: Tr.of(context).conflictMarginBarTooltip,
+                  onTapped: (groupId, position) => unawaited(
+                    OcptConflictPopover.show(context, groupId: groupId, globalPosition: position),
+                  ),
                 ),
               ),
             ),

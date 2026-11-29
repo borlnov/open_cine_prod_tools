@@ -5,6 +5,7 @@
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_database_result_abort.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -173,15 +174,14 @@ class OcptConflictService extends AbsOcptService {
       }
 
       if (newText != null && newText != screenplay!.fountainText) {
-        final saved = await screenplayService.saveScreenplayText(
-          database: database,
-          screenplayId: group.screenplayId,
-          fountainText: newText,
-          snapshotReason: OcptSnapshotReason.merge,
-        );
-        if (saved.isError) {
-          throw StateError("The text of a resolved conflict could not be saved");
-        }
+        await screenplayService
+            .saveScreenplayText(
+              database: database,
+              screenplayId: group.screenplayId,
+              fountainText: newText,
+              snapshotReason: OcptSnapshotReason.merge,
+            )
+            .valueOrAbort();
       }
 
       await _writeDecision(

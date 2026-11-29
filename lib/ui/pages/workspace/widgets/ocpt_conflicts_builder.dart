@@ -34,11 +34,14 @@ class OcptConflictsBuilder extends StatelessWidget {
 
 /// Get the workspace's [OcptConflictsBloc], or null when there is none above [context].
 OcptConflictsBloc? ocptMaybeConflictsBloc(BuildContext context) {
+  OcptConflictsBloc? bloc;
   try {
-    return context.read<OcptConflictsBloc>();
+    bloc = context.read<OcptConflictsBloc>();
   } on ProviderNotFoundException {
-    return null;
+    bloc = null;
   }
+
+  return bloc;
 }
 
 /// Send [event] to the workspace's [OcptConflictsBloc] when there is one.

@@ -13,8 +13,10 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_po
 
 import '../../workspace/widgets/ocpt_conflicts_test_doubles.dart';
 
+/// A source range every hand-built heading shares: the panels never look at it.
 const _range = FountainSourceRange(startLine: 0, endLine: 0, startOffset: 0, endOffset: 0);
 
+/// The heading of the scenes listed.
 const _heading = FountainSceneHeading(
   sourceRange: _range,
   rawText: 'INT. GARAGE - NIGHT',

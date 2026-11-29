@@ -2,7 +2,12 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_spans.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_wysiwyg_line_mapping.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 import 'package:super_editor/super_editor.dart';
 
 /// Where one conflicting passage stands in the styled document: the first and the last node it
@@ -23,6 +28,57 @@ class OcptConflictBarTarget {
     required this.firstNodeId,
     required this.lastNodeId,
   });
+}
+
+/// What the styled editor needs to mark its conflicting passages: where they stand in its text,
+/// the tooltip of their bar (already translated) and what a click on one does.
+class OcptConflictBars {
+  /// Where the conflicting passages stand in the text.
+  final List<OcptConflictSpan> spans;
+
+  /// The tooltip of the bar.
+  final String tooltip;
+
+  /// Called with a card and the global position of the click on its bar.
+  final void Function(String groupId, Offset globalPosition) onTapped;
+
+  /// Class constructor
+  const OcptConflictBars({required this.spans, required this.tooltip, required this.onTapped});
+
+  /// Get the layer drawing the bars over [document], or null when there is no passage to mark.
+  ///
+  /// The title page's text and nodes ([titlePage], in that order) come first and are not part of
+  /// the body [mapping] is scoped to.
+  SuperEditorLayerBuilder? layerBuilder(
+    BuildContext context,
+    MutableDocument document,
+    OcptWysiwygLineMapping mapping,
+    (int prefixLength, int nodeCount) titlePage,
+  ) {
+    if (spans.isEmpty) {
+      return null;
+    }
+
+    String nodeIdAt(int offset) {
+      final index = mapping.nodeIndexOfCharOffset(max(0, offset - titlePage.$1)) + titlePage.$2;
+
+      return document.getNodeAt(index.clamp(0, document.nodeCount - 1))!.id;
+    }
+
+    return OcptConflictBarsLayerBuilder(
+      targets: [
+        for (final span in spans)
+          OcptConflictBarTarget(
+            groupId: span.groupId,
+            firstNodeId: nodeIdAt(span.startOffset),
+            lastNodeId: nodeIdAt(span.endOffset),
+          ),
+      ],
+      color: ocptWarningColor(context),
+      tooltip: tooltip,
+      onTapped: onTapped,
+    );
+  }
 }
 
 /// The thickness of the accent bar, in logical pixels.

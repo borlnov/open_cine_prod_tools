@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.d
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
+import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
@@ -171,26 +172,31 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     }
 
     try {
-      final ownDeviceId = state.ownDeviceId.isNotEmpty
-          ? state.ownDeviceId
-          : (await _propertiesManager?.loadOrCreateDeviceId()) ?? '';
-      final groups = await syncManager.conflictService.loadGroups(
-        fileDatabase: project.fileDatabase,
-      );
-      final names = await syncManager.deviceService.loadNames(database: project.fileDatabase);
-      final author = await syncManager.conflictService.loadLatestForeignAuthor(
-        fileDatabase: project.fileDatabase,
-        ownDeviceId: ownDeviceId,
-      );
-      if (groups.isError || names.isError) {
-        return;
-      }
+      await _readInto(emit, project: project, syncManager: syncManager, announce: announce);
+    } catch (error, stackTrace) {
+      _logger.w("The conflicts could not be read: ${error.runtimeType}", null, stackTrace);
+    }
+  }
 
+  /// Read what [_read] describes from [project] and emit it, when every read succeeded.
+  Future<void> _readInto(
+    Emitter<OcptConflictsState> emit, {
+    required OcptOpenProjectModel project,
+    required OcptSyncManager syncManager,
+    required bool announce,
+  }) async {
+    final ownDeviceId = state.ownDeviceId.isNotEmpty
+        ? state.ownDeviceId
+        : (await _propertiesManager?.loadOrCreateDeviceId()) ?? '';
+    final groups = await syncManager.conflictService.loadGroups(fileDatabase: project.fileDatabase);
+    final names = await syncManager.deviceService.loadNames(database: project.fileDatabase);
+    final author = await syncManager.conflictService.loadLatestForeignAuthor(
+      fileDatabase: project.fileDatabase,
+      ownDeviceId: ownDeviceId,
+    );
+    if (!groups.isError && !names.isError) {
       final cards = groups.value!;
-      OcptConflictsNotice? notice;
-      if (announce) {
-        notice = _noticeFor(cards, ownDeviceId);
-      }
+      final notice = announce ? _noticeFor(cards, ownDeviceId) : null;
       _announcedIds.addAll(cards.where((card) => card.isOpen).expand((card) => card.rowIds));
 
       emit(
@@ -198,14 +204,12 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
           groups: cards,
           deviceNames: names.value,
           ownDeviceId: ownDeviceId,
-          latestForeignAuthorId: author.value ?? '',
+          latestForeignAuthorId: author.isError ? '' : (author.value ?? ''),
           isReadOnly: project.isReadOnly,
           notice: notice,
           noticeEpoch: notice == null ? null : state.noticeEpoch + 1,
         ),
       );
-    } catch (error, stackTrace) {
-      _logger.w("The conflicts could not be read: ${error.runtimeType}", null, stackTrace);
     }
   }
 

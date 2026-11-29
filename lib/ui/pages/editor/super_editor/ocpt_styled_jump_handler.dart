@@ -68,6 +68,23 @@ final class OcptStyledJumpHandler {
     required this._isMounted,
   });
 
+  /// Get the source line of the node [nodeId], resolved through the mapping (a node's index is no
+  /// longer always its source line, now that blank source lines are folded into metadata instead of
+  /// being their own node), or null when it is unknown or sits in a title-page field: those have no
+  /// source line the body-scoped mapping can resolve, so the raw preview and the scene panel keep
+  /// showing the body line last reported.
+  int? lineOfNode(String? nodeId) {
+    if (nodeId == null) {
+      return null;
+    }
+
+    final nodeIndex = _document.getNodeIndexById(nodeId);
+
+    return nodeIndex >= _titlePageNodeCountOf()
+        ? _mappingOf().lineOfNodeIndex(nodeIndex - _titlePageNodeCountOf())
+        : null;
+  }
+
   /// Read where the caret stands in the text [text], whose caret line is [caretLine], when the
   /// editor has the focus and the caret is in the body of the text: the character offset its line
   /// starts at and its offset in its block. Null when there is nothing to put back.

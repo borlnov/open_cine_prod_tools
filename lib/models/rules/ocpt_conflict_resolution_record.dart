@@ -127,13 +127,14 @@ class OcptConflictResolutionRecord extends Equatable {
       return null;
     }
 
+    Object? decoded;
     try {
-      final decoded = jsonDecode(json);
-
-      return decoded is Map<String, Object?> ? _fromMap(decoded) : null;
+      decoded = jsonDecode(json);
     } on FormatException {
-      return null;
+      decoded = null;
     }
+
+    return decoded is Map<String, Object?> ? _fromMap(decoded) : null;
   }
 
   /// Read a record from [map], or null when a field is missing or of another type.

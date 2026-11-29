@@ -27,6 +27,37 @@ class OcptConflictPopover extends StatelessWidget {
   /// Class constructor
   const OcptConflictPopover({super.key, required this.groupId});
 
+  /// Build the popover's content.
+  @override
+  Widget build(BuildContext context) => OcptConflictsBuilder(
+    builder: (context, state) {
+      final tr = Tr.of(context);
+      final group = state.groups.where((card) => card.id == groupId).firstOrNull;
+
+      return Padding(
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+              child: Text(tr.conflictPopoverTitle, style: Theme.of(context).textTheme.titleSmall),
+            ),
+            if (group != null)
+              OcptConflictWiredCard(
+                group: group,
+                state: state,
+                showsLocation: false,
+                keptLabel: tr.conflictKeptInTextLabel,
+                onActed: () => globalGetIt().get<OcptRouterManager>().pop(),
+              ),
+          ],
+        ),
+      );
+    },
+  );
+
   /// Show the popover of the card [groupId] at [globalPosition], over the bloc of [context].
   static Future<void> show(
     BuildContext context, {
@@ -64,35 +95,4 @@ class OcptConflictPopover extends StatelessWidget {
       ],
     );
   }
-
-  /// Build the popover's content.
-  @override
-  Widget build(BuildContext context) => OcptConflictsBuilder(
-    builder: (context, state) {
-      final tr = Tr.of(context);
-      final group = state.groups.where((card) => card.id == groupId).firstOrNull;
-
-      return Padding(
-        padding: const EdgeInsets.all(8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-              child: Text(tr.conflictPopoverTitle, style: Theme.of(context).textTheme.titleSmall),
-            ),
-            if (group != null)
-              OcptConflictWiredCard(
-                group: group,
-                state: state,
-                showsLocation: false,
-                keptLabel: tr.conflictKeptInTextLabel,
-                onActed: () => globalGetIt().get<OcptRouterManager>().pop(),
-              ),
-          ],
-        ),
-      );
-    },
-  );
 }
