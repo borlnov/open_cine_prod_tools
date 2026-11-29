@@ -42,6 +42,13 @@ class OcptFrontierConflict {
   /// The authorship of the side that was set aside.
   final OcptRevisionNode loser;
 
+  /// The revisions of the side that was kept: everything reachable from it that the other side
+  /// does not also reach, so the common ancestors are in neither. Empty for a whole text.
+  final Set<String> winnerSide;
+
+  /// The revisions of the side that was set aside, as [winnerSide] reads for the kept one.
+  final Set<String> loserSide;
+
   /// Class constructor
   const OcptFrontierConflict({
     required this.id,
@@ -55,6 +62,8 @@ class OcptFrontierConflict {
     required this.contextAfter,
     required this.winner,
     required this.loser,
+    this.winnerSide = const {},
+    this.loserSide = const {},
   });
 }
 
@@ -165,6 +174,9 @@ OcptFrontierMerge? ocptMergeFrontier({
         case final OcptThreeWayMergeConflict conflict:
           final resolved = conflict.resolve(leftWins: isLeftWinner);
           mergedText = resolved.text;
+          final common = graph.ancestorsOfAll(baseIds);
+          final mergedSide = graph.ancestorsOfAll(mergedIds).difference(common);
+          final leafSide = graph.ancestorsOf(leafId).difference(common);
           for (var i = 0; i < resolved.hunks.length; i++) {
             final hunk = resolved.hunks[i];
             conflicts.add(
@@ -180,6 +192,8 @@ OcptFrontierMerge? ocptMergeFrontier({
                 contextAfter: hunk.contextAfter.join('\n'),
                 winner: winner,
                 loser: loser,
+                winnerSide: isMergedWinner ? mergedSide : leafSide,
+                loserSide: isMergedWinner ? leafSide : mergedSide,
               ),
             );
           }

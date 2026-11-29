@@ -9,8 +9,8 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_s
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_lineage.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_decided_conflicts.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_frontier_merge.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_revision_graph.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_screenplay_merge_outcome.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
@@ -157,14 +157,10 @@ class OcptScreenplayMergeService extends AbsOcptService {
         return OcptScreenplayMergeOutcome.waiting;
       }
 
-      final decided = await _decidedConflicts(
-        database: fileDatabase,
-        screenplayId: screenplayId,
-        graph: texts.graph,
-      );
+      final decided = await _decidedConflicts(database: fileDatabase, screenplayId: screenplayId);
       for (final conflict in merge.conflicts) {
         if (decided.isAbout(conflict)) {
-          // Both sides decided about this very conflict: the decisions, which stand side by side,
+          // Each side decided about this very conflict: the decisions, which stand side by side,
           // reopen it. A second row would only be a conflict about a conflict.
           continue;
         }
@@ -257,10 +253,9 @@ class OcptScreenplayMergeService extends AbsOcptService {
 
   /// Get what the decisions of the screenplay [screenplayId] sealed, to tell on which side of a
   /// later merge each of them is.
-  Future<_Decided> _decidedConflicts({
+  Future<OcptDecidedConflicts> _decidedConflicts({
     required OcptProjectDatabase database,
     required String screenplayId,
-    required OcptRevisionGraph graph,
   }) async {
     final conflictIds = {
       for (final conflict in await (database.select(
@@ -270,14 +265,15 @@ class OcptScreenplayMergeService extends AbsOcptService {
     };
     final decisions = await database.select(database.ocptSyncConflictDecisionsTable).get();
 
-    return _Decided(
-      graph: graph,
-      decisions: [
-        for (final decision in decisions)
-          if (conflictIds.contains(decision.conflictId) && decision.revisionId.isNotEmpty)
-            (revisionId: decision.revisionId, outcomeText: decision.outcomeText),
-      ],
-    );
+    return OcptDecidedConflicts([
+      for (final decision in decisions)
+        if (conflictIds.contains(decision.conflictId) && decision.revisionId.isNotEmpty)
+          (
+            conflictId: decision.conflictId,
+            revisionId: decision.revisionId,
+            outcomeText: decision.outcomeText,
+          ),
+    ]);
   }
 
   /// Keep the texts the merge rebuilt on the way to the leaves, the leaves' own, and the head's
@@ -309,39 +305,4 @@ class OcptScreenplayMergeService extends AbsOcptService {
   DateTime _latestCreatedAt(OcptRevisionTexts texts, Iterable<String> ids) => ids
       .map((id) => texts.rowOf(id)!.createdAt)
       .reduce((latest, next) => next.isAfter(latest) ? next : latest);
-}
-
-/// The decisions already taken about the conflicts of a screenplay, with the revision each sealed:
-/// what says which side of a merge carries one.
-class _Decided {
-  /// The history the revisions belong to.
-  final OcptRevisionGraph graph;
-
-  /// Each decision: the revision it sealed and the passage it left in the text.
-  final List<({String revisionId, String outcomeText})> decisions;
-
-  /// Class constructor
-  const _Decided({required this.graph, required this.decisions});
-
-  /// Tell whether [conflict] is a conflict about decisions: the two sides of the merge **each**
-  /// carry a decision (one sealed in its own history) and what they disagree on is what those two
-  /// decisions left in the text. Recording it would only be a conflict about a conflict: the
-  /// decisions, which stand side by side, reopen the one they were about.
-  bool isAbout(OcptFrontierConflict conflict) {
-    if (conflict.isFullText) {
-      return false;
-    }
-
-    Set<String> outcomesOn(String sideId) {
-      final side = {sideId, ...graph.ancestorsOf(sideId)};
-
-      return {
-        for (final decision in decisions)
-          if (side.contains(decision.revisionId)) decision.outcomeText,
-      };
-    }
-
-    return outcomesOn(conflict.winner.id).contains(conflict.winnerText) &&
-        outcomesOn(conflict.loser.id).contains(conflict.loserText);
-  }
 }
