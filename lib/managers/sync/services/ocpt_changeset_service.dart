@@ -353,11 +353,14 @@ class OcptChangesetService extends AbsOcptService {
   /// recorded only locally (`local_erasures`, a project erased from before facts existed), record
   /// in `local_erasures` every erasure the facts name and this replica lacks (a project joined
   /// from a snapshot), and scrub what the facts say is erased. Does nothing once everything
-  /// agrees.
+  /// agrees. An old local erasure of a person who is **live and not blank** (a version restore
+  /// brought them back under a build that did not know the facts) is no erasure any more: it is
+  /// forgotten rather than turned into a fact that would erase them.
   Future<void> syncErasureFacts({
     required OcptProjectDatabase database,
     required String deviceId,
   }) => database.transaction(() async {
+    await _forgetRestoredErasures(database);
     final missing = await database
         .customSelect(
           'SELECT l.person_id AS id, l.erased_at AS at FROM local_erasures l '
@@ -390,6 +393,32 @@ class OcptChangesetService extends AbsOcptService {
       await OcptErasureScrub.scrub(database: database, ownDeviceId: deviceId);
     }
   });
+
+  /// Forget the `local_erasures` of the people who have no fact and whose row is live and not
+  /// blank.
+  Future<void> _forgetRestoredErasures(OcptProjectDatabase database) async {
+    final stale = await database
+        .customSelect(
+          'SELECT l.person_id AS id FROM local_erasures l '
+          'WHERE l.person_id NOT IN (SELECT person_id FROM person_erasures)',
+        )
+        .get();
+    for (final entry in stale) {
+      final id = entry.read<String>('id');
+      final row = await (database.select(
+        database.ocptPeopleTable,
+      )..where((table) => table.id.equals(id))).getSingleOrNull();
+      final isBlank =
+          row == null ||
+          row.copyWithCompanion(OcptErasureScrub.personErasureCompanion) ==
+              row.copyWith(isDeleted: true);
+      if (!isBlank && !row.isDeleted) {
+        await (database.delete(
+          database.ocptLocalErasuresTable,
+        )..where((table) => table.personId.equals(id))).go();
+      }
+    }
+  }
 
   /// Tell whether [database] holds a `scenes` row no stamp names: a project shared before `scenes`
   /// was synchronised, whose rows were never pushed (see [stampUnstampedScenes]).

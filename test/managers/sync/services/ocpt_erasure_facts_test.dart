@@ -151,6 +151,33 @@ void main() {
     });
   });
 
+  group('an old local erasure', () {
+    test('is no fact for a person a restore brought back, and drives nothing any more', () async {
+      final a = await first();
+      await a.insertPerson('person-1');
+      await a.insertPerson('person-2');
+      await a.setColumns('people', 'person-1', {'first_name': 'Jean', 'notes': 'keep me'});
+      await a.setColumns('people', 'person-2', {'is_deleted': 1});
+      for (final id in ['person-1', 'person-2']) {
+        await a.database
+            .into(a.database.ocptLocalErasuresTable)
+            .insert(
+              OcptLocalErasuresTableCompanion.insert(personId: id, erasedAt: DateTime.utc(2026)),
+            );
+      }
+
+      await a.changesetService.syncErasureFacts(database: a.database, deviceId: 'device-a');
+
+      final facts = await a.database.select(a.database.ocptPersonErasuresTable).get();
+      expect(facts.map((row) => row.personId), ['person-2']);
+      expect(await a.read('people', 'person-1', 'first_name'), 'Jean');
+      expect(await a.read('people', 'person-1', 'notes'), 'keep me');
+      expect(await a.read('people', 'person-1', 'is_deleted'), 0);
+      final local = await a.database.select(a.database.ocptLocalErasuresTable).get();
+      expect(local.map((row) => row.personId), ['person-2']);
+    });
+  });
+
   group('what an erasure reaches', () {
     test('a conflict about a location whose contact was erased is kept', () async {
       final a = await first();
