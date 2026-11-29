@@ -53,6 +53,7 @@ OcptConflictGroup testConflictGroup({
   List<OcptConflictDecision> decisions = const [],
   OcptWorkspaceMode? mode = OcptWorkspaceMode.screenplay,
   int sceneNumber = 4,
+  String? gapText,
 }) => OcptConflictGroup(
   rowIds: [id],
   kind: kind,
@@ -72,6 +73,7 @@ OcptConflictGroup testConflictGroup({
   decisions: decisions,
   verdict: ocptConflictVerdict(decisions),
   canTakeOther: canTakeOther,
+  gapText: gapText,
   mode: mode,
   sceneNumber: sceneNumber,
   sceneHeading: 'INT. GARAGE - NIGHT',

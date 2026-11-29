@@ -81,11 +81,14 @@ class _OcptConflictEditDialogState extends State<OcptConflictEditDialog> {
   /// The controller of the result field.
   late final TextEditingController _resultController;
 
-  /// Start the result as the version that is in the text.
+  /// Start the result as what is in the text: the version that stayed, or when none is found any
+  /// more, the passage standing where it was, or else the first version.
   @override
   void initState() {
     super.initState();
-    _resultController = TextEditingController(text: widget.group.winnerText);
+    _resultController = TextEditingController(
+      text: widget.group.gapText ?? widget.group.currentText,
+    );
   }
 
   /// Build the edit dialog as an [AlertDialog].

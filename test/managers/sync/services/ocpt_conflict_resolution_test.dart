@@ -253,6 +253,36 @@ void main() {
     expect(await a.text(), contains('Rewritten since.'));
   });
 
+  test('an edit of a rewritten passage starts from the text found by its context', () async {
+    final (a, _) = await conflicted();
+    final card = (await a.groups()).single;
+    await a.save((await a.text()).replaceFirst(card.winnerText, 'Rewritten since.'));
+
+    final shown = (await a.groups()).single;
+    expect(shown.canTakeOther, isFalse);
+    expect(shown.gapText, 'Rewritten since.');
+
+    final outcome = await resolve(a, OcptConflictChoice.edit, editedText: 'Final version.');
+
+    expect(outcome, OcptConflictResolveOutcome.resolved);
+    expect(await a.text(), contains('Final version.'));
+    expect(await a.text(), isNot(contains('Rewritten since.')));
+    expect((await a.groups()).single.lastDecision?.discardedText, 'Rewritten since.');
+  });
+
+  test('an edit with no place to find only records the result', () async {
+    final (a, _) = await conflicted();
+    await a.save('Something else entirely.');
+
+    final shown = (await a.groups()).single;
+    expect(shown.gapText, isNull);
+
+    final outcome = await resolve(a, OcptConflictChoice.edit, editedText: 'Final version.');
+
+    expect(outcome, OcptConflictResolveOutcome.resolvedWithoutPlacing);
+    expect(await a.text(), 'Something else entirely.');
+  });
+
   test('the other version is still put back after a neighbouring line changed', () async {
     final (a, _) = await conflicted();
     final card = (await a.groups()).single;

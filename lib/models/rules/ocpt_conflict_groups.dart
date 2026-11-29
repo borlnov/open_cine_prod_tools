@@ -75,6 +75,7 @@ List<OcptConflictGroup> ocptGroupConflicts({
         ? head.winnerText
         : (verdict.located ?? verdict.candidates.first).outcomeText;
     final located = text == null || isFull ? null : _locate(members, text, present);
+    final gap = text == null || isFull || located != null ? null : _gapOf(members, text);
     final scene = head.kind == OcptSyncConflictKind.screenplayHunk && located != null
         ? _sceneAt(located.line, text!, scenes[head.screenplayId] ?? const [])
         : null;
@@ -99,6 +100,7 @@ List<OcptConflictGroup> ocptGroupConflicts({
         decisions: cardDecisions,
         verdict: verdict,
         episodeName: episodeNames[head.screenplayId],
+        gapText: gap,
         canTakeOther: verdict.phase == OcptConflictPhase.open
             ? isFull || located != null
             : verdict.located != null,
@@ -177,6 +179,24 @@ OcptSyncConflictRow _headOf(List<OcptSyncConflictRow> members, String? text) {
     );
     if (span != null) {
       return (line: span.start, length: span.length);
+    }
+  }
+
+  return null;
+}
+
+/// Get the text standing where the passage of the card [members] was in [text], found by the lines
+/// around it, or null when the place cannot be found.
+String? _gapOf(List<OcptSyncConflictRow> members, String text) {
+  for (final member in members) {
+    final span = ocptLocateGap(
+      text: text,
+      contextBefore: member.contextBefore,
+      contextAfter: member.contextAfter,
+      hintLine: member.startLine,
+    );
+    if (span != null) {
+      return text.split('\n').skip(span.start).take(span.length).join('\n');
     }
   }
 

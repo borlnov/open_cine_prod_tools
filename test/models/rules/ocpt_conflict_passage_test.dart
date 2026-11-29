@@ -162,4 +162,80 @@ void main() {
       );
     });
   });
+
+  group('ocptLocateGap', () {
+    test('finds what stands between the lines before and the lines after', () {
+      final span = ocptLocateGap(
+        text: 'a\nbefore\nrewritten\nby hand\nafter\nz',
+        contextBefore: 'a\nbefore',
+        contextAfter: 'after\nz',
+        hintLine: 2,
+      );
+
+      expect(span?.start, 2);
+      expect(span?.length, 2);
+    });
+
+    test('finds an empty gap, where the passage was deleted', () {
+      final span = ocptLocateGap(
+        text: 'a\nbefore\nafter\nz',
+        contextBefore: 'before',
+        contextAfter: 'after',
+        hintLine: 2,
+      );
+
+      expect(span?.length, 0);
+    });
+
+    test('finds nothing without a side, with blank sides, or when either is gone', () {
+      const text = 'a\nbefore\nx\nafter\nz';
+
+      expect(
+        ocptLocateGap(text: text, contextBefore: '', contextAfter: 'after', hintLine: 0),
+        isNull,
+      );
+      expect(ocptLocateGap(text: text, contextBefore: '', contextAfter: '', hintLine: 0), isNull);
+      expect(
+        ocptLocateGap(text: text, contextBefore: '\n', contextAfter: 'after', hintLine: 0),
+        isNull,
+      );
+      expect(
+        ocptLocateGap(text: text, contextBefore: 'gone', contextAfter: 'after', hintLine: 0),
+        isNull,
+      );
+      expect(
+        ocptLocateGap(text: text, contextBefore: 'before', contextAfter: 'gone', hintLine: 0),
+        isNull,
+      );
+    });
+
+    test('refuses two places equally near rather than guess', () {
+      final span = ocptLocateGap(
+        text: 'before\nx\nafter\nm\nbefore\ny\nafter',
+        contextBefore: 'before',
+        contextAfter: 'after',
+        hintLine: 4,
+      );
+
+      expect(span?.start, 5);
+      expect(
+        ocptLocateGap(
+          text: 'before\nx\nafter\nbefore\ny\nafter',
+          contextBefore: 'before',
+          contextAfter: 'after',
+          hintLine: 3,
+        ),
+        isNotNull,
+      );
+      expect(
+        ocptLocateGap(
+          text: 'before\nx\nafter\nm\nbefore\ny\nafter',
+          contextBefore: 'before',
+          contextAfter: 'after',
+          hintLine: 3,
+        ),
+        isNull,
+      );
+    });
+  });
 }

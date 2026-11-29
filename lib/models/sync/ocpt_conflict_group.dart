@@ -69,6 +69,11 @@ class OcptConflictGroup extends Equatable {
   /// needs to know where to put the version set aside.
   final bool canTakeOther;
 
+  /// The passage standing where the card's passage was, when none of the versions of the card is
+  /// found in the text (it was rewritten since) but the lines around it still are: what an edit of
+  /// the card starts from and replaces. Null when a version is found, or the place is not.
+  final String? gapText;
+
   /// Get the production mode the conflict is shown in, or null when it has none.
   final OcptWorkspaceMode? mode;
 
@@ -147,6 +152,7 @@ class OcptConflictGroup extends Equatable {
     required this.decisions,
     required this.verdict,
     this.episodeName,
+    this.gapText,
     required this.canTakeOther,
     required this.mode,
     this.sceneId = '',
@@ -175,6 +181,7 @@ class OcptConflictGroup extends Equatable {
     decisions,
     verdict.phase,
     episodeName,
+    gapText,
     canTakeOther,
     mode,
     sceneId,

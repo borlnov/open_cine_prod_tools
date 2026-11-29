@@ -47,6 +47,30 @@ void main() {
     expect(find.widgetWithText(TextField, 'Marc hesitates, then enters.'), findsOneWidget);
   });
 
+  testWidgets('starts from the passage found by its context when no version is in the text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final bloc = StubConflictsBloc();
+    addTearDown(bloc.close);
+    final group = testConflictGroup(gapText: 'Rewritten since.');
+    bloc.seed(testConflictsState(groups: [group]));
+
+    await tester.pumpWidget(
+      wrapWithConflicts(
+        OcptConflictEditDialog(group: group, deviceLabel: (id) => id),
+        bloc: bloc,
+        width: 1100,
+      ),
+    );
+    await tester.pump();
+
+    expect(find.widgetWithText(TextField, 'Rewritten since.'), findsOneWidget);
+  });
+
   testWidgets('says so when somebody else resolved the conflict meanwhile', (tester) async {
     final bloc = await pumpDialog(tester);
     final tr = Tr.of(tester.element(find.byType(OcptConflictEditDialog)));

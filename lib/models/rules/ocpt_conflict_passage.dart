@@ -126,6 +126,50 @@ OcptPassageSpan? ocptLocatePassage({
   return (count: count, nonBlank: nonBlank);
 }
 
+/// Find the gap [contextBefore] and [contextAfter] surround in [text]: the lines between the first
+/// place the whole of the lines before are followed, further down, by the whole of the lines after,
+/// whatever they hold. What stands there is where a passage that was rewritten since (and so found
+/// by no text) was. Answers null when either side is empty or blank (nothing to tell the place
+/// from another), or when several places fit equally near [hintLine].
+OcptPassageSpan? ocptLocateGap({
+  required String text,
+  required String contextBefore,
+  required String contextAfter,
+  required int hintLine,
+}) {
+  final before = contextBefore.isEmpty ? const <String>[] : contextBefore.split('\n');
+  final after = contextAfter.isEmpty ? const <String>[] : contextAfter.split('\n');
+  if (before.every((line) => line.trim().isEmpty) || after.every((line) => line.trim().isEmpty)) {
+    return null;
+  }
+
+  final lines = text.split('\n');
+  final found = <OcptPassageSpan>[];
+  for (var start = before.length; start <= lines.length; start++) {
+    if (!_matches(lines, start - before.length, before)) {
+      continue;
+    }
+
+    for (var end = start; end + after.length <= lines.length; end++) {
+      if (_matches(lines, end, after)) {
+        found.add(OcptPassageSpan(start: start, length: end - start));
+        break;
+      }
+    }
+  }
+
+  if (found.isEmpty) {
+    return null;
+  }
+
+  found.sort((a, b) => (a.start - hintLine).abs().compareTo((b.start - hintLine).abs()));
+  if (found.length > 1 && (found[0].start - hintLine).abs() == (found[1].start - hintLine).abs()) {
+    return null;
+  }
+
+  return found.first;
+}
+
 /// Replace the lines of [span] in [text] with [replacement], and answer the new text.
 String ocptReplacePassage({
   required String text,

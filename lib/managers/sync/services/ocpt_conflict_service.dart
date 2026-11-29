@@ -210,6 +210,7 @@ class OcptConflictService extends AbsOcptService {
 
       var outcome = OcptConflictResolveOutcome.resolved;
       String? newText;
+      String? gapText;
       if (choice != OcptConflictChoice.keep) {
         if (group.isFullText) {
           newText = outcomeText;
@@ -220,7 +221,15 @@ class OcptConflictService extends AbsOcptService {
               return OcptConflictResolveOutcome.passageNotFound;
             }
 
-            outcome = OcptConflictResolveOutcome.resolvedWithoutPlacing;
+            // No version is in the text any more: the lines around the passage may still say
+            // where it was, and what stands there is what the result replaces.
+            final gap = _locateGap(rows, text);
+            if (gap == null) {
+              outcome = OcptConflictResolveOutcome.resolvedWithoutPlacing;
+            } else {
+              gapText = text.split('\n').skip(gap.start).take(gap.length).join('\n');
+              newText = ocptReplacePassage(text: text, span: gap, replacement: outcomeText);
+            }
           } else {
             newText = ocptReplacePassage(text: text, span: span, replacement: outcomeText);
           }
@@ -261,7 +270,7 @@ class OcptConflictService extends AbsOcptService {
           ? screenplay.fountainText
           : choice == OcptConflictChoice.keep
           ? (other ?? '')
-          : (present ?? '');
+          : (gapText ?? present ?? '');
       for (final row in rows) {
         final decisionId = const Uuid().v4();
         await OcptRowStampService.writeAndStamp(
@@ -300,6 +309,23 @@ class OcptConflictService extends AbsOcptService {
       final span = ocptLocatePassage(
         text: text,
         passage: present,
+        contextBefore: row.contextBefore,
+        contextAfter: row.contextAfter,
+        hintLine: row.startLine,
+      );
+      if (span != null) {
+        return span;
+      }
+    }
+
+    return null;
+  }
+
+  /// Find the gap the context of the first of [rows] that has one surrounds in [text].
+  OcptPassageSpan? _locateGap(List<OcptSyncConflictRow> rows, String text) {
+    for (final row in rows) {
+      final span = ocptLocateGap(
+        text: text,
         contextBefore: row.contextBefore,
         contextAfter: row.contextAfter,
         hintLine: row.startLine,
