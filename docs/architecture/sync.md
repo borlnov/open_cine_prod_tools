@@ -227,8 +227,8 @@ one merge step (the same revision), however alike. Cards are ordered by place in
 (episode, then line). A card also says whether **the passage in the text can still be found**
 (`ocptLocatePassage`): the passage is looked up by its text, and its context and recorded line only
 choose between several occurrences (a renumbered neighbouring heading or an adjacent edit must not
-hide the action); a tie is refused rather than guessed. An occurrence needs a non-blank line of context next to it
-unless it is the only one and distinctive (several non-blank lines, or 40 characters), so a short
+hide the action); a tie is refused rather than guessed. An occurrence needs a non-blank line of context next to
+it unless it is the only one and distinctive (several non-blank lines, or 40 characters), so a short
 line its author rewrote is not mistaken for another place saying the same.
 When it cannot be found, "take the other" is withheld and Keep and Edit remain. A whole-text card
 offers Keep and Take the other only, the latter confirmed first and after a safety snapshot.
