@@ -50,16 +50,20 @@ class OcptConflictsResolveRequestedEvent extends OcptConflictsEvent {
   /// The result composed by hand, for an edit.
   final String? editedText;
 
+  /// The candidate of a reopened conflict a "take" puts in the text, or null.
+  final String? takenDecisionId;
+
   /// Class constructor
   const OcptConflictsResolveRequestedEvent({
     required this.group,
     required this.choice,
     this.editedText,
+    this.takenDecisionId,
   });
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [...super.props, group, choice, editedText];
+  List<Object?> get props => [...super.props, group, choice, editedText, takenDecisionId];
 }
 
 /// Notification that the person has been told of the pending notice.

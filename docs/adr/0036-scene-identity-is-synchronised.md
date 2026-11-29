@@ -127,8 +127,8 @@ authorDeviceId)` stays in the text — a rule that does not depend on which repl
 the other is written to **`sync_conflicts`**, a synchronised table with an id derived from the step
 of the merge and the passage, so a conflict two replicas detect is one row. Without a common
 ancestor to reconstruct (a history not whole, an older build) the whole text of the later side
-stays and the other whole text is the conflict. The conflicts survive the session. Resolving them
-is not part of this decision.
+stays and the other whole text is the conflict. The conflicts survive the session. Deciding them is
+described below.
 
 `screenplay_snapshots` becomes **local**: a device's own safety copies, stamped and pushed no
 longer, its pruning tombstones kept as marks (`ocptLocalTombstonedTables`). The migration removes
@@ -223,8 +223,7 @@ texts converge, the heading of the side written last stays, and the other is a c
 contested that way keeps its identity (`ocptDeterministicSceneId`), but the text under it may still
 move, which detaches nothing.
 
-Not solved here: resolving a conflict (choosing the other side, editing the passage, the concurrent
-resolutions), showing them, and the conflicts of the other modes' columns. A replica that merged a
+Not solved here: the conflicts of the other modes' columns. A replica that merged a
 subset of the revisions before the rest arrived may have written a conflict row the final merge does
 not repeat, so a passage can be told more than once. The history is never pruned.
 

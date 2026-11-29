@@ -4,6 +4,7 @@
 
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
@@ -31,8 +32,16 @@ class OcptConflictPopover extends StatelessWidget {
   /// Called to close the popover.
   final VoidCallback onClose;
 
+  /// Called to hide the popover while a dialog is open over it.
+  final VoidCallback onDialogOpening;
+
   /// Class constructor
-  const OcptConflictPopover({super.key, required this.groupId, required this.onClose});
+  const OcptConflictPopover({
+    super.key,
+    required this.groupId,
+    required this.onClose,
+    required this.onDialogOpening,
+  });
 
   /// Build the popover's content: the card, or nothing (and a close) once it is no longer open.
   @override
@@ -65,6 +74,7 @@ class OcptConflictPopover extends StatelessWidget {
                 showsLocation: false,
                 keptLabel: tr.conflictKeptInTextLabel,
                 onActed: onClose,
+                onDialogOpening: onDialogOpening,
               ),
             ],
           ),
@@ -97,33 +107,55 @@ class OcptConflictPopover extends StatelessWidget {
           );
     final top = min(globalPosition.dy, max(_ocptConflictPopoverGap, size.height - 360));
 
+    final isSuspended = ValueNotifier<bool>(false);
     late final OverlayEntry entry;
     void close() {
       if (entry.mounted) {
         entry.remove();
       }
+      isSuspended.dispose();
     }
 
     entry = OverlayEntry(
       builder: (overlayContext) => BlocProvider<OcptConflictsBloc>.value(
         value: bloc,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: close),
-            ),
-            Positioned(
-              left: max(_ocptConflictPopoverGap, left),
-              top: top,
-              width: _ocptConflictPopoverWidth,
-              child: Material(
-                elevation: 6,
-                borderRadius: BorderRadius.circular(8),
-                color: Theme.of(overlayContext).colorScheme.surfaceContainerHigh,
-                child: OcptConflictPopover(groupId: groupId, onClose: close),
+        child: ValueListenableBuilder<bool>(
+          valueListenable: isSuspended,
+          builder: (context, suspended, child) =>
+              Visibility(visible: !suspended, maintainState: true, child: child!),
+          child: CallbackShortcuts(
+            bindings: {const SingleActivator(LogicalKeyboardKey.escape): close},
+            child: Focus(
+              autofocus: true,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: close),
+                  ),
+                  Positioned(
+                    left: max(_ocptConflictPopoverGap, left),
+                    top: top,
+                    width: _ocptConflictPopoverWidth,
+                    child: Material(
+                      elevation: 6,
+                      borderRadius: BorderRadius.circular(8),
+                      color: Theme.of(overlayContext).colorScheme.surfaceContainerHigh,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: max(160, size.height - top - 12)),
+                        child: SingleChildScrollView(
+                          child: OcptConflictPopover(
+                            groupId: groupId,
+                            onClose: close,
+                            onDialogOpening: () => isSuspended.value = true,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

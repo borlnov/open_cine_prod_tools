@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_decisions.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_device_label.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
@@ -57,6 +58,10 @@ class OcptConflictWiredCard extends StatelessWidget {
   /// What the version that stayed is called, or null for the usual `Kept`.
   final String? keptLabel;
 
+  /// Called just before a dialog opens over the card, for a popover to get out of its way: an
+  /// overlay above a dialog would swallow the first click.
+  final VoidCallback? onDialogOpening;
+
   /// Called once an action was sent, for the surface hosting the card (a popover) to close.
   final VoidCallback? onActed;
 
@@ -69,6 +74,7 @@ class OcptConflictWiredCard extends StatelessWidget {
     this.onGoToRequested,
     this.keptLabel,
     this.onActed,
+    this.onDialogOpening,
   });
 
   /// Build the wired card as an [OcptConflictCard].
@@ -83,12 +89,16 @@ class OcptConflictWiredCard extends StatelessWidget {
       deviceLabel: label,
       locationLabel: showsLocation ? ocptConflictLocationLabel(tr, group) : null,
       keptLabel: keptLabel,
-      onKeepRequested: isReadOnly
+      onKeepRequested: isReadOnly || !group.isPresentKnown
           ? null
           : () => unawaited(_resolve(context, OcptConflictChoice.keep)),
-      onTakeOtherRequested: isReadOnly || !group.canTakeOther
+      onTakeOtherRequested:
+          isReadOnly || !group.canTakeOther || group.verdict.phase != OcptConflictPhase.open
           ? null
           : () => unawaited(_resolve(context, OcptConflictChoice.takeOther)),
+      onTakeCandidateRequested: isReadOnly || !group.canTakeOther || group.others.isEmpty
+          ? null
+          : (id) => unawaited(_resolve(context, OcptConflictChoice.takeOther, takenId: id)),
       onEditRequested: isReadOnly || group.isFullText ? null : () => _edit(context, label),
       onGoToRequested: onGoToRequested,
     );
@@ -96,10 +106,11 @@ class OcptConflictWiredCard extends StatelessWidget {
 
   /// Send the decision [choice] about the card. Putting the other whole text in place of the
   /// screenplay replaces everything written since, so it is confirmed first.
-  Future<void> _resolve(BuildContext context, OcptConflictChoice choice) async {
+  Future<void> _resolve(BuildContext context, OcptConflictChoice choice, {String? takenId}) async {
     final tr = Tr.of(context);
     final bloc = ocptMaybeConflictsBloc(context);
     if (group.isFullText && choice == OcptConflictChoice.takeOther) {
+      onDialogOpening?.call();
       final confirmed = await OcptConfirmDialog.show(
         context,
         title: tr.conflictTakeOtherWholeTitle,
@@ -113,13 +124,16 @@ class OcptConflictWiredCard extends StatelessWidget {
       }
     }
 
-    bloc?.add(OcptConflictsResolveRequestedEvent(group: group, choice: choice));
+    bloc?.add(
+      OcptConflictsResolveRequestedEvent(group: group, choice: choice, takenDecisionId: takenId),
+    );
     onActed?.call();
   }
 
   /// Ask for the result by hand, then send the decision when one was written.
   Future<void> _edit(BuildContext context, String Function(String deviceId) label) async {
     final bloc = ocptMaybeConflictsBloc(context);
+    onDialogOpening?.call();
     final edited = await OcptConflictEditDialog.show(
       context,
       group: group,
@@ -127,9 +141,12 @@ class OcptConflictWiredCard extends StatelessWidget {
       locationLabel: ocptConflictLocationLabel(Tr.of(context), group),
     );
     if (edited != null) {
+      // Saved against the card as it stands now: a decision a peer made while the dialog was open
+      // is the one this replaces, and the text it left is the one that is changed.
+      final latest = bloc?.state.groups.where((card) => card.id == group.id).firstOrNull ?? group;
       bloc?.add(
         OcptConflictsResolveRequestedEvent(
-          group: group,
+          group: latest,
           choice: OcptConflictChoice.edit,
           editedText: edited,
         ),

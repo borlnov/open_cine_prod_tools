@@ -14,17 +14,21 @@ class OcptPassageSpan {
   const OcptPassageSpan({required this.start, required this.length});
 }
 
+/// How many characters make a one-line passage distinctive enough to be found without context.
+const _ocptDistinctivePassageLength = 40;
+
 /// Find the passage [passage] of [text], the lines a merge kept, or answer null when it is not
 /// there any more or cannot be told from another place.
 ///
-/// The passage is found by its **text**: the context it was kept with ([contextBefore],
-/// [contextAfter]) and the line it started on ([hintLine]) only choose between several
-/// occurrences, since both move with every edit around it (a neighbouring heading renumbered, an
-/// adjacent resolution). One occurrence is accepted whatever its context. With several, the one
-/// whose context matches best wins, then the one nearest the hint; a tie is refused rather than
-/// guessed, so a wrong occurrence is never replaced. An empty passage (the kept side deleted it)
-/// is only a place between two lines: it needs one full context side to be found. [lines], when
-/// given, are the lines of [text] already split.
+/// The passage is found by its **text**, and by its surroundings: an occurrence needs at least one
+/// non-blank line of [contextBefore] or [contextAfter] next to it (blank lines match anywhere and
+/// count for nothing), unless it is the only one and distinctive (several non-blank lines, or
+/// [_ocptDistinctivePassageLength] characters). So a short line the author rewrote cannot be
+/// mistaken for another place saying the same ("Oui."). With several occurrences the best context
+/// wins, then the one nearest [hintLine]; a tie is refused rather than guessed, so a wrong
+/// occurrence is never replaced. An empty passage (the kept side deleted it) is only a place
+/// between two lines: it needs one full context side with a non-blank line. [lines], when given,
+/// are the lines of [text] already split.
 OcptPassageSpan? ocptLocatePassage({
   required String text,
   required String passage,
@@ -38,6 +42,9 @@ OcptPassageSpan? ocptLocatePassage({
   final after = contextAfter.isEmpty ? const <String>[] : contextAfter.split('\n');
   final passageLines = passage.split('\n');
   final isEmpty = passage.isEmpty;
+  final isDistinctive =
+      passageLines.where((line) => line.trim().isNotEmpty).length > 1 ||
+      passage.length >= _ocptDistinctivePassageLength;
 
   // An empty passage is either no line at all or one blank line.
   final candidates = isEmpty ? [<String>[], passageLines] : [passageLines];
@@ -49,18 +56,18 @@ OcptPassageSpan? ocptLocatePassage({
         continue;
       }
 
-      final beforeScore = _runBefore(lines, start, before);
-      final afterScore = _runAfter(lines, start + candidate.length, after);
+      final beforeRun = _runBefore(lines, start, before);
+      final afterRun = _runAfter(lines, start + candidate.length, after);
       final hasFullSide =
-          (before.isNotEmpty && beforeScore == before.length) ||
-          (after.isNotEmpty && afterScore == after.length);
+          (before.isNotEmpty && beforeRun.count == before.length && beforeRun.nonBlank > 0) ||
+          (after.isNotEmpty && afterRun.count == after.length && afterRun.nonBlank > 0);
       if (isEmpty && !hasFullSide) {
         continue;
       }
 
       found.add((
         span: OcptPassageSpan(start: start, length: candidate.length),
-        score: beforeScore + afterScore,
+        score: beforeRun.nonBlank + afterRun.nonBlank,
       ));
     }
   }
@@ -68,11 +75,12 @@ OcptPassageSpan? ocptLocatePassage({
   if (found.isEmpty) {
     return null;
   }
-  if (found.length == 1 && !isEmpty) {
-    return found.single.span;
-  }
 
   final best = found.map((entry) => entry.score).reduce((a, b) => a > b ? a : b);
+  if (!isEmpty && best == 0 && !(found.length == 1 && isDistinctive)) {
+    return null;
+  }
+
   final top = [
     for (final entry in found)
       if (entry.score == best) entry.span,
@@ -84,29 +92,38 @@ OcptPassageSpan? ocptLocatePassage({
   return top.first;
 }
 
-/// Count how many of the last lines of [context] are the lines just before [start] in [lines],
-/// from the nearest outward.
-int _runBefore(List<String> lines, int start, List<String> context) {
+/// Count how many of the last lines of [context] are the lines just before [start] in [lines], from
+/// the nearest outward, and how many of them are not blank.
+({int count, int nonBlank}) _runBefore(List<String> lines, int start, List<String> context) {
   var count = 0;
+  var nonBlank = 0;
   while (count < context.length &&
       start - 1 - count >= 0 &&
       lines[start - 1 - count] == context[context.length - 1 - count]) {
+    if (context[context.length - 1 - count].trim().isNotEmpty) {
+      nonBlank++;
+    }
     count++;
   }
 
-  return count;
+  return (count: count, nonBlank: nonBlank);
 }
 
-/// Count how many of the first lines of [context] are the lines from [start] on in [lines].
-int _runAfter(List<String> lines, int start, List<String> context) {
+/// Count how many of the first lines of [context] are the lines from [start] on in [lines], and how
+/// many of them are not blank.
+({int count, int nonBlank}) _runAfter(List<String> lines, int start, List<String> context) {
   var count = 0;
+  var nonBlank = 0;
   while (count < context.length &&
       start + count < lines.length &&
       lines[start + count] == context[count]) {
+    if (context[count].trim().isNotEmpty) {
+      nonBlank++;
+    }
     count++;
   }
 
-  return count;
+  return (count: count, nonBlank: nonBlank);
 }
 
 /// Replace the lines of [span] in [text] with [replacement], and answer the new text.

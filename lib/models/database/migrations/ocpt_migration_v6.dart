@@ -11,11 +11,12 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 /// - creates the local `sync_parked_changesets`, where a changeset this replica cannot apply yet
 ///   waits to be tried again;
 /// - creates the local `screenplay_text_checkpoints`, the whole texts that spare a walk through the
-///   history, and `screenplay_revisions`, the history of a screenplay's text, and `sync_conflicts`,
-/// what a merge set aside — both synchronised, and `sync_conflict_decisions`, what was decided
-/// about them, `sync_devices`, the name of each device,   synchronised too — and out of the version
-/// payload   (`docs/adr/0036-scene-identity-is-synchronised.md`) — and the local
-/// `screenplay_sync_heads`,   where each replica remembers which revision it integrated;
+///   history, and the local `screenplay_sync_heads`, where each replica remembers which revision it
+///   integrated;
+/// - creates the synchronised `screenplay_revisions`, the history of a screenplay's text,
+///   `sync_conflicts`, what a merge set aside, `sync_conflict_decisions`, what was decided about
+///   them, and `sync_devices`, the name of each device: all four out of the version payload
+///   (`docs/adr/0036-scene-identity-is-synchronised.md`);
 /// - drops the `row_field_versions` stamps of `screenplays.fountainText` and of every
 ///   `screenplay_snapshots` row: the working text and the safety copies are now local to each
 ///   replica, and a stamp left behind would push them again.

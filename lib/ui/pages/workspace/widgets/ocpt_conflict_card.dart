@@ -48,6 +48,10 @@ class OcptConflictCard extends StatelessWidget {
   /// Called to scroll to the passage, or null to withhold the action.
   final VoidCallback? onGoToRequested;
 
+  /// Called with the id of a candidate of a reopened conflict to put it in the text, or null to
+  /// withhold the action.
+  final ValueChanged<String>? onTakeCandidateRequested;
+
   /// Tell whether any action is offered.
   bool get _hasActions =>
       onKeepRequested != null ||
@@ -66,6 +70,7 @@ class OcptConflictCard extends StatelessWidget {
     this.onTakeOtherRequested,
     this.onEditRequested,
     this.onGoToRequested,
+    this.onTakeCandidateRequested,
   });
 
   /// Build the conflict card as a [Card].
@@ -123,22 +128,46 @@ class OcptConflictCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
             ],
-            OcptConflictVersion(
-              label: keptLabel ?? tr.conflictKeptLabel,
-              who: deviceLabel(isReopened ? candidates.first.deviceId : group.winnerDeviceId),
-              when: formatRelativeTime(context, group.detectedAt),
-              text: group.currentText,
-              isKept: true,
-              hasText: !group.isFullText,
-            ),
-            const SizedBox(height: 8),
-            OcptConflictVersion(
-              label: tr.conflictLostLabel,
-              who: deviceLabel(isReopened ? candidates[1].deviceId : group.loserDeviceId),
-              when: formatRelativeTime(context, group.detectedAt),
-              text: _truncated(group.otherText),
-              isKept: false,
-            ),
+            if (!isReopened) ...[
+              OcptConflictVersion(
+                label: keptLabel ?? tr.conflictKeptLabel,
+                who: deviceLabel(group.winnerDeviceId),
+                when: formatRelativeTime(context, group.detectedAt),
+                text: group.currentText,
+                isKept: true,
+                hasText: !group.isFullText,
+              ),
+              const SizedBox(height: 8),
+              OcptConflictVersion(
+                label: tr.conflictLostLabel,
+                who: deviceLabel(group.loserDeviceId),
+                when: formatRelativeTime(context, group.detectedAt),
+                text: _truncated(group.otherText),
+                isKept: false,
+              ),
+            ] else
+              for (final candidate in candidates) ...[
+                OcptConflictVersion(
+                  label: !group.isPresentKnown
+                      ? tr.conflictVersionNeutralLabel
+                      : candidate == group.verdict.located
+                      ? (keptLabel ?? tr.conflictKeptLabel)
+                      : tr.conflictLostLabel,
+                  who: deviceLabel(candidate.deviceId),
+                  when: formatRelativeTime(context, candidate.decidedAt),
+                  text: _truncated(candidate.outcomeText),
+                  isKept: candidate == group.verdict.located,
+                ),
+                if (candidate != group.verdict.located && onTakeCandidateRequested != null)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => onTakeCandidateRequested!(candidate.id),
+                      child: Text(tr.conflictActionTakeVersion),
+                    ),
+                  ),
+                const SizedBox(height: 8),
+              ],
             if (!group.isFullText && !group.canTakeOther && onKeepRequested != null) ...[
               const SizedBox(height: 8),
               Text(

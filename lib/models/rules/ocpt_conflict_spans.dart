@@ -55,13 +55,14 @@ List<OcptConflictSpan> ocptConflictSpans({
   for (final group in groups) {
     if (!group.isOpen ||
         group.isFullText ||
+        !group.isPresentKnown ||
         (screenplayId != null && group.screenplayId != screenplayId)) {
       continue;
     }
 
     final span = ocptLocatePassage(
       text: text,
-      passage: group.winnerText,
+      passage: group.currentText,
       contextBefore: group.contextBefore,
       contextAfter: group.contextAfter,
       hintLine: group.startLine,

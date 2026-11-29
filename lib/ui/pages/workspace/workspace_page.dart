@@ -98,6 +98,7 @@ class _WorkspaceView extends StatelessWidget {
 
     final tr = Tr.of(context);
     final message = switch (notice) {
+      OcptConflictsNotice(outcome: OcptConflictResolveOutcome.changed) => tr.conflictChangedNotice,
       OcptConflictsNotice(outcome: OcptConflictResolveOutcome.passageNotFound) =>
         tr.conflictResolvePassageGone,
       OcptConflictsNotice(outcome: OcptConflictResolveOutcome.resolvedWithoutPlacing) =>

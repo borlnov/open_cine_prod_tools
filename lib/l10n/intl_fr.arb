@@ -2445,5 +2445,8 @@
   "settingsSyncSectionTitle": "Synchronisation",
   "conflictTakeOtherWholeTitle": "Remplacer tout le texte ?",
   "conflictTakeOtherWholeMessage": "Tout ce qui a été écrit depuis est remplacé par l'autre version. Une copie de sécurité du texte actuel est conservée dans les instantanés.",
-  "conflictTakeOtherWholeConfirm": "Remplacer le texte"
+  "conflictTakeOtherWholeConfirm": "Remplacer le texte",
+  "conflictVersionNeutralLabel": "Version",
+  "conflictActionTakeVersion": "Prendre cette version",
+  "conflictChangedNotice": "Ce conflit a changé entre-temps : il est affiché tel qu'il est maintenant."
 }

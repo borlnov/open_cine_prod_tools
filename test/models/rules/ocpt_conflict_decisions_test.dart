@@ -54,8 +54,9 @@ void main() {
     final a = _decide('a', 'x', const []);
     final c = _decide('c', 'y', const []);
 
-    expect(ocptConflictVerdict([a, c], text: 'a y b').candidates.first, c);
-    expect(ocptConflictVerdict([a, c], text: 'a x b').candidates.first, a);
+    expect(ocptConflictVerdict([a, c], isInText: (d) => d.outcomeText == 'y').candidates.first, c);
+    expect(ocptConflictVerdict([a, c], isInText: (d) => d.outcomeText == 'x').candidates.first, a);
+    expect(ocptConflictVerdict([a, c], isInText: (_) => false).located, isNull);
   });
 
   test('random causal histories give the same verdict in every delivery order', () {

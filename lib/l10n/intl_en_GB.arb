@@ -18223,5 +18223,26 @@
     "context": "Confirm dialog",
     "type": "text",
     "placeholders": {}
+  },
+  "conflictVersionNeutralLabel": "Version",
+  "@conflictVersionNeutralLabel": {
+    "description": "Label of a version of a reopened conflict when none of them is found in the text",
+    "context": "Card version header",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictActionTakeVersion": "Take this version",
+  "@conflictActionTakeVersion": {
+    "description": "Action putting one candidate of a reopened conflict in the text",
+    "context": "Conflict card action",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictChangedNotice": "This conflict changed meanwhile: it is shown again as it stands.",
+  "@conflictChangedNotice": {
+    "description": "Notice when a decision was refused because the conflict changed",
+    "context": "Notice",
+    "type": "text",
+    "placeholders": {}
   }
 }

@@ -63,6 +63,10 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
   /// How many notices were raised so far, so two equal ones are still told apart.
   final int noticeEpoch;
 
+  /// How many decisions this replica wrote so far: the editor that reloads after one does not tell
+  /// its person that somebody changed the passage.
+  final int localDecisionEpoch;
+
   /// How many times the conflicts tab was asked for (by the sync indicator, say), for each mode to
   /// open it.
   final int tabRequestEpoch;
@@ -98,6 +102,7 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     required this.notice,
     required this.noticeEpoch,
     required this.tabRequestEpoch,
+    required this.localDecisionEpoch,
   });
 
   /// Create the state of a project with no conflict read yet.
@@ -110,7 +115,8 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
       latestForeignAuthorIds = const {},
       notice = null,
       noticeEpoch = 0,
-      tabRequestEpoch = 0;
+      tabRequestEpoch = 0,
+      localDecisionEpoch = 0;
 
   /// Get how many cards of [mode] wait for a decision.
   int openCountOf(OcptWorkspaceMode mode) => openGroups.where((group) => group.mode == mode).length;
@@ -134,6 +140,7 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     bool forceNoticeValue = false,
     int? noticeEpoch,
     int? tabRequestEpoch,
+    int? localDecisionEpoch,
   }) => OcptConflictsState(
     groups: groups ?? this.groups,
     deviceNames: deviceNames ?? this.deviceNames,
@@ -144,6 +151,7 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     notice: notice ?? (forceNoticeValue ? null : this.notice),
     noticeEpoch: noticeEpoch ?? this.noticeEpoch,
     tabRequestEpoch: tabRequestEpoch ?? this.tabRequestEpoch,
+    localDecisionEpoch: localDecisionEpoch ?? this.localDecisionEpoch,
   );
 
   /// Get this state showing the conflicts of every mode when [isAllModes], of the active one
@@ -152,6 +160,10 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
 
   /// Get this state recording that the `Conflicts` tab was asked for once more.
   OcptConflictsState copyWithTabRequested() => copyWith(tabRequestEpoch: tabRequestEpoch + 1);
+
+  /// Get this state recording that this replica wrote a decision.
+  OcptConflictsState copyWithLocalDecision() =>
+      copyWith(localDecisionEpoch: localDecisionEpoch + 1);
 
   /// Get this state with its notice told.
   OcptConflictsState copyWithNoticeConsumed() => copyWith(forceNoticeValue: true);
@@ -191,5 +203,6 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     notice,
     noticeEpoch,
     tabRequestEpoch,
+    localDecisionEpoch,
   ];
 }

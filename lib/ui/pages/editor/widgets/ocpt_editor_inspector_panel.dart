@@ -4,6 +4,7 @@
 
 import 'package:fountain_kit/fountain_kit.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_dock_field.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
@@ -74,8 +75,14 @@ class OcptEditorInspectorPanel extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         if (conflictCount > 0)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
+            decoration: BoxDecoration(
+              border: Border.all(color: ocptWarningColor(context)),
+              borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusMedium),
+              color: ocptWarningColor(context).withValues(alpha: 0.08),
+            ),
             child: Row(
               children: [
                 Icon(Icons.warning_amber_rounded, size: 16, color: ocptWarningColor(context)),

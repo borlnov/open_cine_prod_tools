@@ -100,6 +100,10 @@ class OcptConflictVerdict {
   /// digest; one when [phase] is resolved, none when it is open.
   final List<OcptConflictDecision> candidates;
 
+  /// The candidate whose outcome is found in the text, or null when none is (a passage deleted or
+  /// rewritten since, or a text the decisions combined): nothing is then "in the text".
+  final OcptConflictDecision? located;
+
   /// Tell whether the conflict waits for a decision.
   bool get isOpen => phase != OcptConflictPhase.resolved;
 
@@ -108,6 +112,7 @@ class OcptConflictVerdict {
     required this.phase,
     required this.standing,
     required this.candidates,
+    required this.located,
   });
 }
 
@@ -115,9 +120,14 @@ class OcptConflictVerdict {
 ///
 /// A decision replaces every id in its `replacedIds`; the ones no decision replaces stand. None
 /// standing is an open conflict, standing decisions that agree a resolved one, and standing
-/// decisions that disagree a reopened one, whose candidates are the distinct outcomes. [text], when
-/// given, is the script: the outcome found in it comes first among the candidates.
-OcptConflictVerdict ocptConflictVerdict(Iterable<OcptConflictDecision> decisions, {String? text}) {
+/// decisions that disagree a reopened one, whose candidates are the distinct outcomes. [isInText],
+/// when given, tells whether an outcome is found in the script (by location, never by substring:
+/// an empty outcome is found nowhere); the one that is comes first among the candidates and is
+/// [OcptConflictVerdict.located]. Without it the first candidate counts as located.
+OcptConflictVerdict ocptConflictVerdict(
+  Iterable<OcptConflictDecision> decisions, {
+  bool Function(OcptConflictDecision outcome)? isInText,
+}) {
   final all = decisions.toList();
   final replaced = {for (final decision in all) ...decision.replacedIds};
   final standing = [
@@ -131,8 +141,8 @@ OcptConflictVerdict ocptConflictVerdict(Iterable<OcptConflictDecision> decisions
   }
   final candidates = byDigest.values.toList()
     ..sort((a, b) {
-      final aInText = text != null && text.contains(a.outcomeText) ? 0 : 1;
-      final bInText = text != null && text.contains(b.outcomeText) ? 0 : 1;
+      final aInText = isInText != null && isInText(a) ? 0 : 1;
+      final bInText = isInText != null && isInText(b) ? 0 : 1;
 
       return aInText != bInText ? aInText - bInText : a.outcomeDigest.compareTo(b.outcomeDigest);
     });
@@ -145,6 +155,11 @@ OcptConflictVerdict ocptConflictVerdict(Iterable<OcptConflictDecision> decisions
         : OcptConflictPhase.reopened,
     standing: standing,
     candidates: candidates,
+    located: candidates.isEmpty
+        ? null
+        : isInText == null || isInText(candidates.first)
+        ? candidates.first
+        : null,
   );
 }
 

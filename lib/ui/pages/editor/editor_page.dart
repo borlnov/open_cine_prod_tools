@@ -179,6 +179,9 @@ class _EditorViewState extends State<_EditorView> {
   /// Unregisters the flush a decision about a conflict awaits, or null without a bloc.
   VoidCallback? _unregisterConflictFlusher;
 
+  /// The count of this replica's decisions the editor has reloaded for.
+  int _seenDecisionEpoch = 0;
+
   /// The live source of truth for the two dock fractions while dragging a divider: notifies the
   /// dock layout on every drag update without emitting a bloc state per frame (see the
   /// controller's own doc comment). Initialized with the defaults; synced to the bloc's persisted
@@ -288,9 +291,12 @@ class _EditorViewState extends State<_EditorView> {
     _undoHistoryController.addListener(_onRawHistoryChanged);
     // A decision about a conflict reads the text: what is typed and unsaved is written first.
     final editorBloc = context.read<OcptEditorBloc>();
-    _unregisterConflictFlusher = ocptMaybeConflictsBloc(
-      context,
-    )?.registerFlusher(() => editorBloc.addAndWait(const OcptEditorSaveForExportRequestedEvent()));
+    _unregisterConflictFlusher = ocptMaybeConflictsBloc(context)?.registerFlusher(() async {
+      await editorBloc.addAndWait(const OcptEditorSaveForExportRequestedEvent());
+      if (editorBloc.state.hasSaveError) {
+        throw StateError('The text could not be saved before the decision');
+      }
+    });
   }
 
   /// Build the editor view as a [Shortcuts].
@@ -849,6 +855,13 @@ class _EditorViewState extends State<_EditorView> {
   /// changed it when that is known.
   void _tellPassageChanged(BuildContext context) {
     final conflicts = ocptMaybeConflictsBloc(context)?.state;
+    if (conflicts != null && conflicts.localDecisionEpoch != _seenDecisionEpoch) {
+      // The text changed because this person decided: nobody else just changed it.
+      _seenDecisionEpoch = conflicts.localDecisionEpoch;
+
+      return;
+    }
+
     final episodeId = context.read<OcptWorkspaceBloc>().state.selectedEpisodeId;
     final authors = conflicts?.latestForeignAuthorIds ?? const <String, String>{};
     final authorId = episodeId != null

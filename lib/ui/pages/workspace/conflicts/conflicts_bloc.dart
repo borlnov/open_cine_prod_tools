@@ -163,10 +163,13 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
         group: event.group,
         choice: event.choice,
         editedText: event.editedText,
+        takenDecisionId: event.takenDecisionId,
+        expectedStandingIds: [for (final d in event.group.verdict.standing) d.id],
       );
       outcome = resolved.isError ? null : resolved.value;
       if (outcome == OcptConflictResolveOutcome.resolved ||
           outcome == OcptConflictResolveOutcome.resolvedWithoutPlacing) {
+        emit(state.copyWithLocalDecision());
         // The modes read the text, and what derives from it, again.
         _syncManager?.announceLocalChanges(
           OcptAppliedChanges(
@@ -182,6 +185,7 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     await _read(emit, announce: false);
     final failed = outcome == null;
     if (failed ||
+        outcome == OcptConflictResolveOutcome.changed ||
         outcome == OcptConflictResolveOutcome.passageNotFound ||
         outcome == OcptConflictResolveOutcome.resolvedWithoutPlacing) {
       emit(state.copyWithNotice(OcptConflictsNotice(outcome: outcome, isFailure: failed)));

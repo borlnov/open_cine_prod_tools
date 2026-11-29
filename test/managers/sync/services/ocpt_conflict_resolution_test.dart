@@ -339,4 +339,67 @@ void main() {
 
     expect(await a.groups(), hasLength(2));
   });
+
+  test(
+    'a whole-text conflict records the real text on Keep and never offers an empty one',
+    () async {
+      final a = await OcptSyncReplica.first('device-0');
+      final b = await OcptSyncReplica.first('device-1');
+      replicas.addAll([a, b]);
+      await a.save(base);
+      await b.save('Something else entirely.');
+      await settle([a, b]);
+      final card = (await a.groups()).single;
+      expect(card.isFullText, isTrue);
+
+      await resolve(a, OcptConflictChoice.keep);
+      await resolve(b, OcptConflictChoice.takeOther);
+      await settle([a, b]);
+
+      for (final replica in [a, b]) {
+        final decisions = (await replica.groups()).single.decisions;
+        expect(decisions.map((d) => d.outcomeText), everyElement(isNotEmpty));
+        expect(
+          (await replica.groups()).single.others.map((d) => d.outcomeText),
+          everyElement(isNotEmpty),
+        );
+        expect(await replica.text(), isNotEmpty);
+      }
+      expect(await b.text(), await a.text());
+    },
+  );
+
+  test('a card decided or reopened since it was shown refuses a stale decision', () async {
+    final (a, b) = await conflicted();
+    final shown = (await a.groups()).single;
+    await resolve(b, OcptConflictChoice.keep);
+    await settle([a, b]);
+
+    final stale = await a.conflictService
+        .resolve(
+          database: a.database,
+          group: shown,
+          choice: OcptConflictChoice.takeOther,
+          expectedStandingIds: const [],
+        )
+        .valueOrFail;
+
+    expect(stale, OcptConflictResolveOutcome.changed);
+    expect(await a.text(), await b.text());
+  });
+
+  test('nothing is in the text when a passage was rewritten: no version is kept', () async {
+    final (a, b) = await conflicted();
+    await resolve(a, OcptConflictChoice.edit, editedText: 'K from a');
+    await resolve(b, OcptConflictChoice.edit, editedText: 'K from b');
+    await settle([a, b]);
+    final inText = (await a.groups()).single.currentText;
+    await a.save((await a.text()).replaceFirst(inText, 'Rewritten by hand.'));
+
+    final card = (await a.groups()).single;
+
+    expect(card.isPresentKnown, isFalse);
+    expect(card.canTakeOther, isFalse);
+    expect(await a.text(), contains('Rewritten by hand.'));
+  });
 }

@@ -105,18 +105,20 @@ class OcptConflictService extends AbsOcptService {
     required OcptProjectDatabase fileDatabase,
     required String ownDeviceId,
   }) => guardResult("loadLatestForeignAuthors", () async {
-    final rows =
-        await (fileDatabase.select(fileDatabase.ocptScreenplayRevisionsTable)
-              ..where(
-                (revision) =>
-                    revision.isDeleted.not() &
-                    revision.authorDeviceId.isNotValue(ownDeviceId) &
-                    revision.authorDeviceId.isNotValue(''),
-              )
-              ..orderBy([(revision) => OrderingTerm.asc(revision.authorVersion)]))
-            .get();
+    final rows = await fileDatabase
+        .customSelect(
+          'SELECT r.screenplay_id AS screenplay_id, r.author_device_id AS author '
+          'FROM screenplay_revisions r WHERE r.is_deleted = 0 AND r.author_device_id <> ? '
+          "AND r.author_device_id <> '' AND r.author_version = ( "
+          'SELECT MAX(o.author_version) FROM screenplay_revisions o WHERE '
+          'o.screenplay_id = r.screenplay_id AND o.is_deleted = 0 AND o.author_device_id <> ? '
+          "AND o.author_device_id <> '')",
+          variables: [Variable<String>(ownDeviceId), Variable<String>(ownDeviceId)],
+          readsFrom: {fileDatabase.ocptScreenplayRevisionsTable},
+        )
+        .get();
 
-    return {for (final row in rows) row.screenplayId: row.authorDeviceId};
+    return {for (final row in rows) row.read<String>('screenplay_id'): row.read<String>('author')};
   });
 
   /// Write the decision [choice] about [group] in [database], in one transaction: change the text
@@ -140,6 +142,8 @@ class OcptConflictService extends AbsOcptService {
     required OcptConflictGroup group,
     required OcptConflictChoice choice,
     String? editedText,
+    String? takenDecisionId,
+    List<String>? expectedStandingIds,
     DateTime? now,
   }) => guardResult("resolve", () async {
     if (database.refusesUserWrite("resolveConflict")) {
@@ -167,18 +171,42 @@ class OcptConflictService extends AbsOcptService {
         )..where((table) => table.conflictId.isIn(group.rowIds))).get())
           ?decisionOf(row),
       ];
-      final verdict = ocptConflictVerdict(known, text: screenplay.fountainText);
-      final present = verdict.phase == OcptConflictPhase.reopened
-          ? verdict.candidates.first.outcomeText
-          : group.winnerText;
-      final other = verdict.phase == OcptConflictPhase.reopened
-          ? verdict.candidates[1].outcomeText
-          : group.loserText;
+      final text = screenplay.fountainText;
+      final verdict = ocptConflictVerdict(
+        known,
+        isInText: (outcome) => group.isFullText
+            ? outcome.outcomeText.isNotEmpty && outcome.outcomeText == text
+            : _locate(rows, text, outcome.outcomeText) != null,
+      );
+      if (expectedStandingIds != null &&
+          !_sameIds(expectedStandingIds, [for (final d in verdict.standing) d.id])) {
+        return OcptConflictResolveOutcome.changed;
+      }
+
+      // The passage in the text, when the card knows which one it is.
+      final isOpen = verdict.phase == OcptConflictPhase.open;
+      final present = group.isFullText
+          ? (isOpen ? text : verdict.located?.outcomeText)
+          : (isOpen ? group.winnerText : verdict.located?.outcomeText);
+      final others = [
+        for (final candidate in verdict.candidates)
+          if (candidate != verdict.located) candidate,
+      ];
+      final other = isOpen
+          ? group.loserText
+          : (others.where((d) => d.id == takenDecisionId).firstOrNull ?? others.firstOrNull)
+                ?.outcomeText;
       final outcomeText = switch (choice) {
         OcptConflictChoice.keep => present,
         OcptConflictChoice.takeOther => other,
-        OcptConflictChoice.edit => editedText!,
+        OcptConflictChoice.edit => editedText,
       };
+      // Nothing to keep, or nothing to put: and a whole text is never written empty.
+      if (outcomeText == null || (group.isFullText && outcomeText.isEmpty)) {
+        return choice == OcptConflictChoice.takeOther && !group.isFullText
+            ? OcptConflictResolveOutcome.passageNotFound
+            : OcptConflictResolveOutcome.nothingToResolve;
+      }
 
       var outcome = OcptConflictResolveOutcome.resolved;
       String? newText;
@@ -186,7 +214,7 @@ class OcptConflictService extends AbsOcptService {
         if (group.isFullText) {
           newText = outcomeText;
         } else {
-          final span = _locate(rows, screenplay.fountainText, present);
+          final span = present == null ? null : _locate(rows, text, present);
           if (span == null) {
             if (choice == OcptConflictChoice.takeOther) {
               return OcptConflictResolveOutcome.passageNotFound;
@@ -194,11 +222,7 @@ class OcptConflictService extends AbsOcptService {
 
             outcome = OcptConflictResolveOutcome.resolvedWithoutPlacing;
           } else {
-            newText = ocptReplacePassage(
-              text: screenplay.fountainText,
-              span: span,
-              replacement: outcomeText,
-            );
+            newText = ocptReplacePassage(text: text, span: span, replacement: outcomeText);
           }
         }
       }
@@ -236,8 +260,8 @@ class OcptConflictService extends AbsOcptService {
       final discarded = group.isFullText
           ? screenplay.fountainText
           : choice == OcptConflictChoice.keep
-          ? other
-          : present;
+          ? (other ?? '')
+          : (present ?? '');
       for (final row in rows) {
         final decisionId = const Uuid().v4();
         await OcptRowStampService.writeAndStamp(
@@ -266,6 +290,9 @@ class OcptConflictService extends AbsOcptService {
       return outcome;
     });
   });
+
+  /// Tell whether the ids [a] and [b] are the same set.
+  bool _sameIds(List<String> a, List<String> b) => a.length == b.length && a.toSet().containsAll(b);
 
   /// Find the passage [present] in [text], through the first of [rows] that finds it.
   OcptPassageSpan? _locate(List<OcptSyncConflictRow> rows, String text, String present) {

@@ -4,6 +4,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_spans.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
@@ -64,7 +65,7 @@ class _OcptConflictSpansBuilderState extends State<OcptConflictSpansBuilder> {
     if (widget.groups.isEmpty) {
       _timer?.cancel();
       _spans = const [];
-    } else if (oldWidget.text != widget.text || oldWidget.groups != widget.groups) {
+    } else if (oldWidget.text != widget.text || !listEquals(oldWidget.groups, widget.groups)) {
       _timer?.cancel();
       _timer = Timer(_ocptConflictSpansDelay, () {
         if (mounted) {

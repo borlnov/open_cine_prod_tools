@@ -19,6 +19,10 @@ enum OcptConflictResolveOutcome {
   /// offers.
   nothingToResolve,
 
+  /// Nothing was written: the card was decided or reopened since it was shown, and the person is
+  /// shown it again as it stands.
+  changed,
+
   /// Nothing was written: the project is a read-only preview.
   readOnly,
 }

@@ -53,7 +53,15 @@ List<OcptConflictGroup> ocptGroupConflicts({
         if (ids.contains(decision.conflictId)) decision,
     ];
     final text = screenplayTexts[head.screenplayId];
-    final verdict = ocptConflictVerdict(cardDecisions, text: text);
+    final isFull = head.kind == OcptSyncConflictKind.screenplayFullText;
+    // "In the text" is a matter of location, never of substring: a passage deleted since is found
+    // nowhere, and an empty whole text is no text at all.
+    bool isInText(OcptConflictDecision outcome) =>
+        text != null &&
+        (isFull
+            ? outcome.outcomeText.isNotEmpty && outcome.outcomeText == text
+            : _locate(members, text, outcome.outcomeText) != null);
+    final verdict = ocptConflictVerdict(cardDecisions, isInText: isInText);
     final lastDecided = cardDecisions.isEmpty
         ? 0
         : cardDecisions.map((d) => d.decidedAtMs).reduce((a, b) => a > b ? a : b);
@@ -61,10 +69,10 @@ List<OcptConflictGroup> ocptGroupConflicts({
       continue;
     }
 
-    final present = verdict.phase == OcptConflictPhase.reopened
-        ? verdict.candidates.first.outcomeText
-        : head.winnerText;
-    final located = text == null ? null : _locate(members, text, present);
+    final present = verdict.phase == OcptConflictPhase.open
+        ? head.winnerText
+        : (verdict.located ?? verdict.candidates.first).outcomeText;
+    final located = text == null || isFull ? null : _locate(members, text, present);
     final scene = head.kind == OcptSyncConflictKind.screenplayHunk && located != null
         ? _sceneAt(located.line, text!, scenes[head.screenplayId] ?? const [])
         : null;
@@ -89,7 +97,9 @@ List<OcptConflictGroup> ocptGroupConflicts({
         decisions: cardDecisions,
         verdict: verdict,
         episodeName: episodeNames[head.screenplayId],
-        canTakeOther: head.kind == OcptSyncConflictKind.screenplayFullText || located != null,
+        canTakeOther: verdict.phase == OcptConflictPhase.open
+            ? isFull || located != null
+            : verdict.located != null,
         mode: ocptConflictModeOfTable(head.targetTableName),
         sceneId: scene?.id ?? '',
         sceneNumber: scene == null ? 0 : scene.position + 1,

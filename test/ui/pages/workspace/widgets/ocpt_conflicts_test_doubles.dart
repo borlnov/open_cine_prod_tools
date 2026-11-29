@@ -117,6 +117,7 @@ OcptConflictsState testConflictsState({
   notice: null,
   noticeEpoch: 0,
   tabRequestEpoch: 0,
+  localDecisionEpoch: 0,
 );
 
 /// Mount [child] in a localized app, under [bloc] when there is one.

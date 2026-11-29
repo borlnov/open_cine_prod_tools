@@ -48,6 +48,34 @@ void main() {
       expect(span?.start, 3);
     });
 
+    test('does not find a short line its author rewrote when the same line sits elsewhere', () {
+      const rewritten = 'x\nOui, bien sûr.\ny\nz\nk\nOui.\nw';
+
+      expect(
+        ocptLocatePassage(
+          text: rewritten,
+          passage: 'Oui.',
+          contextBefore: 'x',
+          contextAfter: 'y',
+          hintLine: 1,
+        ),
+        isNull,
+      );
+    });
+
+    test('blank lines of the context match anywhere and count for nothing', () {
+      expect(
+        ocptLocatePassage(
+          text: 'a\n\nOui.\n\nb',
+          passage: 'Oui.',
+          contextBefore: 'q\n',
+          contextAfter: '\nr',
+          hintLine: 2,
+        ),
+        isNull,
+      );
+    });
+
     test('never picks between repeated lines it cannot tell apart', () {
       const twice = 'x\nOui.\ny\nz\nk\nOui.\nw';
 

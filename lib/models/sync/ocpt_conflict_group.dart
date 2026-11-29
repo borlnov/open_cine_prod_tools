@@ -86,15 +86,29 @@ class OcptConflictGroup extends Equatable {
   bool get isOpen => verdict.isOpen;
 
   /// Get the passage that is in the text now: the version that stayed, or, once decisions
-  /// disagreed, the candidate found in the text.
-  String get currentText => verdict.phase == OcptConflictPhase.reopened
-      ? verdict.candidates.first.outcomeText
-      : winnerText;
+  /// disagreed, the candidate found in the text, or the first candidate when none is.
+  String get currentText => verdict.phase == OcptConflictPhase.open
+      ? winnerText
+      : (verdict.located ?? verdict.candidates.first).outcomeText;
 
   /// Get the passage "take the other" would put in the text: the version set aside, or, once
-  /// decisions disagreed, the first candidate that is not in the text.
-  String get otherText =>
-      verdict.phase == OcptConflictPhase.reopened ? verdict.candidates[1].outcomeText : loserText;
+  /// decisions disagreed, the first candidate that is not the one in the text.
+  String get otherText => verdict.phase == OcptConflictPhase.open
+      ? loserText
+      : (others.firstOrNull ?? verdict.candidates.first).outcomeText;
+
+  /// Get the candidates a decision could put in the text instead of the one that is there, once
+  /// decisions disagreed; none for a conflict nobody decided.
+  List<OcptConflictDecision> get others => verdict.phase == OcptConflictPhase.reopened
+      ? [
+          for (final candidate in verdict.candidates)
+            if (candidate != verdict.located) candidate,
+        ]
+      : const [];
+
+  /// Tell whether the card says which version is in the text: false once decisions disagreed and
+  /// none of the candidates is found in it, where nothing is "kept" and "keep" has nothing to keep.
+  bool get isPresentKnown => verdict.phase != OcptConflictPhase.reopened || verdict.located != null;
 
   /// Get the decision that settled the card (the one that stands, or the latest), or null while
   /// nobody decided.
