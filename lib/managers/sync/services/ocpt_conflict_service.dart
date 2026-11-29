@@ -289,6 +289,8 @@ class OcptConflictService extends AbsOcptService {
             decidedAt: (now ?? DateTime.now()).toUtc(),
             revisionId: sealed?.headRevisionIds ?? '',
             replacedIds: replaced,
+            writeDeviceId: '',
+            writeVersion: 0,
             isDeleted: false,
           ),
           stamps: stamps,

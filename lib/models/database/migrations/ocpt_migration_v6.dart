@@ -17,6 +17,10 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 ///   `sync_conflicts`, what a merge set aside, `sync_conflict_decisions`, what was decided about
 ///   them, and `sync_devices`, the name of each device: all four out of the version payload
 ///   (`docs/adr/0036-scene-identity-is-synchronised.md`);
+/// - creates the local `sync_device_knowledge`, which writes of each device this replica has
+///   applied, and `sync_quiet_ticks`, the versions of its own stamps that were no person's edit.
+///   The first is seeded from the stamps the file already holds, one device at a time up to the
+///   highest version of each: those writes were applied by the rules before it;
 /// - drops the `row_field_versions` stamps of `screenplays.fountainText` and of every
 ///   `screenplay_snapshots` row: the working text and the safety copies are now local to each
 ///   replica, and a stamp left behind would push them again.
@@ -38,6 +42,15 @@ Future<void> ocptMigrateToSchemaV6({
   await migrator.createTable(database.ocptSyncConflictsTable);
   await migrator.createTable(database.ocptSyncConflictDecisionsTable);
   await migrator.createTable(database.ocptSyncDevicesTable);
+  await migrator.createTable(database.ocptSyncDeviceKnowledgeTable);
+  await migrator.createTable(database.ocptSyncQuietTicksTable);
+
+  // The replica's own entry is of no use (it knows its own writes) and is dropped by the first
+  // session, which knows the device id a migration does not.
+  await database.customStatement(
+    'INSERT OR IGNORE INTO sync_device_knowledge (device_id, prefix, ranges) '
+    "SELECT device_id, MAX(version), '' FROM row_field_versions GROUP BY device_id",
+  );
 
   await database.customStatement(
     "DELETE FROM row_field_versions WHERE table_name = 'screenplay_snapshots' "

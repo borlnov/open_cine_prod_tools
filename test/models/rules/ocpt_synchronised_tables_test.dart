@@ -100,6 +100,8 @@ void main() {
       'sync_parked_changesets',
       'screenplay_sync_heads',
       'screenplay_snapshots',
+      'sync_device_knowledge',
+      'sync_quiet_ticks',
     };
 
     expect(names.intersection(localTableNames), isEmpty);

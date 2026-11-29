@@ -119,11 +119,14 @@ void main() {
       ..execute('DROP TABLE sync_conflicts')
       ..execute('DROP TABLE sync_conflict_decisions')
       ..execute('DROP TABLE sync_devices')
+      ..execute('DROP TABLE sync_device_knowledge')
+      ..execute('DROP TABLE sync_quiet_ticks')
       ..execute(
         'INSERT INTO row_field_versions (table_name, row_id, column_name, version, device_id) '
         "VALUES ('screenplays', 's1', 'fountainText', 3, 'd1'), "
         "('screenplays', 's1', 'title', 3, 'd1'), "
-        "('screenplay_snapshots', 'snap1', 'fountainText', 3, 'd1')",
+        "('screenplay_snapshots', 'snap1', 'fountainText', 3, 'd1'), "
+        "('shots', 'shot1', 'framing', 9, 'd2'), ('shots', 'shot1', 'notes', 4, 'd2')",
       )
       ..execute('PRAGMA user_version = 5')
       ..dispose();
@@ -139,9 +142,14 @@ void main() {
     expect(await migrated.select(migrated.ocptSyncConflictDecisionsTable).get(), isEmpty);
     expect(await migrated.select(migrated.ocptSyncDevicesTable).get(), isEmpty);
     final stamps = await migrated.select(migrated.ocptRowFieldVersionsTable).get();
-    expect(stamps.map((stamp) => '${stamp.targetTableName}.${stamp.columnName}'), [
-      'screenplays.title',
-    ]);
+    expect(
+      stamps.map((stamp) => '${stamp.targetTableName}.${stamp.columnName}').toSet(),
+      {'screenplays.title', 'shots.framing', 'shots.notes'},
+    );
+    expect(await migrated.select(migrated.ocptSyncQuietTicksTable).get(), isEmpty);
+    // What the file held of each device was applied before: its highest version is known.
+    final knowledge = await migrated.select(migrated.ocptSyncDeviceKnowledgeTable).get();
+    expect({for (final row in knowledge) row.deviceId: row.prefix}, {'d1': 3, 'd2': 9});
     final userVersion = await migrated.customSelect('PRAGMA user_version').getSingle();
     expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);
   });

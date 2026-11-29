@@ -56,6 +56,14 @@ class OcptSyncConflictDecisionsTable extends Table {
   /// Get the ids of the decisions this one replaces, joined with commas.
   TextColumn get replacedIds => text().withDefault(const Constant(''))();
 
+  /// Get the device that stamped the write this decision made to a column or a tombstone, or the
+  /// empty string when it wrote nothing but itself. With [writeVersion], it is what tells two
+  /// writes that come from decisions about the same conflict from two edits that collided.
+  TextColumn get writeDeviceId => text().withDefault(const Constant(''))();
+
+  /// Get the version the write this decision made was stamped with, or 0 when it made none.
+  IntColumn get writeVersion => integer().withDefault(const Constant(0))();
+
   /// {@macro open_cine_prod_tools.isDeleted}
   BoolColumn get isDeleted => boolean().withDefault(const Constant(false))();
 

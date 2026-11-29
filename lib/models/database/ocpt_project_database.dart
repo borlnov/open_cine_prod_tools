@@ -97,9 +97,11 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_storyboard_anno
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_storyboard_panels_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_conflict_decisions_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_conflicts_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_device_knowledge_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_devices_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_pairings_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_parked_changesets_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_quiet_ticks_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_relay_cursors_table.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_weekday_mask.dart';
 
@@ -192,7 +194,9 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
 /// replica's own text stood when it last exchanged it ([OcptScreenplaySyncHeadsTable], local) with
 /// the whole texts that spare it a walk through the history ([OcptScreenplayTextCheckpointsTable],
 /// local), and what the merges set aside ([OcptSyncConflictsTable]) and the name each device goes
-/// by ([OcptSyncDevicesTable]); and the shot list's storyboard and floor plans — a shot's ordered
+/// by ([OcptSyncDevicesTable]), with which writes of each device this replica has applied
+/// ([OcptSyncDeviceKnowledgeTable], local) and which of its own versions were no person's edit
+/// ([OcptSyncQuietTicksTable], local); and the shot list's storyboard and floor plans — a shot's ordered
 /// panels ([OcptStoryboardPanelsTable]) and each panel's light annotation marks
 /// ([OcptStoryboardAnnotationsTable]), and a sequence's floor plan sets ([OcptFloorPlanSetsTable]),
 /// the symbols placed on them ([OcptFloorPlanSymbolsTable]) and the movement and camera-move arrows
@@ -212,7 +216,8 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
 /// 0.3.1, renames the `labelText` stamps of `storyboard_annotations` to `text` in
 /// `row_field_versions` (`ocptMigrateToSchemaV5`). Schema version 6 creates
 /// [OcptSyncParkedChangesetsTable], [OcptScreenplayRevisionsTable],
-/// [OcptScreenplaySyncHeadsTable] and [OcptSyncConflictsTable] (`ocptMigrateToSchemaV6`).
+/// [OcptScreenplaySyncHeadsTable], [OcptSyncConflictsTable], [OcptSyncDeviceKnowledgeTable] and
+/// [OcptSyncQuietTicksTable] (`ocptMigrateToSchemaV6`).
 ///
 /// `OcptProjectsManager` owns the single instance open at a time.
 @DriftDatabase(
@@ -276,6 +281,8 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
     OcptSyncConflictsTable,
     OcptSyncConflictDecisionsTable,
     OcptSyncDevicesTable,
+    OcptSyncDeviceKnowledgeTable,
+    OcptSyncQuietTicksTable,
   ],
 )
 class OcptProjectDatabase extends _$OcptProjectDatabase {
