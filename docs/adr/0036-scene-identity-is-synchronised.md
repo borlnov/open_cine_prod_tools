@@ -188,25 +188,28 @@ edit.
 
 ## Deciding a conflict
 
-A decision about a conflict is **one record** in a single synchronised column of the conflict row
-(`resolution_record`), written whole, so that two decisions never mix their columns; `status`
-becomes a local mirror of it. A record carries its own id and the ids of every decision it
-replaces. When a replica meets another record for the same row, the engine does not let the order
-of the stamps pick: it merges the two records with a pure function of them
-(`ocptMergeConflictRecords`). A decision that knew the other replaces it, so an informed later
-decision wins; two that did not know one another and agree on the outcome close the conflict; two
-that disagree **reopen** it, as a record whose id derives from the decisions it stands for, so
-every replica that sees both writes the very same one. A reopening is an ordinary record: the next
-decision replaces it, and there is never a conflict about a conflict. No knowledge vector is needed.
+A decision about a conflict is an **immutable row** of `sync_conflict_decisions`, a synchronised
+table out of the version payload for the reason of the other history tables. It carries the choice,
+the passage it leaves in the text and the one it took out, its author and time, the revision it
+sealed, and `replacedIds`: the ids of every decision standing for the conflict when it was made,
+and of those they replaced. Nothing updates, merges or deletes a row, so the table is a grow-only
+set, and **where a conflict stands is derived from the set** (`ocptConflictVerdict`): the decisions
+no other replaces stand; none is open, one outcome resolved, several outcomes reopened, whichever
+order the rows arrived in. An earlier design stored one record in a column of the conflict row and
+merged records on receipt; it stamped the merged record as the incoming device (dropping an unpushed
+local decision from the outbox), was not associative when decisions agree, and wrote nothing a later
+stale save could merge against. A set has none of these.
 
-The text a decision changes goes through the ordinary save of the screenplay, so a decision is an
-edit like any other. A resolved conflict stays readable for thirty days and is then tombstoned at
-the start of a session, which every replica does the same.
+Deciding seals a revision over every leaf of the history (an empty delta when the text is left
+alone), so a later stale save merges against it and cannot recompute the passage as a new conflict.
+When two sides of a merge each carry a decision about the same conflict and disagree on what they
+left in the text, the merge records no new row: the standing decisions reopen the conflict, and
+the text keeps the deterministic winner. A conflict decided more than thirty days ago is not shown;
+nothing is tombstoned.
 
-**Device names** travel in `sync_devices`, a synchronised table written by each device for itself.
-Like the history tables it stays out of the version payload: it says who a device is, not what the
-user edits, and a restore must not tombstone the name another replica goes by. The presence frame
-is unchanged; the avatars look the name up by device id.
+**Device names** travel in `sync_devices`, a synchronised table written by each device for itself;
+a blank name overwrites the name written before. Like the history tables it stays out of the
+version payload. The presence frame is unchanged; the avatars look the name up by device id.
 
 ## Consequences
 

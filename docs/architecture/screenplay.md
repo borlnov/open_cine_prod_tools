@@ -263,7 +263,7 @@ model, the title page, the spell-checking, the docks and the syntax guide.
 
 - **Conflicts**: a passage both replicas changed is kept as one side's version and the other is a
   card in the `Conflicts` tab (see [`sync.md`](sync.md)). The styled editor marks the kept passage
-  with an **accent bar in the left margin**, drawn by a super_editor document layer
+  with an **amber bar in the left margin**, drawn by a super_editor document layer
   (`OcptConflictBarsLayerBuilder`, `ocpt_conflict_bars_layer.dart`) from the first node of the
   passage to its last, so the page simulation and the fluid surface share it and no component
   builder has to claim a node another one claims; a click on the bar opens the card in a popover

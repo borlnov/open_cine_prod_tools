@@ -169,8 +169,8 @@ leaves of the history it integrated and the text they merge into.
 - **`sync_conflicts`** is synchronised: `kind`, `targetTableName`/`rowId`/`columnName`,
   `screenplayId`, `revisionId`, the base, winning and losing passages with their context and start
   line, the device and version of each side, `detectedAt` (the creation time of the leaf merged, so
-  every replica agrees), `resolution_record` for the decision and `status`, a **local** mirror of
-  that record (`ocptSynchronisedLocalColumns`: never stamped, derived again by every replica).
+  every replica agrees). Nothing on the row says it was decided: the decisions are rows of
+  `sync_conflict_decisions`, and what they say is derived.
   `OcptSyncSession` keeps no list in memory any more; the rows survive the session. Both history
   tables stay out of the version payload (see [`foundations.md`](foundations.md)).
 - **The editor.** `OcptScreenplayService.saveScreenplayText` takes the `baseText` the editor's
@@ -221,33 +221,42 @@ behind two relays keeps two independent delivery cursors.
 
 `OcptConflictService` (`lib/managers/sync/services/`) reads the rows and writes the decisions.
 `ocptGroupConflicts` (`lib/models/rules/`) groups the rows of one lost passage into a card
-(`OcptConflictGroup`), since a superseded step of a merge can leave a second row for the same
-passage: a decision is written to every row of the card at once. A card also says whether **the
-passage that stayed can still be found** in the text (`ocptLocatePassage`: the passage and its
-context decide, the recorded line is only a hint, and the nearest of several matches wins): when it
-cannot, "take the other" is withheld and Keep and Edit remain. A whole-text card offers Keep and
-Take the other only.
+(`OcptConflictGroup`): rows are one card when the same device and version lost the same text over
+the same base text and one side of their context is the same, and **never** when they come from
+one merge step (the same revision), however alike. Cards are ordered by place in the script
+(episode, then line). A card also says whether **the passage in the text can still be found**
+(`ocptLocatePassage`): the passage is looked up by its text, and its context and recorded line only
+choose between several occurrences (a renumbered neighbouring heading or an adjacent edit must not
+hide the action); a tie is refused rather than guessed, so a wrong occurrence is never replaced.
+When it cannot be found, "take the other" is withheld and Keep and Edit remain. A whole-text card
+offers Keep and Take the other only, the latter confirmed first and after a safety snapshot.
 
-- **The text is an ordinary edit.** `resolve` replaces the lines of the passage (or the whole text)
-  and saves through `OcptScreenplayService.saveScreenplayText`, in one transaction with the decision,
-  so a stale editor buffer is merged like for any save and the text reaches the others as the next
-  sealed revision. An Edit whose passage can no longer be found records the result and leaves the
-  text alone (`OcptConflictResolveOutcome.resolvedWithoutPlacing`).
-- **A decision is one record** (`OcptConflictResolutionRecord`, JSON in the single synchronised
-  column `resolution_record`, written whole): its id, the id it replaces and every ancestor id, the
-  choice, the digest of the outcome, the author and the time. Nothing depends on a knowledge vector.
-- **Concurrent decisions are settled by the records, not by the order of the stamps.** On receipt,
-  `OcptMergeService` merges the local and the incoming record with `ocptMergeConflictRecords`, a
-  pure function that is commutative, associative and idempotent: a decision that knows another (its
-  id is among the ancestors) replaces it, so **an informed later decision simply wins**; two
-  decisions that did not know one another and have the same outcome digest close the conflict (the
-  lowest id stands); different outcomes **reopen** it, as a record whose id derives from the ids
-  it stands for and which lists them, identical on every replica. A reopening is an ordinary record
-  the next decision replaces, so there is never a conflict about a conflict. What the merge writes
-  is stamped with the later of the two stamps and not pushed again by whoever computed it.
-- **Resolved conflicts** stay readable for thirty days: `purgeResolved` tombstones them at the start
-  of each session (`OcptSyncSession.prepareDevice`), every replica deciding the same from the
-  decision's own time.
+- **A decision is an immutable row** of `sync_conflict_decisions` (synchronised, out of the version
+  payload): the conflict, the choice, the passage it leaves in the text and the one it took out,
+  the device, the time, the revision it sealed, and the ids of every decision that stood when it
+  was made (and of those they replaced). Rows are never updated, merged or deleted: the table is a
+  grow-only set, so nothing depends on the order replicas receive them in.
+- **Where a conflict stands is derived** (`ocptConflictVerdict`, a function of the set alone): the
+  decisions no other decision replaces *stand*; none is open, standing decisions with one outcome
+  are resolved, several outcomes **reopen** the conflict, the candidates being the standing
+  outcomes with the one found in the text first. An informed decision replaces what it knew, so it
+  wins. A property test runs random causal histories over three and four replicas in every
+  delivery order.
+- **Deciding is one transaction**: the open editor's unsaved buffer is written first (the conflicts
+  bloc awaits the flushers the modes register), then the text is changed through the ordinary save
+  when the decision changes it, a revision is **always** sealed over the leaves of the history (an
+  empty delta for Keep), and the decision rows are inserted, one per conflict of the card. A later
+  stale save merges against that revision instead of recomputing the hunk under a new id.
+- **A merge between two sides that each carry a decision about a conflict records no new row**
+  (`OcptScreenplayMergeService`): the sides disagree on what those decisions left in the text, and
+  the decisions, standing side by side, reopen the conflict. The text keeps the usual
+  deterministic winner.
+- **Nothing is purged.** A conflict decided more than thirty days ago is simply not shown. A
+  decision whose choice this build does not know is kept and ignored, the conflict showing as it
+  was. A conflict that reopens is told of again, once.
+- **The modes follow.** A local decision, like a local save, is announced on
+  `OcptSyncManager.appliedChanges`, so the editor and the other modes read their data again; the
+  conflicts bloc reads again a moment after the last announcement.
 
 ### Who did it: `sync_devices`
 
@@ -274,10 +283,11 @@ conflicts, only when one involves an edit of this device, through the app's one 
 
 In the screenplay, `ocptConflictSpans` finds each open passage in the text being edited. The
 styled editor draws an accent bar in the left margin through a super_editor document layer
-(`OcptConflictBarsLayerBuilder`, page simulation and fluid alike), a click on which opens the same
-card in a popover; the raw source tints the passage; the scene list puts a dot on the scene and the
-inspector a group at its top. When a merge changes the line under the caret, a short notice says who
-wrote the change (`ocptChangedAroundLine`).
+(`OcptConflictBarsLayerBuilder`, page simulation and fluid alike) in the page's left margin, left
+of the scene numbers and scaled with the zoom, a click on which (or Enter on the focused bar)
+opens the same card in a popover beside it; the raw source tints the passage; the scene list puts
+a dot on the scene and the inspector a group at its top. When a merge changes the line under the
+caret, a short notice says who wrote the change (`ocptChangedAroundLine`).
 
 ### Presence
 
