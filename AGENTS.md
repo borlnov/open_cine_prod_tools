@@ -221,7 +221,8 @@ What follows is the short list of rules that hold **everywhere**, and that a fil
   its `contentDigest` and its `OcptProjectVersionsRestoreOps.applyPayload` together (its
   `hydratePreview` sits in the same file). A table recording history or sync state — a local one, or
   a synchronised one such as `screenplay_revisions`, `sync_conflicts`,
-  `sync_conflict_decisions` and `sync_devices` — stays out of the payload, since a restore would otherwise tombstone rows other replicas need (ADR 0036);
+  `sync_conflict_decisions` and `sync_devices` — stays out of the payload, since a restore would
+  otherwise tombstone rows other replicas need (ADR 0036);
   say why beside it. A column that is derived from the replica's own state (`scenes.charStart`,
   `scenes.charEnd`) or is the replica's working copy of what it exchanges
   otherwise (`screenplays.fountainText`, whose revisions travel instead) is local to it and is
