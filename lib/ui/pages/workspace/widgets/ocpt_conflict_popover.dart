@@ -179,54 +179,21 @@ class OcptConflictPopoverHostState extends State<OcptConflictPopoverHost> {
     },
     child: OverlayPortal(
       controller: _portal,
-      overlayChildBuilder: _buildPopover,
+      overlayChildBuilder: (context) => switch (_groupId) {
+        null => const SizedBox.shrink(),
+        final groupId => _OcptConflictPopoverSurface(
+          groupId: groupId,
+          anchor: _anchor,
+          isSuspended: _isSuspended,
+          focusNode: _focusNode,
+          onClose: dismiss,
+          onDialogOpening: () => setState(() => _isSuspended = true),
+          onDialogClosed: () => setState(() => _isSuspended = false),
+        ),
+      },
       child: widget.child,
     ),
   );
-
-  /// Build the popover and the transparent layer a click outside it lands on.
-  Widget _buildPopover(BuildContext context) {
-    final groupId = _groupId;
-    if (groupId == null) {
-      return const SizedBox.shrink();
-    }
-
-    return Visibility(
-      visible: !_isSuspended,
-      maintainState: true,
-      child: CallbackShortcuts(
-        bindings: {const SingleActivator(LogicalKeyboardKey.escape): dismiss},
-        child: Focus(
-          focusNode: _focusNode,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: dismiss),
-              ),
-              Positioned.fill(
-                child: CustomSingleChildLayout(
-                  delegate: _PopoverLayoutDelegate(anchor: _anchor),
-                  child: Material(
-                    elevation: 6,
-                    borderRadius: BorderRadius.circular(8),
-                    color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                    child: SingleChildScrollView(
-                      child: OcptConflictPopover(
-                        groupId: groupId,
-                        onClose: dismiss,
-                        onDialogOpening: () => setState(() => _isSuspended = true),
-                        onDialogClosed: () => setState(() => _isSuspended = false),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 
   /// Dispose the focus of the popover.
   @override
@@ -234,6 +201,80 @@ class OcptConflictPopoverHostState extends State<OcptConflictPopoverHost> {
     _focusNode.dispose();
     super.dispose();
   }
+}
+
+/// The popover over the whole overlay: the strip a click outside closes it on, and the card itself
+/// placed around the passage.
+class _OcptConflictPopoverSurface extends StatelessWidget {
+  /// The card the popover is about.
+  final String groupId;
+
+  /// The passage's bar, in global coordinates.
+  final Rect anchor;
+
+  /// Whether a dialog is open over the popover, which then hides.
+  final bool isSuspended;
+
+  /// The focus of the popover, which Escape is read from.
+  final FocusNode focusNode;
+
+  /// Called when the popover has to close.
+  final VoidCallback onClose;
+
+  /// Called when a dialog is about to open over the popover.
+  final VoidCallback onDialogOpening;
+
+  /// Called when that dialog is closed.
+  final VoidCallback onDialogClosed;
+
+  /// Class constructor
+  const _OcptConflictPopoverSurface({
+    required this.groupId,
+    required this.anchor,
+    required this.isSuspended,
+    required this.focusNode,
+    required this.onClose,
+    required this.onDialogOpening,
+    required this.onDialogClosed,
+  });
+
+  /// Build the popover, kept in the tree while a dialog hides it.
+  @override
+  Widget build(BuildContext context) => Visibility(
+    visible: !isSuspended,
+    maintainState: true,
+    child: CallbackShortcuts(
+      bindings: {const SingleActivator(LogicalKeyboardKey.escape): onClose},
+      child: Focus(
+        focusNode: focusNode,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: onClose),
+            ),
+            Positioned.fill(
+              child: CustomSingleChildLayout(
+                delegate: _PopoverLayoutDelegate(anchor: anchor),
+                child: Material(
+                  elevation: 6,
+                  borderRadius: BorderRadius.circular(8),
+                  color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                  child: SingleChildScrollView(
+                    child: OcptConflictPopover(
+                      groupId: groupId,
+                      onClose: onClose,
+                      onDialogOpening: onDialogOpening,
+                      onDialogClosed: onDialogClosed,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 /// Lays the popover out next to the passage, once its own size is known.
