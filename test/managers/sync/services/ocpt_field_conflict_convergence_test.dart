@@ -13,8 +13,13 @@ import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'ocpt_field_conflict_test_doubles.dart';
 import 'ocpt_sync_replica_test_doubles.dart';
 
-/// Run the randomised convergence test: three replicas over two relays make random edits, deletes,
-/// decisions and syncs in random order, then settle.
+/// How many seeds the randomised test runs: the repository keeps a few, a hunt for a rare
+/// divergence passes a larger number as the environment variable `OCPT_SEEDS=200`.
+final _seedCount = int.tryParse(Platform.environment['OCPT_SEEDS'] ?? '') ?? 12;
+
+/// Run the randomised convergence test: replicas over two relays make random edits, deletes,
+/// version restores and their undo, erasures, decisions and syncs in random order, one of them
+/// joining late from a copy of another, then settle.
 void main() {
   setUpAll(() => OcptGlobalManager.instance);
 
@@ -22,15 +27,21 @@ void main() {
     'shots',
     'shooting_days',
     'shooting_slots',
+    'locations',
     'sync_conflicts',
     'sync_conflict_decisions',
     'people',
+    'person_erasures',
   ];
 
   Future<List<String>> dump(OcptSyncReplica replica) async {
     final lines = <String>[];
     for (final table in tables) {
-      final rows = await replica.database.customSelect('SELECT * FROM $table ORDER BY id').get();
+      final rows = await replica.database
+          .customSelect(
+            'SELECT * FROM $table ORDER BY ${table == 'person_erasures' ? 'person_id' : 'id'}',
+          )
+          .get();
       for (final row in rows) {
         // Every column is compared: the row a replica stamped last is the one all of them hold.
         lines.add('$table ${row.data}');
@@ -40,8 +51,8 @@ void main() {
     return lines;
   }
 
-  for (final seed in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
-    test('three replicas, two relays, random operations (seed $seed): same values, same conflicts, '
+  for (final seed in List.generate(_seedCount, (i) => i + 1)) {
+    test('replicas, two relays, random operations (seed $seed): same values, same conflicts, '
         'same decisions, and quiet once settled', () async {
       final random = Random(seed);
       final tempDir = await createRelayDirectory('ocpt_field_random_');
@@ -58,7 +69,11 @@ void main() {
         await tempDir.delete(recursive: true);
       });
 
+      await a.insertProjectInfo();
       await a.insertDay('day-1');
+      for (final id in ['loc-1', 'loc-2', 'loc-3']) {
+        await a.insertLocation(id);
+      }
       for (final id in ['slot-1', 'slot-2']) {
         await a.insertSlot(id, 'day-1');
       }
@@ -91,9 +106,10 @@ void main() {
       }
 
       var counter = 0;
-      for (var step = 0; step < 60; step++) {
+      var hasJoinedLate = false;
+      for (var step = 0; step < 70; step++) {
         final replica = all[random.nextInt(all.length)];
-        switch (random.nextInt(10)) {
+        switch (random.nextInt(14)) {
           case 0 || 1 || 2:
             final shot = 'shot-${1 + random.nextInt(3)}';
             if (await replica.read('shots', shot, 'is_deleted') == 0) {
@@ -120,11 +136,17 @@ void main() {
               ]);
             }
           case 5 || 6:
-            final open = (await replica.fieldConflicts()).conflicts.where((c) => c.isOpen).toList();
+            final fields = await replica.fieldConflicts();
+            final open = [
+              ...fields.conflicts.where((c) => c.isOpen),
+              if (random.nextInt(3) == 0) ...fields.journal,
+            ];
             if (open.isNotEmpty) {
               final conflict = open[random.nextInt(open.length)];
               final choices = conflict.isEditVersusDelete
                   ? [OcptConflictChoice.restore, OcptConflictChoice.leaveDeleted]
+                  : conflict.isJournal
+                  ? [OcptConflictChoice.takeOther]
                   : [
                       OcptConflictChoice.keep,
                       OcptConflictChoice.takeOther,
@@ -149,6 +171,49 @@ void main() {
                 });
               }
             }
+          case 8:
+            // A reference: a slot's location, a location's contact.
+            if (random.nextBool()) {
+              final slot = 'slot-${1 + random.nextInt(2)}';
+              final location = 'loc-${1 + random.nextInt(3)}';
+              if (await replica.read('shooting_slots', slot, 'is_deleted') == 0 &&
+                  await replica.read('locations', location, 'is_deleted') == 0) {
+                await replica.setColumns('shooting_slots', slot, {'location_id': location});
+              }
+            } else {
+              final location = 'loc-${1 + random.nextInt(3)}';
+              final person = 'person-${1 + random.nextInt(2)}';
+              if (await replica.read('locations', location, 'is_deleted') == 0 &&
+                  await replica.read('people', person, 'is_deleted') == 0) {
+                await replica.setColumns('locations', location, {'contact_person_id': person});
+              }
+            }
+          case 9:
+            final location = 'loc-${1 + random.nextInt(3)}';
+            if (random.nextInt(3) == 0 &&
+                await replica.read('locations', location, 'is_deleted') == 0) {
+              await replica.deleteRow('locations', location);
+            } else if (await replica.read('locations', location, 'is_deleted') == 0) {
+              await replica.setColumns('locations', location, {'notes': 'l${counter++}'});
+            }
+          case 10:
+            await replica.createVersion('v${counter++}');
+          case 11:
+            // A restore of a version, or the undo of the last one.
+            final ids = await replica.versionIds();
+            if (ids.isNotEmpty) {
+              await replica.restoreVersion(
+                random.nextBool() ? ids.last : ids[random.nextInt(ids.length)],
+              );
+            }
+          case 12:
+            if (!hasJoinedLate && step > 25) {
+              hasJoinedLate = true;
+              final from = all[random.nextInt(all.length)];
+              final copy = await from.copyTo('device-d', File('${tempDir.path}/device-d.ocpt'));
+              all.add(copy);
+              await copy.sync(relays[1], relayId: 'relay-2');
+            }
           default:
             await sync(replica);
         }
@@ -157,7 +222,7 @@ void main() {
       Future<int> total() async =>
           await relayChangesetCount(relays[0]) + await relayChangesetCount(relays[1]);
 
-      for (var round = 0; round < 6; round++) {
+      for (var round = 0; round < 8; round++) {
         for (final replica in all) {
           await replica.sync(relays[0]);
           await replica.sync(relays[1], relayId: 'relay-2');
@@ -183,11 +248,28 @@ void main() {
       expect(verdicts.values.toSet(), hasLength(1), reason: '$verdicts');
       expect(await total(), count, reason: 'no further changeset once settled');
       for (final person in tokens.keys) {
-        if (await all.first.read('people', person, 'is_deleted') == 1) {
+        if (await all.first.read('people', person, 'is_deleted') == 1 &&
+            (await all.first.database.select(all.first.database.ocptPersonErasuresTable).get()).any(
+              (fact) => fact.personId == person,
+            )) {
           for (final replica in all) {
             final raw = await replica.rawContent();
             for (final token in tokens[person]!) {
-              expect(raw.contains(token), isFalse, reason: '${replica.deviceId} holds $token');
+              // A version cut before the erasure keeps the text it was cut with, and is scrubbed
+              // where it is read.
+              final versions = await replica.database
+                  .select(replica.database.ocptProjectVersionsTable)
+                  .get();
+              final pattern = RegExp('$token(?!\\d)');
+              final holders = versions.fold(
+                0,
+                (sum, v) => sum + pattern.allMatches(v.payload).length,
+              );
+              expect(
+                pattern.allMatches(raw).length,
+                holders,
+                reason: '${replica.deviceId} holds $token outside its versions',
+              );
             }
           }
         }

@@ -312,10 +312,29 @@ The per-column merge converges on the stamp that wins; what loses is kept
   Taking back a journal entry is taking the other value. `OcptConflictService.loadFieldConflicts`
   reads them as `OcptFieldConflict` models (typed values, devices, versions, the decisions and
   their verdict), the journal apart, with the thirty-day rules.
-- **Erased people.** After every changeset `OcptErasureScrubOps` blanks again what an erased person
-  left (the row, the rows they own, the roles cast with them) and empties and tombstones every
-  conflict and decision about them, or holding their id in a kept value. No edit-versus-delete
-  conflict is raised about them.
+- **Erased people.** An erasure is a **fact**: `deletePerson` writes a `person_erasures` row (grow-only,
+  synchronised, out of the version payload) in its transaction, with the scrub of the conflicts and
+  decisions about the person and of the parked payloads that can be read as JSON. A person row
+  tombstoned by a version restore is no erasure. Every replica records the facts it receives in
+  `local_erasures` (`OcptErasureScrubOps.scrub`, run after a changeset that touches what an erasure
+  concerns, and at the session start by `OcptChangesetService.syncErasureFacts`, which also writes
+  the fact of an erasure recorded only locally), so that a restore never brings the person back,
+  and blanks again what a concurrent edit brought back: the row, the rows only they own
+  (`ocptPersonOwnedColumns`) and the roles cast with them. A conflict is about a person when its
+  row is theirs or only theirs, or a value it kept holds their id; a row that merely links them
+  keeps its conflicts. A changeset is stripped of what concerns their rows when it is parked. No
+  edit-versus-delete conflict is raised about them.
+- **Restoring and leaving deleted.** A restore of a deleted row lifts the tombstones of the very
+  tick of the row's own deletion, waits only for the rows it belongs to
+  (`ocptOwnershipReferences`, with a guard test over every foreign key of the schema), writes the
+  edited values the card shows where the row does not hold them, and is refused
+  (`referenceDeleted`) when a value it writes names a deleted row; taking back or editing a
+  reference is refused the same way. Leaving a row deleted answers `changed` for a live row no
+  standing restore brought back, and puts back exactly what a standing restore lifted.
+- **Cost.** `row_field_versions` is indexed by `(device_id, version)` and by `version`, so the
+  highest version of a device, the engine ticks and the stamps of a range are index reads. The
+  knowledge is seeded once per open project, quiet ticks are read for the versions a candidate
+  concerns and forgotten once no stamp of theirs is current.
 
 ### Who did it: `sync_devices`
 

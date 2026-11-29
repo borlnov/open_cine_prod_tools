@@ -61,18 +61,27 @@ ignored. A field whose input spans several lines is long; four single-line texts
 and the notes of the link tables are long too, since overwriting them in silence could hurt.
 
 **An edit meeting a delete is one conflict about the row**, gathering the edited non-ignored
-columns of the side that edited. The delete stays (as before). Deleting a parent that tombstones its
-children in one tick raises a conflict only on a row somebody edited. Bringing the row back lifts
-every tombstone stamped by the very same tick as the deletion, as ordinary stamped writes; a row
-whose parent another deletion took cannot be restored alone and is refused.
+columns of the side that edited, one for each device that edited. The delete stays (as before).
+Whichever of the two replicas receives the other's write second records it, under the same id; a
+replica that deleted a row it had edited itself has no card. Deleting a parent that tombstones its
+children in one tick raises a conflict only on a row somebody edited. A project version restore that
+tombstones a row another replica edited raises the same card; its plain overwrites of a column go to
+the journal only. Bringing the row back lifts every tombstone the very tick of its own deletion
+stamped, as ordinary stamped writes, and puts back the edit the card shows where the row does not
+hold it; it waits only for the rows the row **belongs to** (`ocptOwnershipReferences`, a guard test
+over the foreign keys of the schema classifies each one as owner or lookup), and is refused when a
+value it would write names a deleted row. Leaving it deleted never deletes live work: a row that is
+live without a standing decision to bring it back is answered `changed`, and over a standing restore
+it puts back exactly the rows that restore lifted.
 
 **Writes that are no person's edit are never read as one.** The versions this replica stamps while
-applying a changeset (what it derives from a text, the conflict rows, a scrub) are recorded in
-`sync_quiet_ticks` as engine ticks, and the tick of a project version restore as a restore tick;
-the ticks of a changeset travel in its payload (`quiet`). An engine write never raises anything. A
-restore writes to the journal only, never a card, so restoring a version while another replica edits
-converges quietly. (A restore that deletes a row another replica edited leaves the edit in the
-deleted row, with no card.)
+applying a changeset (what it derives from a text, the conflict rows, a scrub), except the stamps
+the changeset itself carries, are recorded in `sync_quiet_ticks` (keyed by device, so a copied file's
+ticks are not this replica's) as engine ticks, and the tick of a project version restore that wrote
+something as a restore tick; the ticks of a changeset travel in its payload (`quiet`). An engine
+write never raises anything. A restore's overwrites of a column go to the journal only, never a
+card, so restoring a version while another replica edits converges quietly; its deletes are cards.
+Quiet ticks no current stamp carries any more are forgotten.
 
 **Deciding reuses the decisions of the screenplay** (`sync_conflict_decisions`, immutable rows, a
 verdict derived from the set). *Keep* writes only the decision. *Take the other* and *edit* write the
@@ -83,15 +92,26 @@ decisions stand side by side with different outcomes), exactly as two decisions 
 An informed decision, written after both are known, replaces them. A stale decision is refused. A
 conflict stays a conflict and is never a conflict about a conflict.
 
-**Erasing a person erases what the merges kept of them.** After every changeset, a replica blanks
-again, as stamped idempotent writes, the row of an erased person (a concurrent edit may have brought
-a value back), the rows only they own, and the roles cast with them; and every conflict about the
-person, their rows, or holding their id in a kept value, and every decision about such a conflict, is
-emptied and tombstoned. A conflict that arrives after the erasure is scrubbed on receipt, and one an
-erasure meets later is scrubbed when it arrives. No edit-versus-delete conflict is raised for a
-person or a row about an erased person, so nothing can restore them. The decisions table is
-otherwise immutable; this is its one exception. (The relay holds changesets opaquely and is out of
-reach, as for the rest of an erasure.)
+**Erasing a person is a fact, and the fact drives the scrub.** A person row tombstoned is not an
+erasure: a project version restore tombstones people too, and undoing it brings them back. The
+erasure writes a row of `person_erasures` in its transaction, grow-only and synchronised, out of the
+version payload so that restoring an older version never forgets it; every replica records it in its
+own `local_erasures` when it receives it, which is what makes a restore of its versions scrub the
+person. A project from before the fact existed gets its facts, stamped, from `local_erasures` at the
+session start. Only the facts drive what follows. The erasure itself scrubs, with no changeset to
+wait for, every conflict about the person and every decision about such a conflict (emptied and
+tombstoned) and what they say in the payloads of the parked changesets that can be read as JSON; and
+after a changeset that touches what an erasure concerns, a replica blanks again, as stamped
+idempotent writes, the person's row (a concurrent edit may have brought a value back), the rows only
+they own (positions, skills, unavailabilities, candidacies, assets) and the roles cast with them,
+and scrubs a conflict or a parked changeset that arrived later. What concerns a person is their
+row, the rows only they own and a kept value that holds their id; a row that merely links them (a
+location's contact, a crew assignment, a budget line) keeps its conflicts. No edit-versus-delete
+conflict is raised for a person or for the rows only they own. The package export and the snapshot
+scrub both tables the same way and drop the parked payloads. What cannot be reached: a parked
+payload that is not JSON, the parts of a conflict row that say nothing of the person on their own,
+the relay's copies, and the bytes of freed pages of the file. The decisions table is otherwise
+immutable; this is its one exception.
 
 **The history tables stay out of the version payload**: conflicts, decisions and the two local
 tables record what happened, and a restore that tombstoned them would remove what the other replicas
@@ -99,9 +119,13 @@ show.
 
 ## Consequences
 
-Each replica pays one read of the knowledge and quiet tables per changeset, an aggregate over the
-stamps of its own device, and one candidate check per incoming stamp that meets a stamp of its own
-(a replay or a foreign stamp costs a range lookup). Applying a changeset of about two thousand stamps
+Each replica pays one read of the knowledge table per changeset, two indexed lookups of the highest
+version of its own stamps (`row_field_versions` is indexed by device and version, and by version),
+a read of the quiet table for the versions of a candidate only, and one candidate check per incoming
+stamp that meets a stamp of its own (a replay or a foreign stamp costs a range lookup). The
+knowledge is seeded once per open project, and for a device nobody has heard of when its first
+changeset arrives; the scrub runs only when a person was erased and the changeset touches what an
+erasure concerns. Applying a changeset of about two thousand stamps
 costs the same within measurement error; a changeset in which every column of seventy-seven rows
 contradicts the replica's own is about three times slower, by the rows it writes.
 
@@ -110,5 +134,6 @@ replica that receives the other's changeset first, and the replica that already 
 write may produce none; the row arrives with the next changeset. A chain (A loses to B, then B loses
 to C) gives one row per lost value, each about the column and not about the chain.
 
-Not solved here: the conflict view and the marks on the objects, which read what this exposes, and
-a restore that tombstones a row another replica edited.
+Not solved here: the conflict view and the marks on the objects, which read what this exposes. A
+replica restored from a backup under the same device id reuses versions it already pushed: nothing
+says which of them were quiet.

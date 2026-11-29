@@ -209,8 +209,8 @@ What follows is the short list of rules that hold **everywhere**, and that a fil
 - **No service ever deletes a synchronised row** (ADR 0010): every synchronised table carries
   `isDeleted`, a "delete" is an update to it, and every read filters tombstones back out. The
   local tables — `project_versions`, `local_erasures`, `sync_relay_cursors`, `sync_pairings`,
-  `sync_parked_changesets`, `screenplay_sync_heads` and `screenplay_text_checkpoints` — are the
-  only exceptions, and
+  `sync_parked_changesets`, `sync_device_knowledge`, `sync_quiet_ticks`, `screenplay_sync_heads`
+  and `screenplay_text_checkpoints` — are the only exceptions, and
   `screenplay_snapshots`, local to the device, which prunes by marking a row.
 - Ordering is `sortKey`, a fractional index (`lib/models/rules/ocpt_fractional_key.dart`), so a move
   writes exactly one row. On a table that has a `sortKey`, the legacy `position` column is never
@@ -221,8 +221,8 @@ What follows is the short list of rules that hold **everywhere**, and that a fil
   its `contentDigest` and its `OcptProjectVersionsRestoreOps.applyPayload` together (its
   `hydratePreview` sits in the same file). A table recording history or sync state — a local one, or
   a synchronised one such as `screenplay_revisions`, `sync_conflicts`,
-  `sync_conflict_decisions` and `sync_devices` — stays out of the payload, since a restore would
-  otherwise tombstone rows other replicas need (ADR 0036);
+  `sync_conflict_decisions`, `sync_devices` and `person_erasures` — stays out of the payload, since
+  a restore would otherwise tombstone rows other replicas need (ADR 0036);
   say why beside it. A column that is derived from the replica's own state (`scenes.charStart`,
   `scenes.charEnd`) or is the replica's working copy of what it exchanges
   otherwise (`screenplays.fountainText`, whose revisions travel instead) is local to it and is

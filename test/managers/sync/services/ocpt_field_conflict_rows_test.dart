@@ -253,10 +253,11 @@ void main() {
       );
       final changeset = OcptChangeset(fieldStamps: [stamp(5), stamp(9)], knowledge: const {});
 
-      await a.changesetService.mergeService.applyChangeset(
+      final applied = await a.changesetService.mergeService.applyChangeset(
         fileDatabase: a.database,
         changeset: changeset,
       );
+      expect(applied.status.isSuccess, isTrue);
       final coverage = (await OcptKnowledgeOps.load(a.database))['device-z']!;
 
       expect(coverage.contains(5), isTrue);

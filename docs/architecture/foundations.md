@@ -666,9 +666,10 @@ the persistence, the project versions, the sync-ready data model and the read-on
   stamps of `storyboard_annotations` in `row_field_versions` to `text` (see [`sync.md`](sync.md)).
   The open cycle's step is v6 — `ocpt_migration_v6.dart`, which creates `sync_parked_changesets`,
   `screenplay_sync_heads`, `screenplay_text_checkpoints`, `screenplay_revisions`,
-  `sync_conflicts`, `sync_conflict_decisions`, `sync_devices`, `sync_device_knowledge` (which writes
-  of each device this replica applied, seeded from the stamps the file holds) and `sync_quiet_ticks`
-  (the versions of its own stamps that were no person's edit), and drops the
+  `sync_conflicts`, `sync_conflict_decisions`, `sync_devices`, `person_erasures` (the fact that a
+  person was erased), `sync_device_knowledge` (which writes of each device this replica applied,
+  seeded from the stamps the file holds) and `sync_quiet_ticks` (the versions of its own stamps that
+  were no person's edit), two indexes on `row_field_versions`, and drops the
   `row_field_versions` stamps of `screenplays.fountainText` and of `screenplay_snapshots`, which are
   local now (`scenes` becoming synchronised needs no step: its rows are stamped by the first
   session, which has the device id a migration lacks, nor does the first revision of a text, made by
@@ -826,11 +827,13 @@ the persistence, the project versions, the sync-ready data model and the read-on
   `shooting_block_candidates` does **not** join it: the link carries no `personId`, pointing at a
   candidacy rather than at a person, and it drops out on its own once that candidacy is tombstoned.
   A row belonging to a location or an element is nobody's personal data and is left alone by both.
-  **A fourth place keeps it in step on the merge path** (ADR 0037): after every changeset,
-  `OcptErasureScrubOps` blanks again the row of an erased person (a concurrent edit may have brought
-  a value back), the rows only they own and the roles cast with them, and empties and tombstones the
-  conflicts and decisions about them or holding their id in a kept value. It reuses
-  `OcptPeopleService.erasureCompanion`, so a column added to the erasure is blanked there too.
+  **A fourth place keeps it in step on the merge path** (ADR 0037): the erasure writes a
+  `person_erasures` fact, and `OcptErasureScrubOps` (which owns `personErasureCompanion`, the blanked
+  `people` row) blanks again, from the facts alone and after a changeset that touches what an erasure
+  concerns, the row of an erased person (a concurrent edit may have brought a value back), the rows
+  only they own and the roles cast with them, and empties and tombstones the conflicts and decisions
+  about them or holding their id in a kept value. A person row tombstoned by a version restore is
+  not erased. Every replica records the facts in `local_erasures`.
   That list is a table for the same reason `project_versions` is one: parked in
   `project_info.settingsJson` it would be captured, hashed and written back by any restore, which
   would forget the erasure and resurrect the person in one transaction. `local_erasures` is
