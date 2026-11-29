@@ -120,6 +120,13 @@ class OcptConflictPopoverHostState extends State<OcptConflictPopoverHost> {
   /// Whether a dialog is open over the popover, which then hides.
   bool _isSuspended = false;
 
+  /// The focus of the popover: taken when it opens, since the editor it opens over holds the focus
+  /// and would keep the keys, Escape included.
+  final FocusNode _focusNode = FocusNode(debugLabel: 'OcptConflictPopover');
+
+  /// What held the focus when the popover opened, given it back when it closes.
+  FocusNode? _previousFocus;
+
   /// Tell whether a popover is open.
   bool get isOpen => _groupId != null;
 
@@ -130,7 +137,15 @@ class OcptConflictPopoverHostState extends State<OcptConflictPopoverHost> {
       _anchor = anchor;
       _isSuspended = false;
     });
+    if (!_focusNode.hasFocus) {
+      _previousFocus = FocusManager.instance.primaryFocus;
+    }
     _portal.show();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && isOpen) {
+        _focusNode.requestFocus();
+      }
+    });
   }
 
   /// Close the popover.
@@ -139,6 +154,11 @@ class OcptConflictPopoverHostState extends State<OcptConflictPopoverHost> {
       return;
     }
 
+    final previousFocus = _previousFocus;
+    if (_focusNode.hasFocus && (previousFocus?.context?.mounted ?? false)) {
+      previousFocus!.requestFocus();
+    }
+    _previousFocus = null;
     _portal.hide();
     if (mounted) {
       setState(() {
@@ -177,7 +197,7 @@ class OcptConflictPopoverHostState extends State<OcptConflictPopoverHost> {
       child: CallbackShortcuts(
         bindings: {const SingleActivator(LogicalKeyboardKey.escape): dismiss},
         child: Focus(
-          autofocus: true,
+          focusNode: _focusNode,
           child: Stack(
             children: [
               Positioned.fill(
@@ -206,6 +226,13 @@ class OcptConflictPopoverHostState extends State<OcptConflictPopoverHost> {
         ),
       ),
     );
+  }
+
+  /// Dispose the focus of the popover.
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
   }
 }
 

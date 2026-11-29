@@ -23,6 +23,11 @@ void main() {
   setUpAll(() => OcptGlobalManager.instance);
 
   late StubConflictsBloc bloc;
+  late FocusNode fieldFocus;
+
+  setUp(() => fieldFocus = FocusNode());
+
+  tearDown(() => fieldFocus.dispose());
 
   /// Mount a button opening the popover next to [anchor], over the stub bloc.
   Future<void> pumpHost(
@@ -48,11 +53,16 @@ void main() {
             body: isHostShown
                 ? OcptConflictPopoverHost(
                     child: Builder(
-                      builder: (context) => TextButton(
-                        onPressed: () =>
-                            OcptConflictPopoverHost.maybeOf(context)
-                                ?.show(groupId: 'conflict-1', anchor: anchor),
-                        child: const Text('open'),
+                      builder: (context) => Column(
+                        children: [
+                          TextField(focusNode: fieldFocus),
+                          TextButton(
+                            onPressed: () =>
+                                OcptConflictPopoverHost.maybeOf(context)
+                                    ?.show(groupId: 'conflict-1', anchor: anchor),
+                            child: const Text('open'),
+                          ),
+                        ],
                       ),
                     ),
                   )
@@ -134,6 +144,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(OcptConflictPopover), findsNothing);
+  });
+
+  testWidgets('Escape closes it over a field that holds the focus, and gives it back', (
+    tester,
+  ) async {
+    await pumpHost(tester, anchor: const Rect.fromLTWH(20, 100, 3, 80));
+    fieldFocus.requestFocus();
+    await tester.pump();
+    expect(fieldFocus.hasFocus, isTrue);
+    await open(tester);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(OcptConflictPopover), findsNothing);
+    expect(fieldFocus.hasFocus, isTrue);
   });
 
   testWidgets('a click outside closes it', (tester) async {
