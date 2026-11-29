@@ -322,6 +322,18 @@ void main() {
     await bloc.close();
   });
 
+  test('the open and resolved cards are worked out once with the state', () async {
+    await insertConflict('c', winnerDeviceId: 'device-julie', loserDeviceId: ownDeviceId);
+    final bloc = buildBloc();
+    final state = await waitFor(bloc, (state) => state.groups.isNotEmpty);
+
+    expect(identical(state.openGroups, state.openGroups), isTrue);
+    expect(identical(state.resolvedGroups, state.resolvedGroups), isTrue);
+    expect(state.openGroups, hasLength(1));
+    expect(state.resolvedGroups, isEmpty);
+    await bloc.close();
+  });
+
   test('a decision closes the card and is read back', () async {
     await insertConflict('c', winnerDeviceId: 'device-julie', loserDeviceId: ownDeviceId);
     final bloc = buildBloc();

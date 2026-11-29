@@ -71,17 +71,11 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
   /// open it.
   final int tabRequestEpoch;
 
-  /// Get the cards that wait for a decision.
-  List<OcptConflictGroup> get openGroups => [
-    for (final group in groups)
-      if (group.isOpen) group,
-  ];
+  /// The cards that wait for a decision, worked out once with the state.
+  final List<OcptConflictGroup> openGroups;
 
-  /// Get the cards that were decided, latest decision first.
-  List<OcptConflictGroup> get resolvedGroups => [
-    for (final group in groups)
-      if (!group.isOpen && group.lastDecision != null) group,
-  ]..sort((a, b) => b.lastDecision!.decidedAtMs.compareTo(a.lastDecision!.decidedAtMs));
+  /// The cards that were decided, latest decision first, worked out once with the state.
+  final List<OcptConflictGroup> resolvedGroups;
 
   /// Get how many cards wait for a decision, every mode together.
   int get openCount => openGroups.length;
@@ -92,7 +86,7 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
   };
 
   /// Class constructor
-  const OcptConflictsState({
+  OcptConflictsState({
     required this.groups,
     required this.deviceNames,
     required this.ownDeviceId,
@@ -103,7 +97,8 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     required this.noticeEpoch,
     required this.tabRequestEpoch,
     required this.localDecisionEpoch,
-  });
+  }) : openGroups = _openOf(groups),
+       resolvedGroups = _resolvedOf(groups);
 
   /// Create the state of a project with no conflict read yet.
   const OcptConflictsState.init()
@@ -116,7 +111,21 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
       notice = null,
       noticeEpoch = 0,
       tabRequestEpoch = 0,
-      localDecisionEpoch = 0;
+      localDecisionEpoch = 0,
+      openGroups = const [],
+      resolvedGroups = const [];
+
+  /// Get the cards of [groups] that wait for a decision.
+  static List<OcptConflictGroup> _openOf(List<OcptConflictGroup> groups) => [
+    for (final group in groups)
+      if (group.isOpen) group,
+  ];
+
+  /// Get the cards of [groups] that were decided, latest decision first.
+  static List<OcptConflictGroup> _resolvedOf(List<OcptConflictGroup> groups) => [
+    for (final group in groups)
+      if (!group.isOpen && group.lastDecision != null) group,
+  ]..sort((a, b) => b.lastDecision!.decidedAtMs.compareTo(a.lastDecision!.decidedAtMs));
 
   /// Get how many cards of [mode] wait for a decision.
   int openCountOf(OcptWorkspaceMode mode) => openGroups.where((group) => group.mode == mode).length;
