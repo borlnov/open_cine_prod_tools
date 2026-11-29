@@ -27,10 +27,6 @@ import 'ocpt_sync_replica_test_doubles.dart';
 /// What a replica of the field conflict tests does to rows of any table, as a user's write would:
 /// stamped as its own device's.
 extension OcptFieldConflictReplica on OcptSyncReplica {
-  /// Find the table named [name] of the replica's file.
-  TableInfo<Table, Object?> _table(String name) =>
-      database.allTables.firstWhere((table) => table.actualTableName == name);
-
   /// Insert a row through [insert] into [table] and stamp every column of it.
   Future<void> insertRow<D extends DataClass>(
     TableInfo<Table, D> table,
@@ -119,7 +115,8 @@ extension OcptFieldConflictReplica on OcptSyncReplica {
   /// file with another tool would find in it.
   Future<String> rawContent() async {
     final copy = File(
-      '${Directory.systemTemp.path}/ocpt_raw_${deviceId}_${DateTime.now().microsecondsSinceEpoch}.ocpt',
+      '${Directory.systemTemp.path}/ocpt_raw_${deviceId}_'
+      '${DateTime.now().microsecondsSinceEpoch}.ocpt',
     );
     await database.customStatement("VACUUM INTO '${copy.path}'");
     final text = String.fromCharCodes(await copy.readAsBytes());
@@ -178,6 +175,11 @@ extension OcptFieldConflictReplica on OcptSyncReplica {
   /// Get the decoded value a conflict kept as its winner.
   Object? winnerValue(OcptSyncConflictRow row) => ocptDecodeFieldValue(row.winnerText);
 
+  /// Find the table named [name] of the replica's file.
+  TableInfo<Table, Object?> _table(String name) =>
+      database.allTables.firstWhere((table) => table.actualTableName == name);
+
+  /// Get the Dart spelling of the SQL column name [sql], as a stamp spells it.
   static String _dart(String sql) {
     final words = sql.split('_');
 

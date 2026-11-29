@@ -17,16 +17,17 @@ String ocptEncodeFieldValue(Object? value) =>
 /// Get the raw SQL cell value the JSON text [encoded] stands for: the inverse of
 /// [ocptEncodeFieldValue]. A text that is not JSON is read as the string it is.
 Object? ocptDecodeFieldValue(String encoded) {
-  Object? json;
+  Object? value;
   try {
-    json = jsonDecode(encoded);
+    final json = jsonDecode(encoded);
+    value = json is Map<String, dynamic> && json.length == 1 && json.containsKey(_blobKey)
+        ? base64Decode(json[_blobKey] as String)
+        : json;
   } on FormatException {
-    return encoded;
+    value = encoded;
   }
 
-  return json is Map<String, dynamic> && json.length == 1 && json.containsKey(_blobKey)
-      ? base64Decode(json[_blobKey] as String)
-      : json;
+  return value;
 }
 
 /// Tell whether the raw SQL cell values [a] and [b] are the same value: a blob by its bytes, and a
@@ -53,13 +54,10 @@ Map<String, Object?> ocptDecodeFieldValues(String encoded) {
   try {
     json = jsonDecode(encoded);
   } on FormatException {
-    return const {};
-  }
-  if (json is! Map<String, dynamic>) {
-    return const {};
+    json = null;
   }
 
-  return {
-    for (final entry in json.entries) entry.key: ocptDecodeFieldValue(jsonEncode(entry.value)),
-  };
+  return json is Map<String, dynamic>
+      ? {for (final entry in json.entries) entry.key: ocptDecodeFieldValue(jsonEncode(entry.value))}
+      : const {};
 }

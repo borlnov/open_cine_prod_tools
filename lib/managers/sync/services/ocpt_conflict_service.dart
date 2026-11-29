@@ -321,9 +321,9 @@ class OcptConflictService extends AbsOcptService {
   /// Write the decision [choice] about the conflict [conflictId] about a column or a row, in one
   /// transaction (see `OcptFieldConflictOps.resolve`): [OcptConflictChoice.keep] writes only the
   /// decision, [OcptConflictChoice.takeOther] and [OcptConflictChoice.edit] (with [editedValue], a
-  /// raw SQL value) write the column first, [OcptConflictChoice.restore] lifts the tombstones of the
-  /// deletion and [OcptConflictChoice.leaveDeleted] keeps them. Taking back a value of the journal
-  /// is [OcptConflictChoice.takeOther].
+  /// raw SQL value) write the column first, [OcptConflictChoice.restore] lifts the tombstones of
+  /// the deletion and [OcptConflictChoice.leaveDeleted] keeps them. Taking back a value of the
+  /// journal is [OcptConflictChoice.takeOther].
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   @useResult

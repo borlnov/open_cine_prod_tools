@@ -131,16 +131,6 @@ class OcptMergeService extends AbsOcptService {
       await screenplayMergeService?.sealAll(fileDatabase: fileDatabase) ??
       const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
 
-  /// Seed what [fileDatabase] knows of the other devices' writes from the stamps it holds, for the
-  /// devices it has no record of (a project brought up to date, a copy of another replica's file).
-  /// Does nothing without a [deviceId].
-  Future<void> seedKnowledge({required OcptProjectDatabase fileDatabase}) async {
-    final ownDeviceId = await deviceId?.call();
-    if (ownDeviceId != null) {
-      await OcptKnowledgeOps.seed(database: fileDatabase, ownDeviceId: ownDeviceId);
-    }
-  }
-
   /// Apply every field stamp [changeset] carries to [fileDatabase], row group by row group, in one
   /// transaction with `PRAGMA defer_foreign_keys = ON` — a changeset can legitimately arrive in an
   /// order that violates a foreign key part way through (ADR 0010), exactly the situation

@@ -12,12 +12,6 @@ class OcptRawRowOps {
   /// Class constructor
   const OcptRawRowOps._();
 
-  /// Get the SQL expression naming [table]'s row key, which `row_field_versions.rowId` spells.
-  static String _keyExpression(TableInfo<Table, Object?> table) =>
-      ocptCompositeRowStampKeySqlExpression(
-        table.$primaryKey.map((column) => '"${column.name}"').toList(),
-      );
-
   /// Get the row [rowId] of [table], tombstone included, or null when this replica has none.
   static Future<Map<String, Object?>?> read({
     required OcptProjectDatabase database,
@@ -57,4 +51,10 @@ class OcptRawRowOps {
       updates: {table},
     );
   }
+
+  /// Get the SQL expression naming [table]'s row key, which `row_field_versions.rowId` spells.
+  static String _keyExpression(TableInfo<Table, Object?> table) =>
+      ocptCompositeRowStampKeySqlExpression(
+        table.$primaryKey.map((column) => '"${column.name}"').toList(),
+      );
 }

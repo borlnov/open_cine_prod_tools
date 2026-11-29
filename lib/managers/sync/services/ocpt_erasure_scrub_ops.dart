@@ -24,9 +24,6 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_person_links.dart';
 /// - every conflict about the person, their rows, or holding their id in a value, and every
 ///   decision about such a conflict: emptied of every value and tombstoned.
 class OcptErasureScrubOps {
-  /// Class constructor
-  const OcptErasureScrubOps._();
-
   /// The tables a changeset touching one of them can bring an erased person's data back through.
   static final touchingTables = {
     'people',
@@ -35,6 +32,9 @@ class OcptErasureScrubOps {
     'roles',
     ...ocptPersonOwnedColumns.keys,
   };
+
+  /// Class constructor
+  const OcptErasureScrubOps._();
 
   /// Scrub every erased person of [database] out of it, writing as [ownDeviceId]. Answers how many
   /// rows it wrote.

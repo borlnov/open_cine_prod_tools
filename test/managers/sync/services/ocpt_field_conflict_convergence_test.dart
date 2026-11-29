@@ -32,7 +32,7 @@ void main() {
     for (final table in tables) {
       final rows = await replica.database.customSelect('SELECT * FROM $table ORDER BY id').get();
       for (final row in rows) {
-        // `detected_at` and the decision time are written by whichever replica stamped the row last.
+        // Every column is compared: the row a replica stamped last is the one all of them hold.
         lines.add('$table ${row.data}');
       }
     }

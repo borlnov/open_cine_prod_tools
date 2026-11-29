@@ -118,7 +118,7 @@ class OcptChangesetService extends AbsOcptService {
       );
     }
 
-    await mergeService.seedKnowledge(fileDatabase: database);
+    await _seedKnowledge(database);
 
     final highWaterMark = await _outboxHighWaterMark(database: database, relayId: relayId);
     final stamps = await _unpushedStamps(
@@ -259,7 +259,7 @@ class OcptChangesetService extends AbsOcptService {
     required String relayId,
     bool retriesEveryParked = false,
   }) async {
-    await mergeService.seedKnowledge(fileDatabase: database);
+    await _seedKnowledge(database);
     var changes = await _replayParked(database: database, retriesEveryParked: retriesEveryParked);
 
     final cursor = await _lastAppliedSequence(database: database, relayId: relayId);
@@ -458,6 +458,16 @@ class OcptChangesetService extends AbsOcptService {
     return lowestParked == null || lowestParked.sequence > applied.value
         ? applied
         : OcptSequenceNumber(lowestParked.sequence - 1);
+  }
+
+  /// Seed what [database] knows of the other devices' writes from the stamps it holds, for the
+  /// devices it has no record of (a project brought up to date, a copy of another replica's file).
+  /// Does nothing when the merge service has no device id to tell its own writes by.
+  Future<void> _seedKnowledge(OcptProjectDatabase database) async {
+    final ownDeviceId = await mergeService.deviceId?.call();
+    if (ownDeviceId != null) {
+      await OcptKnowledgeOps.seed(database: database, ownDeviceId: ownDeviceId);
+    }
   }
 
   /// Get the stamps [deviceId] wrote at a version above [highWaterMark] that a changeset carries:

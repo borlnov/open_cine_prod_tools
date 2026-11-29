@@ -34,6 +34,9 @@ class OcptVersionCoverage extends Equatable {
   /// Get the highest version known, 0 when none is.
   int get highest => _ranges.isEmpty ? 0 : _ranges.last.$2;
 
+  /// Get the ranges beyond [prefix] as the `lo:hi,lo:hi` text a `sync_device_knowledge` row holds.
+  String get encodedRanges => extraRanges.map((range) => '${range.$1}:${range.$2}').join(',');
+
   /// Class constructor
   const OcptVersionCoverage._(this._ranges);
 
@@ -121,9 +124,6 @@ class OcptVersionCoverage extends Equatable {
 
     return OcptVersionCoverage._(merged);
   }
-
-  /// Get the ranges beyond [prefix] as the `lo:hi,lo:hi` text a `sync_device_knowledge` row holds.
-  String get encodedRanges => extraRanges.map((range) => '${range.$1}:${range.$2}').join(',');
 
   /// Get the JSON a changeset carries: every range as a `[lo, hi]` pair.
   List<List<int>> toJson() => [

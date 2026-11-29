@@ -23,18 +23,40 @@ const _isDeletedField = 'isDeleted';
 
 /// Two writes of one column that neither writer knew of the other.
 class _OcptFieldCandidate {
+  /// The SQL name of the table of the row.
   final String tableName;
+
+  /// The id of the row.
   final String rowId;
+
+  /// The column, spelt as a stamp spells it.
   final String columnName;
+
+  /// What two concurrent writes of the column mean.
   final OcptConflictFieldPolicy policy;
+
+  /// Tell whether the entry is told in the journal whatever the policy says.
   final bool isJournalOnly;
+
+  /// The device whose write stayed.
   final String winnerDeviceId;
+
+  /// The version the write that stayed was stamped with.
   final int winnerVersion;
+
+  /// The value that stayed.
   final Object? winnerValue;
+
+  /// The device whose write was set aside.
   final String loserDeviceId;
+
+  /// The version the write set aside was stamped with.
   final int loserVersion;
+
+  /// The value that was set aside.
   final Object? loserValue;
 
+  /// Class constructor
   const _OcptFieldCandidate({
     required this.tableName,
     required this.rowId,
@@ -52,14 +74,28 @@ class _OcptFieldCandidate {
 
 /// A row one replica deleted and the other edited, without either knowing of the other.
 class _OcptDeleteCandidate {
+  /// The SQL name of the table of the row.
   final String tableName;
+
+  /// The id of the row.
   final String rowId;
+
+  /// The device that deleted the row.
   final String deleteDeviceId;
+
+  /// The version the deletion was stamped with.
   final int deleteVersion;
+
+  /// The device that edited the row.
   final String editDeviceId;
+
+  /// The highest version the edits were stamped with.
   final int editVersion;
+
+  /// The columns the edit changed, by Dart column name, with the value it gave them.
   final Map<String, Object?> editedValues;
 
+  /// Class constructor
   const _OcptDeleteCandidate({
     required this.tableName,
     required this.rowId,
@@ -105,8 +141,14 @@ class OcptConcurrencyDetector {
   /// Resolves the tables by SQL name.
   final Map<String, TableInfo<Table, Object?>> tablesByName;
 
+  /// The columns written apart, found so far.
   final List<_OcptFieldCandidate> _fields = [];
+
+  /// The rows edited and deleted apart, by table and row.
   final Map<(String, String), _OcptDeleteCandidate> _deletes = {};
+
+  /// Tell whether the changeset says what its writer had seen, which detection needs.
+  bool get isActive => changeset.knowledge != null;
 
   /// Class constructor
   OcptConcurrencyDetector({
@@ -118,17 +160,8 @@ class OcptConcurrencyDetector {
     required this.tablesByName,
   });
 
-  /// Tell whether the changeset says what its writer had seen, which detection needs.
-  bool get isActive => changeset.knowledge != null;
-
   /// Tell whether the write of [stamp] was already applied.
   bool isReplay(OcptFieldStamp stamp) => before[stamp.deviceId]?.contains(stamp.version) ?? false;
-
-  OcptQuietTickKind? _incomingKind(OcptFieldStamp stamp) {
-    final name = changeset.quietTicks[stamp.version];
-
-    return name == null ? null : OcptQuietTickKind.values.asNameMap()[name];
-  }
 
   /// Look at one row group of the changeset, before it is overlaid: [incoming] are the stamps that
   /// name a column synchronised on this replica, [localStamps] what it holds for the row.
@@ -272,9 +305,6 @@ class OcptConcurrencyDetector {
     }
   }
 
-  /// Tell whether the raw SQL value [value] is a true boolean.
-  static bool _isTrue(Object? value) => value == 1 || value == true;
-
   /// Record what [observe] found, now that every row of the changeset is applied: the conflicts
   /// and journal entries, written once each (a row already there is left alone), and stamped as
   /// this replica's own. Answers how many rows it wrote.
@@ -379,6 +409,13 @@ class OcptConcurrencyDetector {
     return written;
   }
 
+  /// Get what the write of [stamp] was, when it was no person's edit: from the changeset.
+  OcptQuietTickKind? _incomingKind(OcptFieldStamp stamp) {
+    final name = changeset.quietTicks[stamp.version];
+
+    return name == null ? null : OcptQuietTickKind.values.asNameMap()[name];
+  }
+
   /// Write [row] when no conflict has its id, and answer how many rows it wrote.
   Future<int> _insertIfAbsent(OcptRowStampService stamps, OcptSyncConflictRow row) async {
     final existing = await (database.select(
@@ -463,4 +500,7 @@ class OcptConcurrencyDetector {
 
     return winner.intersection(loser).isNotEmpty;
   }
+
+  /// Tell whether the raw SQL value [value] is a true boolean.
+  static bool _isTrue(Object? value) => value == 1 || value == true;
 }

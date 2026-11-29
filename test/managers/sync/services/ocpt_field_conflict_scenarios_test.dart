@@ -37,20 +37,24 @@ class _HidingStorage implements OcptRemoteStorage {
   /// The sequence numbers it does not get.
   final Set<int> hidden;
 
-  /// Class constructor
-  _HidingStorage(this.inner, this.hidden);
-
+  /// Get the stream of the relay it hides nothing of.
   @override
   Stream<void> get newWorkStream => inner.newWorkStream;
 
+  /// Get the presence stream of the relay.
   @override
   Stream<String> get presenceStream => inner.presenceStream;
 
+  /// Class constructor
+  _HidingStorage(this.inner, this.hidden);
+
+  /// Append [envelope] to the relay.
   @override
   Future<ResultWithStatus<OcptRemoteStorageStatus, OcptSequenceNumber>> append(
     OcptChangesetEnvelope envelope,
   ) => inner.append(envelope);
 
+  /// Read the changesets since [cursor], without the hidden ones.
   @override
   Future<ResultWithStatus<OcptRemoteStorageStatus, List<OcptStoredChangeset>>> readSince(
     OcptSequenceNumber cursor,
@@ -69,16 +73,19 @@ class _HidingStorage implements OcptRemoteStorage {
           );
   }
 
+  /// Upload the snapshot to the relay.
   @override
   Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> uploadSnapshot(
     OcptSnapshotDescriptor descriptor,
     Uint8List bytes,
   ) => inner.uploadSnapshot(descriptor, bytes);
 
+  /// Fetch the latest snapshot of the relay.
   @override
   Future<ResultWithStatus<OcptRemoteStorageStatus, (OcptSnapshotDescriptor, Uint8List)>>
   fetchLatestSnapshot() => inner.fetchLatestSnapshot();
 
+  /// Send the presence frame to the relay.
   @override
   void sendPresence(String opaquePayload) => inner.sendPresence(opaquePayload);
 }

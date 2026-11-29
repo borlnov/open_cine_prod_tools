@@ -196,8 +196,8 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
 /// local), and what the merges set aside ([OcptSyncConflictsTable]) and the name each device goes
 /// by ([OcptSyncDevicesTable]), with which writes of each device this replica has applied
 /// ([OcptSyncDeviceKnowledgeTable], local) and which of its own versions were no person's edit
-/// ([OcptSyncQuietTicksTable], local); and the shot list's storyboard and floor plans — a shot's ordered
-/// panels ([OcptStoryboardPanelsTable]) and each panel's light annotation marks
+/// ([OcptSyncQuietTicksTable], local); and the shot list's storyboard and floor plans — a shot's
+/// ordered panels ([OcptStoryboardPanelsTable]) and each panel's light annotation marks
 /// ([OcptStoryboardAnnotationsTable]), and a sequence's floor plan sets ([OcptFloorPlanSetsTable]),
 /// the symbols placed on them ([OcptFloorPlanSymbolsTable]) and the movement and camera-move arrows
 /// drawn between them ([OcptFloorPlanArrowsTable]).
