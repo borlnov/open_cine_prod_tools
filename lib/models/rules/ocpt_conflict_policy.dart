@@ -103,6 +103,11 @@ const _ocptConflictPolicy = <String, _OcptTablePolicy>{
       'is_deleted',
     },
   ),
+  'person_erasures': (
+    longText: <String>{},
+    short: <String>{},
+    ignored: {'person_id', 'erased_at', 'is_deleted'},
+  ),
   'sync_devices': (
     longText: <String>{},
     short: <String>{},

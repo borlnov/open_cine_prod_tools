@@ -65,6 +65,10 @@ class OcptRowStampService extends AbsWithLifeCycle {
   /// The stamps written so far, waiting for [flush].
   final List<OcptRowFieldVersionsTableCompanion> _pending;
 
+  /// Tell whether a stamp was handed out and waits for [flush]: whether this instance wrote
+  /// anything.
+  bool get hasStamps => _pending.isNotEmpty;
+
   /// Get the one tick every stamp this instance writes carries, reserving it when no stamp has been
   /// written yet: what a row records of the moment its author wrote it, such as the version of a
   /// screenplay revision, so that it orders against the stamps of the same transaction.

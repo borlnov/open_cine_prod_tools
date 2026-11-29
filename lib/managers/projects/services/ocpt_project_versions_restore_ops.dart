@@ -574,18 +574,23 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
+    final hasWritten = stamps.hasStamps;
     await stamps.flush(database);
 
     // What a restore writes is no one's edit: a replica that edited meanwhile finds it told in the
     // journal, never as a conflict to decide. Every write shares the tick that tells them apart.
-    await database
-        .into(database.ocptSyncQuietTicksTable)
-        .insertOnConflictUpdate(
-          OcptSyncQuietTicksTableCompanion.insert(
-            version: Value(stamps.version),
-            kind: OcptQuietTickKind.restore.name,
-          ),
-        );
+    // A restore that wrote nothing marks nothing, or the next edit would inherit its tick.
+    if (hasWritten) {
+      await database
+          .into(database.ocptSyncQuietTicksTable)
+          .insertOnConflictUpdate(
+            OcptSyncQuietTicksTableCompanion.insert(
+              deviceId: deviceId,
+              version: stamps.version,
+              kind: OcptQuietTickKind.restore.name,
+            ),
+          );
+    }
   }
 
   /// Write [payload] into [database], an empty [OcptProjectDatabase.memory] opened for a preview,

@@ -27,6 +27,10 @@ enum OcptConflictResolveOutcome {
   /// by another deletion than the one that took it.
   parentStillDeleted,
 
+  /// Nothing was written: the value to put names a row that is deleted, or that this replica does
+  /// not hold.
+  referenceDeleted,
+
   /// Nothing was written: the project is a read-only preview.
   readOnly,
 }

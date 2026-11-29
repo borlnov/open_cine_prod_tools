@@ -21,6 +21,9 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 ///   applied, and `sync_quiet_ticks`, the versions of its own stamps that were no person's edit.
 ///   The first is seeded from the stamps the file already holds, one device at a time up to the
 ///   highest version of each: those writes were applied by the rules before it;
+/// - creates the synchronised `person_erasures`, the fact that a person was erased (out of the
+///   version payload, so that restoring an older version never forgets an erasure), and the two
+///   indexes on `row_field_versions` the engine's queries read through;
 /// - drops the `row_field_versions` stamps of `screenplays.fountainText` and of every
 ///   `screenplay_snapshots` row: the working text and the safety copies are now local to each
 ///   replica, and a stamp left behind would push them again.
@@ -44,6 +47,15 @@ Future<void> ocptMigrateToSchemaV6({
   await migrator.createTable(database.ocptSyncDevicesTable);
   await migrator.createTable(database.ocptSyncDeviceKnowledgeTable);
   await migrator.createTable(database.ocptSyncQuietTicksTable);
+  await migrator.createTable(database.ocptPersonErasuresTable);
+  // The queries of the engine read the stamps of one device above a version, and the highest one.
+  await database.customStatement(
+    'CREATE INDEX IF NOT EXISTS row_field_versions_device_version '
+    'ON row_field_versions (device_id, version)',
+  );
+  await database.customStatement(
+    'CREATE INDEX IF NOT EXISTS row_field_versions_version ON row_field_versions (version)',
+  );
 
   // The replica's own entry is of no use (it knows its own writes) and is dropped by the first
   // session, which knows the device id a migration does not.

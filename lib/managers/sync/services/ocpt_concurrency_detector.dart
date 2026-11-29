@@ -135,11 +135,15 @@ class OcptConcurrencyDetector {
   /// What this replica had applied of each device before the changeset.
   final Map<String, OcptVersionCoverage> before;
 
-  /// The versions of this replica's own stamps that were no person's edit.
-  final Map<int, OcptQuietTickKind> ownQuiet;
+  /// Resolves what the writes of a version of this replica's own stamps were, when they were no
+  /// person's edit: read only for the versions a candidate concerns.
+  final Future<OcptQuietTickKind?> Function(int version) ownQuietKind;
 
   /// Resolves the tables by SQL name.
   final Map<String, TableInfo<Table, Object?>> tablesByName;
+
+  /// What [ownQuietKind] answered, by version.
+  final Map<int, OcptQuietTickKind?> _quietCache = {};
 
   /// The columns written apart, found so far.
   final List<_OcptFieldCandidate> _fields = [];
@@ -156,9 +160,18 @@ class OcptConcurrencyDetector {
     required this.ownDeviceId,
     required this.changeset,
     required this.before,
-    required this.ownQuiet,
+    required this.ownQuietKind,
     required this.tablesByName,
   });
+
+  /// Get what the write of this replica's own stamp of [version] was, when it was no edit.
+  Future<OcptQuietTickKind?> _ownKind(int version) async {
+    if (!_quietCache.containsKey(version)) {
+      _quietCache[version] = await ownQuietKind(version);
+    }
+
+    return _quietCache[version];
+  }
 
   /// Tell whether the write of [stamp] was already applied.
   bool isReplay(OcptFieldStamp stamp) => before[stamp.deviceId]?.contains(stamp.version) ?? false;
@@ -184,7 +197,6 @@ class OcptConcurrencyDetector {
       return;
     }
 
-    final writer = fresh.first.deviceId;
     final writerKnows = changeset.knowledge?[ownDeviceId] ?? OcptVersionCoverage.empty;
     final sqlNames = {
       for (final column in table.$columns) ocptDartFieldName(column.name): column.name,
@@ -214,7 +226,7 @@ class OcptConcurrencyDetector {
         continue;
       }
       final incomingKind = _incomingKind(stamp);
-      final localKind = ownQuiet[local.version];
+      final localKind = await _ownKind(local.version);
       if (incomingKind == OcptQuietTickKind.engine || localKind == OcptQuietTickKind.engine) {
         continue;
       }
@@ -249,24 +261,27 @@ class OcptConcurrencyDetector {
       );
     }
 
-    // An edit meeting a delete.
+    // An edit meeting a delete: whichever of the two replicas receives the other's write second
+    // raises the one conflict about the row (both write the same row). A replica that deleted a
+    // row it had itself edited has none: it knew its own edit.
     final deleted = fresh.where((stamp) => stamp.columnName == _isDeletedField).firstOrNull;
     final localDelete = localStamps[_isDeletedField];
-    if (deleted != null && _isTrue(deleted.value)) {
-      if (_incomingKind(deleted) != null) {
-        return;
+    final current = await currentRow();
+    final isDeletedHere = _isTrue(current?[sqlNames[_isDeletedField]]);
+    if (deleted != null &&
+        _isTrue(deleted.value) &&
+        _incomingKind(deleted) != OcptQuietTickKind.engine) {
+      final edits = <String, OcptRowFieldVersionRow>{};
+      for (final entry in localStamps.entries) {
+        if (entry.key != _isDeletedField &&
+            ocptIsEditableColumn(tableName, entry.key) &&
+            isMine(entry.value) &&
+            !writerKnows.contains(entry.value.version) &&
+            await _ownKind(entry.value.version) == null) {
+          edits[entry.key] = entry.value;
+        }
       }
-      final edits = {
-        for (final entry in localStamps.entries)
-          if (entry.key != _isDeletedField &&
-              ocptIsEditableColumn(tableName, entry.key) &&
-              isMine(entry.value) &&
-              !writerKnows.contains(entry.value.version) &&
-              ownQuiet[entry.value.version] == null)
-            entry.key: entry.value,
-      };
-      if (edits.isNotEmpty) {
-        final current = await currentRow();
+      if (!(isMine(localDelete) && isDeletedHere) && edits.isNotEmpty) {
         _deletes[(tableName, rowId)] = _OcptDeleteCandidate(
           tableName: tableName,
           rowId: rowId,
@@ -278,12 +293,9 @@ class OcptConcurrencyDetector {
         );
       }
     } else if (isMine(localDelete) &&
+        isDeletedHere &&
         !writerKnows.contains(localDelete!.version) &&
-        ownQuiet[localDelete.version] == null) {
-      final current = await currentRow();
-      if (!_isTrue(current?[sqlNames[_isDeletedField]])) {
-        return;
-      }
+        await _ownKind(localDelete.version) != OcptQuietTickKind.engine) {
       final edits = [
         for (final stamp in fresh)
           if (stamp.columnName != _isDeletedField &&
@@ -297,7 +309,7 @@ class OcptConcurrencyDetector {
           rowId: rowId,
           deleteDeviceId: ownDeviceId,
           deleteVersion: localDelete.version,
-          editDeviceId: writer,
+          editDeviceId: edits.first.deviceId,
           editVersion: edits.map((s) => s.version).reduce((a, b) => a > b ? a : b),
           editedValues: {for (final stamp in edits) stamp.columnName: stamp.value},
         );
@@ -315,10 +327,10 @@ class OcptConcurrencyDetector {
 
     final stamps = await OcptRowStampService.seed(database: database, deviceId: ownDeviceId);
     final erased = {
-      for (final row
-          in await database.customSelect('SELECT id FROM people WHERE is_deleted = 1').get())
-        row.read<String>('id'),
+      for (final row in await database.customSelect('SELECT person_id FROM person_erasures').get())
+        row.read<String>('person_id'),
     };
+    final recordedDeletes = <(String, String)>{};
     final detectedAt = (now ?? DateTime.now()).toUtc();
     var written = 0;
 
@@ -333,7 +345,9 @@ class OcptConcurrencyDetector {
         rowId: candidate.rowId,
         deleteDeviceId: candidate.deleteDeviceId,
         deleteVersion: candidate.deleteVersion,
+        editDeviceId: candidate.editDeviceId,
       );
+      recordedDeletes.add((candidate.tableName, candidate.rowId));
       written += await _insertIfAbsent(
         stamps,
         OcptSyncConflictRow(
@@ -362,7 +376,7 @@ class OcptConcurrencyDetector {
     }
 
     for (final candidate in _fields) {
-      if (_deletes.containsKey((candidate.tableName, candidate.rowId)) ||
+      if (recordedDeletes.contains((candidate.tableName, candidate.rowId)) ||
           await _isAboutErasedPerson(candidate.tableName, candidate.rowId, erased) ||
           await _isFromTheSameConflict(candidate)) {
         continue;
@@ -458,47 +472,47 @@ class OcptConcurrencyDetector {
         stamp.version == candidate.deleteVersion;
   }
 
-  /// Tell whether the row [rowId] of [tableName] is about a person of [erased], or is one.
+  /// Tell whether the row [rowId] of [tableName] is a person of [erased], or one only they own.
   Future<bool> _isAboutErasedPerson(String tableName, String rowId, Set<String> erased) async {
-    if (erased.isEmpty) {
-      return false;
-    }
-    if (tableName == 'people') {
-      return erased.contains(rowId);
-    }
-    final columns = ocptPersonLinkColumns[tableName];
+    final column = ocptPersonOwnedColumns[tableName];
     final table = tablesByName[tableName];
-    if (columns == null || table == null) {
-      return false;
+    var isAbout = tableName == 'people' && erased.contains(rowId);
+    if (erased.isNotEmpty && column != null && table != null) {
+      final row = await OcptRawRowOps.read(database: database, table: table, rowId: rowId);
+      isAbout = erased.contains(row?[column]);
     }
-    final row = await OcptRawRowOps.read(database: database, table: table, rowId: rowId);
 
-    return columns.any((column) => erased.contains(row?[column]));
+    return isAbout;
   }
 
-  /// Tell whether both writes of [candidate] are the writes of decisions about one conflict: two
-  /// decisions made apart reopen their conflict, which is not a conflict of its own.
+  /// Tell whether both writes of [candidate] are the writes of decisions about one column: two
+  /// decisions made apart reopen their conflict, which is not a conflict of its own. Decisions
+  /// about two conflicts of the same column count, since the column is what they decide.
   Future<bool> _isFromTheSameConflict(_OcptFieldCandidate candidate) async {
-    Future<Set<String>> decidedBy(String deviceId, int version) async {
-      final rows =
-          await (database.select(database.ocptSyncConflictDecisionsTable)..where(
-                (table) =>
-                    table.writeDeviceId.equals(deviceId) &
-                    table.writeVersion.equals(version) &
-                    table.isDeleted.not(),
-              ))
-              .get();
+    Future<Set<(String, String, String)>> decidedBy(String deviceId, int version) async {
+      final rows = await database
+          .customSelect(
+            'SELECT c.target_table_name AS t, c.row_id AS r, c.column_name AS c '
+            'FROM sync_conflict_decisions d JOIN sync_conflicts c ON c.id = d.conflict_id '
+            'WHERE d.write_device_id = ? AND d.write_version = ? AND d.is_deleted = 0',
+            variables: [Variable<String>(deviceId), Variable<int>(version)],
+          )
+          .get();
 
-      return {for (final row in rows) row.conflictId};
+      return {
+        for (final row in rows)
+          (row.read<String>('t'), row.read<String>('r'), row.read<String>('c')),
+      };
     }
 
     final winner = await decidedBy(candidate.winnerDeviceId, candidate.winnerVersion);
-    if (winner.isEmpty) {
-      return false;
+    var isSame = false;
+    if (winner.isNotEmpty) {
+      final loser = await decidedBy(candidate.loserDeviceId, candidate.loserVersion);
+      isSame = winner.intersection(loser).isNotEmpty;
     }
-    final loser = await decidedBy(candidate.loserDeviceId, candidate.loserVersion);
 
-    return winner.intersection(loser).isNotEmpty;
+    return isSame;
   }
 
   /// Tell whether the raw SQL value [value] is a true boolean.

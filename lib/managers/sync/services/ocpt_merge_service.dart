@@ -6,9 +6,9 @@ import 'package:act_dart_result/act_dart_result.dart';
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erasure_scrub_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_concurrency_detector.dart';
-import 'package:open_cine_prod_tools/managers/sync/services/ocpt_erasure_scrub_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_knowledge_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_screenplay_merge_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -208,14 +208,21 @@ class OcptMergeService extends AbsOcptService {
     final touchedScreenplayIds = <String>{};
     final touchedTableNames = <String>{};
     final ownDeviceId = await deviceId?.call();
+    final before = ownDeviceId == null
+        ? const <String, OcptVersionCoverage>{}
+        : await _knowledgeBefore(fileDatabase, changeset, ownDeviceId);
     final detector = ownDeviceId == null
         ? null
         : OcptConcurrencyDetector(
             database: fileDatabase,
             ownDeviceId: ownDeviceId,
             changeset: changeset,
-            before: await OcptKnowledgeOps.load(fileDatabase),
-            ownQuiet: await OcptKnowledgeOps.loadQuietTicks(fileDatabase),
+            before: before,
+            ownQuietKind: (version) => OcptKnowledgeOps.quietKind(
+              database: fileDatabase,
+              deviceId: ownDeviceId,
+              version: version,
+            ),
             tablesByName: tablesByName,
           );
     final ownVersionBefore = ownDeviceId == null
@@ -276,7 +283,9 @@ class OcptMergeService extends AbsOcptService {
       if (settled > 0) {
         touchedTableNames.add(fileDatabase.ocptSyncConflictsTable.actualTableName);
       }
+      // Only a changeset that touches what an erasure concerns can bring an erased person back.
       if (touchedTableNames.any(OcptErasureScrubOps.touchingTables.contains) &&
+          await _hasErasure(fileDatabase) &&
           await OcptErasureScrubOps.scrub(database: fileDatabase, ownDeviceId: ownDeviceId) > 0) {
         touchedTableNames.addAll(OcptErasureScrubOps.touchingTables);
       }
@@ -284,9 +293,17 @@ class OcptMergeService extends AbsOcptService {
         database: fileDatabase,
         changeset: changeset,
         ownDeviceId: ownDeviceId,
-        before: detector.before,
+        before: before,
       );
-      await _recordEngineTicks(fileDatabase, ownDeviceId, ownVersionBefore);
+      await _recordEngineTicks(
+        database: fileDatabase,
+        ownDeviceId: ownDeviceId,
+        versionBefore: ownVersionBefore,
+        incoming: {
+          for (final stamp in changeset.fieldStamps)
+            if (stamp.deviceId == ownDeviceId) stamp.version,
+        },
+      );
     }
 
     return OcptAppliedChanges(
@@ -294,6 +311,31 @@ class OcptMergeService extends AbsOcptService {
       screenplayIds: derived,
     );
   });
+
+  /// Get what this replica had applied of each device before [changeset], seeding the knowledge
+  /// of the writer from the stamps the file holds when it has none (a file copied from a replica
+  /// that had applied it).
+  Future<Map<String, OcptVersionCoverage>> _knowledgeBefore(
+    OcptProjectDatabase database,
+    OcptChangeset changeset,
+    String ownDeviceId,
+  ) async {
+    final known = await OcptKnowledgeOps.load(database);
+    for (final writer in {for (final stamp in changeset.fieldStamps) stamp.deviceId}) {
+      if (writer != ownDeviceId && !known.containsKey(writer)) {
+        final seeded = await OcptKnowledgeOps.seedDevice(database: database, deviceId: writer);
+        if (seeded != null) {
+          known[writer] = seeded;
+        }
+      }
+    }
+
+    return known;
+  }
+
+  /// Tell whether a person was erased in [database].
+  Future<bool> _hasErasure(OcptProjectDatabase database) async =>
+      (await database.customSelect('SELECT 1 FROM person_erasures LIMIT 1').get()).isNotEmpty;
 
   /// Get the highest version of the stamps [ownDeviceId] wrote, 0 when none.
   Future<int> _highestOwnVersion(OcptProjectDatabase database, String ownDeviceId) async {
@@ -309,42 +351,61 @@ class OcptMergeService extends AbsOcptService {
 
   /// Record that the writes of the device that wrote [changeset] are applied, in the range the
   /// changeset covers: above the version it says it starts at, up to the highest it carries. A
-  /// changeset that does not say where it starts covers its highest version alone.
+  /// changeset that does not say where it starts covers each version it carries, and no other.
   Future<void> _recordKnowledge({
     required OcptProjectDatabase database,
     required OcptChangeset changeset,
     required String ownDeviceId,
     required Map<String, OcptVersionCoverage> before,
   }) async {
-    final highestByDevice = <String, int>{};
+    final versionsByDevice = <String, Set<int>>{};
     for (final stamp in changeset.fieldStamps) {
-      if (stamp.deviceId == ownDeviceId) {
-        continue;
+      if (stamp.deviceId != ownDeviceId) {
+        versionsByDevice.putIfAbsent(stamp.deviceId, () => {}).add(stamp.version);
       }
-      final highest = highestByDevice[stamp.deviceId] ?? 0;
-      highestByDevice[stamp.deviceId] = stamp.version > highest ? stamp.version : highest;
     }
 
-    final isOneWriter = highestByDevice.length == 1;
-    for (final MapEntry(key: writer, value: highest) in highestByDevice.entries) {
+    final isOneWriter = versionsByDevice.length == 1;
+    for (final MapEntry(key: writer, value: versions) in versionsByDevice.entries) {
+      final highest = versions.reduce((a, b) => a > b ? a : b);
       final since = isOneWriter ? changeset.sinceVersion : null;
-      await OcptKnowledgeOps.record(
-        database: database,
-        deviceId: writer,
-        from: since != null && since < highest ? since : highest - 1,
-        to: highest,
-        current: before[writer],
-      );
+      var current = before[writer];
+      if (since != null && since < highest) {
+        await OcptKnowledgeOps.record(
+          database: database,
+          deviceId: writer,
+          from: since,
+          to: highest,
+          current: current,
+        );
+      } else {
+        for (final version in versions.toList()..sort()) {
+          await OcptKnowledgeOps.record(
+            database: database,
+            deviceId: writer,
+            from: version - 1,
+            to: version,
+            current: current,
+          );
+          current = (current ?? OcptVersionCoverage.empty).add(from: version - 1, to: version);
+        }
+      }
     }
   }
 
   /// Record as engine ticks the versions this replica stamped while applying the changeset: what
-  /// it derived, the conflicts it recorded and what it scrubbed were no person's edit.
-  Future<void> _recordEngineTicks(
-    OcptProjectDatabase database,
-    String ownDeviceId,
-    int versionBefore,
-  ) async {
+  /// it derived, the conflicts it recorded and what it scrubbed were no person's edit. The stamps
+  /// of the changeset itself, when it is an echo of this replica's own, are [incoming] and are not.
+  Future<void> _recordEngineTicks({
+    required OcptProjectDatabase database,
+    required String ownDeviceId,
+    required int versionBefore,
+    required Set<int> incoming,
+  }) async {
+    if (await _highestOwnVersion(database, ownDeviceId) <= versionBefore) {
+      return;
+    }
+
     final rows = await database
         .customSelect(
           'SELECT DISTINCT version FROM row_field_versions WHERE device_id = ? AND version > ?',
@@ -352,11 +413,15 @@ class OcptMergeService extends AbsOcptService {
         )
         .get();
     for (final row in rows) {
-      await OcptKnowledgeOps.recordQuietTick(
-        database: database,
-        version: row.read<int>('version'),
-        kind: OcptQuietTickKind.engine,
-      );
+      final version = row.read<int>('version');
+      if (!incoming.contains(version)) {
+        await OcptKnowledgeOps.recordQuietTick(
+          database: database,
+          deviceId: ownDeviceId,
+          version: version,
+          kind: OcptQuietTickKind.engine,
+        );
+      }
     }
   }
 

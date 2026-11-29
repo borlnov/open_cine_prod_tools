@@ -22,13 +22,16 @@ String ocptFieldConflictId({
 );
 
 /// Get the id of the conflict raised when the row [rowId] of [tableName] was deleted by the stamp
-/// `(deleteDeviceId, deleteVersion)` while another replica edited it.
+/// `(deleteDeviceId, deleteVersion)` while the device [editDeviceId] edited it: one conflict for
+/// each device that edited, so an edit of another device that comes to light later is a conflict
+/// of its own.
 String ocptDeleteConflictId({
   required String tableName,
   required String rowId,
   required String deleteDeviceId,
   required int deleteVersion,
+  required String editDeviceId,
 }) => const Uuid().v5(
   _ocptFieldConflictNamespace,
-  'delete/$tableName/$rowId/$deleteDeviceId/$deleteVersion',
+  'delete/$tableName/$rowId/$deleteDeviceId/$deleteVersion/$editDeviceId',
 );

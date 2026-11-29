@@ -47,56 +47,112 @@ class OcptKnowledgeOps {
   /// Seed the knowledge of the devices [database] holds stamps of and has no row for: a project
   /// brought up to date, or a copy of another replica's file, already holds what it applied, which
   /// the stamps say up to the highest version of each device. The replica's own row is of no use
-  /// and is dropped. Does nothing once every device has a row.
-  static Future<void> seed({
+  /// and is dropped. Does nothing once every device has a row; run once per session, in a
+  /// transaction.
+  static Future<void> seed({required OcptProjectDatabase database, required String ownDeviceId}) =>
+      database.transaction(() async {
+        await database.customStatement(
+          'INSERT OR IGNORE INTO sync_device_knowledge (device_id, prefix, ranges) '
+          "SELECT device_id, MAX(version), '' FROM row_field_versions WHERE device_id <> ? "
+          'GROUP BY device_id',
+          [ownDeviceId],
+        );
+        await database.customStatement('DELETE FROM sync_device_knowledge WHERE device_id = ?', [
+          ownDeviceId,
+        ]);
+      });
+
+  /// Seed the knowledge of the one device [deviceId] when [database] holds stamps of it and has no
+  /// row for it: what a changeset of a device this replica never heard of finds when the file came
+  /// from a replica that had applied it. Answers the coverage seeded, or null when there was none.
+  static Future<OcptVersionCoverage?> seedDevice({
     required OcptProjectDatabase database,
-    required String ownDeviceId,
+    required String deviceId,
   }) async {
-    await database.customStatement(
-      'INSERT OR IGNORE INTO sync_device_knowledge (device_id, prefix, ranges) '
-      "SELECT device_id, MAX(version), '' FROM row_field_versions WHERE device_id <> ? "
-      'GROUP BY device_id',
-      [ownDeviceId],
-    );
-    await database.customStatement('DELETE FROM sync_device_knowledge WHERE device_id = ?', [
-      ownDeviceId,
-    ]);
+    final row = await database
+        .customSelect(
+          'SELECT MAX(version) AS highest FROM row_field_versions WHERE device_id = ?',
+          variables: [Variable<String>(deviceId)],
+        )
+        .getSingle();
+    final highest = row.read<int?>('highest');
+    OcptVersionCoverage? seeded;
+    if (highest != null) {
+      seeded = OcptVersionCoverage.empty.add(from: 0, to: highest);
+      await record(database: database, deviceId: deviceId, from: 0, to: highest, current: null);
+    }
+
+    return seeded;
   }
 
-  /// Load the versions of this replica's own stamps that were no person's edit, by version.
-  static Future<Map<int, OcptQuietTickKind>> loadQuietTicks(OcptProjectDatabase database) async {
-    final rows = await database.select(database.ocptSyncQuietTicksTable).get();
+  /// Get the kind of the quiet tick of [version] of [deviceId], or null when its writes were a
+  /// person's edit.
+  static Future<OcptQuietTickKind?> quietKind({
+    required OcptProjectDatabase database,
+    required String deviceId,
+    required int version,
+  }) async {
+    final row =
+        await (database.select(database.ocptSyncQuietTicksTable)
+              ..where((table) => table.deviceId.equals(deviceId) & table.version.equals(version)))
+            .getSingleOrNull();
 
-    return {
-      for (final row in rows)
-        if (OcptQuietTickKind.values.asNameMap()[row.kind] case final kind?) row.version: kind,
-    };
+    return row == null ? null : OcptQuietTickKind.values.asNameMap()[row.kind];
   }
 
-  /// Load the quiet ticks above [from] up to [to], by version, as a changeset carries them.
+  /// Load the quiet ticks of [deviceId] above [from] up to [to], by version, as a changeset
+  /// carries them.
   static Future<Map<int, String>> loadQuietTicksBetween({
     required OcptProjectDatabase database,
+    required String deviceId,
     required int from,
     required int to,
   }) async {
     final rows =
         await (database.select(database.ocptSyncQuietTicksTable)..where(
               (table) =>
-                  table.version.isBiggerThanValue(from) & table.version.isSmallerOrEqualValue(to),
+                  table.deviceId.equals(deviceId) &
+                  table.version.isBiggerThanValue(from) &
+                  table.version.isSmallerOrEqualValue(to),
             ))
             .get();
 
     return {for (final row in rows) row.version: row.kind};
   }
 
-  /// Record that the writes of [version] were [kind].
+  /// Record that the writes of [version] of [deviceId] were [kind].
   static Future<void> recordQuietTick({
     required OcptProjectDatabase database,
+    required String deviceId,
     required int version,
     required OcptQuietTickKind kind,
   }) => database
       .into(database.ocptSyncQuietTicksTable)
       .insertOnConflictUpdate(
-        OcptSyncQuietTicksTableCompanion.insert(version: Value(version), kind: kind.name),
+        OcptSyncQuietTicksTableCompanion.insert(
+          deviceId: deviceId,
+          version: version,
+          kind: kind.name,
+        ),
       );
+
+  /// Forget the quiet ticks that no stamp of the device carries any more: a tick matters while a
+  /// stamp of that version is current, and a changeset of the stamps carries it. Does nothing below
+  /// [threshold] rows.
+  static Future<void> pruneQuietTicks({
+    required OcptProjectDatabase database,
+    required String ownDeviceId,
+    int threshold = 500,
+  }) async {
+    final count = await database
+        .customSelect('SELECT COUNT(*) AS n FROM sync_quiet_ticks')
+        .getSingle();
+    if (count.read<int>('n') >= threshold) {
+      await database.customStatement(
+        'DELETE FROM sync_quiet_ticks WHERE device_id <> ? OR version NOT IN '
+        '(SELECT version FROM row_field_versions WHERE device_id = ?)',
+        [ownDeviceId, ownDeviceId],
+      );
+    }
+  }
 }

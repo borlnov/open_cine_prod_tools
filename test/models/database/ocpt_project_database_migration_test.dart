@@ -121,6 +121,9 @@ void main() {
       ..execute('DROP TABLE sync_devices')
       ..execute('DROP TABLE sync_device_knowledge')
       ..execute('DROP TABLE sync_quiet_ticks')
+      ..execute('DROP TABLE person_erasures')
+      ..execute('DROP INDEX row_field_versions_device_version')
+      ..execute('DROP INDEX row_field_versions_version')
       ..execute(
         'INSERT INTO row_field_versions (table_name, row_id, column_name, version, device_id) '
         "VALUES ('screenplays', 's1', 'fountainText', 3, 'd1'), "
@@ -148,6 +151,16 @@ void main() {
       'shots.notes',
     });
     expect(await migrated.select(migrated.ocptSyncQuietTicksTable).get(), isEmpty);
+    expect(await migrated.select(migrated.ocptPersonErasuresTable).get(), isEmpty);
+    final indexes = await migrated
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'row_field_versions'",
+        )
+        .get();
+    expect(
+      indexes.map((row) => row.read<String>('name')),
+      containsAll(['row_field_versions_device_version', 'row_field_versions_version']),
+    );
     // What the file held of each device was applied before: its highest version is known.
     final knowledge = await migrated.select(migrated.ocptSyncDeviceKnowledgeTable).get();
     expect({for (final row in knowledge) row.deviceId: row.prefix}, {'d1': 3, 'd2': 9});

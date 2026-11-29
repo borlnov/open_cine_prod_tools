@@ -26,6 +26,8 @@ import 'package:drift/drift.dart';
 /// single encoding of such a key in the app — and the one whoever parses it back must read it
 /// with.
 @DataClassName('OcptRowFieldVersionRow')
+@TableIndex(name: 'row_field_versions_device_version', columns: {#deviceId, #version})
+@TableIndex(name: 'row_field_versions_version', columns: {#version})
 class OcptRowFieldVersionsTable extends Table {
   /// {@macro open_cine_prod_tools.OcptRowFieldVersionsTable}
   @override

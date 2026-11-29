@@ -181,6 +181,7 @@ class OcptSyncSession extends AbsOcptService {
     _isRunning = true;
 
     await _upgradeScenes();
+    await _syncErasureFacts();
     await prepareDevice();
     await _runSyncOnce(retriesEveryParked: true);
 
@@ -228,6 +229,21 @@ class OcptSyncSession extends AbsOcptService {
     } catch (error, stackTrace) {
       logger.w(
         'The device preparation of project $projectId failed: ${error.runtimeType}',
+        null,
+        stackTrace,
+      );
+    }
+  }
+
+  /// Bring the erasures of the project up to date: the facts of those recorded only locally, and
+  /// the local record of those the facts name. A failure is logged, never raised.
+  Future<void> _syncErasureFacts() async {
+    try {
+      await changesetService.syncErasureFacts(database: database, deviceId: deviceId);
+    } catch (error, stackTrace) {
+      logger.w(
+        'The erasure facts of project $projectId could not be brought up to date: '
+        '${error.runtimeType}',
         null,
         stackTrace,
       );

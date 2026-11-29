@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_decisions.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_groups.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_mode.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_ownership_references.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_synchronised_tables.dart';
@@ -177,7 +178,11 @@ class OcptFieldConflictOps {
     final isEditVersusDelete = conflict.kind == OcptSyncConflictKind.editVersusDelete;
     final isRowChoice =
         choice == OcptConflictChoice.restore || choice == OcptConflictChoice.leaveDeleted;
-    if (isEditVersusDelete != isRowChoice) {
+    final sqlNames = {
+      for (final column in table.$columns) ocptDartFieldName(column.name): column.name,
+    };
+    if (isEditVersusDelete != isRowChoice ||
+        (!isEditVersusDelete && !sqlNames.containsKey(conflict.columnName))) {
       return OcptConflictResolveOutcome.nothingToResolve;
     }
 
@@ -188,9 +193,7 @@ class OcptFieldConflictOps {
         ?_decisionOf(row),
     ];
     final isDeleted = current['is_deleted'] == 1;
-    final sqlColumn = {
-      for (final column in table.$columns) ocptDartFieldName(column.name): column.name,
-    }[conflict.columnName];
+    final sqlColumn = sqlNames[conflict.columnName];
     final inPlaceValue = isEditVersusDelete || sqlColumn == null ? null : current[sqlColumn];
     final inPlace = ocptEncodeFieldValue(inPlaceValue);
     final verdict = ocptConflictVerdict(
@@ -214,24 +217,62 @@ class OcptFieldConflictOps {
       outcomeText = isRestore ? _restoredOutcome : _leftDeletedOutcome;
       discardedText = isRestore ? _leftDeletedOutcome : _restoredOutcome;
       if (isRestore && isDeleted) {
-        final lifted = await _liftDeletion(database, tables, conflict, stamps);
-        if (lifted == null) {
+        final dead = await _planLift(database, tables, conflict);
+        if (dead == null) {
           return OcptConflictResolveOutcome.parentStillDeleted;
         }
-        wrote = lifted;
+
+        // The edit the card shows comes back with the row, where the row does not hold it.
+        final edits = <String, Object?>{};
+        for (final entry in ocptDecodeFieldValues(conflict.loserText).entries) {
+          final column = sqlNames[entry.key];
+          if (column != null && !ocptSameFieldValue(current[column], entry.value)) {
+            if (await _isDeadReference(
+              database: database,
+              tables: tables,
+              tableName: conflict.targetTableName,
+              column: column,
+              value: entry.value,
+              alive: dead,
+            )) {
+              return OcptConflictResolveOutcome.referenceDeleted;
+            }
+            edits[column] = entry.value;
+          }
+        }
+
+        await _write(database, tables, stamps, {
+          for (final row in dead) row: {'is_deleted': 0},
+        });
+        await _write(database, tables, stamps, {(conflict.targetTableName, conflict.rowId): edits});
+        wrote = dead.isNotEmpty || edits.isNotEmpty;
       } else if (!isRestore && !isDeleted) {
-        await OcptRawRowOps.write(
-          database: database,
-          table: table,
-          rowId: conflict.rowId,
-          values: {'is_deleted': 1},
-        );
-        stamps.stampColumns(
-          tableName: conflict.targetTableName,
-          rowId: conflict.rowId,
-          columnNames: ['isDeleted'],
-        );
-        wrote = true;
+        // A row is live without a decision to bring it back when somebody else did: nothing here
+        // says it may be deleted again.
+        final restores = [
+          for (final decision in verdict.standing)
+            if (decision.choice == OcptConflictChoice.restore && decision.writeVersion > 0)
+              decision,
+        ];
+        if (restores.isEmpty) {
+          return OcptConflictResolveOutcome.changed;
+        }
+        final lifted = <(String, String)>{};
+        for (final decision in restores) {
+          for (final stamp in await _tickStamps(
+            database,
+            decision.writeDeviceId,
+            decision.writeVersion,
+          )) {
+            if (tables.containsKey(stamp.targetTableName)) {
+              lifted.add((stamp.targetTableName, stamp.rowId));
+            }
+          }
+        }
+        await _write(database, tables, stamps, {
+          for (final row in lifted) row: {'is_deleted': 1},
+        });
+        wrote = lifted.isNotEmpty;
       }
     } else {
       final isOpen = verdict.phase == OcptConflictPhase.open;
@@ -253,12 +294,24 @@ class OcptFieldConflictOps {
       }
       outcomeText = encodedOutcome;
       discardedText = choice == OcptConflictChoice.keep ? (otherText ?? '') : inPlace;
-      if (choice != OcptConflictChoice.keep && encodedOutcome != inPlace && sqlColumn != null) {
+      if (choice != OcptConflictChoice.keep &&
+          encodedOutcome != inPlace &&
+          await _isDeadReference(
+            database: database,
+            tables: tables,
+            tableName: conflict.targetTableName,
+            column: sqlColumn!,
+            value: ocptDecodeFieldValue(encodedOutcome),
+            alive: const {},
+          )) {
+        return OcptConflictResolveOutcome.referenceDeleted;
+      }
+      if (choice != OcptConflictChoice.keep && encodedOutcome != inPlace) {
         await OcptRawRowOps.write(
           database: database,
           table: table,
           rowId: conflict.rowId,
-          values: {sqlColumn: ocptDecodeFieldValue(encodedOutcome)},
+          values: {sqlColumn!: ocptDecodeFieldValue(encodedOutcome)},
         );
         stamps.stampColumns(
           tableName: conflict.targetTableName,
@@ -297,23 +350,67 @@ class OcptFieldConflictOps {
     return OcptConflictResolveOutcome.resolved;
   }
 
-  /// Lift every tombstone the deletion of the conflict's row stamped with its own tick, as stamped
-  /// writes. Answers whether a row was written, or null, writing nothing, when a row lifted
-  /// belongs to another that stays deleted: it cannot be restored on its own.
-  static Future<bool?> _liftDeletion(
+  /// Get the stamps of the `isDeleted` column carrying the tick `(deviceId, version)`: the rows a
+  /// deletion, or a restore, wrote in one go.
+  static Future<List<OcptRowFieldVersionRow>> _tickStamps(
+    OcptProjectDatabase database,
+    String deviceId,
+    int version,
+  ) =>
+      (database.select(database.ocptRowFieldVersionsTable)..where(
+            (stamp) =>
+                stamp.columnName.equals('isDeleted') &
+                stamp.version.equals(version) &
+                stamp.deviceId.equals(deviceId),
+          ))
+          .get();
+
+  /// Write the values of [rows] (raw SQL values by SQL column name, for each `(table, row)`),
+  /// stamped through [stamps].
+  static Future<void> _write(
+    OcptProjectDatabase database,
+    Map<String, TableInfo<Table, Object?>> tables,
+    OcptRowStampService stamps,
+    Map<(String, String), Map<String, Object?>> rows,
+  ) async {
+    for (final MapEntry(key: (tableName, rowId), value: values) in rows.entries) {
+      if (values.isEmpty) {
+        continue;
+      }
+      await OcptRawRowOps.write(
+        database: database,
+        table: tables[tableName]!,
+        rowId: rowId,
+        values: values,
+      );
+      stamps.stampColumns(
+        tableName: tableName,
+        rowId: rowId,
+        columnNames: [for (final column in values.keys) ocptDartFieldName(column)],
+      );
+    }
+  }
+
+  /// Get the rows that are deleted by the very tick that deleted the row of [conflict] now, and
+  /// that bringing it back lifts, or null, when one of them belongs to a row that stays deleted: it
+  /// cannot be restored on its own. The tick is the one of the row's own tombstone as it stands,
+  /// which a row deleted again carries newest.
+  static Future<Set<(String, String)>?> _planLift(
     OcptProjectDatabase database,
     Map<String, TableInfo<Table, Object?>> tables,
     OcptSyncConflictRow conflict,
-    OcptRowStampService stamps,
   ) async {
-    final tick =
+    final own =
         await (database.select(database.ocptRowFieldVersionsTable)..where(
               (stamp) =>
-                  stamp.columnName.equals('isDeleted') &
-                  stamp.version.equals(conflict.winnerVersion) &
-                  stamp.deviceId.equals(conflict.winnerDeviceId),
+                  stamp.targetTableName.equals(conflict.targetTableName) &
+                  stamp.rowId.equals(conflict.rowId) &
+                  stamp.columnName.equals('isDeleted'),
             ))
-            .get();
+            .getSingleOrNull();
+    final tick = own == null
+        ? <OcptRowFieldVersionRow>[]
+        : await _tickStamps(database, own.deviceId, own.version);
     final targets = <(String, String)>{
       for (final stamp in tick)
         if (tables.containsKey(stamp.targetTableName)) (stamp.targetTableName, stamp.rowId),
@@ -332,6 +429,7 @@ class OcptFieldConflictOps {
       }
     }
 
+    var isLiftable = true;
     for (final (tableName, rowId) in dead) {
       final row = (await OcptRawRowOps.read(
         database: database,
@@ -340,10 +438,11 @@ class OcptFieldConflictOps {
       ))!;
       final keys = await database.customSelect('PRAGMA foreign_key_list("$tableName")').get();
       for (final key in keys) {
+        final column = key.read<String>('from');
         final parentTable = key.read<String>('table');
         final parent = tables[parentTable];
-        final value = row[key.read<String>('from')];
-        if (parent == null || value == null) {
+        final value = row[column];
+        if (parent == null || value == null || !ocptIsOwnershipReference(tableName, column)) {
           continue;
         }
         final to = key.readNullable<String>('to') ?? 'id';
@@ -356,22 +455,52 @@ class OcptFieldConflictOps {
         if (parentRow != null &&
             parentRow.data['is_deleted'] == 1 &&
             !dead.contains((parentTable, parentRow.data['id'].toString()))) {
-          return null;
+          isLiftable = false;
         }
       }
     }
 
-    for (final (tableName, rowId) in dead) {
-      await OcptRawRowOps.write(
-        database: database,
-        table: tables[tableName]!,
-        rowId: rowId,
-        values: {'is_deleted': 0},
-      );
-      stamps.stampColumns(tableName: tableName, rowId: rowId, columnNames: ['isDeleted']);
+    return isLiftable ? dead : null;
+  }
+
+  /// Tell whether [value], put in [column] of [tableName], names a row that is deleted or missing
+  /// and is not one of [alive]: a reference to follow, which a foreign key or `ocptSoftReferences`
+  /// declares.
+  static Future<bool> _isDeadReference({
+    required OcptProjectDatabase database,
+    required Map<String, TableInfo<Table, Object?>> tables,
+    required String tableName,
+    required String column,
+    required Object? value,
+    required Set<(String, String)> alive,
+  }) async {
+    var parentTable = ocptSoftReferences['$tableName.$column'];
+    var to = 'id';
+    if (parentTable == null && value != null) {
+      for (final key
+          in await database.customSelect('PRAGMA foreign_key_list("$tableName")').get()) {
+        if (key.read<String>('from') == column) {
+          parentTable = key.read<String>('table');
+          to = key.readNullable<String>('to') ?? 'id';
+        }
+      }
     }
 
-    return dead.isNotEmpty;
+    var isDead = false;
+    if (parentTable != null && value != null && tables.containsKey(parentTable)) {
+      final parent = await database
+          .customSelect(
+            'SELECT is_deleted, id FROM "$parentTable" WHERE "$to" = ?',
+            variables: [Variable<Object>(value)],
+          )
+          .getSingleOrNull();
+      isDead =
+          parent == null ||
+          (parent.data['is_deleted'] == 1 &&
+              !alive.contains((parentTable, parent.data['id'].toString())));
+    }
+
+    return isDead;
   }
 
   /// Tell whether the ids [a] and [b] are the same set.

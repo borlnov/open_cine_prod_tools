@@ -70,24 +70,41 @@ class OcptChangeset extends Equatable {
     this.quietTicks = const {},
   });
 
-  /// Parse a changeset from the JSON object [toJson] writes.
-  factory OcptChangeset.fromJson(Map<String, dynamic> json) => OcptChangeset(
-    format: json[_formatKey] as int? ?? 1,
-    fieldStamps: [
-      for (final entry in json[_fieldStampsKey] as List<dynamic>)
-        OcptFieldStamp.fromJson(entry as Map<String, dynamic>),
-    ],
-    knowledge: (json[_knowledgeKey] as Map<String, dynamic>?)?.map(
-      (deviceId, ranges) =>
-          MapEntry(deviceId, OcptVersionCoverage.fromJson(ranges as List<dynamic>)),
-    ),
-    sinceVersion: json[_sinceKey] as int?,
-    quietTicks: {
-      for (final entry
-          in ((json[_quietKey] as Map<String, dynamic>?) ?? const <String, dynamic>{}).entries)
-        int.parse(entry.key): entry.value as String,
-    },
-  );
+  /// Parse a changeset from the JSON object [toJson] writes. What the changeset says of what its
+  /// writer had seen (`knowledge`, `since`, `quiet`) is read as unknown when it is malformed: the
+  /// stamps are still applied, and nothing is detected for it.
+  factory OcptChangeset.fromJson(Map<String, dynamic> json) {
+    Map<String, OcptVersionCoverage>? knowledge;
+    int? sinceVersion;
+    var quietTicks = const <int, String>{};
+    try {
+      knowledge = (json[_knowledgeKey] as Map<String, dynamic>?)?.map(
+        (deviceId, ranges) =>
+            MapEntry(deviceId, OcptVersionCoverage.fromJson(ranges as List<dynamic>)),
+      );
+      sinceVersion = json[_sinceKey] as int?;
+      quietTicks = {
+        for (final entry
+            in ((json[_quietKey] as Map<String, dynamic>?) ?? const <String, dynamic>{}).entries)
+          int.parse(entry.key): entry.value as String,
+      };
+    } on Object {
+      knowledge = null;
+      sinceVersion = null;
+      quietTicks = const {};
+    }
+
+    return OcptChangeset(
+      format: json[_formatKey] as int? ?? 1,
+      fieldStamps: [
+        for (final entry in json[_fieldStampsKey] as List<dynamic>)
+          OcptFieldStamp.fromJson(entry as Map<String, dynamic>),
+      ],
+      knowledge: knowledge,
+      sinceVersion: sinceVersion,
+      quietTicks: quietTicks,
+    );
+  }
 
   /// Parse a changeset from the bytes an `OcptChangesetEnvelope.payload` carries — the inverse of
   /// [encode].

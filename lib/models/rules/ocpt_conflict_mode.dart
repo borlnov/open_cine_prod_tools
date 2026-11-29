@@ -60,6 +60,7 @@ const ocptConflictModelessTables = {
   'sync_conflicts',
   'sync_conflict_decisions',
   'sync_devices',
+  'person_erasures',
   'project_dictionary_words',
 };
 

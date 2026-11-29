@@ -61,6 +61,7 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_local_erasures_
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_location_availabilities_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_locations_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_people_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_person_erasures_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_person_positions_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_person_skills_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_person_unavailabilities_table.dart';
@@ -196,7 +197,8 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
 /// local), and what the merges set aside ([OcptSyncConflictsTable]) and the name each device goes
 /// by ([OcptSyncDevicesTable]), with which writes of each device this replica has applied
 /// ([OcptSyncDeviceKnowledgeTable], local) and which of its own versions were no person's edit
-/// ([OcptSyncQuietTicksTable], local); and the shot list's storyboard and floor plans — a shot's
+/// ([OcptSyncQuietTicksTable], local), and the fact that a person was erased
+/// ([OcptPersonErasuresTable]); and the shot list's storyboard and floor plans — a shot's
 /// ordered panels ([OcptStoryboardPanelsTable]) and each panel's light annotation marks
 /// ([OcptStoryboardAnnotationsTable]), and a sequence's floor plan sets ([OcptFloorPlanSetsTable]),
 /// the symbols placed on them ([OcptFloorPlanSymbolsTable]) and the movement and camera-move arrows
@@ -283,6 +285,7 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
     OcptSyncDevicesTable,
     OcptSyncDeviceKnowledgeTable,
     OcptSyncQuietTicksTable,
+    OcptPersonErasuresTable,
   ],
 )
 class OcptProjectDatabase extends _$OcptProjectDatabase {

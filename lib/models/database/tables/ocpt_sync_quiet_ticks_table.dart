@@ -21,7 +21,11 @@ class OcptSyncQuietTicksTable extends Table {
   @override
   String get tableName => 'sync_quiet_ticks';
 
-  /// Get the version of this replica's own stamps the row speaks of.
+  /// Get the device whose stamps the row speaks of: a file copied from another replica carries
+  /// that replica's ticks, which are of no use to this one.
+  TextColumn get deviceId => text()();
+
+  /// Get the version of the device's stamps the row speaks of.
   IntColumn get version => integer()();
 
   /// Get what the writes of that version were, by the name of an `OcptQuietTickKind`.
@@ -29,5 +33,5 @@ class OcptSyncQuietTicksTable extends Table {
 
   /// {@macro drift.Table.primaryKey}
   @override
-  Set<Column> get primaryKey => {version};
+  Set<Column> get primaryKey => {deviceId, version};
 }

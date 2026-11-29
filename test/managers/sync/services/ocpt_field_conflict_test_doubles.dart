@@ -7,9 +7,12 @@ import 'dart:io';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fountain_kit/fountain_kit.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_version_codec.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_versions_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
@@ -19,6 +22,8 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
+import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
+import 'package:open_cine_prod_tools/types/ocpt_project_restore_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 
 import '../../../ocpt_result_expectations.dart';
@@ -64,6 +69,74 @@ extension OcptFieldConflictReplica on OcptSyncReplica {
         );
         await stamps.flush(database);
       });
+
+  /// Insert a location.
+  Future<void> insertLocation(String id) => insertRow(
+    database.ocptLocationsTable,
+    id,
+    OcptLocationsTableCompanion.insert(id: id, name: id),
+  );
+
+  /// Insert the project header every project version needs.
+  Future<void> insertProjectInfo() => database
+      .into(database.ocptProjectInfoTable)
+      .insert(
+        OcptProjectInfoTableCompanion.insert(
+          name: 'Movie',
+          createdAt: DateTime.utc(2026),
+          appVersionAtCreation: '0.1.0',
+          pageFormat: OcptPageFormat.a4,
+          settingsJson: const Value('{}'),
+        ),
+      );
+
+  /// Get the service of project versions of the replica.
+  OcptProjectVersionsService get versionsService => OcptProjectVersionsService(
+    logger: const SilentLogger(),
+    codec: const OcptProjectVersionCodec(logger: SilentLogger()),
+    screenplayService: screenplayService,
+  );
+
+  /// The page margins every version of these tests is cut with.
+  static const _margins = FountainPageMargins(
+    leftInches: 1.5,
+    rightInches: 1,
+    topInches: 0.75,
+    bottomInches: 1.25,
+  );
+
+  /// Cut a version named [name] from the replica's project, and answer its id.
+  Future<String> createVersion(String name) async =>
+      (await versionsService
+              .createVersion(
+                database: database,
+                name: name,
+                note: '',
+                appVersion: '0.1.0',
+                deviceId: deviceId,
+                pageMargins: _margins,
+              )
+              .valueOrFail)
+          .id;
+
+  /// Restore the version [id] on the replica.
+  Future<OcptProjectRestoreStatus> restoreVersion(String id) async =>
+      (await versionsService.restoreVersion(
+        database: database,
+        id: id,
+        safetyVersionName: 'before restoring ${DateTime.now().microsecondsSinceEpoch}',
+        appVersion: '0.1.0',
+        deviceId: deviceId,
+        pageMargins: _margins,
+      )).status;
+
+  /// Get the ids of the versions of the replica, the oldest first.
+  Future<List<String>> versionIds() async => [
+    for (final row in await (database.select(
+      database.ocptProjectVersionsTable,
+    )..orderBy([(table) => OrderingTerm.asc(table.createdAt)])).get())
+      row.id,
+  ];
 
   /// Insert a shooting day.
   Future<void> insertDay(String id) => insertRow(

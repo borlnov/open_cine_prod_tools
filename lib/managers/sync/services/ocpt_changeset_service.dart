@@ -7,6 +7,7 @@ import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erasure_scrub_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_knowledge_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.dart';
@@ -60,6 +61,9 @@ class _OcptApplyAttempt {
 /// the same identifier `sync_relay_cursors.relayId` keys a replica's own delivery state by, since a
 /// device can be paired with more than one relay over its lifetime.
 class OcptChangesetService extends AbsOcptService {
+  /// The databases whose knowledge of the other devices this service has seeded.
+  static final _isSeeded = Expando<bool>('knowledgeSeeded');
+
   /// The per-column merge every incoming changeset is applied through.
   final OcptMergeService mergeService;
 
@@ -118,7 +122,7 @@ class OcptChangesetService extends AbsOcptService {
       );
     }
 
-    await _seedKnowledge(database);
+    await _seedKnowledge(database, deviceId);
 
     final highWaterMark = await _outboxHighWaterMark(database: database, relayId: relayId);
     final stamps = await _unpushedStamps(
@@ -206,6 +210,7 @@ class OcptChangesetService extends AbsOcptService {
           sinceVersion: highWaterMark,
           quietTicks: await OcptKnowledgeOps.loadQuietTicksBetween(
             database: database,
+            deviceId: deviceId,
             from: highWaterMark,
             to: maxVersion,
           ),
@@ -259,7 +264,7 @@ class OcptChangesetService extends AbsOcptService {
     required String relayId,
     bool retriesEveryParked = false,
   }) async {
-    await _seedKnowledge(database);
+    await _seedKnowledge(database, null);
     var changes = await _replayParked(database: database, retriesEveryParked: retriesEveryParked);
 
     final cursor = await _lastAppliedSequence(database: database, relayId: relayId);
@@ -342,6 +347,48 @@ class OcptChangesetService extends AbsOcptService {
 
     return (count: rows.length, dominantReason: dominant);
   }
+
+  /// Bring the erasures of [database] up to date, as [deviceId]: write the fact
+  /// (`person_erasures`, stamped, pushed with the next changeset) of every erasure this replica
+  /// recorded only locally (`local_erasures`, a project erased from before facts existed), record in
+  /// `local_erasures` every erasure the facts name and this replica lacks (a project joined from a
+  /// snapshot), and scrub what the facts say is erased. Does nothing once everything agrees.
+  Future<void> syncErasureFacts({
+    required OcptProjectDatabase database,
+    required String deviceId,
+  }) => database.transaction(() async {
+    final missing = await database
+        .customSelect(
+          'SELECT l.person_id AS id, l.erased_at AS at FROM local_erasures l '
+          'WHERE l.person_id NOT IN (SELECT person_id FROM person_erasures)',
+        )
+        .get();
+    if (missing.isNotEmpty) {
+      final stamps = await OcptRowStampService.seed(database: database, deviceId: deviceId);
+      for (final row in missing) {
+        final id = row.read<String>('id');
+        await OcptRowStampService.writeAndStamp(
+          database: database,
+          table: database.ocptPersonErasuresTable,
+          rowId: id,
+          current: null,
+          next: OcptPersonErasureRow(
+            personId: id,
+            erasedAt: (await (database.select(
+              database.ocptLocalErasuresTable,
+            )..where((table) => table.personId.equals(id))).getSingle()).erasedAt.toUtc(),
+            isDeleted: false,
+          ),
+          stamps: stamps,
+        );
+      }
+      await stamps.flush(database);
+    }
+
+    if ((await OcptErasureScrubOps.erasedIdsOf(database)).isNotEmpty) {
+      await OcptErasureScrubOps.scrub(database: database, ownDeviceId: deviceId);
+    }
+  });
 
   /// Tell whether [database] holds a `scenes` row no stamp names: a project shared before `scenes`
   /// was synchronised, whose rows were never pushed (see [stampUnstampedScenes]).
@@ -461,12 +508,16 @@ class OcptChangesetService extends AbsOcptService {
   }
 
   /// Seed what [database] knows of the other devices' writes from the stamps it holds, for the
-  /// devices it has no record of (a project brought up to date, a copy of another replica's file).
-  /// Does nothing when the merge service has no device id to tell its own writes by.
-  Future<void> _seedKnowledge(OcptProjectDatabase database) async {
-    final ownDeviceId = await mergeService.deviceId?.call();
-    if (ownDeviceId != null) {
+  /// devices it has no record of (a project brought up to date, a copy of another replica's file),
+  /// and forget the quiet ticks nobody can still need. Once per open project: the writes of a
+  /// device applied since are recorded as they are applied. Does nothing when the merge service
+  /// has no device id to tell its own writes by.
+  Future<void> _seedKnowledge(OcptProjectDatabase database, String? knownDeviceId) async {
+    final ownDeviceId = knownDeviceId ?? await mergeService.deviceId?.call();
+    if (ownDeviceId != null && _isSeeded[database] != true) {
       await OcptKnowledgeOps.seed(database: database, ownDeviceId: ownDeviceId);
+      await OcptKnowledgeOps.pruneQuietTicks(database: database, ownDeviceId: ownDeviceId);
+      _isSeeded[database] = true;
     }
   }
 
@@ -553,10 +604,16 @@ class OcptChangesetService extends AbsOcptService {
     required String relayId,
     required OcptStoredChangeset entry,
     required OcptParkedChangesetReason reason,
-  }) {
+  }) async {
     logger.w("The changeset at sequence ${entry.sequenceNumber.value} is parked: ${reason.name}");
 
-    return database
+    // What concerns an erased person's own rows does not stay in it.
+    final stripped = await OcptErasureScrubOps.stripPayload(
+      database: database,
+      payload: entry.envelope.payload,
+    );
+
+    await database
         .into(database.ocptSyncParkedChangesetsTable)
         .insertOnConflictUpdate(
           OcptSyncParkedChangesetsTableCompanion.insert(
@@ -564,7 +621,7 @@ class OcptChangesetService extends AbsOcptService {
             sequence: entry.sequenceNumber.value,
             changesetId: entry.envelope.changesetId,
             originDeviceId: entry.envelope.originDeviceId,
-            payload: entry.envelope.payload,
+            payload: stripped ?? entry.envelope.payload,
             reason: reason,
             parkedAt: DateTime.now(),
           ),

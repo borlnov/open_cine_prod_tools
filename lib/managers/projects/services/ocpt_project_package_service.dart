@@ -547,18 +547,18 @@ class OcptProjectPackageService extends AbsOcptService {
   /// direction. Only the rows actually scrubbed are touched, so a project nobody was erased from
   /// travels with its digests intact.
   void _scrubErasedPeople(Database staged) {
-    if (!_hasTable(staged, "local_erasures")) {
-      return;
-    }
-
     final erasedPersonIds = {
-      for (final row in staged.select("SELECT person_id FROM local_erasures"))
-        row["person_id"] as String,
+      for (final table in const ["local_erasures", "person_erasures"])
+        if (_hasTable(staged, table))
+          for (final row in staged.select("SELECT person_id FROM $table"))
+            row["person_id"] as String,
     };
 
     if (erasedPersonIds.isEmpty) {
       return;
     }
+
+    _scrubErasedConflicts(staged, erasedPersonIds);
 
     if (_hasTable(staged, "project_versions")) {
       for (final row in staged.select("SELECT id, payload FROM project_versions")) {
@@ -582,7 +582,60 @@ class OcptProjectPackageService extends AbsOcptService {
       }
     }
 
-    staged.execute("DELETE FROM local_erasures");
+    if (_hasTable(staged, "local_erasures")) {
+      staged.execute("DELETE FROM local_erasures");
+    }
+  }
+
+  /// Empty and tombstone, in the staged copy, the conflicts about [erasedPersonIds] (the person's
+  /// row, the rows only they own, or a value that holds their id) and the decisions about them,
+  /// and drop the changesets waiting parked, whose payloads may hold what the erasure took out.
+  /// The `person_erasures` facts stay: they hold an id and a date, and are what keeps the erasure
+  /// binding where the project goes.
+  void _scrubErasedConflicts(Database staged, Set<String> erasedPersonIds) {
+    if (_hasTable(staged, "sync_conflicts")) {
+      final ids = erasedPersonIds.toList();
+      final marks = ids.map((_) => "?").join(", ");
+      final owned = {
+        "person_positions": "person_id",
+        "person_skills": "person_id",
+        "person_unavailabilities": "person_id",
+        "role_candidates": "person_id",
+        "assets": "person_id",
+      };
+      final clauses = [
+        "(target_table_name = 'people' AND row_id IN ($marks))",
+        for (final entry in owned.entries)
+          if (_hasTable(staged, entry.key))
+            "(target_table_name = '${entry.key}' AND row_id IN "
+                "(SELECT id FROM ${entry.key} WHERE ${entry.value} IN ($marks)))",
+      ];
+      final arguments = [
+        ...ids,
+        for (final entry in owned.entries)
+          if (_hasTable(staged, entry.key)) ...ids,
+      ];
+      for (final id in ids) {
+        clauses.add("(winner_text LIKE ? OR loser_text LIKE ? OR base_text LIKE ?)");
+        arguments.addAll(["%$id%", "%$id%", "%$id%"]);
+      }
+      staged.execute(
+        "UPDATE sync_conflicts SET base_text = '', winner_text = '', loser_text = '', "
+        "context_before = '', context_after = '', is_deleted = 1 WHERE ${clauses.join(" OR ")}",
+        arguments,
+      );
+      if (_hasTable(staged, "sync_conflict_decisions")) {
+        staged.execute(
+          "UPDATE sync_conflict_decisions SET outcome_text = '', outcome_digest = '', "
+          "discarded_text = '', is_deleted = 1 WHERE conflict_id IN "
+          "(SELECT id FROM sync_conflicts WHERE is_deleted = 1)",
+        );
+      }
+    }
+
+    if (_hasTable(staged, "sync_parked_changesets")) {
+      staged.execute("DELETE FROM sync_parked_changesets");
+    }
   }
 
   /// Decide what travels, and rewrite the staged copy's `assets` rows onto their entry inside the
