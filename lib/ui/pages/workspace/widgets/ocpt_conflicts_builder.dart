@@ -72,11 +72,14 @@ void ocptRequestMode(
 
 /// Get the id of the episode the workspace above [context] shows, or null when there is none.
 String? ocptSelectedEpisodeId(BuildContext context) {
+  String? episodeId;
   try {
-    return context.read<OcptWorkspaceBloc>().state.selectedEpisodeId;
+    episodeId = context.read<OcptWorkspaceBloc>().state.selectedEpisodeId;
   } on ProviderNotFoundException {
-    return null;
+    // No workspace above: nothing is on screen.
   }
+
+  return episodeId;
 }
 
 /// Call [onRequested] each time the conflicts tab is asked for, for a mode to open it in its dock.

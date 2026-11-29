@@ -366,7 +366,8 @@ void main() {
     final row = (await replica.conflicts()).first;
     await replica.database.customStatement(
       "INSERT INTO sync_conflicts SELECT '$id' AS id, kind, target_table_name, row_id, "
-      'column_name, screenplay_id, revision_id, ${change.isEmpty ? 'step_id' : change}, start_line, '
+      'column_name, screenplay_id, revision_id, '
+      "${change.isEmpty ? 'step_id' : change}, start_line, "
       'base_text, winner_text, loser_text, context_before, context_after, winner_device_id, '
       'winner_version, loser_device_id, loser_version, detected_at, is_deleted FROM sync_conflicts '
       "WHERE id = '${row.id}'",

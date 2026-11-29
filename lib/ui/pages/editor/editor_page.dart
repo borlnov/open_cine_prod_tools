@@ -11,7 +11,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_caret_mapping.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_spans.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_page_zoom.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
@@ -35,6 +34,7 @@ import 'package:open_cine_prod_tools/ui/pages/editor/editor_statistics_bloc.dart
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_conflict_passage_offset.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_editor_dialog_flows.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_editor_raw_scroller.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_editor_reload_selection.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_editor_search_sync.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_editor_search_text_controller.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_styled_editor_controller.dart';
@@ -81,8 +81,7 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 ///
 /// The `OcptRouterManager` editor guard guarantees a project is open when this page is reached.
 class OcptEditorPage extends StatelessWidget {
-  /// The conflict whose passage the page lands on once its text is loaded, or null: handed over by
-  /// the mode that sent the person here.
+  /// The conflict whose passage the page lands on once its text is loaded, or null.
   final OcptScreenplayRevealRequest? revealRequest;
 
   /// Create the editor page.
@@ -227,8 +226,8 @@ class _EditorViewState extends State<_EditorView> {
   /// The id of the last [OcptEditorJumpRequest] applied, to apply each request exactly once.
   int? _lastAppliedJumpRequestId;
 
-  /// Whether the reveal request this page was opened with was taken into account.
-  bool _isRevealHandled = false;
+  /// Lands the screenplay on the passage of the conflict the page was opened for.
+  late final _reveal = OcptConflictReveal(widget.revealRequest);
 
   /// The `OcptStyledEditorController.spellCheckTextsByNodeId` last reported to the bloc, so
   /// [_onStyledEditorControllerChanged] only dispatches
@@ -863,28 +862,6 @@ class _EditorViewState extends State<_EditorView> {
     return "\n".allMatches(text.substring(0, clampedOffset)).length;
   }
 
-  /// Move the caret to the passage of the card [reveal] names, and tell the workspace the request
-  /// was taken into account, so it applies once: coming back to the screenplay later opens it on
-  /// its own default. A card that is gone (decided and no longer shown) leaves the caret where it is.
-  void _revealPassage(
-    BuildContext context,
-    OcptEditorState state,
-    OcptScreenplayRevealRequest reveal,
-  ) {
-    final group = ocptMaybeConflictsBloc(context)?.state.groups
-        .where((card) => card.rowIds.contains(reveal.conflictId))
-        .firstOrNull;
-    if (group != null) {
-      context.read<OcptEditorBloc>().add(
-        OcptEditorSceneJumpRequestedEvent(
-          charOffset: ocptConflictPassageOffset(text: state.text, group: group),
-        ),
-      );
-    }
-
-    context.read<OcptWorkspaceBloc>().add(const OcptWorkspaceRevealRequestConsumedEvent());
-  }
-
   /// Apply bloc-driven effects onto the page: keeping the raw text controller in sync with any
   /// text change that didn't originate from it (the initial load, or an edit made in styled
   /// mode), scene jump requests, the transient save error SnackBar, and the live dock fractions.
@@ -907,25 +884,12 @@ class _EditorViewState extends State<_EditorView> {
         final previousSelection = _textController.selection;
         final previousText = _textController.text;
         _textController.text = state.text;
-        // A text that arrives while someone writes (another replica's, merged) keeps the caret on
-        // the same place of the text: what moved is mapped, not reset.
-        _textController.selection =
-            previousSelection.isValid && state.reloadCause == OcptEditorReloadCause.storedText
-            ? TextSelection(
-                baseOffset: ocptMapCaretOffset(
-                  from: previousText,
-                  to: state.text,
-                  offset: previousSelection.baseOffset,
-                ),
-                extentOffset: ocptMapCaretOffset(
-                  from: previousText,
-                  to: state.text,
-                  offset: previousSelection.extentOffset,
-                ),
-              )
-            : previousSelection.isValid && previousSelection.end <= state.text.length
-            ? previousSelection
-            : const TextSelection.collapsed(offset: 0);
+        _textController.selection = ocptSelectionAfterReload(
+          previous: previousSelection,
+          previousText: previousText,
+          text: state.text,
+          isStoredText: state.reloadCause == OcptEditorReloadCause.storedText,
+        );
         _lastReportedText = state.text;
         if (state.reloadCause == OcptEditorReloadCause.storedText &&
             ocptChangedAroundLine(
@@ -940,11 +904,7 @@ class _EditorViewState extends State<_EditorView> {
       }
     }
 
-    final reveal = widget.revealRequest;
-    if (reveal != null && !_isRevealHandled && !state.isLoading) {
-      _isRevealHandled = true;
-      _revealPassage(context, state, reveal);
-    }
+    _reveal.applyWhenLoaded(context, state);
 
     // Scene jumps are only applied to the raw controller while raw mode is actually visible: the
     // styled editor applies its own jump requests independently, and forcing focus onto the

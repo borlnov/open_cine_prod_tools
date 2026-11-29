@@ -7,6 +7,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_decided_conflicts.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_frontier_merge.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_revision_graph.dart';
 
+/// Build the history node [id] written over [parent] and the leaves [merged], by [device].
 OcptRevisionNode _node(
   String id, {
   String? parent,

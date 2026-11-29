@@ -16,15 +16,15 @@ const ocptResolvedConflictRetention = Duration(days: 30);
 /// script: the episodes in [screenplayOrder], then the place of the passage in its text.
 ///
 /// Rows are one card only when they are about the same lost passage: the same device and version
-/// lost it, the lost text and the text it replaced are the same, and one side of their context is
-/// the same, whichever revision the merge that raised them ended on: a later merge over another
-/// set of revisions repeats the passage it set aside. Two rows of one merge step are never one
-/// card, however alike: they are two passages. The row standing for the card is the one whose kept
-/// passage is found in the text, the earliest detected otherwise. A card is open while the decisions about it, [decisions], leave it open
-/// or reopened; a card decided more than [ocptResolvedConflictRetention] before [now] is left out.
-/// [screenplayTexts] gives the current text of each screenplay by id, to tell whether the passage
-/// that stayed can still be found ([OcptConflictGroup.canTakeOther]) and to put the candidate that
-/// is in the text first.
+/// lost it, the lost text and the text it replaced are the same, and one side of their context
+/// is the same, whichever revision the merge that raised them ended on: a later merge over
+/// another set of revisions repeats the passage it set aside. Two rows of one merge step are
+/// never one card, however alike: they are two passages. The row standing for the card is the
+/// one whose kept passage is found in the text, the earliest detected otherwise. A card is open
+/// while the decisions about it, [decisions], leave it open or reopened; a card decided more
+/// than [ocptResolvedConflictRetention] before [now] is left out. [screenplayTexts] gives the
+/// current text of each screenplay by id, to tell whether the passage that stayed can still be
+/// found ([OcptConflictGroup.canTakeOther]) and to put the candidate that is in the text first.
 List<OcptConflictGroup> ocptGroupConflicts({
   required Iterable<OcptSyncConflictRow> rows,
   required Iterable<OcptConflictDecision> decisions,

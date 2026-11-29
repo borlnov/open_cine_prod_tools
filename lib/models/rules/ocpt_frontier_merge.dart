@@ -98,10 +98,10 @@ class OcptFrontierMerge {
 /// what was merged so far and the next leaf (one revision when the histories forked once; the
 /// merge of those when there are several). On a passage both sides changed differently, the side
 /// whose authorship is the later ([ocptCompareRevisionAuthorship], read through
-/// [OcptRevisionGraph.authorOf]: a revision that changed nothing is no authorship) is kept and the other is
-/// returned as an [OcptFrontierConflict]; with no common ancestor at all the whole text of the
-/// later side is kept. The two sides are put in a fixed order (by id), so the result does not
-/// depend on which of them the caller holds as its own.
+/// [OcptRevisionGraph.authorOf]: a revision that changed nothing is no authorship) is kept and
+/// the other is returned as an [OcptFrontierConflict]; with no common ancestor at all the whole
+/// text of the later side is kept. The two sides are put in a fixed order (by id), so the result
+/// does not depend on which of them the caller holds as its own.
 OcptFrontierMerge? ocptMergeFrontier({
   required OcptRevisionGraph graph,
   required Iterable<String> frontier,

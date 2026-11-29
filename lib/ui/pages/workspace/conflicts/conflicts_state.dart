@@ -142,18 +142,6 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
       openGroups = const [],
       resolvedGroups = const [];
 
-  /// Get the cards of [groups] that wait for a decision.
-  static List<OcptConflictGroup> _openOf(List<OcptConflictGroup> groups) => [
-    for (final group in groups)
-      if (group.isOpen) group,
-  ];
-
-  /// Get the cards of [groups] that were decided, latest decision first.
-  static List<OcptConflictGroup> _resolvedOf(List<OcptConflictGroup> groups) => [
-    for (final group in groups)
-      if (!group.isOpen && group.lastDecision != null) group,
-  ]..sort((a, b) => b.lastDecision!.decidedAtMs.compareTo(a.lastDecision!.decidedAtMs));
-
   /// Get how many cards of [mode] wait for a decision.
   int openCountOf(OcptWorkspaceMode mode) => openGroups.where((group) => group.mode == mode).length;
 
@@ -237,6 +225,18 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     notice: notice,
     noticeEpoch: notice == null ? null : noticeEpoch + 1,
   );
+
+  /// Get the cards of [groups] that wait for a decision.
+  static List<OcptConflictGroup> _openOf(List<OcptConflictGroup> groups) => [
+    for (final group in groups)
+      if (group.isOpen) group,
+  ];
+
+  /// Get the cards of [groups] that were decided, latest decision first.
+  static List<OcptConflictGroup> _resolvedOf(List<OcptConflictGroup> groups) => [
+    for (final group in groups)
+      if (!group.isOpen && group.lastDecision != null) group,
+  ]..sort((a, b) => b.lastDecision!.decidedAtMs.compareTo(a.lastDecision!.decidedAtMs));
 
   /// List the fields that decide equality.
   @override

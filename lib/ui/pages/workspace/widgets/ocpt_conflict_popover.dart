@@ -134,7 +134,7 @@ class OcptConflictPopoverHostState extends State<OcptConflictPopoverHost> {
   }
 
   /// Close the popover.
-  void close() {
+  void dismiss() {
     if (_groupId == null) {
       return;
     }
@@ -154,7 +154,7 @@ class OcptConflictPopoverHostState extends State<OcptConflictPopoverHost> {
     canPop: !isOpen,
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop) {
-        close();
+        dismiss();
       }
     },
     child: OverlayPortal(
@@ -175,13 +175,13 @@ class OcptConflictPopoverHostState extends State<OcptConflictPopoverHost> {
       visible: !_isSuspended,
       maintainState: true,
       child: CallbackShortcuts(
-        bindings: {const SingleActivator(LogicalKeyboardKey.escape): close},
+        bindings: {const SingleActivator(LogicalKeyboardKey.escape): dismiss},
         child: Focus(
           autofocus: true,
           child: Stack(
             children: [
               Positioned.fill(
-                child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: close),
+                child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: dismiss),
               ),
               Positioned.fill(
                 child: CustomSingleChildLayout(
@@ -193,7 +193,7 @@ class OcptConflictPopoverHostState extends State<OcptConflictPopoverHost> {
                     child: SingleChildScrollView(
                       child: OcptConflictPopover(
                         groupId: groupId,
-                        onClose: close,
+                        onClose: dismiss,
                         onDialogOpening: () => setState(() => _isSuspended = true),
                         onDialogClosed: () => setState(() => _isSuspended = false),
                       ),
