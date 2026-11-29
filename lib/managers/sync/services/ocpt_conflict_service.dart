@@ -9,12 +9,14 @@ import 'package:open_cine_prod_tools/managers/ocpt_database_result_abort.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_lineage.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_field_conflict_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_decisions.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_groups.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_passage.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -200,6 +202,8 @@ class OcptConflictService extends AbsOcptService {
         OcptConflictChoice.keep => present,
         OcptConflictChoice.takeOther => other,
         OcptConflictChoice.edit => editedText,
+        // The choices about a deleted row belong to `resolveField`.
+        OcptConflictChoice.restore || OcptConflictChoice.leaveDeleted => null,
       };
       // Nothing to keep, or nothing to put: and a whole text is never written empty.
       if (outcomeText == null || (group.isFullText && outcomeText.isEmpty)) {
@@ -302,6 +306,56 @@ class OcptConflictService extends AbsOcptService {
     });
   });
 
+  /// Load the conflicts about columns and rows of [fileDatabase] (a long text two replicas wrote
+  /// apart, an edit that met a delete) and the journal of the short values overwritten
+  /// automatically, with the thirty-day display rules; [now] defaults to the present.
+  @useResult
+  Future<OcptDatabaseResult<OcptFieldConflicts>> loadFieldConflicts({
+    required OcptProjectDatabase fileDatabase,
+    DateTime? now,
+  }) => guardResult(
+    "loadFieldConflicts",
+    () => OcptFieldConflictOps.load(database: fileDatabase, now: now),
+  );
+
+  /// Write the decision [choice] about the conflict [conflictId] about a column or a row, in one
+  /// transaction (see `OcptFieldConflictOps.resolve`): [OcptConflictChoice.keep] writes only the
+  /// decision, [OcptConflictChoice.takeOther] and [OcptConflictChoice.edit] (with [editedValue], a
+  /// raw SQL value) write the column first, [OcptConflictChoice.restore] lifts the tombstones of the
+  /// deletion and [OcptConflictChoice.leaveDeleted] keeps them. Taking back a value of the journal
+  /// is [OcptConflictChoice.takeOther].
+  ///
+  /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
+  @useResult
+  Future<OcptDatabaseResult<OcptConflictResolveOutcome>> resolveField({
+    required OcptProjectDatabase database,
+    required String conflictId,
+    required OcptConflictChoice choice,
+    Object? editedValue,
+    String? takenDecisionId,
+    List<String>? expectedStandingIds,
+    DateTime? now,
+  }) => guardResult("resolveField", () async {
+    if (database.refusesUserWrite("resolveFieldConflict")) {
+      return OcptConflictResolveOutcome.readOnly;
+    }
+
+    final thisDevice = await deviceId();
+
+    return database.transaction(
+      () => OcptFieldConflictOps.resolve(
+        database: database,
+        conflictId: conflictId,
+        choice: choice,
+        deviceId: thisDevice,
+        editedValue: editedValue,
+        takenDecisionId: takenDecisionId,
+        expectedStandingIds: expectedStandingIds,
+        now: now,
+      ),
+    );
+  });
+
   /// Tell whether the ids [a] and [b] are the same set.
   bool _sameIds(List<String> a, List<String> b) => a.length == b.length && a.toSet().containsAll(b);
 
@@ -359,6 +413,8 @@ class OcptConflictService extends AbsOcptService {
       decidedAtMs: row.decidedAt.toUtc().millisecondsSinceEpoch,
       revisionId: row.revisionId,
       replacedIds: OcptScreenplayLineage.splitIds(row.replacedIds),
+      writeDeviceId: row.writeDeviceId,
+      writeVersion: row.writeVersion,
     );
   }
 }

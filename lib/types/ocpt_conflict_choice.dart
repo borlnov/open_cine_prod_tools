@@ -12,4 +12,10 @@ enum OcptConflictChoice {
 
   /// Someone composed the result by hand.
   edit,
+
+  /// A row one replica deleted while the other edited it was brought back.
+  restore,
+
+  /// A row one replica deleted while the other edited it was left deleted.
+  leaveDeleted,
 }

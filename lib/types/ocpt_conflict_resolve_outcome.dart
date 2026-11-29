@@ -23,6 +23,10 @@ enum OcptConflictResolveOutcome {
   /// shown it again as it stands.
   changed,
 
+  /// Nothing was written: the row cannot be restored on its own, a row it belongs to being deleted
+  /// by another deletion than the one that took it.
+  parentStillDeleted,
+
   /// Nothing was written: the project is a read-only preview.
   readOnly,
 }

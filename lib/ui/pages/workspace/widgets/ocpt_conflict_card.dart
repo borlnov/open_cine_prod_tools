@@ -268,9 +268,11 @@ class OcptConflictVersion extends StatelessWidget {
 /// label of its author.
 String ocptConflictDecisionLine(Tr tr, OcptConflictDecision record, String who) =>
     switch (record.choice) {
-      OcptConflictChoice.takeOther => tr.conflictResolvedTakeOther(who),
+      // The decisions about a deleted row have no card yet: they read like the nearest passage one.
+      OcptConflictChoice.takeOther ||
+      OcptConflictChoice.restore => tr.conflictResolvedTakeOther(who),
       OcptConflictChoice.edit => tr.conflictResolvedEdit(who),
-      OcptConflictChoice.keep => tr.conflictResolvedKeep(who),
+      OcptConflictChoice.keep || OcptConflictChoice.leaveDeleted => tr.conflictResolvedKeep(who),
     };
 
 /// The row of actions of a conflict card: the ones whose callback is null are left out.

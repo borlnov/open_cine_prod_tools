@@ -16,6 +16,9 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_s
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_raw_row_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict.dart';
+import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
+import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 
 import '../../../ocpt_result_expectations.dart';
@@ -153,6 +156,26 @@ extension OcptFieldConflictReplica on OcptSyncReplica {
           '${row.winnerText}|${row.loserText}|${row.winnerDeviceId}:${row.winnerVersion}|'
           '${row.loserDeviceId}:${row.loserVersion}|${row.isDeleted}',
   ];
+
+  /// Get the conflicts about columns and rows the replica shows.
+  Future<OcptFieldConflicts> fieldConflicts({DateTime? now}) =>
+      conflictService.loadFieldConflicts(fileDatabase: database, now: now).valueOrFail;
+
+  /// Decide the conflict [conflictId] as [choice], and expect it to be written.
+  Future<OcptConflictResolveOutcome> decide(
+    String conflictId,
+    OcptConflictChoice choice, {
+    Object? editedValue,
+    List<String>? expectedStandingIds,
+  }) => conflictService
+      .resolveField(
+        database: database,
+        conflictId: conflictId,
+        choice: choice,
+        editedValue: editedValue,
+        expectedStandingIds: expectedStandingIds,
+      )
+      .valueOrFail;
 
   /// Get the decoded value a conflict kept as its loser.
   Object? loserValue(OcptSyncConflictRow row) => ocptDecodeFieldValue(row.loserText);

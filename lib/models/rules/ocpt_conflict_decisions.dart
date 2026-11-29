@@ -42,6 +42,13 @@ class OcptConflictDecision extends Equatable {
   /// in.
   final List<String> replacedIds;
 
+  /// The device that stamped the write the decision made to a column or a tombstone, or the empty
+  /// string when it wrote nothing but itself.
+  final String writeDeviceId;
+
+  /// The version that write was stamped with, or 0 when the decision made none.
+  final int writeVersion;
+
   /// Get when the decision was made.
   DateTime get decidedAt => DateTime.fromMillisecondsSinceEpoch(decidedAtMs, isUtc: true);
 
@@ -57,6 +64,8 @@ class OcptConflictDecision extends Equatable {
     required this.decidedAtMs,
     required this.revisionId,
     required this.replacedIds,
+    this.writeDeviceId = '',
+    this.writeVersion = 0,
   });
 
   /// List the fields that decide equality.
@@ -72,6 +81,8 @@ class OcptConflictDecision extends Equatable {
     decidedAtMs,
     revisionId,
     replacedIds,
+    writeDeviceId,
+    writeVersion,
   ];
 }
 
