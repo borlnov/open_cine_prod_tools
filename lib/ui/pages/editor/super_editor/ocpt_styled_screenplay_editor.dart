@@ -8,12 +8,14 @@ import 'package:fountain_kit/fountain_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_spans.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_script_page_number.dart';
 import 'package:open_cine_prod_tools/types/ocpt_inline_style.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_editor_search.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_styled_editor_controller.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_styled_editor_controller_delegate.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_conflict_bars_layer.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_dual_dialogue_bracket.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_fountain_editor_stylesheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_fountain_ime_overrides.dart';
@@ -41,6 +43,7 @@ import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_wysiwyg_c
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_context_menu.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_preview_layout.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_zoom_wheel.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 import 'package:spell_kit/spell_kit.dart';
 import 'package:super_editor/super_editor.dart';
 
@@ -159,6 +162,16 @@ class OcptStyledScreenplayEditor extends StatefulWidget {
   /// [onWordIgnored] doesn't.
   final ValueChanged<String>? onWordLearned;
 
+  /// Where the conflicting passages stand in [text], each drawn with an accent bar in the left
+  /// margin, or nothing for none.
+  final List<OcptConflictSpan> conflictSpans;
+
+  /// The tooltip of the margin bar, already translated.
+  final String conflictTooltip;
+
+  /// Called with a card and the global position of the click on its margin bar.
+  final void Function(String groupId, Offset globalPosition)? onConflictTapped;
+
   /// Class constructor
   const OcptStyledScreenplayEditor({
     super.key,
@@ -178,6 +191,9 @@ class OcptStyledScreenplayEditor extends StatefulWidget {
     this.onSpellingSuggestionsRequested,
     this.onWordIgnored,
     this.onWordLearned,
+    this.conflictSpans = const [],
+    this.conflictTooltip = '',
+    this.onConflictTapped,
   });
 
   /// Create the [_OcptStyledScreenplayEditorState] holding the state of the styled screenplay
@@ -492,6 +508,29 @@ class _OcptStyledScreenplayEditorState extends State<OcptStyledScreenplayEditor>
   }
 
   /// Build the styled screenplay editor, inside its right-click context menu.
+  /// Get where each conflicting passage stands among the nodes of the document: the title page's
+  /// nodes and text come first and are not part of the body the line mapping is scoped to.
+  List<OcptConflictBarTarget> _conflictTargets() {
+    final prefix = _titlePagePrefixLength;
+    final titleNodes = _titlePageNodeCount;
+    String nodeIdAt(int offset) {
+      final index =
+          _mapping.nodeIndexOfCharOffset((offset - prefix).clamp(0, widget.text.length)) +
+          titleNodes;
+
+      return _document.getNodeAt(index.clamp(0, _document.nodeCount - 1))!.id;
+    }
+
+    return [
+      for (final span in widget.conflictSpans)
+        OcptConflictBarTarget(
+          groupId: span.groupId,
+          firstNodeId: nodeIdAt(span.startOffset),
+          lastNodeId: nodeIdAt(span.endOffset),
+        ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -503,6 +542,16 @@ class _OcptStyledScreenplayEditorState extends State<OcptStyledScreenplayEditor>
     final onSurface = usePaperColors ? Colors.black : theme.colorScheme.onSurface;
 
     final editor = SuperEditor(
+      documentOverlayBuilders: [
+        ...defaultSuperEditorDocumentOverlayBuilders,
+        if (widget.conflictSpans.isNotEmpty && widget.onConflictTapped != null)
+          OcptConflictBarsLayerBuilder(
+            targets: _conflictTargets(),
+            color: ocptWarningColor(context),
+            tooltip: widget.conflictTooltip,
+            onTapped: widget.onConflictTapped!,
+          ),
+      ],
       editor: _editor,
       focusNode: _focusNode,
       documentLayoutKey: _documentLayoutKey,

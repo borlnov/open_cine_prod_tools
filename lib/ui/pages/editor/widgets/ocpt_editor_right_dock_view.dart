@@ -4,6 +4,7 @@
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_passage.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_right_dock_tab.dart';
@@ -19,6 +20,7 @@ import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_preview
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_right_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_versions_panel_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_zoom_area.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_panel.dart';
 
 /// The tabbed right dock (formatted preview, raw mode only; the Fountain syntax guide, the scene
@@ -85,10 +87,20 @@ class OcptEditorRightDockView extends StatelessWidget {
       isPreviewTabAvailable: isPreviewTabAvailable,
       previewChild: previewChild,
       inspectorChild: BlocBuilder<OcptEditorStatisticsBloc, OcptEditorStatisticsState>(
-        builder: (context, statistics) => OcptEditorInspectorPanel(
-          scene: currentSceneIndex == null ? null : state.scenes[currentSceneIndex],
-          sceneOrdinal: currentSceneIndex == null ? null : currentSceneIndex + 1,
-          statistics: statistics.sceneStatistics,
+        builder: (context, statistics) => OcptConflictsBuilder(
+          builder: (context, conflicts) => OcptEditorInspectorPanel(
+            scene: currentSceneIndex == null ? null : state.scenes[currentSceneIndex],
+            sceneOrdinal: currentSceneIndex == null ? null : currentSceneIndex + 1,
+            statistics: statistics.sceneStatistics,
+            conflictCount: currentSceneIndex == null
+                ? 0
+                : conflicts.openGroups
+                      .where((group) => group.sceneNumber == currentSceneIndex + 1)
+                      .length,
+            onConflictsRequested: () => context.read<OcptEditorBloc>().add(
+              const OcptEditorRightDockTabSelectedEvent(tab: OcptEditorRightDockTab.conflicts),
+            ),
+          ),
         ),
       ),
       metadataChild: BlocBuilder<OcptEditorStatisticsBloc, OcptEditorStatisticsState>(
@@ -99,7 +111,28 @@ class OcptEditorRightDockView extends StatelessWidget {
         ),
       ),
       versionsChild: OcptEditorVersionsPanelView(state: state),
-      conflictsChild: const OcptConflictsPanel(mode: OcptWorkspaceMode.screenplay),
+      conflictsChild: Builder(
+        builder: (context) => OcptConflictsPanel(
+          mode: OcptWorkspaceMode.screenplay,
+          onGoToRequested: (group) {
+            final span = ocptLocatePassage(
+              text: state.text,
+              passage: group.winnerText,
+              contextBefore: group.contextBefore,
+              contextAfter: group.contextAfter,
+              hintLine: group.startLine,
+            );
+            final line = span?.start ?? group.startLine;
+            var offset = 0;
+            for (final text in state.text.split('\n').take(line)) {
+              offset += text.length + 1;
+            }
+            context.read<OcptEditorBloc>().add(
+              OcptEditorSceneJumpRequestedEvent(charOffset: offset),
+            );
+          },
+        ),
+      ),
       onTabSelected: (tab) =>
           context.read<OcptEditorBloc>().add(OcptEditorRightDockTabSelectedEvent(tab: tab)),
       onClose: () => context.read<OcptEditorBloc>().add(const OcptEditorRightDockClosedEvent()),

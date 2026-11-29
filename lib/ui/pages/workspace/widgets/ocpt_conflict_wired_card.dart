@@ -50,6 +50,12 @@ class OcptConflictWiredCard extends StatelessWidget {
   /// Called to scroll to the passage, or null to offer no such action.
   final VoidCallback? onGoToRequested;
 
+  /// What the version that stayed is called, or null for the usual `Kept`.
+  final String? keptLabel;
+
+  /// Called once an action was sent, for the surface hosting the card (a popover) to close.
+  final VoidCallback? onActed;
+
   /// Class constructor
   const OcptConflictWiredCard({
     super.key,
@@ -57,6 +63,8 @@ class OcptConflictWiredCard extends StatelessWidget {
     required this.state,
     this.showsLocation = true,
     this.onGoToRequested,
+    this.keptLabel,
+    this.onActed,
   });
 
   /// Build the wired card as an [OcptConflictCard].
@@ -70,6 +78,7 @@ class OcptConflictWiredCard extends StatelessWidget {
       group: group,
       deviceLabel: label,
       locationLabel: showsLocation ? ocptConflictLocationLabel(tr, group) : null,
+      keptLabel: keptLabel,
       onKeepRequested: isReadOnly ? null : () => _resolve(context, OcptConflictChoice.keep),
       onTakeOtherRequested: isReadOnly || !group.canTakeOther
           ? null
@@ -80,11 +89,13 @@ class OcptConflictWiredCard extends StatelessWidget {
   }
 
   /// Send the decision [choice] about the card.
-  void _resolve(BuildContext context, OcptConflictChoice choice, {String? editedText}) =>
-      ocptAddConflictsEvent(
-        context,
-        OcptConflictsResolveRequestedEvent(group: group, choice: choice, editedText: editedText),
-      );
+  void _resolve(BuildContext context, OcptConflictChoice choice, {String? editedText}) {
+    ocptAddConflictsEvent(
+      context,
+      OcptConflictsResolveRequestedEvent(group: group, choice: choice, editedText: editedText),
+    );
+    onActed?.call();
+  }
 
   /// Ask for the result by hand, then send the decision when one was written.
   Future<void> _edit(BuildContext context, String Function(String deviceId) label) async {
@@ -98,6 +109,7 @@ class OcptConflictWiredCard extends StatelessWidget {
           editedText: edited,
         ),
       );
+      onActed?.call();
     }
   }
 }

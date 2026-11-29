@@ -82,6 +82,8 @@ void main() {
 
     expect(card.isOpen, isTrue);
     expect(card.canTakeOther, isTrue);
+    expect(card.sceneNumber, 1);
+    expect(card.sceneHeading, 'INT. HOUSE - DAY');
     expect({card.winnerText, card.loserText}, {aText, bText});
     expect(card.winnerText, isNot(card.loserText));
     expect(await a.text(), contains(card.winnerText));

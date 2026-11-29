@@ -34,11 +34,15 @@ class _OcptSettingsSyncSectionState extends State<OcptSettingsSyncSection> {
   /// The controller of the name field.
   late final TextEditingController _controller;
 
+  /// The name last handed over, so that submitting and then leaving the field says it once.
+  late String _sent;
+
   /// Seed the field with the stored name.
   @override
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.deviceName);
+    _sent = widget.deviceName;
   }
 
   /// Build the settings sync section as a [Card].
@@ -57,7 +61,7 @@ class _OcptSettingsSyncSectionState extends State<OcptSettingsSyncSection> {
             Focus(
               onFocusChange: (hasFocus) {
                 if (!hasFocus) {
-                  widget.onDeviceNameChanged(_controller.text);
+                  _send(_controller.text);
                 }
               },
               child: TextField(
@@ -66,13 +70,23 @@ class _OcptSettingsSyncSectionState extends State<OcptSettingsSyncSection> {
                   labelText: tr.settingsDeviceNameLabel,
                   helperText: tr.settingsDeviceNameHint,
                 ),
-                onSubmitted: widget.onDeviceNameChanged,
+                onSubmitted: _send,
               ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  /// Hand [name] over unless it is the one last handed over.
+  void _send(String name) {
+    if (name == _sent) {
+      return;
+    }
+
+    _sent = name;
+    widget.onDeviceNameChanged(name);
   }
 
   /// Dispose the name controller.

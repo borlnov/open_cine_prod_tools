@@ -84,6 +84,29 @@ class OcptConflictService extends AbsOcptService {
     );
   });
 
+  /// Load the device that wrote the latest screenplay revision not written by [ownDeviceId], or
+  /// the empty string when there is none: who a text another replica changed is credited to.
+  @useResult
+  Future<OcptDatabaseResult<String>> loadLatestForeignAuthor({
+    required OcptProjectDatabase fileDatabase,
+    required String ownDeviceId,
+  }) => guardResult("loadLatestForeignAuthor", () async {
+    final table = fileDatabase.ocptScreenplayRevisionsTable;
+    final row =
+        await (fileDatabase.select(table)
+              ..where(
+                (revision) =>
+                    revision.isDeleted.not() &
+                    revision.authorDeviceId.isNotValue(ownDeviceId) &
+                    revision.authorDeviceId.isNotValue(''),
+              )
+              ..orderBy([(revision) => OrderingTerm.desc(revision.authorVersion)])
+              ..limit(1))
+            .getSingleOrNull();
+
+    return row?.authorDeviceId ?? '';
+  });
+
   /// Write the decision [choice] about [group] in [database]: change the text of its screenplay as
   /// the decision requires, then record the decision on every row of the card.
   ///

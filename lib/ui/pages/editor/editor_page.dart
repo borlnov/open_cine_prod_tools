@@ -11,6 +11,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_caret_mapping.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_spans.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_page_zoom.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
@@ -48,6 +49,7 @@ import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_status_
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_zoom_intent.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_package_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_wired_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_toolbar_menu_item_label.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock.dart';
@@ -421,11 +423,19 @@ class _EditorViewState extends State<_EditorView> {
                       ? null
                       : OcptEditorReadOnlyBanner(version: state.previewedVersion!),
                   leftPanel: state.isScenePanelVisible
-                      ? OcptEditorScenePanel(
-                          scenes: state.scenes,
-                          currentLine: state.currentLine,
-                          onSceneSelected: (charOffset) => context.read<OcptEditorBloc>().add(
-                            OcptEditorSceneJumpRequestedEvent(charOffset: charOffset),
+                      ? OcptConflictsBuilder(
+                          builder: (context, conflicts) => OcptEditorScenePanel(
+                            scenes: state.scenes,
+                            currentLine: state.currentLine,
+                            conflictedSceneIndexes: {
+                              for (final group in conflicts.openGroupsOfScreenplay(
+                                workspaceState.selectedEpisodeId,
+                              ))
+                                if (group.sceneNumber > 0) group.sceneNumber - 1,
+                            },
+                            onSceneSelected: (charOffset) => context.read<OcptEditorBloc>().add(
+                              OcptEditorSceneJumpRequestedEvent(charOffset: charOffset),
+                            ),
                           ),
                         )
                       : null,
@@ -827,6 +837,18 @@ class _EditorViewState extends State<_EditorView> {
     return "\n".allMatches(text.substring(0, clampedOffset)).length;
   }
 
+  /// Tell, without blocking, that a merge changed the passage under the caret, and who wrote what
+  /// changed it when that is known.
+  void _tellPassageChanged(BuildContext context) {
+    final conflicts = ocptMaybeConflictsBloc(context)?.state;
+    final authorId = conflicts?.latestForeignAuthorId ?? '';
+    final tr = Tr.of(context);
+    final message = conflicts == null || authorId.isEmpty
+        ? tr.conflictPassageChangedNoticeAnonymous
+        : tr.conflictPassageChangedNotice(ocptConflictDeviceLabel(tr, conflicts, authorId));
+    ocptShowNotice(context, message, isError: false);
+  }
+
   /// Apply bloc-driven effects onto the page: keeping the raw text controller in sync with any
   /// text change that didn't originate from it (the initial load, or an edit made in styled
   /// mode), scene jump requests, the transient save error SnackBar, and the live dock fractions.
@@ -869,6 +891,14 @@ class _EditorViewState extends State<_EditorView> {
             ? previousSelection
             : const TextSelection.collapsed(offset: 0);
         _lastReportedText = state.text;
+        if (state.reloadCause == OcptEditorReloadCause.storedText &&
+            ocptChangedAroundLine(
+              before: previousText,
+              after: state.text,
+              line: state.currentLine,
+            )) {
+          _tellPassageChanged(context);
+        }
       } finally {
         _isApplyingProgrammaticChange = false;
       }

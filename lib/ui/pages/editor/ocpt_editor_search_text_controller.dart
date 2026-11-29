@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_text_search.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_editor_search.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 import 'package:spell_kit/spell_kit.dart';
 
 /// The raw mode's source text controller, extended to paint the find/replace bar's highlight and
@@ -34,8 +35,24 @@ class OcptEditorSearchTextController extends TextEditingController {
   /// addressed by.
   List<SpellRange> _spellCheckRanges;
 
+  /// The `(start, end)` offsets of the conflicting passages currently tinted, in source order.
+  List<(int, int)> _conflictRanges;
+
   /// Class constructor
-  OcptEditorSearchTextController({super.text}) : _matches = const [], _spellCheckRanges = const [];
+  OcptEditorSearchTextController({super.text})
+    : _matches = const [],
+      _spellCheckRanges = const [],
+      _conflictRanges = const [];
+
+  /// Replace the conflicting passages this controller tints and repaint, unless [ranges] is exactly
+  /// what is already held: the raw mode's counterpart of the styled editor's margin bar.
+  void updateConflictRanges(List<(int, int)> ranges) {
+    if (listEquals(_conflictRanges, ranges)) {
+      return;
+    }
+    _conflictRanges = ranges;
+    notifyListeners();
+  }
 
   /// Replace the matches this controller paints and repaint, unless [matches] and
   /// [currentMatchIndex] are exactly the ones already held.
@@ -73,7 +90,7 @@ class OcptEditorSearchTextController extends TextEditingController {
     TextStyle? style,
     required bool withComposing,
   }) {
-    if (_matches.isEmpty && _spellCheckRanges.isEmpty) {
+    if (_matches.isEmpty && _spellCheckRanges.isEmpty && _conflictRanges.isEmpty) {
       return super.buildTextSpan(context: context, style: style, withComposing: withComposing);
     }
 
@@ -105,12 +122,18 @@ class OcptEditorSearchTextController extends TextEditingController {
           _RangeSpan(range.start, range.end, isCurrentMatch: false),
     ];
 
-    if (matches.isEmpty && misspellings.isEmpty) {
+    final conflicts = <_RangeSpan>[
+      for (final (start, end) in _conflictRanges)
+        if (start >= 0 && start < end && end <= source.length)
+          _RangeSpan(start, end, isCurrentMatch: false),
+    ];
+
+    if (matches.isEmpty && misspellings.isEmpty && conflicts.isEmpty) {
       return super.buildTextSpan(context: context, style: style, withComposing: withComposing);
     }
 
     final boundaries = <int>{0, source.length};
-    for (final span in [...matches, ...misspellings]) {
+    for (final span in [...matches, ...misspellings, ...conflicts]) {
       boundaries
         ..add(span.start)
         ..add(span.end);
@@ -137,6 +160,13 @@ class OcptEditorSearchTextController extends TextEditingController {
       sortedBoundaries: sortedBoundaries,
       onSegment: (index, _) => isMisspelledSegment[index] = true,
     );
+    final isConflictSegment = List<bool>.filled(segmentCount, false);
+    _markCoveredSegments(
+      spans: conflicts,
+      sortedBoundaries: sortedBoundaries,
+      onSegment: (index, _) => isConflictSegment[index] = true,
+    );
+    final conflictColor = ocptWarningColor(context).withValues(alpha: 0.18);
 
     final children = <TextSpan>[];
     for (var i = 0; i < segmentCount; i++) {
@@ -155,6 +185,9 @@ class OcptEditorSearchTextController extends TextEditingController {
               ? ocptEditorSearchCurrentMatchColor
               : ocptEditorSearchMatchColor,
         );
+      }
+      if (isConflictSegment[i] && coveringMatch == null) {
+        segmentStyle = segmentStyle.copyWith(backgroundColor: conflictColor);
       }
       if (isMisspelledSegment[i]) {
         segmentStyle = segmentStyle.copyWith(

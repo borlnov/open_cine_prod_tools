@@ -178,6 +178,10 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
         fileDatabase: project.fileDatabase,
       );
       final names = await syncManager.deviceService.loadNames(database: project.fileDatabase);
+      final author = await syncManager.conflictService.loadLatestForeignAuthor(
+        fileDatabase: project.fileDatabase,
+        ownDeviceId: ownDeviceId,
+      );
       if (groups.isError || names.isError) {
         return;
       }
@@ -194,6 +198,7 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
           groups: cards,
           deviceNames: names.value,
           ownDeviceId: ownDeviceId,
+          latestForeignAuthorId: author.value ?? '',
           isReadOnly: project.isReadOnly,
           notice: notice,
           noticeEpoch: notice == null ? null : state.noticeEpoch + 1,

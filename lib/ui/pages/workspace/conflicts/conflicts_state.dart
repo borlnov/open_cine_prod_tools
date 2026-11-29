@@ -53,6 +53,10 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
   /// Whether the panel shows the conflicts of every mode rather than the active one.
   final bool isAllModes;
 
+  /// The device that wrote the latest revision of a text that is not this one's, or the empty
+  /// string: who a merge that changed the text under the caret is credited to.
+  final String latestForeignAuthorId;
+
   /// The notice waiting to be shown, or null.
   final OcptConflictsNotice? notice;
 
@@ -90,6 +94,7 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     required this.ownDeviceId,
     required this.isReadOnly,
     required this.isAllModes,
+    required this.latestForeignAuthorId,
     required this.notice,
     required this.noticeEpoch,
     required this.tabRequestEpoch,
@@ -102,6 +107,7 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
       ownDeviceId = '',
       isReadOnly = false,
       isAllModes = false,
+      latestForeignAuthorId = '',
       notice = null,
       noticeEpoch = 0,
       tabRequestEpoch = 0;
@@ -109,10 +115,10 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
   /// Get how many cards of [mode] wait for a decision.
   int openCountOf(OcptWorkspaceMode mode) => openGroups.where((group) => group.mode == mode).length;
 
-  /// Get the open cards about the screenplay [screenplayId].
-  List<OcptConflictGroup> openGroupsOfScreenplay(String screenplayId) => [
+  /// Get the open cards about the screenplay [screenplayId], or about any when it is null.
+  List<OcptConflictGroup> openGroupsOfScreenplay(String? screenplayId) => [
     for (final group in openGroups)
-      if (group.screenplayId == screenplayId) group,
+      if (screenplayId == null || group.screenplayId == screenplayId) group,
   ];
 
   /// {@macro act_flutter_utility.BlocStateForMixin.copyWith}
@@ -123,6 +129,7 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     String? ownDeviceId,
     bool? isReadOnly,
     bool? isAllModes,
+    String? latestForeignAuthorId,
     OcptConflictsNotice? notice,
     bool forceNoticeValue = false,
     int? noticeEpoch,
@@ -133,6 +140,7 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     ownDeviceId: ownDeviceId ?? this.ownDeviceId,
     isReadOnly: isReadOnly ?? this.isReadOnly,
     isAllModes: isAllModes ?? this.isAllModes,
+    latestForeignAuthorId: latestForeignAuthorId ?? this.latestForeignAuthorId,
     notice: notice ?? (forceNoticeValue ? null : this.notice),
     noticeEpoch: noticeEpoch ?? this.noticeEpoch,
     tabRequestEpoch: tabRequestEpoch ?? this.tabRequestEpoch,
@@ -147,6 +155,7 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     ownDeviceId,
     isReadOnly,
     isAllModes,
+    latestForeignAuthorId,
     notice,
     noticeEpoch,
     tabRequestEpoch,

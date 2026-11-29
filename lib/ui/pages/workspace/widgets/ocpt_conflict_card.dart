@@ -33,6 +33,9 @@ class OcptConflictCard extends StatelessWidget {
   /// Resolves how a device is shown: "You", its name, or its presence label.
   final String Function(String deviceId) deviceLabel;
 
+  /// What the version that stayed is called, or null for the usual `Kept`.
+  final String? keptLabel;
+
   /// Called to keep the version in the text, or null to withhold the action.
   final VoidCallback? onKeepRequested;
 
@@ -58,6 +61,7 @@ class OcptConflictCard extends StatelessWidget {
     required this.group,
     required this.deviceLabel,
     this.locationLabel,
+    this.keptLabel,
     this.onKeepRequested,
     this.onTakeOtherRequested,
     this.onEditRequested,
@@ -102,7 +106,7 @@ class OcptConflictCard extends StatelessWidget {
               const SizedBox(height: 8),
             ],
             OcptConflictVersion(
-              label: tr.conflictKeptLabel,
+              label: keptLabel ?? tr.conflictKeptLabel,
               who: deviceLabel(group.winnerDeviceId),
               when: formatRelativeTime(context, group.detectedAt),
               text: group.winnerText,

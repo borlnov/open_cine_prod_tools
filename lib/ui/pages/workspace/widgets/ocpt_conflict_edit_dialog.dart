@@ -3,11 +3,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:act_global_manager/act_global_manager.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_relative_time.dart';
@@ -41,10 +43,18 @@ class OcptConflictEditDialog extends StatefulWidget {
     BuildContext context, {
     required OcptConflictGroup group,
     required String Function(String deviceId) deviceLabel,
-  }) => showDialog<String>(
-    context: context,
-    builder: (context) => OcptConflictEditDialog(group: group, deviceLabel: deviceLabel),
-  );
+  }) {
+    // The dialog's route sits above the workspace's providers: it is handed the conflicts bloc, to
+    // learn that somebody else resolved the conflict meanwhile.
+    final bloc = ocptMaybeConflictsBloc(context);
+    final dialog = OcptConflictEditDialog(group: group, deviceLabel: deviceLabel);
+
+    return showDialog<String>(
+      context: context,
+      builder: (context) =>
+          bloc == null ? dialog : BlocProvider<OcptConflictsBloc>.value(value: bloc, child: dialog),
+    );
+  }
 }
 
 /// The state of [OcptConflictEditDialog].
