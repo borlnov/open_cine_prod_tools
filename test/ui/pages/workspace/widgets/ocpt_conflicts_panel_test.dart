@@ -275,6 +275,39 @@ void main() {
     expect(noteText, contains(tr.conflictYouLabel));
   });
 
+  testWidgets('shows the three outcomes that stand, each of the two others takable', (
+    tester,
+  ) async {
+    final decisions = [
+      testDecision(outcomeText: 'Marc enters.'),
+      testDecision(deviceId: 'device-own', outcomeText: 'Marc waits.'),
+      testDecision(deviceId: 'device-lea', outcomeText: 'Marc leaves.'),
+    ];
+    final group = testConflictGroup(decisions: decisions);
+    expect(group.verdict.candidates, hasLength(3));
+    final bloc = await pumpPanel(tester, testConflictsState(groups: [group]));
+
+    for (final decision in decisions) {
+      expect(find.text(decision.outcomeText), findsOneWidget);
+    }
+    final tr = trOf(tester);
+    final takeButtons = find.text(tr.conflictActionTakeVersion);
+    expect(takeButtons, findsNWidgets(2));
+
+    for (var i = 0; i < 2; i++) {
+      bloc.events.clear();
+      await tester.tap(takeButtons.at(i));
+      await tester.pump();
+
+      final event = bloc.events.single as OcptConflictsResolveRequestedEvent;
+      expect(event.choice, OcptConflictChoice.takeOther);
+      expect(event.takenDecisionId, group.others[i].id);
+    }
+    // The two ids are those of the outcomes that are not in the text.
+    expect(group.others.map((d) => d.id).toSet(), hasLength(2));
+    expect(group.others, isNot(contains(group.verdict.located)));
+  });
+
   testWidgets('shows the empty state when mounted with no bloc at all', (tester) async {
     await tester.pumpWidget(
       wrapWithConflicts(const OcptConflictsPanel(mode: OcptWorkspaceMode.shotList)),

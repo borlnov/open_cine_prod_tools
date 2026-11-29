@@ -240,6 +240,43 @@ void main() {
     ], before);
   });
 
+  for (final index in [0, 1]) {
+    test(
+      'of three outcomes that stand, the other ${index + 1} is taken through the card',
+      () async {
+        final (a, b) = await conflicted();
+        final c = await a.copyTo('device-2', File('${tempDir.path}/c.ocpt'));
+        replicas.add(c);
+        await settle([a, b, c]);
+        await resolve(a, OcptConflictChoice.edit, editedText: 'Action one, from a.');
+        await resolve(b, OcptConflictChoice.edit, editedText: 'Action one, from b.');
+        await resolve(c, OcptConflictChoice.edit, editedText: 'Action one, from c.');
+        await settle([a, b, c]);
+
+        final card = (await a.groups()).single;
+        expect(card.verdict.candidates, hasLength(3));
+        expect(card.others, hasLength(2));
+        final taken = card.others[index];
+
+        final outcome = await a.conflictService
+            .resolve(
+              database: a.database,
+              group: card,
+              choice: OcptConflictChoice.takeOther,
+              takenDecisionId: taken.id,
+            )
+            .valueOrFail;
+        await settle([a, b, c]);
+
+        expect(outcome, OcptConflictResolveOutcome.resolved);
+        for (final replica in [a, b, c]) {
+          expect(await replica.text(), contains(taken.outcomeText));
+          expect((await replica.groups()).single.isOpen, isFalse);
+        }
+      },
+    );
+  }
+
   test('the version set aside cannot be put back once the passage that stayed is gone', () async {
     final (a, _) = await conflicted();
     final card = (await a.groups()).single;

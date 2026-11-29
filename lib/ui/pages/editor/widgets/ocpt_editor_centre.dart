@@ -15,10 +15,10 @@ import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_editor_search_text_con
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_styled_editor_controller.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_conflict_bars_layer.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_styled_screenplay_editor.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_conflict_bar_left.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_conflict_spans_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_find_bar_slot.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_preview.dart';
-import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_preview_layout.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_raw_conflict_feeder.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_source_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_zoom_area.dart';
@@ -206,7 +206,12 @@ class OcptEditorCentre extends StatelessWidget {
                         spellCheckBloc.add(OcptEditorWordLearnedEvent(word: word)),
                     conflictBars: OcptConflictBars(
                       spans: spans,
-                      left: _conflictBarLeft(factor, isCompact && !isPageSimulationLive),
+                      left: ocptConflictBarLeft(
+                        pageSetup: state.pageSetup,
+                        zoom: factor,
+                        areSceneNumbersVisible: state.areStyledSceneNumbersVisible,
+                        isCompactFluid: isCompact && !isPageSimulationLive,
+                      ),
                       tooltip: Tr.of(context).conflictMarginBarTooltip,
                       onTapped: (groupId, bar) =>
                           OcptConflictPopoverHost.maybeOf(context)
@@ -228,17 +233,5 @@ class OcptEditorCentre extends StatelessWidget {
         Expanded(child: editingSurface),
       ],
     );
-  }
-
-  /// Get where the margin bar of a conflicting passage stands: in the page's left margin, about
-  /// twelve pixels left of the column the scene numbers take, which itself is left of the action
-  /// text; everything scales with the zoom [factor] (and the compact fluid scale).
-  double _conflictBarLeft(double factor, bool isCompactFluid) {
-    final layout = OcptEditorPreviewLayout(metrics: state.pageSetup.toMetrics(), zoom: factor);
-    final scale = isCompactFluid ? OcptEditorPreviewLayout.compactLayoutScale : 1.0;
-    final numberColumn = state.areStyledSceneNumbersVisible ? layout.glyphWidth * 4 : 0.0;
-    final left = layout.indentOf(layout.metrics.action) * scale - numberColumn - 12 * factor;
-
-    return left < 0 ? 0 : left;
   }
 }
