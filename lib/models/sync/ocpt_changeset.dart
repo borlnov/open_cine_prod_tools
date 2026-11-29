@@ -83,7 +83,8 @@ class OcptChangeset extends Equatable {
     ),
     sinceVersion: json[_sinceKey] as int?,
     quietTicks: {
-      for (final entry in (json[_quietKey] as Map<String, dynamic>?)?.entries ?? const [])
+      for (final entry
+          in ((json[_quietKey] as Map<String, dynamic>?) ?? const <String, dynamic>{}).entries)
         int.parse(entry.key): entry.value as String,
     },
   );

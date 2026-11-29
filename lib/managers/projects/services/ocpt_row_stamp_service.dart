@@ -97,7 +97,16 @@ class OcptRowStampService extends AbsWithLifeCycle {
     required TableInfo<Table, D> table,
     required String rowId,
     required D row,
-  }) => _stamp(table: table, rowId: rowId, columnNames: row.toJson().keys);
+  }) => _stampNamed(tableName: table.actualTableName, rowId: rowId, columnNames: row.toJson().keys);
+
+  /// Stamp [columnNames] (spelt as a stamp spells them) of the row [rowId] of the table
+  /// [tableName] as written, now, by [deviceId]: for a write made in raw SQL, which no
+  /// [writeAndStamp] saw.
+  void stampColumns({
+    required String tableName,
+    required String rowId,
+    required Iterable<String> columnNames,
+  }) => _stampNamed(tableName: tableName, rowId: rowId, columnNames: columnNames);
 
   /// Write every stamp handed out since this instance was seeded into [database].
   Future<void> flush(OcptProjectDatabase database) async {
@@ -116,16 +125,23 @@ class OcptRowStampService extends AbsWithLifeCycle {
     required TableInfo<Table, DataClass> table,
     required String rowId,
     required Iterable<String> columnNames,
+  }) => _stampNamed(tableName: table.actualTableName, rowId: rowId, columnNames: columnNames);
+
+  /// Stamp [columnNames] of the row [rowId] of the table named [tableName], as [_stamp] does.
+  void _stampNamed({
+    required String tableName,
+    required String rowId,
+    required Iterable<String> columnNames,
   }) {
     for (final columnName in columnNames) {
-      if (ocptIsLocalColumn(table.actualTableName, columnName)) {
+      if (ocptIsLocalColumn(tableName, columnName)) {
         // A column local to each replica is written, never stamped: nothing of it is pushed.
         continue;
       }
 
       _pending.add(
         OcptRowFieldVersionsTableCompanion.insert(
-          targetTableName: table.actualTableName,
+          targetTableName: tableName,
           rowId: rowId,
           columnName: columnName,
           version: version,

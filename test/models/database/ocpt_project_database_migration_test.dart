@@ -142,10 +142,11 @@ void main() {
     expect(await migrated.select(migrated.ocptSyncConflictDecisionsTable).get(), isEmpty);
     expect(await migrated.select(migrated.ocptSyncDevicesTable).get(), isEmpty);
     final stamps = await migrated.select(migrated.ocptRowFieldVersionsTable).get();
-    expect(
-      stamps.map((stamp) => '${stamp.targetTableName}.${stamp.columnName}').toSet(),
-      {'screenplays.title', 'shots.framing', 'shots.notes'},
-    );
+    expect(stamps.map((stamp) => '${stamp.targetTableName}.${stamp.columnName}').toSet(), {
+      'screenplays.title',
+      'shots.framing',
+      'shots.notes',
+    });
     expect(await migrated.select(migrated.ocptSyncQuietTicksTable).get(), isEmpty);
     // What the file held of each device was applied before: its highest version is known.
     final knowledge = await migrated.select(migrated.ocptSyncDeviceKnowledgeTable).get();

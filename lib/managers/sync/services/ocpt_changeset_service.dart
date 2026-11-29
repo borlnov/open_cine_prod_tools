@@ -8,6 +8,7 @@ import 'package:meta/meta.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_knowledge_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -117,6 +118,8 @@ class OcptChangesetService extends AbsOcptService {
       );
     }
 
+    await mergeService.seedKnowledge(fileDatabase: database);
+
     final highWaterMark = await _outboxHighWaterMark(database: database, relayId: relayId);
     final stamps = await _unpushedStamps(
       database: database,
@@ -194,7 +197,19 @@ class OcptChangesetService extends AbsOcptService {
         originDeviceId: deviceId,
         lamport: maxVersion,
         createdAt: DateTime.now(),
-        payload: OcptChangeset(fieldStamps: fieldStamps).encode(),
+        payload: OcptChangeset(
+          fieldStamps: fieldStamps,
+          knowledge: {
+            for (final entry in (await OcptKnowledgeOps.load(database)).entries)
+              if (!entry.value.isEmpty && entry.key != deviceId) entry.key: entry.value,
+          },
+          sinceVersion: highWaterMark,
+          quietTicks: await OcptKnowledgeOps.loadQuietTicksBetween(
+            database: database,
+            from: highWaterMark,
+            to: maxVersion,
+          ),
+        ).encode(),
       ),
     );
     if (!appended.status.isSuccess) {
@@ -244,6 +259,7 @@ class OcptChangesetService extends AbsOcptService {
     required String relayId,
     bool retriesEveryParked = false,
   }) async {
+    await mergeService.seedKnowledge(fileDatabase: database);
     var changes = await _replayParked(database: database, retriesEveryParked: retriesEveryParked);
 
     final cursor = await _lastAppliedSequence(database: database, relayId: relayId);

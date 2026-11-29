@@ -269,6 +269,8 @@ class OcptSyncManager extends AbsWithLifeCycle {
              logger: logger.createSubLogger(subCategory: 'changeset'),
              mergeService: OcptMergeService(
                logger: logger.createSubLogger(subCategory: 'merge'),
+               deviceId: (propertiesManager ?? globalGetIt().get<OcptPropertiesManager>())
+                   .loadOrCreateDeviceId,
                screenplayMergeService: OcptScreenplayMergeService(
                  logger: logger.createSubLogger(subCategory: 'screenplay_merge'),
                  screenplayService: (projectsManager ?? globalGetIt().get<OcptProjectsManager>())

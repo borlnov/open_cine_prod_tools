@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_project_info_table.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_version_payload.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_key.dart';
+import 'package:open_cine_prod_tools/types/ocpt_quiet_tick_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 
 /// How `OcptProjectVersionsService` writes a payload into a database: a restore over the working
@@ -574,6 +575,17 @@ abstract final class OcptProjectVersionsRestoreOps {
     );
 
     await stamps.flush(database);
+
+    // What a restore writes is no one's edit: a replica that edited meanwhile finds it told in the
+    // journal, never as a conflict to decide. Every write shares the tick that tells them apart.
+    await database
+        .into(database.ocptSyncQuietTicksTable)
+        .insertOnConflictUpdate(
+          OcptSyncQuietTicksTableCompanion.insert(
+            version: Value(stamps.version),
+            kind: OcptQuietTickKind.restore.name,
+          ),
+        );
   }
 
   /// Write [payload] into [database], an empty [OcptProjectDatabase.memory] opened for a preview,

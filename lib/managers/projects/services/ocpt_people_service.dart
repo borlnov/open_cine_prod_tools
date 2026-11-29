@@ -51,7 +51,7 @@ class OcptPeopleService extends AbsOcptService {
   /// `commuteKmMilli`/`mileageRateId` are blanked for the same reason: a one-way commute distance
   /// says roughly where somebody lives, which is exactly the kind of fact this erasure exists to
   /// take out of the file.
-  static const _erasureCompanion = OcptPeopleTableCompanion(
+  static const erasureCompanion = OcptPeopleTableCompanion(
     isDeleted: Value(true),
     firstName: Value(''),
     lastName: Value(''),
@@ -373,7 +373,7 @@ class OcptPeopleService extends AbsOcptService {
 
   /// Erase person [personId] from [database]:
   /// tombstones the row and blanks its personal columns in the same write — see
-  /// [_erasureCompanion] for exactly which ones — then records the erasure in `local_erasures`, the
+  /// [erasureCompanion] for exactly which ones — then records the erasure in `local_erasures`, the
   /// local, never-synchronised table that lets a later version restore refuse to resurrect this
   /// person (the restore side is `OcptProjectVersionsService`'s; this only writes the row).
   ///
@@ -433,7 +433,7 @@ class OcptPeopleService extends AbsOcptService {
         table: database.ocptPeopleTable,
         rowId: personId,
         current: row,
-        next: row.copyWithCompanion(_erasureCompanion),
+        next: row.copyWithCompanion(erasureCompanion),
         stamps: stamps,
       );
 

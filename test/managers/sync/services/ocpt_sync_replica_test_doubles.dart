@@ -131,6 +131,7 @@ class OcptSyncReplica {
         logger: const SilentLogger(),
         mergeService: OcptMergeService(
           logger: const SilentLogger(),
+          deviceId: thisDeviceId,
           screenplayMergeService: OcptScreenplayMergeService(
             logger: const SilentLogger(),
             screenplayService: screenplayService,

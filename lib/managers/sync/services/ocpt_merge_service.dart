@@ -6,18 +6,24 @@ import 'package:act_dart_result/act_dart_result.dart';
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_concurrency_detector.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_erasure_scrub_ops.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_knowledge_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_screenplay_merge_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_winner.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_synchronised_tables.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_version_coverage.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_changeset.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_stamp.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_merge_failure.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_merge_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_quiet_tick_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_screenplay_merge_outcome.dart';
 import 'package:sqlite3/sqlite3.dart' show SqliteException;
 
@@ -79,6 +85,11 @@ class _OcptMergeRefusal implements Exception {
 /// what is derived from them, once per screenplay touched. The derivation finds the rows the author
 /// wrote and matches them instead of minting its own. A group naming a table that is local to each
 /// replica but that an older build synchronised (`ocptLocalTombstonedTables`) is ignored.
+/// Along the way it finds the writes of one column that two replicas made without knowing of one
+/// another (`OcptConcurrencyDetector`): the winner stays the one the stamps pick, what loses is
+/// written to `sync_conflicts`, once every row of the changeset is applied, and what this replica
+/// has now applied of the writer's versions is recorded for the changesets it pushes. Without a
+/// [deviceId] nothing of the sort happens.
 /// A changeset that cannot be applied at all ([OcptMergeStatus.unknownTable],
 /// [OcptMergeStatus.unknownColumn], [OcptMergeStatus.missingDependency]) leaves the file as it was,
 /// and is for the caller to park (`OcptChangesetService.pullAndApply`).
@@ -93,8 +104,13 @@ class OcptMergeService extends AbsOcptService {
   /// unmerged (see this class's own doc comment).
   final OcptScreenplayMergeService? screenplayMergeService;
 
+  /// Resolves the device id this replica writes as, or null to leave concurrency detection off
+  /// (see this class's own doc comment): what a write of this replica's own is told from another's
+  /// by.
+  final OcptDeviceIdGetter? deviceId;
+
   /// Class constructor
-  const OcptMergeService({required super.logger, this.screenplayMergeService});
+  const OcptMergeService({required super.logger, this.screenplayMergeService, this.deviceId});
 
   /// {@macro act_life_cycle.MixinWithLifeCycle.initLifeCycle}
   ///
@@ -114,6 +130,16 @@ class OcptMergeService extends AbsOcptService {
   }) async =>
       await screenplayMergeService?.sealAll(fileDatabase: fileDatabase) ??
       const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
+
+  /// Seed what [fileDatabase] knows of the other devices' writes from the stamps it holds, for the
+  /// devices it has no record of (a project brought up to date, a copy of another replica's file).
+  /// Does nothing without a [deviceId].
+  Future<void> seedKnowledge({required OcptProjectDatabase fileDatabase}) async {
+    final ownDeviceId = await deviceId?.call();
+    if (ownDeviceId != null) {
+      await OcptKnowledgeOps.seed(database: fileDatabase, ownDeviceId: ownDeviceId);
+    }
+  }
 
   /// Apply every field stamp [changeset] carries to [fileDatabase], row group by row group, in one
   /// transaction with `PRAGMA defer_foreign_keys = ON` — a changeset can legitimately arrive in an
@@ -147,6 +173,7 @@ class OcptMergeService extends AbsOcptService {
     try {
       final applied = await _applyGroups(
         fileDatabase: fileDatabase,
+        changeset: changeset,
         grouped: grouped,
         tablesByName: tablesByName,
       );
@@ -182,6 +209,7 @@ class OcptMergeService extends AbsOcptService {
   /// only its scenes were sent.
   Future<OcptAppliedChanges> _applyGroups({
     required OcptProjectDatabase fileDatabase,
+    required OcptChangeset changeset,
     required Map<(String tableName, String rowId), List<OcptFieldStamp>> grouped,
     required Map<String, TableInfo<Table, Object?>> tablesByName,
   }) => fileDatabase.transaction(() async {
@@ -189,6 +217,20 @@ class OcptMergeService extends AbsOcptService {
 
     final touchedScreenplayIds = <String>{};
     final touchedTableNames = <String>{};
+    final ownDeviceId = await deviceId?.call();
+    final detector = ownDeviceId == null
+        ? null
+        : OcptConcurrencyDetector(
+            database: fileDatabase,
+            ownDeviceId: ownDeviceId,
+            changeset: changeset,
+            before: await OcptKnowledgeOps.load(fileDatabase),
+            ownQuiet: await OcptKnowledgeOps.loadQuietTicks(fileDatabase),
+            tablesByName: tablesByName,
+          );
+    final ownVersionBefore = ownDeviceId == null
+        ? 0
+        : await _highestOwnVersion(fileDatabase, ownDeviceId);
     final revisionsTableName = fileDatabase.ocptScreenplayRevisionsTable.actualTableName;
     final scenesTableName = fileDatabase.ocptScenesTable.actualTableName;
 
@@ -218,6 +260,7 @@ class OcptMergeService extends AbsOcptService {
         table: table,
         rowId: rowId,
         incoming: incomingStamps,
+        detector: detector,
       );
       touchedTableNames.add(tableName);
 
@@ -230,21 +273,102 @@ class OcptMergeService extends AbsOcptService {
     }
 
     final mergeService = screenplayMergeService;
-    if (mergeService == null) {
-      return OcptAppliedChanges(tableNames: touchedTableNames, screenplayIds: const {});
-    }
+    final derived = mergeService == null
+        ? const <String>{}
+        : await _mergeTextsAndDerive(
+            mergeService: mergeService,
+            database: fileDatabase,
+            touchedScreenplayIds: touchedScreenplayIds,
+          );
 
-    final derived = await _mergeTextsAndDerive(
-      mergeService: mergeService,
-      database: fileDatabase,
-      touchedScreenplayIds: touchedScreenplayIds,
-    );
+    if (ownDeviceId != null) {
+      final settled = await detector!.settle();
+      if (settled > 0) {
+        touchedTableNames.add(fileDatabase.ocptSyncConflictsTable.actualTableName);
+      }
+      if (touchedTableNames.any(OcptErasureScrubOps.touchingTables.contains) &&
+          await OcptErasureScrubOps.scrub(database: fileDatabase, ownDeviceId: ownDeviceId) > 0) {
+        touchedTableNames.addAll(OcptErasureScrubOps.touchingTables);
+      }
+      await _recordKnowledge(
+        database: fileDatabase,
+        changeset: changeset,
+        ownDeviceId: ownDeviceId,
+        before: detector.before,
+      );
+      await _recordEngineTicks(fileDatabase, ownDeviceId, ownVersionBefore);
+    }
 
     return OcptAppliedChanges(
       tableNames: {...touchedTableNames, if (derived.isNotEmpty) ...ocptDerivedTableNames},
       screenplayIds: derived,
     );
   });
+
+  /// Get the highest version of the stamps [ownDeviceId] wrote, 0 when none.
+  Future<int> _highestOwnVersion(OcptProjectDatabase database, String ownDeviceId) async {
+    final row = await database
+        .customSelect(
+          'SELECT MAX(version) AS highest FROM row_field_versions WHERE device_id = ?',
+          variables: [Variable<String>(ownDeviceId)],
+        )
+        .getSingle();
+
+    return row.read<int?>('highest') ?? 0;
+  }
+
+  /// Record that the writes of the device that wrote [changeset] are applied, in the range the
+  /// changeset covers: above the version it says it starts at, up to the highest it carries. A
+  /// changeset that does not say where it starts covers its highest version alone.
+  Future<void> _recordKnowledge({
+    required OcptProjectDatabase database,
+    required OcptChangeset changeset,
+    required String ownDeviceId,
+    required Map<String, OcptVersionCoverage> before,
+  }) async {
+    final highestByDevice = <String, int>{};
+    for (final stamp in changeset.fieldStamps) {
+      if (stamp.deviceId == ownDeviceId) {
+        continue;
+      }
+      final highest = highestByDevice[stamp.deviceId] ?? 0;
+      highestByDevice[stamp.deviceId] = stamp.version > highest ? stamp.version : highest;
+    }
+
+    final isOneWriter = highestByDevice.length == 1;
+    for (final MapEntry(key: writer, value: highest) in highestByDevice.entries) {
+      final since = isOneWriter ? changeset.sinceVersion : null;
+      await OcptKnowledgeOps.record(
+        database: database,
+        deviceId: writer,
+        from: since != null && since < highest ? since : highest - 1,
+        to: highest,
+        current: before[writer],
+      );
+    }
+  }
+
+  /// Record as engine ticks the versions this replica stamped while applying the changeset: what
+  /// it derived, the conflicts it recorded and what it scrubbed were no person's edit.
+  Future<void> _recordEngineTicks(
+    OcptProjectDatabase database,
+    String ownDeviceId,
+    int versionBefore,
+  ) async {
+    final rows = await database
+        .customSelect(
+          'SELECT DISTINCT version FROM row_field_versions WHERE device_id = ? AND version > ?',
+          variables: [Variable<String>(ownDeviceId), Variable<int>(versionBefore)],
+        )
+        .get();
+    for (final row in rows) {
+      await OcptKnowledgeOps.recordQuietTick(
+        database: database,
+        version: row.read<int>('version'),
+        kind: OcptQuietTickKind.engine,
+      );
+    }
+  }
 
   /// Merge the text of every screenplay of [touchedScreenplayIds] from its revisions, and derive
   /// what depends on the text of the ones whose merge did not write one. Answers the screenplays
@@ -328,6 +452,7 @@ class OcptMergeService extends AbsOcptService {
     required TableInfo<Table, Object?> table,
     required String rowId,
     required List<OcptFieldStamp> incoming,
+    required OcptConcurrencyDetector? detector,
   }) async {
     final genericIncoming = [
       for (final stamp in incoming)
@@ -341,6 +466,13 @@ class OcptMergeService extends AbsOcptService {
       database: database,
       tableName: table.actualTableName,
       rowId: rowId,
+    );
+
+    await detector?.observe(
+      table: table,
+      rowId: rowId,
+      incoming: genericIncoming,
+      localStamps: localStamps,
     );
 
     final genericWinners = [
