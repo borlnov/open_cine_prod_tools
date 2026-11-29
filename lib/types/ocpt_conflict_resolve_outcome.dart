@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+/// How `OcptConflictService.resolve` ended, when the database did not fail.
+enum OcptConflictResolveOutcome {
+  /// The decision was written, and the text changed as it required.
+  resolved,
+
+  /// The decision was written, but the passage that stayed could not be found in the text any
+  /// more, so a result composed by hand was only recorded, and the text left as it is.
+  resolvedWithoutPlacing,
+
+  /// Nothing was written: the version set aside could not be put back, for the passage that
+  /// stayed cannot be found in the text any more.
+  passageNotFound,
+
+  /// Nothing was written: the card has no live row left, or the decision is not one the card
+  /// offers.
+  nothingToResolve,
+
+  /// Nothing was written: the project is a read-only preview.
+  readOnly,
+}

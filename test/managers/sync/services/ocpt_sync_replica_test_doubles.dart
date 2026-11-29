@@ -21,10 +21,12 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_covera
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_conflict_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_screenplay_merge_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 
 import '../../../ocpt_result_expectations.dart';
@@ -49,6 +51,9 @@ class OcptSyncReplica {
 
   /// The changeset engine of the replica.
   final OcptChangesetService changesetService;
+
+  /// The service reading the conflicts of the replica and writing the decisions about them.
+  final OcptConflictService conflictService;
 
   /// Build the replica [deviceId] over [database].
   factory OcptSyncReplica(String deviceId, OcptProjectDatabase database) {
@@ -117,6 +122,11 @@ class OcptSyncReplica {
       database: database,
       screenplayService: screenplayService,
       shotListService: shotListService,
+      conflictService: OcptConflictService(
+        logger: const SilentLogger(),
+        screenplayService: screenplayService,
+        deviceId: thisDeviceId,
+      ),
       changesetService: OcptChangesetService(
         logger: const SilentLogger(),
         mergeService: OcptMergeService(
@@ -138,6 +148,7 @@ class OcptSyncReplica {
     required this.screenplayService,
     required this.shotListService,
     required this.changesetService,
+    required this.conflictService,
   });
 
   /// Create a replica as a joiner does: a byte copy of this one's file, written to [file].
@@ -186,6 +197,10 @@ class OcptSyncReplica {
   Future<List<OcptSyncConflictRow>> conflicts() => (database.select(
     database.ocptSyncConflictsTable,
   )..orderBy([(table) => OrderingTerm.asc(table.id)])).get();
+
+  /// Get the cards the replica shows, grouped from its conflicts.
+  Future<List<OcptConflictGroup>> groups() =>
+      conflictService.loadGroups(fileDatabase: database).valueOrFail;
 
   /// Get the screenplay's text.
   Future<String> text() => screenplayService
