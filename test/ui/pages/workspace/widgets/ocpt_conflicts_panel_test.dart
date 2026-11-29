@@ -2,9 +2,12 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:act_flutter_utility/act_flutter_utility.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
@@ -12,8 +15,32 @@ import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_state.dart';
 
 import 'ocpt_conflicts_test_doubles.dart';
+
+/// A workspace bloc showing the episode `ep-2` and recording the events it is sent: it answers
+/// what the panel reads of it and nothing else.
+class _RecordingWorkspaceBloc extends Fake implements OcptWorkspaceBloc {
+  /// The events the panel sent, oldest first.
+  final List<BlocEventForMixin> events = [];
+
+  /// The episode on screen.
+  @override
+  OcptWorkspaceState get state => const OcptWorkspaceState(
+    isLoading: false,
+    mode: OcptWorkspaceMode.screenplay,
+    revealRequest: null,
+    episodes: [],
+    selectedEpisodeId: 'ep-2',
+  );
+
+  /// Record [event] instead of handling it.
+  @override
+  void add(BlocEventForMixin event) => events.add(event);
+}
 
 /// Run the tests of the `Conflicts` panel every mode's dock hosts.
 void main() {
@@ -255,5 +282,61 @@ void main() {
     await tester.pump();
 
     expect(find.text(trOf(tester).conflictsEmpty), findsOneWidget);
+  });
+
+  /// Mount the panel of [mode] over a card about the episode `screenplay-1`, with the workspace
+  /// showing `ep-2`.
+  Future<(_RecordingWorkspaceBloc, bool Function())> pumpAwayFromPassage(
+    WidgetTester tester, {
+    required OcptWorkspaceMode mode,
+    required OcptConflictGroup group,
+  }) async {
+    final conflicts = StubConflictsBloc();
+    addTearDown(conflicts.close);
+    conflicts.seed(testConflictsState(groups: [group], isAllModes: true));
+    final workspace = _RecordingWorkspaceBloc();
+    var isHandled = false;
+    await tester.pumpWidget(
+      RepositoryProvider<OcptWorkspaceBloc>.value(
+        value: workspace,
+        child: wrapWithConflicts(
+          OcptConflictsPanel(mode: mode, onGoToRequested: (_) => isHandled = true),
+          bloc: conflicts,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text(trOf(tester).conflictActionGoTo));
+
+    return (workspace, () => isHandled);
+  }
+
+  testWidgets('going to a passage of another episode switches the episode and reveals it', (
+    tester,
+  ) async {
+    final (workspace, isHandled) = await pumpAwayFromPassage(
+      tester,
+      mode: OcptWorkspaceMode.screenplay,
+      group: testConflictGroup(),
+    );
+
+    final event = workspace.events.single as OcptWorkspaceModeSelectedEvent;
+    expect(event.mode, OcptWorkspaceMode.screenplay);
+    expect(event.episodeId, 'screenplay-1');
+    expect(event.revealRequest, const OcptScreenplayRevealRequest(conflictId: 'conflict-1'));
+    expect(isHandled(), isFalse);
+  });
+
+  testWidgets('going to a passage from another mode opens the screenplay on it', (tester) async {
+    final (workspace, isHandled) = await pumpAwayFromPassage(
+      tester,
+      mode: OcptWorkspaceMode.shotList,
+      group: testConflictGroup(),
+    );
+
+    final event = workspace.events.single as OcptWorkspaceModeSelectedEvent;
+    expect(event.mode, OcptWorkspaceMode.screenplay);
+    expect(event.revealRequest, isA<OcptScreenplayRevealRequest>());
+    expect(isHandled(), isFalse);
   });
 }

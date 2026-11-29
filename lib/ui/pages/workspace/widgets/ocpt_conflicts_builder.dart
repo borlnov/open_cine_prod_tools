@@ -4,6 +4,7 @@
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_event.dart';
@@ -48,12 +49,33 @@ OcptConflictsBloc? ocptMaybeConflictsBloc(BuildContext context) {
 void ocptAddConflictsEvent(BuildContext context, OcptConflictsEvent event) =>
     ocptMaybeConflictsBloc(context)?.add(event);
 
-/// Ask the workspace to switch to [mode], when there is a workspace above [context].
-void ocptRequestMode(BuildContext context, OcptWorkspaceMode mode) {
+/// Ask the workspace to switch to [mode], on [episodeId] when it names one, landing on what
+/// [revealRequest] names, when there is a workspace above [context].
+void ocptRequestMode(
+  BuildContext context,
+  OcptWorkspaceMode mode, {
+  String? episodeId,
+  OcptWorkspaceRevealRequest? revealRequest,
+}) {
   try {
-    context.read<OcptWorkspaceBloc>().add(OcptWorkspaceModeSelectedEvent(mode: mode));
+    context.read<OcptWorkspaceBloc>().add(
+      OcptWorkspaceModeSelectedEvent(
+        mode: mode,
+        episodeId: episodeId,
+        revealRequest: revealRequest,
+      ),
+    );
   } on ProviderNotFoundException {
     // No workspace above: a mode mounted alone has nowhere to switch to.
+  }
+}
+
+/// Get the id of the episode the workspace above [context] shows, or null when there is none.
+String? ocptSelectedEpisodeId(BuildContext context) {
+  try {
+    return context.read<OcptWorkspaceBloc>().state.selectedEpisodeId;
+  } on ProviderNotFoundException {
+    return null;
   }
 }
 

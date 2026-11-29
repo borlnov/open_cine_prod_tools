@@ -158,7 +158,13 @@ class _WorkspaceActiveMode extends StatelessWidget {
     final key = ValueKey(state.selectedEpisodeId);
 
     return switch (state.mode) {
-      OcptWorkspaceMode.screenplay => OcptEditorPage(key: key),
+      OcptWorkspaceMode.screenplay => OcptEditorPage(
+        key: key,
+        revealRequest: switch (state.revealRequest) {
+          final OcptScreenplayRevealRequest request => request,
+          _ => null,
+        },
+      ),
       OcptWorkspaceMode.breakdown => OcptBreakdownMode(key: key),
       OcptWorkspaceMode.budget => OcptBudgetMode(key: key),
       OcptWorkspaceMode.schedule => OcptScheduleMode(key: key),

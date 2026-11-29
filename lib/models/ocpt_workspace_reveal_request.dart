@@ -90,3 +90,27 @@ final class OcptShotListRevealRequest extends OcptWorkspaceRevealRequest {
   @override
   List<Object?> get props => [...super.props, sceneId, setId];
 }
+
+/// Ask the screenplay mode to move the caret to the passage of the conflict card that holds the
+/// row [conflictId], once its text is loaded: the conflicts tab's `Go to the passage` on a card of
+/// another episode or of another mode, which has to switch to the screenplay (and to the card's
+/// episode) before there is a passage to go to.
+///
+/// [conflictId] is the id of any row of the card, which the mode finds among the conflicts it
+/// reads; an id that names no card any more (decided and gone since) opens the mode on its own
+/// default, as a dangling record id does for [OcptResourcesRevealRequest].
+final class OcptScreenplayRevealRequest extends OcptWorkspaceRevealRequest {
+  /// The id of a row of the card whose passage to go to.
+  final String conflictId;
+
+  /// Class constructor
+  const OcptScreenplayRevealRequest({required this.conflictId});
+
+  /// Get a string representation of the object, useful for debugging and logging.
+  @override
+  String toString() => "OcptScreenplayRevealRequest(conflictId: $conflictId)";
+
+  /// List the fields that decide equality.
+  @override
+  List<Object?> get props => [...super.props, conflictId];
+}

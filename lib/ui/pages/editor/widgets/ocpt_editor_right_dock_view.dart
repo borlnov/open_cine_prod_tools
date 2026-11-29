@@ -4,7 +4,6 @@
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_passage.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_right_dock_tab.dart';
@@ -14,6 +13,7 @@ import 'package:open_cine_prod_tools/ui/pages/editor/editor_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_statistics_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_statistics_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_conflict_passage_offset.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_inspector_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_metadata_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_preview.dart';
@@ -23,7 +23,6 @@ import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_zoom_ar
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
 
 /// The tabbed right dock (formatted preview, raw mode only; the Fountain syntax guide, the scene
 /// inspector, the read-only metadata panel and the project versions, all four in both modes), the
@@ -119,33 +118,11 @@ class OcptEditorRightDockView extends StatelessWidget {
       conflictsChild: Builder(
         builder: (context) => OcptConflictsPanel(
           mode: OcptWorkspaceMode.screenplay,
-          onGoToRequested: (group) {
-            final episodeId = context.read<OcptWorkspaceBloc>().state.selectedEpisodeId;
-            if (episodeId != null && group.screenplayId != episodeId) {
-              // The passage is in another episode: opening it is the whole of the way there.
-              context.read<OcptWorkspaceBloc>().add(
-                OcptWorkspaceEpisodeSelectedEvent(episodeId: group.screenplayId),
-              );
-
-              return;
-            }
-
-            final span = ocptLocatePassage(
-              text: state.text,
-              passage: group.winnerText,
-              contextBefore: group.contextBefore,
-              contextAfter: group.contextAfter,
-              hintLine: group.startLine,
-            );
-            final line = span?.start ?? group.startLine;
-            var offset = 0;
-            for (final text in state.text.split('\n').take(line)) {
-              offset += text.length + 1;
-            }
-            context.read<OcptEditorBloc>().add(
-              OcptEditorSceneJumpRequestedEvent(charOffset: offset),
-            );
-          },
+          onGoToRequested: (group) => context.read<OcptEditorBloc>().add(
+            OcptEditorSceneJumpRequestedEvent(
+              charOffset: ocptConflictPassageOffset(text: state.text, group: group),
+            ),
+          ),
         ),
       ),
       onTabSelected: (tab) =>

@@ -4,6 +4,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_event.dart';
@@ -107,18 +108,32 @@ class OcptConflictsPanel extends StatelessWidget {
   );
 
   /// Get what the "go to the passage" action of [group] does, or null when it has none: the mode's
-  /// own handler for a conflict of this mode, a switch to the mode that owns it otherwise.
+  /// own handler for a conflict of this mode in the episode on screen, a switch to the mode and the
+  /// episode that own it otherwise, which lands on the passage once it is loaded.
   VoidCallback? _goToFor(BuildContext context, OcptConflictGroup group) {
     final groupMode = group.mode;
     if (groupMode == null) {
       return null;
     }
-    if (groupMode == mode) {
+
+    final selectedEpisodeId = ocptSelectedEpisodeId(context);
+    final isOtherEpisode =
+        selectedEpisodeId != null &&
+        group.screenplayId.isNotEmpty &&
+        group.screenplayId != selectedEpisodeId;
+    if (groupMode == mode && !isOtherEpisode) {
       final handler = onGoToRequested;
 
       return handler == null ? null : () => handler(group);
     }
 
-    return () => ocptRequestMode(context, groupMode);
+    return () => ocptRequestMode(
+      context,
+      groupMode,
+      episodeId: isOtherEpisode ? group.screenplayId : null,
+      revealRequest: groupMode == OcptWorkspaceMode.screenplay
+          ? OcptScreenplayRevealRequest(conflictId: group.id)
+          : null,
+    );
   }
 }

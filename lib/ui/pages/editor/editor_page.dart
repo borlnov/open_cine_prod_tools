@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_caret_mapping.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_spans.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_page_zoom.dart';
@@ -31,6 +32,7 @@ import 'package:open_cine_prod_tools/ui/pages/editor/editor_spell_check_bloc.dar
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_spell_check_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_statistics_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_conflict_passage_offset.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_editor_dialog_flows.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_editor_raw_scroller.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_editor_search_sync.dart';
@@ -79,8 +81,12 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 ///
 /// The `OcptRouterManager` editor guard guarantees a project is open when this page is reached.
 class OcptEditorPage extends StatelessWidget {
+  /// The conflict whose passage the page lands on once its text is loaded, or null: handed over by
+  /// the mode that sent the person here.
+  final OcptScreenplayRevealRequest? revealRequest;
+
   /// Create the editor page.
-  const OcptEditorPage({super.key});
+  const OcptEditorPage({super.key, this.revealRequest});
 
   /// Build the editor page as a [MultiBlocProvider].
   @override
@@ -111,7 +117,7 @@ class OcptEditorPage extends StatelessWidget {
         create: (context) => OcptEditorStatisticsBloc(modeBloc: context.read<OcptEditorBloc>()),
       ),
     ],
-    child: const _EditorView(),
+    child: _EditorView(revealRequest: revealRequest),
   );
 }
 
@@ -152,8 +158,11 @@ class _CloseFindIntent extends Intent {
 /// controller: the source text lives in the controller (the bloc only receives change events),
 /// and applying bloc-driven effects (initial text, scene jumps) requires imperative access to it.
 class _EditorView extends StatefulWidget {
+  /// The conflict whose passage to land on once the text is loaded, or null.
+  final OcptScreenplayRevealRequest? revealRequest;
+
   /// Class constructor
-  const _EditorView();
+  const _EditorView({this.revealRequest});
 
   /// Create the [_EditorViewState] holding the state of the editor view.
   @override
@@ -217,6 +226,9 @@ class _EditorViewState extends State<_EditorView> {
 
   /// The id of the last [OcptEditorJumpRequest] applied, to apply each request exactly once.
   int? _lastAppliedJumpRequestId;
+
+  /// Whether the reveal request this page was opened with was taken into account.
+  bool _isRevealHandled = false;
 
   /// The `OcptStyledEditorController.spellCheckTextsByNodeId` last reported to the bloc, so
   /// [_onStyledEditorControllerChanged] only dispatches
@@ -851,6 +863,28 @@ class _EditorViewState extends State<_EditorView> {
     return "\n".allMatches(text.substring(0, clampedOffset)).length;
   }
 
+  /// Move the caret to the passage of the card [reveal] names, and tell the workspace the request
+  /// was taken into account, so it applies once: coming back to the screenplay later opens it on
+  /// its own default. A card that is gone (decided and no longer shown) leaves the caret where it is.
+  void _revealPassage(
+    BuildContext context,
+    OcptEditorState state,
+    OcptScreenplayRevealRequest reveal,
+  ) {
+    final group = ocptMaybeConflictsBloc(context)?.state.groups
+        .where((card) => card.rowIds.contains(reveal.conflictId))
+        .firstOrNull;
+    if (group != null) {
+      context.read<OcptEditorBloc>().add(
+        OcptEditorSceneJumpRequestedEvent(
+          charOffset: ocptConflictPassageOffset(text: state.text, group: group),
+        ),
+      );
+    }
+
+    context.read<OcptWorkspaceBloc>().add(const OcptWorkspaceRevealRequestConsumedEvent());
+  }
+
   /// Apply bloc-driven effects onto the page: keeping the raw text controller in sync with any
   /// text change that didn't originate from it (the initial load, or an edit made in styled
   /// mode), scene jump requests, the transient save error SnackBar, and the live dock fractions.
@@ -904,6 +938,12 @@ class _EditorViewState extends State<_EditorView> {
       } finally {
         _isApplyingProgrammaticChange = false;
       }
+    }
+
+    final reveal = widget.revealRequest;
+    if (reveal != null && !_isRevealHandled && !state.isLoading) {
+      _isRevealHandled = true;
+      _revealPassage(context, state, reveal);
     }
 
     // Scene jumps are only applied to the raw controller while raw mode is actually visible: the
