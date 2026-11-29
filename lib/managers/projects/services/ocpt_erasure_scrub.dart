@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_s
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_erased_changeset_strip.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_person_links.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 
 /// What keeps an erased person out of what this replica holds, however it came to hold it.
@@ -29,7 +30,8 @@ import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 /// - every conflict about the person, their rows, or holding their id in a value, and every
 ///   decision about such a conflict: emptied of every value and tombstoned;
 /// - the payloads of the parked changesets that can be read as JSON: what concerns the person's
-///   own rows is taken out, when the changeset is parked and when the person is erased. A payload
+///   own rows is blanked (never dropped: a row's insert that goes missing never applies), when the
+///   changeset is parked and when the person is erased. A payload
 ///   that is not JSON cannot be read and is left as it is, as are the parts of a conflict row
 ///   that say nothing of the person on their own;
 /// - the person is recorded in `local_erasures`, so that restoring a version on this replica
@@ -157,7 +159,7 @@ class OcptErasureScrub {
     return written;
   }
 
-  /// Take what concerns [erasedIds] out of the payloads of the parked changesets that can be read
+  /// Blank what concerns [erasedIds] in the payloads of the parked changesets that can be read
   /// as JSON, whatever the reason they were parked for.
   static Future<void> stripParked({
     required OcptProjectDatabase database,
@@ -182,7 +184,7 @@ class OcptErasureScrub {
     }
   }
 
-  /// Get [payload], a changeset's bytes, without what concerns [erasedIds], or null when there is
+  /// Get [payload], a changeset's bytes, with what concerns [erasedIds] blanked, or null when there is
   /// nothing to take out or the bytes are not JSON. With no [erasedIds] given, the people of
   /// `person_erasures` are the ones.
   static Future<Uint8List?> stripPayload({
@@ -223,10 +225,59 @@ class OcptErasureScrub {
         }
       }
 
+      final conflictIds = {
+        for (final stamp in stamps)
+          if (stamp is Map<String, dynamic> &&
+              stamp['tableName'] == 'sync_conflicts' &&
+              stamp['rowId'] is String)
+            stamp['rowId'] as String,
+      };
+      final decisionIds = {
+        for (final stamp in stamps)
+          if (stamp is Map<String, dynamic> &&
+              stamp['tableName'] == 'sync_conflict_decisions' &&
+              stamp['rowId'] is String)
+            stamp['rowId'] as String,
+      };
+      final localConflicts = <String, OcptStripConflictRef>{};
+      final localDecisionConflicts = <String, String>{};
+      if (decisionIds.isNotEmpty) {
+        final rows = await database
+            .customSelect(
+              'SELECT id, conflict_id FROM sync_conflict_decisions '
+              'WHERE id IN (${decisionIds.map((_) => '?').join(', ')})',
+              variables: [for (final id in decisionIds) Variable<String>(id)],
+            )
+            .get();
+        for (final row in rows) {
+          localDecisionConflicts[row.read<String>('id')] = row.read<String>('conflict_id');
+        }
+      }
+      final wanted = {...conflictIds, ...localDecisionConflicts.values};
+      if (wanted.isNotEmpty) {
+        final rows = await database
+            .customSelect(
+              'SELECT id, target_table_name, row_id, is_deleted FROM sync_conflicts '
+              'WHERE id IN (${wanted.map((_) => '?').join(', ')})',
+              variables: [for (final id in wanted) Variable<String>(id)],
+            )
+            .get();
+        for (final row in rows) {
+          localConflicts[row.read<String>('id')] = (
+            tableName: row.read<String>('target_table_name'),
+            rowId: row.read<String>('row_id'),
+            isDeleted: row.read<bool>('is_deleted'),
+          );
+        }
+      }
+
       final result = ocptStripErasedFromChangeset(
         json: json,
         erasedPersonIds: erased,
         localOwners: owners,
+        erasedPersonValues: _erasedPersonValues(),
+        localConflicts: localConflicts,
+        localDecisionConflicts: localDecisionConflicts,
       );
       if (result.changed) {
         stripped = Uint8List.fromList(utf8.encode(jsonEncode(result.json)));
@@ -235,6 +286,15 @@ class OcptErasureScrub {
 
     return stripped;
   }
+
+  /// Get the raw value the erasure gives each column of a person, by Dart column name: what a
+  /// stamp of the person's row is blanked to.
+  static Map<String, Object?> _erasedPersonValues() => {
+    for (final entry in personErasureCompanion.toColumns(false).entries)
+      ocptDartFieldName(entry.key): entry.value is Variable
+          ? (entry.value as Variable).value
+          : null,
+  };
 
   /// Blank and tombstone the conflicts about [erasedIds], then the decisions about them, through
   /// [stamps]. Answers how many rows it wrote.
