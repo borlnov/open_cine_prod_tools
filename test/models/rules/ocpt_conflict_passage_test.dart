@@ -176,6 +176,16 @@ void main() {
       expect(span?.length, 2);
     });
 
+    test('finds nothing when the lines after only come back pages further down', () {
+      String textWith(int lines) =>
+          ['before', for (var i = 0; i < lines; i++) 'line $i', 'NORA', 'z'].join('\n');
+      OcptPassageSpan? gapOf(String text) =>
+          ocptLocateGap(text: text, contextBefore: 'before', contextAfter: 'NORA', hintLine: 1);
+
+      expect(gapOf(textWith(ocptMaxGapLines))?.length, ocptMaxGapLines);
+      expect(gapOf(textWith(ocptMaxGapLines + 1)), isNull);
+    });
+
     test('finds an empty gap, where the passage was deleted', () {
       final span = ocptLocateGap(
         text: 'a\nbefore\nafter\nz',

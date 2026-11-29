@@ -126,11 +126,18 @@ OcptPassageSpan? ocptLocatePassage({
   return (count: count, nonBlank: nonBlank);
 }
 
+/// How many lines a passage rewritten since may hold for [ocptLocateGap] to find it.
+const ocptMaxGapLines = 30;
+
 /// Find the gap [contextBefore] and [contextAfter] surround in [text]: the lines between the first
 /// place the whole of the lines before are followed, further down, by the whole of the lines after,
 /// whatever they hold. What stands there is where a passage that was rewritten since (and so found
 /// by no text) was. Answers null when either side is empty or blank (nothing to tell the place
 /// from another), or when several places fit equally near [hintLine].
+///
+/// The gap holds at most [ocptMaxGapLines] lines: short lines repeat all along a screenplay (a
+/// character cue), and a side found again pages further down would have an edit replace everything
+/// in between.
 OcptPassageSpan? ocptLocateGap({
   required String text,
   required String contextBefore,
@@ -150,7 +157,11 @@ OcptPassageSpan? ocptLocateGap({
       continue;
     }
 
-    for (var end = start; end + after.length <= lines.length; end++) {
+    for (
+      var end = start;
+      end - start <= ocptMaxGapLines && end + after.length <= lines.length;
+      end++
+    ) {
       if (_matches(lines, end, after)) {
         found.add(OcptPassageSpan(start: start, length: end - start));
         break;
