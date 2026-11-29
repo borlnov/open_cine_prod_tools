@@ -271,6 +271,52 @@ snapshot.
   `OcptSyncManager.appliedChanges`, so the editor and the other modes read their data again; the
   conflicts bloc reads again a moment after the last announcement.
 
+### Concurrent edits of columns
+
+The per-column merge converges on the stamp that wins; what loses is kept
+([ADR 0037](../adr/0037-concurrent-edits-of-columns-are-detected.md)).
+
+- **What each replica applied.** `sync_device_knowledge` (local) holds, per device, the versions of
+  its writes this replica applied: a prefix and ranges beyond it (`OcptVersionCoverage`), grown in
+  the transaction that applies a changeset by the range that changeset covers (above its `since`
+  version, up to the highest it carries). A "highest version seen" would claim a write waiting
+  parked or on another relay. `OcptKnowledgeOps.seed` fills it for the devices of a file that has
+  no row (an upgraded project, a copy of another replica's file). Every pushed changeset carries it
+  (`knowledge`), with `since` and the quiet ticks of its range; one without them (an older build's)
+  is applied as before and raises nothing.
+- **Detecting.** `OcptConcurrencyDetector`, built by `OcptMergeService.applyChangeset` when the
+  service has a `deviceId`, looks at each row group before it is overlaid: a column where the
+  replica holds a stamp it wrote, the incoming stamp is not a replay (its version is not in the
+  coverage held before the changeset), the values differ, and the writer's `knowledge` of this
+  device does not contain the local stamp. It also reads an edit meeting a tombstone, from either
+  side. Candidates are **settled after every row of the changeset is applied** (`settle`): written
+  to `sync_conflicts` under an id derived from the table, row, column and the stamp that lost, only
+  when absent, as this replica's own stamped writes, unless both writes belong to decisions about
+  one conflict (the `write` columns of `sync_conflict_decisions`). A long text is
+  `fieldOverwritten`, a short value `fieldJournal`, an edit meeting a delete `editVersusDelete`
+  (the edited columns as JSON, the deleting stamp as the winner). The value columns hold the JSON of
+  the raw SQL cell value (`ocptEncodeFieldValue`), which is lossless for dates, numbers, enum names
+  and references.
+- **The policy** (`ocpt_conflict_policy.dart`) classifies every column of every synchronised table
+  as long text, short or ignored; `ocpt_conflict_policy_test` fails on a column nobody classified.
+  The table-to-mode mapping stays in `ocpt_conflict_mode.dart`.
+- **Quiet writes.** `sync_quiet_ticks` (local) holds the versions of the replica's own stamps that
+  were written while applying a changeset (`engine`) and the tick of a version restore (`restore`).
+  Neither is read as an edit: an engine write never raises anything, a restore is told in the
+  journal and never as a card.
+- **Deciding.** `OcptConflictService.resolveField` keeps (the decision alone), takes the other
+  value or edits (a stamped write of the column in the same transaction, the decision carrying its
+  stamp), restores or leaves deleted. Whether to write is a comparison with the value in place. A
+  restore lifts every `isDeleted` stamped by the tick of the deletion, and answers
+  `parentStillDeleted`, writing nothing, when a row it lifts belongs to one another deletion took.
+  Taking back a journal entry is taking the other value. `OcptConflictService.loadFieldConflicts`
+  reads them as `OcptFieldConflict` models (typed values, devices, versions, the decisions and
+  their verdict), the journal apart, with the thirty-day rules.
+- **Erased people.** After every changeset `OcptErasureScrubOps` blanks again what an erased person
+  left (the row, the rows they own, the roles cast with them) and empties and tombstones every
+  conflict and decision about them, or holding their id in a kept value. No edit-versus-delete
+  conflict is raised about them.
+
 ### Who did it: `sync_devices`
 
 The name a person gives their device is stored once per app (`OcptPropertiesManager.deviceName`) and
@@ -349,7 +395,9 @@ Documented as schema in [`foundations.md`](foundations.md); its sync meaning:
 - Some tables are **local to a replica and never synchronised** — no `is_deleted`, so the rule in
   `lib/models/rules/ocpt_synchronised_tables.dart` drops them out on its own: `sync_relay_cursors` (one
   delivery cursor per relay), `sync_pairings` (a project's relay base URL),
-  `sync_parked_changesets` (the changesets received and not yet applied, schema v6) and
+  `sync_parked_changesets` (the changesets received and not yet applied, schema v6),
+  `sync_device_knowledge` and `sync_quiet_ticks` (what a replica applied of the others' writes, and
+  which of its own versions were no person's edit, schema v6) and
   `screenplay_sync_heads` (where this replica stands in a screenplay's history, schema v6) and
   `screenplay_text_checkpoints` (whole texts that spare a walk through it).
   `project_versions` and `local_erasures` are local too. `screenplay_snapshots` keeps its

@@ -647,7 +647,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   `screenplay_text_checkpoints` (whole texts that spare a walk through it) — all five local to
   this replica and never synchronised (see [`sync.md`](sync.md)) — `screenplay_revisions` and
   `sync_conflicts` (the history of the texts and what the merges set aside, synchronised) and
-  `sync_devices` (the name each device goes by, synchronised) — with
+  `sync_devices` (the name each device goes by, synchronised) and, local again,
+  `sync_device_knowledge` and `sync_quiet_ticks` — with
   `storeDateTimeAsText: true`,
   `beforeOpen` turning SQLite's `foreign_keys` pragma on, and scene reconciliation in 3 passes
   (explicit scene number → exact heading → relative order, the third pass for a user's save
@@ -665,7 +666,9 @@ the persistence, the project versions, the sync-ready data model and the read-on
   stamps of `storyboard_annotations` in `row_field_versions` to `text` (see [`sync.md`](sync.md)).
   The open cycle's step is v6 — `ocpt_migration_v6.dart`, which creates `sync_parked_changesets`,
   `screenplay_sync_heads`, `screenplay_text_checkpoints`, `screenplay_revisions`,
-  `sync_conflicts` and `sync_devices`, and drops the
+  `sync_conflicts`, `sync_conflict_decisions`, `sync_devices`, `sync_device_knowledge` (which writes
+  of each device this replica applied, seeded from the stamps the file holds) and `sync_quiet_ticks`
+  (the versions of its own stamps that were no person's edit), and drops the
   `row_field_versions` stamps of `screenplays.fountainText` and of `screenplay_snapshots`, which are
   local now (`scenes` becoming synchronised needs no step: its rows are stamped by the first
   session, which has the device id a migration lacks, nor does the first revision of a text, made by
@@ -823,6 +826,11 @@ the persistence, the project versions, the sync-ready data model and the read-on
   `shooting_block_candidates` does **not** join it: the link carries no `personId`, pointing at a
   candidacy rather than at a person, and it drops out on its own once that candidacy is tombstoned.
   A row belonging to a location or an element is nobody's personal data and is left alone by both.
+  **A fourth place keeps it in step on the merge path** (ADR 0037): after every changeset,
+  `OcptErasureScrubOps` blanks again the row of an erased person (a concurrent edit may have brought
+  a value back), the rows only they own and the roles cast with them, and empties and tombstones the
+  conflicts and decisions about them or holding their id in a kept value. It reuses
+  `OcptPeopleService.erasureCompanion`, so a column added to the erasure is blanked there too.
   That list is a table for the same reason `project_versions` is one: parked in
   `project_info.settingsJson` it would be captured, hashed and written back by any restore, which
   would forget the erasure and resurrect the person in one transaction. `local_erasures` is
