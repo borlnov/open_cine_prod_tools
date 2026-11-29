@@ -7,6 +7,10 @@ import 'dart:io';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
+import 'package:act_test_utility/act_test_utility.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_raw_row_ops.dart';
@@ -14,6 +18,7 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 
+import '../../../ocpt_result_expectations.dart';
 import 'ocpt_sync_replica_test_doubles.dart';
 
 /// What a replica of the field conflict tests does to rows of any table, as a user's write would:
@@ -65,6 +70,65 @@ extension OcptFieldConflictReplica on OcptSyncReplica {
         );
         await stamps.flush(database);
       });
+
+  /// Insert a shooting day.
+  Future<void> insertDay(String id) => insertRow(
+    database.ocptShootingDaysTable,
+    id,
+    OcptShootingDaysTableCompanion.insert(id: id, date: DateTime.utc(2026, 5, 1)),
+  );
+
+  /// Insert a slot of the shooting day [dayId].
+  Future<void> insertSlot(String id, String dayId) => insertRow(
+    database.ocptShootingSlotsTable,
+    id,
+    OcptShootingSlotsTableCompanion.insert(id: id, shootingDayId: dayId),
+  );
+
+  /// Tombstone every `(table, row)` of [rows] in one write, as a cascading delete does: they all
+  /// carry the same tick.
+  Future<void> deleteRowsTogether(List<(String, String)> rows) => database.transaction(() async {
+    final stamps = await OcptRowStampService.seed(database: database, deviceId: deviceId);
+    for (final (tableName, rowId) in rows) {
+      await OcptRawRowOps.write(
+        database: database,
+        table: _table(tableName),
+        rowId: rowId,
+        values: {'is_deleted': 1},
+      );
+      stamps.stampColumns(tableName: tableName, rowId: rowId, columnNames: ['isDeleted']);
+    }
+    await stamps.flush(database);
+  });
+
+  /// Erase the person [personId], as the address book does.
+  Future<void> erasePerson(String personId) {
+    Future<String> thisDevice() async => deviceId;
+    final assets = OcptAssetsService(logger: const SilentLogger(), deviceId: thisDevice);
+
+    return OcptPeopleService(
+      logger: const SilentLogger(),
+      deviceId: thisDevice,
+      assetsService: assets,
+      roleCandidatesService: OcptRoleCandidatesService(
+        logger: const SilentLogger(),
+        deviceId: thisDevice,
+      ),
+    ).deletePerson(database: database, personId: personId).okOrFail;
+  }
+
+  /// Get the bytes of the live pages of the replica's file, read as text: what anybody opening the
+  /// file with another tool would find in it.
+  Future<String> rawContent() async {
+    final copy = File(
+      '${Directory.systemTemp.path}/ocpt_raw_${deviceId}_${DateTime.now().microsecondsSinceEpoch}.ocpt',
+    );
+    await database.customStatement("VACUUM INTO '${copy.path}'");
+    final text = String.fromCharCodes(await copy.readAsBytes());
+    await copy.delete();
+
+    return text;
+  }
 
   /// Tombstone the row [rowId] of [tableName], as a delete does.
   Future<void> deleteRow(String tableName, String rowId) =>
