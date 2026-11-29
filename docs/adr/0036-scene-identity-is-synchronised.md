@@ -155,6 +155,19 @@ it waits for has arrived. A whole text is set aside only for truly unrelated roo
 resolution made since cannot be reopened by a later merge recomputing the step. The price is that a
 step superseded when another leaf arrives can leave a conflict about a passage a later step repeats:
 the same lost passage can appear in more than one row, and the conflict view groups them by passage.
+Each row carries the id of the **step** that wrote it (`stepId`, derived from the revisions the step
+merged and the leaf it merged in): rows of one step are two passages and never group, whatever
+their texts; rows of different steps group when the same device and version lost the same text over
+the same base text and one side of their context is equal, whichever leaf the step ended on, which
+is what a later leaf with a smaller id changes. The row that stands for the card is one whose kept
+passage is found in the text.
+
+**An empty revision is no authorship.** A decision that leaves the text alone is sealed with a
+version above everything its replica has seen, which says nothing of who wrote the passages two
+sides disagree on: counting it would let a replica flip a passage it never touched, depending on
+when it happened to decide. The author of a side is its latest **non-empty** revision, read
+recursively through the parents of an empty one (`OcptRevisionGraph.authorOf`), so the rows record
+the real authors and the same merge gives the same winner with or without the decision.
 
 **Rebuilding a text costs the distance to a text already known.** The head's text, a **checkpoint**
 (`screenplay_text_checkpoints`, local: the four deepest revisions at a multiple of fifty in their
@@ -202,10 +215,24 @@ stale save could merge against. A set has none of these.
 
 Deciding seals a revision over every leaf of the history (an empty delta when the text is left
 alone), so a later stale save merges against it and cannot recompute the passage as a new conflict.
-When two sides of a merge each carry a decision about the same conflict and disagree on what they
-left in the text, the merge records no new row: the standing decisions reopen the conflict, and
-the text keeps the deterministic winner. A conflict decided more than thirty days ago is not shown;
-nothing is tombstoned.
+A resolution is an edit like any other: two different decisions made apart reopen **the same**
+conflict, and never become a conflict about a conflict. The merge tells them apart by **sides**: a
+side is what is reachable from it minus the common ancestors of that step (a merged accumulation is
+a side too). A conflict is recorded no more when each side holds, in its own part, the revision of a
+decision about the same conflict, and the passage each side kept is a contiguous run of the lines
+that decision left in the text (a hunk covers only the lines the sides differ on, so it is not the
+whole outcome; an empty run is allowed for an empty outcome, a blank line or a deleted passage).
+Decisions both sides already know are in neither side, so they never hide a later conflict whose
+texts happen to equal their outcomes. The decision rows travel in the changeset that carries the
+revision they sealed and are applied before the texts merge; a replica that held the revision
+without the decision would write one more row, which never changes the text (the winner reads the
+revisions alone) and which the grouping folds into the card. The text keeps the deterministic
+winner. A conflict decided more than thirty days ago is not shown; nothing is tombstoned.
+
+Editing a card whose passage no version is found for (rewritten since) starts from what stands
+between the lines around it (`ocptLocateGap`), when both sides of that context still surround a
+gap, and saving replaces it; otherwise it starts from the first candidate and the result is only
+recorded.
 
 **Device names** travel in `sync_devices`, a synchronised table written by each device for itself;
 a blank name overwrites the name written before. Like the history tables it stays out of the

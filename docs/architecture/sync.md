@@ -165,12 +165,15 @@ leaves of the history it integrated and the text they merge into.
   older build, a history not whole) the whole text of the later side stays and the other whole text
   is a conflict of kind `screenplayFullText`; a blank loser is none. A replica that merged a subset
   of the revisions before the rest arrived may have written a conflict row the final merge does not
-  repeat, so a passage can be told more than once.
+  repeat, so a passage can be told more than once. The author of a side is its latest **non-empty**
+  revision (`OcptRevisionGraph.authorOf`): a decision that left the text alone is sealed with a high
+  version but wrote nothing, and must not decide who keeps a passage it did not touch.
 - **`sync_conflicts`** is synchronised: `kind`, `targetTableName`/`rowId`/`columnName`,
-  `screenplayId`, `revisionId`, the base, winning and losing passages with their context and start
-  line, the device and version of each side, `detectedAt` (the creation time of the leaf merged, so
-  every replica agrees). Nothing on the row says it was decided: the decisions are rows of
-  `sync_conflict_decisions`, and what they say is derived.
+  `screenplayId`, `revisionId`, `stepId` (the merge step that wrote the row), the base, winning and
+  losing passages with their context and start line, the device and version of each side,
+  `detectedAt` (the creation time of the leaf merged, so every replica agrees). Nothing on the row
+  says it was decided: the decisions are rows of `sync_conflict_decisions`, and what they say is
+  derived.
   `OcptSyncSession` keeps no list in memory any more; the rows survive the session. Both history
   tables stay out of the version payload (see [`foundations.md`](foundations.md)).
 - **The editor.** `OcptScreenplayService.saveScreenplayText` takes the `baseText` the editor's
@@ -222,16 +225,20 @@ behind two relays keeps two independent delivery cursors.
 `OcptConflictService` (`lib/managers/sync/services/`) reads the rows and writes the decisions.
 `ocptGroupConflicts` (`lib/models/rules/`) groups the rows of one lost passage into a card
 (`OcptConflictGroup`): rows are one card when the same device and version lost the same text over
-the same base text and one side of their context is the same, and **never** when they come from
-one merge step (the same revision), however alike. Cards are ordered by place in the script
-(episode, then line). A card also says whether **the passage in the text can still be found**
-(`ocptLocatePassage`): the passage is looked up by its text, and its context and recorded line only
-choose between several occurrences (a renumbered neighbouring heading or an adjacent edit must not
-hide the action); a tie is refused rather than guessed. An occurrence needs a non-blank line of
-context next to it unless it is the only one and distinctive (several non-blank lines, or 40
-characters), so a short line its author rewrote is not mistaken for another place saying the same.
-When it cannot be found, "take the other" is withheld and Keep and Edit remain. A whole-text card
-offers Keep and Take the other only, the latter confirmed first and after a safety snapshot.
+the same base text and one side of their context is the same, whichever leaf the step that wrote
+them ended on, and **never** when they come from one merge step (the same `stepId`), however alike.
+The row standing for the card is one whose kept passage is found in the text. Cards are ordered by
+place in the script (episode, then line). A card also says whether **the passage in the text can
+still be found** (`ocptLocatePassage`): the passage is looked up by its text, and its context and
+recorded line only choose between several occurrences (a renumbered neighbouring heading or an
+adjacent edit must not hide the action); a tie is refused rather than guessed. An occurrence needs a
+non-blank line of context next to it unless it is the only one and distinctive (several non-blank
+lines, or 40 characters), so a short line its author rewrote is not mistaken for another place
+saying the same. When it cannot be found, "take the other" is withheld and Keep and Edit remain; an
+Edit then starts from the passage found between the lines around it (`ocptLocateGap`) and replaces
+it, or, when that place cannot be found either, from the first candidate and is only recorded. A
+whole-text card offers Keep and Take the other only, the latter confirmed first and after a safety
+snapshot.
 
 - **A decision is an immutable row** of `sync_conflict_decisions` (synchronised, out of the version
   payload): the conflict, the choice, the passage it leaves in the text and the one it took out,
@@ -249,10 +256,14 @@ offers Keep and Take the other only, the latter confirmed first and after a safe
   when the decision changes it, a revision is **always** sealed over the leaves of the history (an
   empty delta for Keep), and the decision rows are inserted, one per conflict of the card. A later
   stale save merges against that revision instead of recomputing the hunk under a new id.
-- **A merge between two sides that each carry a decision about a conflict records no new row**
-  (`OcptScreenplayMergeService`): the sides disagree on what those decisions left in the text, and
-  the decisions, standing side by side, reopen the conflict. The text keeps the usual
-  deterministic winner.
+- **A merge between two sides that each carry a decision about the same conflict records no new
+  row** (`OcptDecidedConflicts`, read by `OcptScreenplayMergeService`): a side is the revisions
+  reachable from it minus the common ancestors of the step, each side must hold the revision of a
+  decision of that conflict, and what each side kept must be a contiguous run of the lines that
+  decision left in the text (a hunk covers the differing lines only). The decisions, standing side
+  by side, reopen the conflict; decisions both sides know hide nothing. The text keeps the usual
+  deterministic winner. The decision rows come in the changeset of the revision they sealed, before
+  the texts are merged; without them a replica would write one row more, never a different text.
 - **Nothing is purged.** A conflict decided more than thirty days ago is simply not shown. A
   decision whose choice this build does not know is kept and ignored, the conflict showing as it
   was. A conflict that reopens is told of again, once.
@@ -281,15 +292,27 @@ notices all read the same state. (This departs from ADR 0034's view bloc, which 
 its mode: this one has no mode to belong to.) It reads again whenever a sync applied rows of
 `sync_conflicts`, `sync_devices`, `screenplays` or `scenes`, and tells **once** of a batch of new
 conflicts, only when one involves an edit of this device, through the app's one notice
-(`ocptShowNotice`). A read-only preview keeps every card readable and withholds every action.
+(`ocptShowNotice`). A conflict read during a read-only preview, or by a read that announces
+nothing, is told by the next announcing read; only what a project holds when it opens is not news.
+A card is told of by its lost passage and the decisions that stand, so a duplicate row joining it is
+not told again and a reopening is, once. A read-only preview keeps every card readable and withholds
+every action. Putting the other whole text in place of the screenplay is confirmed by the workspace
+page, not by the card: the bloc asks (`OcptConflictsConfirmation`) and the page opens the dialog
+and sends the decision again, confirmed. `Go to the passage` on a card of another episode or mode
+switches to the screenplay and the card's episode with an `OcptScreenplayRevealRequest`, which
+lands the caret on the passage once the text is loaded. The open and resolved cards are worked out
+once with the state.
 
 In the screenplay, `ocptConflictSpans` finds each open passage in the text being edited. The
 styled editor draws an accent bar in the left margin through a super_editor document layer
 (`OcptConflictBarsLayerBuilder`, page simulation and fluid alike) in the page's left margin, left
-of the scene numbers and scaled with the zoom, a click on which (or Enter on the focused bar)
-opens the same card in a popover beside it; the raw source tints the passage; the scene list puts
-a dot on the scene and the inspector a group at its top. When a merge changes the line under the
-caret, a short notice says who wrote the change (`ocptChangedAroundLine`).
+of the scene numbers and scaled with the zoom (`ocptConflictBarLeft`), a click on which (or Enter
+on the focused bar) opens the same card in a popover (`OcptConflictPopoverHost`, around the styled
+editor): under the passage when there is room, over it otherwise, beside it for a passage taller
+than either; Escape, a click outside, the system back button, a mode change and the editor leaving
+the tree close it, and so does the card being decided. The raw source tints the passage; the scene
+list puts a dot on the scene and the inspector a group at its top. When a merge changes the line
+under the caret, a short notice says who wrote the change (`ocptChangedAroundLine`).
 
 ### Presence
 
