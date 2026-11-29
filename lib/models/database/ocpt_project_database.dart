@@ -97,6 +97,7 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_shots_table.dar
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_storyboard_annotations_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_storyboard_panels_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_conflicts_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_devices_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_pairings_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_parked_changesets_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_relay_cursors_table.dart';
@@ -194,7 +195,7 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
 /// when it last exchanged it ([OcptScreenplaySyncHeadsTable], local) with the whole texts that
 /// spare it a walk through the history ([OcptScreenplayTextCheckpointsTable], local), and what the
 /// merges set aside
-/// ([OcptSyncConflictsTable]); and the shot list's
+/// ([OcptSyncConflictsTable]) and the name each device goes by ([OcptSyncDevicesTable]); and the shot list's
 /// storyboard and floor plans — a shot's ordered panels
 /// ([OcptStoryboardPanelsTable]) and each panel's light annotation marks
 /// ([OcptStoryboardAnnotationsTable]), and a sequence's floor plan sets
@@ -277,6 +278,7 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
     OcptScreenplaySyncHeadsTable,
     OcptScreenplayTextCheckpointsTable,
     OcptSyncConflictsTable,
+    OcptSyncDevicesTable,
   ],
 )
 class OcptProjectDatabase extends _$OcptProjectDatabase {

@@ -101,7 +101,7 @@ void main() {
     addTearDown(() => tempDir.delete(recursive: true));
     final filePath = p.join(tempDir.path, 'movie.ocpt');
 
-    // The 5 to 6 step creates four tables (additive) and drops the stamps of the screenplay text
+    // The 5 to 6 step creates the new tables (additive) and drops the stamps of the screenplay text
     // and of the snapshots: a real v5 file is what `onCreate` builds minus those tables, with the
     // stamps the older build wrote.
     final seeded = OcptProjectDatabase(File(filePath));
@@ -117,6 +117,7 @@ void main() {
       ..execute('DROP TABLE screenplay_sync_heads')
       ..execute('DROP TABLE screenplay_text_checkpoints')
       ..execute('DROP TABLE sync_conflicts')
+      ..execute('DROP TABLE sync_devices')
       ..execute(
         'INSERT INTO row_field_versions (table_name, row_id, column_name, version, device_id) '
         "VALUES ('screenplays', 's1', 'fountainText', 3, 'd1'), "
@@ -134,6 +135,7 @@ void main() {
     expect(await migrated.select(migrated.ocptScreenplayRevisionsTable).get(), isEmpty);
     expect(await migrated.select(migrated.ocptScreenplaySyncHeadsTable).get(), isEmpty);
     expect(await migrated.select(migrated.ocptSyncConflictsTable).get(), isEmpty);
+    expect(await migrated.select(migrated.ocptSyncDevicesTable).get(), isEmpty);
     final stamps = await migrated.select(migrated.ocptRowFieldVersionsTable).get();
     expect(stamps.map((stamp) => '${stamp.targetTableName}.${stamp.columnName}'), [
       'screenplays.title',

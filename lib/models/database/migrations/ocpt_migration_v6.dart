@@ -12,7 +12,8 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 ///   waits to be tried again;
 /// - creates the local `screenplay_text_checkpoints`, the whole texts that spare a walk through the
 ///   history, and `screenplay_revisions`, the history of a screenplay's text, and `sync_conflicts`,
-///   what a merge set aside — both synchronised, and out of the version payload
+///   what a merge set aside — both synchronised, and `sync_devices`, the name of each device,
+///   synchronised too — and out of the version payload
 ///   (`docs/adr/0036-scene-identity-is-synchronised.md`) — and the local `screenplay_sync_heads`,
 ///   where each replica remembers which revision it integrated;
 /// - drops the `row_field_versions` stamps of `screenplays.fountainText` and of every
@@ -34,6 +35,7 @@ Future<void> ocptMigrateToSchemaV6({
   await migrator.createTable(database.ocptScreenplaySyncHeadsTable);
   await migrator.createTable(database.ocptScreenplayTextCheckpointsTable);
   await migrator.createTable(database.ocptSyncConflictsTable);
+  await migrator.createTable(database.ocptSyncDevicesTable);
 
   await database.customStatement(
     "DELETE FROM row_field_versions WHERE table_name = 'screenplay_snapshots' "

@@ -29,9 +29,14 @@ const _ocptTombstoneColumnSqlName = 'is_deleted';
 ///   it is its revisions (`screenplay_revisions`), merged on receipt, so two replicas never
 ///   overwrite one another's text column by column. A row received from another replica starts
 ///   with the empty text, which the merge of its revisions fills.
+///
+/// - `sync_conflicts.status`, whether the conflict is still open: it mirrors the resolution record
+///   (`resolution_record`, the one synchronised column of a decision), which the merge resolves
+///   itself, and every replica derives it again from the record.
 const ocptSynchronisedLocalColumns = <String, Map<String, Object>>{
   'scenes': {'char_start': 0, 'char_end': 0},
   'screenplays': {'fountain_text': ''},
+  'sync_conflicts': {'status': 'open'},
 };
 
 /// The tables that keep an `is_deleted` column and are nevertheless **local to each replica**, by

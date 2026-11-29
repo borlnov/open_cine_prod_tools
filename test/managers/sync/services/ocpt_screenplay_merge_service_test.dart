@@ -220,7 +220,7 @@ void main() {
       final conflict = (await a.conflicts()).single;
 
       await a.database.customStatement(
-        "UPDATE sync_conflicts SET status = 'resolved', resolution = 'kept'",
+        "UPDATE sync_conflicts SET status = 'resolved', resolution_record = 'kept'",
       );
       await a.database.customStatement('DELETE FROM screenplay_sync_heads');
       await a.save(base.replaceFirst('Action one.', 'Action one, A.').replaceFirst('two', 'TWO'));
@@ -231,7 +231,7 @@ void main() {
 
       final after = (await a.conflicts()).firstWhere((row) => row.id == conflict.id);
       expect(after.status, OcptSyncConflictStatus.resolved);
-      expect(after.resolution, 'kept');
+      expect(after.resolutionRecord, 'kept');
     });
 
     test(
