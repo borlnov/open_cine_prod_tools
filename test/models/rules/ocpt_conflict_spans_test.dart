@@ -13,7 +13,6 @@ void main() {
   const text = 'a\nb\nkept 1\nkept 2\nc\nd';
 
   test('locates the passage of an open card, lines and offsets', () {
-    final group = testConflictGroup(winnerText: 'kept 1\nkept 2', loserText: 'x');
     final spans = ocptConflictSpans(
       text: text,
       screenplayId: 'screenplay-1',
@@ -26,7 +25,6 @@ void main() {
       ],
     );
 
-    expect(group, isNotNull);
     expect(spans.single.startLine, 2);
     expect(spans.single.lineCount, 2);
     expect(text.substring(spans.single.startOffset, spans.single.endOffset), 'kept 1\nkept 2');
