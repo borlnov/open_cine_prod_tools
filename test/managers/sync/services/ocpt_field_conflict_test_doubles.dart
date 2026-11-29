@@ -4,10 +4,10 @@
 
 import 'dart:io';
 
+import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
-import 'package:act_test_utility/act_test_utility.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
@@ -38,9 +38,7 @@ extension OcptFieldConflictReplica on OcptSyncReplica {
     Insertable<D> insert,
   ) => database.transaction(() async {
     await database.into(table).insert(insert);
-    final row = await (database.select(
-      table,
-    )..where((t) => (t as dynamic).id.equals(rowId) as Expression<bool>)).getSingle();
+    final row = (await database.select(table).get()).firstWhere((r) => r.toJson()['id'] == rowId);
     final stamps = await OcptRowStampService.seed(database: database, deviceId: deviceId);
     stamps.stampExistingRow(table: table, rowId: rowId, row: row);
     await stamps.flush(database);
@@ -54,11 +52,8 @@ extension OcptFieldConflictReplica on OcptSyncReplica {
   );
 
   /// Insert a person.
-  Future<void> insertPerson(String id, {String notes = ''}) => insertRow(
-    database.ocptPeopleTable,
-    id,
-    OcptPeopleTableCompanion.insert(id: id, notes: Value(notes)),
-  );
+  Future<void> insertPerson(String id) =>
+      insertRow(database.ocptPeopleTable, id, OcptPeopleTableCompanion.insert(id: id));
 
   /// Write [values] (by SQL column name) on the row [rowId] of [tableName], and stamp them.
   Future<void> setColumns(String tableName, String rowId, Map<String, Object?> values) =>
@@ -78,7 +73,7 @@ extension OcptFieldConflictReplica on OcptSyncReplica {
   Future<void> insertDay(String id) => insertRow(
     database.ocptShootingDaysTable,
     id,
-    OcptShootingDaysTableCompanion.insert(id: id, date: DateTime.utc(2026, 5, 1)),
+    OcptShootingDaysTableCompanion.insert(id: id, date: DateTime.utc(2026, 5)),
   );
 
   /// Insert a slot of the shooting day [dayId].

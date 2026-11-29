@@ -4,7 +4,6 @@
 
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_test_utility/act_test_utility.dart';
@@ -157,7 +156,7 @@ void main() {
       expect(
         {for (final r in all) 'from ${r.deviceId}'}.difference({final0}),
         losers,
-        reason: 'every value that did not stay is a conflict\'s loser',
+        reason: "every value that did not stay is a conflict's loser",
       );
       expect(await relayChangesetCount(relay), count, reason: 'quiet once settled');
     },
@@ -215,8 +214,8 @@ void main() {
   test('a changeset that does not say what its writer had seen raises nothing', () async {
     final all = await shared(2);
     await all[1].setColumns('shots', 'shot-1', {'framing': 'from B'});
-    final changeset = OcptChangeset(
-      fieldStamps: const [
+    final changeset = const OcptChangeset(
+      fieldStamps: [
         OcptFieldStamp(
           tableName: 'shots',
           rowId: 'shot-1',

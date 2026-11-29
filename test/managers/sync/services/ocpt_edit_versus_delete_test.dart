@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
+import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 
@@ -195,7 +196,10 @@ void main() {
       await settle([a, b]);
 
       for (final replica in [a, b]) {
-        expect(await replica.conflicts(), everyElement(predicate<dynamic>((c) => c.isDeleted)));
+        expect(
+          await replica.conflicts(),
+          everyElement(isA<OcptSyncConflictRow>().having((c) => c.isDeleted, 'isDeleted', true)),
+        );
         expect(await replica.read('people', 'person-1', 'notes'), '');
         expect(await replica.read('people', 'person-1', 'first_name'), '');
       }

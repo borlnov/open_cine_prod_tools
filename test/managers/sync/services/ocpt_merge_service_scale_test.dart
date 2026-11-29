@@ -101,6 +101,7 @@ void main() {
       }
     }
 
+    // The measured times are what this test reports, and a test has no logger.
     // ignore: avoid_print
     print(
       'scale: ${timings.entries.map((e) => '${e.key} ${e.value.inMilliseconds} ms').join(', ')}',
