@@ -225,7 +225,8 @@ void main() {
     final row = (await a.conflicts()).single;
     // A second row for the same lost passage, as a step superseded by a later leaf can leave.
     await a.database.customStatement(
-      'INSERT INTO sync_conflicts (id, kind, target_table_name, row_id, column_name, screenplay_id, '
+      'INSERT INTO sync_conflicts (id, kind, target_table_name, row_id, column_name, '
+      'screenplay_id, '
       'revision_id, start_line, base_text, winner_text, loser_text, context_before, '
       'context_after, winner_device_id, winner_version, loser_device_id, loser_version, '
       "detected_at, status, is_deleted) SELECT 'duplicate', kind, target_table_name, row_id, "

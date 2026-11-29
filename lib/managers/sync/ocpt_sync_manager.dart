@@ -725,27 +725,6 @@ class OcptSyncManager extends AbsWithLifeCycle {
     _logger.i("A sync session started for project $projectId");
   }
 
-  /// Get [conflictService], or null when the managers it is wired to are not registered: a session
-  /// then keeps the old conflicts, which only a test with no manager environment sees.
-  OcptConflictService? _conflictServiceIfWired() {
-    if (_conflictService != null) {
-      return _conflictService;
-    }
-
-    final managers = AbsGlobalManager.instance?.managers;
-    final isWired =
-        (_projectsManagerOverride != null ||
-            (managers?.isRegistered<OcptProjectsManager>() ?? false)) &&
-        (_propertiesManagerOverride != null ||
-            (managers?.isRegistered<OcptPropertiesManager>() ?? false));
-
-    return isWired ? conflictService : null;
-  }
-
-  /// Get the name this person gave this device, or null when they gave none.
-  Future<String?> _loadDeviceName() =>
-      (_propertiesManagerOverride ?? globalGetIt().get<OcptPropertiesManager>()).loadDeviceName();
-
   /// Store [name] as the name of this device, once per app, and write it into the project the
   /// running session keeps in sync, when there is one. A blank [name] forgets the name.
   Future<void> setDeviceName(String name) async {
@@ -839,6 +818,27 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// every peer on the very next heartbeat rather than waiting for the current one to age. Does
   /// nothing when no presence service is running.
   void updatePresenceMode(OcptWorkspaceMode mode) => _presenceService?.updateMode(mode);
+
+  /// Get [conflictService], or null when the managers it is wired to are not registered: a session
+  /// then keeps the old conflicts, which only a test with no manager environment sees.
+  OcptConflictService? _conflictServiceIfWired() {
+    if (_conflictService != null) {
+      return _conflictService;
+    }
+
+    final managers = AbsGlobalManager.instance?.managers;
+    final isWired =
+        (_projectsManagerOverride != null ||
+            (managers?.isRegistered<OcptProjectsManager>() ?? false)) &&
+        (_propertiesManagerOverride != null ||
+            (managers?.isRegistered<OcptPropertiesManager>() ?? false));
+
+    return isWired ? conflictService : null;
+  }
+
+  /// Get the name this person gave this device, or null when they gave none.
+  Future<String?> _loadDeviceName() =>
+      (_propertiesManagerOverride ?? globalGetIt().get<OcptPropertiesManager>()).loadDeviceName();
 
   /// Build the lazily created [pairingService] and initialise it.
   ///

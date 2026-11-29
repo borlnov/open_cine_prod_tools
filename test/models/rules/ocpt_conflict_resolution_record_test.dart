@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_resolution_record.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 
+/// Build a decision with the id [id] and the outcome [digest], replacing [replaces].
 OcptConflictResolutionRecord _record(
   String id,
   String digest, {
@@ -47,6 +48,7 @@ Set<OcptConflictResolutionRecord?> _everyOutcome(List<OcptConflictResolutionReco
   return outcomes;
 }
 
+/// Run the tests of the merge of two decisions about a conflict.
 void main() {
   group('ocptMergeConflictRecords', () {
     test('an open side leaves the other', () {

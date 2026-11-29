@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_mode.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_synchronised_tables.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 
+/// Run the tests of the mapping of tables to production modes.
 void main() {
   test('every synchronised table belongs to a mode or is declared modeless', () async {
     final database = OcptProjectDatabase.memory();

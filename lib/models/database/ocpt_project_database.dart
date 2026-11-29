@@ -158,49 +158,46 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
 /// The per-project SQLite database backing a single `.ocpt` project file.
 ///
 /// Every Open Cine Prod Tools project is one such database. It holds: the project metadata
-/// ([OcptProjectInfoTable], including the app version that last created or migrated the file);
-/// its screenplay(s) ([OcptScreenplaysTable]) and safety copies of their
-/// text ([OcptScreenplaySnapshotsTable]); the reconciled scene index ([OcptScenesTable]) and the
-/// shot list built on top of it ([OcptShotsTable], [OcptShotCharactersTable],
-/// [OcptShotCoveragesTable]); the resources mode's catalogue — the address book
-/// ([OcptPeopleTable] and its [OcptPersonPositionsTable]/[OcptPersonSkillsTable]/
-/// [OcptPersonUnavailabilitiesTable] siblings), the cast ([OcptRolesTable],
-/// [OcptRoleEpisodesTable], [OcptRoleCandidatesTable], [OcptRoleElementsTable]), locations and
-/// their sets ([OcptLocationsTable], [OcptLocationAvailabilitiesTable], [OcptSetsTable],
-/// [OcptSceneSetsTable]), the physical elements catalogue ([OcptElementsTable],
-/// [OcptSceneElementsTable]), the binary asset references ([OcptAssetsTable]) and the local,
-/// never-synchronised record of erased people ([OcptLocalErasuresTable]); the breakdown pass's own
-/// tables — the tags anchoring a passage of a scene to a catalogue row ([OcptBreakdownTagsTable])
-/// and each scene's breakdown status ([OcptSceneBreakdownsTable]); the schedule mode's own tables —
-/// the shooting days ([OcptShootingDaysTable]), the convocation windows inside them
-/// ([OcptShootingSlotsTable]), who is convoked during one — crew ([OcptShootingSlotCrewTable]),
-/// cast ([OcptShootingSlotCastTable]) and guests ([OcptShootingSlotGuestsTable]) — each day's
-/// timetable ([OcptShootingDayBlocksTable]) and its candidacies
-/// ([OcptShootingBlockCandidatesTable]), and what a day does not control, at an absolute hour
-/// ([OcptShootingDayEventsTable]); the budget mode — the seeded-then-editable CNC nomenclature and
-/// its quote lines ([OcptBudgetAccountsTable], [OcptBudgetLinesTable]), the cash journal
-/// ([OcptBudgetEntriesTable], [OcptBudgetCommitmentsTable]), the financing plan
+/// ([OcptProjectInfoTable], including the app version that last created or migrated the file); its
+/// screenplay(s) ([OcptScreenplaysTable]) and safety copies of their text
+/// ([OcptScreenplaySnapshotsTable]); the reconciled scene index ([OcptScenesTable]) and the shot
+/// list built on top of it ([OcptShotsTable], [OcptShotCharactersTable], [OcptShotCoveragesTable]);
+/// the resources mode's catalogue — the address book ([OcptPeopleTable] and its
+/// [OcptPersonPositionsTable]/[OcptPersonSkillsTable]/ [OcptPersonUnavailabilitiesTable] siblings),
+/// the cast ([OcptRolesTable], [OcptRoleEpisodesTable], [OcptRoleCandidatesTable],
+/// [OcptRoleElementsTable]), locations and their sets ([OcptLocationsTable],
+/// [OcptLocationAvailabilitiesTable], [OcptSetsTable], [OcptSceneSetsTable]), the physical elements
+/// catalogue ([OcptElementsTable], [OcptSceneElementsTable]), the binary asset references
+/// ([OcptAssetsTable]) and the local, never-synchronised record of erased people
+/// ([OcptLocalErasuresTable]); the breakdown pass's own tables — the tags anchoring a passage of a
+/// scene to a catalogue row ([OcptBreakdownTagsTable]) and each scene's breakdown status
+/// ([OcptSceneBreakdownsTable]); the schedule mode's own tables — the shooting days
+/// ([OcptShootingDaysTable]), the convocation windows inside them ([OcptShootingSlotsTable]), who
+/// is convoked during one — crew ([OcptShootingSlotCrewTable]), cast ([OcptShootingSlotCastTable])
+/// and guests ([OcptShootingSlotGuestsTable]) — each day's timetable ([OcptShootingDayBlocksTable])
+/// and its candidacies ([OcptShootingBlockCandidatesTable]), and what a day does not control, at an
+/// absolute hour ([OcptShootingDayEventsTable]); the budget mode — the seeded-then-editable CNC
+/// nomenclature and its quote lines ([OcptBudgetAccountsTable], [OcptBudgetLinesTable]), the cash
+/// journal ([OcptBudgetEntriesTable], [OcptBudgetCommitmentsTable]), the financing plan
 /// ([OcptBudgetMileageRatesTable], [OcptBudgetResourcesTable]), the revenue sharing
 /// ([OcptBudgetRevenuesTable], [OcptBudgetSharesTable]) and the per-diem allowances
 /// ([OcptBudgetAllowancesTable]); the writer's own project dictionary
 /// ([OcptProjectDictionaryWordsTable]); the user's named project versions
 /// ([OcptProjectVersionsTable]); the per-column version stamps a merge resolves conflicts with
 /// ([OcptRowFieldVersionsTable]); the changeset engine's own delivery state against each relay it
-/// talks to, local to this replica and never synchronised
-/// ([OcptSyncRelayCursorsTable], `docs/architecture/sync.md`); which relay this
-/// replica's project is paired with, also local and never synchronised
-/// ([OcptSyncPairingsTable], `docs/architecture/sync.md`); the changesets received and not yet
-/// applied, equally local ([OcptSyncParkedChangesetsTable]); the history of each screenplay's text
-/// as immutable revisions ([OcptScreenplayRevisionsTable]), where each replica's own text stood
-/// when it last exchanged it ([OcptScreenplaySyncHeadsTable], local) with the whole texts that
-/// spare it a walk through the history ([OcptScreenplayTextCheckpointsTable], local), and what the
-/// merges set aside
-/// ([OcptSyncConflictsTable]) and the name each device goes by ([OcptSyncDevicesTable]); and the shot list's
-/// storyboard and floor plans — a shot's ordered panels
-/// ([OcptStoryboardPanelsTable]) and each panel's light annotation marks
-/// ([OcptStoryboardAnnotationsTable]), and a sequence's floor plan sets
-/// ([OcptFloorPlanSetsTable]), the symbols placed on them ([OcptFloorPlanSymbolsTable]) and the
-/// movement and camera-move arrows drawn between them ([OcptFloorPlanArrowsTable]).
+/// talks to, local to this replica and never synchronised ([OcptSyncRelayCursorsTable],
+/// `docs/architecture/sync.md`); which relay this replica's project is paired with, also local and
+/// never synchronised ([OcptSyncPairingsTable], `docs/architecture/sync.md`); the changesets
+/// received and not yet applied, equally local ([OcptSyncParkedChangesetsTable]); the history of
+/// each screenplay's text as immutable revisions ([OcptScreenplayRevisionsTable]), where each
+/// replica's own text stood when it last exchanged it ([OcptScreenplaySyncHeadsTable], local) with
+/// the whole texts that spare it a walk through the history ([OcptScreenplayTextCheckpointsTable],
+/// local), and what the merges set aside ([OcptSyncConflictsTable]) and the name each device goes
+/// by ([OcptSyncDevicesTable]); and the shot list's storyboard and floor plans — a shot's ordered
+/// panels ([OcptStoryboardPanelsTable]) and each panel's light annotation marks
+/// ([OcptStoryboardAnnotationsTable]), and a sequence's floor plan sets ([OcptFloorPlanSetsTable]),
+/// the symbols placed on them ([OcptFloorPlanSymbolsTable]) and the movement and camera-move arrows
+/// drawn between them ([OcptFloorPlanArrowsTable]).
 ///
 /// Everything up to [OcptRowFieldVersionsTable] was created by `onCreate` at schema version 1,
 /// which the 0.1.0 release froze per `docs/adr/0029-schema-versions-frozen-at-stable-releases.md`:

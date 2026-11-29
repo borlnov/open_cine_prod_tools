@@ -17,9 +17,13 @@ import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_status.dart';
 /// of its rows is; its record is the latest decision any of them holds. [screenplayTexts] gives
 /// the current text of each screenplay by id, to tell whether the passage that stayed can still be
 /// found ([OcptConflictGroup.canTakeOther]).
+///
+/// [scenes] gives the live scenes of each screenplay by id (any order), to name the one a passage
+/// is in.
 List<OcptConflictGroup> ocptGroupConflicts({
   required Iterable<OcptSyncConflictRow> rows,
   required Map<String, String> screenplayTexts,
+  Map<String, List<OcptSceneRow>> scenes = const {},
 }) {
   final byKey = <String, List<OcptSyncConflictRow>>{};
   for (final row in rows) {
@@ -51,6 +55,9 @@ List<OcptConflictGroup> ocptGroupConflicts({
           !(OcptConflictResolutionRecord.tryParse(member.resolutionRecord)?.isResolved ?? false),
     );
     final text = screenplayTexts[head.screenplayId];
+    final scene = head.kind == OcptSyncConflictKind.screenplayHunk && text != null
+        ? _sceneOf(head, text, scenes[head.screenplayId] ?? const [])
+        : null;
 
     groups.add(
       OcptConflictGroup(
@@ -73,6 +80,9 @@ List<OcptConflictGroup> ocptGroupConflicts({
         isOpen: isOpen,
         canTakeOther: _canTakeOther(members, text),
         mode: ocptConflictModeOfTable(head.targetTableName),
+        sceneId: scene?.id ?? '',
+        sceneNumber: scene == null ? 0 : scene.position + 1,
+        sceneHeading: scene?.heading ?? '',
       ),
     );
   }
@@ -107,4 +117,33 @@ bool _canTakeOther(List<OcptSyncConflictRow> members, String? text) {
         ) !=
         null,
   );
+}
+
+/// Find the scene of [scenes] the passage of [row] is in, or null when it comes before the first
+/// heading: the passage is looked up in [text], the recorded line being the hint.
+OcptSceneRow? _sceneOf(OcptSyncConflictRow row, String text, List<OcptSceneRow> scenes) {
+  final span = ocptLocatePassage(
+    text: text,
+    passage: row.winnerText,
+    contextBefore: row.contextBefore,
+    contextAfter: row.contextAfter,
+    hintLine: row.startLine,
+  );
+  final line = span?.start ?? row.startLine;
+  final lines = text.split('\n');
+  var offset = 0;
+  for (var i = 0; i < line && i < lines.length; i++) {
+    offset += lines[i].length + 1;
+  }
+
+  OcptSceneRow? found;
+  for (final scene in scenes) {
+    if (!scene.isDeleted &&
+        scene.charStart <= offset &&
+        (found == null || scene.charStart > found.charStart)) {
+      found = scene;
+    }
+  }
+
+  return found;
 }

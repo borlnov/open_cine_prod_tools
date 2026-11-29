@@ -91,21 +91,6 @@ class OcptConflictResolutionRecord extends Equatable {
     resolvedAtMs: resolvedAt.toUtc().millisecondsSinceEpoch,
   );
 
-  /// Read a record from [json], or null when it is not one.
-  static OcptConflictResolutionRecord? tryParse(String? json) {
-    if (json == null || json.isEmpty) {
-      return null;
-    }
-
-    try {
-      final decoded = jsonDecode(json);
-
-      return decoded is Map<String, Object?> ? _fromMap(decoded) : null;
-    } on FormatException {
-      return null;
-    }
-  }
-
   /// Write this record as the text the column stores.
   String encode() => jsonEncode(_toMap());
 
@@ -135,6 +120,21 @@ class OcptConflictResolutionRecord extends Equatable {
     'resolvedAtMs': resolvedAtMs,
     if (alternatives.isNotEmpty) 'alternatives': [for (final a in alternatives) a._toMap()],
   };
+
+  /// Read a record from [json], or null when it is not one.
+  static OcptConflictResolutionRecord? tryParse(String? json) {
+    if (json == null || json.isEmpty) {
+      return null;
+    }
+
+    try {
+      final decoded = jsonDecode(json);
+
+      return decoded is Map<String, Object?> ? _fromMap(decoded) : null;
+    } on FormatException {
+      return null;
+    }
+  }
 
   /// Read a record from [map], or null when a field is missing or of another type.
   static OcptConflictResolutionRecord? _fromMap(Map<String, Object?> map) {

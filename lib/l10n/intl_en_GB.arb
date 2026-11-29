@@ -17708,5 +17708,506 @@
     "context": "Displayed at the end of the schedule inspector's editable block duration field",
     "type": "text",
     "placeholders": {}
+  },
+  "conflictsDockTabLabel": "Conflicts",
+  "@conflictsDockTabLabel": {
+    "description": "Label of the Conflicts tab of every mode right dock",
+    "context": "Tab row of the right dock",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictsDockCloseTooltip": "Close the conflicts panel",
+  "@conflictsDockCloseTooltip": {
+    "description": "Tooltip of the conflicts panel",
+    "context": "Dock close button",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictsScopeThisMode": "This mode ({count})",
+  "@conflictsScopeThisMode": {
+    "description": "Scope toggle of the conflicts panel: the conflicts of the active mode",
+    "context": "Segmented toggle",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictsScopeAllModes": "All modes ({count})",
+  "@conflictsScopeAllModes": {
+    "description": "Scope toggle of the conflicts panel: the conflicts of every mode",
+    "context": "Segmented toggle",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictsEmpty": "No open conflict.",
+  "@conflictsEmpty": {
+    "description": "Empty state of the conflicts panel",
+    "context": "Panel body",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictsLocationScreenplayPassage": "Screenplay › Scene {number} › Passage",
+  "@conflictsLocationScreenplayPassage": {
+    "description": "Where a conflict about a passage of the screenplay is",
+    "context": "Card header",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictsLocationScreenplayPassageNoScene": "Screenplay › Passage",
+  "@conflictsLocationScreenplayPassageNoScene": {
+    "description": "Where a conflict about a passage before any scene heading is",
+    "context": "Card header",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictsLocationScreenplayWholeText": "Screenplay › Whole text",
+  "@conflictsLocationScreenplayWholeText": {
+    "description": "Where a conflict about a whole screenplay text is",
+    "context": "Card header",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKeptLabel": "Kept",
+  "@conflictKeptLabel": {
+    "description": "Label of the version that stayed in a conflict card",
+    "context": "Card version header",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKeptInTextLabel": "Kept (in the text)",
+  "@conflictKeptInTextLabel": {
+    "description": "Label of the version that stayed in the text, in the popover",
+    "context": "Popover version header",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictLostLabel": "Lost",
+  "@conflictLostLabel": {
+    "description": "Label of the version that was set aside in a conflict card",
+    "context": "Card version header",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictVersionAuthorship": "{label} · {who} · {when}",
+  "@conflictVersionAuthorship": {
+    "description": "Header of a version of a conflict: the label, who wrote it and when",
+    "context": "Card version header",
+    "type": "text",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "who": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictYouLabel": "You",
+  "@conflictYouLabel": {
+    "description": "How the person is named in a conflict card when it is their own edit",
+    "context": "Card version header",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictActionKeep": "Keep",
+  "@conflictActionKeep": {
+    "description": "Action keeping the version in the text",
+    "context": "Conflict card action",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictActionTakeOther": "Take the other",
+  "@conflictActionTakeOther": {
+    "description": "Action putting the version that was set aside in the text",
+    "context": "Conflict card action",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictActionEdit": "Edit…",
+  "@conflictActionEdit": {
+    "description": "Action opening the editor that composes the result by hand",
+    "context": "Conflict card action",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictActionGoTo": "Go to the passage",
+  "@conflictActionGoTo": {
+    "description": "Action scrolling to the conflicting passage",
+    "context": "Conflict card action",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictPopoverTitle": "Conflict on this passage",
+  "@conflictPopoverTitle": {
+    "description": "Title of the popover opened from the margin bar of a conflicting passage",
+    "context": "Popover title",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFullTextNote": "The two texts have no common ancestor. Choose the one to keep.",
+  "@conflictFullTextNote": {
+    "description": "Note on the card of a whole-text conflict",
+    "context": "Card body",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictPassageGoneNote": "The passage that stayed has changed since: the other version can no longer be put back.",
+  "@conflictPassageGoneNote": {
+    "description": "Note on the card when the kept passage cannot be found any more",
+    "context": "Card body",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictReopenedNote": "Decided differently by {names}",
+  "@conflictReopenedNote": {
+    "description": "History line of a conflict reopened because two people decided differently",
+    "context": "Card body",
+    "type": "text",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictResolvedSection": "Resolved ({count}) · kept 30 days",
+  "@conflictResolvedSection": {
+    "description": "Heading of the collapsed section of resolved conflicts",
+    "context": "Conflicts panel",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictResolvedKeep": "{who} kept the version in the text",
+  "@conflictResolvedKeep": {
+    "description": "Resolved conflict history line",
+    "context": "Resolved card",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictResolvedTakeOther": "{who} took the other version",
+  "@conflictResolvedTakeOther": {
+    "description": "Resolved conflict history line",
+    "context": "Resolved card",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictResolvedEdit": "{who} wrote the result by hand",
+  "@conflictResolvedEdit": {
+    "description": "Resolved conflict history line",
+    "context": "Resolved card",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictResolvedWhen": "{line} · {when}",
+  "@conflictResolvedWhen": {
+    "description": "Resolved conflict history line with its date",
+    "context": "Resolved card",
+    "type": "text",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictDiscardedVersion": "Discarded version",
+  "@conflictDiscardedVersion": {
+    "description": "Label of the version a decision discarded, in a resolved card",
+    "context": "Resolved card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictResultVersion": "Result",
+  "@conflictResultVersion": {
+    "description": "Label of the version a decision wrote by hand, in a resolved card",
+    "context": "Resolved card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictResolveFailed": "The conflict could not be resolved.",
+  "@conflictResolveFailed": {
+    "description": "Notice when writing a decision failed",
+    "context": "Notice",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictResolvePassageGone": "The passage has changed since: the other version could not be put back.",
+  "@conflictResolvePassageGone": {
+    "description": "Notice when taking the other version found no passage",
+    "context": "Notice",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictResolvedWithoutPlacing": "The result was recorded, but the passage has changed: the text was left as it is.",
+  "@conflictResolvedWithoutPlacing": {
+    "description": "Notice when a result composed by hand could not be placed",
+    "context": "Notice",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictEditTitle": "Edit — compose by hand",
+  "@conflictEditTitle": {
+    "description": "Title of the dialog composing a conflict result by hand",
+    "context": "Edit dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictEditSubtitle": "Resolve the conflict",
+  "@conflictEditSubtitle": {
+    "description": "Subtitle of the dialog composing a conflict result by hand",
+    "context": "Edit dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictEditCopyToResult": "Copy into the result",
+  "@conflictEditCopyToResult": {
+    "description": "Button copying a version into the result field",
+    "context": "Edit dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictEditResultLabel": "Result",
+  "@conflictEditResultLabel": {
+    "description": "Label of the result field of the edit dialog",
+    "context": "Edit dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictEditResultHint": "The result replaces the current value for everyone. Both versions stay readable for 30 days under “Resolved”.",
+  "@conflictEditResultHint": {
+    "description": "Hint under the result field of the edit dialog",
+    "context": "Edit dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictEditCancel": "Cancel",
+  "@conflictEditCancel": {
+    "description": "Cancel button of the edit dialog",
+    "context": "Edit dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictEditSave": "Save and close",
+  "@conflictEditSave": {
+    "description": "Save button of the edit dialog",
+    "context": "Edit dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictEditResolvedByPeer": "{who} resolved this conflict while you were editing. Saving now is an ordinary later edit.",
+  "@conflictEditResolvedByPeer": {
+    "description": "Message of the edit dialog when somebody else resolved the conflict meanwhile",
+    "context": "Edit dialog",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsSyncPanelLine": "{count, plural, one{{count} open conflict} other{{count} open conflicts}}",
+  "@conflictsSyncPanelLine": {
+    "description": "Line of the sync panel counting the open conflicts",
+    "context": "Sync panel",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictsSyncPanelView": "View",
+  "@conflictsSyncPanelView": {
+    "description": "Button of the sync panel opening the conflicts tab",
+    "context": "Sync panel",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictsSyncBadge": "{count, plural, one{{count} conflict} other{{count} conflicts}}",
+  "@conflictsSyncBadge": {
+    "description": "Count of open conflicts next to the sync status in the status bar",
+    "context": "Status bar",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictsModeDotTooltip": "{count, plural, one{{count} open conflict} other{{count} open conflicts}}",
+  "@conflictsModeDotTooltip": {
+    "description": "Tooltip of the dot on a mode of the mode switcher that has open conflicts",
+    "context": "Mode switcher",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictsNewNoticeOne": "{who} changed the same passage as you at the same time",
+  "@conflictsNewNoticeOne": {
+    "description": "Notice when a conflict about this device edits arrives",
+    "context": "Notice",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsNewNoticeMany": "{count} new conflicts",
+  "@conflictsNewNoticeMany": {
+    "description": "Notice when several conflicts arrive at once",
+    "context": "Notice",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictPassageChangedNotice": "{who} just changed this passage",
+  "@conflictPassageChangedNotice": {
+    "description": "Notice in the screenplay when a silent merge changed the passage under the caret",
+    "context": "Editor notice",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictPassageChangedNoticeAnonymous": "Someone just changed this passage",
+  "@conflictPassageChangedNoticeAnonymous": {
+    "description": "Notice in the screenplay when a silent merge changed the passage under the caret by an unnamed device",
+    "context": "Editor notice",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictSceneDotTooltip": "Conflict in this scene",
+  "@conflictSceneDotTooltip": {
+    "description": "Tooltip of the dot on a scene of the scene list that holds a conflict",
+    "context": "Scene list",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictInspectorGroupTitle": "{count, plural, one{{count} conflicting passage in this scene} other{{count} conflicting passages in this scene}}",
+  "@conflictInspectorGroupTitle": {
+    "description": "Title of the group at the top of the scene inspector",
+    "context": "Scene inspector",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictMarginBarTooltip": "Conflict on this passage",
+  "@conflictMarginBarTooltip": {
+    "description": "Tooltip of the accent bar along a conflicting passage",
+    "context": "Editor margin",
+    "type": "text",
+    "placeholders": {}
+  },
+  "namePromptTitle": "Your name for syncing",
+  "@namePromptTitle": {
+    "description": "Title of the dialog asking for the name of this device",
+    "context": "Name prompt",
+    "type": "text",
+    "placeholders": {}
+  },
+  "namePromptHeading": "How should others see you?",
+  "@namePromptHeading": {
+    "description": "Heading of the name prompt",
+    "context": "Name prompt",
+    "type": "text",
+    "placeholders": {}
+  },
+  "namePromptBody": "This name goes with your changes. It lets the others know who did what when two people touch the same place.",
+  "@namePromptBody": {
+    "description": "Body of the name prompt",
+    "context": "Name prompt",
+    "type": "text",
+    "placeholders": {}
+  },
+  "namePromptFieldLabel": "Your name or the device's name",
+  "@namePromptFieldLabel": {
+    "description": "Label of the name field",
+    "context": "Name prompt",
+    "type": "text",
+    "placeholders": {}
+  },
+  "namePromptFieldHint": "For example “Julie” or “Control tablet”. You can change it later in the settings.",
+  "@namePromptFieldHint": {
+    "description": "Hint of the name field",
+    "context": "Name prompt",
+    "type": "text",
+    "placeholders": {}
+  },
+  "namePromptLater": "Later",
+  "@namePromptLater": {
+    "description": "Button dismissing the name prompt without a name",
+    "context": "Name prompt",
+    "type": "text",
+    "placeholders": {}
+  },
+  "namePromptContinue": "Continue",
+  "@namePromptContinue": {
+    "description": "Button saving the name",
+    "context": "Name prompt",
+    "type": "text",
+    "placeholders": {}
+  },
+  "settingsDeviceNameLabel": "Name for syncing",
+  "@settingsDeviceNameLabel": {
+    "description": "Label of the device name field of the app settings",
+    "context": "App settings",
+    "type": "text",
+    "placeholders": {}
+  },
+  "settingsDeviceNameHint": "Shown to the people you share projects with, beside your changes.",
+  "@settingsDeviceNameHint": {
+    "description": "Hint of the device name field of the app settings",
+    "context": "App settings",
+    "type": "text",
+    "placeholders": {}
+  },
+  "settingsSyncSectionTitle": "Synchronisation",
+  "@settingsSyncSectionTitle": {
+    "description": "Title of the settings section about sharing projects",
+    "context": "App settings",
+    "type": "text",
+    "placeholders": {}
   }
 }

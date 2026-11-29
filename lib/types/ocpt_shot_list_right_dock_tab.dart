@@ -18,4 +18,7 @@ enum OcptShotListRightDockTab {
 
   /// {@macro open_cine_prod_tools.versionsDockTab}
   versions,
+
+  /// {@macro open_cine_prod_tools.conflictsDockTab}
+  conflicts,
 }

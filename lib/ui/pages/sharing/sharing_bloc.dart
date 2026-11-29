@@ -78,7 +78,13 @@ class OcptSharingBloc extends BlocForMixin<OcptSharingState>
     await super.initAsyncBloc(emit: emit);
 
     final invite = await _loadCurrentInvite();
-    emit(state.copyToLoaded(projectName: _projectsManager.currentProject!.name, invite: invite));
+    emit(
+      state.copyToLoaded(
+        projectName: _projectsManager.currentProject!.name,
+        invite: invite,
+        isDeviceNameMissing: await _syncManager.loadDeviceName() == null,
+      ),
+    );
   }
 
   /// Get the current project's own relay invite, or null when it isn't paired — either because it
@@ -118,6 +124,12 @@ class OcptSharingBloc extends BlocForMixin<OcptSharingState>
     Emitter<OcptSharingState> emitter,
   ) async {
     emitter(state.copyWithPairing());
+
+    final deviceName = event.deviceName;
+    if (deviceName != null) {
+      await _syncManager.setDeviceName(deviceName);
+      emitter(state.copyWith(isDeviceNameMissing: false));
+    }
 
     final project = _projectsManager.currentProject!;
     final deviceId = await _propertiesManager.loadOrCreateDeviceId();

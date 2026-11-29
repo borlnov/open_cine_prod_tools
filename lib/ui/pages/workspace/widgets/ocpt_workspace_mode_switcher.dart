@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
 /// The width of one mode entry with its label, wide enough for the longest one without wrapping.
 const _entryWidth = 110.0;
@@ -35,11 +36,15 @@ class OcptWorkspaceModeSwitcher extends StatelessWidget {
   /// Called with the mode the user tapped.
   final ValueChanged<OcptWorkspaceMode> onModeSelected;
 
+  /// How many conflicts wait for a decision in each mode: a mode with at least one gets a dot.
+  final Map<OcptWorkspaceMode, int> openConflictCounts;
+
   /// Class constructor
   const OcptWorkspaceModeSwitcher({
     super.key,
     required this.activeMode,
     required this.onModeSelected,
+    this.openConflictCounts = const {},
   });
 
   /// Build the workspace mode switcher as a [Container].
@@ -66,6 +71,7 @@ class OcptWorkspaceModeSwitcher extends StatelessWidget {
                   mode: mode,
                   isActive: mode == activeMode,
                   showLabel: showLabel,
+                  openConflictCount: openConflictCounts[mode] ?? 0,
                   onTap: () => onModeSelected(mode),
                 ),
             ],
@@ -111,6 +117,9 @@ class _OcptWorkspaceModeEntry extends StatelessWidget {
   /// narrower, its label carried by the tooltip alone — the band's reduction on a narrow row.
   final bool showLabel;
 
+  /// How many conflicts wait for a decision in [mode], shown as a dot on its icon when above zero.
+  final int openConflictCount;
+
   /// Called when this entry is tapped.
   final VoidCallback onTap;
 
@@ -119,6 +128,7 @@ class _OcptWorkspaceModeEntry extends StatelessWidget {
     required this.mode,
     required this.isActive,
     required this.showLabel,
+    required this.openConflictCount,
     required this.onTap,
   });
 
@@ -129,7 +139,10 @@ class _OcptWorkspaceModeEntry extends StatelessWidget {
     final tr = Tr.of(context);
     final color = isActive ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant;
     final label = ocptWorkspaceModeLabel(tr, mode);
-    final tooltip = mode.isImplemented ? label : tr.workspaceModeComingSoonTooltip(label);
+    final baseTooltip = mode.isImplemented ? label : tr.workspaceModeComingSoonTooltip(label);
+    final tooltip = openConflictCount > 0
+        ? '$baseTooltip · ${tr.conflictsModeDotTooltip(openConflictCount)}'
+        : baseTooltip;
 
     return SizedBox(
       width: showLabel ? _entryWidth : _iconOnlyEntryWidth,
@@ -151,7 +164,11 @@ class _OcptWorkspaceModeEntry extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _OcptWorkspaceModeIcon(mode: mode, color: color),
+                _OcptWorkspaceModeIcon(
+                  mode: mode,
+                  color: color,
+                  hasOpenConflicts: openConflictCount > 0,
+                ),
                 if (showLabel) ...[
                   const SizedBox(height: 4),
                   Text(
@@ -179,14 +196,21 @@ class _OcptWorkspaceModeIcon extends StatelessWidget {
   /// The icon's color, matching the entry's active/inactive state.
   final Color color;
 
+  /// Whether the mode has an open conflict, which adds a dot at the icon's corner.
+  final bool hasOpenConflicts;
+
   /// Class constructor
-  const _OcptWorkspaceModeIcon({required this.mode, required this.color});
+  const _OcptWorkspaceModeIcon({
+    required this.mode,
+    required this.color,
+    required this.hasOpenConflicts,
+  });
 
   /// Build the workspace mode icon as a [Stack].
   @override
   Widget build(BuildContext context) {
     final icon = Icon(_iconFor(mode), size: 22, color: color);
-    if (mode.isImplemented) {
+    if (mode.isImplemented && !hasOpenConflicts) {
       return icon;
     }
 
@@ -194,15 +218,26 @@ class _OcptWorkspaceModeIcon extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         icon,
-        Positioned(
-          top: -4,
-          right: -4,
-          child: Icon(
-            Icons.schedule,
-            size: 10,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+        if (!mode.isImplemented)
+          Positioned(
+            top: -4,
+            right: -4,
+            child: Icon(
+              Icons.schedule,
+              size: 10,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
+        if (hasOpenConflicts)
+          Positioned(
+            top: -2,
+            right: -4,
+            child: Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(color: ocptWarningColor(context), shape: BoxShape.circle),
+            ),
+          ),
       ],
     );
   }

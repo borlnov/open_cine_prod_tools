@@ -4,18 +4,26 @@
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
+import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_page.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/breakdown_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_wired_card.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_mode_switcher.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_state.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 
 /// The workspace: whichever production mode is active fills the window, with the persistent
 /// bottom mode switcher underneath it.
@@ -32,8 +40,13 @@ class OcptWorkspacePage extends StatelessWidget {
 
   /// Build the workspace page as a [BlocProvider].
   @override
-  Widget build(BuildContext context) =>
-      BlocProvider(create: (context) => OcptWorkspaceBloc(), child: const _WorkspaceView());
+  Widget build(BuildContext context) => MultiBlocProvider(
+    providers: [
+      BlocProvider(create: (context) => OcptWorkspaceBloc()),
+      BlocProvider(create: (context) => OcptConflictsBloc()),
+    ],
+    child: const _WorkspaceView(),
+  );
 }
 
 /// The content of [OcptWorkspacePage], separated from it so [OcptWorkspacePage] only wires the
@@ -42,28 +55,62 @@ class _WorkspaceView extends StatelessWidget {
   /// Class constructor
   const _WorkspaceView();
 
-  /// Build the workspace view as a [Scaffold].
+  /// Build the workspace view as a [Scaffold], telling the conflicts notices as they come.
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: BlocBuilder<OcptWorkspaceBloc, OcptWorkspaceState>(
-      builder: (context, state) {
-        if (state.isLoading) {
-          return const Center(child: CircularProgressIndicator());
-        }
+  Widget build(BuildContext context) => BlocListener<OcptConflictsBloc, OcptConflictsState>(
+    listenWhen: (previous, current) =>
+        previous.noticeEpoch != current.noticeEpoch && current.notice != null,
+    listener: _showConflictsNotice,
+    child: Scaffold(
+      body: BlocBuilder<OcptWorkspaceBloc, OcptWorkspaceState>(
+        builder: (context, state) {
+          if (state.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
 
-        return Column(
-          children: [
-            Expanded(child: _WorkspaceActiveMode(state: state)),
-            OcptWorkspaceModeSwitcher(
-              activeMode: state.mode,
-              onModeSelected: (mode) =>
-                  context.read<OcptWorkspaceBloc>().add(OcptWorkspaceModeSelectedEvent(mode: mode)),
-            ),
-          ],
-        );
-      },
+          return Column(
+            children: [
+              Expanded(child: _WorkspaceActiveMode(state: state)),
+              OcptConflictsBuilder(
+                builder: (context, conflicts) => OcptWorkspaceModeSwitcher(
+                  activeMode: state.mode,
+                  openConflictCounts: {
+                    for (final mode in OcptWorkspaceMode.values) mode: conflicts.openCountOf(mode),
+                  },
+                  onModeSelected: (mode) => context.read<OcptWorkspaceBloc>().add(
+                    OcptWorkspaceModeSelectedEvent(mode: mode),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     ),
   );
+
+  /// Tell the person of the notice [state] holds, and mark it told.
+  void _showConflictsNotice(BuildContext context, OcptConflictsState state) {
+    final notice = state.notice;
+    if (notice == null) {
+      return;
+    }
+
+    final tr = Tr.of(context);
+    final message = switch (notice) {
+      OcptConflictsNotice(outcome: OcptConflictResolveOutcome.passageNotFound) =>
+        tr.conflictResolvePassageGone,
+      OcptConflictsNotice(outcome: OcptConflictResolveOutcome.resolvedWithoutPlacing) =>
+        tr.conflictResolvedWithoutPlacing,
+      OcptConflictsNotice(isFailure: true) => tr.conflictResolveFailed,
+      OcptConflictsNotice(count: 1, :final otherDeviceId?) => tr.conflictsNewNoticeOne(
+        ocptConflictDeviceLabel(tr, state, otherDeviceId),
+      ),
+      OcptConflictsNotice(:final count) => tr.conflictsNewNoticeMany(count),
+    };
+    ocptShowNotice(context, message, isError: notice.isFailure);
+    context.read<OcptConflictsBloc>().add(const OcptConflictsNoticeConsumedEvent());
+  }
 }
 
 /// The active production mode's own page.

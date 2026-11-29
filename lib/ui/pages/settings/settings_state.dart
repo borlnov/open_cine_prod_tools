@@ -40,6 +40,9 @@ class OcptSettingsState extends BlocStateForMixin<OcptSettingsState>
   /// Starts at [OcptFirstWeekday.monday] until that asynchronous read lands.
   final OcptFirstWeekday firstWeekday;
 
+  /// The name this person gave this device for syncing, or the empty string when they gave none.
+  final String deviceName;
+
   /// Class constructor
   const OcptSettingsState({
     required this.currentLocale,
@@ -48,6 +51,7 @@ class OcptSettingsState extends BlocStateForMixin<OcptSettingsState>
     required this.brightness,
     required this.appVersion,
     required this.firstWeekday,
+    required this.deviceName,
   });
 
   /// Init class constructor, taking the preferences the managers hold when the bloc is created.
@@ -57,7 +61,8 @@ class OcptSettingsState extends BlocStateForMixin<OcptSettingsState>
     required this.currentTheme,
     required this.brightness,
     required this.appVersion,
-  }) : firstWeekday = OcptFirstWeekday.monday;
+  }) : firstWeekday = OcptFirstWeekday.monday,
+       deviceName = '';
 
   /// {@macro act_flutter_utility.BlocStateForMixin.copyWith}
   @override
@@ -70,6 +75,7 @@ class OcptSettingsState extends BlocStateForMixin<OcptSettingsState>
     bool forceBrightnessValue = false,
     String? appVersion,
     OcptFirstWeekday? firstWeekday,
+    String? deviceName,
   }) => OcptSettingsState(
     currentLocale: currentLocale ?? this.currentLocale,
     wantedLocale: wantedLocale ?? (forceWantedLocaleValue ? null : this.wantedLocale),
@@ -77,6 +83,7 @@ class OcptSettingsState extends BlocStateForMixin<OcptSettingsState>
     brightness: brightness ?? (forceBrightnessValue ? null : this.brightness),
     appVersion: appVersion ?? this.appVersion,
     firstWeekday: firstWeekday ?? this.firstWeekday,
+    deviceName: deviceName ?? this.deviceName,
   );
 
   /// {@macro act_intl_ui.MixinSetWantedLocaleState.copySetWantedLocaleState}
@@ -104,10 +111,15 @@ class OcptSettingsState extends BlocStateForMixin<OcptSettingsState>
   );
 
   /// Copy this state with the day a week starts on set to [firstWeekday].
+  /// Get this state with [deviceName] as the name of this device.
+  OcptSettingsState copyWithDeviceName({required String deviceName}) =>
+      copyWith(deviceName: deviceName);
+
+  /// Get this state with [firstWeekday] as the first day of the week.
   OcptSettingsState copyWithFirstWeekday({required OcptFirstWeekday firstWeekday}) =>
       copyWith(firstWeekday: firstWeekday);
 
   /// {@macro act_flutter_utility.BlocStateForMixin.props}
   @override
-  List<Object?> get props => [...super.props, appVersion, firstWeekday];
+  List<Object?> get props => [...super.props, appVersion, firstWeekday, deviceName];
 }

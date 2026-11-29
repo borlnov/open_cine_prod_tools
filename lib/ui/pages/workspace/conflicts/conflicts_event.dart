@@ -1,0 +1,75 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'package:act_flutter_utility/act_flutter_utility.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
+import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
+
+/// The events of the conflicts bloc.
+sealed class OcptConflictsEvent extends BlocEventForMixin {
+  /// Class constructor
+  const OcptConflictsEvent();
+}
+
+/// Request to read the conflicts, the device names and the read-only state again, [announce]
+/// telling whether the conflicts that arrived since the last read are to be announced.
+class OcptConflictsReloadRequestedEvent extends OcptConflictsEvent {
+  /// Whether the new conflicts of the read are announced to the person.
+  final bool announce;
+
+  /// Class constructor
+  const OcptConflictsReloadRequestedEvent({this.announce = false});
+
+  /// List the fields that decide equality.
+  @override
+  List<Object?> get props => [...super.props, announce];
+}
+
+/// Request to choose whether the panel shows the conflicts of every mode.
+class OcptConflictsScopeSelectedEvent extends OcptConflictsEvent {
+  /// Whether every mode is shown, rather than the active one.
+  final bool isAllModes;
+
+  /// Class constructor
+  const OcptConflictsScopeSelectedEvent({required this.isAllModes});
+
+  /// List the fields that decide equality.
+  @override
+  List<Object?> get props => [...super.props, isAllModes];
+}
+
+/// Request to decide what becomes of [group].
+class OcptConflictsResolveRequestedEvent extends OcptConflictsEvent {
+  /// The card the decision is about.
+  final OcptConflictGroup group;
+
+  /// What is decided.
+  final OcptConflictChoice choice;
+
+  /// The result composed by hand, for an edit.
+  final String? editedText;
+
+  /// Class constructor
+  const OcptConflictsResolveRequestedEvent({
+    required this.group,
+    required this.choice,
+    this.editedText,
+  });
+
+  /// List the fields that decide equality.
+  @override
+  List<Object?> get props => [...super.props, group, choice, editedText];
+}
+
+/// Notification that the person has been told of the pending notice.
+class OcptConflictsNoticeConsumedEvent extends OcptConflictsEvent {
+  /// Class constructor
+  const OcptConflictsNoticeConsumedEvent();
+}
+
+/// Request to open the `Conflicts` tab in the active mode.
+class OcptConflictsTabRequestedEvent extends OcptConflictsEvent {
+  /// Class constructor
+  const OcptConflictsTabRequestedEvent();
+}

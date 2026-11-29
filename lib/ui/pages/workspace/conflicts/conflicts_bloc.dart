@@ -1,0 +1,250 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'dart:async';
+
+import 'package:act_flutter_utility/act_flutter_utility.dart';
+import 'package:act_global_manager/act_global_manager.dart';
+import 'package:act_logger_manager/act_logger_manager.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
+import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_state.dart';
+
+/// The bloc of the `Conflicts` view every mode's right dock hosts, and of the signals that tell
+/// there are open conflicts: it holds the cards of the open project, reads them again whenever a
+/// sync applied something or the project changed, and writes the decisions.
+///
+/// **One bloc for the whole workspace**, provided by the workspace page rather than by a mode:
+/// the conflicts of a project are one list whichever mode shows them, and the mode switcher's dots,
+/// the sync indicator's count and every mode's tab must agree on it. It therefore takes no mode
+/// bloc (unlike a view bloc of one mode, ADR 0034) and filters by mode when it is read
+/// ([OcptConflictsState.openCountOf]). It reads the project through [OcptProjectsManager] and the
+/// conflict and device services of [OcptSyncManager], and tolerates their absence (a state with no
+/// card) so that a widget test of a mode needs none of them.
+///
+/// A conflict that arrives is announced once, and only when it is about an edit of this device
+/// ([OcptConflictsNotice]), in one notice for a batch.
+class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
+    with MixinAsyncInitBloc<OcptConflictsState> {
+  /// The logger category linked to this BLoC.
+  static const _loggerCategory = "conflicts_bloc";
+
+  /// The tables whose rows being applied can change what the cards say: the conflicts themselves,
+  /// the names of the devices, and the texts and scenes the cards locate their passage in.
+  static const _watchedTableNames = {'sync_conflicts', 'sync_devices', 'screenplays', 'scenes'};
+
+  /// The logger this BLoC writes to.
+  final LogsHelper _logger;
+
+  /// The manager reading the open project and telling when it changes, or null when none is
+  /// registered.
+  final OcptProjectsManager? _projectsManager;
+
+  /// The manager owning the conflict and device services, and announcing what a sync applied, or
+  /// null when none is registered.
+  final OcptSyncManager? _syncManager;
+
+  /// The manager holding this device's id, or null when none is registered.
+  final OcptPropertiesManager? _propertiesManager;
+
+  /// The ids of the cards already announced, so a notice is never repeated.
+  final Set<String> _announcedIds;
+
+  /// The subscription to what the syncs applied, cancelled when this bloc closes.
+  StreamSubscription<OcptAppliedChanges>? _appliedChangesSubscription;
+
+  /// The subscription to the open project changing, cancelled when this bloc closes.
+  StreamSubscription<Object?>? _projectSubscription;
+
+  /// Class constructor
+  ///
+  /// The managers default to the registered ones, and are null when there is none.
+  OcptConflictsBloc({
+    OcptProjectsManager? projectsManager,
+    OcptSyncManager? syncManager,
+    OcptPropertiesManager? propertiesManager,
+  }) : _logger = buildOcptLogsHelper(_loggerCategory),
+       _projectsManager = projectsManager ?? _registered<OcptProjectsManager>(),
+       _syncManager = syncManager ?? _registered<OcptSyncManager>(),
+       _propertiesManager = propertiesManager ?? _registered<OcptPropertiesManager>(),
+       _announcedIds = {},
+       super(const OcptConflictsState.init());
+
+  /// {@macro act_flutter_utility.BlocForMixin.registerMixinEvents}
+  @override
+  void registerMixinEvents() {
+    super.registerMixinEvents();
+    on<OcptConflictsReloadRequestedEvent>(_onReloadRequested);
+    on<OcptConflictsScopeSelectedEvent>(
+      (event, emit) => emit(state.copyWith(isAllModes: event.isAllModes)),
+    );
+    on<OcptConflictsResolveRequestedEvent>(_onResolveRequested);
+    on<OcptConflictsTabRequestedEvent>(
+      (event, emit) => emit(state.copyWith(tabRequestEpoch: state.tabRequestEpoch + 1)),
+    );
+    on<OcptConflictsNoticeConsumedEvent>(
+      (event, emit) => emit(state.copyWith(forceNoticeValue: true)),
+    );
+
+    _appliedChangesSubscription = _syncManager?.appliedChanges.listen((changes) {
+      if (!isClosed && changes.tableNames.any(_watchedTableNames.contains)) {
+        add(const OcptConflictsReloadRequestedEvent(announce: true));
+      }
+    });
+    _projectSubscription = _projectsManager?.currentProjectStream.listen((_) {
+      if (!isClosed) {
+        add(const OcptConflictsReloadRequestedEvent());
+      }
+    });
+  }
+
+  /// {@macro act_flutter_utility.MixinAsyncInitBloc.initAsyncBloc}
+  ///
+  /// Reads the conflicts once, announcing none: what was there when the project opened is not news.
+  @protected
+  @override
+  Future<void> initAsyncBloc({required Emitter<OcptConflictsState> emit}) async {
+    await super.initAsyncBloc(emit: emit);
+    await _read(emit, announce: false);
+  }
+
+  /// Read the conflicts again.
+  Future<void> _onReloadRequested(
+    OcptConflictsReloadRequestedEvent event,
+    Emitter<OcptConflictsState> emit,
+  ) => _read(emit, announce: event.announce);
+
+  /// Write the decision [event] asks for, then read the conflicts again and tell how it ended.
+  Future<void> _onResolveRequested(
+    OcptConflictsResolveRequestedEvent event,
+    Emitter<OcptConflictsState> emit,
+  ) async {
+    final project = _projectsManager?.currentProject;
+    final service = _syncManager?.conflictService;
+    if (project == null || service == null || project.isReadOnly) {
+      return;
+    }
+
+    OcptConflictResolveOutcome? outcome;
+    try {
+      final resolved = await service.resolve(
+        database: project.database,
+        group: event.group,
+        choice: event.choice,
+        editedText: event.editedText,
+      );
+      outcome = resolved.isError ? null : resolved.value;
+    } catch (error, stackTrace) {
+      _logger.w("A conflict could not be resolved: ${error.runtimeType}", null, stackTrace);
+    }
+
+    await _read(emit, announce: false);
+    final failed = outcome == null;
+    if (failed ||
+        outcome == OcptConflictResolveOutcome.passageNotFound ||
+        outcome == OcptConflictResolveOutcome.resolvedWithoutPlacing) {
+      emit(
+        state.copyWith(
+          notice: OcptConflictsNotice(outcome: outcome, isFailure: failed),
+          noticeEpoch: state.noticeEpoch + 1,
+        ),
+      );
+    }
+  }
+
+  /// Read the cards, the names and the read-only state, and announce the cards that are new when
+  /// [announce] is true.
+  Future<void> _read(Emitter<OcptConflictsState> emit, {required bool announce}) async {
+    final project = _projectsManager?.currentProject;
+    final syncManager = _syncManager;
+    if (project == null || syncManager == null) {
+      return;
+    }
+
+    try {
+      final ownDeviceId = state.ownDeviceId.isNotEmpty
+          ? state.ownDeviceId
+          : (await _propertiesManager?.loadOrCreateDeviceId()) ?? '';
+      final groups = await syncManager.conflictService.loadGroups(
+        fileDatabase: project.fileDatabase,
+      );
+      final names = await syncManager.deviceService.loadNames(database: project.fileDatabase);
+      if (groups.isError || names.isError) {
+        return;
+      }
+
+      final cards = groups.value!;
+      OcptConflictsNotice? notice;
+      if (announce) {
+        notice = _noticeFor(cards, ownDeviceId);
+      }
+      _announcedIds.addAll(cards.where((card) => card.isOpen).expand((card) => card.rowIds));
+
+      emit(
+        state.copyWith(
+          groups: cards,
+          deviceNames: names.value,
+          ownDeviceId: ownDeviceId,
+          isReadOnly: project.isReadOnly,
+          notice: notice,
+          noticeEpoch: notice == null ? null : state.noticeEpoch + 1,
+        ),
+      );
+    } catch (error, stackTrace) {
+      _logger.w("The conflicts could not be read: ${error.runtimeType}", null, stackTrace);
+    }
+  }
+
+  /// Get the notice for the open cards of [cards] not announced before that involve an edit of
+  /// [ownDeviceId], or null when there is none.
+  OcptConflictsNotice? _noticeFor(List<OcptConflictGroup> cards, String ownDeviceId) {
+    final fresh = [
+      for (final card in cards)
+        if (card.isOpen &&
+            !card.rowIds.every(_announcedIds.contains) &&
+            (card.winnerDeviceId == ownDeviceId || card.loserDeviceId == ownDeviceId))
+          card,
+    ];
+    if (fresh.isEmpty) {
+      return null;
+    }
+
+    final only = fresh.length == 1 ? fresh.single : null;
+
+    return OcptConflictsNotice(
+      count: fresh.length,
+      otherDeviceId: only == null
+          ? null
+          : (only.winnerDeviceId == ownDeviceId ? only.loserDeviceId : only.winnerDeviceId),
+    );
+  }
+
+  /// Get the registered manager of type [T], or null when none is.
+  static T? _registered<T extends Object>() {
+    if (AbsGlobalManager.instance == null) {
+      return null;
+    }
+
+    final managers = globalGetIt();
+
+    return managers.isRegistered<T>() ? managers.get<T>() : null;
+  }
+
+  /// {@macro act_flutter_utility.BlocForMixin.close}
+  @override
+  Future<void> close() async {
+    await _appliedChangesSubscription?.cancel();
+    await _projectSubscription?.cancel();
+
+    return super.close();
+  }
+}

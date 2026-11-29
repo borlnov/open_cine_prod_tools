@@ -42,6 +42,9 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
   /// which is an acceptable cost for how rarely a cancel lands mid-write.
   final bool isCancelled;
 
+  /// Whether no name is stored for this device yet, which the page asks for before it joins.
+  final bool isDeviceNameMissing;
+
   /// Class constructor
   const OcptJoiningState({
     required this.isJoining,
@@ -49,6 +52,7 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     required this.joinStep,
     required this.joinSucceeded,
     required this.isCancelled,
+    this.isDeviceNameMissing = false,
   });
 
   /// The initial state, shown before the user has submitted anything.
@@ -57,7 +61,8 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
       joinFailed = false,
       joinStep = null,
       joinSucceeded = false,
-      isCancelled = false;
+      isCancelled = false,
+      isDeviceNameMissing = false;
 
   /// {@macro act_flutter_utility.BlocStateForMixin.copyWith}
   ///
@@ -73,13 +78,19 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     bool forceJoinStepValue = false,
     bool? joinSucceeded,
     bool? isCancelled,
+    bool? isDeviceNameMissing,
   }) => OcptJoiningState(
     isJoining: isJoining ?? this.isJoining,
     joinFailed: joinFailed ?? this.joinFailed,
     joinStep: joinStep ?? (forceJoinStepValue ? null : this.joinStep),
     joinSucceeded: joinSucceeded ?? this.joinSucceeded,
     isCancelled: isCancelled ?? this.isCancelled,
+    isDeviceNameMissing: isDeviceNameMissing ?? this.isDeviceNameMissing,
   );
+
+  /// Copy this state knowing whether no name is stored for this device yet.
+  OcptJoiningState copyWithDeviceNameMissing({required bool isMissing}) =>
+      copyWith(isDeviceNameMissing: isMissing);
 
   /// Copy this state with the scanned code flagged as not being a valid invite.
   OcptJoiningState copyWithInviteRejected() => copyWith(joinFailed: true);
@@ -126,5 +137,6 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     joinStep,
     joinSucceeded,
     isCancelled,
+    isDeviceNameMissing,
   ];
 }

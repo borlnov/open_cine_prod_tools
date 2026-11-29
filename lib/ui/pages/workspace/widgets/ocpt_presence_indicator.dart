@@ -7,9 +7,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_device_label.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_presence_frame.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_presence_roster.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_mode_switcher.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_presence_color.dart';
 
@@ -104,9 +106,13 @@ class OcptPresenceIndicator extends StatelessWidget {
           return const SizedBox.shrink();
         }
 
-        return Padding(
-          padding: const EdgeInsets.only(left: 8),
-          child: _OcptPresenceCluster(roster: roster),
+        // The names the devices go by are read live: a person renaming their device, or a name
+        // arriving with a sync, redraws the avatars without a new presence frame.
+        return OcptConflictsBuilder(
+          builder: (context, conflicts) => Padding(
+            padding: const EdgeInsets.only(left: 8),
+            child: _OcptPresenceCluster(roster: roster, names: conflicts.deviceNames),
+          ),
         );
       },
     );
@@ -120,8 +126,11 @@ class _OcptPresenceCluster extends StatelessWidget {
   /// The roster this cluster draws.
   final OcptPresenceRoster roster;
 
+  /// The names the devices go by, by device id.
+  final Map<String, String> names;
+
   /// Class constructor
-  const _OcptPresenceCluster({required this.roster});
+  const _OcptPresenceCluster({required this.roster, required this.names});
 
   /// Build the presence cluster as a [MenuAnchor].
   @override
@@ -137,7 +146,7 @@ class _OcptPresenceCluster extends StatelessWidget {
         _clusterAvatarSize + (visibleCount - 1 + (overflowCount > 0 ? 1 : 0)) * step;
 
     return MenuAnchor(
-      menuChildren: [_OcptPresencePopover(roster: roster)],
+      menuChildren: [_OcptPresencePopover(roster: roster, names: names)],
       builder: (context, controller, child) => InkWell(
         mouseCursor: ocpt_theme.ocptClickableCursor,
         borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusLarge),
@@ -153,6 +162,7 @@ class _OcptPresenceCluster extends StatelessWidget {
                   child: _OcptPresenceAvatarTooltip(
                     frame: participants[i],
                     isSelf: roster.isSelf(participants[i]),
+                    names: names,
                   ),
                 ),
               if (overflowCount > 0)
@@ -176,14 +186,21 @@ class _OcptPresenceAvatarTooltip extends StatelessWidget {
   /// Whether [frame] is this replica's own — draws the accent ring when true.
   final bool isSelf;
 
+  /// The names the devices go by, by device id.
+  final Map<String, String> names;
+
   /// Class constructor
-  const _OcptPresenceAvatarTooltip({required this.frame, required this.isSelf});
+  const _OcptPresenceAvatarTooltip({
+    required this.frame,
+    required this.isSelf,
+    required this.names,
+  });
 
   /// Build the presence avatar tooltip as a [Tooltip].
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
-    final label = _participantLabel(frame);
+    final label = _participantLabel(frame, names);
     final modeLabel = _modeLabelFor(tr, frame.modeKey);
 
     return Tooltip(
@@ -191,6 +208,7 @@ class _OcptPresenceAvatarTooltip extends StatelessWidget {
       child: _OcptPresenceAvatar(
         frame: frame,
         isSelf: isSelf,
+        names: names,
         diameter: _clusterAvatarSize,
         // The cluster avatars sit on the dark toolbar band, so their own outline matches it: the
         // studio look's overlapping-disc convention (Frame.io/Resolve's own participant clusters),
@@ -244,6 +262,9 @@ class _OcptPresenceAvatar extends StatelessWidget {
   /// Whether [frame] is this replica's own — draws the accent ring when true.
   final bool isSelf;
 
+  /// The names the devices go by, by device id.
+  final Map<String, String> names;
+
   /// This disc's diameter.
   final double diameter;
 
@@ -255,6 +276,7 @@ class _OcptPresenceAvatar extends StatelessWidget {
   const _OcptPresenceAvatar({
     required this.frame,
     required this.isSelf,
+    required this.names,
     required this.diameter,
     this.outlineColor,
   });
@@ -264,7 +286,7 @@ class _OcptPresenceAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final fill = ocptPresenceColor(frame.deviceId);
-    final initial = frame.platform.isEmpty ? "?" : frame.platform[0].toUpperCase();
+    final initial = ocptDeviceInitial(_participantLabel(frame, names));
 
     return Container(
       width: diameter,
@@ -295,8 +317,11 @@ class _OcptPresencePopover extends StatelessWidget {
   /// The roster this popover describes.
   final OcptPresenceRoster roster;
 
+  /// The names the devices go by, by device id.
+  final Map<String, String> names;
+
   /// Class constructor
-  const _OcptPresencePopover({required this.roster});
+  const _OcptPresencePopover({required this.roster, required this.names});
 
   /// Build the presence popover as a [SizedBox].
   @override
@@ -329,7 +354,7 @@ class _OcptPresencePopover extends StatelessWidget {
           ),
           const Divider(height: 1),
           for (final frame in participants)
-            _OcptPresencePopoverRow(frame: frame, isSelf: roster.isSelf(frame)),
+            _OcptPresencePopoverRow(frame: frame, isSelf: roster.isSelf(frame), names: names),
         ],
       ),
     );
@@ -346,8 +371,11 @@ class _OcptPresencePopoverRow extends StatelessWidget {
   /// Whether [frame] is this replica's own.
   final bool isSelf;
 
+  /// The names the devices go by, by device id.
+  final Map<String, String> names;
+
   /// Class constructor
-  const _OcptPresencePopoverRow({required this.frame, required this.isSelf});
+  const _OcptPresencePopoverRow({required this.frame, required this.isSelf, required this.names});
 
   /// Build the presence popover row as a [Padding].
   @override
@@ -360,7 +388,7 @@ class _OcptPresencePopoverRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: Row(
         children: [
-          _OcptPresenceAvatar(frame: frame, isSelf: isSelf, diameter: _rowAvatarSize),
+          _OcptPresenceAvatar(frame: frame, isSelf: isSelf, names: names, diameter: _rowAvatarSize),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -370,7 +398,7 @@ class _OcptPresencePopoverRow extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        _participantLabel(frame),
+                        _participantLabel(frame, names),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium,
@@ -430,19 +458,12 @@ class _OcptPresenceSelfBadge extends StatelessWidget {
   }
 }
 
-/// Get [frame]'s own neutral label: its platform, capitalised, then a short, stable slice of its
-/// `deviceId` (the last three characters, or the whole id when it is shorter than that) — e.g.
-/// `Windows · a3f`. Never a name: identity here is entirely automatic (`docs/adr/0009` §6).
-String _participantLabel(OcptPresenceFrame frame) {
-  final platform = frame.platform;
-  final capitalised = platform.isEmpty
-      ? platform
-      : platform[0].toUpperCase() + platform.substring(1);
-  final id = frame.deviceId;
-  final fragment = id.length <= 3 ? id : id.substring(id.length - 3);
-
-  return "$capitalised · $fragment";
-}
+/// Get how [frame]'s device is shown: the name its person gave it ([names], by device id) or, with
+/// none, its neutral label — its platform, capitalised, then a short, stable slice of its
+/// `deviceId`, e.g. `Windows · a3f` (`docs/adr/0009` §6). The presence frame itself carries no
+/// name: the name comes from the project's `sync_devices` table.
+String _participantLabel(OcptPresenceFrame frame, Map<String, String> names) =>
+    ocptDeviceLabel(deviceId: frame.deviceId, names: names, platform: frame.platform);
 
 /// Get [modeKey]'s own label from [ocptWorkspaceModeLabel], or null when [modeKey] is null or names
 /// no

@@ -106,8 +106,9 @@ void main() {
 
   test('is carried, stamps included, by every version payload but the history tables', () {
     // `screenplay_revisions` and `sync_conflicts` record the history of the merges, and
-    // `sync_devices` who each device is, rather than what the user edits: a restore that
-    // tombstoned them would remove what the other replicas merge against. The screenplay snapshots are local and were never in a version.
+    // `sync_devices` who each device is, rather than what the user edits: a restore that tombstoned
+    // them would remove what the other replicas merge against. The screenplay snapshots are local
+    // and were never in a version.
     final expected = {...ocptSynchronisedTables(database).map((table) => table.actualTableName)}
       ..removeAll({'screenplay_revisions', 'sync_conflicts', 'sync_devices'});
 

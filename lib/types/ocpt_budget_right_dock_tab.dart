@@ -21,4 +21,7 @@ enum OcptBudgetRightDockTab {
   /// (`docs/architecture/budget.md`). It writes nothing, so it is never withheld under a version
   /// preview.
   help,
+
+  /// {@macro open_cine_prod_tools.conflictsDockTab}
+  conflicts,
 }

@@ -5,6 +5,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_right_dock_tab.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_right_dock_frame.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_right_dock_tab_label.dart';
 
@@ -30,6 +31,10 @@ class OcptShotListRightDock extends StatelessWidget {
   /// hosts: a version covers the whole project, not the shot list alone.
   final Widget versionsChild;
 
+  /// The built conflicts panel, shown when [activeTab] is [OcptShotListRightDockTab.conflicts]. The
+  /// very same widget every other mode's dock hosts.
+  final Widget conflictsChild;
+
   /// Called with a tab when its label in the tab row is clicked.
   final ValueChanged<OcptShotListRightDockTab> onTabSelected;
 
@@ -43,6 +48,7 @@ class OcptShotListRightDock extends StatelessWidget {
     required this.inspectorChild,
     required this.metadataChild,
     required this.versionsChild,
+    required this.conflictsChild,
     required this.onTabSelected,
     required this.onClose,
   });
@@ -53,26 +59,31 @@ class OcptShotListRightDock extends StatelessWidget {
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
 
-    return OcptRightDockFrame(
-      tabs: [
-        for (final tab in OcptShotListRightDockTab.values)
-          OcptRightDockTabLabel(
-            label: switch (tab) {
-              OcptShotListRightDockTab.inspector => tr.shotListRightDockInspectorTabLabel,
-              OcptShotListRightDockTab.metadata => tr.shotListRightDockMetadataTabLabel,
-              OcptShotListRightDockTab.versions => tr.shotListRightDockVersionsTabLabel,
-            },
-            isActive: activeTab == tab,
-            onTap: () => onTabSelected(tab),
-          ),
-      ],
-      closeTooltip: tr.shotListRightDockCloseTooltip,
-      onClose: onClose,
-      body: switch (activeTab) {
-        OcptShotListRightDockTab.inspector => inspectorChild,
-        OcptShotListRightDockTab.metadata => metadataChild,
-        OcptShotListRightDockTab.versions => versionsChild,
-      },
+    return OcptConflictsBuilder(
+      builder: (context, conflicts) => OcptRightDockFrame(
+        tabs: [
+          for (final tab in OcptShotListRightDockTab.values)
+            OcptRightDockTabLabel(
+              label: switch (tab) {
+                OcptShotListRightDockTab.inspector => tr.shotListRightDockInspectorTabLabel,
+                OcptShotListRightDockTab.metadata => tr.shotListRightDockMetadataTabLabel,
+                OcptShotListRightDockTab.versions => tr.shotListRightDockVersionsTabLabel,
+                OcptShotListRightDockTab.conflicts => tr.conflictsDockTabLabel,
+              },
+              isActive: activeTab == tab,
+              onTap: () => onTabSelected(tab),
+              badgeCount: tab == OcptShotListRightDockTab.conflicts ? conflicts.openCount : 0,
+            ),
+        ],
+        closeTooltip: tr.shotListRightDockCloseTooltip,
+        onClose: onClose,
+        body: switch (activeTab) {
+          OcptShotListRightDockTab.inspector => inspectorChild,
+          OcptShotListRightDockTab.metadata => metadataChild,
+          OcptShotListRightDockTab.versions => versionsChild,
+          OcptShotListRightDockTab.conflicts => conflictsChild,
+        },
+      ),
     );
   }
 }

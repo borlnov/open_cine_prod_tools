@@ -4,6 +4,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
 /// One clickable label of a right dock's tab row: the active tab tinted `primary` with a 2 px
 /// underline below it, the others `onSurfaceVariant` with no underline.
@@ -17,12 +18,16 @@ class OcptRightDockTabLabel extends StatelessWidget {
   /// Called when this label is clicked.
   final VoidCallback onTap;
 
+  /// How many items wait on this tab, shown as a small count beside the label, or zero for none.
+  final int badgeCount;
+
   /// Class constructor
   const OcptRightDockTabLabel({
     super.key,
     required this.label,
     required this.isActive,
     required this.onTap,
+    this.badgeCount = 0,
   });
 
   /// Build the right dock tab label as an [InkWell].
@@ -39,7 +44,29 @@ class OcptRightDockTabLabel extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(label, style: theme.textTheme.labelSmall?.copyWith(color: color)),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label, style: theme.textTheme.labelSmall?.copyWith(color: color)),
+                if (badgeCount > 0) ...[
+                  const SizedBox(width: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    decoration: BoxDecoration(
+                      color: ocptWarningColor(context),
+                      borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusLarge),
+                    ),
+                    child: Text(
+                      '$badgeCount',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.surface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
             const SizedBox(height: 4),
             Container(
               height: 2,

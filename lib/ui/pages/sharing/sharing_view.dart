@@ -20,6 +20,7 @@ import 'package:open_cine_prod_tools/ui/pages/sharing/sharing_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/sharing/widgets/ocpt_hosting_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/sharing/widgets/ocpt_sharing_configure_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/sharing/widgets/ocpt_sharing_invite_view.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_name_prompt_dialog.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_readout_chip.dart';
@@ -179,11 +180,8 @@ class _OcptSharingRemoteBody extends StatelessWidget {
     return switch (state.invite) {
       null => OcptSharingConfigureView(
         isPairing: state.isPairing,
-        onPairRequested: (relayBaseUri, enrolmentSecret) => context.read<OcptSharingBloc>().add(
-          OcptSharingPairRequestedEvent(
-            relayBaseUri: relayBaseUri,
-            enrolmentSecret: enrolmentSecret,
-          ),
+        onPairRequested: (relayBaseUri, enrolmentSecret) => unawaited(
+          _requestPairing(context, relayBaseUri: relayBaseUri, enrolmentSecret: enrolmentSecret),
         ),
       ),
       final invite => OcptSharingInviteView(
@@ -192,6 +190,24 @@ class _OcptSharingRemoteBody extends StatelessWidget {
         onUnshareRequested: () => unawaited(view._onUnshareRequested(context)),
       ),
     };
+  }
+
+  /// Ask for the name of this device when none is stored (`Later` leaves it for the next time),
+  /// then ask the bloc to pair the project.
+  Future<void> _requestPairing(
+    BuildContext context, {
+    required Uri relayBaseUri,
+    required String enrolmentSecret,
+  }) async {
+    final bloc = context.read<OcptSharingBloc>();
+    final deviceName = state.isDeviceNameMissing ? await OcptNamePromptDialog.show(context) : null;
+    bloc.add(
+      OcptSharingPairRequestedEvent(
+        relayBaseUri: relayBaseUri,
+        enrolmentSecret: enrolmentSecret,
+        deviceName: deviceName,
+      ),
+    );
   }
 }
 

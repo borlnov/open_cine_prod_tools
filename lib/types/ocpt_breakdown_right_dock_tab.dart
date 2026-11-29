@@ -14,4 +14,10 @@ enum OcptBreakdownRightDockTab {
   /// deletes.
   /// {@endtemplate}
   versions,
+
+  /// {@template open_cine_prod_tools.conflictsDockTab}
+  /// The conflicts the merges set aside: what two people changed at once and one version lost,
+  /// shared by every mode (scoped to the mode, or to all of them), where they are resolved.
+  /// {@endtemplate}
+  conflicts,
 }

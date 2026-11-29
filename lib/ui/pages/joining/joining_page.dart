@@ -5,6 +5,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/joining_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/joining/joining_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/joining_view.dart';
 
 /// The "Rejoindre un projet partagé" full-screen route: pairing this replica to a project already
@@ -20,6 +21,8 @@ class OcptJoiningPage extends StatelessWidget {
 
   /// Build the joining page as a [BlocProvider].
   @override
-  Widget build(BuildContext context) =>
-      BlocProvider(create: (context) => OcptJoiningBloc(), child: const OcptJoiningView());
+  Widget build(BuildContext context) => BlocProvider(
+    create: (context) => OcptJoiningBloc()..add(const OcptJoiningStartedEvent()),
+    child: const OcptJoiningView(),
+  );
 }

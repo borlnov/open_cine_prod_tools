@@ -12,8 +12,8 @@ import 'package:open_cine_prod_tools/models/database/converters/ocpt_sync_confli
 /// A merge always has an outcome, the same on every replica (the side whose revision was written
 /// last keeps the passage); what it dropped lands here, with enough of the base and of the context
 /// to be understood. A row is **synchronised** and its id deterministic (a hunk of a merge, a
-/// column of a row and the stamp that lost): a conflict two replicas detect is one row. A conflict is resolved by writing
-/// [resolutionRecord].
+/// column of a row and the stamp that lost): a conflict two replicas detect is one row. A conflict
+/// is resolved by writing [resolutionRecord].
 ///
 /// **This table is synchronised but kept out of `OcptProjectVersionPayload`, of
 /// `OcptProjectVersionCodec.contentDigest` and of `applyPayload`/`hydratePreview`**, as

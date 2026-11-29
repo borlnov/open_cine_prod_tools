@@ -27,3 +27,16 @@ class OcptSettingsFirstWeekdayChangedEvent extends OcptSettingsEvent {
   @override
   List<Object?> get props => [...super.props, firstWeekday];
 }
+
+/// Request storing [name] as the name of this device for syncing.
+class OcptSettingsDeviceNameChangedEvent extends OcptSettingsEvent {
+  /// The name the person gave the device; blank forgets it.
+  final String name;
+
+  /// Class constructor
+  const OcptSettingsDeviceNameChangedEvent({required this.name});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, name];
+}

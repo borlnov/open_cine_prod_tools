@@ -1,0 +1,154 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'package:act_flutter_utility/act_flutter_utility.dart';
+import 'package:equatable/equatable.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
+import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+
+/// What the person is to be told in passing about the conflicts.
+class OcptConflictsNotice extends Equatable {
+  /// How many conflicts arrived in the batch the notice is about.
+  final int count;
+
+  /// The device that changed the same thing as this one, when the batch is a single conflict.
+  final String? otherDeviceId;
+
+  /// How a decision just ended, when the notice reports one instead of an arrival.
+  final OcptConflictResolveOutcome? outcome;
+
+  /// Whether writing the decision failed.
+  final bool isFailure;
+
+  /// Class constructor
+  const OcptConflictsNotice({
+    this.count = 0,
+    this.otherDeviceId,
+    this.outcome,
+    this.isFailure = false,
+  });
+
+  /// List the fields that decide equality.
+  @override
+  List<Object?> get props => [count, otherDeviceId, outcome, isFailure];
+}
+
+/// The state of the conflicts bloc: every conflict of the open project, grouped into cards, and
+/// what the panels, the signals and the notices read of them.
+class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
+  /// Every live card, oldest first.
+  final List<OcptConflictGroup> groups;
+
+  /// The names the devices go by, by device id.
+  final Map<String, String> deviceNames;
+
+  /// This replica's own device id, or the empty string until it is known.
+  final String ownDeviceId;
+
+  /// Whether the project is a read-only version preview: no decision can be written.
+  final bool isReadOnly;
+
+  /// Whether the panel shows the conflicts of every mode rather than the active one.
+  final bool isAllModes;
+
+  /// The notice waiting to be shown, or null.
+  final OcptConflictsNotice? notice;
+
+  /// How many notices were raised so far, so two equal ones are still told apart.
+  final int noticeEpoch;
+
+  /// How many times the conflicts tab was asked for (by the sync indicator, say), for each mode to
+  /// open it.
+  final int tabRequestEpoch;
+
+  /// Get the cards that wait for a decision.
+  List<OcptConflictGroup> get openGroups => [
+    for (final group in groups)
+      if (group.isOpen) group,
+  ];
+
+  /// Get the cards that were decided, latest decision first.
+  List<OcptConflictGroup> get resolvedGroups => [
+    for (final group in groups)
+      if (!group.isOpen && group.record != null) group,
+  ]..sort((a, b) => b.record!.resolvedAtMs.compareTo(a.record!.resolvedAtMs));
+
+  /// Get how many cards wait for a decision, every mode together.
+  int get openCount => openGroups.length;
+
+  /// Get the modes that have an open conflict.
+  Set<OcptWorkspaceMode> get modesWithOpenConflicts => {
+    for (final group in openGroups) ?group.mode,
+  };
+
+  /// Class constructor
+  const OcptConflictsState({
+    required this.groups,
+    required this.deviceNames,
+    required this.ownDeviceId,
+    required this.isReadOnly,
+    required this.isAllModes,
+    required this.notice,
+    required this.noticeEpoch,
+    required this.tabRequestEpoch,
+  });
+
+  /// Create the state of a project with no conflict read yet.
+  const OcptConflictsState.init()
+    : groups = const [],
+      deviceNames = const {},
+      ownDeviceId = '',
+      isReadOnly = false,
+      isAllModes = false,
+      notice = null,
+      noticeEpoch = 0,
+      tabRequestEpoch = 0;
+
+  /// Get how many cards of [mode] wait for a decision.
+  int openCountOf(OcptWorkspaceMode mode) => openGroups.where((group) => group.mode == mode).length;
+
+  /// Get the open cards about the screenplay [screenplayId].
+  List<OcptConflictGroup> openGroupsOfScreenplay(String screenplayId) => [
+    for (final group in openGroups)
+      if (group.screenplayId == screenplayId) group,
+  ];
+
+  /// {@macro act_flutter_utility.BlocStateForMixin.copyWith}
+  @override
+  OcptConflictsState copyWith({
+    List<OcptConflictGroup>? groups,
+    Map<String, String>? deviceNames,
+    String? ownDeviceId,
+    bool? isReadOnly,
+    bool? isAllModes,
+    OcptConflictsNotice? notice,
+    bool forceNoticeValue = false,
+    int? noticeEpoch,
+    int? tabRequestEpoch,
+  }) => OcptConflictsState(
+    groups: groups ?? this.groups,
+    deviceNames: deviceNames ?? this.deviceNames,
+    ownDeviceId: ownDeviceId ?? this.ownDeviceId,
+    isReadOnly: isReadOnly ?? this.isReadOnly,
+    isAllModes: isAllModes ?? this.isAllModes,
+    notice: notice ?? (forceNoticeValue ? null : this.notice),
+    noticeEpoch: noticeEpoch ?? this.noticeEpoch,
+    tabRequestEpoch: tabRequestEpoch ?? this.tabRequestEpoch,
+  );
+
+  /// List the fields that decide equality.
+  @override
+  List<Object?> get props => [
+    ...super.props,
+    groups,
+    deviceNames,
+    ownDeviceId,
+    isReadOnly,
+    isAllModes,
+    notice,
+    noticeEpoch,
+    tabRequestEpoch,
+  ];
+}

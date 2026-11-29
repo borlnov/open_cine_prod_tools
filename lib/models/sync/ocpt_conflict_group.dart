@@ -69,8 +69,21 @@ class OcptConflictGroup extends Equatable {
   /// Get the production mode the conflict is shown in, or null when it has none.
   final OcptWorkspaceMode? mode;
 
+  /// The id of the scene the passage is in, or the empty string when it is before the first scene
+  /// heading or the card is not about a passage.
+  final String sceneId;
+
+  /// The number of that scene, counted from one, or 0 for none.
+  final int sceneNumber;
+
+  /// The heading of that scene, or the empty string.
+  final String sceneHeading;
+
   /// Tell whether the card is about a whole text rather than a passage.
   bool get isFullText => kind == OcptSyncConflictKind.screenplayFullText;
+
+  /// Get the card identified by its first row.
+  String get id => rowIds.first;
 
   /// Class constructor
   const OcptConflictGroup({
@@ -93,10 +106,10 @@ class OcptConflictGroup extends Equatable {
     required this.isOpen,
     required this.canTakeOther,
     required this.mode,
+    this.sceneId = '',
+    this.sceneNumber = 0,
+    this.sceneHeading = '',
   });
-
-  /// Get the card identified by its first row.
-  String get id => rowIds.first;
 
   /// List the fields that decide equality.
   @override
@@ -120,5 +133,8 @@ class OcptConflictGroup extends Equatable {
     isOpen,
     canTakeOther,
     mode,
+    sceneId,
+    sceneNumber,
+    sceneHeading,
   ];
 }

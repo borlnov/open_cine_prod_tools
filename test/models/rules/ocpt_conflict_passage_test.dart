@@ -5,6 +5,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_passage.dart';
 
+/// Run the tests of the location and replacement of a conflicting passage.
 void main() {
   const text = 'a\nb\nc\nkept 1\nkept 2\nd\ne\nf';
 

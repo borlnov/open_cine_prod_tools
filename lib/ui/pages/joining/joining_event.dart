@@ -21,15 +21,24 @@ class OcptJoiningManualSubmittedEvent extends OcptJoiningEvent {
   /// joined project's own destination folder.
   final String destinationConfirmButtonText;
 
+  /// The name the person gave this device when the page asked for it first, or null.
+  final String? deviceName;
+
   /// Class constructor
   const OcptJoiningManualSubmittedEvent({
     required this.inviteLinkText,
     required this.destinationConfirmButtonText,
+    this.deviceName,
   });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, inviteLinkText, destinationConfirmButtonText];
+  List<Object?> get props => [
+    ...super.props,
+    inviteLinkText,
+    destinationConfirmButtonText,
+    deviceName,
+  ];
 }
 
 /// Report that the camera scanner found a QR code, carrying its raw decoded text — not
@@ -45,15 +54,24 @@ class OcptJoiningInviteScannedEvent extends OcptJoiningEvent {
   /// exactly as [OcptJoiningManualSubmittedEvent]'s own does.
   final String destinationConfirmButtonText;
 
+  /// The name the person gave this device when the page asked for it first, or null.
+  final String? deviceName;
+
   /// Class constructor
   const OcptJoiningInviteScannedEvent(
     this.scannedText, {
     required this.destinationConfirmButtonText,
+    this.deviceName,
   });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, scannedText, destinationConfirmButtonText];
+  List<Object?> get props => [
+    ...super.props,
+    scannedText,
+    destinationConfirmButtonText,
+    deviceName,
+  ];
 }
 
 /// Report that the page has shown `OcptJoiningState.joinFailed`'s own snack bar, so the bloc
@@ -81,4 +99,10 @@ class OcptJoiningOpenRequestedEvent extends OcptJoiningEvent {
 class OcptJoiningCancelledEvent extends OcptJoiningEvent {
   /// Class constructor
   const OcptJoiningCancelledEvent();
+}
+
+/// Report that the page was built, for the bloc to read what it must ask before a join.
+class OcptJoiningStartedEvent extends OcptJoiningEvent {
+  /// Class constructor
+  const OcptJoiningStartedEvent();
 }

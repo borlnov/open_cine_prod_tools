@@ -65,10 +65,21 @@ class OcptConflictService extends AbsOcptService {
       fileDatabase.ocptScreenplaysTable,
     )..where((table) => table.id.isIn(screenplayIds) & table.isDeleted.not())).get();
 
+    final scenes = await (fileDatabase.select(
+      fileDatabase.ocptScenesTable,
+    )..where((table) => table.screenplayId.isIn(screenplayIds) & table.isDeleted.not())).get();
+
     return ocptGroupConflicts(
       rows: rows,
       screenplayTexts: {
         for (final screenplay in screenplays) screenplay.id: screenplay.fountainText,
+      },
+      scenes: {
+        for (final id in screenplayIds)
+          id: [
+            for (final scene in scenes)
+              if (scene.screenplayId == id) scene,
+          ],
       },
     );
   });

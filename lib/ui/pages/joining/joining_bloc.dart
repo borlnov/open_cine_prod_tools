@@ -96,6 +96,7 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
     on<OcptJoiningErrorDismissedEvent>(_onErrorDismissed);
     on<OcptJoiningOpenRequestedEvent>(_onOpenRequested);
     on<OcptJoiningCancelledEvent>(_onCancelled);
+    on<OcptJoiningStartedEvent>(_onStarted);
   }
 
   /// Parse the pasted invite link into an [OcptRelayInvite], then join — or surface
@@ -110,7 +111,12 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
   Future<void> _onManualSubmitted(
     OcptJoiningManualSubmittedEvent event,
     Emitter<OcptJoiningState> emitter,
-  ) => _joinFromRawText(event.inviteLinkText, event.destinationConfirmButtonText, emitter);
+  ) => _joinFromRawText(
+    event.inviteLinkText,
+    event.destinationConfirmButtonText,
+    emitter,
+    deviceName: event.deviceName,
+  );
 
   /// Parse the scanned QR text into an [OcptRelayInvite], then join — or surface
   /// [OcptJoiningState.joinFailed] straight away when it isn't one at all (a QR aimed at some
@@ -118,7 +124,12 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
   Future<void> _onInviteScanned(
     OcptJoiningInviteScannedEvent event,
     Emitter<OcptJoiningState> emitter,
-  ) => _joinFromRawText(event.scannedText, event.destinationConfirmButtonText, emitter);
+  ) => _joinFromRawText(
+    event.scannedText,
+    event.destinationConfirmButtonText,
+    emitter,
+    deviceName: event.deviceName,
+  );
 
   /// Parse [rawText] — a pasted invite link or a scanned QR code's own decoded text, the manual and
   /// scan paths' shared destination — into an [OcptRelayInvite], then join, or surface
@@ -126,8 +137,14 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
   Future<void> _joinFromRawText(
     String rawText,
     String destinationConfirmButtonText,
-    Emitter<OcptJoiningState> emitter,
-  ) async {
+    Emitter<OcptJoiningState> emitter, {
+    String? deviceName,
+  }) async {
+    if (deviceName != null) {
+      await _syncManager.setDeviceName(deviceName);
+      emitter(state.copyWithDeviceNameMissing(isMissing: false));
+    }
+
     final invite = OcptRelayInvite.parse(rawText.trim()).value;
     if (invite == null) {
       OcptDiagnosticsManager.log(
@@ -350,5 +367,12 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
   ) async {
     OcptDiagnosticsManager.log(category: OcptDiagnosticsCategory.join, message: 'cancelled');
     emitter(state.copyToCancelled());
+  }
+
+  /// Read whether no name is stored for this device, for the page to ask before a join.
+  Future<void> _onStarted(OcptJoiningStartedEvent event, Emitter<OcptJoiningState> emitter) async {
+    emitter(
+      state.copyWithDeviceNameMissing(isMissing: await _syncManager.loadDeviceName() == null),
+    );
   }
 }

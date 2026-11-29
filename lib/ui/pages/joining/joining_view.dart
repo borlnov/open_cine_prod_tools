@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:act_platform_manager/act_platform_manager.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -16,6 +18,7 @@ import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_manua
 import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_scan_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_scanner_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_status_overlay.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_name_prompt_dialog.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_readout_chip.dart';
 
@@ -134,11 +137,29 @@ class _OcptJoiningViewState extends State<OcptJoiningView> {
   /// Ask the bloc to join from the invite link typed on the manual tab.
   void _onManualJoinRequested(String inviteLinkText) {
     _lastSubmissionFromScanner = false;
-    context.read<OcptJoiningBloc>().add(
-      OcptJoiningManualSubmittedEvent(
-        inviteLinkText: inviteLinkText,
-        destinationConfirmButtonText: Tr.of(context).joiningDestinationConfirmAction,
-      ),
+    unawaited(_askNameThenJoin(inviteLinkText: inviteLinkText));
+  }
+
+  /// Ask for the name of this device when none is stored (`Later` leaves it for the next time),
+  /// then ask the bloc to join, from the invite link typed or the text a scan decoded.
+  Future<void> _askNameThenJoin({String? inviteLinkText, String? scannedText}) async {
+    final bloc = context.read<OcptJoiningBloc>();
+    final confirmText = Tr.of(context).joiningDestinationConfirmAction;
+    final deviceName = bloc.state.isDeviceNameMissing
+        ? await OcptNamePromptDialog.show(context)
+        : null;
+    bloc.add(
+      scannedText != null
+          ? OcptJoiningInviteScannedEvent(
+              scannedText,
+              destinationConfirmButtonText: confirmText,
+              deviceName: deviceName,
+            )
+          : OcptJoiningManualSubmittedEvent(
+              inviteLinkText: inviteLinkText ?? '',
+              destinationConfirmButtonText: confirmText,
+              deviceName: deviceName,
+            ),
     );
   }
 
@@ -151,12 +172,7 @@ class _OcptJoiningViewState extends State<OcptJoiningView> {
       _lastSubmissionFromScanner = true;
       _scanStatus = OcptJoiningScanStatus.success;
     });
-    context.read<OcptJoiningBloc>().add(
-      OcptJoiningInviteScannedEvent(
-        scannedText,
-        destinationConfirmButtonText: Tr.of(context).joiningDestinationConfirmAction,
-      ),
-    );
+    unawaited(_askNameThenJoin(scannedText: scannedText));
   }
 
   /// Show [OcptJoiningState.joinFailed]'s own snack bar, then dispatch the event that clears

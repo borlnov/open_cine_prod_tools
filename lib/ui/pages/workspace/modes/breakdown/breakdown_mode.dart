@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_export_entry.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_export_pick.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_export_document.dart';
+import 'package:open_cine_prod_tools/types/ocpt_breakdown_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_version_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
@@ -32,6 +33,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_status_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_target_inspector.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_view_effects.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_project_version_create_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock_layout_controller.dart';
@@ -173,51 +175,56 @@ class _BreakdownViewState extends State<_BreakdownView> {
       final previewedVersion = state.previewedVersion;
       final rightDockTab = state.rightDockTab;
 
-      return OcptWorkspaceShell(
-        title: state.title,
-        isDirty: false,
-        isReadOnly: state.isPreviewingVersion,
-        onBack: () =>
-            context.read<OcptBreakdownBloc>().add(const OcptBreakdownBackRequestedEvent()),
-        episodes: workspaceState.episodes,
-        selectedEpisodeId: workspaceState.selectedEpisodeId,
-        onEpisodeSelected: (episodeId) => context.read<OcptWorkspaceBloc>().add(
-          OcptWorkspaceEpisodeSelectedEvent(episodeId: episodeId),
+      return OcptConflictsTabRequestListener(
+        onRequested: () => context.read<OcptBreakdownBloc>().add(
+          const OcptBreakdownRightDockTabSelectedEvent(tab: OcptBreakdownRightDockTab.conflicts),
         ),
-        modeLabel: Tr.of(context).workspaceModeLabelBreakdown,
-        onExportRequested: (anchor) => unawaited(_requestExport(context, state, anchor)),
-        overflowEntries: _overflowEntriesOf(context),
-        isLeftDockOpen: state.isListPanelVisible,
-        onToggleLeftDock: () =>
-            context.read<OcptBreakdownBloc>().add(const OcptBreakdownLeftPanelToggledEvent()),
-        isRightDockOpen: state.rightDockTab != null,
-        onToggleRightDock: () =>
-            context.read<OcptBreakdownBloc>().add(const OcptBreakdownRightDockToggledEvent()),
-        onProjectSettingsRequested: state.isPreviewingVersion
-            ? null
-            : () => _requestProjectSettings(context),
-        banner: previewedVersion == null
-            ? null
-            : OcptBreakdownReadOnlyBanner(previewedVersion: previewedVersion),
-        leftPanel: state.isListPanelVisible ? OcptBreakdownLeftDockView(state: state) : null,
-        rightPanel: rightDockTab == null
-            ? null
-            : OcptBreakdownRightDockView(
-                state: state,
-                activeTab: rightDockTab,
-                onTagRemovalRequested: () => unawaited(_handleTagRemovalRequested(context)),
-                onVersionCreationRequested: () => unawaited(_requestVersionCreation(context)),
-              ),
-        centre: OcptBreakdownCentre(state: state),
-        statusBar: OcptBreakdownStatusBar(
-          taggedTargetCount: state.taggedTargetCount,
-          usedCategoryCount: state.usedCategoryCount,
-          toFindCount: state.toFindCount,
-          needsCheckTagCount: state.needsCheckTagCount,
-        ),
-        dockLayoutController: _dockLayoutController,
-        onDockFractionsChanged: (fractions) => context.read<OcptBreakdownBloc>().add(
-          OcptBreakdownDockFractionsChangedEvent(left: fractions.left, right: fractions.right),
+        child: OcptWorkspaceShell(
+          title: state.title,
+          isDirty: false,
+          isReadOnly: state.isPreviewingVersion,
+          onBack: () =>
+              context.read<OcptBreakdownBloc>().add(const OcptBreakdownBackRequestedEvent()),
+          episodes: workspaceState.episodes,
+          selectedEpisodeId: workspaceState.selectedEpisodeId,
+          onEpisodeSelected: (episodeId) => context.read<OcptWorkspaceBloc>().add(
+            OcptWorkspaceEpisodeSelectedEvent(episodeId: episodeId),
+          ),
+          modeLabel: Tr.of(context).workspaceModeLabelBreakdown,
+          onExportRequested: (anchor) => unawaited(_requestExport(context, state, anchor)),
+          overflowEntries: _overflowEntriesOf(context),
+          isLeftDockOpen: state.isListPanelVisible,
+          onToggleLeftDock: () =>
+              context.read<OcptBreakdownBloc>().add(const OcptBreakdownLeftPanelToggledEvent()),
+          isRightDockOpen: state.rightDockTab != null,
+          onToggleRightDock: () =>
+              context.read<OcptBreakdownBloc>().add(const OcptBreakdownRightDockToggledEvent()),
+          onProjectSettingsRequested: state.isPreviewingVersion
+              ? null
+              : () => _requestProjectSettings(context),
+          banner: previewedVersion == null
+              ? null
+              : OcptBreakdownReadOnlyBanner(previewedVersion: previewedVersion),
+          leftPanel: state.isListPanelVisible ? OcptBreakdownLeftDockView(state: state) : null,
+          rightPanel: rightDockTab == null
+              ? null
+              : OcptBreakdownRightDockView(
+                  state: state,
+                  activeTab: rightDockTab,
+                  onTagRemovalRequested: () => unawaited(_handleTagRemovalRequested(context)),
+                  onVersionCreationRequested: () => unawaited(_requestVersionCreation(context)),
+                ),
+          centre: OcptBreakdownCentre(state: state),
+          statusBar: OcptBreakdownStatusBar(
+            taggedTargetCount: state.taggedTargetCount,
+            usedCategoryCount: state.usedCategoryCount,
+            toFindCount: state.toFindCount,
+            needsCheckTagCount: state.needsCheckTagCount,
+          ),
+          dockLayoutController: _dockLayoutController,
+          onDockFractionsChanged: (fractions) => context.read<OcptBreakdownBloc>().add(
+            OcptBreakdownDockFractionsChangedEvent(left: fractions.left, right: fractions.right),
+          ),
         ),
       );
     },
