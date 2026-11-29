@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:open_cine_prod_tools/models/rules/ocpt_person_links.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
 
@@ -75,4 +78,18 @@ Map<(String, String), String> _ownersInStamps(List<dynamic> stamps) {
   }
 
   return (json: {...json, 'fieldStamps': kept}, changed: true);
+}
+
+/// Get the changeset the bytes [payload] carry as a JSON object, or null when they are not one: a
+/// payload that cannot be read is left as it is.
+Map<String, dynamic>? ocptDecodeChangesetJson(Uint8List payload) {
+  Map<String, dynamic>? json;
+  try {
+    final decoded = jsonDecode(utf8.decode(payload));
+    json = decoded is Map<String, dynamic> ? decoded : null;
+  } on FormatException {
+    json = null;
+  }
+
+  return json;
 }

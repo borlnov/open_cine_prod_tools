@@ -6,7 +6,7 @@ import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erasure_scrub_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erasure_scrub.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_asset_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_detail_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
@@ -321,9 +321,10 @@ class OcptPeopleService extends AbsOcptService {
 
   /// Erase person [personId] from [database]:
   /// tombstones the row and blanks its personal columns in the same write — see
-  /// [OcptErasureScrubOps.personErasureCompanion] for exactly which ones — then records the erasure in `local_erasures`, the
-  /// local, never-synchronised table that lets a later version restore refuse to resurrect this
-  /// person (the restore side is `OcptProjectVersionsService`'s; this only writes the row).
+  /// [OcptErasureScrub.personErasureCompanion] for exactly which ones — then records the erasure in
+  /// `local_erasures`, the local, never-synchronised table that lets a later version restore refuse
+  /// to resurrect this person (the restore side is `OcptProjectVersionsService`'s; this only writes
+  /// the row), and the `person_erasures` fact that tells every other replica to do the same.
   ///
   /// Does nothing if [personId] doesn't exist or is already erased: an erasure only ever happens
   /// once, so a second call is a no-op rather than a second `local_erasures` row or a second write
@@ -381,7 +382,7 @@ class OcptPeopleService extends AbsOcptService {
         table: database.ocptPeopleTable,
         rowId: personId,
         current: row,
-        next: row.copyWithCompanion(OcptErasureScrubOps.personErasureCompanion),
+        next: row.copyWithCompanion(OcptErasureScrub.personErasureCompanion),
         stamps: stamps,
       );
 
@@ -468,12 +469,12 @@ class OcptPeopleService extends AbsOcptService {
 
       // What the merges set aside about them, and the changesets waiting parked, go in the same
       // transaction, with no need to wait for another replica's changeset.
-      await OcptErasureScrubOps.scrubConflicts(
+      await OcptErasureScrub.scrubConflicts(
         database: database,
         stamps: stamps,
         erasedIds: [personId],
       );
-      await OcptErasureScrubOps.stripParked(database: database, erasedIds: {personId});
+      await OcptErasureScrub.stripParked(database: database, erasedIds: {personId});
 
       await stamps.flush(database);
     });

@@ -32,6 +32,21 @@ import 'ocpt_sync_replica_test_doubles.dart';
 /// What a replica of the field conflict tests does to rows of any table, as a user's write would:
 /// stamped as its own device's.
 extension OcptFieldConflictReplica on OcptSyncReplica {
+  /// The page margins every version of these tests is cut with.
+  static const _margins = FountainPageMargins(
+    leftInches: 1.5,
+    rightInches: 1,
+    topInches: 0.75,
+    bottomInches: 1.25,
+  );
+
+  /// Get the service of project versions of the replica.
+  OcptProjectVersionsService get versionsService => OcptProjectVersionsService(
+    logger: const SilentLogger(),
+    codec: const OcptProjectVersionCodec(logger: SilentLogger()),
+    screenplayService: screenplayService,
+  );
+
   /// Insert a row through [insert] into [table] and stamp every column of it.
   Future<void> insertRow<D extends DataClass>(
     TableInfo<Table, D> table,
@@ -89,21 +104,6 @@ extension OcptFieldConflictReplica on OcptSyncReplica {
           settingsJson: const Value('{}'),
         ),
       );
-
-  /// Get the service of project versions of the replica.
-  OcptProjectVersionsService get versionsService => OcptProjectVersionsService(
-    logger: const SilentLogger(),
-    codec: const OcptProjectVersionCodec(logger: SilentLogger()),
-    screenplayService: screenplayService,
-  );
-
-  /// The page margins every version of these tests is cut with.
-  static const _margins = FountainPageMargins(
-    leftInches: 1.5,
-    rightInches: 1,
-    topInches: 0.75,
-    bottomInches: 1.25,
-  );
 
   /// Cut a version named [name] from the replica's project, and answer its id.
   Future<String> createVersion(String name) async =>

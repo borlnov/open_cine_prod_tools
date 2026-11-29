@@ -164,15 +164,6 @@ class OcptConcurrencyDetector {
     required this.tablesByName,
   });
 
-  /// Get what the write of this replica's own stamp of [version] was, when it was no edit.
-  Future<OcptQuietTickKind?> _ownKind(int version) async {
-    if (!_quietCache.containsKey(version)) {
-      _quietCache[version] = await ownQuietKind(version);
-    }
-
-    return _quietCache[version];
-  }
-
   /// Tell whether the write of [stamp] was already applied.
   bool isReplay(OcptFieldStamp stamp) => before[stamp.deviceId]?.contains(stamp.version) ?? false;
 
@@ -421,6 +412,15 @@ class OcptConcurrencyDetector {
     await stamps.flush(database);
 
     return written;
+  }
+
+  /// Get what the write of this replica's own stamp of [version] was, when it was no edit.
+  Future<OcptQuietTickKind?> _ownKind(int version) async {
+    if (!_quietCache.containsKey(version)) {
+      _quietCache[version] = await ownQuietKind(version);
+    }
+
+    return _quietCache[version];
   }
 
   /// Get what the write of [stamp] was, when it was no person's edit: from the changeset.

@@ -316,7 +316,7 @@ The per-column merge converges on the stamp that wins; what loses is kept
   synchronised, out of the version payload) in its transaction, with the scrub of the conflicts and
   decisions about the person and of the parked payloads that can be read as JSON. A person row
   tombstoned by a version restore is no erasure. Every replica records the facts it receives in
-  `local_erasures` (`OcptErasureScrubOps.scrub`, run after a changeset that touches what an erasure
+  `local_erasures` (`OcptErasureScrub.scrub`, run after a changeset that touches what an erasure
   concerns, and at the session start by `OcptChangesetService.syncErasureFacts`, which also writes
   the fact of an erasure recorded only locally), so that a restore never brings the person back,
   and blanks again what a concurrent edit brought back: the row, the rows only they own

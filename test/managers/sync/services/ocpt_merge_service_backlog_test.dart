@@ -70,7 +70,8 @@ void main() {
     // The figures are what this test reports, and a test has no logger.
     // ignore: avoid_print
     print(
-      'backlog: without the indexes ${without.inMilliseconds} ms, with ${withIndexes.inMilliseconds} ms',
+      'backlog: without the indexes ${without.inMilliseconds} ms, '
+      'with ${withIndexes.inMilliseconds} ms',
     );
     expect(withIndexes.inSeconds, lessThan(60));
   });

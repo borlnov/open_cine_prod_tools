@@ -6,7 +6,7 @@ import 'package:act_dart_result/act_dart_result.dart';
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erasure_scrub_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erasure_scrub.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_concurrency_detector.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_knowledge_ops.dart';
@@ -284,10 +284,10 @@ class OcptMergeService extends AbsOcptService {
         touchedTableNames.add(fileDatabase.ocptSyncConflictsTable.actualTableName);
       }
       // Only a changeset that touches what an erasure concerns can bring an erased person back.
-      if (touchedTableNames.any(OcptErasureScrubOps.touchingTables.contains) &&
+      if (touchedTableNames.any(OcptErasureScrub.touchingTables.contains) &&
           await _hasErasure(fileDatabase) &&
-          await OcptErasureScrubOps.scrub(database: fileDatabase, ownDeviceId: ownDeviceId) > 0) {
-        touchedTableNames.addAll(OcptErasureScrubOps.touchingTables);
+          await OcptErasureScrub.scrub(database: fileDatabase, ownDeviceId: ownDeviceId) > 0) {
+        touchedTableNames.addAll(OcptErasureScrub.touchingTables);
       }
       await _recordKnowledge(
         database: fileDatabase,

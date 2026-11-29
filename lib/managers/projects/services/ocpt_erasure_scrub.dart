@@ -11,7 +11,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_erased_changeset_strip.da
 import 'package:open_cine_prod_tools/models/rules/ocpt_person_links.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 
-/// Keep an erased person out of what this replica holds, however it came to hold it.
+/// What keeps an erased person out of what this replica holds, however it came to hold it.
 ///
 /// Deleting a person erases their data, and an erasure travels as ordinary stamped writes: the
 /// person's row blanked and tombstoned, their own rows tombstoned, and the **fact** of the erasure
@@ -34,7 +34,7 @@ import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 ///   that say nothing of the person on their own;
 /// - the person is recorded in `local_erasures`, so that restoring a version on this replica
 ///   never brings them back.
-class OcptErasureScrubOps {
+class OcptErasureScrub {
   /// The write `OcptPeopleService.deletePerson` uses to blank a person's personal columns.
   ///
   /// **Every column of `people` is blanked, except the four that are not personal data**: `id`
@@ -99,7 +99,7 @@ class OcptErasureScrubOps {
   };
 
   /// Class constructor
-  const OcptErasureScrubOps._();
+  const OcptErasureScrub._();
 
   /// Get the ids of the people erased: what `person_erasures` holds.
   static Future<List<String>> erasedIdsOf(OcptProjectDatabase database) async => [
@@ -195,13 +195,7 @@ class OcptErasureScrubOps {
       return null;
     }
 
-    Map<String, dynamic>? json;
-    try {
-      final decoded = jsonDecode(utf8.decode(payload));
-      json = decoded is Map<String, dynamic> ? decoded : null;
-    } on FormatException {
-      json = null;
-    }
+    final json = ocptDecodeChangesetJson(payload);
     final stamps = json?['fieldStamps'];
     Uint8List? stripped;
     if (json != null && stamps is List) {
@@ -240,69 +234,6 @@ class OcptErasureScrubOps {
     }
 
     return stripped;
-  }
-
-  /// Tombstone and blank the rows only an erased person owns.
-  static Future<int> _scrubOwnedRows(
-    OcptProjectDatabase database,
-    OcptRowStampService stamps,
-    List<String> erased,
-  ) async {
-    var written = 0;
-    final marks = erased.map((_) => '?').join(', ');
-    for (final MapEntry(key: tableName, value: personColumn) in ocptPersonOwnedColumns.entries) {
-      final blanked = ocptPersonOwnedBlankedColumns[tableName]!;
-      final dirty = [
-        'is_deleted = 0',
-        for (final column in blanked.keys) "$column <> ''",
-      ].join(' OR ');
-      final rows = await database
-          .customSelect(
-            'SELECT id FROM $tableName WHERE $personColumn IN ($marks) AND ($dirty)',
-            variables: [for (final id in erased) Variable<String>(id)],
-          )
-          .get();
-      for (final row in rows) {
-        final id = row.read<String>('id');
-        final sets = ['is_deleted = 1', for (final column in blanked.keys) "$column = ''"];
-        await database.customUpdate(
-          'UPDATE $tableName SET ${sets.join(', ')} WHERE id = ?',
-          variables: [Variable<String>(id)],
-        );
-        stamps.stampColumns(
-          tableName: tableName,
-          rowId: id,
-          columnNames: ['isDeleted', ...blanked.keys],
-        );
-        written++;
-      }
-    }
-
-    return written;
-  }
-
-  /// Uncast the roles an erased person is cast in.
-  static Future<int> _scrubCastRoles(
-    OcptProjectDatabase database,
-    OcptRowStampService stamps,
-    List<String> erased,
-  ) async {
-    final rows = await database
-        .customSelect(
-          'SELECT id FROM roles WHERE person_id IN (${erased.map((_) => '?').join(', ')})',
-          variables: [for (final id in erased) Variable<String>(id)],
-        )
-        .get();
-    for (final row in rows) {
-      final id = row.read<String>('id');
-      await database.customUpdate(
-        'UPDATE roles SET person_id = NULL WHERE id = ?',
-        variables: [Variable<String>(id)],
-      );
-      stamps.stampColumns(tableName: 'roles', rowId: id, columnNames: ['personId']);
-    }
-
-    return rows.length;
   }
 
   /// Blank and tombstone the conflicts about [erasedIds], then the decisions about them, through
@@ -369,6 +300,69 @@ class OcptErasureScrubOps {
     }
 
     return written;
+  }
+
+  /// Tombstone and blank the rows only an erased person owns.
+  static Future<int> _scrubOwnedRows(
+    OcptProjectDatabase database,
+    OcptRowStampService stamps,
+    List<String> erased,
+  ) async {
+    var written = 0;
+    final marks = erased.map((_) => '?').join(', ');
+    for (final MapEntry(key: tableName, value: personColumn) in ocptPersonOwnedColumns.entries) {
+      final blanked = ocptPersonOwnedBlankedColumns[tableName]!;
+      final dirty = [
+        'is_deleted = 0',
+        for (final column in blanked.keys) "$column <> ''",
+      ].join(' OR ');
+      final rows = await database
+          .customSelect(
+            'SELECT id FROM $tableName WHERE $personColumn IN ($marks) AND ($dirty)',
+            variables: [for (final id in erased) Variable<String>(id)],
+          )
+          .get();
+      for (final row in rows) {
+        final id = row.read<String>('id');
+        final sets = ['is_deleted = 1', for (final column in blanked.keys) "$column = ''"];
+        await database.customUpdate(
+          'UPDATE $tableName SET ${sets.join(', ')} WHERE id = ?',
+          variables: [Variable<String>(id)],
+        );
+        stamps.stampColumns(
+          tableName: tableName,
+          rowId: id,
+          columnNames: ['isDeleted', ...blanked.keys],
+        );
+        written++;
+      }
+    }
+
+    return written;
+  }
+
+  /// Uncast the roles an erased person is cast in.
+  static Future<int> _scrubCastRoles(
+    OcptProjectDatabase database,
+    OcptRowStampService stamps,
+    List<String> erased,
+  ) async {
+    final rows = await database
+        .customSelect(
+          'SELECT id FROM roles WHERE person_id IN (${erased.map((_) => '?').join(', ')})',
+          variables: [for (final id in erased) Variable<String>(id)],
+        )
+        .get();
+    for (final row in rows) {
+      final id = row.read<String>('id');
+      await database.customUpdate(
+        'UPDATE roles SET person_id = NULL WHERE id = ?',
+        variables: [Variable<String>(id)],
+      );
+      stamps.stampColumns(tableName: 'roles', rowId: id, columnNames: ['personId']);
+    }
+
+    return rows.length;
   }
 
   /// Tell whether [conflict] is about a person of [erased]: its row is theirs or one only they

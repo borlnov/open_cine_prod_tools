@@ -8,9 +8,9 @@
 /// still deleted.
 ///
 /// Every other foreign key is a lookup ([ocptLookupReferences]): the row stays what it is when its
-/// target goes (a shot's scene, a slot's location, a crew assignment's person). Every foreign key of
-/// the schema is in exactly one of the two: `ocpt_ownership_references_test` fails on one nobody
-/// classified.
+/// target goes (a shot's scene, a slot's location, a crew assignment's person). Every foreign
+/// key of the schema is in exactly one of the two: `ocpt_ownership_references_test` fails on one
+/// nobody classified.
 const ocptOwnershipReferences = <String, Set<String>>{
   'scenes': {'screenplay_id'},
   'shots': {'screenplay_id'},

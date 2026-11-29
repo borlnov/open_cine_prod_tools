@@ -828,7 +828,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   candidacy rather than at a person, and it drops out on its own once that candidacy is tombstoned.
   A row belonging to a location or an element is nobody's personal data and is left alone by both.
   **A fourth place keeps it in step on the merge path** (ADR 0037): the erasure writes a
-  `person_erasures` fact, and `OcptErasureScrubOps` (which owns `personErasureCompanion`, the blanked
+  `person_erasures` fact, and `OcptErasureScrub` (which owns `personErasureCompanion`, the blanked
   `people` row) blanks again, from the facts alone and after a changeset that touches what an erasure
   concerns, the row of an erased person (a concurrent edit may have brought a value back), the rows
   only they own and the roles cast with them, and empties and tombstones the conflicts and decisions

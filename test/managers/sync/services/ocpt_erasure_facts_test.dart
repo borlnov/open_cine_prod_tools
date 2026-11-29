@@ -10,7 +10,7 @@ import 'dart:typed_data';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erasure_scrub_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erasure_scrub.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
@@ -289,13 +289,13 @@ void main() {
         contains('person-1'),
       );
 
-      final stripped = await OcptErasureScrubOps.stripPayload(
+      final stripped = await OcptErasureScrub.stripPayload(
         database: a.database,
         payload: payload('person-1'),
       );
       expect(utf8.decode(stripped!), isNot(contains('secret of person-1')));
       expect(
-        await OcptErasureScrubOps.stripPayload(database: a.database, payload: payload('person-2')),
+        await OcptErasureScrub.stripPayload(database: a.database, payload: payload('person-2')),
         isNull,
         reason: 'person-2 is not erased',
       );

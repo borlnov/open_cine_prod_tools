@@ -7,7 +7,7 @@ import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erasure_scrub_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erasure_scrub.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_knowledge_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.dart';
@@ -350,9 +350,10 @@ class OcptChangesetService extends AbsOcptService {
 
   /// Bring the erasures of [database] up to date, as [deviceId]: write the fact
   /// (`person_erasures`, stamped, pushed with the next changeset) of every erasure this replica
-  /// recorded only locally (`local_erasures`, a project erased from before facts existed), record in
-  /// `local_erasures` every erasure the facts name and this replica lacks (a project joined from a
-  /// snapshot), and scrub what the facts say is erased. Does nothing once everything agrees.
+  /// recorded only locally (`local_erasures`, a project erased from before facts existed), record
+  /// in `local_erasures` every erasure the facts name and this replica lacks (a project joined
+  /// from a snapshot), and scrub what the facts say is erased. Does nothing once everything
+  /// agrees.
   Future<void> syncErasureFacts({
     required OcptProjectDatabase database,
     required String deviceId,
@@ -385,8 +386,8 @@ class OcptChangesetService extends AbsOcptService {
       await stamps.flush(database);
     }
 
-    if ((await OcptErasureScrubOps.erasedIdsOf(database)).isNotEmpty) {
-      await OcptErasureScrubOps.scrub(database: database, ownDeviceId: deviceId);
+    if ((await OcptErasureScrub.erasedIdsOf(database)).isNotEmpty) {
+      await OcptErasureScrub.scrub(database: database, ownDeviceId: deviceId);
     }
   });
 
@@ -608,7 +609,7 @@ class OcptChangesetService extends AbsOcptService {
     logger.w("The changeset at sequence ${entry.sequenceNumber.value} is parked: ${reason.name}");
 
     // What concerns an erased person's own rows does not stay in it.
-    final stripped = await OcptErasureScrubOps.stripPayload(
+    final stripped = await OcptErasureScrub.stripPayload(
       database: database,
       payload: entry.envelope.payload,
     );
