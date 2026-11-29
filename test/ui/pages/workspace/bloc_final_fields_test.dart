@@ -55,6 +55,8 @@ const _allowed = <String, String>{
   "conflicts_bloc.dart:_announcedIds":
       "the conflicts already told of, filled by the read a stream listener asks for, so that a "
       "notice is never repeated",
+  "conflicts_bloc.dart:_knownProjectPath":
+      "mirrors the project the last read was about, set by a read a stream listener asks for",
   "mixin_ocpt_mode_bloc.dart:_isClosing": "set by close, which no handler runs in",
   "mixin_ocpt_mode_bloc.dart:_flushers": "a registry of callbacks, which a state cannot compare",
   "mixin_ocpt_mode_bloc.dart:_awaited": "a registry of completers, which a state cannot compare",

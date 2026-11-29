@@ -21,9 +21,12 @@ import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_state.dart';
+
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+import '../../../ocpt_result_expectations.dart';
 
 /// An [OcptSyncManager] announcing what the test tells it a sync applied.
 class _ControlledSyncManager extends OcptSyncManager {
@@ -103,6 +106,9 @@ void main() {
     String id, {
     required String winnerDeviceId,
     required String loserDeviceId,
+    String? loserText,
+    String stepId = '',
+    OcptSyncConflictKind kind = OcptSyncConflictKind.screenplayHunk,
   }) async {
     final project = projectsManager.currentProject!;
     final database = project.fileDatabase;
@@ -111,11 +117,12 @@ void main() {
         .insert(
           OcptSyncConflictsTableCompanion.insert(
             id: id,
-            kind: OcptSyncConflictKind.screenplayHunk,
+            kind: kind,
             targetTableName: 'screenplays',
             rowId: project.primaryScreenplayId,
             screenplayId: Value(project.primaryScreenplayId),
-            loserText: Value(id),
+            stepId: Value(stepId),
+            loserText: Value(loserText ?? id),
             winnerDeviceId: Value(winnerDeviceId),
             loserDeviceId: Value(loserDeviceId),
             detectedAt: DateTime.utc(2026),
@@ -192,6 +199,128 @@ void main() {
       await bloc.close();
     },
   );
+
+  /// Write a decision of [deviceId] about the conflict [conflictId], leaving [outcome].
+  Future<void> insertDecision(String conflictId, String deviceId, String outcome) async {
+    final database = projectsManager.currentProject!.fileDatabase;
+    await database
+        .into(database.ocptSyncConflictDecisionsTable)
+        .insert(
+          OcptSyncConflictDecisionsTableCompanion.insert(
+            id: 'decision-$deviceId-$outcome',
+            conflictId: conflictId,
+            choice: OcptConflictChoice.edit.name,
+            outcomeText: Value(outcome),
+            outcomeDigest: outcome,
+            deviceId: deviceId,
+            decidedAt: DateTime.utc(2026, 2),
+          ),
+        );
+  }
+
+  test('a conflict read without announcing is announced once by the next read that does', () async {
+    final bloc = buildBloc();
+    await waitFor(bloc, (state) => state.ownDeviceId.isNotEmpty);
+
+    await insertConflict('late', winnerDeviceId: 'device-julie', loserDeviceId: ownDeviceId);
+    bloc.add(const OcptConflictsReloadRequestedEvent());
+    await waitFor(bloc, (state) => state.groups.isNotEmpty);
+    expect(bloc.state.notice, isNull);
+
+    announceConflicts();
+    final announced = await waitFor(bloc, (state) => state.notice != null);
+    expect(announced.notice?.count, 1);
+
+    bloc.add(const OcptConflictsNoticeConsumedEvent());
+    await waitFor(bloc, (state) => state.notice == null);
+    final epoch = bloc.state.noticeEpoch;
+    announceConflicts();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(bloc.state.noticeEpoch, epoch);
+    await bloc.close();
+  });
+
+  test('a conflict that arrived during a read-only preview is announced once it ends', () async {
+    final version = await projectsManager
+        .createProjectVersion(name: 'Before', note: '')
+        .maybeValueOrFail;
+    final bloc = buildBloc();
+    await waitFor(bloc, (state) => state.ownDeviceId.isNotEmpty);
+
+    final previewed = await projectsManager.previewVersion(version!.id);
+    expect(previewed.status.isSuccess, isTrue);
+    await waitFor(bloc, (state) => state.isReadOnly);
+    await insertConflict('meanwhile', winnerDeviceId: 'device-julie', loserDeviceId: ownDeviceId);
+    announceConflicts();
+    await waitFor(bloc, (state) => state.groups.isNotEmpty);
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    expect(bloc.state.notice, isNull);
+    expect(bloc.state.noticeEpoch, 0);
+
+    expect((await projectsManager.exitPreview()).status.isSuccess, isTrue);
+    final announced = await waitFor(bloc, (state) => state.notice != null);
+
+    expect(announced.notice?.count, 1);
+    expect(announced.isReadOnly, isFalse);
+    await bloc.close();
+  });
+
+  test('a duplicate row joining a card is not announced again', () async {
+    final bloc = buildBloc();
+    await waitFor(bloc, (state) => state.ownDeviceId.isNotEmpty);
+    await insertConflict(
+      'first',
+      winnerDeviceId: 'device-julie',
+      loserDeviceId: ownDeviceId,
+      loserText: 'Lost passage.',
+      stepId: 'step-1',
+    );
+    announceConflicts();
+    await waitFor(bloc, (state) => state.notice != null);
+    bloc.add(const OcptConflictsNoticeConsumedEvent());
+    await waitFor(bloc, (state) => state.notice == null);
+    final epoch = bloc.state.noticeEpoch;
+
+    await insertConflict(
+      'second',
+      winnerDeviceId: 'device-julie',
+      loserDeviceId: ownDeviceId,
+      loserText: 'Lost passage.',
+      stepId: 'step-2',
+    );
+    announceConflicts();
+    final joined = await waitFor(bloc, (state) => state.groups.single.rowIds.length == 2);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+
+    expect(joined.openCount, 1);
+    expect(bloc.state.noticeEpoch, epoch);
+    await bloc.close();
+  });
+
+  test('a card that reopens is announced once', () async {
+    final bloc = buildBloc();
+    await waitFor(bloc, (state) => state.ownDeviceId.isNotEmpty);
+    await insertConflict('c', winnerDeviceId: 'device-julie', loserDeviceId: ownDeviceId);
+    announceConflicts();
+    await waitFor(bloc, (state) => state.notice != null);
+    bloc.add(const OcptConflictsNoticeConsumedEvent());
+    await waitFor(bloc, (state) => state.notice == null);
+    final epoch = bloc.state.noticeEpoch;
+
+    await insertDecision('c', 'device-julie', 'Julie decided.');
+    await insertDecision('c', 'device-lea', 'Lea decided.');
+    announceConflicts();
+    final reopened = await waitFor(bloc, (state) => state.noticeEpoch != epoch);
+
+    expect(reopened.notice?.count, 1);
+    expect(reopened.openCount, 1);
+    bloc.add(const OcptConflictsNoticeConsumedEvent());
+    await waitFor(bloc, (state) => state.notice == null);
+    announceConflicts();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(bloc.state.noticeEpoch, reopened.noticeEpoch);
+    await bloc.close();
+  });
 
   test('a decision closes the card and is read back', () async {
     await insertConflict('c', winnerDeviceId: 'device-julie', loserDeviceId: ownDeviceId);

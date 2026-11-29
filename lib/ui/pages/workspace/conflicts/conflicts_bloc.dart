@@ -34,7 +34,11 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_stat
 /// card) so that a widget test of a mode needs none of them.
 ///
 /// A conflict that arrives is announced once, and only when it is about an edit of this device
-/// ([OcptConflictsNotice]), in one notice for a batch.
+/// ([OcptConflictsNotice]), in one notice for a batch. What a read did not announce (one that
+/// announces nothing, or one made while a read-only preview is open) stays to be announced by the
+/// next that does: only the conflicts of a project when it opens are not news. A card is told of
+/// by what the lost passage is and the decisions that stand, not by its rows, so a duplicate row
+/// that joins it is not told again, and a reopening is, once.
 class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     with MixinAsyncInitBloc<OcptConflictsState> {
   /// The logger category linked to this BLoC.
@@ -58,11 +62,15 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
   /// The manager holding this device's id, or null when none is registered.
   final OcptPropertiesManager? _propertiesManager;
 
-  /// The ids of the cards already announced, so a notice is never repeated.
+  /// The keys of the cards already announced, so a notice is never repeated.
   final Set<String> _announcedIds;
 
   /// What the open modes hold unsaved and must write before a decision reads the text.
   final List<Future<void> Function()> _flushers;
+
+  /// The path of the project the last read was about, to tell a project that just opened (whose
+  /// conflicts are not news) from the same one read again.
+  String? _knownProjectPath;
 
   /// The timer of the debounced read a local save asks for, or null when none is pending.
   Timer? _reloadTimer;
@@ -121,7 +129,9 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     });
     _projectSubscription = _projectsManager?.currentProjectStream.listen((_) {
       if (!isClosed) {
-        add(const OcptConflictsReloadRequestedEvent());
+        // Closing a preview reads the same project again: what arrived meanwhile is announced
+        // then, and a project that just opened announces nothing (see [_readInto]).
+        add(const OcptConflictsReloadRequestedEvent(announce: true));
       }
     });
   }
@@ -226,8 +236,18 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     );
     if (!groups.isError && !names.isError) {
       final cards = groups.value!;
-      final notice = announce && !project.isReadOnly ? _noticeFor(cards, ownDeviceId) : null;
-      _announcedIds.addAll(cards.where((card) => card.isOpen).map(_announcementKey));
+      final isOpening = _knownProjectPath != project.path;
+      _knownProjectPath = project.path;
+      OcptConflictsNotice? notice;
+      if (isOpening) {
+        // What a project holds when it opens is not news.
+        _announcedIds
+          ..clear()
+          ..addAll(cards.where((card) => card.isOpen).map(_announcementKey));
+      } else if (announce && !project.isReadOnly) {
+        notice = _noticeFor(cards, ownDeviceId);
+        _announcedIds.addAll(cards.where((card) => card.isOpen).map(_announcementKey));
+      }
 
       emit(
         state.copyWithRead(
@@ -242,10 +262,11 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     }
   }
 
-  /// Get what says a card was told of: its rows and the decisions that stand, so a card that
-  /// reopens is told again, once.
+  /// Get what says a card was told of: the lost passage it is about and the decisions that stand,
+  /// so a card that reopens is told again, once, and a row joining it is not news.
   String _announcementKey(OcptConflictGroup card) =>
-      '${card.rowIds.join(',')}/${card.verdict.standing.map((d) => d.id).join(',')}';
+      '${card.screenplayId}/${card.loserDeviceId}/${card.baseText}/${card.loserText}/'
+      '${card.verdict.standing.map((d) => d.id).join(',')}';
 
   /// Get the notice for the open cards of [cards] not announced before that involve an edit of
   /// [ownDeviceId], or null when there is none.
