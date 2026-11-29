@@ -68,21 +68,29 @@ final class OcptStyledJumpHandler {
     required this._isMounted,
   });
 
-  /// Get the source line of the node [nodeId], resolved through the mapping (a node's index is no
-  /// longer always its source line, now that blank source lines are folded into metadata instead of
-  /// being their own node), or null when it is unknown or sits in a title-page field: those have no
-  /// source line the body-scoped mapping can resolve, so the raw preview and the scene panel keep
-  /// showing the body line last reported.
-  int? lineOfNode(String? nodeId) {
+  /// Get the line of [text], the full source text, the node [nodeId] sits on, resolved through the
+  /// mapping (a node's index is no longer always its source line, now that blank source lines are
+  /// folded into metadata instead of being their own node), or null when it is unknown or sits in
+  /// a title-page field: those have no source line the body-scoped mapping can resolve, so the raw
+  /// preview and the scene panel keep showing the line last reported.
+  ///
+  /// The mapping is scoped to the body, but every consumer of the reported line (the scene panel,
+  /// the inspector, the caret restore, the notice about a changed passage) reads it against the
+  /// full text: the lines the title page takes are added.
+  int? lineOfNode(String? nodeId, String text) {
     if (nodeId == null) {
       return null;
     }
 
     final nodeIndex = _document.getNodeIndexById(nodeId);
+    if (nodeIndex < _titlePageNodeCountOf()) {
+      return null;
+    }
 
-    return nodeIndex >= _titlePageNodeCountOf()
-        ? _mappingOf().lineOfNodeIndex(nodeIndex - _titlePageNodeCountOf())
-        : null;
+    final prefix = text.substring(0, _titlePagePrefixLengthOf().clamp(0, text.length));
+
+    return _mappingOf().lineOfNodeIndex(nodeIndex - _titlePageNodeCountOf()) +
+        '\n'.allMatches(prefix).length;
   }
 
   /// Read where the caret stands in the text [text], whose caret line is [caretLine], when the

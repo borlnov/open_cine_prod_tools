@@ -7,7 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_resolution_record.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_decisions.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
@@ -49,9 +49,8 @@ OcptConflictGroup testConflictGroup({
   String contextAfter = 'after',
   String winnerDeviceId = 'device-julie',
   String loserDeviceId = 'device-own',
-  bool isOpen = true,
   bool canTakeOther = true,
-  OcptConflictResolutionRecord? record,
+  List<OcptConflictDecision> decisions = const [],
   OcptWorkspaceMode? mode = OcptWorkspaceMode.screenplay,
   int sceneNumber = 4,
 }) => OcptConflictGroup(
@@ -70,27 +69,36 @@ OcptConflictGroup testConflictGroup({
   winnerDeviceId: winnerDeviceId,
   loserDeviceId: loserDeviceId,
   detectedAt: DateTime.now().subtract(const Duration(minutes: 12)),
-  record: record,
-  isOpen: isOpen,
+  decisions: decisions,
+  verdict: ocptConflictVerdict(decisions),
   canTakeOther: canTakeOther,
   mode: mode,
   sceneNumber: sceneNumber,
   sceneHeading: 'INT. GARAGE - NIGHT',
 );
 
-/// Build the decision [choice] of [deviceId], made [minutesAgo] minutes ago.
-OcptConflictResolutionRecord testDecision({
+/// Build the decision [choice] of [deviceId], made [minutesAgo] minutes ago, knowing [known].
+OcptConflictDecision testDecision({
   OcptConflictChoice choice = OcptConflictChoice.keep,
   String deviceId = 'device-julie',
   int minutesAgo = 3,
-  String resolvedText = '',
-}) => OcptConflictResolutionRecord.decide(
-  replaces: null,
+  String outcomeText = 'Marc enters without a word.',
+  String discardedText = 'Marc hesitates, then enters.',
+  Iterable<OcptConflictDecision> known = const [],
+}) => OcptConflictDecision(
+  id: 'decision-$deviceId-$outcomeText',
+  conflictId: 'conflict-1',
   choice: choice,
-  outcomeDigest: choice.name,
-  resolvedText: resolvedText,
+  outcomeText: outcomeText,
+  outcomeDigest: outcomeText,
+  discardedText: discardedText,
   deviceId: deviceId,
-  resolvedAt: DateTime.now().subtract(Duration(minutes: minutesAgo)),
+  decidedAtMs: DateTime.now()
+      .subtract(Duration(minutes: minutesAgo))
+      .toUtc()
+      .millisecondsSinceEpoch,
+  revisionId: '',
+  replacedIds: ocptReplacedIdsFor(known),
 );
 
 /// Build the state of a project holding [groups], this device being `device-own`.
@@ -105,18 +113,20 @@ OcptConflictsState testConflictsState({
   ownDeviceId: 'device-own',
   isReadOnly: isReadOnly,
   isAllModes: isAllModes,
-  latestForeignAuthorId: '',
+  latestForeignAuthorIds: const {},
   notice: null,
   noticeEpoch: 0,
   tabRequestEpoch: 0,
 );
 
 /// Mount [child] in a localized app, under [bloc] when there is one.
-Widget wrapWithConflicts(Widget child, {StubConflictsBloc? bloc}) {
+Widget wrapWithConflicts(Widget child, {StubConflictsBloc? bloc, double width = 420}) {
   final app = MaterialApp(
     localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
     supportedLocales: Tr.delegate.supportedLocales,
-    home: Scaffold(body: SizedBox(width: 420, height: 700, child: child)),
+    home: Scaffold(
+      body: SizedBox(width: width, height: 700, child: child),
+    ),
   );
 
   return bloc == null ? app : BlocProvider<OcptConflictsBloc>.value(value: bloc, child: app);

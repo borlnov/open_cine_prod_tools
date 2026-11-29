@@ -5,7 +5,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_resolution_record.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
@@ -208,10 +207,7 @@ void main() {
       tester,
       testConflictsState(
         groups: [
-          testConflictGroup(
-            isOpen: false,
-            record: testDecision(choice: OcptConflictChoice.takeOther),
-          ),
+          testConflictGroup(decisions: [testDecision(choice: OcptConflictChoice.takeOther)]),
         ],
       ),
     );
@@ -230,11 +226,17 @@ void main() {
 
   testWidgets('says who decided differently when a conflict was reopened', (tester) async {
     final first = testDecision();
-    final second = testDecision(choice: OcptConflictChoice.takeOther, deviceId: 'device-own');
+    final second = testDecision(
+      choice: OcptConflictChoice.takeOther,
+      deviceId: 'device-own',
+      outcomeText: 'Marc hesitates, then enters.',
+    );
     await pumpPanel(
       tester,
       testConflictsState(
-        groups: [testConflictGroup(record: ocptMergeConflictRecords(first, second))],
+        groups: [
+          testConflictGroup(decisions: [first, second]),
+        ],
       ),
     );
 

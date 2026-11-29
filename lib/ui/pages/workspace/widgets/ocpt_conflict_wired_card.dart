@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_device_label.dart';
@@ -12,6 +14,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_stat
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_edit_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 
 /// Get how the device [deviceId] is shown in the conflicts of [state]: "You" for this one, the name
 /// its person gave it, or its presence label.
@@ -22,13 +25,14 @@ String ocptConflictDeviceLabel(Tr tr, OcptConflictsState state, String deviceId)
 
 /// Get where the conflict [group] is, as the card's header says it.
 String ocptConflictLocationLabel(Tr tr, OcptConflictGroup group) {
-  if (group.isFullText) {
-    return tr.conflictsLocationScreenplayWholeText;
-  }
-
-  return group.sceneNumber == 0
+  final place = group.isFullText
+      ? tr.conflictsLocationScreenplayWholeText
+      : group.sceneNumber == 0
       ? tr.conflictsLocationScreenplayPassageNoScene
       : tr.conflictsLocationScreenplayPassage(group.sceneNumber);
+  final episode = group.episodeName;
+
+  return episode == null || episode.isEmpty ? place : '$episode › $place';
 }
 
 /// An open conflict's card wired to the workspace's conflicts: its actions write the decision, the
@@ -79,28 +83,49 @@ class OcptConflictWiredCard extends StatelessWidget {
       deviceLabel: label,
       locationLabel: showsLocation ? ocptConflictLocationLabel(tr, group) : null,
       keptLabel: keptLabel,
-      onKeepRequested: isReadOnly ? null : () => _resolve(context, OcptConflictChoice.keep),
+      onKeepRequested: isReadOnly
+          ? null
+          : () => unawaited(_resolve(context, OcptConflictChoice.keep)),
       onTakeOtherRequested: isReadOnly || !group.canTakeOther
           ? null
-          : () => _resolve(context, OcptConflictChoice.takeOther),
+          : () => unawaited(_resolve(context, OcptConflictChoice.takeOther)),
       onEditRequested: isReadOnly || group.isFullText ? null : () => _edit(context, label),
       onGoToRequested: onGoToRequested,
     );
   }
 
-  /// Send the decision [choice] about the card.
-  void _resolve(BuildContext context, OcptConflictChoice choice, {String? editedText}) {
-    ocptAddConflictsEvent(
-      context,
-      OcptConflictsResolveRequestedEvent(group: group, choice: choice, editedText: editedText),
-    );
+  /// Send the decision [choice] about the card. Putting the other whole text in place of the
+  /// screenplay replaces everything written since, so it is confirmed first.
+  Future<void> _resolve(BuildContext context, OcptConflictChoice choice) async {
+    final tr = Tr.of(context);
+    final bloc = ocptMaybeConflictsBloc(context);
+    if (group.isFullText && choice == OcptConflictChoice.takeOther) {
+      final confirmed = await OcptConfirmDialog.show(
+        context,
+        title: tr.conflictTakeOtherWholeTitle,
+        message: tr.conflictTakeOtherWholeMessage,
+        cancelLabel: tr.conflictEditCancel,
+        confirmLabel: tr.conflictTakeOtherWholeConfirm,
+        isDestructive: false,
+      );
+      if (confirmed != true) {
+        return;
+      }
+    }
+
+    bloc?.add(OcptConflictsResolveRequestedEvent(group: group, choice: choice));
     onActed?.call();
   }
 
   /// Ask for the result by hand, then send the decision when one was written.
   Future<void> _edit(BuildContext context, String Function(String deviceId) label) async {
     final bloc = ocptMaybeConflictsBloc(context);
-    final edited = await OcptConflictEditDialog.show(context, group: group, deviceLabel: label);
+    final edited = await OcptConflictEditDialog.show(
+      context,
+      group: group,
+      deviceLabel: label,
+      locationLabel: ocptConflictLocationLabel(Tr.of(context), group),
+    );
     if (edited != null) {
       bloc?.add(
         OcptConflictsResolveRequestedEvent(

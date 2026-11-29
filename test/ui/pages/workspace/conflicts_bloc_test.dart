@@ -18,7 +18,6 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
-import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_state.dart';
@@ -120,7 +119,6 @@ void main() {
             winnerDeviceId: Value(winnerDeviceId),
             loserDeviceId: Value(loserDeviceId),
             detectedAt: DateTime.utc(2026),
-            status: OcptSyncConflictStatus.open,
           ),
         );
   }
@@ -208,8 +206,8 @@ void main() {
     );
     final resolved = await waitFor(bloc, (state) => state.openCount == 0);
 
-    expect(resolved.resolvedGroups.single.record?.choice, OcptConflictChoice.keep);
-    expect(resolved.resolvedGroups.single.record?.deviceId, ownDeviceId);
+    expect(resolved.resolvedGroups.single.lastDecision?.choice, OcptConflictChoice.keep);
+    expect(resolved.resolvedGroups.single.lastDecision?.deviceId, ownDeviceId);
     await bloc.close();
   });
 

@@ -45,6 +45,16 @@ class _OcptSettingsSyncSectionState extends State<OcptSettingsSyncSection> {
     _sent = widget.deviceName;
   }
 
+  /// Take the stored name once it is read, as long as the person has not typed in the field.
+  @override
+  void didUpdateWidget(OcptSettingsSyncSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.deviceName != widget.deviceName && _controller.text == _sent) {
+      _controller.text = widget.deviceName;
+      _sent = widget.deviceName;
+    }
+  }
+
   /// Build the settings sync section as a [Card].
   @override
   Widget build(BuildContext context) {

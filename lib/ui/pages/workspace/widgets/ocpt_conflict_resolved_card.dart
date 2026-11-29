@@ -35,16 +35,12 @@ class OcptConflictResolvedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
     final theme = Theme.of(context);
-    final record = group.record!;
+    final record = group.lastDecision!;
     final line = tr.conflictResolvedWhen(
       ocptConflictDecisionLine(tr, record, deviceLabel(record.deviceId)),
-      formatRelativeTime(context, record.resolvedAt),
+      formatRelativeTime(context, record.decidedAt),
     );
-    final discarded = switch (record.choice) {
-      OcptConflictChoice.keep || OcptConflictChoice.reopened => group.loserText,
-      OcptConflictChoice.takeOther => group.winnerText,
-      OcptConflictChoice.edit => group.loserText,
-    };
+    final discarded = record.discardedText;
 
     return Card(
       margin: EdgeInsets.zero,
@@ -55,11 +51,11 @@ class OcptConflictResolvedCard extends StatelessWidget {
           children: [
             if (locationLabel != null) Text(locationLabel!, style: theme.textTheme.labelSmall),
             Text(line, style: theme.textTheme.bodySmall),
-            if (record.choice == OcptConflictChoice.edit && record.resolvedText.isNotEmpty) ...[
+            if (record.choice == OcptConflictChoice.edit && record.outcomeText.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(tr.conflictResultVersion, style: theme.textTheme.labelSmall),
               Text(
-                record.resolvedText,
+                record.outcomeText,
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontFamily: ocpt_theme.ocptMonospaceFontFamily,
                 ),
@@ -74,7 +70,9 @@ class OcptConflictResolvedCard extends StatelessWidget {
                 ),
               ),
               Text(
-                discarded.length > 240 ? '${discarded.substring(0, 240)}…' : discarded,
+                discarded.runes.length > 240
+                    ? '${String.fromCharCodes(discarded.runes.take(240))}…'
+                    : discarded,
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontFamily: ocpt_theme.ocptMonospaceFontFamily,
                   color: theme.colorScheme.onSurfaceVariant,

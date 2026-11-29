@@ -176,6 +176,10 @@ class _EditorViewState extends State<_EditorView> {
   /// isn't mounted, i.e. in raw mode.
   final OcptStyledEditorController _styledEditorController = OcptStyledEditorController();
 
+  /// Unregisters the flush a decision about a conflict awaits, or null when there is no conflicts
+  /// bloc.
+  VoidCallback? _unregisterConflictFlusher;
+
   /// The live source of truth for the two dock fractions while dragging a divider: notifies the
   /// dock layout on every drag update without emitting a bloc state per frame (see the
   /// controller's own doc comment). Initialized with the defaults; synced to the bloc's persisted
@@ -283,6 +287,11 @@ class _EditorViewState extends State<_EditorView> {
     _textController.addListener(_onTextControllerChanged);
     _styledEditorController.addListener(_onStyledEditorControllerChanged);
     _undoHistoryController.addListener(_onRawHistoryChanged);
+    // A decision about a conflict reads the text: what is typed and unsaved is written first.
+    final editorBloc = context.read<OcptEditorBloc>();
+    _unregisterConflictFlusher = ocptMaybeConflictsBloc(
+      context,
+    )?.registerFlusher(() => editorBloc.addAndWait(const OcptEditorSaveForExportRequestedEvent()));
   }
 
   /// Build the editor view as a [Shortcuts].
@@ -841,7 +850,11 @@ class _EditorViewState extends State<_EditorView> {
   /// changed it when that is known.
   void _tellPassageChanged(BuildContext context) {
     final conflicts = ocptMaybeConflictsBloc(context)?.state;
-    final authorId = conflicts?.latestForeignAuthorId ?? '';
+    final episodeId = context.read<OcptWorkspaceBloc>().state.selectedEpisodeId;
+    final authors = conflicts?.latestForeignAuthorIds ?? const <String, String>{};
+    final authorId = episodeId != null
+        ? authors[episodeId] ?? ''
+        : (authors.length == 1 ? authors.values.single : '');
     final tr = Tr.of(context);
     final message = conflicts == null || authorId.isEmpty
         ? tr.conflictPassageChangedNoticeAnonymous
@@ -973,6 +986,7 @@ class _EditorViewState extends State<_EditorView> {
   /// [_styledEditorController] and [_dockLayoutController].
   @override
   void dispose() {
+    _unregisterConflictFlusher?.call();
     _textController.dispose();
     _editorScrollController.dispose();
     _editorFocusNode.dispose();

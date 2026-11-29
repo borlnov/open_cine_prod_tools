@@ -36,6 +36,10 @@ class OcptConflictBars {
   /// Where the conflicting passages stand in the text.
   final List<OcptConflictSpan> spans;
 
+  /// The distance of the bar from the left edge of the document, in logical pixels: in the page's
+  /// left margin, left of the scene numbers, scaled with the zoom.
+  final double left;
+
   /// The tooltip of the bar.
   final String tooltip;
 
@@ -43,7 +47,12 @@ class OcptConflictBars {
   final void Function(String groupId, Offset globalPosition) onTapped;
 
   /// Class constructor
-  const OcptConflictBars({required this.spans, required this.tooltip, required this.onTapped});
+  const OcptConflictBars({
+    required this.spans,
+    required this.left,
+    required this.tooltip,
+    required this.onTapped,
+  });
 
   /// Get the layer drawing the bars over [document], or null when there is no passage to mark.
   ///
@@ -75,6 +84,7 @@ class OcptConflictBars {
           ),
       ],
       color: ocptWarningColor(context),
+      left: left,
       tooltip: tooltip,
       onTapped: onTapped,
     );
@@ -100,6 +110,9 @@ class OcptConflictBarsLayerBuilder implements SuperEditorLayerBuilder {
   /// The colour of the bar.
   final Color color;
 
+  /// The distance of the bar from the left edge of the document, in logical pixels.
+  final double left;
+
   /// The tooltip of the bar.
   final String tooltip;
 
@@ -110,6 +123,7 @@ class OcptConflictBarsLayerBuilder implements SuperEditorLayerBuilder {
   const OcptConflictBarsLayerBuilder({
     required this.targets,
     required this.color,
+    required this.left,
     required this.tooltip,
     required this.onTapped,
   });
@@ -121,6 +135,7 @@ class OcptConflictBarsLayerBuilder implements SuperEditorLayerBuilder {
         document: editContext.document,
         targets: targets,
         color: color,
+        left: left,
         tooltip: tooltip,
         onTapped: onTapped,
       );
@@ -137,6 +152,9 @@ class _OcptConflictBarsLayer extends DocumentLayoutLayerStatelessWidget {
   /// The colour of the bar.
   final Color color;
 
+  /// The distance of the bar from the left edge of the document, in logical pixels.
+  final double left;
+
   /// The tooltip of the bar.
   final String tooltip;
 
@@ -148,6 +166,7 @@ class _OcptConflictBarsLayer extends DocumentLayoutLayerStatelessWidget {
     required this.document,
     required this.targets,
     required this.color,
+    required this.left,
     required this.tooltip,
     required this.onTapped,
   });
@@ -173,23 +192,49 @@ class _OcptConflictBarsLayer extends DocumentLayoutLayerStatelessWidget {
 
       bars.add(
         Positioned(
-          left: 0,
+          left: max(0, left - 2),
           top: rect.top,
           width: _ocptConflictBarHitWidth,
           height: rect.height,
-          child: Tooltip(
-            message: tooltip,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapUp: (details) => onTapped(target.groupId, details.globalPosition),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 2),
-                  child: Container(width: _ocptConflictBarWidth, color: color),
+          child: Builder(
+            builder: (barContext) {
+              void open() {
+                final box = barContext.findRenderObject()! as RenderBox;
+                onTapped(target.groupId, box.localToGlobal(box.size.center(Offset.zero)));
+              }
+
+              return Semantics(
+                button: true,
+                label: tooltip,
+                onTap: open,
+                child: FocusableActionDetector(
+                  mouseCursor: SystemMouseCursors.click,
+                  actions: {
+                    ActivateIntent: CallbackAction<ActivateIntent>(
+                      onInvoke: (_) {
+                        open();
+
+                        return null;
+                      },
+                    ),
+                  },
+                  child: Tooltip(
+                    message: tooltip,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapUp: (details) => onTapped(target.groupId, details.globalPosition),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 2),
+                          child: Container(width: _ocptConflictBarWidth, color: color),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       );

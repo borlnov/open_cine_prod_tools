@@ -25,6 +25,7 @@ void main() {
       wrapWithConflicts(
         OcptConflictEditDialog(group: testConflictGroup(), deviceLabel: (id) => id),
         bloc: bloc,
+        width: 1100,
       ),
     );
     await tester.pump();
@@ -52,7 +53,11 @@ void main() {
     expect(find.text(tr.conflictEditResolvedByPeer('device-julie')), findsNothing);
 
     bloc.seed(
-      testConflictsState(groups: [testConflictGroup(isOpen: false, record: testDecision())]),
+      testConflictsState(
+        groups: [
+          testConflictGroup(decisions: [testDecision()]),
+        ],
+      ),
     );
     await tester.pumpAndSettle();
 

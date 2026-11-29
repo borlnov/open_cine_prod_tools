@@ -2,11 +2,11 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:act_global_manager/act_global_manager.dart';
+import 'dart:math';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
-import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_wired_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
@@ -14,85 +14,119 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_b
 /// The width of the popover of a conflicting passage.
 const _ocptConflictPopoverWidth = 340.0;
 
+/// The distance kept between the margin bar and the popover, and from the window's edge.
+const _ocptConflictPopoverGap = 12.0;
+
 /// The popover a click on the margin bar of a conflicting passage opens: its title and the same
 /// card as the `Conflicts` tab, without the place (the passage is right there).
 ///
-/// It is a menu route, which closes on a click outside and through `OcptRouterManager` once an
-/// action was sent. The route sits above the workspace's providers, so it is handed the conflicts
-/// bloc to read the card from.
+/// It is an overlay entry over the window, placed **beside the bar, on the side with room** so
+/// that it does not cover the passage, closed by a click outside, by an action, and by itself
+/// once the conflict is no longer open. The overlay sits above the workspace's providers, so the
+/// entry is handed the conflicts bloc to read the card from.
 class OcptConflictPopover extends StatelessWidget {
   /// The id of the card the popover is about.
   final String groupId;
 
-  /// Class constructor
-  const OcptConflictPopover({super.key, required this.groupId});
+  /// Called to close the popover.
+  final VoidCallback onClose;
 
-  /// Build the popover's content.
+  /// Class constructor
+  const OcptConflictPopover({super.key, required this.groupId, required this.onClose});
+
+  /// Build the popover's content: the card, or nothing (and a close) once it is no longer open.
   @override
   Widget build(BuildContext context) => OcptConflictsBuilder(
     builder: (context, state) {
       final tr = Tr.of(context);
       final group = state.groups.where((card) => card.id == groupId).firstOrNull;
+      if (group == null || !group.isOpen) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => onClose());
 
-      return Padding(
-        padding: const EdgeInsets.all(8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-              child: Text(tr.conflictPopoverTitle, style: Theme.of(context).textTheme.titleSmall),
-            ),
-            if (group != null)
+        return const SizedBox.shrink();
+      }
+
+      return Semantics(
+        label: tr.conflictPopoverTitle,
+        container: true,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+                child: Text(tr.conflictPopoverTitle, style: Theme.of(context).textTheme.titleSmall),
+              ),
               OcptConflictWiredCard(
                 group: group,
                 state: state,
                 showsLocation: false,
                 keptLabel: tr.conflictKeptInTextLabel,
-                onActed: () => globalGetIt().get<OcptRouterManager>().pop(),
+                onActed: onClose,
               ),
-          ],
+            ],
+          ),
         ),
       );
     },
   );
 
-  /// Show the popover of the card [groupId] at [globalPosition], over the bloc of [context].
-  static Future<void> show(
+  /// Show the popover of the card [groupId] beside [globalPosition], the place of the click on the
+  /// margin bar, over the bloc of [context].
+  static void show(
     BuildContext context, {
     required String groupId,
     required Offset globalPosition,
   }) {
     final bloc = ocptMaybeConflictsBloc(context);
-    if (bloc == null) {
-      return Future.value();
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (bloc == null || overlay == null) {
+      return;
     }
 
     final size = MediaQuery.sizeOf(context);
+    // Left of the bar when there is room (the margin and the dock border), right of it otherwise.
+    final fitsLeft = globalPosition.dx - _ocptConflictPopoverWidth - _ocptConflictPopoverGap >= 0;
+    final left = fitsLeft
+        ? globalPosition.dx - _ocptConflictPopoverWidth - _ocptConflictPopoverGap
+        : min(
+            globalPosition.dx + _ocptConflictPopoverGap,
+            size.width - _ocptConflictPopoverWidth - _ocptConflictPopoverGap,
+          );
+    final top = min(globalPosition.dy, max(_ocptConflictPopoverGap, size.height - 360));
 
-    return showMenu<void>(
-      context: context,
-      position: RelativeRect.fromLTRB(
-        globalPosition.dx,
-        globalPosition.dy,
-        size.width - globalPosition.dx,
-        size.height - globalPosition.dy,
-      ),
-      constraints: const BoxConstraints(
-        minWidth: _ocptConflictPopoverWidth,
-        maxWidth: _ocptConflictPopoverWidth,
-      ),
-      items: [
-        PopupMenuItem<void>(
-          enabled: false,
-          padding: EdgeInsets.zero,
-          child: BlocProvider<OcptConflictsBloc>.value(
-            value: bloc,
-            child: OcptConflictPopover(groupId: groupId),
-          ),
+    late final OverlayEntry entry;
+    void close() {
+      if (entry.mounted) {
+        entry.remove();
+      }
+    }
+
+    entry = OverlayEntry(
+      builder: (overlayContext) => BlocProvider<OcptConflictsBloc>.value(
+        value: bloc,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: close),
+            ),
+            Positioned(
+              left: max(_ocptConflictPopoverGap, left),
+              top: top,
+              width: _ocptConflictPopoverWidth,
+              child: Material(
+                elevation: 6,
+                borderRadius: BorderRadius.circular(8),
+                color: Theme.of(overlayContext).colorScheme.surfaceContainerHigh,
+                child: OcptConflictPopover(groupId: groupId, onClose: close),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
+    overlay.insert(entry);
   }
 }

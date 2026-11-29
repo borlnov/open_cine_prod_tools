@@ -17975,16 +17975,9 @@
     "type": "text",
     "placeholders": {}
   },
-  "conflictEditTitle": "Edit — compose by hand",
+  "conflictEditTitle": "Resolve the conflict",
   "@conflictEditTitle": {
     "description": "Title of the dialog composing a conflict result by hand",
-    "context": "Edit dialog",
-    "type": "text",
-    "placeholders": {}
-  },
-  "conflictEditSubtitle": "Resolve the conflict",
-  "@conflictEditSubtitle": {
-    "description": "Subtitle of the dialog composing a conflict result by hand",
     "context": "Edit dialog",
     "type": "text",
     "placeholders": {}
@@ -18207,6 +18200,27 @@
   "@settingsSyncSectionTitle": {
     "description": "Title of the settings section about sharing projects",
     "context": "App settings",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictTakeOtherWholeTitle": "Replace the whole text?",
+  "@conflictTakeOtherWholeTitle": {
+    "description": "Title of the confirmation before the other whole text replaces the screenplay",
+    "context": "Confirm dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictTakeOtherWholeMessage": "Everything written since replaces the text with the other version. A safety copy of the current text is kept in the snapshots.",
+  "@conflictTakeOtherWholeMessage": {
+    "description": "Message of the confirmation before the other whole text replaces the screenplay",
+    "context": "Confirm dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictTakeOtherWholeConfirm": "Replace the text",
+  "@conflictTakeOtherWholeConfirm": {
+    "description": "Confirm button before the other whole text replaces the screenplay",
+    "context": "Confirm dialog",
     "type": "text",
     "placeholders": {}
   }

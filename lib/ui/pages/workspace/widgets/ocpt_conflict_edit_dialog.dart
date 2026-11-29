@@ -15,6 +15,12 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_b
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_relative_time.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
+/// The width of the dialog: both versions fit side by side.
+const _ocptConflictEditWidth = 860.0;
+
+/// The width of the content from which the two versions sit side by side.
+const _ocptConflictEditSideBySide = 640.0;
+
 /// The dialog composing the result of a conflict by hand: both versions side by side, each with a
 /// button copying it into the result, and the result itself, which starts as the version in the
 /// text.
@@ -30,8 +36,16 @@ class OcptConflictEditDialog extends StatefulWidget {
   /// Resolves how a device is shown: "You", its name, or its presence label.
   final String Function(String deviceId) deviceLabel;
 
+  /// Where the conflict is (`Screenplay › Scene 4 › Passage`), shown under the title, or null.
+  final String? locationLabel;
+
   /// Class constructor
-  const OcptConflictEditDialog({super.key, required this.group, required this.deviceLabel});
+  const OcptConflictEditDialog({
+    super.key,
+    required this.group,
+    required this.deviceLabel,
+    this.locationLabel,
+  });
 
   /// Create the [_OcptConflictEditDialogState] holding the result being written.
   @override
@@ -43,11 +57,16 @@ class OcptConflictEditDialog extends StatefulWidget {
     BuildContext context, {
     required OcptConflictGroup group,
     required String Function(String deviceId) deviceLabel,
+    String? locationLabel,
   }) {
     // The dialog's route sits above the workspace's providers: it is handed the conflicts bloc, to
     // learn that somebody else resolved the conflict meanwhile.
     final bloc = ocptMaybeConflictsBloc(context);
-    final dialog = OcptConflictEditDialog(group: group, deviceLabel: deviceLabel);
+    final dialog = OcptConflictEditDialog(
+      group: group,
+      deviceLabel: deviceLabel,
+      locationLabel: locationLabel,
+    );
 
     return showDialog<String>(
       context: context,
@@ -77,21 +96,48 @@ class _OcptConflictEditDialogState extends State<OcptConflictEditDialog> {
     final group = widget.group;
     final when = formatRelativeTime(context, group.detectedAt);
 
+    final current = widget.group.currentText;
+    final other = widget.group.otherText;
+    final keptBox = _OcptConflictEditVersion(
+      label: tr.conflictKeptLabel,
+      who: widget.deviceLabel(group.winnerDeviceId),
+      when: when,
+      text: current,
+      onCopyRequested: () => setState(() => _resultController.text = current),
+    );
+    final lostBox = _OcptConflictEditVersion(
+      label: tr.conflictLostLabel,
+      who: widget.deviceLabel(group.loserDeviceId),
+      when: when,
+      text: other,
+      onCopyRequested: () => setState(() => _resultController.text = other),
+    );
+
     return AlertDialog(
-      title: Text(tr.conflictEditTitle),
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(tr.conflictEditTitle),
+          if (widget.locationLabel != null)
+            Text(
+              widget.locationLabel!,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+        ],
+      ),
       content: SizedBox(
-        width: 520,
+        width: _ocptConflictEditWidth,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(tr.conflictEditSubtitle, style: theme.textTheme.labelSmall),
-              const SizedBox(height: 8),
               OcptConflictsBuilder(
                 builder: (context, state) {
-                  final current = state.groups.where((card) => card.id == group.id).firstOrNull;
-                  final decision = current == null || current.isOpen ? null : current.record;
+                  final live = state.groups.where((card) => card.id == group.id).firstOrNull;
+                  final decision = live == null || live.isOpen ? null : live.lastDecision;
                   if (decision == null) {
                     return const SizedBox.shrink();
                   }
@@ -105,22 +151,21 @@ class _OcptConflictEditDialogState extends State<OcptConflictEditDialog> {
                   );
                 },
               ),
-              _OcptConflictEditVersion(
-                label: tr.conflictKeptLabel,
-                who: widget.deviceLabel(group.winnerDeviceId),
-                when: when,
-                text: group.winnerText,
-                isKept: true,
-                onCopyRequested: () => setState(() => _resultController.text = group.winnerText),
-              ),
-              const SizedBox(height: 8),
-              _OcptConflictEditVersion(
-                label: tr.conflictLostLabel,
-                who: widget.deviceLabel(group.loserDeviceId),
-                when: when,
-                text: group.loserText,
-                isKept: false,
-                onCopyRequested: () => setState(() => _resultController.text = group.loserText),
+              LayoutBuilder(
+                builder: (context, constraints) =>
+                    constraints.maxWidth >= _ocptConflictEditSideBySide
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: keptBox),
+                          const SizedBox(width: 12),
+                          Expanded(child: lostBox),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [keptBox, const SizedBox(height: 8), lostBox],
+                      ),
               ),
               const SizedBox(height: 12),
               Text(tr.conflictEditResultLabel, style: theme.textTheme.labelSmall),
@@ -164,7 +209,8 @@ class _OcptConflictEditDialogState extends State<OcptConflictEditDialog> {
   }
 }
 
-/// One version of the conflict in the edit dialog, with the button copying it into the result.
+/// One version of the conflict in the edit dialog: a header row (who, when) with the button
+/// copying the version into the result, and the version itself in a neutral box.
 class _OcptConflictEditVersion extends StatelessWidget {
   /// What the version is called.
   final String label;
@@ -178,9 +224,6 @@ class _OcptConflictEditVersion extends StatelessWidget {
   /// The text of the version.
   final String text;
 
-  /// Whether this is the version that stays in the text.
-  final bool isKept;
-
   /// Called to copy the version into the result.
   final VoidCallback onCopyRequested;
 
@@ -190,23 +233,33 @@ class _OcptConflictEditVersion extends StatelessWidget {
     required this.who,
     required this.when,
     required this.text,
-    required this.isKept,
     required this.onCopyRequested,
   });
 
   /// Build the version as a [Column].
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      OcptConflictVersion(label: label, who: who, when: when, text: text, isKept: isKept),
-      Align(
-        alignment: Alignment.centerRight,
-        child: TextButton(
-          onPressed: onCopyRequested,
-          child: Text(Tr.of(context).conflictEditCopyToResult),
+  Widget build(BuildContext context) {
+    final tr = Tr.of(context);
+    final theme = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                tr.conflictVersionAuthorship(label, who, when),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            TextButton(onPressed: onCopyRequested, child: Text(tr.conflictEditCopyToResult)),
+          ],
         ),
-      ),
-    ],
-  );
+        OcptConflictVersionText(text: text),
+      ],
+    );
+  }
 }

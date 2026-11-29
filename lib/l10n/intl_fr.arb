@@ -2415,8 +2415,7 @@
   "conflictResolveFailed": "Le conflit n'a pas pu être résolu.",
   "conflictResolvePassageGone": "Le passage a changé depuis : l'autre version n'a pas pu être remise.",
   "conflictResolvedWithoutPlacing": "Le résultat est enregistré, mais le passage a changé : le texte est resté tel quel.",
-  "conflictEditTitle": "Modifier — composer à la main",
-  "conflictEditSubtitle": "Résoudre le conflit",
+  "conflictEditTitle": "Résoudre le conflit",
   "conflictEditCopyToResult": "Copier dans le résultat",
   "conflictEditResultLabel": "Résultat",
   "conflictEditResultHint": "Le résultat remplace la valeur actuelle chez tout le monde. Les deux versions restent consultables 30 jours dans « Résolus ».",
@@ -2443,5 +2442,8 @@
   "namePromptContinue": "Continuer",
   "settingsDeviceNameLabel": "Nom pour la synchro",
   "settingsDeviceNameHint": "Montré aux personnes avec qui vous partagez des projets, à côté de vos modifications.",
-  "settingsSyncSectionTitle": "Synchronisation"
+  "settingsSyncSectionTitle": "Synchronisation",
+  "conflictTakeOtherWholeTitle": "Remplacer tout le texte ?",
+  "conflictTakeOtherWholeMessage": "Tout ce qui a été écrit depuis est remplacé par l'autre version. Une copie de sécurité du texte actuel est conservée dans les instantanés.",
+  "conflictTakeOtherWholeConfirm": "Remplacer le texte"
 }

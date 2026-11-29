@@ -46,12 +46,17 @@ class OcptEditorSearchTextController extends TextEditingController {
 
   /// Replace the conflicting passages this controller tints and repaint, unless [ranges] is exactly
   /// what is already held: the raw mode's counterpart of the styled editor's margin bar.
-  void updateConflictRanges(List<(int, int)> ranges) {
+  ///
+  /// With [isSilent] nobody is told: a field leaving the tree forgets its passages without waking
+  /// listeners that may sit on a deactivated element.
+  void updateConflictRanges(List<(int, int)> ranges, {bool isSilent = false}) {
     if (listEquals(_conflictRanges, ranges)) {
       return;
     }
     _conflictRanges = ranges;
-    notifyListeners();
+    if (!isSilent) {
+      notifyListeners();
+    }
   }
 
   /// Replace the matches this controller paints and repaint, unless [matches] and

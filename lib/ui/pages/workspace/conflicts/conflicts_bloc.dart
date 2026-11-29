@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_synchronised_tables.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
@@ -60,6 +61,12 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
   /// The ids of the cards already announced, so a notice is never repeated.
   final Set<String> _announcedIds;
 
+  /// What the open modes hold unsaved and must write before a decision reads the text.
+  final List<Future<void> Function()> _flushers;
+
+  /// The timer of the debounced read a local save asks for, or null when none is pending.
+  Timer? _reloadTimer;
+
   /// The subscription to what the syncs applied, cancelled when this bloc closes.
   StreamSubscription<OcptAppliedChanges>? _appliedChangesSubscription;
 
@@ -78,7 +85,16 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
        _syncManager = syncManager ?? _registered<OcptSyncManager>(),
        _propertiesManager = propertiesManager ?? _registered<OcptPropertiesManager>(),
        _announcedIds = {},
+       _flushers = [],
        super(const OcptConflictsState.init());
+
+  /// Register [flusher], which writes what a mode holds unsaved, to be awaited before a decision
+  /// reads the text; answers what unregisters it.
+  VoidCallback registerFlusher(Future<void> Function() flusher) {
+    _flushers.add(flusher);
+
+    return () => _flushers.remove(flusher);
+  }
 
   /// {@macro act_flutter_utility.BlocForMixin.registerMixinEvents}
   @override
@@ -94,7 +110,13 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
 
     _appliedChangesSubscription = _syncManager?.appliedChanges.listen((changes) {
       if (!isClosed && changes.tableNames.any(_watchedTableNames.contains)) {
-        add(const OcptConflictsReloadRequestedEvent(announce: true));
+        // A burst of local saves is read once, a moment after the last.
+        _reloadTimer?.cancel();
+        _reloadTimer = Timer(const Duration(milliseconds: 300), () {
+          if (!isClosed) {
+            add(const OcptConflictsReloadRequestedEvent(announce: true));
+          }
+        });
       }
     });
     _projectSubscription = _projectsManager?.currentProjectStream.listen((_) {
@@ -133,6 +155,9 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
 
     OcptConflictResolveOutcome? outcome;
     try {
+      for (final flusher in List.of(_flushers)) {
+        await flusher();
+      }
       final resolved = await service.resolve(
         database: project.database,
         group: event.group,
@@ -140,6 +165,16 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
         editedText: event.editedText,
       );
       outcome = resolved.isError ? null : resolved.value;
+      if (outcome == OcptConflictResolveOutcome.resolved ||
+          outcome == OcptConflictResolveOutcome.resolvedWithoutPlacing) {
+        // The modes read the text, and what derives from it, again.
+        _syncManager?.announceLocalChanges(
+          OcptAppliedChanges(
+            tableNames: {...ocptDerivedTableNames, 'sync_conflict_decisions'},
+            screenplayIds: {event.group.screenplayId},
+          ),
+        );
+      }
     } catch (error, stackTrace) {
       _logger.w("A conflict could not be resolved: ${error.runtimeType}", null, stackTrace);
     }
@@ -181,21 +216,21 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
         : (await _propertiesManager?.loadOrCreateDeviceId()) ?? '';
     final groups = await syncManager.conflictService.loadGroups(fileDatabase: project.fileDatabase);
     final names = await syncManager.deviceService.loadNames(database: project.fileDatabase);
-    final author = await syncManager.conflictService.loadLatestForeignAuthor(
+    final author = await syncManager.conflictService.loadLatestForeignAuthors(
       fileDatabase: project.fileDatabase,
       ownDeviceId: ownDeviceId,
     );
     if (!groups.isError && !names.isError) {
       final cards = groups.value!;
-      final notice = announce ? _noticeFor(cards, ownDeviceId) : null;
-      _announcedIds.addAll(cards.where((card) => card.isOpen).expand((card) => card.rowIds));
+      final notice = announce && !project.isReadOnly ? _noticeFor(cards, ownDeviceId) : null;
+      _announcedIds.addAll(cards.where((card) => card.isOpen).map(_announcementKey));
 
       emit(
         state.copyWithRead(
           groups: cards,
           deviceNames: names.value ?? const {},
           ownDeviceId: ownDeviceId,
-          latestForeignAuthorId: author.isError ? '' : (author.value ?? ''),
+          latestForeignAuthorIds: author.isError ? const {} : (author.value ?? const {}),
           isReadOnly: project.isReadOnly,
           notice: notice,
         ),
@@ -203,14 +238,21 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     }
   }
 
+  /// Get what says a card was told of: its rows and the decisions that stand, so a card that
+  /// reopens is told again, once.
+  String _announcementKey(OcptConflictGroup card) =>
+      '${card.rowIds.join(',')}/${card.verdict.standing.map((d) => d.id).join(',')}';
+
   /// Get the notice for the open cards of [cards] not announced before that involve an edit of
   /// [ownDeviceId], or null when there is none.
   OcptConflictsNotice? _noticeFor(List<OcptConflictGroup> cards, String ownDeviceId) {
     final fresh = [
       for (final card in cards)
         if (card.isOpen &&
-            !card.rowIds.every(_announcedIds.contains) &&
-            (card.winnerDeviceId == ownDeviceId || card.loserDeviceId == ownDeviceId))
+            !_announcedIds.contains(_announcementKey(card)) &&
+            (card.winnerDeviceId == ownDeviceId ||
+                card.loserDeviceId == ownDeviceId ||
+                card.verdict.standing.any((d) => d.deviceId == ownDeviceId)))
           card,
     ];
     if (fresh.isEmpty) {
@@ -241,6 +283,7 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
   /// {@macro act_flutter_utility.BlocForMixin.close}
   @override
   Future<void> close() async {
+    _reloadTimer?.cancel();
     await _appliedChangesSubscription?.cancel();
     await _projectSubscription?.cancel();
 

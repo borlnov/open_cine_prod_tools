@@ -201,6 +201,10 @@ class _OcptSharingRemoteBody extends StatelessWidget {
   }) async {
     final bloc = context.read<OcptSharingBloc>();
     final deviceName = state.isDeviceNameMissing ? await OcptNamePromptDialog.show(context) : null;
+    if (!context.mounted || bloc.isClosed) {
+      return;
+    }
+
     bloc.add(
       OcptSharingPairRequestedEvent(
         relayBaseUri: relayBaseUri,

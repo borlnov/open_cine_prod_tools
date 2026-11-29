@@ -957,7 +957,7 @@ class _OcptStyledScreenplayEditorState extends State<OcptStyledScreenplayEditor>
   /// different node, resolved through [_mapping] (a node's index is no longer always its source
   /// line, now that blank source lines are folded into metadata instead of being their own node).
   void _onSelectionChanged() {
-    final line = _jumpHandler.lineOfNode(_composer.selection?.extent.nodeId);
+    final line = _jumpHandler.lineOfNode(_composer.selection?.extent.nodeId, _lastSyncedText);
     if (line != null && line != _lastReportedLine) {
       _lastReportedLine = line;
       widget.onCaretLineChanged(line);

@@ -22,6 +22,8 @@ import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_version
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_zoom_area.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
 
 /// The tabbed right dock (formatted preview, raw mode only; the Fountain syntax guide, the scene
 /// inspector, the read-only metadata panel and the project versions, all four in both modes), the
@@ -94,7 +96,10 @@ class OcptEditorRightDockView extends StatelessWidget {
             statistics: statistics.sceneStatistics,
             conflictCount: currentSceneIndex == null
                 ? 0
-                : conflicts.openGroups
+                : conflicts
+                      .openGroupsOfScreenplay(
+                        context.read<OcptWorkspaceBloc>().state.selectedEpisodeId,
+                      )
                       .where((group) => group.sceneNumber == currentSceneIndex + 1)
                       .length,
             onConflictsRequested: () => context.read<OcptEditorBloc>().add(
@@ -115,6 +120,16 @@ class OcptEditorRightDockView extends StatelessWidget {
         builder: (context) => OcptConflictsPanel(
           mode: OcptWorkspaceMode.screenplay,
           onGoToRequested: (group) {
+            final episodeId = context.read<OcptWorkspaceBloc>().state.selectedEpisodeId;
+            if (episodeId != null && group.screenplayId != episodeId) {
+              // The passage is in another episode: opening it is the whole of the way there.
+              context.read<OcptWorkspaceBloc>().add(
+                OcptWorkspaceEpisodeSelectedEvent(episodeId: group.screenplayId),
+              );
+
+              return;
+            }
+
             final span = ocptLocatePassage(
               text: state.text,
               passage: group.winnerText,

@@ -57,13 +57,17 @@ class _OcptEditorRawConflictFeederState extends State<OcptEditorRawConflictFeede
   void _feedAfterFrame() {
     final controller = widget.controller;
     final ranges = [for (final span in widget.spans) (span.startOffset, span.endOffset)];
-    SchedulerBinding.instance.addPostFrameCallback((_) => controller.updateConflictRanges(ranges));
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        controller.updateConflictRanges(ranges);
+      }
+    });
   }
 
   /// Stop tinting: the field is leaving.
   @override
   void dispose() {
-    widget.controller.updateConflictRanges(const []);
+    widget.controller.updateConflictRanges(const [], isSilent: true);
     super.dispose();
   }
 }

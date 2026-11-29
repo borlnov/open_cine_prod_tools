@@ -5,7 +5,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_resolution_record.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_decisions.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_relative_time.dart';
@@ -73,7 +73,8 @@ class OcptConflictCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
     final theme = Theme.of(context);
-    final record = group.record;
+    final isReopened = group.verdict.phase == OcptConflictPhase.reopened;
+    final candidates = group.verdict.candidates;
 
     return Card(
       margin: EdgeInsets.zero,
@@ -85,21 +86,38 @@ class OcptConflictCard extends StatelessWidget {
             if (locationLabel != null) ...[
               Row(
                 children: [
-                  Icon(Icons.warning_amber_rounded, size: 14, color: ocptWarningColor(context)),
-                  const SizedBox(width: 4),
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: ocptWarningColor(context),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
                   Expanded(child: Text(locationLabel!, style: theme.textTheme.labelSmall)),
                 ],
               ),
+              if (group.sceneHeading.isNotEmpty && !group.isFullText)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2, left: 14),
+                  child: Text(
+                    group.sceneHeading,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontFamily: ocpt_theme.ocptMonospaceFontFamily,
+                    ),
+                  ),
+                ),
               const SizedBox(height: 8),
             ],
             if (group.isFullText) ...[
               Text(tr.conflictFullTextNote, style: theme.textTheme.bodySmall),
               const SizedBox(height: 8),
             ],
-            if (record != null && !record.isResolved) ...[
+            if (isReopened) ...[
               Text(
                 tr.conflictReopenedNote(
-                  record.alternatives.map((alt) => deviceLabel(alt.deviceId)).join(', '),
+                  group.verdict.standing.map((d) => deviceLabel(d.deviceId)).toSet().join(', '),
                 ),
                 style: theme.textTheme.bodySmall?.copyWith(color: ocptWarningColor(context)),
               ),
@@ -107,18 +125,18 @@ class OcptConflictCard extends StatelessWidget {
             ],
             OcptConflictVersion(
               label: keptLabel ?? tr.conflictKeptLabel,
-              who: deviceLabel(group.winnerDeviceId),
+              who: deviceLabel(isReopened ? candidates.first.deviceId : group.winnerDeviceId),
               when: formatRelativeTime(context, group.detectedAt),
-              text: group.winnerText,
+              text: group.currentText,
               isKept: true,
               hasText: !group.isFullText,
             ),
             const SizedBox(height: 8),
             OcptConflictVersion(
               label: tr.conflictLostLabel,
-              who: deviceLabel(group.loserDeviceId),
+              who: deviceLabel(isReopened ? candidates[1].deviceId : group.loserDeviceId),
               when: formatRelativeTime(context, group.detectedAt),
-              text: _truncated(group.loserText),
+              text: _truncated(group.otherText),
               isKept: false,
             ),
             if (!group.isFullText && !group.canTakeOther && onKeepRequested != null) ...[
@@ -147,8 +165,8 @@ class OcptConflictCard extends StatelessWidget {
 
   /// Get [text] cut to a short preview when the card is about a whole text.
   String _truncated(String text) =>
-      group.isFullText && text.length > _ocptConflictFullTextPreviewLength
-      ? '${text.substring(0, _ocptConflictFullTextPreviewLength)}…'
+      group.isFullText && text.runes.length > _ocptConflictFullTextPreviewLength
+      ? '${String.fromCharCodes(text.runes.take(_ocptConflictFullTextPreviewLength))}…'
       : text;
 }
 
@@ -188,14 +206,12 @@ class OcptConflictVersion extends StatelessWidget {
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
     final theme = Theme.of(context);
-    final tint = isKept ? theme.colorScheme.primary : ocptWarningColor(context);
-
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: tint.withValues(alpha: ocpt_theme.ocptSelectedStateAlpha / 2),
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
         borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusSmall),
-        border: Border(left: BorderSide(color: tint, width: 2)),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -221,11 +237,11 @@ class OcptConflictVersion extends StatelessWidget {
 
 /// Get how the decision [record] reads in a resolved card's history line (`Julie kept…`), given the
 /// label of its author.
-String ocptConflictDecisionLine(Tr tr, OcptConflictResolutionRecord record, String who) =>
+String ocptConflictDecisionLine(Tr tr, OcptConflictDecision record, String who) =>
     switch (record.choice) {
       OcptConflictChoice.takeOther => tr.conflictResolvedTakeOther(who),
       OcptConflictChoice.edit => tr.conflictResolvedEdit(who),
-      OcptConflictChoice.keep || OcptConflictChoice.reopened => tr.conflictResolvedKeep(who),
+      OcptConflictChoice.keep => tr.conflictResolvedKeep(who),
     };
 
 /// The row of actions of a conflict card: the ones whose callback is null are left out.
@@ -268,6 +284,34 @@ class _OcptConflictActions extends StatelessWidget {
         if (onGoToRequested != null)
           TextButton(onPressed: onGoToRequested, child: Text(tr.conflictActionGoTo)),
       ],
+    );
+  }
+}
+
+/// The text of a version in its neutral box, in the screenplay's own font.
+class OcptConflictVersionText extends StatelessWidget {
+  /// The text of the version.
+  final String text;
+
+  /// Class constructor
+  const OcptConflictVersionText({super.key, required this.text});
+
+  /// Build the text as a [Container].
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusSmall),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Text(
+        text,
+        style: theme.textTheme.bodySmall?.copyWith(fontFamily: ocpt_theme.ocptMonospaceFontFamily),
+      ),
     );
   }
 }

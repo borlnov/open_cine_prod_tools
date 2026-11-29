@@ -67,6 +67,9 @@ class _OcptJoiningViewState extends State<OcptJoiningView> {
   /// for) came from the scanner tab rather than the manual form — see [_scanStatus].
   bool _lastSubmissionFromScanner = false;
 
+  /// Whether the name of this device is being asked for, so a second decode of a code waits.
+  bool _isAskingName = false;
+
   /// Build the joining view as a [BlocConsumer].
   @override
   Widget build(BuildContext context) => BlocConsumer<OcptJoiningBloc, OcptJoiningState>(
@@ -143,11 +146,26 @@ class _OcptJoiningViewState extends State<OcptJoiningView> {
   /// Ask for the name of this device when none is stored (`Later` leaves it for the next time),
   /// then ask the bloc to join, from the invite link typed or the text a scan decoded.
   Future<void> _askNameThenJoin({String? inviteLinkText, String? scannedText}) async {
+    if (_isAskingName) {
+      // A second decode of the same code while the name is asked for must not stack a second one.
+      return;
+    }
+
     final bloc = context.read<OcptJoiningBloc>();
     final confirmText = Tr.of(context).joiningDestinationConfirmAction;
-    final deviceName = bloc.state.isDeviceNameMissing
-        ? await OcptNamePromptDialog.show(context)
-        : null;
+    String? deviceName;
+    if (bloc.state.isDeviceNameMissing) {
+      _isAskingName = true;
+      try {
+        deviceName = await OcptNamePromptDialog.show(context);
+      } finally {
+        _isAskingName = false;
+      }
+    }
+    if (!mounted || bloc.isClosed) {
+      return;
+    }
+
     bloc.add(
       scannedText != null
           ? OcptJoiningInviteScannedEvent(

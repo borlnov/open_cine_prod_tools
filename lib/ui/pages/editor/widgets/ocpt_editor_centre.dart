@@ -2,12 +2,9 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import 'dart:async';
-
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_spans.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_search_state.dart';
@@ -18,13 +15,14 @@ import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_editor_search_text_con
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_styled_editor_controller.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_conflict_bars_layer.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_styled_screenplay_editor.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_conflict_spans_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_find_bar_slot.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_preview.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_preview_layout.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_raw_conflict_feeder.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_source_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_zoom_area.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_zoom_wheel.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_popover.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
@@ -157,14 +155,19 @@ class OcptEditorCentre extends StatelessWidget {
         ? OcptEditorZoomWheel(
             onZoomStepRequested: isZoomAvailable ? (direction, _) => onStep(direction) : null,
             child: OcptConflictsBuilder(
-              builder: (context, conflicts) => OcptEditorRawConflictFeeder(
-                controller: textController,
-                spans: _conflictSpansOf(context, conflicts),
-                child: OcptEditorSourceField(
+              builder: (context, conflicts) => OcptConflictSpansBuilder(
+                text: state.text,
+                screenplayId: context.read<OcptWorkspaceBloc>().state.selectedEpisodeId,
+                groups: conflicts.openGroups,
+                builder: (context, spans) => OcptEditorRawConflictFeeder(
                   controller: textController,
-                  scrollController: scrollController,
-                  focusNode: focusNode,
-                  undoController: undoController,
+                  spans: spans,
+                  child: OcptEditorSourceField(
+                    controller: textController,
+                    scrollController: scrollController,
+                    focusNode: focusNode,
+                    undoController: undoController,
+                  ),
                 ),
               ),
             ),
@@ -176,28 +179,39 @@ class OcptEditorCentre extends StatelessWidget {
             onFitFactorMeasured: onFit,
             onZoomStepRequested: onStep,
             builder: (factor, onZoomStepRequested) => OcptConflictsBuilder(
-              builder: (context, conflicts) => OcptStyledScreenplayEditor(
+              builder: (context, conflicts) => OcptConflictSpansBuilder(
                 text: state.text,
-                pageSetup: state.pageSetup,
-                isPageSimulationEnabled: isPageSimulationLive,
-                isCompact: isCompact,
-                usesPaperColorsWhileFluid: isPhoneWidth,
-                zoom: factor,
-                onZoomStepRequested: onZoomStepRequested,
-                areSceneNumbersVisible: state.areStyledSceneNumbersVisible,
-                isSpellCheckVisible: state.isSpellCheckVisible,
-                onTextChanged: (text) => editorBloc.add(OcptEditorTextChangedEvent(text: text)),
-                onCaretLineChanged: (line) => editorBloc.add(OcptEditorCaretMovedEvent(line: line)),
-                jumpRequest: state.jumpRequest,
-                styledController: styledController,
-                onSpellingSuggestionsRequested: spellCheckBloc.spellingSuggestionsFor,
-                onWordIgnored: (word) => spellCheckBloc.add(OcptEditorWordIgnoredEvent(word: word)),
-                onWordLearned: (word) => spellCheckBloc.add(OcptEditorWordLearnedEvent(word: word)),
-                conflictBars: OcptConflictBars(
-                  spans: _conflictSpansOf(context, conflicts),
-                  tooltip: Tr.of(context).conflictMarginBarTooltip,
-                  onTapped: (groupId, position) => unawaited(
-                    OcptConflictPopover.show(context, groupId: groupId, globalPosition: position),
+                screenplayId: context.read<OcptWorkspaceBloc>().state.selectedEpisodeId,
+                groups: conflicts.openGroups,
+                builder: (context, spans) => OcptStyledScreenplayEditor(
+                  text: state.text,
+                  pageSetup: state.pageSetup,
+                  isPageSimulationEnabled: isPageSimulationLive,
+                  isCompact: isCompact,
+                  usesPaperColorsWhileFluid: isPhoneWidth,
+                  zoom: factor,
+                  onZoomStepRequested: onZoomStepRequested,
+                  areSceneNumbersVisible: state.areStyledSceneNumbersVisible,
+                  isSpellCheckVisible: state.isSpellCheckVisible,
+                  onTextChanged: (text) => editorBloc.add(OcptEditorTextChangedEvent(text: text)),
+                  onCaretLineChanged: (line) =>
+                      editorBloc.add(OcptEditorCaretMovedEvent(line: line)),
+                  jumpRequest: state.jumpRequest,
+                  styledController: styledController,
+                  onSpellingSuggestionsRequested: spellCheckBloc.spellingSuggestionsFor,
+                  onWordIgnored: (word) =>
+                      spellCheckBloc.add(OcptEditorWordIgnoredEvent(word: word)),
+                  onWordLearned: (word) =>
+                      spellCheckBloc.add(OcptEditorWordLearnedEvent(word: word)),
+                  conflictBars: OcptConflictBars(
+                    spans: spans,
+                    left: _conflictBarLeft(factor, isCompact && !isPageSimulationLive),
+                    tooltip: Tr.of(context).conflictMarginBarTooltip,
+                    onTapped: (groupId, position) => OcptConflictPopover.show(
+                      context,
+                      groupId: groupId,
+                      globalPosition: position,
+                    ),
                   ),
                 ),
               ),
@@ -216,17 +230,15 @@ class OcptEditorCentre extends StatelessWidget {
     );
   }
 
-  /// Get where the open conflicts of the screenplay shown stand in the text, none when there is no
-  /// open conflict to look for.
-  List<OcptConflictSpan> _conflictSpansOf(BuildContext context, OcptConflictsState conflicts) {
-    if (conflicts.openCount == 0) {
-      return const [];
-    }
+  /// Get where the margin bar of a conflicting passage stands: in the page's left margin, about
+  /// twelve pixels left of the column the scene numbers take, which itself is left of the action
+  /// text; everything scales with the zoom [factor] (and the compact fluid scale).
+  double _conflictBarLeft(double factor, bool isCompactFluid) {
+    final layout = OcptEditorPreviewLayout(metrics: state.pageSetup.toMetrics(), zoom: factor);
+    final scale = isCompactFluid ? OcptEditorPreviewLayout.compactLayoutScale : 1.0;
+    final numberColumn = state.areStyledSceneNumbersVisible ? layout.glyphWidth * 4 : 0.0;
+    final left = layout.indentOf(layout.metrics.action) * scale - numberColumn - 12 * factor;
 
-    return ocptConflictSpans(
-      text: state.text,
-      screenplayId: context.read<OcptWorkspaceBloc>().state.selectedEpisodeId,
-      groups: conflicts.openGroups,
-    );
+    return left < 0 ? 0 : left;
   }
 }

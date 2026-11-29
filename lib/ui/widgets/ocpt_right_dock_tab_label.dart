@@ -41,38 +41,39 @@ class OcptRightDockTabLabel extends StatelessWidget {
       mouseCursor: ocpt_theme.ocptClickableCursor,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-        child: Column(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(label, style: theme.textTheme.labelSmall?.copyWith(color: color)),
-                if (badgeCount > 0) ...[
-                  const SizedBox(width: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 5),
-                    decoration: BoxDecoration(
-                      color: ocptWarningColor(context),
-                      borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusLarge),
-                    ),
-                    child: Text(
-                      '$badgeCount',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.surface,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
+                const SizedBox(height: 4),
+                Container(
+                  height: 2,
+                  width: 32,
+                  color: isActive ? theme.colorScheme.primary : Colors.transparent,
+                ),
               ],
             ),
-            const SizedBox(height: 4),
-            Container(
-              height: 2,
-              width: 32,
-              color: isActive ? theme.colorScheme.primary : Colors.transparent,
-            ),
+            if (badgeCount > 0) ...[
+              const SizedBox(width: 4),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                decoration: BoxDecoration(
+                  color: ocptWarningColor(context),
+                  borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusLarge),
+                ),
+                child: Text(
+                  '$badgeCount',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.surface,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
