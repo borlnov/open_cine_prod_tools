@@ -42,6 +42,7 @@ import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_dock_ta
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_format_controls.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_format_overflow_menu.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_mode_toggle.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_passage_notice.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_read_only_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_right_dock_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_scene_panel.dart';
@@ -49,7 +50,6 @@ import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_status_
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_zoom_intent.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_package_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_wired_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_toolbar_menu_item_label.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock.dart';
@@ -851,29 +851,6 @@ class _EditorViewState extends State<_EditorView> {
     return "\n".allMatches(text.substring(0, clampedOffset)).length;
   }
 
-  /// Tell, without blocking, that a merge changed the passage under the caret, and who wrote what
-  /// changed it when that is known.
-  void _tellPassageChanged(BuildContext context) {
-    final conflicts = ocptMaybeConflictsBloc(context)?.state;
-    if (conflicts != null && conflicts.localDecisionEpoch != _seenDecisionEpoch) {
-      // The text changed because this person decided: nobody else just changed it.
-      _seenDecisionEpoch = conflicts.localDecisionEpoch;
-
-      return;
-    }
-
-    final episodeId = context.read<OcptWorkspaceBloc>().state.selectedEpisodeId;
-    final authors = conflicts?.latestForeignAuthorIds ?? const <String, String>{};
-    final authorId = episodeId != null
-        ? authors[episodeId] ?? ''
-        : (authors.length == 1 ? authors.values.single : '');
-    final tr = Tr.of(context);
-    final message = conflicts == null || authorId.isEmpty
-        ? tr.conflictPassageChangedNoticeAnonymous
-        : tr.conflictPassageChangedNotice(ocptConflictDeviceLabel(tr, conflicts, authorId));
-    ocptShowNotice(context, message, isError: false);
-  }
-
   /// Apply bloc-driven effects onto the page: keeping the raw text controller in sync with any
   /// text change that didn't originate from it (the initial load, or an edit made in styled
   /// mode), scene jump requests, the transient save error SnackBar, and the live dock fractions.
@@ -922,7 +899,7 @@ class _EditorViewState extends State<_EditorView> {
               after: state.text,
               line: state.currentLine,
             )) {
-          _tellPassageChanged(context);
+          _seenDecisionEpoch = ocptTellPassageChanged(context, _seenDecisionEpoch);
         }
       } finally {
         _isApplyingProgrammaticChange = false;
