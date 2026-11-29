@@ -1,0 +1,109 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_passage.dart';
+
+void main() {
+  const text = 'a\nb\nc\nkept 1\nkept 2\nd\ne\nf';
+
+  group('ocptLocatePassage', () {
+    test('finds the passage by its text and context, the line being a hint', () {
+      final span = ocptLocatePassage(
+        text: text,
+        passage: 'kept 1\nkept 2',
+        contextBefore: 'b\nc',
+        contextAfter: 'd\ne',
+        hintLine: 40,
+      );
+
+      expect(span?.start, 3);
+      expect(span?.length, 2);
+    });
+
+    test('answers null once the passage or its context changed', () {
+      expect(
+        ocptLocatePassage(
+          text: text.replaceFirst('kept 2', 'edited'),
+          passage: 'kept 1\nkept 2',
+          contextBefore: 'b\nc',
+          contextAfter: 'd\ne',
+          hintLine: 3,
+        ),
+        isNull,
+      );
+      expect(
+        ocptLocatePassage(
+          text: text.replaceFirst('\nc\n', '\nx\n'),
+          passage: 'kept 1\nkept 2',
+          contextBefore: 'b\nc',
+          contextAfter: 'd\ne',
+          hintLine: 3,
+        ),
+        isNull,
+      );
+    });
+
+    test('takes the occurrence nearest the hint', () {
+      const twice = 'x\nsame\ny\nx\nsame\ny';
+
+      expect(
+        ocptLocatePassage(
+          text: twice,
+          passage: 'same',
+          contextBefore: 'x',
+          contextAfter: 'y',
+          hintLine: 4,
+        )?.start,
+        4,
+      );
+      expect(
+        ocptLocatePassage(
+          text: twice,
+          passage: 'same',
+          contextBefore: 'x',
+          contextAfter: 'y',
+          hintLine: 0,
+        )?.start,
+        1,
+      );
+    });
+
+    test('finds the place of a passage the kept side deleted', () {
+      final span = ocptLocatePassage(
+        text: 'a\nb\nc',
+        passage: '',
+        contextBefore: 'a',
+        contextAfter: 'b\nc',
+        hintLine: 1,
+      );
+
+      expect(span?.start, 1);
+      expect(span?.length, 0);
+    });
+  });
+
+  group('ocptReplacePassage', () {
+    test('replaces the lines of a span', () {
+      const span = OcptPassageSpan(start: 3, length: 2);
+
+      expect(
+        ocptReplacePassage(text: text, span: span, replacement: 'other'),
+        'a\nb\nc\nother\nd\ne\nf',
+      );
+      expect(ocptReplacePassage(text: text, span: span, replacement: ''), 'a\nb\nc\nd\ne\nf');
+    });
+
+    test('inserts at a place between two lines', () {
+      expect(
+        ocptReplacePassage(
+          text: 'a\nb',
+          span: const OcptPassageSpan(start: 1, length: 0),
+          replacement: 'x\ny',
+        ),
+        'a\nx\ny\nb',
+      );
+    });
+  });
+}
