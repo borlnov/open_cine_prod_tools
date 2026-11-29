@@ -172,45 +172,45 @@ class OcptEditorCentre extends StatelessWidget {
               ),
             ),
           )
-        : OcptEditorZoomArea(
-            zoom: state.styledPageZoom,
-            pageSetup: state.pageSetup,
-            isZoomAvailable: isZoomAvailable,
-            onFitFactorMeasured: onFit,
-            onZoomStepRequested: onStep,
-            builder: (factor, onZoomStepRequested) => OcptConflictsBuilder(
-              builder: (context, conflicts) => OcptConflictSpansBuilder(
-                text: state.text,
-                screenplayId: context.read<OcptWorkspaceBloc>().state.selectedEpisodeId,
-                groups: conflicts.openGroups,
-                builder: (context, spans) => OcptStyledScreenplayEditor(
+        : OcptConflictPopoverHost(
+            child: OcptEditorZoomArea(
+              zoom: state.styledPageZoom,
+              pageSetup: state.pageSetup,
+              isZoomAvailable: isZoomAvailable,
+              onFitFactorMeasured: onFit,
+              onZoomStepRequested: onStep,
+              builder: (factor, onZoomStepRequested) => OcptConflictsBuilder(
+                builder: (context, conflicts) => OcptConflictSpansBuilder(
                   text: state.text,
-                  pageSetup: state.pageSetup,
-                  isPageSimulationEnabled: isPageSimulationLive,
-                  isCompact: isCompact,
-                  usesPaperColorsWhileFluid: isPhoneWidth,
-                  zoom: factor,
-                  onZoomStepRequested: onZoomStepRequested,
-                  areSceneNumbersVisible: state.areStyledSceneNumbersVisible,
-                  isSpellCheckVisible: state.isSpellCheckVisible,
-                  onTextChanged: (text) => editorBloc.add(OcptEditorTextChangedEvent(text: text)),
-                  onCaretLineChanged: (line) =>
-                      editorBloc.add(OcptEditorCaretMovedEvent(line: line)),
-                  jumpRequest: state.jumpRequest,
-                  styledController: styledController,
-                  onSpellingSuggestionsRequested: spellCheckBloc.spellingSuggestionsFor,
-                  onWordIgnored: (word) =>
-                      spellCheckBloc.add(OcptEditorWordIgnoredEvent(word: word)),
-                  onWordLearned: (word) =>
-                      spellCheckBloc.add(OcptEditorWordLearnedEvent(word: word)),
-                  conflictBars: OcptConflictBars(
-                    spans: spans,
-                    left: _conflictBarLeft(factor, isCompact && !isPageSimulationLive),
-                    tooltip: Tr.of(context).conflictMarginBarTooltip,
-                    onTapped: (groupId, position) => OcptConflictPopover.show(
-                      context,
-                      groupId: groupId,
-                      globalPosition: position,
+                  screenplayId: context.read<OcptWorkspaceBloc>().state.selectedEpisodeId,
+                  groups: conflicts.openGroups,
+                  builder: (context, spans) => OcptStyledScreenplayEditor(
+                    text: state.text,
+                    pageSetup: state.pageSetup,
+                    isPageSimulationEnabled: isPageSimulationLive,
+                    isCompact: isCompact,
+                    usesPaperColorsWhileFluid: isPhoneWidth,
+                    zoom: factor,
+                    onZoomStepRequested: onZoomStepRequested,
+                    areSceneNumbersVisible: state.areStyledSceneNumbersVisible,
+                    isSpellCheckVisible: state.isSpellCheckVisible,
+                    onTextChanged: (text) => editorBloc.add(OcptEditorTextChangedEvent(text: text)),
+                    onCaretLineChanged: (line) =>
+                        editorBloc.add(OcptEditorCaretMovedEvent(line: line)),
+                    jumpRequest: state.jumpRequest,
+                    styledController: styledController,
+                    onSpellingSuggestionsRequested: spellCheckBloc.spellingSuggestionsFor,
+                    onWordIgnored: (word) =>
+                        spellCheckBloc.add(OcptEditorWordIgnoredEvent(word: word)),
+                    onWordLearned: (word) =>
+                        spellCheckBloc.add(OcptEditorWordLearnedEvent(word: word)),
+                    conflictBars: OcptConflictBars(
+                      spans: spans,
+                      left: _conflictBarLeft(factor, isCompact && !isPageSimulationLive),
+                      tooltip: Tr.of(context).conflictMarginBarTooltip,
+                      onTapped: (groupId, bar) =>
+                          OcptConflictPopoverHost.maybeOf(context)
+                              ?.show(groupId: groupId, anchor: bar),
                     ),
                   ),
                 ),

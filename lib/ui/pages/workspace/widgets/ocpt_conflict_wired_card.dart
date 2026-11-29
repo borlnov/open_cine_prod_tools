@@ -62,6 +62,10 @@ class OcptConflictWiredCard extends StatelessWidget {
   /// overlay above a dialog would swallow the first click.
   final VoidCallback? onDialogOpening;
 
+  /// Called once a dialog opened over the card closed without an action, for the surface that
+  /// hid out of its way to come back.
+  final VoidCallback? onDialogClosed;
+
   /// Called once an action was sent, for the surface hosting the card (a popover) to close.
   final VoidCallback? onActed;
 
@@ -75,6 +79,7 @@ class OcptConflictWiredCard extends StatelessWidget {
     this.keptLabel,
     this.onActed,
     this.onDialogOpening,
+    this.onDialogClosed,
   });
 
   /// Build the wired card as an [OcptConflictCard].
@@ -120,6 +125,8 @@ class OcptConflictWiredCard extends StatelessWidget {
         isDestructive: false,
       );
       if (confirmed != true) {
+        onDialogClosed?.call();
+
         return;
       }
     }
@@ -152,6 +159,8 @@ class OcptConflictWiredCard extends StatelessWidget {
         ),
       );
       onActed?.call();
+    } else {
+      onDialogClosed?.call();
     }
   }
 }

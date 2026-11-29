@@ -2,29 +2,25 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import 'dart:math';
-
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_popover_placement.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_wired_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 
 /// The width of the popover of a conflicting passage.
 const _ocptConflictPopoverWidth = 340.0;
 
-/// The distance kept between the margin bar and the popover, and from the window's edge.
+/// The distance kept between the passage and the popover, and from the window's edge.
 const _ocptConflictPopoverGap = 12.0;
 
 /// The popover a click on the margin bar of a conflicting passage opens: its title and the same
 /// card as the `Conflicts` tab, without the place (the passage is right there).
 ///
-/// It is an overlay entry over the window, placed **beside the bar, on the side with room** so
-/// that it does not cover the passage, closed by a click outside, by an action, and by itself
-/// once the conflict is no longer open. The overlay sits above the workspace's providers, so the
-/// entry is handed the conflicts bloc to read the card from.
+/// It is shown by an [OcptConflictPopoverHost], which places it under the passage when there is
+/// room, over it otherwise, beside it for a passage taller than either; it closes by a click
+/// outside, by Escape, by an action, and by itself once the conflict is no longer open.
 class OcptConflictPopover extends StatelessWidget {
   /// The id of the card the popover is about.
   final String groupId;
@@ -35,12 +31,16 @@ class OcptConflictPopover extends StatelessWidget {
   /// Called to hide the popover while a dialog is open over it.
   final VoidCallback onDialogOpening;
 
+  /// Called once that dialog is closed without an action, to show the popover again.
+  final VoidCallback onDialogClosed;
+
   /// Class constructor
   const OcptConflictPopover({
     super.key,
     required this.groupId,
     required this.onClose,
     required this.onDialogOpening,
+    required this.onDialogClosed,
   });
 
   /// Build the popover's content: the card, or nothing (and a close) once it is no longer open.
@@ -75,6 +75,7 @@ class OcptConflictPopover extends StatelessWidget {
                 keptLabel: tr.conflictKeptInTextLabel,
                 onActed: onClose,
                 onDialogOpening: onDialogOpening,
+                onDialogClosed: onDialogClosed,
               ),
             ],
           ),
@@ -82,83 +83,154 @@ class OcptConflictPopover extends StatelessWidget {
       );
     },
   );
+}
 
-  /// Show the popover of the card [groupId] beside [globalPosition], the place of the click on the
-  /// margin bar, over the bloc of [context].
-  static void show(
-    BuildContext context, {
-    required String groupId,
-    required Offset globalPosition,
-  }) {
-    final bloc = ocptMaybeConflictsBloc(context);
-    final overlay = Overlay.maybeOf(context, rootOverlay: true);
-    if (bloc == null || overlay == null) {
+/// Hosts the popover of a conflicting passage over the editor it is mounted around.
+///
+/// The popover is tied to what hosts it: it is an [OverlayPortal] of this widget, so it goes with
+/// the editor when the mode changes or the editor is unmounted, it sees the editor's providers (the
+/// conflicts bloc), and the system's back button closes it before it leaves the page.
+class OcptConflictPopoverHost extends StatefulWidget {
+  /// The editor the popover opens over.
+  final Widget child;
+
+  /// Class constructor
+  const OcptConflictPopoverHost({super.key, required this.child});
+
+  /// Create the [OcptConflictPopoverHostState] holding the open popover.
+  @override
+  State<OcptConflictPopoverHost> createState() => OcptConflictPopoverHostState();
+
+  /// Find the host above [context], or null when there is none.
+  static OcptConflictPopoverHostState? maybeOf(BuildContext context) =>
+      context.findAncestorStateOfType<OcptConflictPopoverHostState>();
+}
+
+/// The state of [OcptConflictPopoverHost]: which card is open, next to what.
+class OcptConflictPopoverHostState extends State<OcptConflictPopoverHost> {
+  /// Shows and hides the popover's overlay.
+  final OverlayPortalController _portal = OverlayPortalController();
+
+  /// The card the popover is about, or null while it is closed.
+  String? _groupId;
+
+  /// The passage's bar, in global coordinates.
+  Rect _anchor = Rect.zero;
+
+  /// Whether a dialog is open over the popover, which then hides.
+  bool _isSuspended = false;
+
+  /// Tell whether a popover is open.
+  bool get isOpen => _groupId != null;
+
+  /// Open the popover of the card [groupId] next to [anchor], the global rectangle of its bar.
+  void show({required String groupId, required Rect anchor}) {
+    setState(() {
+      _groupId = groupId;
+      _anchor = anchor;
+      _isSuspended = false;
+    });
+    _portal.show();
+  }
+
+  /// Close the popover.
+  void close() {
+    if (_groupId == null) {
       return;
     }
 
-    final size = MediaQuery.sizeOf(context);
-    // Left of the bar when there is room (the margin and the dock border), right of it otherwise.
-    final fitsLeft = globalPosition.dx - _ocptConflictPopoverWidth - _ocptConflictPopoverGap >= 0;
-    final left = fitsLeft
-        ? globalPosition.dx - _ocptConflictPopoverWidth - _ocptConflictPopoverGap
-        : min(
-            globalPosition.dx + _ocptConflictPopoverGap,
-            size.width - _ocptConflictPopoverWidth - _ocptConflictPopoverGap,
-          );
-    final top = min(globalPosition.dy, max(_ocptConflictPopoverGap, size.height - 360));
+    _portal.hide();
+    if (mounted) {
+      setState(() {
+        _groupId = null;
+        _isSuspended = false;
+      });
+    }
+  }
 
-    final isSuspended = ValueNotifier<bool>(false);
-    late final OverlayEntry entry;
-    void close() {
-      if (entry.mounted) {
-        entry.remove();
+  /// Build the editor, with the popover over it while one is open, and the back button closing it.
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !isOpen,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) {
+        close();
       }
-      isSuspended.dispose();
+    },
+    child: OverlayPortal(
+      controller: _portal,
+      overlayChildBuilder: _buildPopover,
+      child: widget.child,
+    ),
+  );
+
+  /// Build the popover and the transparent layer a click outside it lands on.
+  Widget _buildPopover(BuildContext context) {
+    final groupId = _groupId;
+    if (groupId == null) {
+      return const SizedBox.shrink();
     }
 
-    entry = OverlayEntry(
-      builder: (overlayContext) => BlocProvider<OcptConflictsBloc>.value(
-        value: bloc,
-        child: ValueListenableBuilder<bool>(
-          valueListenable: isSuspended,
-          builder: (context, suspended, child) =>
-              Visibility(visible: !suspended, maintainState: true, child: child!),
-          child: CallbackShortcuts(
-            bindings: {const SingleActivator(LogicalKeyboardKey.escape): close},
-            child: Focus(
-              autofocus: true,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: close),
-                  ),
-                  Positioned(
-                    left: max(_ocptConflictPopoverGap, left),
-                    top: top,
-                    width: _ocptConflictPopoverWidth,
-                    child: Material(
-                      elevation: 6,
-                      borderRadius: BorderRadius.circular(8),
-                      color: Theme.of(overlayContext).colorScheme.surfaceContainerHigh,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(maxHeight: max(160, size.height - top - 12)),
-                        child: SingleChildScrollView(
-                          child: OcptConflictPopover(
-                            groupId: groupId,
-                            onClose: close,
-                            onDialogOpening: () => isSuspended.value = true,
-                          ),
-                        ),
+    return Visibility(
+      visible: !_isSuspended,
+      maintainState: true,
+      child: CallbackShortcuts(
+        bindings: {const SingleActivator(LogicalKeyboardKey.escape): close},
+        child: Focus(
+          autofocus: true,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: close),
+              ),
+              Positioned.fill(
+                child: CustomSingleChildLayout(
+                  delegate: _PopoverLayoutDelegate(anchor: _anchor),
+                  child: Material(
+                    elevation: 6,
+                    borderRadius: BorderRadius.circular(8),
+                    color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                    child: SingleChildScrollView(
+                      child: OcptConflictPopover(
+                        groupId: groupId,
+                        onClose: close,
+                        onDialogOpening: () => setState(() => _isSuspended = true),
+                        onDialogClosed: () => setState(() => _isSuspended = false),
                       ),
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),
     );
-    overlay.insert(entry);
   }
+}
+
+/// Lays the popover out next to the passage, once its own size is known.
+class _PopoverLayoutDelegate extends SingleChildLayoutDelegate {
+  /// The passage's bar, in global coordinates.
+  final Rect anchor;
+
+  /// Class constructor
+  const _PopoverLayoutDelegate({required this.anchor});
+
+  /// Give the popover its width and the height the area leaves it.
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) => BoxConstraints(
+    minWidth: _ocptConflictPopoverWidth,
+    maxWidth: _ocptConflictPopoverWidth,
+    maxHeight: constraints.maxHeight - 2 * _ocptConflictPopoverGap,
+  );
+
+  /// Place the popover where [ocptPlaceConflictPopover] says.
+  @override
+  Offset getPositionForChild(Size size, Size childSize) =>
+      ocptPlaceConflictPopover(anchor: anchor, bounds: size, size: childSize).offset;
+
+  /// Lay out again when the passage moved.
+  @override
+  bool shouldRelayout(_PopoverLayoutDelegate oldDelegate) => oldDelegate.anchor != anchor;
 }

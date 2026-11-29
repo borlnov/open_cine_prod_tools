@@ -43,8 +43,8 @@ class OcptConflictBars {
   /// The tooltip of the bar.
   final String tooltip;
 
-  /// Called with a card and the global position of the click on its bar.
-  final void Function(String groupId, Offset globalPosition) onTapped;
+  /// Called with a card and the global rectangle of its bar, which spans the passage.
+  final void Function(String groupId, Rect globalBar) onTapped;
 
   /// Class constructor
   const OcptConflictBars({
@@ -102,7 +102,8 @@ const _ocptConflictBarHitWidth = 14.0;
 /// from the first node of the passage to its last, the blank lines between them included, in the
 /// page simulation and in the fluid surface alike (both mount the same editor).
 ///
-/// A click on the bar reports the card and where the click was, for the popover to open there.
+/// A click on the bar reports the card and where the bar is, for the popover to open next to the
+/// passage.
 class OcptConflictBarsLayerBuilder implements SuperEditorLayerBuilder {
   /// The passages to mark.
   final List<OcptConflictBarTarget> targets;
@@ -116,8 +117,8 @@ class OcptConflictBarsLayerBuilder implements SuperEditorLayerBuilder {
   /// The tooltip of the bar.
   final String tooltip;
 
-  /// Called with a card and the global position of the click on its bar.
-  final void Function(String groupId, Offset globalPosition) onTapped;
+  /// Called with a card and the global rectangle of its bar, which spans the passage.
+  final void Function(String groupId, Rect globalBar) onTapped;
 
   /// Class constructor
   const OcptConflictBarsLayerBuilder({
@@ -158,8 +159,8 @@ class _OcptConflictBarsLayer extends DocumentLayoutLayerStatelessWidget {
   /// The tooltip of the bar.
   final String tooltip;
 
-  /// Called with a card and the global position of the click on its bar.
-  final void Function(String groupId, Offset globalPosition) onTapped;
+  /// Called with a card and the global rectangle of its bar, which spans the passage.
+  final void Function(String groupId, Rect globalBar) onTapped;
 
   /// Class constructor
   const _OcptConflictBarsLayer({
@@ -200,7 +201,7 @@ class _OcptConflictBarsLayer extends DocumentLayoutLayerStatelessWidget {
             builder: (barContext) {
               void open() {
                 final box = barContext.findRenderObject()! as RenderBox;
-                onTapped(target.groupId, box.localToGlobal(box.size.center(Offset.zero)));
+                onTapped(target.groupId, box.localToGlobal(Offset.zero) & box.size);
               }
 
               return Semantics(
@@ -222,7 +223,7 @@ class _OcptConflictBarsLayer extends DocumentLayoutLayerStatelessWidget {
                     message: tooltip,
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTapUp: (details) => onTapped(target.groupId, details.globalPosition),
+                      onTapUp: (_) => open(),
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: Padding(
