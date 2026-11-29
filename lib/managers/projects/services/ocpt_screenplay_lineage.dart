@@ -155,6 +155,7 @@ class OcptScreenplayLineage {
     mergedParentIds: splitIds(row.mergedParentIds),
     authorVersion: row.authorVersion,
     authorDeviceId: row.authorDeviceId,
+    isEmpty: row.parentId != null && (OcptLineDelta.tryDecode(row.delta)?.isEmpty ?? false),
   );
 
   /// Seal the working text [workingText] of the screenplay [screenplayId] into the lineage, and

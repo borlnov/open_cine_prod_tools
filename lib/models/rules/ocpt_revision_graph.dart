@@ -21,6 +21,11 @@ class OcptRevisionNode {
   /// The device that wrote it.
   final String authorDeviceId;
 
+  /// Tell whether the revision changed nothing of the text it was written over (a decision that
+  /// left the passage alone): it is no authorship, since it holds none of the edits it carries a
+  /// version for. A root is never empty.
+  final bool isEmpty;
+
   /// Class constructor
   const OcptRevisionNode({
     required this.id,
@@ -28,6 +33,7 @@ class OcptRevisionNode {
     required this.mergedParentIds,
     required this.authorVersion,
     required this.authorDeviceId,
+    this.isEmpty = false,
   });
 }
 
@@ -124,6 +130,40 @@ class OcptRevisionGraph {
     }
 
     return common.difference(dominated);
+  }
+
+  /// Get the revision that stands as the author of [id]: [id] itself, unless it changed nothing
+  /// ([OcptRevisionNode.isEmpty]), in which case the latest of the authors of the revisions it was
+  /// written over, recursively; null when [id] is unknown. [cache] keeps the answers, by id.
+  ///
+  /// A decision that left the text alone (Keep) is stamped with a version above everything its
+  /// replica had seen, which says nothing of who wrote the passages the merge compares: counting it
+  /// would let a replica flip a passage it never touched.
+  OcptRevisionNode? authorOf(String id, Map<String, OcptRevisionNode> cache) {
+    final cached = cache[id];
+    if (cached != null) {
+      return cached;
+    }
+
+    final node = nodes[id];
+    if (node == null) {
+      return null;
+    }
+
+    var author = node;
+    if (node.isEmpty) {
+      OcptRevisionNode? latest;
+      for (final parentId in parentsOf(node)) {
+        final parent = authorOf(parentId, cache);
+        if (parent != null &&
+            (latest == null || ocptCompareRevisionAuthorship(parent, latest) > 0)) {
+          latest = parent;
+        }
+      }
+      author = latest ?? node;
+    }
+
+    return cache[id] = author;
   }
 
   /// Get the ids of the revisions [node] was written over, the first parent first.

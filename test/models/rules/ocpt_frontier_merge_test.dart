@@ -13,12 +13,14 @@ OcptRevisionNode _node(
   List<String> merged = const [],
   int version = 1,
   String device = 'd',
+  bool isEmpty = false,
 }) => OcptRevisionNode(
   id: id,
   parentId: parent,
   mergedParentIds: merged,
   authorVersion: version,
   authorDeviceId: device,
+  isEmpty: isEmpty,
 );
 
 /// Run the tests of the merge of the leaves of a screenplay's history.
@@ -150,5 +152,61 @@ void main() {
   test('a text that is not available is answered as null', () {
     expect(merge(nodes, {'r': base, 'x': base}, ['x', 'y']), isNull);
     expect(merge(nodes, {}, []), isNull);
+  });
+
+  group('an empty revision is no authorship', () {
+    final history = [
+      _node('r'),
+      _node('a', parent: 'r', version: 2, device: 'da'),
+      // A decision sealed over `a` with a higher version, which changed nothing.
+      _node('k', parent: 'a', version: 9, device: 'dk', isEmpty: true),
+      _node('e', parent: 'r', version: 5, device: 'de'),
+    ];
+    final texts = {
+      'r': base,
+      'a': base.replaceFirst('b', 'b by a').replaceFirst('f', 'f by a'),
+      'k': base.replaceFirst('b', 'b by a').replaceFirst('f', 'f by a'),
+      'e': base.replaceFirst('f', 'f by e'),
+    };
+
+    test('a passage it did not touch is not flipped by its version', () {
+      for (final frontier in [
+        ['k', 'e'],
+        ['e', 'k'],
+      ]) {
+        final result = merge(history, texts, frontier)!;
+
+        expect(result.text, 'a\nb by a\nc\nd\ne\nf by e\ng\nh');
+        final conflict = result.conflicts.single;
+        expect(conflict.winner.id, 'e');
+        expect(conflict.loser.id, 'a');
+        expect(conflict.loser.authorDeviceId, 'da');
+        expect(conflict.loserText, 'f by a');
+      }
+    });
+
+    test('an empty revision over several leaves is the latest of theirs', () {
+      final merged = [
+        _node('r'),
+        _node('x', parent: 'r', version: 2, device: 'dx'),
+        _node('y', parent: 'r', version: 4, device: 'dy'),
+        _node('k', parent: 'x', merged: ['y'], version: 9, device: 'dk', isEmpty: true),
+        _node('e', parent: 'r', version: 6, device: 'de'),
+      ];
+      final both = {
+        'r': base,
+        'x': base.replaceFirst('b', 'b by x'),
+        'y': base.replaceFirst('f', 'f by y'),
+        'k': 'a\nb by x\nc\nd\ne\nf by y\ng\nh',
+        'e': base.replaceFirst('b', 'b by e'),
+      };
+
+      final result = merge(merged, both, ['k', 'e'])!;
+
+      // `e` (6) is later than `y` (4), the latest of what `k` was written over, though `k` (9) is
+      // later than all of them.
+      expect(result.text, contains('b by e'));
+      expect(result.conflicts.single.loser.id, 'y');
+    });
   });
 }

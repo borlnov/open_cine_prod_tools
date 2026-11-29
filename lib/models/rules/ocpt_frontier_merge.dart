@@ -84,7 +84,8 @@ class OcptFrontierMerge {
 /// Each step is a three-way merge ([ocptThreeWayMerge]) against the maximal common ancestors of
 /// what was merged so far and the next leaf (one revision when the histories forked once; the
 /// merge of those when there are several). On a passage both sides changed differently, the side
-/// whose authorship is the later ([ocptCompareRevisionAuthorship]) is kept and the other is
+/// whose authorship is the later ([ocptCompareRevisionAuthorship], read through
+/// [OcptRevisionGraph.authorOf]: a revision that changed nothing is no authorship) is kept and the other is
 /// returned as an [OcptFrontierConflict]; with no common ancestor at all the whole text of the
 /// later side is kept. The two sides are put in a fixed order (by id), so the result does not
 /// depend on which of them the caller holds as its own.
@@ -98,9 +99,10 @@ OcptFrontierMerge? ocptMergeFrontier({
     return null;
   }
 
+  final authors = <String, OcptRevisionNode>{};
   var mergedIds = <String>[leaves.first];
   var mergedText = textOf(leaves.first);
-  var mergedAuthor = graph.nodes[leaves.first];
+  var mergedAuthor = graph.authorOf(leaves.first, authors);
   if (mergedText == null || mergedAuthor == null) {
     return null;
   }
@@ -108,7 +110,7 @@ OcptFrontierMerge? ocptMergeFrontier({
   final conflicts = <OcptFrontierConflict>[];
   for (final leafId in leaves.skip(1)) {
     final leafText = textOf(leafId);
-    final leafNode = graph.nodes[leafId];
+    final leafNode = graph.authorOf(leafId, authors);
     if (leafText == null || leafNode == null) {
       return null;
     }
