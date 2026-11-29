@@ -15,9 +15,11 @@ import 'package:open_cine_prod_tools/models/ocpt_project_package_import_report.d
 import 'package:open_cine_prod_tools/models/ocpt_project_package_manifest.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
 import 'package:open_cine_prod_tools/models/ocpt_skipped_asset.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_erased_conflict_values.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_erased_person_scrub.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_safe_file_name.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
@@ -615,15 +617,12 @@ class OcptProjectPackageService extends AbsOcptService {
         for (final entry in owned.entries)
           if (_hasTable(staged, entry.key)) ...ids,
       ];
-      for (final id in ids) {
-        clauses.add("(winner_text LIKE ? OR loser_text LIKE ? OR base_text LIKE ?)");
-        arguments.addAll(["%$id%", "%$id%", "%$id%"]);
-      }
       staged.execute(
         "UPDATE sync_conflicts SET base_text = '', winner_text = '', loser_text = '', "
         "context_before = '', context_after = '', is_deleted = 1 WHERE ${clauses.join(" OR ")}",
         arguments,
       );
+      _scrubErasedValues(staged, erasedPersonIds);
       if (_hasTable(staged, "sync_conflict_decisions")) {
         staged.execute(
           "UPDATE sync_conflict_decisions SET outcome_text = '', outcome_digest = '', "
@@ -635,6 +634,37 @@ class OcptProjectPackageService extends AbsOcptService {
 
     if (_hasTable(staged, "sync_parked_changesets")) {
       staged.execute("DELETE FROM sync_parked_changesets");
+    }
+  }
+
+  /// Empty and tombstone, in the staged copy, the conflicts of a single column whose kept value is
+  /// the id of one of [erasedPersonIds], and take that id out of the edited values of the card of
+  /// another row, which stays with its other values.
+  void _scrubErasedValues(Database staged, Set<String> erasedPersonIds) {
+    for (final row in staged.select(
+      "SELECT id, kind, winner_text, loser_text, base_text FROM sync_conflicts "
+      "WHERE is_deleted = 0",
+    )) {
+      final isCard = row["kind"] == OcptSyncConflictKind.editVersusDelete.name;
+      if (isCard) {
+        final kept = ocptWithoutErasedEntries(row["loser_text"] as String, erasedPersonIds);
+        if (kept != null) {
+          staged.execute("UPDATE sync_conflicts SET loser_text = ? WHERE id = ?", [
+            kept,
+            row["id"],
+          ]);
+        }
+      } else if ([
+        row["winner_text"] as String,
+        row["loser_text"] as String,
+        row["base_text"] as String,
+      ].any((value) => ocptValueIsErasedPerson(value, erasedPersonIds))) {
+        staged.execute(
+          "UPDATE sync_conflicts SET base_text = '', winner_text = '', loser_text = '', "
+          "context_before = '', context_after = '', is_deleted = 1 WHERE id = ?",
+          [row["id"]],
+        );
+      }
     }
   }
 

@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_manifest.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 import 'package:path/path.dart' as p;
@@ -33,7 +34,7 @@ void main() {
         );
     for (final (id, rowId, value) in [
       ('c-person', 'p1', 'note about the person'),
-      ('c-id', 'loc-1', 'the contact was p1'),
+      ('c-id', 'loc-1', '"p1"'),
       ('c-kept', 'p2', 'note about somebody else'),
     ]) {
       await database
@@ -49,6 +50,18 @@ void main() {
             ),
           );
     }
+    await database
+        .into(database.ocptSyncConflictsTable)
+        .insert(
+          OcptSyncConflictsTableCompanion.insert(
+            id: 'c-card',
+            kind: OcptSyncConflictKind.editVersusDelete,
+            targetTableName: 'locations',
+            rowId: 'loc-2',
+            loserText: Value(ocptEncodeFieldValues({'notes': 'keep me', 'contactPersonId': 'p1'})),
+            detectedAt: DateTime.utc(2026),
+          ),
+        );
     await database
         .into(database.ocptSyncConflictDecisionsTable)
         .insert(
@@ -100,6 +113,7 @@ void main() {
     };
     expect(conflicts['c-person'], ('', 1));
     expect(conflicts['c-id'], ('', 1));
+    expect(conflicts['c-card'], (ocptEncodeFieldValues({'notes': 'keep me'}), 0));
     expect(conflicts['c-kept'], ('note about somebody else', 0));
     final decision = staged.select('SELECT outcome_text, is_deleted FROM sync_conflict_decisions');
     expect(decision.single['outcome_text'], '');

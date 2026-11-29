@@ -8,9 +8,11 @@ import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_erased_changeset_strip.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_erased_conflict_values.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_person_links.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 
 /// What keeps an erased person out of what this replica holds, however it came to hold it.
 ///
@@ -312,6 +314,21 @@ class OcptErasureScrub {
     )..where((table) => table.isDeleted.not())).get();
     for (final conflict in live) {
       if (!await _concerns(database, conflict, erasedSet)) {
+        final kept = conflict.kind == OcptSyncConflictKind.editVersusDelete
+            ? ocptWithoutErasedEntries(conflict.loserText, erasedSet)
+            : null;
+        if (kept != null) {
+          // A card about another row: only the edited value that names the person goes.
+          await OcptRowStampService.writeAndStamp(
+            database: database,
+            table: database.ocptSyncConflictsTable,
+            rowId: conflict.id,
+            current: conflict,
+            next: conflict.copyWith(loserText: kept),
+            stamps: stamps,
+          );
+          written++;
+        }
         continue;
       }
       await OcptRowStampService.writeAndStamp(
@@ -432,10 +449,16 @@ class OcptErasureScrub {
     OcptSyncConflictRow conflict,
     Set<String> erased,
   ) async {
-    final values = '${conflict.winnerText}\n${conflict.loserText}\n${conflict.baseText}';
+    // A single column's value that is the person's id; a card's edited values are handled apart,
+    // entry by entry.
     var concerns =
         (conflict.targetTableName == 'people' && erased.contains(conflict.rowId)) ||
-        erased.any(values.contains);
+        (conflict.kind != OcptSyncConflictKind.editVersusDelete &&
+            [
+              conflict.winnerText,
+              conflict.loserText,
+              conflict.baseText,
+            ].any((value) => ocptValueIsErasedPerson(value, erased)));
     final column = ocptPersonOwnedColumns[conflict.targetTableName];
     if (!concerns && column != null) {
       final row = await database

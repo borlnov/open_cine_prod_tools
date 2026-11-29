@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
+import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 
 import 'ocpt_field_conflict_test_doubles.dart';
@@ -186,6 +187,39 @@ void main() {
         await expectNoTrace(b, [secretA, secretB]);
       });
     }
+
+    test('removes only their id from the card of another row, and keeps the card and its '
+        'decisions', () async {
+      final (a, b) = await shared((a) async {
+        await a.insertPerson('person-1');
+        await a.insertLocation('loc-1');
+      });
+      await a.deleteRow('locations', 'loc-1');
+      await b.setColumns('locations', 'loc-1', {
+        'notes': 'bring the keys',
+        'contact_person_id': 'person-1',
+      });
+      await settle([a, b]);
+      final card = (await a.conflictsOf(OcptSyncConflictKind.editVersusDelete)).single;
+      expect(ocptDecodeFieldValues(card.loserText), containsPair('contactPersonId', 'person-1'));
+      expect(await a.decide(card.id, OcptConflictChoice.leaveDeleted), isNotNull);
+      await settle([a, b]);
+
+      await a.erasePerson('person-1');
+      await settle([a, b]);
+
+      for (final replica in [a, b]) {
+        final cards = await replica.conflictsOf(OcptSyncConflictKind.editVersusDelete);
+        expect(cards, hasLength(1), reason: replica.deviceId);
+        expect(ocptDecodeFieldValues(cards.single.loserText), {'notes': 'bring the keys'});
+        final decisions = await replica.database
+            .select(replica.database.ocptSyncConflictDecisionsTable)
+            .get();
+        expect(decisions.where((row) => !row.isDeleted), hasLength(1), reason: replica.deviceId);
+        expect(await replica.rawContent(), isNot(contains('"person-1"')));
+      }
+      await expectSameConflicts([a, b]);
+    });
 
     test('is no edit-versus-delete conflict: nothing can restore them', () async {
       final (a, b) = await shared((a) async {
