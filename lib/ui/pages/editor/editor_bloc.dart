@@ -15,7 +15,6 @@ import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_service.dart';
-import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_page_zoom.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_title_page_standard_keys.dart';
@@ -536,9 +535,7 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
       emitter(state.copyWithSaveFailed());
       return;
     }
-
-    _announceLocalSave(screenplayIdOf(project));
-
+    announceLocalSave(screenplayIdOf(project));
     // What the project stored: the buffer, or its merge with another replica's text.
     final storedText = saved.value ?? textToSave;
     if (storedText != textToSave && state.text == textToSave) {
@@ -881,17 +878,6 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
     emitter(state.copyWithImportedText(text: event.text));
     await _onParseRequested(const OcptEditorParseRequestedEvent(), emitter);
     emitter(state.copyWithTextReplaced());
-  }
-
-  /// Tell the modes, and the conflicts they show, that this replica saved the text of the screenplay
-  /// [screenplayId]: the cards locate their passage in it again.
-  void _announceLocalSave(String screenplayId) {
-    final managers = AbsGlobalManager.instance?.managers;
-    if (managers != null && managers.isRegistered<OcptSyncManager>()) {
-      managers.get<OcptSyncManager>().announceLocalChanges(
-        OcptAppliedChanges(tableNames: const {'screenplays'}, screenplayIds: {screenplayId}),
-      );
-    }
   }
 
   /// Read the stored text again, and replace the buffer with it when nothing unsaved is in it,

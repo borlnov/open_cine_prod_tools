@@ -20,12 +20,12 @@ abstract final class OcptProjectVersionsPayloadOps {
   ///
   /// The stamps of those tables — and of no others — travel with a version (see
   /// [captureRowFieldVersions]).
-  // `screenplay_revisions`, `sync_conflicts`, `sync_conflict_decisions` and `sync_devices` are synchronised and yet absent
-  // from this list, from `OcptProjectVersionCodec.contentDigest`, from `applyPayload` and from
-  // `hydratePreview`: they record the history of the screenplay texts, of the merges and who each
-  // device is, not what the user edits, and a restore that tombstoned them would remove what the
-  // other replicas merge against, or the name they know a device by. A text a restore writes
-  // differs from its replica's head and is sealed at the next push like any edit
+  // `screenplay_revisions`, `sync_conflicts`, `sync_conflict_decisions` and `sync_devices` are
+  // synchronised and yet absent from this list, from `OcptProjectVersionCodec.contentDigest`, from
+  // `applyPayload` and from `hydratePreview`: they record the history of the screenplay texts, of
+  // the merges and who each device is, not what the user edits, and a restore that tombstoned them
+  // would remove what the other replicas merge against, or the name they know a device by. A text a
+  // restore writes differs from its replica's head and is sealed at the next push like any edit
   // (`docs/adr/0036-scene-identity-is-synchronised.md`). The local tables are absent as well.
   static const payloadTableNames = [
     'screenplays',

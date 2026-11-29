@@ -97,6 +97,18 @@ mixin MixinOcptModeBloc<S extends MixinOcptModeState<S>, Scope extends Enum> on 
   @visibleForTesting
   int get pendingWritesFlusherCount => _flushers.length;
 
+  /// Tell the other modes, and the conflicts they show, that this replica saved the text of the
+  /// screenplay [screenplayId]: they read what depends on it again.
+  @protected
+  void announceLocalSave(String screenplayId) {
+    final managers = AbsGlobalManager.instance?.managers;
+    if (managers != null && managers.isRegistered<OcptSyncManager>()) {
+      managers.get<OcptSyncManager>().announceLocalChanges(
+        OcptAppliedChanges(tableNames: const {'screenplays'}, screenplayIds: {screenplayId}),
+      );
+    }
+  }
+
   /// Register [flusher] to be asked to write what it holds, and return the function that
   /// unregisters it again.
   ///

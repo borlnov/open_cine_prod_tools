@@ -128,6 +128,45 @@ void main() {
     expect(find.textContaining(tr.conflictKeptInTextLabel), findsOneWidget);
   });
 
+  testWidgets('the popover closes by itself once the conflict is no longer open', (tester) async {
+    final bloc = StubConflictsBloc();
+    addTearDown(bloc.close);
+    bloc.seed(testConflictsState(groups: [testConflictGroup()]));
+    await tester.pumpWidget(
+      wrapWithConflicts(
+        Center(
+          child: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => OcptConflictPopover.show(
+                context,
+                groupId: 'conflict-1',
+                globalPosition: const Offset(200, 100),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+        bloc: bloc,
+        width: 800,
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    final tr = Tr.of(tester.element(find.text('open')));
+    expect(find.text(tr.conflictPopoverTitle), findsOneWidget);
+
+    bloc.seed(
+      testConflictsState(
+        groups: [
+          testConflictGroup(decisions: [testDecision()]),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(tr.conflictPopoverTitle), findsNothing);
+  });
+
   testWidgets('the raw source tints the conflicting passage', (tester) async {
     final controller = OcptEditorSearchTextController(text: 'one\ntwo\nthree')
       ..updateConflictRanges(const [(4, 7)]);

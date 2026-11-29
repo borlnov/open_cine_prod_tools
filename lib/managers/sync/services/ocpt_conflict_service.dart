@@ -46,28 +46,6 @@ class OcptConflictService extends AbsOcptService {
     required this.deviceId,
   });
 
-  /// Read the decision [row] as a model, or null when its choice is one this build does not know
-  /// (a newer build's): such a decision is kept in the file and ignored.
-  static OcptConflictDecision? decisionOf(OcptSyncConflictDecisionRow row) {
-    final choice = OcptConflictChoice.values.asNameMap()[row.choice];
-    if (choice == null) {
-      return null;
-    }
-
-    return OcptConflictDecision(
-      id: row.id,
-      conflictId: row.conflictId,
-      choice: choice,
-      outcomeText: row.outcomeText,
-      outcomeDigest: row.outcomeDigest,
-      discardedText: row.discardedText,
-      deviceId: row.deviceId,
-      decidedAtMs: row.decidedAt.toUtc().millisecondsSinceEpoch,
-      revisionId: row.revisionId,
-      replacedIds: OcptScreenplayLineage.splitIds(row.replacedIds),
-    );
-  }
-
   /// Load every conflict of [fileDatabase] that is not tombstoned, grouped into cards in the order
   /// of the script (see `ocptGroupConflicts`); [now] defaults to the present.
   @useResult
@@ -305,5 +283,27 @@ class OcptConflictService extends AbsOcptService {
     }
 
     return null;
+  }
+
+  /// Read the decision [row] as a model, or null when its choice is one this build does not know
+  /// (a newer build's): such a decision is kept in the file and ignored.
+  static OcptConflictDecision? decisionOf(OcptSyncConflictDecisionRow row) {
+    final choice = OcptConflictChoice.values.asNameMap()[row.choice];
+    if (choice == null) {
+      return null;
+    }
+
+    return OcptConflictDecision(
+      id: row.id,
+      conflictId: row.conflictId,
+      choice: choice,
+      outcomeText: row.outcomeText,
+      outcomeDigest: row.outcomeDigest,
+      discardedText: row.discardedText,
+      deviceId: row.deviceId,
+      decidedAtMs: row.decidedAt.toUtc().millisecondsSinceEpoch,
+      revisionId: row.revisionId,
+      replacedIds: OcptScreenplayLineage.splitIds(row.replacedIds),
+    );
   }
 }

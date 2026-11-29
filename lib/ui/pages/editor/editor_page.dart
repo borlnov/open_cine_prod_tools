@@ -176,8 +176,7 @@ class _EditorViewState extends State<_EditorView> {
   /// isn't mounted, i.e. in raw mode.
   final OcptStyledEditorController _styledEditorController = OcptStyledEditorController();
 
-  /// Unregisters the flush a decision about a conflict awaits, or null when there is no conflicts
-  /// bloc.
+  /// Unregisters the flush a decision about a conflict awaits, or null without a bloc.
   VoidCallback? _unregisterConflictFlusher;
 
   /// The live source of truth for the two dock fractions while dragging a divider: notifies the

@@ -111,4 +111,23 @@ void main() {
 
     expect(await service.loadNames(database: a.database).valueOrFail, {'device-0': 'Julie'});
   });
+
+  test('a blank name clears the name written before, on this replica and on the others', () async {
+    final a = await first();
+    await a.save('INT. HOUSE - DAY\n\nAction.');
+    await a.sync(relay);
+    final b = await a.copyTo('device-1', File('${tempDir.path}/b.ocpt'));
+    replicas.add(b);
+    await service.writeOwnName(database: a.database, deviceId: 'device-0', name: 'Julie').okOrFail;
+    await a.sync(relay);
+    await b.sync(relay);
+    expect(await service.loadNames(database: b.database).valueOrFail, {'device-0': 'Julie'});
+
+    await service.writeOwnName(database: a.database, deviceId: 'device-0', name: '  ').okOrFail;
+    await a.sync(relay);
+    await b.sync(relay);
+
+    expect(await service.loadNames(database: a.database).valueOrFail, isEmpty);
+    expect(await service.loadNames(database: b.database).valueOrFail, isEmpty);
+  });
 }
