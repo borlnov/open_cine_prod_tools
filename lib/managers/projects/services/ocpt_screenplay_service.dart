@@ -734,6 +734,7 @@ class OcptScreenplayService extends AbsOcptService {
                   id: '',
                   isFullText: false,
                   leafId: storedAuthor.id,
+                  stepId: ocptMergeStepId(mergedIds: [idSeed], leafId: storedAuthor.id),
                   startLine: hunk.startLine,
                   baseText: hunk.hunk.baseLines.join('\n'),
                   winnerText: hunk.hunk.rightLines.join('\n'),

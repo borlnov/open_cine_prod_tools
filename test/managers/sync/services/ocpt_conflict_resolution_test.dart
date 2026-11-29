@@ -4,9 +4,11 @@
 
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
+import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_decisions.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
@@ -297,7 +299,7 @@ void main() {
     final row = (await replica.conflicts()).first;
     await replica.database.customStatement(
       "INSERT INTO sync_conflicts SELECT '$id' AS id, kind, target_table_name, row_id, "
-      'column_name, screenplay_id, ${change.isEmpty ? 'revision_id' : change}, start_line, '
+      'column_name, screenplay_id, revision_id, ${change.isEmpty ? 'step_id' : change}, start_line, '
       'base_text, winner_text, loser_text, context_before, context_after, winner_device_id, '
       'winner_version, loser_device_id, loser_version, detected_at, is_deleted FROM sync_conflicts '
       "WHERE id = '${row.id}'",
@@ -308,7 +310,7 @@ void main() {
     'rows of another merge step about the same lost passage are one card, resolved together',
     () async {
       final (a, _) = await conflicted();
-      await copyConflict(a, 'other-step', change: "'another-revision' AS revision_id");
+      await copyConflict(a, 'other-step', change: "'another-step' AS step_id");
 
       final card = (await a.groups()).single;
       expect(card.rowIds, hasLength(2));
@@ -323,6 +325,105 @@ void main() {
     },
   );
 
+  test('a later step ending on the same revision is still the same card', () async {
+    final (a, _) = await conflicted();
+    await copyConflict(a, 'later-step', change: "'later' AS step_id");
+
+    final card = (await a.groups()).single;
+
+    expect(card.rowIds, hasLength(2));
+    await resolve(a, OcptConflictChoice.keep);
+    expect((await a.groups()).single.isOpen, isFalse);
+  });
+
+  test('the row standing for a card is the one whose kept passage is in the text', () async {
+    final (a, _) = await conflicted();
+    final kept = (await a.groups()).single.winnerText;
+    await copyConflict(a, 'older-step', change: "'older' AS step_id");
+    await (a.database.update(
+      a.database.ocptSyncConflictsTable,
+    )..where((table) => table.id.equals('older-step'))).write(
+      OcptSyncConflictsTableCompanion(
+        winnerText: const Value('gone'),
+        detectedAt: Value(DateTime.utc(2000)),
+      ),
+    );
+
+    final card = (await a.groups()).single;
+
+    expect(card.rowIds, hasLength(2));
+    expect(card.winnerText, kept);
+    expect(card.canTakeOther, isTrue);
+  });
+
+  test(
+    'a winner that edited its passage again offline leaves one card, closed in one go',
+    () async {
+      final a = await OcptSyncReplica.first('device-0');
+      replicas.add(a);
+      await a.save(base);
+      await a.sync(relay);
+      final b = await a.copyTo('device-1', File('${tempDir.path}/b.ocpt'));
+      replicas.add(b);
+      await b.save(base.replaceFirst('Action one.', bText));
+      await b.sync(relay);
+      await a.save(base.replaceFirst('Action one.', aText));
+      await a.sync(relay);
+      // `b`, whose edit won, writes the passage again before it hears of `a`'s edit.
+      await b.save((await b.text()).replaceFirst(bText, 'Action one, B again.'));
+      await settle([a, b]);
+
+      // Each merge wrote its own row about the same lost passage; there is one card for them.
+      for (final replica in [a, b]) {
+        expect(await replica.conflicts(), hasLength(2), reason: replica.deviceId);
+        final cards = await replica.groups();
+        expect(cards, hasLength(1), reason: replica.deviceId);
+        expect(cards.single.rowIds, hasLength(2));
+        expect(cards.single.winnerText, 'Action one, B again.');
+        expect(cards.single.canTakeOther, isTrue);
+      }
+
+      await resolve(a, OcptConflictChoice.keep);
+      await settle([a, b]);
+
+      expect((await a.groups()).single.isOpen, isFalse);
+      expect((await b.groups()).single.isOpen, isFalse);
+    },
+  );
+
+  test('a third replica joining late never splits the card, whatever its ids sort like', () async {
+    // The ids of the revisions are random, so repeating covers a leaf sorting before and after.
+    for (var i = 0; i < 6; i++) {
+      final (a, b) = await conflicted();
+      final c = await a.copyTo('device-2-$i', File('${tempDir.path}/c$i.ocpt'));
+      replicas.add(c);
+      await c.save((await c.text()).replaceFirst('Action two.', 'Action two, C.'));
+      await settle([a, b, c]);
+
+      for (final replica in [a, b, c]) {
+        final cards = await replica.groups();
+        expect(cards, hasLength(1), reason: '$i ${replica.deviceId}');
+        expect(cards.single.rowIds, hasLength((await replica.conflicts()).length));
+      }
+
+      await resolve(a, OcptConflictChoice.keep);
+      await settle([a, b, c]);
+
+      for (final replica in [a, b, c]) {
+        expect((await replica.groups()).single.isOpen, isFalse, reason: '$i ${replica.deviceId}');
+      }
+
+      for (final replica in [a, b, c]) {
+        await replica.close();
+      }
+      replicas.clear();
+      // A relay of its own for the next round.
+      for (final entry in tempDir.listSync()) {
+        entry.deleteSync(recursive: true);
+      }
+    }
+  });
+
   test('two rows of one merge step are two cards, however alike', () async {
     final (a, _) = await conflicted();
     await copyConflict(a, 'same-step');
@@ -332,7 +433,7 @@ void main() {
 
   test('rows with another lost text, base text or loser are other cards', () async {
     final (a, _) = await conflicted();
-    await copyConflict(a, 'other-loser', change: "'x' AS revision_id");
+    await copyConflict(a, 'other-loser', change: "'x' AS step_id");
     await a.database.customStatement(
       "UPDATE sync_conflicts SET loser_text = 'Oui.', base_text = 'Oui.' WHERE id = 'other-loser'",
     );

@@ -47,6 +47,11 @@ class OcptSyncConflictsTable extends Table {
   /// table's.
   TextColumn get revisionId => text().withDefault(const Constant(''))();
 
+  /// Get the step of the merge that raised the conflict: derived from the revisions the step
+  /// merged, so the rows one step wrote are told from a later step repeating the same passage.
+  /// The empty string for another table's.
+  TextColumn get stepId => text().withDefault(const Constant(''))();
+
   /// Get the index of the first line of the passage that was kept, in the merged text.
   IntColumn get startLine => integer().withDefault(const Constant(0))();
 

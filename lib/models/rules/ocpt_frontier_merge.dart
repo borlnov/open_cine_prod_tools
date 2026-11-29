@@ -18,6 +18,9 @@ class OcptFrontierConflict {
   /// The revision the step merged into the ones before it.
   final String leafId;
 
+  /// The id of the step, derived from the revisions it merged: shared by the conflicts of one step.
+  final String stepId;
+
   /// The index of the first line of the kept passage in the text the step produced.
   final int startLine;
 
@@ -54,6 +57,7 @@ class OcptFrontierConflict {
     required this.id,
     required this.isFullText,
     required this.leafId,
+    required this.stepId,
     required this.startLine,
     required this.baseText,
     required this.winnerText,
@@ -155,6 +159,7 @@ OcptFrontierMerge? ocptMergeFrontier({
             id: ocptFullTextConflictId(mergedIds: mergedIds, leafId: leafId),
             isFullText: true,
             leafId: leafId,
+            stepId: ocptMergeStepId(mergedIds: mergedIds, leafId: leafId),
             startLine: 0,
             baseText: '',
             winnerText: '',
@@ -184,6 +189,7 @@ OcptFrontierMerge? ocptMergeFrontier({
                 id: ocptHunkConflictId(mergedIds: mergedIds, leafId: leafId, hunkIndex: i),
                 isFullText: false,
                 leafId: leafId,
+                stepId: ocptMergeStepId(mergedIds: mergedIds, leafId: leafId),
                 startLine: hunk.startLine,
                 baseText: hunk.hunk.baseLines.join('\n'),
                 winnerText: (isLeftWinner ? hunk.hunk.leftLines : hunk.hunk.rightLines).join('\n'),

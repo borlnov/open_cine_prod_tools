@@ -17,8 +17,10 @@ const ocptResolvedConflictRetention = Duration(days: 30);
 ///
 /// Rows are one card only when they are about the same lost passage: the same device and version
 /// lost it, the lost text and the text it replaced are the same, and one side of their context is
-/// the same. Two rows of one merge step (the same revision) are never one card, however alike:
-/// they are two passages. A card is open while the decisions about it, [decisions], leave it open
+/// the same, whichever revision the merge that raised them ended on: a later merge over another
+/// set of revisions repeats the passage it set aside. Two rows of one merge step are never one
+/// card, however alike: they are two passages. The row standing for the card is the one whose kept
+/// passage is found in the text, the earliest detected otherwise. A card is open while the decisions about it, [decisions], leave it open
 /// or reopened; a card decided more than [ocptResolvedConflictRetention] before [now] is left out.
 /// [screenplayTexts] gives the current text of each screenplay by id, to tell whether the passage
 /// that stayed can still be found ([OcptConflictGroup.canTakeOther]) and to put the candidate that
@@ -46,13 +48,13 @@ List<OcptConflictGroup> ocptGroupConflicts({
   final limit = now.toUtc().subtract(ocptResolvedConflictRetention).millisecondsSinceEpoch;
   final groups = <OcptConflictGroup>[];
   for (final members in clusters) {
-    final head = members.reduce((a, b) => b.detectedAt.isBefore(a.detectedAt) ? b : a);
+    final text = screenplayTexts[members.first.screenplayId];
+    final head = _headOf(members, text);
     final ids = {for (final member in members) member.id};
     final cardDecisions = [
       for (final decision in decisions)
         if (ids.contains(decision.conflictId)) decision,
     ];
-    final text = screenplayTexts[head.screenplayId];
     final isFull = head.kind == OcptSyncConflictKind.screenplayFullText;
     // "In the text" is a matter of location, never of substring: a passage deleted since is found
     // nowhere, and an empty whole text is no text at all.
@@ -135,7 +137,7 @@ bool _belongsTo(OcptSyncConflictRow row, List<OcptSyncConflictRow> members) {
 
   return members.every(
     (member) =>
-        member.revisionId != row.revisionId &&
+        member.stepId != row.stepId &&
         member.loserDeviceId == row.loserDeviceId &&
         member.loserVersion == row.loserVersion &&
         member.loserText == row.loserText &&
@@ -144,6 +146,23 @@ bool _belongsTo(OcptSyncConflictRow row, List<OcptSyncConflictRow> members) {
             member.contextBefore == row.contextBefore ||
             member.contextAfter == row.contextAfter),
   );
+}
+
+/// Pick the row of [members] that stands for the card: the earliest detected whose kept passage is
+/// found in [text], the earliest detected when none is (or when [text] is not known).
+OcptSyncConflictRow _headOf(List<OcptSyncConflictRow> members, String? text) {
+  final byAge = [...members]
+    ..sort((a, b) {
+      final byTime = a.detectedAt.compareTo(b.detectedAt);
+
+      return byTime != 0 ? byTime : a.id.compareTo(b.id);
+    });
+  if (text == null || byAge.first.kind != OcptSyncConflictKind.screenplayHunk) {
+    return byAge.first;
+  }
+
+  return byAge.where((row) => _locate([row], text, row.winnerText) != null).firstOrNull ??
+      byAge.first;
 }
 
 /// Find where the passage [present] of the card [members] stands in [text]: the line it starts on.

@@ -42,3 +42,12 @@ String ocptFullTextConflictId({required Iterable<String> mergedIds, required Str
       _ocptRevisionIdNamespace,
       'text/${(mergedIds.toList()..sort()).join(',')}/$leafId',
     );
+
+/// Get the id of the step that merged the revision [leafId] into the revisions [mergedIds]: what
+/// the conflicts that step raised have in common, and what a later step over other revisions does
+/// not.
+String ocptMergeStepId({required Iterable<String> mergedIds, required String leafId}) =>
+    const Uuid().v5(
+      _ocptRevisionIdNamespace,
+      'step/${(mergedIds.toList()..sort()).join(',')}/$leafId',
+    );

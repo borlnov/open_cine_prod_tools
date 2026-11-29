@@ -287,6 +287,7 @@ class OcptScreenplayLineage {
     columnName: '',
     screenplayId: screenplayId,
     revisionId: conflict.leafId,
+    stepId: conflict.stepId,
     startLine: conflict.startLine,
     baseText: conflict.baseText,
     winnerText: conflict.winnerText,

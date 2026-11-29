@@ -183,6 +183,7 @@ void main() {
       id: 'k',
       isFullText: false,
       leafId: 'l',
+      stepId: 's',
       startLine: 0,
       baseText: base,
       winnerText: '',
