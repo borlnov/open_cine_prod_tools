@@ -10,7 +10,6 @@ import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_diagnostics_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
-import 'package:open_cine_prod_tools/managers/sync/services/ocpt_conflict_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_sync_device_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -97,9 +96,6 @@ class OcptSyncSession extends AbsOcptService {
   /// not name its device.
   final OcptSyncDeviceService? deviceService;
 
-  /// The service retiring the conflicts resolved long ago, or null for a session that keeps them.
-  final OcptConflictService? conflictService;
-
   /// Resolves the name this replica's person gave their device, or null when there is none.
   final Future<String?> Function()? deviceName;
 
@@ -161,7 +157,6 @@ class OcptSyncSession extends AbsOcptService {
     required this.changesetService,
     this.pushInterval = ocptDefaultSyncPushInterval,
     this.deviceService,
-    this.conflictService,
     this.deviceName,
   }) : _status = ValueKeeperWithStream<OcptSyncStatus>(
          value: const OcptSyncStatusInSync(),
@@ -214,29 +209,21 @@ class OcptSyncSession extends AbsOcptService {
   /// Run [OcptChangesetService.syncOnce] once, on demand — what the status indicator's tap calls.
   Future<void> syncNow() => _runSyncOnce();
 
-  /// Write this replica's name into the project, and tombstone the conflicts resolved more than
-  /// thirty days ago: what a session does at its start, and again when the name changes. A failure
+  /// Write this replica's name into the project: what a session does at its start, and again when
+  /// the name changes. A failure
   /// is logged, never raised.
   Future<void> prepareDevice() async {
     try {
       final name = await deviceName?.call();
-      if (name != null) {
+      if (deviceName != null) {
         final written = await deviceService?.writeOwnName(
           database: database,
           deviceId: deviceId,
-          name: name,
+          name: name ?? '',
         );
         if (written != null && !written.isSuccess) {
           logger.w('The name of this device could not be written: $written');
         }
-      }
-
-      final purged = await conflictService?.purgeResolved(
-        fileDatabase: database,
-        now: DateTime.now(),
-      );
-      if (purged != null && !purged.isSuccess) {
-        logger.w('The old conflicts could not be retired: $purged');
       }
     } catch (error, stackTrace) {
       logger.w(

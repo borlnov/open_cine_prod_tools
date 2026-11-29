@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:equatable/equatable.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_resolution_record.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_decisions.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 
@@ -56,11 +56,14 @@ class OcptConflictGroup extends Equatable {
   /// When the conflict was detected.
   final DateTime detectedAt;
 
-  /// The latest decision about the card, or null while nobody decided.
-  final OcptConflictResolutionRecord? record;
+  /// Every decision about the card, whichever way it ended.
+  final List<OcptConflictDecision> decisions;
 
-  /// Tell whether the card still waits for a decision: one of its rows does.
-  final bool isOpen;
+  /// Where the card stands, derived from [decisions].
+  final OcptConflictVerdict verdict;
+
+  /// The name of the episode the passage is in, or null when the project has a single one.
+  final String? episodeName;
 
   /// Tell whether the passage that stayed can be found in the text now, which "take the other"
   /// needs to know where to put the version set aside.
@@ -78,6 +81,31 @@ class OcptConflictGroup extends Equatable {
 
   /// The heading of that scene, or the empty string.
   final String sceneHeading;
+
+  /// Tell whether the card still waits for a decision.
+  bool get isOpen => verdict.isOpen;
+
+  /// Get the passage that is in the text now: the version that stayed, or, once decisions
+  /// disagreed, the candidate found in the text.
+  String get currentText => verdict.phase == OcptConflictPhase.reopened
+      ? verdict.candidates.first.outcomeText
+      : winnerText;
+
+  /// Get the passage "take the other" would put in the text: the version set aside, or, once
+  /// decisions disagreed, the first candidate that is not in the text.
+  String get otherText =>
+      verdict.phase == OcptConflictPhase.reopened ? verdict.candidates[1].outcomeText : loserText;
+
+  /// Get the decision that settled the card (the one that stands, or the latest), or null while
+  /// nobody decided.
+  OcptConflictDecision? get lastDecision {
+    final pool = verdict.standing.isNotEmpty ? verdict.standing : decisions;
+    if (pool.isEmpty) {
+      return null;
+    }
+
+    return pool.reduce((a, b) => b.decidedAtMs > a.decidedAtMs ? b : a);
+  }
 
   /// Tell whether the card is about a whole text rather than a passage.
   bool get isFullText => kind == OcptSyncConflictKind.screenplayFullText;
@@ -102,8 +130,9 @@ class OcptConflictGroup extends Equatable {
     required this.winnerDeviceId,
     required this.loserDeviceId,
     required this.detectedAt,
-    required this.record,
-    required this.isOpen,
+    required this.decisions,
+    required this.verdict,
+    this.episodeName,
     required this.canTakeOther,
     required this.mode,
     this.sceneId = '',
@@ -129,8 +158,9 @@ class OcptConflictGroup extends Equatable {
     winnerDeviceId,
     loserDeviceId,
     detectedAt,
-    record,
-    isOpen,
+    decisions,
+    verdict.phase,
+    episodeName,
     canTakeOther,
     mode,
     sceneId,

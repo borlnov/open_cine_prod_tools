@@ -16,7 +16,6 @@ import 'package:open_cine_prod_tools/models/sync/ocpt_changeset.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_stamp.dart';
 import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
-import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_status.dart';
 
 import 'ocpt_sync_replica_test_doubles.dart';
 
@@ -220,7 +219,7 @@ void main() {
       final conflict = (await a.conflicts()).single;
 
       await a.database.customStatement(
-        "UPDATE sync_conflicts SET status = 'resolved', resolution_record = 'kept'",
+        "UPDATE sync_conflicts SET loser_text = 'a row nobody rewrites'",
       );
       await a.database.customStatement('DELETE FROM screenplay_sync_heads');
       await a.save(base.replaceFirst('Action one.', 'Action one, A.').replaceFirst('two', 'TWO'));
@@ -230,8 +229,7 @@ void main() {
       }
 
       final after = (await a.conflicts()).firstWhere((row) => row.id == conflict.id);
-      expect(after.status, OcptSyncConflictStatus.resolved);
-      expect(after.resolutionRecord, 'kept');
+      expect(after.loserText, 'a row nobody rewrites');
     });
 
     test(

@@ -7,7 +7,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_resolution_record.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_decisions.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
 
@@ -75,6 +75,20 @@ void main() {
         .valueOrFail;
   }
 
+  /// Pull before pushing, the other order a replica meets the relay in.
+  Future<void> pullThenPush(OcptSyncReplica replica) async {
+    final pulled = await replica.changesetService.pullAndApply(
+      database: replica.database,
+      storage: relay,
+      relayId: 'relay-1',
+    );
+    expect(pulled.status.isSuccess, isTrue);
+    await replica.sync(relay);
+  }
+
+  Future<OcptConflictVerdict> verdictOf(OcptSyncReplica replica) async =>
+      (await replica.groups()).single.verdict;
+
   test('a conflict is one open card, the same on both replicas', () async {
     final (a, b) = await conflicted();
 
@@ -85,12 +99,11 @@ void main() {
     expect(card.sceneNumber, 1);
     expect(card.sceneHeading, 'INT. HOUSE - DAY');
     expect({card.winnerText, card.loserText}, {aText, bText});
-    expect(card.winnerText, isNot(card.loserText));
     expect(await a.text(), contains(card.winnerText));
     expect((await b.groups()).single.id, card.id);
   });
 
-  test('taking the other version on one replica converges the text and the status', () async {
+  test('taking the other version converges the text and the card', () async {
     final (a, b) = await conflicted();
     final card = (await a.groups()).single;
 
@@ -103,19 +116,29 @@ void main() {
     expect(await b.text(), await a.text());
     expect((await a.groups()).single.isOpen, isFalse);
     expect((await b.groups()).single.isOpen, isFalse);
-    expect((await b.groups()).single.record?.choice, OcptConflictChoice.takeOther);
+    expect((await b.groups()).single.lastDecision?.choice, OcptConflictChoice.takeOther);
   });
 
-  test('keeping the version in the text leaves the text and closes the card', () async {
+  test('keeping seals a revision, so a stale save cannot flip the text afterwards', () async {
     final (a, b) = await conflicted();
     final before = await a.text();
+    final revisionsBefore =
+        (await a.database.select(a.database.ocptScreenplayRevisionsTable).get()).length;
 
-    await resolve(b, OcptConflictChoice.keep);
+    await resolve(a, OcptConflictChoice.keep);
+
+    final revisions = await a.database.select(a.database.ocptScreenplayRevisionsTable).get();
+    expect(revisions.length, revisionsBefore + 1);
+    expect((await a.groups()).single.lastDecision?.revisionId, isNotEmpty);
+    await settle([a, b]);
+    // The other replica now edits elsewhere from what it loaded, as a stale buffer does.
+    await b.save((await b.text()).replaceFirst('Action two.', 'Action two, B.'));
     await settle([a, b]);
 
-    expect(await a.text(), before);
-    expect(await b.text(), before);
+    expect(await a.text(), before.replaceFirst('Action two.', 'Action two, B.'));
+    expect(await b.text(), await a.text());
     expect((await a.groups()).single.isOpen, isFalse);
+    expect(await a.conflicts(), hasLength(1));
   });
 
   test('a result composed by hand replaces the passage everywhere', () async {
@@ -126,7 +149,7 @@ void main() {
 
     expect(await b.text(), contains('Action one, merged by hand.'));
     expect(await b.text(), await a.text());
-    expect((await b.groups()).single.record?.resolvedText, 'Action one, merged by hand.');
+    expect((await b.groups()).single.lastDecision?.outcomeText, 'Action one, merged by hand.');
   });
 
   test('two equal decisions made apart close the card on both replicas', () async {
@@ -138,33 +161,53 @@ void main() {
 
     expect((await a.groups()).single.isOpen, isFalse);
     expect((await b.groups()).single.isOpen, isFalse);
-    expect((await a.groups()).single.record, (await b.groups()).single.record);
   });
 
-  test('two different decisions made apart reopen the card the same way, and an informed '
-      'one closes it', () async {
-    final (a, b) = await conflicted();
+  for (final orderName in ['push before pull', 'pull before push']) {
+    for (final aTakes in [true, false]) {
+      test('opposite decisions made apart ($orderName, ${aTakes ? 'device-0' : 'device-1'} takes) '
+          'reopen one card, then an informed decision closes it, text included', () async {
+        final (a, b) = await conflicted();
+        final other = aTakes ? a : b;
+        final keeper = aTakes ? b : a;
 
-    await resolve(a, OcptConflictChoice.keep);
-    await resolve(b, OcptConflictChoice.takeOther);
-    await settle([a, b]);
+        await resolve(keeper, OcptConflictChoice.edit, editedText: 'Action one, K.');
+        await resolve(other, OcptConflictChoice.edit, editedText: 'Action one, O.');
+        for (var round = 0; round < 4; round++) {
+          for (final replica in [a, b]) {
+            orderName == 'push before pull'
+                ? await replica.sync(relay)
+                : await pullThenPush(replica);
+          }
+        }
 
-    final onA = (await a.groups()).single;
-    final onB = (await b.groups()).single;
-    expect(onA.isOpen, isTrue);
-    expect(onB.isOpen, isTrue);
-    expect(onA.record, onB.record);
-    expect(onA.record?.choice, OcptConflictChoice.reopened);
-    expect(onA.record?.alternatives, hasLength(2));
-    expect(await b.text(), await a.text());
+        // One card, no second row beside the reopened one, the same text on both.
+        expect(await a.conflicts(), hasLength(1));
+        expect(await b.conflicts(), hasLength(1));
+        for (final replica in [a, b]) {
+          final verdict = await verdictOf(replica);
+          expect(verdict.phase, OcptConflictPhase.reopened);
+          expect(verdict.candidates, hasLength(2));
+          expect(
+            (await replica.groups()).single.currentText,
+            isNot((await replica.groups()).single.otherText),
+          );
+        }
+        expect(await b.text(), await a.text());
+        final inText = (await a.groups()).single.currentText;
+        expect(await a.text(), contains(inText));
 
-    await resolve(b, OcptConflictChoice.keep);
-    await settle([a, b]);
+        await resolve(a, OcptConflictChoice.keep);
+        await settle([a, b]);
 
-    expect((await a.groups()).single.isOpen, isFalse);
-    expect((await b.groups()).single.isOpen, isFalse);
-    expect((await a.groups()).single.record, (await b.groups()).single.record);
-  });
+        expect((await a.groups()).single.isOpen, isFalse);
+        expect((await b.groups()).single.isOpen, isFalse);
+        expect(await a.text(), contains(inText));
+        expect(await b.text(), await a.text());
+        expect(await a.conflicts(), hasLength(1));
+      });
+    }
+  }
 
   test('three replicas settle on the same cards and text, and then stop exchanging', () async {
     final (a, b) = await conflicted();
@@ -177,105 +220,123 @@ void main() {
     await resolve(c, OcptConflictChoice.edit, editedText: 'Action one, C.');
     await settle([a, b, c]);
 
-    final records = [
-      for (final replica in [a, b, c]) (await replica.groups()).single.record,
-    ];
-    expect(records.toSet(), hasLength(1));
-    expect(records.first?.choice, OcptConflictChoice.reopened);
+    for (final replica in [a, b, c]) {
+      expect((await verdictOf(replica)).phase, OcptConflictPhase.reopened);
+      expect((await verdictOf(replica)).candidates, hasLength(3));
+    }
     expect(await b.text(), await a.text());
     expect(await c.text(), await a.text());
 
-    // Quiescence: another round of every replica changes nothing anywhere.
     final texts = [await a.text(), await b.text(), await c.text()];
     final before = [
-      for (final replica in [a, b, c]) (await replica.groups()).single,
+      for (final replica in [a, b, c]) (await replica.groups()).single.verdict.standing,
     ];
     await settle([a, b, c]);
     expect([await a.text(), await b.text(), await c.text()], texts);
     expect([
-      for (final replica in [a, b, c]) (await replica.groups()).single,
+      for (final replica in [a, b, c]) (await replica.groups()).single.verdict.standing,
     ], before);
   });
 
-  test('the version set aside cannot be put back once the passage that stayed changed', () async {
+  test('the version set aside cannot be put back once the passage that stayed is gone', () async {
     final (a, _) = await conflicted();
     final card = (await a.groups()).single;
     await a.save((await a.text()).replaceFirst(card.winnerText, 'Rewritten since.'));
 
-    final changed = (await a.groups()).single;
     final outcome = await resolve(a, OcptConflictChoice.takeOther);
 
-    expect(changed.canTakeOther, isFalse);
+    expect((await a.groups()).single.canTakeOther, isFalse);
     expect(outcome, OcptConflictResolveOutcome.passageNotFound);
     expect((await a.groups()).single.isOpen, isTrue);
     expect(await a.text(), contains('Rewritten since.'));
   });
 
-  test('keeping stays possible when the passage changed', () async {
+  test('the other version is still put back after a neighbouring line changed', () async {
     final (a, _) = await conflicted();
     final card = (await a.groups()).single;
-    await a.save((await a.text()).replaceFirst(card.winnerText, 'Rewritten since.'));
+    await a.save((await a.text()).replaceFirst('INT. HOUSE - DAY', '#3# INT. HOUSE - DAY'));
 
-    final outcome = await resolve(a, OcptConflictChoice.keep);
+    final outcome = await resolve(a, OcptConflictChoice.takeOther);
 
     expect(outcome, OcptConflictResolveOutcome.resolved);
-    expect(await a.text(), contains('Rewritten since.'));
+    expect(await a.text(), contains(card.loserText));
   });
 
-  test('rows about the same lost passage are one card, resolved together', () async {
-    final (a, _) = await conflicted();
-    final row = (await a.conflicts()).single;
-    // A second row for the same lost passage, as a step superseded by a later leaf can leave.
-    await a.database.customStatement(
-      'INSERT INTO sync_conflicts (id, kind, target_table_name, row_id, column_name, '
-      'screenplay_id, '
-      'revision_id, start_line, base_text, winner_text, loser_text, context_before, '
-      'context_after, winner_device_id, winner_version, loser_device_id, loser_version, '
-      "detected_at, status, is_deleted) SELECT 'duplicate', kind, target_table_name, row_id, "
-      'column_name, screenplay_id, revision_id, start_line, base_text, winner_text, loser_text, '
-      'context_before, context_after, winner_device_id, winner_version, loser_device_id, '
-      'loser_version, detected_at, status, is_deleted FROM sync_conflicts '
-      "WHERE id = '${row.id}'",
-    );
-
-    final card = (await a.groups()).single;
-    expect(card.rowIds, hasLength(2));
-
-    await resolve(a, OcptConflictChoice.keep);
-    final rows = await a.conflicts();
-    expect(rows.map((row) => row.resolutionRecord), everyElement(isNotNull));
-    expect(
-      rows.map((row) => OcptConflictResolutionRecord.tryParse(row.resolutionRecord)!.id).toSet(),
-      hasLength(2),
-    );
-  });
-
-  test('a resolved conflict is tombstoned thirty days later, on every replica', () async {
+  test('a decision made more than thirty days ago is not shown, and nothing is deleted', () async {
     final (a, b) = await conflicted();
     await resolve(a, OcptConflictChoice.keep);
     await settle([a, b]);
 
-    await a.conflictService
-        .purgeResolved(fileDatabase: a.database, now: DateTime.now().add(const Duration(days: 29)))
-        .okOrFail;
+    final later = DateTime.now().add(const Duration(days: 31));
+    final shown = await a.conflictService
+        .loadGroups(fileDatabase: a.database, now: later)
+        .valueOrFail;
+
+    expect(shown, isEmpty);
     expect(await a.groups(), hasLength(1));
-
-    await a.conflictService
-        .purgeResolved(fileDatabase: a.database, now: DateTime.now().add(const Duration(days: 31)))
-        .okOrFail;
-    await settle([a, b]);
-
-    expect(await a.groups(), isEmpty);
-    expect(await b.groups(), isEmpty);
+    expect(await a.database.select(a.database.ocptSyncConflictDecisionsTable).get(), isNotEmpty);
   });
 
-  test('an open conflict is never retired', () async {
+  test('a decision with a choice this build does not know is kept and ignored', () async {
     final (a, _) = await conflicted();
+    final card = (await a.groups()).single;
+    await a.database.customStatement(
+      "INSERT INTO sync_conflict_decisions (id, conflict_id, choice, outcome_digest, device_id, "
+      "decided_at, is_deleted) VALUES ('future', '${card.id}', 'merge', 'x', 'device-9', "
+      "'2026-01-01T00:00:00.000', 0)",
+    );
 
-    await a.conflictService
-        .purgeResolved(fileDatabase: a.database, now: DateTime.now().add(const Duration(days: 400)))
-        .okOrFail;
+    final after = (await a.groups()).single;
 
-    expect(await a.groups(), hasLength(1));
+    expect(after.isOpen, isTrue);
+    expect(after.decisions, isEmpty);
+  });
+
+  /// Copy the conflict row of [replica] under the id [id], with [change] applied to the copy.
+  Future<void> copyConflict(OcptSyncReplica replica, String id, {String change = ''}) async {
+    final row = (await replica.conflicts()).first;
+    await replica.database.customStatement(
+      "INSERT INTO sync_conflicts SELECT '$id' AS id, kind, target_table_name, row_id, "
+      'column_name, screenplay_id, ${change.isEmpty ? 'revision_id' : change}, start_line, '
+      'base_text, winner_text, loser_text, context_before, context_after, winner_device_id, '
+      'winner_version, loser_device_id, loser_version, detected_at, is_deleted FROM sync_conflicts '
+      "WHERE id = '${row.id}'",
+    );
+  }
+
+  test(
+    'rows of another merge step about the same lost passage are one card, resolved together',
+    () async {
+      final (a, _) = await conflicted();
+      await copyConflict(a, 'other-step', change: "'another-revision' AS revision_id");
+
+      final card = (await a.groups()).single;
+      expect(card.rowIds, hasLength(2));
+
+      await resolve(a, OcptConflictChoice.keep);
+
+      expect((await a.groups()).single.isOpen, isFalse);
+      expect(
+        await a.database.select(a.database.ocptSyncConflictDecisionsTable).get(),
+        hasLength(2),
+      );
+    },
+  );
+
+  test('two rows of one merge step are two cards, however alike', () async {
+    final (a, _) = await conflicted();
+    await copyConflict(a, 'same-step');
+
+    expect(await a.groups(), hasLength(2));
+  });
+
+  test('rows with another lost text, base text or loser are other cards', () async {
+    final (a, _) = await conflicted();
+    await copyConflict(a, 'other-loser', change: "'x' AS revision_id");
+    await a.database.customStatement(
+      "UPDATE sync_conflicts SET loser_text = 'Oui.', base_text = 'Oui.' WHERE id = 'other-loser'",
+    );
+
+    expect(await a.groups(), hasLength(2));
   });
 }

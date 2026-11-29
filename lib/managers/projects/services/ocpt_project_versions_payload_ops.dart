@@ -20,7 +20,7 @@ abstract final class OcptProjectVersionsPayloadOps {
   ///
   /// The stamps of those tables — and of no others — travel with a version (see
   /// [captureRowFieldVersions]).
-  // `screenplay_revisions`, `sync_conflicts` and `sync_devices` are synchronised and yet absent
+  // `screenplay_revisions`, `sync_conflicts`, `sync_conflict_decisions` and `sync_devices` are synchronised and yet absent
   // from this list, from `OcptProjectVersionCodec.contentDigest`, from `applyPayload` and from
   // `hydratePreview`: they record the history of the screenplay texts, of the merges and who each
   // device is, not what the user edits, and a restore that tombstoned them would remove what the

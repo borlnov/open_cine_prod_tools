@@ -14,7 +14,6 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_changeset.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_stamp.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
-import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_status.dart';
 
 import '../../../ocpt_result_expectations.dart';
 import 'ocpt_sync_replica_test_doubles.dart';
@@ -208,18 +207,9 @@ void main() {
       final merged = await expectConverged([a, b]);
       final conflicts = await a.conflicts();
       expect(conflicts, hasLength(1));
-      expect(conflicts.single.status, OcptSyncConflictStatus.open);
-      // The service read gives the same open conflict, on both replicas.
+      // The service read gives the same open card, on both replicas.
       for (final replica in [a, b]) {
-        expect(
-          await replica.screenplayService
-              .loadOpenConflicts(
-                database: replica.database,
-                screenplayId: ocptSyncReplicaScreenplayId,
-              )
-              .valueOrFail,
-          conflicts,
-        );
+        expect((await replica.groups()).single.isOpen, isTrue);
       }
       expect(conflicts.single.baseText, 'Line 1.');
       expect(merged, contains('Line 3, B.'));

@@ -10,7 +10,6 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_line_delta.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_revision_graph.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
-import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_status.dart';
 
 /// The reads and writes of a screenplay's text lineage — its revisions, the head each replica holds
 /// and the conflicts a merge sets aside — over a database whose transaction and
@@ -167,13 +166,15 @@ class OcptScreenplayLineage {
   ///   root.
   /// - A text that differs from the head is recorded as a revision written over the leaves of the
   ///   head, authored by [stamps]' device at its tick.
-  /// - A text equal to the head's changes nothing.
+  /// - A text equal to the head's changes nothing, unless [isForced]: a decision is recorded in a
+  ///   revision of its own, with an empty delta when it left the text alone.
   static Future<OcptScreenplaySyncHeadRow?> seal({
     required OcptProjectDatabase database,
     required String screenplayId,
     required String workingText,
     required OcptRowStampService stamps,
     required String deviceId,
+    bool isForced = false,
   }) async {
     final head = await loadHead(database: database, screenplayId: screenplayId);
 
@@ -208,7 +209,7 @@ class OcptScreenplayLineage {
       return loadHead(database: database, screenplayId: screenplayId);
     }
 
-    if (head.headText == workingText) {
+    if (head.headText == workingText && !isForced) {
       return head;
     }
 
@@ -296,7 +297,6 @@ class OcptScreenplayLineage {
     loserDeviceId: conflict.loser.authorDeviceId,
     loserVersion: conflict.loser.authorVersion,
     detectedAt: detectedAt,
-    status: OcptSyncConflictStatus.open,
     isDeleted: false,
   );
 

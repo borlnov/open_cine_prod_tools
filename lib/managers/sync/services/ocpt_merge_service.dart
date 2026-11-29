@@ -8,7 +8,6 @@ import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_screenplay_merge_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_resolution_record.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_winner.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
@@ -20,7 +19,6 @@ import 'package:open_cine_prod_tools/models/sync/ocpt_sync_merge_failure.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_merge_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_screenplay_merge_outcome.dart';
-import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_status.dart';
 import 'package:sqlite3/sqlite3.dart' show SqliteException;
 
 /// Thrown inside [OcptMergeService.applyChangeset]'s transaction when the changeset names a table
@@ -90,9 +88,6 @@ class OcptMergeService extends AbsOcptService {
   /// (`SQLITE_CONSTRAINT_NOTNULL`) — a row this replica does not hold, written only in part by a
   /// changeset that edits one of its columns.
   static const _missingDependencyCodes = {787, 1299};
-
-  /// The stamp name of the column holding the decision about a conflict.
-  static const _resolutionRecordColumn = 'resolutionRecord';
 
   /// The merge of the screenplay texts a changeset's revisions bring, or `null` to leave them
   /// unmerged (see this class's own doc comment).
@@ -334,25 +329,11 @@ class OcptMergeService extends AbsOcptService {
     required String rowId,
     required List<OcptFieldStamp> incoming,
   }) async {
-    var genericIncoming = [
+    final genericIncoming = [
       for (final stamp in incoming)
         if (!ocptIsLocalColumn(table.actualTableName, stamp.columnName)) stamp,
     ];
-
-    // A decision about a conflict is not resolved by the order of its stamp: see
-    // [_applyResolutionRecord].
-    final isConflictsTable =
-        table.actualTableName == database.ocptSyncConflictsTable.actualTableName;
-    final resolutionStamp = isConflictsTable
-        ? genericIncoming.where((stamp) => stamp.columnName == _resolutionRecordColumn).firstOrNull
-        : null;
-    if (resolutionStamp != null) {
-      genericIncoming = [
-        for (final stamp in genericIncoming)
-          if (stamp != resolutionStamp) stamp,
-      ];
-    }
-    if (genericIncoming.isEmpty && resolutionStamp == null) {
+    if (genericIncoming.isEmpty) {
       return;
     }
 
@@ -381,80 +362,6 @@ class OcptMergeService extends AbsOcptService {
         winners: genericWinners,
       );
     }
-
-    if (resolutionStamp != null) {
-      await _applyResolutionRecord(
-        database: database,
-        table: table,
-        rowId: rowId,
-        incoming: resolutionStamp,
-        localStamp: localStamps[resolutionStamp.columnName],
-      );
-    }
-  }
-
-  /// Settle the decision column of a conflict row: the record this replica holds and the incoming
-  /// [incoming] one are merged by `ocptMergeConflictRecords`, whatever order their stamps are in,
-  /// and the result is written (and the row's `status` mirror derived from it).
-  ///
-  /// Two decisions made without knowing one another cannot both survive an overwrite by the later
-  /// stamp: the merge of the records is what reopens the conflict, the same way on every replica.
-  /// What it writes is stamped with the later of the two stamps, never a lower one, and as a pure
-  /// function of the two records it is not pushed again by whoever computed it.
-  Future<void> _applyResolutionRecord({
-    required OcptProjectDatabase database,
-    required TableInfo<Table, Object?> table,
-    required String rowId,
-    required OcptFieldStamp incoming,
-    required OcptRowFieldVersionRow? localStamp,
-  }) async {
-    final currentRow = await _readCurrentRow(database: database, table: table, rowId: rowId);
-    if (currentRow == null) {
-      // The decision of a conflict this replica does not hold yet: the changeset that brings the
-      // row has to be applied first.
-      throw _OcptMergeRefusal(
-        status: OcptMergeStatus.missingDependency,
-        message: "A decision names a conflict this replica does not hold",
-      );
-    }
-
-    final local = OcptConflictResolutionRecord.tryParse(currentRow['resolution_record'] as String?);
-    final theirs = OcptConflictResolutionRecord.tryParse(incoming.value as String?);
-    final merged = ocptMergeConflictRecords(local, theirs);
-    if (merged == null || merged == local) {
-      return;
-    }
-
-    final isIncomingLater =
-        localStamp == null ||
-        ocptIncomingStampWins(
-          incomingVersion: incoming.version,
-          incomingDeviceId: incoming.deviceId,
-          localVersion: localStamp.version,
-          localDeviceId: localStamp.deviceId,
-        );
-    await _applyGenericWinners(
-      database: database,
-      table: table,
-      rowId: rowId,
-      winners: [
-        OcptFieldStamp(
-          tableName: incoming.tableName,
-          rowId: rowId,
-          columnName: _resolutionRecordColumn,
-          value: merged.encode(),
-          version: isIncomingLater ? incoming.version : localStamp.version,
-          deviceId: isIncomingLater ? incoming.deviceId : localStamp.deviceId,
-        ),
-      ],
-    );
-    await database.customStatement(
-      'UPDATE "${table.actualTableName}" SET "status" = ? WHERE "id" = ?',
-      [
-        (merged.isResolved ? OcptSyncConflictStatus.resolved : OcptSyncConflictStatus.open).name,
-        rowId,
-      ],
-    );
   }
 
   /// Overlay [winners] onto [table]'s row [rowId] in [database] and advance `row_field_versions`

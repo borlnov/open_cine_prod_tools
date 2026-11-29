@@ -28,6 +28,7 @@ void main() {
     'screenplays',
     'screenplay_revisions',
     'sync_conflicts',
+    'sync_conflict_decisions',
     'sync_devices',
     'scenes',
     'shots',
@@ -110,7 +111,12 @@ void main() {
     // them would remove what the other replicas merge against. The screenplay snapshots are local
     // and were never in a version.
     final expected = {...ocptSynchronisedTables(database).map((table) => table.actualTableName)}
-      ..removeAll({'screenplay_revisions', 'sync_conflicts', 'sync_devices'});
+      ..removeAll({
+        'screenplay_revisions',
+        'sync_conflicts',
+        'sync_conflict_decisions',
+        'sync_devices',
+      });
 
     expect(OcptProjectVersionsPayloadOps.payloadTableNames.toSet(), expected);
     expect(
@@ -137,7 +143,6 @@ void main() {
       expect(ocptSynchronisedLocalColumns, {
         'scenes': {'char_start': 0, 'char_end': 0},
         'screenplays': {'fountain_text': ''},
-        'sync_conflicts': {'status': 'open'},
       });
       expect(ocptIsLocalColumn('screenplays', 'fountainText'), isTrue);
       expect(ocptIsLocalColumn('screenplays', 'title'), isFalse);

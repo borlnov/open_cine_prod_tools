@@ -65,6 +65,7 @@ List<OcptConflictSpan> ocptConflictSpans({
       contextBefore: group.contextBefore,
       contextAfter: group.contextAfter,
       hintLine: group.startLine,
+      lines: lines,
     );
     if (span == null) {
       continue;

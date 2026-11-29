@@ -33,8 +33,8 @@ class OcptSyncDeviceService extends AbsOcptService {
   });
 
   /// Write [name] as the name of the device [deviceId] in [database], stamped as that device's own
-  /// edit, unless the row already says so. A blank [name] writes nothing: a device without a name
-  /// keeps its presence label.
+  /// edit, unless the row already says so. A blank [name] clears the name written before, and a
+  /// device without a name keeps its presence label.
   @useResult
   Future<OcptDatabaseOutcome> writeOwnName({
     required OcptProjectDatabase database,
@@ -42,15 +42,15 @@ class OcptSyncDeviceService extends AbsOcptService {
     required String name,
   }) => guardOutcome("writeOwnName", () async {
     final trimmed = name.trim();
-    if (trimmed.isEmpty) {
-      return;
-    }
 
     await database.transaction(() async {
       final current = await (database.select(
         database.ocptSyncDevicesTable,
       )..where((table) => table.deviceId.equals(deviceId))).getSingleOrNull();
-      if (current != null && current.displayName == trimmed && !current.isDeleted) {
+      // A blank name is written too, over a name written before: the others stop showing it. A
+      // device that never had one writes nothing.
+      if ((current == null && trimmed.isEmpty) ||
+          (current != null && current.displayName == trimmed && !current.isDeleted)) {
         return;
       }
 

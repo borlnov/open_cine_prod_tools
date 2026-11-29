@@ -58,6 +58,7 @@ const _ocptConflictModeByTable = <String, OcptWorkspaceMode>{
 const ocptConflictModelessTables = {
   'screenplay_revisions',
   'sync_conflicts',
+  'sync_conflict_decisions',
   'sync_devices',
   'project_dictionary_words',
 };

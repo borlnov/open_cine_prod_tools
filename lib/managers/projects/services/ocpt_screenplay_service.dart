@@ -24,7 +24,6 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_three_way_merge.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
-import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_status.dart';
 import 'package:uuid/uuid.dart';
 
 /// Load and save a screenplay's Fountain text, taking safety snapshots along the way, and own
@@ -134,30 +133,6 @@ class OcptScreenplayService extends AbsOcptService {
   }) => guardResult(
     "loadScreenplayText",
     () => _readScreenplayText(database: database, screenplayId: screenplayId),
-  );
-
-  /// Load the conflicts the merges of the screenplay [screenplayId]'s text set aside in [database]
-  /// that nobody resolved yet, oldest first: the passages and whole texts that lost to another
-  /// replica's version, written to `sync_conflicts` by the merge and synchronised.
-  @useResult
-  Future<OcptDatabaseResult<List<OcptSyncConflictRow>>> loadOpenConflicts({
-    required OcptProjectDatabase database,
-    required String screenplayId,
-  }) => guardResult(
-    "loadOpenConflicts",
-    () =>
-        (database.select(database.ocptSyncConflictsTable)
-              ..where(
-                (table) =>
-                    table.screenplayId.equals(screenplayId) &
-                    table.isDeleted.not() &
-                    table.status.equalsValue(OcptSyncConflictStatus.open),
-              )
-              ..orderBy([
-                (table) => OrderingTerm.asc(table.detectedAt),
-                (table) => OrderingTerm.asc(table.id),
-              ]))
-            .get(),
   );
 
   /// Take the project-open safety snapshot of the screenplay [screenplayId] in [database].

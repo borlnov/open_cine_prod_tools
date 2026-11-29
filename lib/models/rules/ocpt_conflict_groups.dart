@@ -3,60 +3,70 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_decisions.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_mode.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_passage.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_resolution_record.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
-import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_status.dart';
 
-/// Group the live conflict [rows] into the cards the people concerned see, oldest detection first.
+/// How long a conflict stays shown once it was decided.
+const ocptResolvedConflictRetention = Duration(days: 30);
+
+/// Group the live conflict [rows] into the cards the people concerned see, in the order of the
+/// script: the episodes in [screenplayOrder], then the place of the passage in its text.
 ///
-/// Rows about the same lost passage — the same kind, the same target and the same version set
-/// aside — are one card, and a decision is written to every one of them. A card is open while one
-/// of its rows is; its record is the latest decision any of them holds. [screenplayTexts] gives
-/// the current text of each screenplay by id, to tell whether the passage that stayed can still be
-/// found ([OcptConflictGroup.canTakeOther]).
-///
-/// [scenes] gives the live scenes of each screenplay by id (any order), to name the one a passage
-/// is in.
+/// Rows are one card only when they are about the same lost passage: the same device and version
+/// lost it, the lost text and the text it replaced are the same, and one side of their context is
+/// the same. Two rows of one merge step (the same revision) are never one card, however alike:
+/// they are two passages. A card is open while the decisions about it, [decisions], leave it open
+/// or reopened; a card decided more than [ocptResolvedConflictRetention] before [now] is left out.
+/// [screenplayTexts] gives the current text of each screenplay by id, to tell whether the passage
+/// that stayed can still be found ([OcptConflictGroup.canTakeOther]) and to put the candidate that
+/// is in the text first.
 List<OcptConflictGroup> ocptGroupConflicts({
   required Iterable<OcptSyncConflictRow> rows,
+  required Iterable<OcptConflictDecision> decisions,
   required Map<String, String> screenplayTexts,
+  required DateTime now,
   Map<String, List<OcptSceneRow>> scenes = const {},
+  Map<String, int> screenplayOrder = const {},
+  Map<String, String> episodeNames = const {},
 }) {
-  final byKey = <String, List<OcptSyncConflictRow>>{};
-  for (final row in rows) {
-    if (row.isDeleted) {
+  final clusters = <List<OcptSyncConflictRow>>[];
+  final sorted = rows.where((row) => !row.isDeleted).toList()..sort((a, b) => a.id.compareTo(b.id));
+  for (final row in sorted) {
+    final cluster = clusters.where((members) => _belongsTo(row, members)).firstOrNull;
+    if (cluster == null) {
+      clusters.add([row]);
+    } else {
+      cluster.add(row);
+    }
+  }
+
+  final limit = now.toUtc().subtract(ocptResolvedConflictRetention).millisecondsSinceEpoch;
+  final groups = <OcptConflictGroup>[];
+  for (final members in clusters) {
+    final head = members.reduce((a, b) => b.detectedAt.isBefore(a.detectedAt) ? b : a);
+    final ids = {for (final member in members) member.id};
+    final cardDecisions = [
+      for (final decision in decisions)
+        if (ids.contains(decision.conflictId)) decision,
+    ];
+    final text = screenplayTexts[head.screenplayId];
+    final verdict = ocptConflictVerdict(cardDecisions, text: text);
+    final lastDecided = cardDecisions.isEmpty
+        ? 0
+        : cardDecisions.map((d) => d.decidedAtMs).reduce((a, b) => a > b ? a : b);
+    if (!verdict.isOpen && lastDecided < limit) {
       continue;
     }
 
-    final key = [
-      row.kind.name,
-      row.targetTableName,
-      row.rowId,
-      row.columnName,
-      row.loserText,
-    ].join('\u0000');
-    byKey.putIfAbsent(key, () => []).add(row);
-  }
-
-  final groups = <OcptConflictGroup>[];
-  for (final members in byKey.values) {
-    members.sort((a, b) => a.id.compareTo(b.id));
-    final head = members.reduce((a, b) => b.detectedAt.isBefore(a.detectedAt) ? b : a);
-
-    final records = [
-      for (final member in members) OcptConflictResolutionRecord.tryParse(member.resolutionRecord),
-    ].nonNulls.toList()..sort((a, b) => a.resolvedAtMs.compareTo(b.resolvedAtMs));
-    final isOpen = members.any(
-      (member) =>
-          member.status == OcptSyncConflictStatus.open &&
-          !(OcptConflictResolutionRecord.tryParse(member.resolutionRecord)?.isResolved ?? false),
-    );
-    final text = screenplayTexts[head.screenplayId];
-    final scene = head.kind == OcptSyncConflictKind.screenplayHunk && text != null
-        ? _sceneOf(head, text, scenes[head.screenplayId] ?? const [])
+    final present = verdict.phase == OcptConflictPhase.reopened
+        ? verdict.candidates.first.outcomeText
+        : head.winnerText;
+    final located = text == null ? null : _locate(members, text, present);
+    final scene = head.kind == OcptSyncConflictKind.screenplayHunk && located != null
+        ? _sceneAt(located.line, text!, scenes[head.screenplayId] ?? const [])
         : null;
 
     groups.add(
@@ -67,7 +77,7 @@ List<OcptConflictGroup> ocptGroupConflicts({
         rowId: head.rowId,
         columnName: head.columnName,
         screenplayId: head.screenplayId,
-        startLine: head.startLine,
+        startLine: located?.line ?? head.startLine,
         baseText: head.baseText,
         winnerText: head.winnerText,
         loserText: head.loserText,
@@ -76,9 +86,10 @@ List<OcptConflictGroup> ocptGroupConflicts({
         winnerDeviceId: head.winnerDeviceId,
         loserDeviceId: head.loserDeviceId,
         detectedAt: head.detectedAt,
-        record: records.isEmpty ? null : records.last,
-        isOpen: isOpen,
-        canTakeOther: _canTakeOther(members, text),
+        decisions: cardDecisions,
+        verdict: verdict,
+        episodeName: episodeNames[head.screenplayId],
+        canTakeOther: head.kind == OcptSyncConflictKind.screenplayFullText || located != null,
         mode: ocptConflictModeOfTable(head.targetTableName),
         sceneId: scene?.id ?? '',
         sceneNumber: scene == null ? 0 : scene.position + 1,
@@ -88,48 +99,63 @@ List<OcptConflictGroup> ocptGroupConflicts({
   }
 
   groups.sort((a, b) {
-    final byDate = a.detectedAt.compareTo(b.detectedAt);
+    final byEpisode = (screenplayOrder[a.screenplayId] ?? 0).compareTo(
+      screenplayOrder[b.screenplayId] ?? 0,
+    );
+    if (byEpisode != 0) {
+      return byEpisode;
+    }
+    final byPlace = a.startLine.compareTo(b.startLine);
 
-    return byDate != 0 ? byDate : a.id.compareTo(b.id);
+    return byPlace != 0 ? byPlace : a.id.compareTo(b.id);
   });
 
   return groups;
 }
 
-/// Tell whether the version set aside can be put back: for a whole text always, for a passage
-/// when one row of [members] finds the passage that stayed in [text].
-bool _canTakeOther(List<OcptSyncConflictRow> members, String? text) {
-  if (members.first.kind == OcptSyncConflictKind.screenplayFullText) {
-    return true;
-  }
-  if (text == null) {
+/// Tell whether [row] is about the same lost passage as every one of [members].
+bool _belongsTo(OcptSyncConflictRow row, List<OcptSyncConflictRow> members) {
+  final first = members.first;
+  if (row.kind != first.kind ||
+      row.targetTableName != first.targetTableName ||
+      row.rowId != first.rowId ||
+      row.columnName != first.columnName) {
     return false;
   }
 
-  return members.any(
+  return members.every(
     (member) =>
-        ocptLocatePassage(
-          text: text,
-          passage: member.winnerText,
-          contextBefore: member.contextBefore,
-          contextAfter: member.contextAfter,
-          hintLine: member.startLine,
-        ) !=
-        null,
+        member.revisionId != row.revisionId &&
+        member.loserDeviceId == row.loserDeviceId &&
+        member.loserVersion == row.loserVersion &&
+        member.loserText == row.loserText &&
+        member.baseText == row.baseText &&
+        (row.kind == OcptSyncConflictKind.screenplayFullText ||
+            member.contextBefore == row.contextBefore ||
+            member.contextAfter == row.contextAfter),
   );
 }
 
-/// Find the scene of [scenes] the passage of [row] is in, or null when it comes before the first
-/// heading: the passage is looked up in [text], the recorded line being the hint.
-OcptSceneRow? _sceneOf(OcptSyncConflictRow row, String text, List<OcptSceneRow> scenes) {
-  final span = ocptLocatePassage(
-    text: text,
-    passage: row.winnerText,
-    contextBefore: row.contextBefore,
-    contextAfter: row.contextAfter,
-    hintLine: row.startLine,
-  );
-  final line = span?.start ?? row.startLine;
+/// Find where the passage [present] of the card [members] stands in [text]: the line it starts on.
+({int line, int length})? _locate(List<OcptSyncConflictRow> members, String text, String present) {
+  for (final member in members) {
+    final span = ocptLocatePassage(
+      text: text,
+      passage: present,
+      contextBefore: member.contextBefore,
+      contextAfter: member.contextAfter,
+      hintLine: member.startLine,
+    );
+    if (span != null) {
+      return (line: span.start, length: span.length);
+    }
+  }
+
+  return null;
+}
+
+/// Find the scene of [scenes] the line [line] of [text] is in, or null before the first heading.
+OcptSceneRow? _sceneAt(int line, String text, List<OcptSceneRow> scenes) {
   final lines = text.split('\n');
   var offset = 0;
   for (var i = 0; i < line && i < lines.length; i++) {

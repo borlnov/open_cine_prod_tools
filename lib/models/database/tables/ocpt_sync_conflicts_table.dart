@@ -4,7 +4,6 @@
 
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_sync_conflict_kind_converter.dart';
-import 'package:open_cine_prod_tools/models/database/converters/ocpt_sync_conflict_status_converter.dart';
 
 /// What a merge set aside because two replicas changed the same thing differently: schema version
 /// 6's addition, written by the merge and read by the screen that lets the people concerned decide.
@@ -13,7 +12,8 @@ import 'package:open_cine_prod_tools/models/database/converters/ocpt_sync_confli
 /// last keeps the passage); what it dropped lands here, with enough of the base and of the context
 /// to be understood. A row is **synchronised** and its id deterministic (a hunk of a merge, a
 /// column of a row and the stamp that lost): a conflict two replicas detect is one row. A conflict
-/// is resolved by writing [resolutionRecord].
+/// is never updated to say it was decided: the decisions are rows of their own
+/// (`sync_conflict_decisions`), and what they say is derived.
 ///
 /// **This table is synchronised but kept out of `OcptProjectVersionPayload`, of
 /// `OcptProjectVersionCodec.contentDigest` and of `applyPayload`/`hydratePreview`**, as
@@ -80,18 +80,6 @@ class OcptSyncConflictsTable extends Table {
   /// Get when the conflict arose: the creation time of the revision that merged it, so every
   /// replica agrees.
   DateTimeColumn get detectedAt => dateTime()();
-
-  /// Get where the conflict stands: the mirror of [resolutionRecord], which every replica derives
-  /// from it, so it is **local to the replica** (`ocptSynchronisedLocalColumns`) and never stamped.
-  TextColumn get status => text().map(const OcptSyncConflictStatusConverter())();
-
-  /// Get the decision about the conflict as one record (`OcptConflictResolutionRecord`), or null
-  /// while nobody decided.
-  ///
-  /// It is the single synchronised column of a resolution, written whole, so that two decisions
-  /// never mix their columns; what the replicas make of two of them is
-  /// `ocptMergeConflictRecords`, applied by the merge instead of the stamps' order.
-  TextColumn get resolutionRecord => text().nullable()();
 
   /// {@macro open_cine_prod_tools.isDeleted}
   BoolColumn get isDeleted => boolean().withDefault(const Constant(false))();

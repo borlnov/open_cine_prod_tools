@@ -41,7 +41,7 @@ void main() {
           winnerText: 'kept 1\nkept 2',
           contextBefore: 'a\nb',
           contextAfter: 'c\nd',
-          isOpen: false,
+          decisions: [testDecision()],
         ),
         testConflictGroup(id: 'whole', kind: OcptSyncConflictKind.screenplayFullText),
       ],

@@ -22,5 +22,6 @@ void main() {
   test('an avatar shows the first letter of the label', () {
     expect(ocptDeviceInitial('julie'), 'J');
     expect(ocptDeviceInitial(''), '?');
+    expect(ocptDeviceInitial('🎬 Régie'), '🎬');
   });
 }

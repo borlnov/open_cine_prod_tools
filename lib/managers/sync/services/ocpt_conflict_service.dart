@@ -7,32 +7,30 @@ import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_database_result_abort.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_lineage.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_decisions.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_groups.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_passage.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_resolution_record.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
-import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_status.dart';
+import 'package:uuid/uuid.dart';
 
-/// Reads the conflicts the merges set aside (`sync_conflicts`), writes the decisions about them,
-/// and retires the old ones.
+/// Reads the conflicts the merges set aside (`sync_conflicts`) and the decisions about them
+/// (`sync_conflict_decisions`), and writes new decisions.
 ///
-/// A decision is the one synchronised column of the conflict row (`resolution_record`), written
-/// whole; the text it changes goes through the ordinary save path of the screenplay
-/// ([OcptScreenplayService.saveScreenplayText]), so it is an edit like any other: sealed into the
-/// history at the next push, and merged with whatever another replica did meanwhile. Two decisions
-/// made apart are settled by `ocptMergeConflictRecords` when they meet (`OcptMergeService`), not
-/// here.
+/// A decision is an immutable row; where a conflict stands is derived from the rows
+/// (`ocptConflictVerdict`), never stored, so there is nothing to merge when two replicas decide
+/// apart. The text a decision changes goes through the ordinary save of the screenplay
+/// ([OcptScreenplayService.saveScreenplayText]), and a revision is **always** sealed over the
+/// leaves of the history (with an empty delta for a decision that leaves the text alone), so that
+/// a later stale save merges against it instead of recomputing the passage under a new id.
 class OcptConflictService extends AbsOcptService {
-  /// How long a resolved conflict stays readable before it is tombstoned.
-  static const resolvedRetention = Duration(days: 30);
-
   /// The screenplay service whose save path a decision writes its text through.
   ///
   /// Borrowed from the projects manager, which owns and disposes it.
@@ -48,11 +46,34 @@ class OcptConflictService extends AbsOcptService {
     required this.deviceId,
   });
 
-  /// Load every conflict of [fileDatabase] that is not tombstoned, grouped into cards (see
-  /// `ocptGroupConflicts`), oldest first.
+  /// Read the decision [row] as a model, or null when its choice is one this build does not know
+  /// (a newer build's): such a decision is kept in the file and ignored.
+  static OcptConflictDecision? decisionOf(OcptSyncConflictDecisionRow row) {
+    final choice = OcptConflictChoice.values.asNameMap()[row.choice];
+    if (choice == null) {
+      return null;
+    }
+
+    return OcptConflictDecision(
+      id: row.id,
+      conflictId: row.conflictId,
+      choice: choice,
+      outcomeText: row.outcomeText,
+      outcomeDigest: row.outcomeDigest,
+      discardedText: row.discardedText,
+      deviceId: row.deviceId,
+      decidedAtMs: row.decidedAt.toUtc().millisecondsSinceEpoch,
+      revisionId: row.revisionId,
+      replacedIds: OcptScreenplayLineage.splitIds(row.replacedIds),
+    );
+  }
+
+  /// Load every conflict of [fileDatabase] that is not tombstoned, grouped into cards in the order
+  /// of the script (see `ocptGroupConflicts`); [now] defaults to the present.
   @useResult
   Future<OcptDatabaseResult<List<OcptConflictGroup>>> loadGroups({
     required OcptProjectDatabase fileDatabase,
+    DateTime? now,
   }) => guardResult("loadGroups", () async {
     final rows = await (fileDatabase.select(
       fileDatabase.ocptSyncConflictsTable,
@@ -61,20 +82,29 @@ class OcptConflictService extends AbsOcptService {
       return const <OcptConflictGroup>[];
     }
 
-    final screenplayIds = {for (final row in rows) row.screenplayId};
-    final screenplays = await (fileDatabase.select(
-      fileDatabase.ocptScreenplaysTable,
-    )..where((table) => table.id.isIn(screenplayIds) & table.isDeleted.not())).get();
-
+    final decisionRows = await (fileDatabase.select(
+      fileDatabase.ocptSyncConflictDecisionsTable,
+    )..where((table) => table.isDeleted.not())).get();
+    final screenplays =
+        await (fileDatabase.select(fileDatabase.ocptScreenplaysTable)
+              ..where((table) => table.isDeleted.not())
+              ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
+            .get();
+    final screenplayIds = {for (final screenplay in screenplays) screenplay.id};
     final scenes = await (fileDatabase.select(
       fileDatabase.ocptScenesTable,
-    )..where((table) => table.screenplayId.isIn(screenplayIds) & table.isDeleted.not())).get();
+    )..where((table) => table.isDeleted.not())).get();
 
     return ocptGroupConflicts(
-      rows: rows,
+      rows: [
+        for (final row in rows)
+          if (screenplayIds.contains(row.screenplayId)) row,
+      ],
+      decisions: [for (final row in decisionRows) ?decisionOf(row)],
       screenplayTexts: {
         for (final screenplay in screenplays) screenplay.id: screenplay.fountainText,
       },
+      now: now ?? DateTime.now(),
       scenes: {
         for (final id in screenplayIds)
           id: [
@@ -82,40 +112,45 @@ class OcptConflictService extends AbsOcptService {
               if (scene.screenplayId == id) scene,
           ],
       },
+      screenplayOrder: {for (var i = 0; i < screenplays.length; i++) screenplays[i].id: i},
+      episodeNames: screenplays.length > 1
+          ? {for (final screenplay in screenplays) screenplay.id: screenplay.title}
+          : const {},
     );
   });
 
-  /// Load the device that wrote the latest screenplay revision not written by [ownDeviceId], or
-  /// the empty string when there is none: who a text another replica changed is credited to.
+  /// Load, for each screenplay of [fileDatabase], the device that wrote its latest revision not
+  /// written by [ownDeviceId]: who a text another replica changed is credited to. A screenplay
+  /// nobody else wrote is left out.
   @useResult
-  Future<OcptDatabaseResult<String>> loadLatestForeignAuthor({
+  Future<OcptDatabaseResult<Map<String, String>>> loadLatestForeignAuthors({
     required OcptProjectDatabase fileDatabase,
     required String ownDeviceId,
-  }) => guardResult("loadLatestForeignAuthor", () async {
-    final table = fileDatabase.ocptScreenplayRevisionsTable;
-    final row =
-        await (fileDatabase.select(table)
+  }) => guardResult("loadLatestForeignAuthors", () async {
+    final rows =
+        await (fileDatabase.select(fileDatabase.ocptScreenplayRevisionsTable)
               ..where(
                 (revision) =>
                     revision.isDeleted.not() &
                     revision.authorDeviceId.isNotValue(ownDeviceId) &
                     revision.authorDeviceId.isNotValue(''),
               )
-              ..orderBy([(revision) => OrderingTerm.desc(revision.authorVersion)])
-              ..limit(1))
-            .getSingleOrNull();
+              ..orderBy([(revision) => OrderingTerm.asc(revision.authorVersion)]))
+            .get();
 
-    return row?.authorDeviceId ?? '';
+    return {for (final row in rows) row.screenplayId: row.authorDeviceId};
   });
 
-  /// Write the decision [choice] about [group] in [database]: change the text of its screenplay as
-  /// the decision requires, then record the decision on every row of the card.
+  /// Write the decision [choice] about [group] in [database], in one transaction: change the text
+  /// of its screenplay as the decision requires, seal a revision over the leaves of its history
+  /// (always, when the project shares its text), and insert the decision, one row per conflict of
+  /// the card.
   ///
-  /// - [OcptConflictChoice.keep] leaves the text.
-  /// - [OcptConflictChoice.takeOther] puts the version set aside where the one that stayed is
-  ///   (found by its text and its context, the line being only a hint), or, for a whole text,
-  ///   replaces the text. Answers [OcptConflictResolveOutcome.passageNotFound] and writes nothing
-  ///   when the passage cannot be found.
+  /// - [OcptConflictChoice.keep] leaves the text, the version in it staying.
+  /// - [OcptConflictChoice.takeOther] puts the other version where the one in the text is (found by
+  ///   its text, see `ocptLocatePassage`), or, for a whole text, replaces the text after a safety
+  ///   snapshot. Answers [OcptConflictResolveOutcome.passageNotFound] and writes nothing when the
+  ///   passage cannot be found.
   /// - [OcptConflictChoice.edit] puts [editedText] there instead; a passage that cannot be found
   ///   any more leaves the text alone and only records the result
   ///   ([OcptConflictResolveOutcome.resolvedWithoutPlacing]).
@@ -132,8 +167,7 @@ class OcptConflictService extends AbsOcptService {
     if (database.refusesUserWrite("resolveConflict")) {
       return OcptConflictResolveOutcome.readOnly;
     }
-    if (choice == OcptConflictChoice.reopened ||
-        (choice == OcptConflictChoice.edit && (editedText == null || group.isFullText))) {
+    if (choice == OcptConflictChoice.edit && (editedText == null || group.isFullText)) {
       return OcptConflictResolveOutcome.nothingToResolve;
     }
 
@@ -141,22 +175,40 @@ class OcptConflictService extends AbsOcptService {
       final rows = await (database.select(
         database.ocptSyncConflictsTable,
       )..where((table) => table.id.isIn(group.rowIds) & table.isDeleted.not())).get();
-      if (rows.isEmpty) {
-        return OcptConflictResolveOutcome.nothingToResolve;
-      }
-
       final screenplay =
           await (database.select(database.ocptScreenplaysTable)
                 ..where((table) => table.id.equals(group.screenplayId) & table.isDeleted.not()))
               .getSingleOrNull();
+      if (rows.isEmpty || screenplay == null) {
+        return OcptConflictResolveOutcome.nothingToResolve;
+      }
+
+      final known = [
+        for (final row in await (database.select(
+          database.ocptSyncConflictDecisionsTable,
+        )..where((table) => table.conflictId.isIn(group.rowIds))).get())
+          ?decisionOf(row),
+      ];
+      final verdict = ocptConflictVerdict(known, text: screenplay.fountainText);
+      final present = verdict.phase == OcptConflictPhase.reopened
+          ? verdict.candidates.first.outcomeText
+          : group.winnerText;
+      final other = verdict.phase == OcptConflictPhase.reopened
+          ? verdict.candidates[1].outcomeText
+          : group.loserText;
+      final outcomeText = switch (choice) {
+        OcptConflictChoice.keep => present,
+        OcptConflictChoice.takeOther => other,
+        OcptConflictChoice.edit => editedText!,
+      };
+
       var outcome = OcptConflictResolveOutcome.resolved;
       String? newText;
-      final replacement = choice == OcptConflictChoice.takeOther ? group.loserText : editedText;
-      if (screenplay != null && replacement != null) {
+      if (choice != OcptConflictChoice.keep) {
         if (group.isFullText) {
-          newText = replacement;
+          newText = outcomeText;
         } else {
-          final span = _locate(rows, screenplay.fountainText);
+          final span = _locate(rows, screenplay.fountainText, present);
           if (span == null) {
             if (choice == OcptConflictChoice.takeOther) {
               return OcptConflictResolveOutcome.passageNotFound;
@@ -167,13 +219,13 @@ class OcptConflictService extends AbsOcptService {
             newText = ocptReplacePassage(
               text: screenplay.fountainText,
               span: span,
-              replacement: replacement,
+              replacement: outcomeText,
             );
           }
         }
       }
 
-      if (newText != null && newText != screenplay!.fountainText) {
+      if (newText != null && newText != screenplay.fountainText) {
         await screenplayService
             .saveScreenplayText(
               database: database,
@@ -184,69 +236,65 @@ class OcptConflictService extends AbsOcptService {
             .valueOrAbort();
       }
 
-      await _writeDecision(
+      final thisDevice = await deviceId();
+      final stamps = await OcptRowStampService.seed(database: database, deviceId: thisDevice);
+      final head = await OcptScreenplayLineage.loadHead(
         database: database,
-        rows: rows,
-        group: group,
-        choice: choice,
-        editedText: editedText,
-        now: now ?? DateTime.now(),
+        screenplayId: group.screenplayId,
       );
+      final working = newText ?? screenplay.fountainText;
+      final sealed = head == null
+          ? null
+          : await OcptScreenplayLineage.seal(
+              database: database,
+              screenplayId: group.screenplayId,
+              workingText: working,
+              stamps: stamps,
+              deviceId: thisDevice,
+              isForced: true,
+            );
+
+      final replaced = OcptScreenplayLineage.joinIds(ocptReplacedIdsFor(known));
+      final discarded = group.isFullText
+          ? screenplay.fountainText
+          : choice == OcptConflictChoice.keep
+          ? other
+          : present;
+      for (final row in rows) {
+        final decisionId = const Uuid().v4();
+        await OcptRowStampService.writeAndStamp(
+          database: database,
+          table: database.ocptSyncConflictDecisionsTable,
+          rowId: decisionId,
+          current: null,
+          next: OcptSyncConflictDecisionRow(
+            id: decisionId,
+            conflictId: row.id,
+            choice: choice.name,
+            outcomeText: outcomeText,
+            outcomeDigest: ocptTextDigest(outcomeText),
+            discardedText: discarded,
+            deviceId: thisDevice,
+            decidedAt: (now ?? DateTime.now()).toUtc(),
+            revisionId: sealed?.headRevisionIds ?? '',
+            replacedIds: replaced,
+            isDeleted: false,
+          ),
+          stamps: stamps,
+        );
+      }
+      await stamps.flush(database);
 
       return outcome;
     });
   });
 
-  /// Tombstone every resolved conflict of [fileDatabase] decided more than [resolvedRetention]
-  /// before [now]. Run at the start of a session: the decision of a row is the same on every
-  /// replica, so they all tombstone the same rows.
-  @useResult
-  Future<OcptDatabaseOutcome> purgeResolved({
-    required OcptProjectDatabase fileDatabase,
-    required DateTime now,
-  }) => guardOutcome("purgeResolved", () async {
-    final thisDevice = await deviceId();
-    await fileDatabase.transaction(() async {
-      final rows = await (fileDatabase.select(
-        fileDatabase.ocptSyncConflictsTable,
-      )..where((table) => table.isDeleted.not() & table.resolutionRecord.isNotNull())).get();
-      final limit = now.toUtc().subtract(resolvedRetention).millisecondsSinceEpoch;
-      final stale = [
-        for (final row in rows)
-          if (_isStale(row, limit)) row,
-      ];
-      if (stale.isEmpty) {
-        return;
-      }
-
-      final stamps = await OcptRowStampService.seed(database: fileDatabase, deviceId: thisDevice);
-      for (final row in stale) {
-        await OcptRowStampService.writeAndStamp(
-          database: fileDatabase,
-          table: fileDatabase.ocptSyncConflictsTable,
-          rowId: row.id,
-          current: row,
-          next: row.copyWith(isDeleted: true),
-          stamps: stamps,
-        );
-      }
-      await stamps.flush(fileDatabase);
-    });
-  });
-
-  /// Tell whether [row] was decided before [limitMs] (milliseconds since the epoch).
-  bool _isStale(OcptSyncConflictRow row, int limitMs) {
-    final record = OcptConflictResolutionRecord.tryParse(row.resolutionRecord);
-
-    return record != null && record.isResolved && record.resolvedAtMs < limitMs;
-  }
-
-  /// Find the passage that stayed in [text], through the first of [rows] that finds it.
-  OcptPassageSpan? _locate(List<OcptSyncConflictRow> rows, String text) {
+  /// Find the passage [present] in [text], through the first of [rows] that finds it.
+  OcptPassageSpan? _locate(List<OcptSyncConflictRow> rows, String text, String present) {
     for (final row in rows) {
       final span = ocptLocatePassage(
         text: text,
-        passage: row.winnerText,
+        passage: present,
         contextBefore: row.contextBefore,
         contextAfter: row.contextAfter,
         hintLine: row.startLine,
@@ -257,46 +305,5 @@ class OcptConflictService extends AbsOcptService {
     }
 
     return null;
-  }
-
-  /// Record the decision on every one of [rows], each replacing what it held.
-  Future<void> _writeDecision({
-    required OcptProjectDatabase database,
-    required List<OcptSyncConflictRow> rows,
-    required OcptConflictGroup group,
-    required OcptConflictChoice choice,
-    required String? editedText,
-    required DateTime now,
-  }) async {
-    final thisDevice = await deviceId();
-    final stamps = await OcptRowStampService.seed(database: database, deviceId: thisDevice);
-    final passage = switch (choice) {
-      OcptConflictChoice.keep => group.winnerText,
-      OcptConflictChoice.takeOther => group.loserText,
-      _ => editedText ?? '',
-    };
-
-    for (final row in rows) {
-      final record = OcptConflictResolutionRecord.decide(
-        replaces: OcptConflictResolutionRecord.tryParse(row.resolutionRecord),
-        choice: choice,
-        outcomeDigest: ocptTextDigest(passage),
-        resolvedText: choice == OcptConflictChoice.edit ? passage : '',
-        deviceId: thisDevice,
-        resolvedAt: now,
-      );
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptSyncConflictsTable,
-        rowId: row.id,
-        current: row,
-        next: row.copyWith(
-          resolutionRecord: Value(record.encode()),
-          status: OcptSyncConflictStatus.resolved,
-        ),
-        stamps: stamps,
-      );
-    }
-    await stamps.flush(database);
   }
 }

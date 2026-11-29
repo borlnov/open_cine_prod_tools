@@ -14,7 +14,8 @@ String ocptDeviceFallbackLabel({required String platform, required String device
     return fragment;
   }
 
-  return '${platform[0].toUpperCase()}${platform.substring(1)} · $fragment';
+  return '${String.fromCharCode(platform.runes.first).toUpperCase()}'
+      '${String.fromCharCodes(platform.runes.skip(1))} · $fragment';
 }
 
 /// Get how a device is shown: the name its person gave it ([names], by device id) or, when it has
@@ -26,4 +27,5 @@ String ocptDeviceLabel({
 }) => names[deviceId] ?? ocptDeviceFallbackLabel(platform: platform, deviceId: deviceId);
 
 /// Get the initial an avatar shows for [label]: its first letter, upper-cased, or `?` when empty.
-String ocptDeviceInitial(String label) => label.isEmpty ? '?' : label.substring(0, 1).toUpperCase();
+String ocptDeviceInitial(String label) =>
+    label.isEmpty ? '?' : String.fromCharCode(label.runes.first).toUpperCase();

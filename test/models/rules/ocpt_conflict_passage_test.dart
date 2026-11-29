@@ -23,7 +23,7 @@ void main() {
       expect(span?.length, 2);
     });
 
-    test('answers null once the passage or its context changed', () {
+    test('answers null once the passage itself changed', () {
       expect(
         ocptLocatePassage(
           text: text.replaceFirst('kept 2', 'edited'),
@@ -34,19 +34,46 @@ void main() {
         ),
         isNull,
       );
+    });
+
+    test('finds the passage although its neighbouring lines changed since', () {
+      final span = ocptLocatePassage(
+        text: text.replaceFirst('\nc\n', '\n#3# c\n').replaceFirst('\nd\n', '\nD!\n'),
+        passage: 'kept 1\nkept 2',
+        contextBefore: 'b\nc',
+        contextAfter: 'd\ne',
+        hintLine: 3,
+      );
+
+      expect(span?.start, 3);
+    });
+
+    test('never picks between repeated lines it cannot tell apart', () {
+      const twice = 'x\nOui.\ny\nz\nk\nOui.\nw';
+
       expect(
         ocptLocatePassage(
-          text: text.replaceFirst('\nc\n', '\nx\n'),
-          passage: 'kept 1\nkept 2',
-          contextBefore: 'b\nc',
-          contextAfter: 'd\ne',
+          text: twice,
+          passage: 'Oui.',
+          contextBefore: 'q',
+          contextAfter: 'r',
           hintLine: 3,
         ),
         isNull,
       );
+      expect(
+        ocptLocatePassage(
+          text: twice,
+          passage: 'Oui.',
+          contextBefore: 'z',
+          contextAfter: 'w',
+          hintLine: 0,
+        )?.start,
+        5,
+      );
     });
 
-    test('takes the occurrence nearest the hint', () {
+    test('takes the occurrence nearest the hint when the context fits both', () {
       const twice = 'x\nsame\ny\nx\nsame\ny';
 
       expect(

@@ -117,6 +117,7 @@ void main() {
       ..execute('DROP TABLE screenplay_sync_heads')
       ..execute('DROP TABLE screenplay_text_checkpoints')
       ..execute('DROP TABLE sync_conflicts')
+      ..execute('DROP TABLE sync_conflict_decisions')
       ..execute('DROP TABLE sync_devices')
       ..execute(
         'INSERT INTO row_field_versions (table_name, row_id, column_name, version, device_id) '
@@ -135,6 +136,7 @@ void main() {
     expect(await migrated.select(migrated.ocptScreenplayRevisionsTable).get(), isEmpty);
     expect(await migrated.select(migrated.ocptScreenplaySyncHeadsTable).get(), isEmpty);
     expect(await migrated.select(migrated.ocptSyncConflictsTable).get(), isEmpty);
+    expect(await migrated.select(migrated.ocptSyncConflictDecisionsTable).get(), isEmpty);
     expect(await migrated.select(migrated.ocptSyncDevicesTable).get(), isEmpty);
     final stamps = await migrated.select(migrated.ocptRowFieldVersionsTable).get();
     expect(stamps.map((stamp) => '${stamp.targetTableName}.${stamp.columnName}'), [

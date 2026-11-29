@@ -38,7 +38,6 @@ import 'package:open_cine_prod_tools/models/database/converters/ocpt_shot_status
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_snapshot_reason_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_storyboard_annotation_kind_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_sync_conflict_kind_converter.dart';
-import 'package:open_cine_prod_tools/models/database/converters/ocpt_sync_conflict_status_converter.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v3.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v4.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v5.dart';
@@ -96,6 +95,7 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_shot_coverages_
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_shots_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_storyboard_annotations_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_storyboard_panels_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_conflict_decisions_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_conflicts_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_devices_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_pairings_table.dart';
@@ -151,7 +151,6 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
-import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_status.dart';
 
 part '../../generated/models/database/ocpt_project_database.g.dart';
 
@@ -275,6 +274,7 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
     OcptScreenplaySyncHeadsTable,
     OcptScreenplayTextCheckpointsTable,
     OcptSyncConflictsTable,
+    OcptSyncConflictDecisionsTable,
     OcptSyncDevicesTable,
   ],
 )

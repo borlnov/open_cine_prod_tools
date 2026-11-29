@@ -103,7 +103,6 @@ void main() {
       storage: relay,
       changesetService: a.changesetService,
       deviceService: service,
-      conflictService: a.conflictService,
       deviceName: () async => 'Julie',
     );
 
