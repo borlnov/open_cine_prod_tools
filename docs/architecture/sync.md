@@ -194,9 +194,9 @@ leaves of the history it integrated and the text they merge into.
   written only when absent, so a resolution is never reopened; a superseded step can leave a
   duplicate of the same lost passage, which the conflict view groups.
 - **Rebuilding costs a distance.** `OcptRevisionTexts` starts from the nearest text known — the
-  head, a checkpoint (`screenplay_text_checkpoints`, local, one revision in fifty of a chain plus
-  the leaves last integrated), a root — and applies the deltas back down on the lines, checking the
-  digest of the target and of the checkpoints it makes.
+  head, a checkpoint (`screenplay_text_checkpoints`, local, the four deepest revisions at a
+  multiple of fifty in their chain plus the leaves last integrated), a root — and applies the deltas
+  back down on the lines, checking the digest of the target and of the checkpoints it makes.
 
 ### The sync session and its status
 

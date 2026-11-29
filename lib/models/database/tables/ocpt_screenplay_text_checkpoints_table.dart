@@ -6,8 +6,9 @@ import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_screenplays_table.dart';
 
 /// Whole texts of some revisions of a screenplay, kept so that rebuilding the text of a revision
-/// never walks the whole history (schema version 6's addition): one revision in every
-/// `OcptScreenplayLineage.checkpointInterval` of a chain, and the leaves this replica last
+/// never walks the whole history (schema version 6's addition): the
+/// `OcptScreenplayLineage.maxCheckpoints` deepest revisions at a multiple of
+/// `OcptScreenplayLineage.checkpointInterval` in their chain, and the leaves this replica last
 /// integrated.
 ///
 /// Rebuilding a revision applies deltas from the nearest text known — the head, a checkpoint, a

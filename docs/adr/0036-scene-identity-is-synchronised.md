@@ -157,12 +157,14 @@ step superseded when another leaf arrives can leave a conflict about a passage a
 the same lost passage can appear in more than one row, and the conflict view groups them by passage.
 
 **Rebuilding a text costs the distance to a text already known.** The head's text, a **checkpoint**
-(`screenplay_text_checkpoints`, local: one revision in fifty of a chain, and the leaves last
-integrated), a root, or a revision written over several parents is the nearest anchor; the deltas
-are applied back down on the lines, split once, and only the target's digest (and a checkpoint's) is
-checked. A history of two thousand revisions over a five thousand line text stays near a second for
-a fast-forward and for a merge forking deep in it, which a test pins; the first rebuild on a
-history that has no checkpoint yet walks from its root once.
+(`screenplay_text_checkpoints`, local: the four deepest revisions at a multiple of fifty in their
+chain, and the leaves last integrated), a root, or a revision written over several parents is the
+nearest anchor; the deltas are applied back down on the lines, split once, and only the target's
+digest (and a checkpoint's) is checked. The number kept is bounded because each one is the whole
+text: one for every fifty revisions would grow the file and the memory of every merge for ever. A
+history of two thousand revisions over a five thousand line text stays near a second for a
+fast-forward and for a merge forking deep in it, which a test pins; the first rebuild on a history
+that has no checkpoint yet walks from its root once.
 
 **Older builds.** A changeset of format 1 applies like any other: the text it stamps as a column is
 a local column here and is dropped, and a snapshot row it carries is ignored; it is parked only on a

@@ -151,6 +151,11 @@ void main() {
     );
     expect(unaligned, hasLength(lessThanOrEqualTo(2)), reason: 'only the leaves are not aligned');
     expect(checkpoints, isNotEmpty);
+    expect(
+      checkpoints.length - unaligned.length,
+      lessThanOrEqualTo(OcptScreenplayLineage.maxCheckpoints),
+      reason: 'the whole texts kept do not grow with the history',
+    );
 
     // Another leaf forking close to the head: the checkpoints made spare the walk to the root.
     final lateText = texts[revisionCount - 3];

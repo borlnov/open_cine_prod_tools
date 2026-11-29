@@ -34,6 +34,12 @@ class OcptScreenplayLineage {
   /// from a text it already has.
   static const checkpointInterval = 50;
 
+  /// How many aligned checkpoints are kept for a screenplay, the deepest ones: what is merged is
+  /// almost always close to the head, and each checkpoint is the whole text, so keeping one for
+  /// every [checkpointInterval] revisions would grow the file, and the memory of every merge, with
+  /// the length of the history.
+  static const maxCheckpoints = 4;
+
   /// The creation time every root revision carries, for the reason [rootAuthorVersion] gives.
   static final rootCreatedAt = DateTime.utc(2000);
 
@@ -97,9 +103,9 @@ class OcptScreenplayLineage {
     return {for (final row in rows) row.revisionId: row.checkpointText};
   }
 
-  /// Keep [checkpoints], the texts of revisions of the screenplay [screenplayId], and forget the
-  /// ones that are neither a multiple of [checkpointInterval] deep nor in [keepIds], the leaves
-  /// of the head.
+  /// Keep [checkpoints], the texts of revisions of the screenplay [screenplayId], and forget every
+  /// one that is neither in [keepIds], the leaves of the head, nor among the [maxCheckpoints]
+  /// deepest of those a multiple of [checkpointInterval] deep.
   static Future<void> saveCheckpoints({
     required OcptProjectDatabase database,
     required String screenplayId,
@@ -119,11 +125,22 @@ class OcptScreenplayLineage {
           );
     }
 
-    await (database.delete(database.ocptScreenplayTextCheckpointsTable)..where(
-          (table) =>
-              table.screenplayId.equals(screenplayId) &
-              table.revisionId.isNotIn(keepIds) &
-              const CustomExpression<int>('depth % $checkpointInterval').equals(0).not(),
+    final table = database.ocptScreenplayTextCheckpointsTable;
+    final stored =
+        await (database.selectOnly(table)
+              ..addColumns([table.revisionId, table.depth])
+              ..where(table.screenplayId.equals(screenplayId))
+              ..orderBy([OrderingTerm.desc(table.depth), OrderingTerm.asc(table.revisionId)]))
+            .get();
+    final alignedIds = [
+      for (final row in stored)
+        if (row.read(table.depth)! % checkpointInterval == 0) row.read(table.revisionId)!,
+    ];
+
+    await (database.delete(table)..where(
+          (row) =>
+              row.screenplayId.equals(screenplayId) &
+              row.revisionId.isNotIn([...keepIds, ...alignedIds.take(maxCheckpoints)]),
         ))
         .go();
   }
@@ -476,7 +493,9 @@ class OcptRevisionTexts {
       lines = next;
       final isTarget = index == 0;
       final depth = isTarget ? 0 : depthOf(row.id);
-      if (!isTarget && depth % OcptScreenplayLineage.checkpointInterval == 0) {
+      if (!isTarget &&
+          index < OcptScreenplayLineage.maxCheckpoints * OcptScreenplayLineage.checkpointInterval &&
+          depth % OcptScreenplayLineage.checkpointInterval == 0) {
         final text = lines.join('\n');
         if (ocptTextDigest(text) != row.textDigest) {
           return null;
