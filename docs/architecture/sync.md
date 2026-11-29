@@ -153,8 +153,10 @@ leaves of the history it integrated and the text they merge into.
   (`parentId` plus `mergedParentIds`), whose delta is against their merge: that takes them off every
   replica's frontier. (Writing a merge revision per replica was tried first and does not settle:
   replicas that merge different subsets build different merge trees, and keep merging each
-  other's.) Reconstruction goes backwards from the head by the inverse deltas, then forwards to the
-  target; an unreconstructible revision (digest mismatch, missing parent) leaves the merge waiting.
+  other's.) Reconstruction climbs from the target up its first parents to the nearest text already
+  known (the head, a checkpoint, a root, a revision written over several parents) and applies the
+  deltas forwards from there; an unreconstructible revision (digest mismatch, missing parent) leaves
+  the merge waiting.
 - **Overlaps.** The three-way merge keeps every clean region of both sides. On a passage both
   changed differently the side whose revision has the greater `(authorVersion, authorDeviceId)`
   stays in the text, whichever replica computes it; the other is written to `sync_conflicts`, one
@@ -167,7 +169,8 @@ leaves of the history it integrated and the text they merge into.
 - **`sync_conflicts`** is synchronised: `kind`, `targetTableName`/`rowId`/`columnName`,
   `screenplayId`, `revisionId`, the base, winning and losing passages with their context and start
   line, the device and version of each side, `detectedAt` (the creation time of the leaf merged, so
-  every replica agrees), and `status`/`resolution`/`resolvedBy…`/`resolvedAt` for the resolution.
+  every replica agrees), `resolution_record` for the decision and `status`, a **local** mirror of
+  that record (`ocptSynchronisedLocalColumns`: never stamped, derived again by every replica).
   `OcptSyncSession` keeps no list in memory any more; the rows survive the session. Both history
   tables stay out of the version payload (see [`foundations.md`](foundations.md)).
 - **The editor.** `OcptScreenplayService.saveScreenplayText` takes the `baseText` the editor's
@@ -213,6 +216,68 @@ out of the session. `start()` answers an `OcptSyncSessionStatus` (`alreadyRunnin
 `StateError`), and so does `OcptSyncManager.syncNow` (`notRunning` when no session runs). The
 `relayId` keying `sync_relay_cursors` is the relay's base URL, stable per relay so the same project
 behind two relays keeps two independent delivery cursors.
+
+### Resolving a conflict
+
+`OcptConflictService` (`lib/managers/sync/services/`) reads the rows and writes the decisions.
+`ocptGroupConflicts` (`lib/models/rules/`) groups the rows of one lost passage into a card
+(`OcptConflictGroup`), since a superseded step of a merge can leave a second row for the same
+passage: a decision is written to every row of the card at once. A card also says whether **the
+passage that stayed can still be found** in the text (`ocptLocatePassage`: the passage and its
+context decide, the recorded line is only a hint, and the nearest of several matches wins): when it
+cannot, "take the other" is withheld and Keep and Edit remain. A whole-text card offers Keep and
+Take the other only.
+
+- **The text is an ordinary edit.** `resolve` replaces the lines of the passage (or the whole text)
+  and saves through `OcptScreenplayService.saveScreenplayText`, in one transaction with the decision,
+  so a stale editor buffer is merged like for any save and the text reaches the others as the next
+  sealed revision. An Edit whose passage can no longer be found records the result and leaves the
+  text alone (`OcptConflictResolveOutcome.resolvedWithoutPlacing`).
+- **A decision is one record** (`OcptConflictResolutionRecord`, JSON in the single synchronised
+  column `resolution_record`, written whole): its id, the id it replaces and every ancestor id, the
+  choice, the digest of the outcome, the author and the time. Nothing depends on a knowledge vector.
+- **Concurrent decisions are settled by the records, not by the order of the stamps.** On receipt,
+  `OcptMergeService` merges the local and the incoming record with `ocptMergeConflictRecords`, a
+  pure function that is commutative, associative and idempotent: a decision that knows another (its
+  id is among the ancestors) replaces it, so **an informed later decision simply wins**; two
+  decisions that did not know one another and have the same outcome digest close the conflict (the
+  lowest id stands); different outcomes **reopen** it, as a record whose id derives from the ids
+  it stands for and which lists them, identical on every replica. A reopening is an ordinary record
+  the next decision replaces, so there is never a conflict about a conflict. What the merge writes
+  is stamped with the later of the two stamps and not pushed again by whoever computed it.
+- **Resolved conflicts** stay readable for thirty days: `purgeResolved` tombstones them at the start
+  of each session (`OcptSyncSession.prepareDevice`), every replica deciding the same from the
+  decision's own time.
+
+### Who did it: `sync_devices`
+
+The name a person gives their device is stored once per app (`OcptPropertiesManager.deviceName`) and
+copied into the `sync_devices` table of every project the replica shares, by the session at its
+start and again when the name changes (`OcptSyncManager.setDeviceName`); each row is written by its
+own device alone. The first share and the first join ask for it (`OcptNamePromptDialog`, `Later`
+allowed, asked again next time); the app settings hold it too. A reader looks a device up by id
+(`ocptDeviceLabel`): the name, or the presence label (`platform · last three characters`) when there
+is none. The presence avatars use it live, the presence frame itself unchanged. The table is
+synchronised but out of the version payload: it records who a device is, not what the user edits.
+
+### What the user sees of conflicts
+
+`OcptConflictsBloc` is provided **once, by the workspace page**, above every mode: the conflicts
+of a project are one list whichever mode shows them, so the `Conflicts` dock tab of the six modes
+(one shared `OcptConflictsPanel`), the dots on the mode switcher (`ocptConflictModeOfTable` maps a
+table to the mode where its rows are edited), the count and the line of the sync panel, and the
+notices all read the same state. (This departs from ADR 0034's view bloc, which takes the bloc of
+its mode: this one has no mode to belong to.) It reads again whenever a sync applied rows of
+`sync_conflicts`, `sync_devices`, `screenplays` or `scenes`, and tells **once** of a batch of new
+conflicts, only when one involves an edit of this device, through the app's one notice
+(`ocptShowNotice`). A read-only preview keeps every card readable and withholds every action.
+
+In the screenplay, `ocptConflictSpans` finds each open passage in the text being edited. The
+styled editor draws an accent bar in the left margin through a super_editor document layer
+(`OcptConflictBarsLayerBuilder`, page simulation and fluid alike), a click on which opens the same
+card in a popover; the raw source tints the passage; the scene list puts a dot on the scene and the
+inspector a group at its top. When a merge changes the line under the caret, a short notice says who
+wrote the change (`ocptChangedAroundLine`).
 
 ### Presence
 

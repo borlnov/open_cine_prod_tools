@@ -147,6 +147,11 @@ the persistence, the project versions, the sync-ready data model and the read-on
     **It never references a sibling, and the mode bloc never references a view bloc** except as the
     `OcptPendingWritesFlusher` the view registered. If two views need to coordinate, the mode's
     state carries it (a selection cause, an epoch), never one view reading the other.
+    **One view is not a view of one mode**: the `Conflicts` dock tab is hosted by all six, and its
+    bloc (`OcptConflictsBloc`, `lib/ui/pages/workspace/conflicts/`) is provided by the workspace
+    page instead, takes no mode bloc, and is read by the tab of every mode, the mode switcher's
+    dots and the sync indicator alike (see [`sync.md`](sync.md)). Its widgets mount without it and
+    then show no conflict (`OcptConflictsBuilder`), so a mode's own widget test needs none.
   - **The epochs.** `MixinOcptModeState` makes the mode's state carry `reloadEpoch`, moved by every
     emit that replaces data a view can read, and `selectionEpoch`, moved by every emit that
     changes the selection **even to the same row** (selecting the shown sequence again must still
@@ -641,7 +646,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   `screenplay_sync_heads` (where this replica stands in a screenplay's history) and
   `screenplay_text_checkpoints` (whole texts that spare a walk through it) — all five local to
   this replica and never synchronised (see [`sync.md`](sync.md)) — `screenplay_revisions` and
-  `sync_conflicts` (the history of the texts and what the merges set aside, synchronised) — with
+  `sync_conflicts` (the history of the texts and what the merges set aside, synchronised) and
+  `sync_devices` (the name each device goes by, synchronised) — with
   `storeDateTimeAsText: true`,
   `beforeOpen` turning SQLite's `foreign_keys` pragma on, and scene reconciliation in 3 passes
   (explicit scene number → exact heading → relative order, the third pass for a user's save
@@ -658,8 +664,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   release froze v5 — `ocpt_migration_v5.dart`, which reshapes no table and renames the `labelText`
   stamps of `storyboard_annotations` in `row_field_versions` to `text` (see [`sync.md`](sync.md)).
   The open cycle's step is v6 — `ocpt_migration_v6.dart`, which creates `sync_parked_changesets`,
-  `screenplay_sync_heads`, `screenplay_text_checkpoints`, `screenplay_revisions` and
-  `sync_conflicts`, and drops the
+  `screenplay_sync_heads`, `screenplay_text_checkpoints`, `screenplay_revisions`,
+  `sync_conflicts` and `sync_devices`, and drops the
   `row_field_versions` stamps of `screenplays.fountainText` and of `screenplay_snapshots`, which are
   local now (`scenes` becoming synchronised needs no step: its rows are stamped by the first
   session, which has the device id a migration lacks, nor does the first revision of a text, made by

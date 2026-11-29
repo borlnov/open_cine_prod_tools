@@ -186,6 +186,28 @@ reason written beside it: `screenplay_revisions` and `sync_conflicts`, which a r
 tombstone — the text a restore writes differs from the head and is sealed at the next push like any
 edit.
 
+## Deciding a conflict
+
+A decision about a conflict is **one record** in a single synchronised column of the conflict row
+(`resolution_record`), written whole, so that two decisions never mix their columns; `status`
+becomes a local mirror of it. A record carries its own id and the ids of every decision it
+replaces. When a replica meets another record for the same row, the engine does not let the order
+of the stamps pick: it merges the two records with a pure function of them
+(`ocptMergeConflictRecords`). A decision that knew the other replaces it, so an informed later
+decision wins; two that did not know one another and agree on the outcome close the conflict; two
+that disagree **reopen** it, as a record whose id derives from the decisions it stands for, so
+every replica that sees both writes the very same one. A reopening is an ordinary record: the next
+decision replaces it, and there is never a conflict about a conflict. No knowledge vector is needed.
+
+The text a decision changes goes through the ordinary save of the screenplay, so a decision is an
+edit like any other. A resolved conflict stays readable for thirty days and is then tombstoned at
+the start of a session, which every replica does the same.
+
+**Device names** travel in `sync_devices`, a synchronised table written by each device for itself.
+Like the history tables it stays out of the version payload: it says who a device is, not what the
+user edits, and a restore must not tombstone the name another replica goes by. The presence frame
+is unchanged; the avatars look the name up by device id.
+
 ## Consequences
 
 `ocpt_scene_id_convergence_test.dart` reproduces the failure and passes: two scene ids that used to

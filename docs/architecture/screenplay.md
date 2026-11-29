@@ -261,6 +261,19 @@ model, the title page, the spell-checking, the docks and the syntax guide.
   is not mounted under one at all, `OcptEditorCentre` substituting the read-only preview for both
   editing modes.
 
+- **Conflicts**: a passage both replicas changed is kept as one side's version and the other is a
+  card in the `Conflicts` tab (see [`sync.md`](sync.md)). The styled editor marks the kept passage
+  with an **accent bar in the left margin**, drawn by a super_editor document layer
+  (`OcptConflictBarsLayerBuilder`, `ocpt_conflict_bars_layer.dart`) from the first node of the
+  passage to its last, so the page simulation and the fluid surface share it and no component
+  builder has to claim a node another one claims; a click on the bar opens the card in a popover
+  (`OcptConflictPopover`). `ocptConflictSpans` finds the passage in the text by its lines and its
+  context, the recorded line being a hint, and the line mapping of the document turns the offsets
+  into nodes. The raw source tints the passage instead
+  (`OcptEditorSearchTextController.updateConflictRanges`, fed by `OcptEditorRawConflictFeeder`). The
+  scene list puts a dot on a scene holding a conflict and the inspector a group at its top. When a
+  merge changes the line under the caret, `ocptChangedAroundLine` tells a short notice, naming who
+  wrote the change.
 - **Notes**: the styled editor shows a Fountain note `[[...]]` as a small speech bubble in the
   line, and its text in a card in a margin column beside the page, the way a word processor shows
   its comments. The UI says *note*, never *comment*. A boneyard stays dimmed text in the line.
