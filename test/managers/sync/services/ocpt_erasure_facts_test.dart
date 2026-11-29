@@ -178,6 +178,84 @@ void main() {
     });
   });
 
+  group('once somebody was erased', () {
+    test('a changeset re-strips the parked payloads and rescans the conflicts only for a new fact '
+        'or for the rows it brings', () async {
+      final a = await first();
+      await a.insertPerson('person-1');
+      await a.insertPerson('person-3');
+      await a.insertPerson('person-4');
+      await a.sync(relay);
+      final z = await join(a, 'device-z');
+      await a.erasePerson('person-1');
+      Uint8List payload(String person) => Uint8List.fromList(
+        utf8.encode(
+          jsonEncode({
+            'format': 2,
+            'fieldStamps': [
+              {
+                'tableName': 'people',
+                'rowId': person,
+                'columnName': 'notes',
+                'value': 'secret of $person',
+                'version': 900,
+                'deviceId': 'device-y',
+              },
+            ],
+          }),
+        ),
+      );
+      for (final (sequence, person) in [(1, 'person-1'), (2, 'person-3')]) {
+        await a.database
+            .into(a.database.ocptSyncParkedChangesetsTable)
+            .insert(
+              OcptSyncParkedChangesetsTableCompanion.insert(
+                relayId: 'relay-other',
+                sequence: sequence,
+                changesetId: 'c$sequence',
+                originDeviceId: 'device-y',
+                payload: payload(person),
+                reason: OcptParkedChangesetReason.newerPeer,
+                parkedAt: DateTime.utc(2026),
+              ),
+            );
+      }
+      await a.database
+          .into(a.database.ocptSyncConflictsTable)
+          .insert(
+            OcptSyncConflictsTableCompanion.insert(
+              id: 'planted',
+              kind: OcptSyncConflictKind.fieldOverwritten,
+              targetTableName: 'people',
+              rowId: 'person-1',
+              loserText: const Value('"planted secret"'),
+              detectedAt: DateTime.utc(2026),
+            ),
+          );
+      Future<String> parkedText(int sequence) async => utf8.decode(
+        (await a.database.select(a.database.ocptSyncParkedChangesetsTable).get())
+            .firstWhere((row) => row.sequence == sequence)
+            .payload,
+      );
+
+      await z.setColumns('people', 'person-4', {'notes': 'unrelated'});
+      await settle([a, z]);
+
+      expect(await a.read('people', 'person-4', 'notes'), 'unrelated');
+      expect(await parkedText(1), contains('secret of person-1'), reason: 'no new fact');
+      expect(await parkedText(2), contains('secret of person-3'), reason: 'no new fact');
+      expect((await a.conflictsOf(OcptSyncConflictKind.fieldOverwritten)).map((c) => c.id), [
+        'planted',
+      ], reason: 'a conflict the changeset did not bring is not rescanned');
+
+      await z.erasePerson('person-3');
+      await settle([a, z]);
+
+      expect(await parkedText(2), isNot(contains('secret of person-3')));
+      expect(await parkedText(1), contains('secret of person-1'));
+    });
+  });
+
   group('what an erasure reaches', () {
     test('a conflict about a location whose contact was erased is kept', () async {
       final a = await first();

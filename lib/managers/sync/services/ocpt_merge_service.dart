@@ -225,6 +225,9 @@ class OcptMergeService extends AbsOcptService {
             ),
             tablesByName: tablesByName,
           );
+    final erasedBefore = ownDeviceId == null
+        ? const <String>[]
+        : await OcptErasureScrub.erasedIdsOf(fileDatabase);
     final ownVersionBefore = ownDeviceId == null
         ? 0
         : await _highestOwnVersion(fileDatabase, ownDeviceId);
@@ -284,10 +287,33 @@ class OcptMergeService extends AbsOcptService {
         touchedTableNames.add(fileDatabase.ocptSyncConflictsTable.actualTableName);
       }
       // Only a changeset that touches what an erasure concerns can bring an erased person back.
+      // The parked payloads were stripped when they were parked: they are read again for a person
+      // this changeset newly says is erased only, and a conflict is a candidate when it came with
+      // the changeset or was written for it, unless a new fact asks for all of them.
       if (touchedTableNames.any(OcptErasureScrub.touchingTables.contains) &&
-          await _hasErasure(fileDatabase) &&
-          await OcptErasureScrub.scrub(database: fileDatabase, ownDeviceId: ownDeviceId) > 0) {
-        touchedTableNames.addAll(OcptErasureScrub.touchingTables);
+          await _hasErasure(fileDatabase)) {
+        final newFacts = {
+          for (final id in await OcptErasureScrub.erasedIdsOf(fileDatabase))
+            if (!erasedBefore.contains(id)) id,
+        };
+        final scope = newFacts.isNotEmpty
+            ? OcptScrubScope(parkedErasedIds: newFacts)
+            : OcptScrubScope(
+                parkedErasedIds: const {},
+                conflictIds: {
+                  ..._rowIdsOf(changeset, 'sync_conflicts'),
+                  ...detector.recordedConflictIds,
+                },
+                decisionIds: _rowIdsOf(changeset, 'sync_conflict_decisions'),
+              );
+        if (await OcptErasureScrub.scrub(
+              database: fileDatabase,
+              ownDeviceId: ownDeviceId,
+              scope: scope,
+            ) >
+            0) {
+          touchedTableNames.addAll(OcptErasureScrub.touchingTables);
+        }
       }
       await _recordKnowledge(
         database: fileDatabase,
@@ -332,6 +358,12 @@ class OcptMergeService extends AbsOcptService {
 
     return known;
   }
+
+  /// Get the ids of the rows of [tableName] that [changeset] carries a stamp of.
+  Set<String> _rowIdsOf(OcptChangeset changeset, String tableName) => {
+    for (final stamp in changeset.fieldStamps)
+      if (stamp.tableName == tableName) stamp.rowId,
+  };
 
   /// Tell whether a person was erased in [database].
   Future<bool> _hasErasure(OcptProjectDatabase database) async =>

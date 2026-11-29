@@ -14,6 +14,29 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 
+/// What a scrub looks at again: everything, or only what changed since the last one.
+///
+/// A scrub that runs after every changeset touching what an erasure concerns must not read every
+/// parked payload and every conflict each time: the payloads are stripped when they are parked and
+/// when a person is erased, so only a **new fact** says they must be read again, and a conflict or
+/// a decision is only a candidate when the changeset brought it.
+class OcptScrubScope {
+  /// The scope of a scrub that reads everything.
+  static const everything = OcptScrubScope();
+
+  /// The people whose data the parked payloads are stripped of, or null for every erased person.
+  final Set<String>? parkedErasedIds;
+
+  /// The conflicts looked at, or null for every conflict.
+  final Set<String>? conflictIds;
+
+  /// The decisions looked at besides those of the conflicts above, or null for every decision.
+  final Set<String>? decisionIds;
+
+  /// Class constructor
+  const OcptScrubScope({this.parkedErasedIds, this.conflictIds, this.decisionIds});
+}
+
 /// What keeps an erased person out of what this replica holds, however it came to hold it.
 ///
 /// Deleting a person erases their data, and an erasure travels as ordinary stamped writes: the
@@ -116,6 +139,7 @@ class OcptErasureScrub {
   static Future<int> scrub({
     required OcptProjectDatabase database,
     required String ownDeviceId,
+    OcptScrubScope scope = OcptScrubScope.everything,
   }) async {
     final erased = await erasedIdsOf(database);
     if (erased.isEmpty) {
@@ -154,8 +178,13 @@ class OcptErasureScrub {
 
     written += await _scrubOwnedRows(database, stamps, erased);
     written += await _scrubCastRoles(database, stamps, erased);
-    written += await scrubConflicts(database: database, stamps: stamps, erasedIds: erased);
-    await stripParked(database: database, erasedIds: erased.toSet());
+    written += await scrubConflicts(
+      database: database,
+      stamps: stamps,
+      erasedIds: erased,
+      scope: scope,
+    );
+    await stripParked(database: database, erasedIds: scope.parkedErasedIds ?? erased.toSet());
     await stamps.flush(database);
 
     return written;
@@ -304,14 +333,20 @@ class OcptErasureScrub {
     required OcptProjectDatabase database,
     required OcptRowStampService stamps,
     required List<String> erasedIds,
+    OcptScrubScope scope = OcptScrubScope.everything,
   }) async {
     final erased = erasedIds;
     final erasedSet = erased.toSet();
     var written = 0;
 
-    final live = await (database.select(
-      database.ocptSyncConflictsTable,
-    )..where((table) => table.isDeleted.not())).get();
+    final conflictIds = scope.conflictIds;
+    final live =
+        await (database.select(database.ocptSyncConflictsTable)..where(
+              (table) =>
+                  table.isDeleted.not() &
+                  (conflictIds == null ? const Constant(true) : table.id.isIn(conflictIds)),
+            ))
+            .get();
     for (final conflict in live) {
       if (!await _concerns(database, conflict, erasedSet)) {
         final kept = conflict.kind == OcptSyncConflictKind.editVersusDelete
@@ -349,11 +384,22 @@ class OcptErasureScrub {
       written++;
     }
 
+    final decisionIds = scope.decisionIds;
+    final restriction = conflictIds == null || decisionIds == null
+        ? ''
+        : 'AND (d.conflict_id IN (${[for (final _ in conflictIds) '?'].join(', ')}) '
+              'OR d.id IN (${[for (final _ in decisionIds) '?'].join(', ')}))';
     final decisions = await database
         .customSelect(
           'SELECT d.id AS id FROM sync_conflict_decisions d '
           'JOIN sync_conflicts c ON c.id = d.conflict_id '
-          'WHERE c.is_deleted = 1 AND d.is_deleted = 0',
+          'WHERE c.is_deleted = 1 AND d.is_deleted = 0 $restriction',
+          variables: restriction.isEmpty
+              ? const []
+              : [
+                  for (final id in conflictIds!) Variable<String>(id),
+                  for (final id in decisionIds!) Variable<String>(id),
+                ],
         )
         .get();
     for (final row in decisions) {

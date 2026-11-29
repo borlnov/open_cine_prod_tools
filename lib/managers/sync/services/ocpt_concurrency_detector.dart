@@ -151,6 +151,9 @@ class OcptConcurrencyDetector {
   /// The rows edited and deleted apart, by table and row.
   final Map<(String, String), _OcptDeleteCandidate> _deletes = {};
 
+  /// The ids of the conflicts [settle] wrote.
+  final Set<String> recordedConflictIds = {};
+
   /// Tell whether the changeset says what its writer had seen, which detection needs.
   bool get isActive => changeset.knowledge != null;
 
@@ -447,6 +450,7 @@ class OcptConcurrencyDetector {
       next: row,
       stamps: stamps,
     );
+    recordedConflictIds.add(row.id);
 
     return 1;
   }
