@@ -266,6 +266,13 @@ class OcptPropertiesManager extends AbstractPropertiesManager
   /// something has asked for the id once, and every caller wants the id, not the absence of one.
   final SharedPreferencesItem<String> deviceId;
 
+  /// This is the key used to store the name this person gave this device, once per app: what the
+  /// people they share a project with see on their edits, instead of a short identifier.
+  ///
+  /// Loading it returns null if nothing has been stored yet, which is equivalent to no name: the
+  /// presence label stands in. Prefer [loadDeviceName] and [storeDeviceName], which trim it.
+  final SharedPreferencesItem<String> deviceName;
+
   /// This is the key used to store the folder the native save dialog for a new project (or a moved
   /// one) last used, so it opens there again next time instead of
   /// `OcptProjectsManager.getDefaultProjectsDirectory` every time.
@@ -363,6 +370,7 @@ class OcptPropertiesManager extends AbstractPropertiesManager
         castTo: (value) => value.name,
       ),
       deviceId = const SharedPreferencesItem<String>("DEVICE_ID"),
+      deviceName = const SharedPreferencesItem<String>("DEVICE_NAME"),
       lastProjectsDirectory = const SharedPreferencesItem<String>("LAST_PROJECTS_DIRECTORY"),
       pageMargins = const SharedPrefsItemWithParser<FountainPageMargins, String>(
         "PAGE_MARGINS",
@@ -388,6 +396,23 @@ class OcptPropertiesManager extends AbstractPropertiesManager
     await deviceId.store(minted);
 
     return minted;
+  }
+
+  /// Get the name this person gave this device, or null when they gave none (or a blank one).
+  Future<String?> loadDeviceName() async {
+    final stored = (await deviceName.load())?.trim();
+
+    return stored == null || stored.isEmpty ? null : stored;
+  }
+
+  /// Store [name], trimmed, as the name of this device; a blank [name] forgets it.
+  Future<void> storeDeviceName(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      await deviceName.delete();
+    } else {
+      await deviceName.store(trimmed);
+    }
   }
 
   /// Tell whether the project identified by [projectId] should start hosting its own relay again

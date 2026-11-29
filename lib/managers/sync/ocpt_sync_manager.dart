@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_secrets_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_conflict_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_pairing_service.dart';
@@ -25,6 +26,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_relay_remote_st
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_screenplay_merge_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_snapshot_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_sync_device_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_sync_session.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
@@ -86,6 +88,19 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// The logger this manager writes to, and the parent of every service's and session's own.
   final LogsHelper _logger;
 
+  /// The projects manager the conflict service borrows the screenplay save path from, when one was
+  /// handed in: the registered one is resolved on first use otherwise.
+  final OcptProjectsManager? _projectsManagerOverride;
+
+  /// The properties manager the device name and id are read from, when one was handed in.
+  final OcptPropertiesManager? _propertiesManagerOverride;
+
+  /// The conflict service, built on first use and exposed through [conflictService].
+  OcptConflictService? _conflictService;
+
+  /// The device name service, built on first use and exposed through [deviceService].
+  OcptSyncDeviceService? _deviceService;
+
   /// The pairing service, built on first use and exposed through [pairingService].
   OcptPairingService? _pairingService;
 
@@ -126,6 +141,23 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// The subscription piping the running presence service's [OcptPresenceService.rosterStream] onto
   /// [_presenceRoster], cancelled when the service stops.
   StreamSubscription<OcptPresenceRoster>? _presenceRosterForwarder;
+
+  /// Get the service reading the conflicts of the open project and writing the decisions about
+  /// them, built on first use for the same reason [pairingService] is: a caller with no conflict
+  /// to show never needs the managers it is wired to.
+  OcptConflictService get conflictService => _conflictService ??= OcptConflictService(
+    logger: _logger.createSubLogger(subCategory: 'conflicts'),
+    screenplayService:
+        (_projectsManagerOverride ?? globalGetIt().get<OcptProjectsManager>()).screenplayService,
+    deviceId: (_propertiesManagerOverride ?? globalGetIt().get<OcptPropertiesManager>())
+        .loadOrCreateDeviceId,
+  );
+
+  /// Get the service writing this device's name into a project and reading everyone's, built on
+  /// first use.
+  OcptSyncDeviceService get deviceService => _deviceService ??= OcptSyncDeviceService(
+    logger: _logger.createSubLogger(subCategory: 'devices'),
+  );
 
   /// Get the service reading and writing a project's own relay pairing — what [pairProjectToRelay]
   /// saves the freshly minted pairing through before it ever talks to the relay.
@@ -196,6 +228,8 @@ class OcptSyncManager extends AbsWithLifeCycle {
     OcptChangesetService? changesetService,
     OcptSnapshotService? snapshotService,
     OcptPairingService? pairingService,
+    OcptConflictService? conflictService,
+    OcptSyncDeviceService? deviceService,
   }) : this._(
          logger: buildOcptLogsHelper(_loggerCategory),
          projectsManager: projectsManager,
@@ -203,6 +237,8 @@ class OcptSyncManager extends AbsWithLifeCycle {
          changesetService: changesetService,
          snapshotService: snapshotService,
          pairingService: pairingService,
+         conflictService: conflictService,
+         deviceService: deviceService,
        );
 
   /// Class constructor, taking the one logger the services built here are given sub-loggers of.
@@ -216,7 +252,11 @@ class OcptSyncManager extends AbsWithLifeCycle {
     required OcptChangesetService? changesetService,
     required OcptSnapshotService? snapshotService,
     required this._pairingService,
+    required this._conflictService,
+    required this._deviceService,
   }) : _logger = logger,
+       _projectsManagerOverride = projectsManager,
+       _propertiesManagerOverride = propertiesManager,
        _syncStatus = ValueKeeperWithStream<OcptSyncStatus?>(value: null, emitUnchangedValue: true),
        _appliedChanges = StreamController<OcptAppliedChanges>.broadcast(),
        _presenceRoster = ValueKeeperWithStream<OcptPresenceRoster?>(
@@ -644,6 +684,9 @@ class OcptSyncManager extends AbsWithLifeCycle {
       storage: storage,
       changesetService: changesetService,
       pushInterval: pushInterval,
+      deviceService: deviceService,
+      conflictService: _conflictServiceIfWired(),
+      deviceName: _loadDeviceName,
     );
     _syncSession = session;
 
@@ -681,6 +724,38 @@ class OcptSyncManager extends AbsWithLifeCycle {
 
     _logger.i("A sync session started for project $projectId");
   }
+
+  /// Get [conflictService], or null when the managers it is wired to are not registered: a session
+  /// then keeps the old conflicts, which only a test with no manager environment sees.
+  OcptConflictService? _conflictServiceIfWired() {
+    if (_conflictService != null) {
+      return _conflictService;
+    }
+
+    final managers = AbsGlobalManager.instance?.managers;
+    final isWired =
+        (_projectsManagerOverride != null ||
+            (managers?.isRegistered<OcptProjectsManager>() ?? false)) &&
+        (_propertiesManagerOverride != null ||
+            (managers?.isRegistered<OcptPropertiesManager>() ?? false));
+
+    return isWired ? conflictService : null;
+  }
+
+  /// Get the name this person gave this device, or null when they gave none.
+  Future<String?> _loadDeviceName() =>
+      (_propertiesManagerOverride ?? globalGetIt().get<OcptPropertiesManager>()).loadDeviceName();
+
+  /// Store [name] as the name of this device, once per app, and write it into the project the
+  /// running session keeps in sync, when there is one. A blank [name] forgets the name.
+  Future<void> setDeviceName(String name) async {
+    await (_propertiesManagerOverride ?? globalGetIt().get<OcptPropertiesManager>())
+        .storeDeviceName(name);
+    await _syncSession?.prepareDevice();
+  }
+
+  /// Get the name this person gave this device, or null when they gave none.
+  Future<String?> loadDeviceName() => _loadDeviceName();
 
   /// Unpair [projectId] from whatever relay it was synced through — the Partager screen's own
   /// "stop sharing" action, once the page's own `OcptConfirmDialog` has confirmed it.
