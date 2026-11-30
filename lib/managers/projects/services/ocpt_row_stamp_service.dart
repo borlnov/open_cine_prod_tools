@@ -6,6 +6,7 @@ import 'package:act_life_cycle/act_life_cycle.dart';
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_replaced_value_recorder.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_coupled_columns.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_diff.dart';
@@ -197,7 +198,8 @@ class OcptRowStampService extends AbsWithLifeCycle {
   /// its base nor the new value was written by someone else since the edit began: when another
   /// device stamped it, the value this write replaces is recorded (`OcptReplacedValueRecorder`),
   /// and a column only this device ever wrote records nothing, so a lone person never meets a
-  /// conflict with themselves.
+  /// conflict with themselves. The columns of a coupled group (`ocptCoupledColumns`) are written
+  /// together: when one of them is, the others are written from the person's values too.
   static Future<void> writeAndStamp<D extends DataClass>({
     required OcptProjectDatabase database,
     required TableInfo<Table, D> table,
@@ -248,6 +250,11 @@ class OcptRowStampService extends AbsWithLifeCycle {
           kept.add(column);
         }
       }
+    }
+    // A group of coupled columns is written whole or not at all: one of its columns written from
+    // the person's values takes the others with it, whatever a peer wrote there.
+    for (final column in changedColumnNames.where((column) => !kept.contains(column)).toList()) {
+      kept.removeAll(ocptCoupledColumnsOf(table.actualTableName, column));
     }
     final written = changedColumnNames.where((column) => !kept.contains(column)).toList();
     if (written.isEmpty) {
