@@ -19,6 +19,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_shooting_slot_timeline.da
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_slot_anchor_edge.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_slot_anchor_control.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_slot_cast_column.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_slot_crew_section.dart';
@@ -26,7 +27,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/o
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_slot_note_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_slot_people.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_timetable.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_inspector_group.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_text_controller_sync.dart';
 
 /// The value the "no location" entry of the location picker menu carries, distinct from every
 /// location id — a [PopupMenuButton] cannot carry a null value for an entry that must still be
@@ -350,6 +353,12 @@ class OcptScheduleSlotCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          OcptConflictInspectorGroup(
+            tableName: 'shooting_slots',
+            rowId: slot.id,
+            mode: OcptWorkspaceMode.schedule,
+            outerPadding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+          ),
           Container(
             color: theme.colorScheme.surfaceContainer,
             padding: const EdgeInsets.fromLTRB(13, 11, 13, 11),
@@ -796,6 +805,8 @@ class _HeaderFields extends StatelessWidget {
               value: notesValue,
               hintText: tr.scheduleSlotNotesHint,
               onChanged: onNotesChanged,
+              conflictTableName: 'shooting_slots',
+              conflictRowId: slot.id,
             ),
         ],
       ],
@@ -857,9 +868,7 @@ class _SlotLabelFieldState extends State<_SlotLabelField> {
   @override
   void didUpdateWidget(covariant _SlotLabelField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.value != _controller.text) {
-      _controller.text = widget.value;
-    }
+    ocptShowExternalText(_controller, widget.value);
   }
 
   /// Build the slot label field as a [TextField].

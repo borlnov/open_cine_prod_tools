@@ -19,8 +19,11 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_sun_times.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_day_events_list.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_note_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_shot_status_control.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_inspector_group.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
 
@@ -387,6 +390,11 @@ class _OcptScheduleDayInspector extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        OcptConflictInspectorGroup(
+          tableName: 'shooting_days',
+          rowId: day.id,
+          mode: OcptWorkspaceMode.schedule,
+        ),
         Text(
           tr.scheduleInspectorDayTitle(ocptScheduleDayTagLabel(tr, day.dayNumber)),
           style: theme.textTheme.titleSmall,
@@ -483,18 +491,20 @@ class _OcptScheduleDayInspector extends StatelessWidget {
           ),
         _OcptScheduleInspectorSection(
           label: tr.scheduleInspectorWeatherLabel,
-          child: _OcptScheduleNoteField(
+          child: OcptScheduleNoteField(
             ownerId: day.id,
             value: weatherNoteValue,
             onChanged: onWeatherNoteChanged,
+            conflict: ('shooting_days', 'weatherNote'),
           ),
         ),
         _OcptScheduleInspectorSection(
           label: tr.scheduleInspectorCrewNoteLabel,
-          child: _OcptScheduleNoteField(
+          child: OcptScheduleNoteField(
             ownerId: day.id,
             value: crewNoteValue,
             onChanged: onCrewNoteChanged,
+            conflict: ('shooting_days', 'crewNote'),
           ),
         ),
       ],
@@ -562,6 +572,11 @@ class _OcptScheduleBlockInspector extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        OcptConflictInspectorGroup(
+          tableName: 'shooting_day_blocks',
+          rowId: block.id,
+          mode: OcptWorkspaceMode.schedule,
+        ),
         Text(ocptShootingBlockKindLabel(tr, block.kind), style: theme.textTheme.titleSmall),
         const SizedBox(height: 12),
         if (block.kind == OcptShootingBlockKind.shot && blockShot != null) ...[
@@ -616,18 +631,20 @@ class _OcptScheduleBlockInspector extends StatelessWidget {
         ),
         _OcptScheduleInspectorSection(
           label: tr.scheduleInspectorBlockCrewNoteLabel,
-          child: _OcptScheduleNoteField(
+          child: OcptScheduleNoteField(
             ownerId: block.id,
             value: blockCrewNoteValue,
             onChanged: onBlockCrewNoteChanged,
+            conflict: ('shooting_day_blocks', 'crewNote'),
           ),
         ),
         _OcptScheduleInspectorSection(
           label: tr.scheduleInspectorNotesLabel,
-          child: _OcptScheduleNoteField(
+          child: OcptScheduleNoteField(
             ownerId: block.id,
             value: blockNotesValue,
             onChanged: onBlockNotesChanged,
+            conflict: ('shooting_day_blocks', 'notes'),
           ),
         ),
       ],
@@ -747,90 +764,12 @@ class _OcptScheduleInspectorSection extends StatelessWidget {
   }
 }
 
-/// A dense, multi-line text field for a note (a day's own weather or crew note, a block's own
-/// notes), following the same controller-sync idiom as `OcptBreakdownHeader`'s own search field:
-/// [value] is the field's current authoritative value, and the internal controller is only reset
-/// to it when [ownerId] changes (the inspector now shows a different day or block) or when [value]
-/// genuinely differs from what the controller already holds, so the caret never jumps mid-typing.
-///
-/// Reads as plain, selectable text with no field chrome at all while [onChanged] is null (a
-/// project version being previewed read-only).
-class _OcptScheduleNoteField extends StatefulWidget {
-  /// The id of the day or block this field belongs to.
-  final String ownerId;
-
-  /// The field's current authoritative value.
-  final String value;
-
-  /// Called with the field's raw text on every keystroke, or null while withheld.
-  final ValueChanged<String>? onChanged;
-
-  /// Class constructor
-  const _OcptScheduleNoteField({
-    required this.ownerId,
-    required this.value,
-    required this.onChanged,
-  });
-
-  /// Create the [_OcptScheduleNoteFieldState] holding the state of the schedule note field.
-  @override
-  State<_OcptScheduleNoteField> createState() => _OcptScheduleNoteFieldState();
-}
-
-/// The state of [_OcptScheduleNoteField]: owns the controller the class doc comment explains.
-class _OcptScheduleNoteFieldState extends State<_OcptScheduleNoteField> {
-  /// {@macro open_cine_prod_tools.fieldTextEditingController}
-  late final TextEditingController _controller = TextEditingController(text: widget.value);
-
-  /// The [_OcptScheduleNoteField.ownerId] the controller was last synced against.
-  late String _trackedOwnerId = widget.ownerId;
-
-  /// Show the new note when the owner or its value differs from the text in the field.
-  @override
-  void didUpdateWidget(covariant _OcptScheduleNoteField oldWidget) {
-    super.didUpdateWidget(oldWidget);
-
-    if (widget.ownerId != _trackedOwnerId || widget.value != _controller.text) {
-      _controller.text = widget.value;
-      _trackedOwnerId = widget.ownerId;
-    }
-  }
-
-  /// Build the schedule note field as a [TextField].
-  @override
-  Widget build(BuildContext context) {
-    final onChanged = widget.onChanged;
-    if (onChanged == null) {
-      return SelectableText(
-        widget.value.isEmpty ? "—" : widget.value,
-        style: Theme.of(context).textTheme.bodySmall,
-      );
-    }
-
-    return TextField(
-      controller: _controller,
-      onChanged: onChanged,
-      maxLines: null,
-      minLines: 2,
-      style: Theme.of(context).textTheme.bodySmall,
-      decoration: const InputDecoration(isDense: true),
-    );
-  }
-
-  /// Dispose [_controller].
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-}
-
 /// A field editing the selected block's own resolved duration, typed freely — `12` is a legal
 /// figure here, which is the whole point of this field against the timetable row's own `±`
 /// stepper (`_OcptScheduleDurationStepper`, `ocpt_schedule_timetable.dart`), which only ever moves
 /// in steps of five.
 ///
-/// Follows [_OcptScheduleNoteField]'s own controller-sync idiom ([blockId] resets the controller,
+/// Follows [OcptScheduleNoteField]'s own controller-sync idiom ([blockId] resets the controller,
 /// never mid-typing) and `OcptScheduleMinuteField`'s own commit-on-submit-or-focus-loss idiom,
 /// guarded by [_OcptScheduleBlockDurationFieldState._lastReportedDurationMinutes] against the
 /// double commit a submission's own focus loss would otherwise cause.

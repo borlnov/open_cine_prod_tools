@@ -28,6 +28,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_call_sheets_export_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_centre.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_conflict_host.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_day_out_of_days_export_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_day_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_left_dock_view.dart';
@@ -99,7 +100,10 @@ class OcptScheduleMode extends StatelessWidget {
         create: (context) => OcptScheduleDayBloc(modeBloc: context.read<OcptScheduleBloc>()),
       ),
     ],
-    child: const OcptScheduleViewEffects(child: _ScheduleView()),
+    child: OcptScheduleConflictHost(
+      request: objectRevealRequest,
+      child: const OcptScheduleViewEffects(child: _ScheduleView()),
+    ),
   );
 }
 

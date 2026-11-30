@@ -726,3 +726,13 @@ seven documents a production runs on.
   A dual dialogue is tested **cell by cell**: a row belongs to a day when any of its cells'
   source ranges overlaps one of the day's scenes (ADR 0035), and the `packed` presentation may
   still cut a pair between two pages, as it already cuts a speech without a `(MORE)`.
+
+## Conflicts
+
+The day card of the left dock, the timetable row of a block and the event row carry the dot of
+`OcptConflictRowMark` (a day counts what its slots, blocks and events hold, a deleted slot marks its
+day). The day and block inspectors, and each slot card, open with `OcptConflictInspectorGroup`;
+the weather, crew and block notes, the slot, guest and event notes tint their label and border while
+a conflict is open about them. `OcptScheduleConflictHost` flushes what is typed before a decision
+and, on a request to go to an object, selects its day (and its block), opens the inspector and,
+for a slot or an event, the day view.

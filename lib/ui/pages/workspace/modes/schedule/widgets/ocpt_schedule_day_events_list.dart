@@ -5,7 +5,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day_event.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_minute_field.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_tint.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_text_controller_sync.dart';
 
 /// The rows and the `+ Event` footer of a day's own events — nothing else. Benoit settled on
 /// **one widget shown by both the day view and the day inspector**, so the two surfaces can never
@@ -186,6 +190,11 @@ class _OcptScheduleDayEventRow extends StatelessWidget {
                         onChanged: (rawValue) => onEventLabelChanged(event.id, rawValue),
                       ),
               ),
+              OcptConflictRowMark(
+                tableName: 'shooting_day_events',
+                rowId: event.id,
+                mode: OcptWorkspaceMode.schedule,
+              ),
               if (onEventDeletionRequested != null)
                 IconButton(
                   icon: const Icon(Icons.close, size: 14),
@@ -206,6 +215,7 @@ class _OcptScheduleDayEventRow extends StatelessWidget {
                     value: notesValue,
                     hintText: tr.scheduleDayEventNotesHint,
                     onChanged: (rawValue) => onEventNotesChanged(event.id, rawValue),
+                    eventId: event.id,
                   ),
           ),
         ],
@@ -252,9 +262,7 @@ class _OcptScheduleDayEventLabelFieldState extends State<_OcptScheduleDayEventLa
   @override
   void didUpdateWidget(covariant _OcptScheduleDayEventLabelField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.value != _controller.text) {
-      _controller.text = widget.value;
-    }
+    ocptShowExternalText(_controller, widget.value);
   }
 
   /// Build the schedule day event label field as a [TextField].
@@ -288,12 +296,16 @@ class _OcptScheduleDayEventNoteField extends StatefulWidget {
   /// Called with the field's raw text on every keystroke.
   final ValueChanged<String> onChanged;
 
+  /// The id of the event the note belongs to, whose open conflict about it tints the field.
+  final String eventId;
+
   /// Class constructor
   const _OcptScheduleDayEventNoteField({
     super.key,
     required this.value,
     required this.hintText,
     required this.onChanged,
+    required this.eventId,
   });
 
   /// Create the [_OcptScheduleDayEventNoteFieldState] holding the state of the schedule day event
@@ -312,19 +324,22 @@ class _OcptScheduleDayEventNoteFieldState extends State<_OcptScheduleDayEventNot
   @override
   void didUpdateWidget(covariant _OcptScheduleDayEventNoteField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.value != _controller.text) {
-      _controller.text = widget.value;
-    }
+    ocptShowExternalText(_controller, widget.value);
   }
 
   /// Build the schedule day event note field as a [TextField].
   @override
-  Widget build(BuildContext context) => TextField(
-    controller: _controller,
-    onChanged: widget.onChanged,
-    maxLines: null,
-    style: Theme.of(context).textTheme.bodySmall,
-    decoration: InputDecoration(isDense: true, hintText: widget.hintText),
+  Widget build(BuildContext context) => OcptConflictFieldTint(
+    tableName: 'shooting_day_events',
+    rowId: widget.eventId,
+    columnName: 'notes',
+    child: TextField(
+      controller: _controller,
+      onChanged: widget.onChanged,
+      maxLines: null,
+      style: Theme.of(context).textTheme.bodySmall,
+      decoration: InputDecoration(isDense: true, hintText: widget.hintText),
+    ),
   );
 
   /// Dispose [_controller].
