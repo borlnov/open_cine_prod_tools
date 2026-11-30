@@ -24,6 +24,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_revision_graph.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_three_way_merge.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_quiet_tick_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:uuid/uuid.dart';
 
@@ -235,7 +236,22 @@ class OcptScreenplayService extends AbsOcptService {
         stamps: stamps,
       );
 
+      // Everything this save stamped is the text's consequence (the scenes, the cast, the
+      // coverage, the tags): told apart by its tick, it is never work done inside something a
+      // peer deleted, which the text's own conflict already tells.
+      final hasWritten = stamps.hasStamps;
       await stamps.flush(database);
+      if (hasWritten) {
+        await database
+            .into(database.ocptSyncQuietTicksTable)
+            .insertOnConflictUpdate(
+              OcptSyncQuietTicksTableCompanion.insert(
+                deviceId: thisDevice,
+                version: stamps.version,
+                kind: OcptQuietTickKind.derived.name,
+              ),
+            );
+      }
 
       return textToSave;
     });

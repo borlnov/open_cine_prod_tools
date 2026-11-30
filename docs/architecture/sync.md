@@ -512,7 +512,10 @@ person wrote.**
   after a card was written joins it while it is open, and opens the card of the next round
   (`ocptDeleteConflictId`'s `round`) once it was decided. Nothing is raised for a deletion that
   leaves rows nobody touched since, for a writer that knew of the deletion, for an engine or
-  restore write, or about an erased person. **A scene** is
+  restore write, for what an ordinary save of a text derives (the tick of the save is a quiet
+  tick of the `derived` kind: the scenes, the cast links, the tags it writes are the text's
+  consequence, and the conflict of the text tells what two edits of it did) or about an erased
+  person. A link a person writes by hand still counts. **A scene** is
   the one thing Restore cannot mean (`ocptCanRestoreDeletedRow`): its heading left the text, and a
   live row with no heading would be deleted again by the next save, so the card offers Leave
   deleted and the list of what was added; the shots written under it are detached and stay listed.

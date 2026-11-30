@@ -294,7 +294,7 @@ class OcptConcurrencyDetector {
       }
       final incomingKind = _incomingKind(stamp);
       final localKind = await _ownKind(local.version);
-      if (incomingKind == OcptQuietTickKind.engine || localKind == OcptQuietTickKind.engine) {
+      if (_isEngineWrite(incomingKind) || _isEngineWrite(localKind)) {
         continue;
       }
 
@@ -617,7 +617,7 @@ class OcptConcurrencyDetector {
           continue;
         }
         final kind = await _ownKind(deletion.version);
-        if (kind == OcptQuietTickKind.engine || kind == OcptQuietTickKind.derived) {
+        if (_isEngineWrite(kind)) {
           continue;
         }
 
@@ -757,6 +757,11 @@ class OcptConcurrencyDetector {
 
     return _isTrue(row?['is_deleted']);
   }
+
+  /// Tell whether a write of [kind] is one the engine or a text save made for itself, and no
+  /// person's own writing of a row.
+  static bool _isEngineWrite(OcptQuietTickKind? kind) =>
+      kind == OcptQuietTickKind.engine || kind == OcptQuietTickKind.derived;
 
   /// Get what the write of this replica's own stamp of [version] was, when it was no edit.
   Future<OcptQuietTickKind?> _ownKind(int version) async {
