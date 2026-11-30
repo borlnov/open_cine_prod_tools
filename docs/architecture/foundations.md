@@ -678,7 +678,9 @@ the persistence, the project versions, the sync-ready data model and the read-on
   The open cycle's step is v6 — `ocpt_migration_v6.dart`, which creates `sync_parked_changesets`,
   `screenplay_sync_heads`, `screenplay_text_checkpoints`, `screenplay_revisions`,
   `sync_conflicts`, `sync_conflict_decisions`, `sync_devices`, `person_erasures` (the fact that a
-  person was erased), `sync_device_knowledge` (which writes of each device this replica applied,
+  person was erased), `scene_folds` (which scene was folded into which) and `dismissed_alerts` (the
+  alerts somebody said are no problem), both grow-only and out of the payload (ADR 0038),
+  `sync_device_knowledge` (which writes of each device this replica applied,
   seeded from the stamps the file holds) and `sync_quiet_ticks` (the versions of its own stamps that
   were no person's edit), two indexes on `row_field_versions`, and drops the
   `row_field_versions` stamps of `screenplays.fountainText` and of `screenplay_snapshots`, which are
@@ -776,6 +778,11 @@ the persistence, the project versions, the sync-ready data model and the read-on
   and never renumbered — nothing reads it, and `OcptShot.position` is a read-time rank the loading
   service counts off, not that column. `scenes.position` is the exception: it is the scene's index
   in the screenplay, rewritten at every index and sorted on by several services.
+  A **link row** (one per pair, or one per parent: the scene's sets, elements and breakdown, the
+  role's elements, episodes and candidates, a slot's cast, a block's candidates) is created under
+  the id of its pair (`ocptDeterministicLinkId`), so two replicas that create it apart write one
+  row, and a read that lists or counts a pair keeps the lowest id of a doubled one from an older
+  build (`ocptFirstRowPerKey`); see [`sync.md`](sync.md) and ADR 0038.
   `row_field_versions` holds the per-column version stamps a merge resolves conflicts with; a
   version restore (above) and the domain services write them through `OcptRowStampService` — a
   composite primary key is rendered into `rowId` through `ocptCompositeRowStampKey`

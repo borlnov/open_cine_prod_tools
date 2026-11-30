@@ -459,6 +459,83 @@ allowed, asked again next time); the app settings hold it too. A reader looks a 
 is none. The presence avatars use it live, the presence frame itself unchanged. The table is
 synchronised but out of the version payload: it records who a device is, not what the user edits.
 
+### What a merge may leave in a project
+
+The merge converges and tells what it set aside; it can also leave a state no service would write
+(two rows for one fact, a row inside something deleted). The rule
+([ADR 0038](../adr/0038-a-merge-prevents-meaningless-doubles-and-shows-the-rest.md)): **prevent
+the double where the row is created, show what cannot be prevented, never rewrite or move what a
+person wrote.**
+
+- **Link rows have the id of their pair** (`ocptDeterministicLinkId`, UUID v5 of the table and the
+  ids it links) in `scene_sets`, `scene_elements`, `role_elements`, `role_episodes`,
+  `role_candidates`, `shooting_slot_cast`, `shooting_block_candidates` and `scene_breakdowns` (one
+  per scene). A service looks the pair up first (a live row is answered, a tombstoned one is
+  lifted, a row of an older build under a random id is reused) and creates it under that id
+  otherwise, so two creations are one row: their notes meet in the per-column detection above, and
+  two equal ones raise nothing. Several crew rows of one person, several blocks of one shot and
+  overlapping coverage ranges are meant, and keep random ids. Project versions, the portable
+  package and project duplication keep ids as they are, so none of them re-mints a link.
+- **Roles of the text.** `OcptRoleIndexReconcileOps` creates a role under
+  `ocptDeterministicScreenplayRoleId(name)` and its episode link under the id of the pair: a
+  character both replicas wrote is one role. A tombstoned role of that id and name is revived with
+  what it carries; an id held by a live role of another name (a rename) leaves the new role a
+  random one; a role added by hand of the same name is another role, as before. The engine path
+  mints nothing the user's save would not.
+- **Old doubles are read, never repaired.** Reads that list or count a pair
+  (`ocptFirstRowPerKey`) keep the lowest id; a write goes to it; removing a scene from a set removes
+  every twin. `getSingle` is never used on a pair.
+- **Scene folds.** `scene_folds` (synchronised, grow-only, out of the version payload: a restore
+  must not forget which scene took another's place) records `sceneId → survivorId`, written by
+  `OcptSceneIndexMergeOps.mergeScene` alone. After a changeset that touched a table naming a scene
+  (`OcptSceneFoldOps.touchingTables`), `OcptScreenplayService.followFoldsAndDetach` re-points every
+  live row under a folded scene onto its survivor (chains followed, survivor live, engine writes:
+  quiet, and a second run finds nothing). Never by heading: a scene a person deleted or cut has no
+  fold, so two identical headings stay two scenes and deleting one moves nothing. The shots under
+  a scene cut from the text are detached as a save detaches them, and stay listed with the heading.
+- **Work inside something deleted** extends the edit versus delete of this section. A row created
+  or changed by a device that did not know of the deletion of one of its owners
+  (`ocptOwnershipReferences`, transitively, `OcptOwnershipWalker`) is told on the **topmost deleted
+  owner**, once for each deletion and each worker device (the id of `ocptDeleteConflictId`), the
+  rows listed under the `@work` key of the card's values (`table/id`, one per line; it names no
+  column, so a restore writes nothing for it). Detected by the author of one of the two writes:
+  the replica that deleted when it receives the work, the replica that did the work when it
+  receives the deletion; both orders, three devices and the pull-only path write the same card.
+  Restore lifts the deletion by the rules above, so the work reappears; Leave deleted keeps it
+  hidden. Nothing is raised for a deletion that leaves rows nobody touched since, for a writer that
+  knew of the deletion, for an engine or restore write, or about an erased person. **A scene** is
+  the one thing Restore cannot mean (`ocptCanRestoreDeletedRow`): its heading left the text, and a
+  live row with no heading would be deleted again by the next save, so the card offers Leave
+  deleted and the list of what was added; the shots written under it are detached and stay listed.
+- **Alerts** (`ocptComputeConsistencyAlerts`, computed from the rows by
+  `OcptConsistencyService`, never stored, only while the project is paired): duplicates that two
+  different devices created by hand (people of one name that no e-mail or phone tells apart,
+  locations of one name and town, sets of one location and name, elements of one category and
+  name, roles added by hand of one name) and contradictions only a merge produces (a cash entry
+  with a debit and a credit, a window ending before it starts, a commitment on a line of another
+  poste). Nothing on codes, day dates or the placement of a slot. A report is read again only when
+  its fingerprint (the count, the sum and the highest version of the stamps of the tables the
+  rules read) moved. **Dismissing** writes the key of the alert to `dismissed_alerts`
+  (synchronised, grow-only, out of the payload): a digest of the rule, the rows and the values
+  compared, so nothing of the project is in it in clear and the alert comes back when a row
+  changes. The only other action is merging two hand-made roles through `mergeRole`.
+
+The invariants a service keeps, and what a merge does to each:
+
+| Invariant | Can a merge break it? | Decision |
+| --- | --- | --- |
+| One live row per pair (the eight link tables) | Yes: two creations apart | Id of the pair: the same row; older twins read once |
+| One role per character of the text | Yes: two replicas read a new cue | Deterministic role id and episode link |
+| One scene per heading occurrence | Yes: two replicas mint a scene | Scene ids of the text, fold recorded as a fact |
+| A row under a live scene | Yes: written under a scene folded away | Follows the survivor through `scene_folds` |
+| A shot under a scene of the text | Yes: written under a scene cut | Detached, as a save detaches |
+| A child of a live owner | Yes: work inside a deleted owner | Edit versus delete card on the owner |
+| A line of a poste holds its commitments | Yes: two writes of the references | Alert |
+| An entry is a debit or a credit | Yes: two writes of its sides | Alert |
+| A window ends after it starts | Yes: two writes of its bounds | Alert |
+| Two hand-made objects of one name are one | Yes: two devices add it | Alert, dismissable; roles can be merged |
+| Codes, day dates, a slot's set and location | Yes, and meant to be changed freely | Nothing |
+
 ### What the user sees of conflicts
 
 `OcptConflictsBloc` is provided **once, by the workspace page**, above every mode: the conflicts
