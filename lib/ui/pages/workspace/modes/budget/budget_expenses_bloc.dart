@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:act_global_manager/act_global_manager.dart';
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart' show useResult;
@@ -547,11 +548,65 @@ class OcptBudgetExpensesBloc
     OcptBudgetFieldChangedEvent event,
     Emitter<OcptBudgetExpensesState> emitter,
   ) async {
+    _rememberFieldBase(event.targetId, event.field);
     final pending = Map<OcptBudgetPendingFieldKey, String>.of(state.pendingFieldEdits)
       ..[(event.targetId, event.field)] = event.rawValue;
     emitter(state.copyWithFieldEditTyped(pendingFieldEdits: pending));
 
     restartDebounce(_fieldEditDebounce, const OcptBudgetFieldEditFlushRequestedEvent());
+  }
+
+  /// Remember the text [field] of the row [targetId] shows now, as the base of the edit that
+  /// starts: only the text fields, a number being parsed before it is written.
+  void _rememberFieldBase(String targetId, OcptBudgetField field) {
+    final isAccount =
+        field == OcptBudgetField.accountLabel ||
+        field == OcptBudgetField.accountCode ||
+        field == OcptBudgetField.accountSimpleLabel;
+    final isLine =
+        field == OcptBudgetField.lineLabel ||
+        field == OcptBudgetField.lineUnit ||
+        field == OcptBudgetField.lineNotes;
+    if (!isAccount && !isLine) {
+      return;
+    }
+
+    rememberEditBase(
+      (targetId, field),
+      table: isAccount ? 'budget_postes' : 'budget_lines',
+      rowId: targetId,
+      column: switch (field) {
+        OcptBudgetField.accountLabel || OcptBudgetField.lineLabel => 'label',
+        OcptBudgetField.accountCode => 'code',
+        OcptBudgetField.accountSimpleLabel => 'simpleLabel',
+        OcptBudgetField.lineUnit => 'unit',
+        _ => 'notes',
+      },
+      stored: () {
+        final accounts = modeBloc.state.accounts;
+        if (isAccount) {
+          final account = accounts.firstWhereOrNull((account) => account.id == targetId);
+
+          return switch (field) {
+            _ when account == null => null,
+            OcptBudgetField.accountLabel => account.label,
+            OcptBudgetField.accountCode => account.code,
+            _ => account.simpleLabel,
+          };
+        }
+
+        final line = accounts
+            .expand((account) => account.lines)
+            .firstWhereOrNull((line) => line.id == targetId);
+
+        return switch (field) {
+          _ when line == null => null,
+          OcptBudgetField.lineLabel => line.label,
+          OcptBudgetField.lineUnit => line.unit,
+          _ => line.notes,
+        };
+      },
+    );
   }
 
   /// Write every pending field edit once the field-edit debounce timer fires.
@@ -616,81 +671,85 @@ class OcptBudgetExpensesBloc
         continue;
       }
 
-      OcptDatabaseOutcome? written;
-      switch (field) {
-        case OcptBudgetField.accountLabel:
-          written = await _budgetQuoteService.updateAccount(
-            database: project.database,
-            accountId: targetId,
-            label: Value(value),
-          );
-        case OcptBudgetField.accountCode:
-          written = await _budgetQuoteService.updateAccount(
-            database: project.database,
-            accountId: targetId,
-            code: Value(value),
-          );
-        case OcptBudgetField.accountSimpleLabel:
-          written = await _budgetQuoteService.updateAccount(
-            database: project.database,
-            accountId: targetId,
-            simpleLabel: Value(value.isEmpty ? null : value),
-          );
-        case OcptBudgetField.accountEstimateToComplete:
-          final amountCents = ocptCostCentsOf(value);
-          if (amountCents != null) {
+      final written = await withEditBases([entry.key], () async {
+        OcptDatabaseOutcome? written;
+        switch (field) {
+          case OcptBudgetField.accountLabel:
             written = await _budgetQuoteService.updateAccount(
               database: project.database,
               accountId: targetId,
-              estimateToCompleteCents: Value(amountCents),
+              label: Value(value),
             );
-          }
-        case OcptBudgetField.lineLabel:
-          written = await _budgetQuoteService.updateLine(
-            database: project.database,
-            lineId: targetId,
-            label: Value(value),
-          );
-        case OcptBudgetField.lineQuantity:
-          final quantityMilli = ocptBudgetQuantityMilliOf(value);
-          if (quantityMilli != null) {
+          case OcptBudgetField.accountCode:
+            written = await _budgetQuoteService.updateAccount(
+              database: project.database,
+              accountId: targetId,
+              code: Value(value),
+            );
+          case OcptBudgetField.accountSimpleLabel:
+            written = await _budgetQuoteService.updateAccount(
+              database: project.database,
+              accountId: targetId,
+              simpleLabel: Value(value.isEmpty ? null : value),
+            );
+          case OcptBudgetField.accountEstimateToComplete:
+            final amountCents = ocptCostCentsOf(value);
+            if (amountCents != null) {
+              written = await _budgetQuoteService.updateAccount(
+                database: project.database,
+                accountId: targetId,
+                estimateToCompleteCents: Value(amountCents),
+              );
+            }
+          case OcptBudgetField.lineLabel:
             written = await _budgetQuoteService.updateLine(
               database: project.database,
               lineId: targetId,
-              quantityMilli: Value(quantityMilli),
+              label: Value(value),
             );
-          }
-        case OcptBudgetField.lineUnit:
-          written = await _budgetQuoteService.updateLine(
-            database: project.database,
-            lineId: targetId,
-            unit: Value(value),
-          );
-        case OcptBudgetField.lineUnitAmount:
-          final amountCents = ocptCostCentsOf(value);
-          if (amountCents != null) {
+          case OcptBudgetField.lineQuantity:
+            final quantityMilli = ocptBudgetQuantityMilliOf(value);
+            if (quantityMilli != null) {
+              written = await _budgetQuoteService.updateLine(
+                database: project.database,
+                lineId: targetId,
+                quantityMilli: Value(quantityMilli),
+              );
+            }
+          case OcptBudgetField.lineUnit:
             written = await _budgetQuoteService.updateLine(
               database: project.database,
               lineId: targetId,
-              unitAmountCents: Value(amountCents),
+              unit: Value(value),
             );
-          }
-        case OcptBudgetField.lineVatRateOverride:
-          final basisPoints = ocptVatRateBasisPointsOf(value);
-          if (basisPoints != null) {
+          case OcptBudgetField.lineUnitAmount:
+            final amountCents = ocptCostCentsOf(value);
+            if (amountCents != null) {
+              written = await _budgetQuoteService.updateLine(
+                database: project.database,
+                lineId: targetId,
+                unitAmountCents: Value(amountCents),
+              );
+            }
+          case OcptBudgetField.lineVatRateOverride:
+            final basisPoints = ocptVatRateBasisPointsOf(value);
+            if (basisPoints != null) {
+              written = await _budgetQuoteService.updateLine(
+                database: project.database,
+                lineId: targetId,
+                vatRateBasisPoints: Value(basisPoints),
+              );
+            }
+          case OcptBudgetField.lineNotes:
             written = await _budgetQuoteService.updateLine(
               database: project.database,
               lineId: targetId,
-              vatRateBasisPoints: Value(basisPoints),
+              notes: Value(value),
             );
-          }
-        case OcptBudgetField.lineNotes:
-          written = await _budgetQuoteService.updateLine(
-            database: project.database,
-            lineId: targetId,
-            notes: Value(value),
-          );
-      }
+        }
+
+        return written;
+      });
 
       if (written != null && written.isError) {
         return written;
