@@ -294,7 +294,7 @@ void main() {
     await closeAll(inspector, mode);
   });
 
-  test('a duration left as it was is not written over a peer\'s', () async {
+  test("a duration left as it was is not written over a peer's", () async {
     await writeScreenplay(twoSceneText);
     final mode = buildBloc();
     final inspector = buildInspector(mode, fieldEditDebounce: const Duration(seconds: 30));

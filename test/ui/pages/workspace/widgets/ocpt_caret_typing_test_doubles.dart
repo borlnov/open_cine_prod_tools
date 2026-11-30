@@ -2,8 +2,14 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
+import 'package:drift/drift.dart' show Variable;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 
 /// What a mode gives the caret scenarios to run them against one of its long text fields.
 class CaretTypingHooks {
@@ -36,6 +42,61 @@ class CaretTypingHooks {
     required this.settle,
   });
 }
+
+/// Build the hooks of the column [dartColumn] (spelt as a stamp spells it, `sqlColumn` in SQL) of
+/// the row [rowId] of [table] in [database], driven through [tester].
+///
+/// [reload] asks the mode to read its data again, [flushAll] to write what it holds unsaved, and
+/// [pumpUntil] lets the frames run until what they started is done.
+CaretTypingHooks caretHooksOf({
+  required WidgetTester tester,
+  required OcptProjectDatabase database,
+  required Finder field,
+  required String table,
+  required String rowId,
+  required String sqlColumn,
+  required String dartColumn,
+  required Future<void> Function() reload,
+  required Future<Object?> Function() flushAll,
+  required Future<void> Function(WidgetTester tester, bool Function() isDone) pumpUntil,
+}) => CaretTypingHooks(
+  field: () => field,
+  peerWrites: (text) async {
+    await tester.runAsync(() async {
+      await database.customStatement('UPDATE $table SET $sqlColumn = ? WHERE id = ?', [
+        text,
+        rowId,
+      ]);
+      await database.customStatement(
+        'INSERT OR REPLACE INTO row_field_versions '
+        '(table_name, row_id, column_name, version, device_id) VALUES (?, ?, ?, ?, ?)',
+        [table, rowId, dartColumn, 1000000 + DateTime.now().microsecondsSinceEpoch % 1000, 'peer'],
+      );
+    });
+    var isRead = false;
+    unawaited(reload().whenComplete(() => isRead = true));
+    await pumpUntil(tester, () => isRead);
+  },
+  flush: () async {
+    var isFlushed = false;
+    unawaited(flushAll().whenComplete(() => isFlushed = true));
+    await pumpUntil(tester, () => isFlushed);
+  },
+  stored: () async => (await tester.runAsync(
+    () => database
+        .customSelect(
+          'SELECT $sqlColumn AS v FROM $table WHERE id = ?',
+          variables: [Variable<String>(rowId)],
+        )
+        .getSingle(),
+  ))!.read<String>('v'),
+  openConflicts: () async => (await tester.runAsync(() async {
+    final rows = await database.select(database.ocptSyncConflictsTable).get();
+
+    return rows.where((row) => row.kind == OcptSyncConflictKind.fieldOverwritten).length;
+  }))!,
+  settle: () => tester.pump(const Duration(milliseconds: 50)),
+);
 
 /// Get the controller of the text field [field].
 TextEditingController caretControllerOf(WidgetTester tester, Finder field) =>
