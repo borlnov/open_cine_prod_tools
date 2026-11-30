@@ -38,6 +38,15 @@ class OcptPlaceStep extends Equatable {
     this.isDeleted = false,
   });
 
+  /// Get this step as if its row were not deleted.
+  OcptPlaceStep copyWithoutDeletion() => OcptPlaceStep(
+    tableName: tableName,
+    rowId: rowId,
+    text: text,
+    number: number,
+    isMissing: isMissing,
+  );
+
   /// List the fields that decide equality.
   @override
   List<Object?> get props => [tableName, rowId, text, number, isMissing, isDeleted];

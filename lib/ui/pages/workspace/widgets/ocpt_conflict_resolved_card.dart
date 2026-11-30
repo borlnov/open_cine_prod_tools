@@ -7,7 +7,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_card.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_decision_line.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_relative_time.dart';
 
 /// The card of a conflict that was decided: who decided what and when, and the version the

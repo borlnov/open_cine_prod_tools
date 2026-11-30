@@ -101,14 +101,14 @@ class _OcptConflictEditDialogState extends State<OcptConflictEditDialog> {
 
     final current = widget.group.currentText;
     final other = widget.group.otherText;
-    final keptBox = _OcptConflictEditVersion(
+    final keptBox = OcptConflictEditVersion(
       label: tr.conflictKeptLabel,
       who: widget.deviceLabel(group.winnerDeviceId),
       when: when,
       text: current,
       onCopyRequested: () => setState(() => _resultController.text = current),
     );
-    final lostBox = _OcptConflictEditVersion(
+    final lostBox = OcptConflictEditVersion(
       label: tr.conflictLostLabel,
       who: widget.deviceLabel(group.loserDeviceId),
       when: when,
@@ -214,7 +214,7 @@ class _OcptConflictEditDialogState extends State<OcptConflictEditDialog> {
 
 /// One version of the conflict in the edit dialog: a header row (who, when) with the button
 /// copying the version into the result, and the version itself in a neutral box.
-class _OcptConflictEditVersion extends StatelessWidget {
+class OcptConflictEditVersion extends StatelessWidget {
   /// What the version is called.
   final String label;
 
@@ -231,7 +231,8 @@ class _OcptConflictEditVersion extends StatelessWidget {
   final VoidCallback onCopyRequested;
 
   /// Class constructor
-  const _OcptConflictEditVersion({
+  const OcptConflictEditVersion({
+    super.key,
     required this.label,
     required this.who,
     required this.when,

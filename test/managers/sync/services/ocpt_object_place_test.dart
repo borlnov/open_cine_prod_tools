@@ -71,8 +71,9 @@ void main() {
 
   test('a shot is found in its scene, under its code', () async {
     await replica.database.customStatement(
-      "INSERT INTO scenes (id, screenplay_id, position, heading, scene_number, char_start, char_end, "
-      "is_deleted) VALUES ('scene-1', '$ocptSyncReplicaScreenplayId', 11, 'INT. HOUSE', '12', 0, 0, 0)",
+      'INSERT INTO scenes (id, screenplay_id, position, heading, scene_number, char_start, '
+      'char_end, is_deleted) '
+      "VALUES ('scene-1', '$ocptSyncReplicaScreenplayId', 11, 'INT. HOUSE', '12', 0, 0, 0)",
     );
     for (final (id, key) in [('shot-1', 'a'), ('shot-2', 'b')]) {
       await replica.insertShot(id);

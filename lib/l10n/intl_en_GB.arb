@@ -19042,5 +19042,272 @@
     "context": "Conflict card",
     "type": "text",
     "placeholders": {}
+  },
+  "conflictPlaceScene": "Sc. {number}",
+  "@conflictPlaceScene": {
+    "description": "Names a scene in the place of a conflict",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "number": {
+          "type": "String"
+      }
+  }
+  },
+  "conflictPlaceDay": "Day {number}",
+  "@conflictPlaceDay": {
+    "description": "Names a shooting day in the place of a conflict",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "number": {
+          "type": "int"
+      }
+  }
+  },
+  "conflictPlacePanel": "Panel {number}",
+  "@conflictPlacePanel": {
+    "description": "Names a storyboard panel in the place of a conflict",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "number": {
+          "type": "int"
+      }
+  }
+  },
+  "conflictPlaceBlock": "Block {time}",
+  "@conflictPlaceBlock": {
+    "description": "Names a schedule block by its time in the place of a conflict",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "time": {
+          "type": "String"
+      }
+  }
+  },
+  "conflictDeletedByOther": "{who} deleted this object while you were editing it.",
+  "@conflictDeletedByOther": {
+    "description": "Body of the card of an edit that met a delete, when the other person deleted",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "who": {
+          "type": "String"
+      }
+  }
+  },
+  "conflictDeletedByYou": "You deleted this object while {who} was editing it.",
+  "@conflictDeletedByYou": {
+    "description": "Body of the card of an edit that met a delete, when this device deleted",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "who": {
+          "type": "String"
+      }
+  }
+  },
+  "conflictDeletedByOthers": "{deleter} deleted this object while {editor} was editing it.",
+  "@conflictDeletedByOthers": {
+    "description": "Body of the card of an edit that met a delete, between two others",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "deleter": {
+          "type": "String"
+      },
+      "editor": {
+          "type": "String"
+      }
+  }
+  },
+  "conflictEditsLabel": "Edits",
+  "@conflictEditsLabel": {
+    "description": "Label of the values somebody edited in the card of an edit that met a delete",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldValueLine": "{field}: {value}",
+  "@conflictFieldValueLine": {
+    "description": "A field and its value in a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "field": {
+          "type": "String"
+      },
+      "value": {
+          "type": "String"
+      }
+  }
+  },
+  "conflictActionRestore": "Restore",
+  "@conflictActionRestore": {
+    "description": "Action bringing a deleted object back",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictActionLeaveDeleted": "Leave deleted",
+  "@conflictActionLeaveDeleted": {
+    "description": "Action leaving an object deleted",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictActionGoToObject": "Go to the object",
+  "@conflictActionGoToObject": {
+    "description": "Action selecting the conflicting object in its mode",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictActionTakeBack": "Take back",
+  "@conflictActionTakeBack": {
+    "description": "Action putting back a value that was overwritten automatically",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictResolvedRestore": "{who} restored the object",
+  "@conflictResolvedRestore": {
+    "description": "Resolved conflict history line",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "who": {
+          "type": "String"
+      }
+  }
+  },
+  "conflictResolvedLeaveDeleted": "{who} left it deleted",
+  "@conflictResolvedLeaveDeleted": {
+    "description": "Resolved conflict history line",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "who": {
+          "type": "String"
+      }
+  }
+  },
+  "conflictJournalSection": "Overwritten automatically ({count})",
+  "@conflictJournalSection": {
+    "description": "Heading of the collapsed section of values overwritten automatically",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+          "type": "int"
+      }
+  }
+  },
+  "conflictJournalEntryLine": "{winner} ({who}) replaced {loser}",
+  "@conflictJournalEntryLine": {
+    "description": "A value overwritten automatically",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "winner": {
+          "type": "String"
+      },
+      "who": {
+          "type": "String"
+      },
+      "loser": {
+          "type": "String"
+      }
+  }
+  },
+  "conflictJournalGroupTitle": "{object} · {count} fields",
+  "@conflictJournalGroupTitle": {
+    "description": "An object whose several fields were overwritten at once",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "object": {
+          "type": "String"
+      },
+      "count": {
+          "type": "int"
+      }
+  }
+  },
+  "conflictsNewNoticeField": "{who} changed {field} of {object} at the same time as you",
+  "@conflictsNewNoticeField": {
+    "description": "Notice when a conflict about a field of an object this device edited arrives",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "who": {
+          "type": "String"
+      },
+      "field": {
+          "type": "String"
+      },
+      "object": {
+          "type": "String"
+      }
+  }
+  },
+  "conflictsNewNoticeDeleted": "{who} deleted {object} while you were editing it",
+  "@conflictsNewNoticeDeleted": {
+    "description": "Notice when somebody deleted an object this device edited",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "who": {
+          "type": "String"
+      },
+      "object": {
+          "type": "String"
+      }
+  }
+  },
+  "conflictRestoreParentDeleted": "This cannot be restored: something it belongs to is still deleted.",
+  "@conflictRestoreParentDeleted": {
+    "description": "Notice when a restore was refused",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictReferenceDeleted": "That value points to something that was deleted: it was not applied.",
+  "@conflictReferenceDeleted": {
+    "description": "Notice when a value was refused because it names a deleted object",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictInspectorGroupObjectTitle": "{count, plural, one{{count} conflict on this object} other{{count} conflicts on this object}}",
+  "@conflictInspectorGroupObjectTitle": {
+    "description": "Title of the group at the top of an inspector",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+          "type": "int"
+      }
+  }
+  },
+  "conflictRowMarkTooltip": "{count, plural, one{{count} open conflict} other{{count} open conflicts}}",
+  "@conflictRowMarkTooltip": {
+    "description": "Tooltip of the dot on a row that holds a conflict",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+          "type": "int"
+      }
+  }
+  },
+  "conflictFieldEditTitle": "Resolve the conflict",
+  "@conflictFieldEditTitle": {
+    "description": "Title of the dialog composing a value by hand",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
   }
 }

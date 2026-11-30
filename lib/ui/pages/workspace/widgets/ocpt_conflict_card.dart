@@ -7,7 +7,6 @@ import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_decisions.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
-import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_relative_time.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
@@ -263,17 +262,6 @@ class OcptConflictVersion extends StatelessWidget {
     );
   }
 }
-
-/// Get how the decision [record] reads in a resolved card's history line (`Julie kept…`), given the
-/// label of its author.
-String ocptConflictDecisionLine(Tr tr, OcptConflictDecision record, String who) =>
-    switch (record.choice) {
-      // The decisions about a deleted row have no card yet: they read like the nearest passage one.
-      OcptConflictChoice.takeOther ||
-      OcptConflictChoice.restore => tr.conflictResolvedTakeOther(who),
-      OcptConflictChoice.edit => tr.conflictResolvedEdit(who),
-      OcptConflictChoice.keep || OcptConflictChoice.leaveDeleted => tr.conflictResolvedKeep(who),
-    };
 
 /// The row of actions of a conflict card: the ones whose callback is null are left out.
 class _OcptConflictActions extends StatelessWidget {

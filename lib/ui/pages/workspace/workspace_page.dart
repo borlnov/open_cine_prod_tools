@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resource
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_confirmation.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_texts.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_wired_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_mode_switcher.dart';
@@ -113,7 +114,13 @@ class _WorkspaceView extends StatelessWidget {
         tr.conflictResolvePassageGone,
       OcptConflictsNotice(outcome: OcptConflictResolveOutcome.resolvedWithoutPlacing) =>
         tr.conflictResolvedWithoutPlacing,
+      OcptConflictsNotice(outcome: OcptConflictResolveOutcome.parentStillDeleted) =>
+        tr.conflictRestoreParentDeleted,
+      OcptConflictsNotice(outcome: OcptConflictResolveOutcome.referenceDeleted) =>
+        tr.conflictReferenceDeleted,
       OcptConflictsNotice(isFailure: true) => tr.conflictResolveFailed,
+      OcptConflictsNotice(count: 1, :final otherDeviceId?, :final tableName?, :final rowId?) =>
+        _fieldNotice(context, state, notice, otherDeviceId, tableName, rowId),
       OcptConflictsNotice(count: 1, :final otherDeviceId?) => tr.conflictsNewNoticeOne(
         ocptConflictDeviceLabel(tr, state, otherDeviceId),
       ),
@@ -121,6 +128,30 @@ class _WorkspaceView extends StatelessWidget {
     };
     ocptShowNotice(context, message, isError: notice.isFailure);
     context.read<OcptConflictsBloc>().add(const OcptConflictsNoticeConsumedEvent());
+  }
+
+  /// Get the notice telling that [otherDeviceId] changed, or deleted, the object [rowId] of the
+  /// table [tableName] at the same time as this device edited it.
+  String _fieldNotice(
+    BuildContext context,
+    OcptConflictsState state,
+    OcptConflictsNotice notice,
+    String otherDeviceId,
+    String tableName,
+    String rowId,
+  ) {
+    final tr = Tr.of(context);
+    final texts = OcptConflictFieldTexts(
+      tr: tr,
+      state: state,
+      localeName: Localizations.localeOf(context).toString(),
+    );
+    final who = ocptConflictDeviceLabel(tr, state, otherDeviceId);
+    final object = texts.objectLabel(tableName, rowId);
+
+    return notice.columnName.isEmpty
+        ? tr.conflictsNewNoticeDeleted(who, object)
+        : tr.conflictsNewNoticeField(who, texts.fieldLabel(tableName, notice.columnName), object);
   }
 }
 
