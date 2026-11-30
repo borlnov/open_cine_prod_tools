@@ -2547,5 +2547,20 @@
   "conflictKindAnnotation": "Annotation",
   "conflictKindFloorPlan": "Plan au sol",
   "conflictKindFloorPlanSymbol": "Symbole du plan au sol",
-  "conflictKindFloorPlanArrow": "Flèche du plan au sol"
+  "conflictKindFloorPlanArrow": "Flèche du plan au sol",
+  "conflictValueDeletedSuffix": "(supprimé)",
+  "conflictValueUnknownReference": "(inconnu)",
+  "conflictValueEveryDay": "Tous les jours",
+  "conflictValueResourcePending": "En attente",
+  "conflictValueResourceAgreed": "Convenu",
+  "conflictValueResourceConfirmed": "Confirmé",
+  "conflictValueAssetKindPersonPhoto": "Photo de personne",
+  "conflictValueAssetKindLocationPhoto": "Photo de lieu",
+  "conflictValueAssetKindElementPhoto": "Photo d'élément",
+  "conflictValueAssetKindDocument": "Document",
+  "conflictValueAssetKindReceipt": "Justificatif",
+  "conflictValueAssetKindStoryboardPanelImage": "Image de vignette",
+  "conflictValueAssetKindFloorPlanUnderlay": "Fond de plan au sol",
+  "conflictValueAnchorEdgeStart": "Début du créneau",
+  "conflictValueAnchorEdgeEnd": "Fin du créneau"
 }

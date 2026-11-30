@@ -18937,5 +18937,110 @@
     "context": "Conflict card",
     "type": "text",
     "placeholders": {}
+  },
+  "conflictValueDeletedSuffix": "(deleted)",
+  "@conflictValueDeletedSuffix": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueUnknownReference": "(unknown)",
+  "@conflictValueUnknownReference": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueEveryDay": "Every day",
+  "@conflictValueEveryDay": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueResourcePending": "Pending",
+  "@conflictValueResourcePending": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueResourceAgreed": "Agreed",
+  "@conflictValueResourceAgreed": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueResourceConfirmed": "Confirmed",
+  "@conflictValueResourceConfirmed": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueAssetKindPersonPhoto": "Person photo",
+  "@conflictValueAssetKindPersonPhoto": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueAssetKindLocationPhoto": "Location photo",
+  "@conflictValueAssetKindLocationPhoto": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueAssetKindElementPhoto": "Element photo",
+  "@conflictValueAssetKindElementPhoto": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueAssetKindDocument": "Document",
+  "@conflictValueAssetKindDocument": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueAssetKindReceipt": "Receipt",
+  "@conflictValueAssetKindReceipt": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueAssetKindStoryboardPanelImage": "Storyboard image",
+  "@conflictValueAssetKindStoryboardPanelImage": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueAssetKindFloorPlanUnderlay": "Floor plan underlay",
+  "@conflictValueAssetKindFloorPlanUnderlay": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueAnchorEdgeStart": "Start of the slot",
+  "@conflictValueAnchorEdgeStart": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueAnchorEdgeEnd": "End of the slot",
+  "@conflictValueAnchorEdgeEnd": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
   }
 }
