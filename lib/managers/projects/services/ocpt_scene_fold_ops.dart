@@ -15,20 +15,6 @@ const _maxChainLength = 32;
 /// Only the engine path calls it, inside the transaction that applied a changeset: a person's save
 /// never does.
 abstract final class OcptSceneFoldOps {
-  /// The SQL names of the tables whose rows name a scene, and the table of the folds: a changeset
-  /// that touches one of them can leave a row under a scene that has been folded away.
-  static const touchingTables = {
-    'scene_folds',
-    'shots',
-    'shot_coverages',
-    'breakdown_tags',
-    'scene_breakdowns',
-    'scene_sets',
-    'scene_elements',
-    'shooting_day_blocks',
-    'floor_plan_symbols',
-  };
-
   /// Re-point onto the survivor every live row written under a scene that has a fold fact, and
   /// answer whether it moved any.
   ///

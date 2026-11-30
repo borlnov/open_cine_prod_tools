@@ -90,6 +90,7 @@ const serviceStampParticipants = <String>{
   'OcptSceneIndexService.tombstoneScenesOfScreenplay',
   'OcptScheduleService.tombstoneShotBlocks',
   'OcptScreenplayService.reconcileDerivedData',
+  'OcptScreenplayService.followFoldsAndDetach',
   'OcptScreenplayService.reconcileScreenplayText',
   'OcptShotCoverageService.refreshStaleness',
   'OcptShotListService.detachShotsFromDeletedScenes',
