@@ -104,6 +104,15 @@ class OcptConsistencyService extends AbsOcptService {
         return;
       }
 
+      // The people the alert compared, so that erasing one of them takes the dismissal away.
+      final alert = ocptComputeConsistencyAlerts(await OcptConsistencySnapshotOps.load(database))
+          .where((alert) => alert.key == alertKey)
+          .firstOrNull;
+      final personTags = [
+        for (final row in alert?.rows ?? const <OcptRowKey>[])
+          if (row.$1 == 'people') ocptPersonTag(row.$2),
+      ];
+
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
       await OcptRowStampService.writeAndStamp(
         database: database,
@@ -112,6 +121,7 @@ class OcptConsistencyService extends AbsOcptService {
         current: null,
         next: OcptDismissedAlertRow(
           alertKey: alertKey,
+          personTags: personTags.join(' '),
           dismissedAt: DateTime.now().toUtc(),
           isDeleted: false,
         ),

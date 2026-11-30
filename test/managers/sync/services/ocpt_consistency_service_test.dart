@@ -241,4 +241,33 @@ void main() {
     final alerts = (await report(all[0])).alerts;
     expect(alerts.map((alert) => alert.rule), [OcptConsistencyRule.entryDebitAndCredit]);
   });
+
+  test('erasing a person drops the dismissals about them, on every replica', () async {
+    final all = await shared();
+    await addPerson(all[0], 'p-a');
+    await addPerson(all[1], 'p-b');
+    await settle(all);
+    await serviceOf(all[0])
+        .dismiss(database: all[0].database, alertKey: (await report(all[0])).alerts.single.key)
+        .okOrFail;
+    await settle(all);
+    for (final replica in all) {
+      final tags = await replica.database
+          .customSelect('SELECT person_tags FROM dismissed_alerts WHERE is_deleted = 0')
+          .get();
+      expect(tags, hasLength(1), reason: replica.deviceId);
+      expect(tags.single.read<String>('person_tags'), isNot(contains('p-a')));
+      expect(tags.single.read<String>('person_tags').split(' '), hasLength(2));
+    }
+
+    await all[0].erasePerson('p-a');
+    await settle(all);
+
+    for (final replica in all) {
+      final live = await replica.database
+          .customSelect('SELECT alert_key FROM dismissed_alerts WHERE is_deleted = 0')
+          .get();
+      expect(live, isEmpty, reason: replica.deviceId);
+    }
+  });
 }

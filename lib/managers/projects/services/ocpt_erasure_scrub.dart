@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_consistency_alerts.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_erased_changeset_strip.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_erased_conflict_values.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_person_links.dart';
@@ -121,6 +122,7 @@ class OcptErasureScrub {
     'sync_conflicts',
     'sync_conflict_decisions',
     'person_erasures',
+    'dismissed_alerts',
     'roles',
     ...ocptPersonOwnedColumns.keys,
   };
@@ -178,6 +180,7 @@ class OcptErasureScrub {
 
     written += await _scrubOwnedRows(database, stamps, erased);
     written += await _scrubCastRoles(database, stamps, erased);
+    written += await _scrubDismissedAlerts(database, stamps, erased);
     written += await scrubConflicts(
       database: database,
       stamps: stamps,
@@ -486,6 +489,37 @@ class OcptErasureScrub {
     }
 
     return rows.length;
+  }
+
+  /// Tombstone the dismissed alerts that compared a person of [erased]: a key made of what the
+  /// alert compared must not outlive the person it was made of.
+  static Future<int> _scrubDismissedAlerts(
+    OcptProjectDatabase database,
+    OcptRowStampService stamps,
+    List<String> erased,
+  ) async {
+    final tags = {for (final id in erased) ocptPersonTag(id)};
+    final rows = await (database.select(
+      database.ocptDismissedAlertsTable,
+    )..where((table) => table.isDeleted.not() & table.personTags.equals('').not())).get();
+    var written = 0;
+    for (final row in rows) {
+      if (!row.personTags.split(' ').any(tags.contains)) {
+        continue;
+      }
+
+      await OcptRowStampService.writeAndStamp(
+        database: database,
+        table: database.ocptDismissedAlertsTable,
+        rowId: row.alertKey,
+        current: row,
+        next: row.copyWith(isDeleted: true),
+        stamps: stamps,
+      );
+      written++;
+    }
+
+    return written;
   }
 
   /// Tell whether [conflict] is about a person of [erased]: its row is theirs or one only they

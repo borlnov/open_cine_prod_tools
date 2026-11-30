@@ -97,6 +97,11 @@ String ocptAlertKey({
   return sha256.convert(utf8.encode(text.toString())).toString();
 }
 
+/// Get the tag of the person [personId] a dismissal records: a digest of the person's row key, in
+/// which nobody is named, and which cannot be guessed back to a person without their id.
+String ocptPersonTag(String personId) =>
+    sha256.convert(utf8.encode('person-tag/$personId')).toString();
+
 /// Compare two entries of a map by key.
 int _byKey(MapEntry<String, String> first, MapEntry<String, String> second) =>
     first.key.compareTo(second.key);

@@ -117,7 +117,7 @@ const _ocptConflictPolicy = <String, _OcptTablePolicy>{
   'dismissed_alerts': (
     longText: <String>{},
     short: <String>{},
-    ignored: {'alert_key', 'dismissed_at', 'is_deleted'},
+    ignored: {'alert_key', 'person_tags', 'dismissed_at', 'is_deleted'},
   ),
   'sync_devices': (
     longText: <String>{},

@@ -527,7 +527,10 @@ person wrote.**
   rules read) moved. **Dismissing** writes the key of the alert to `dismissed_alerts`
   (synchronised, grow-only, out of the payload): a digest of the rule, the rows and the values
   compared, so nothing of the project is in it in clear and the alert comes back when a row
-  changes. The only other action is merging two hand-made roles through `mergeRole`.
+  changes. It also keeps a digest of each person the alert compared (`person_tags`), so that
+  erasing a person tombstones the dismissals about them on every replica
+  (`OcptErasureScrub`): a key made of what an alert compared must not outlive the person, and a
+  plain digest of a name and a row id could otherwise be tried against a guess. The only other action is merging two hand-made roles through `mergeRole`.
 
 The invariants a service keeps, and what a merge does to each:
 

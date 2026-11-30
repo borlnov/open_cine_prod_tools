@@ -27,6 +27,11 @@ class OcptDismissedAlertsTable extends Table {
   /// Get the key of the alert: a digest of its rule, its rows and the values it compared.
   TextColumn get alertKey => text()();
 
+  /// Get the tags of the people the alert compared, space separated: a digest of each person's
+  /// row key (`ocptPersonTag`), which names nobody in clear, so that the erasure of a person finds
+  /// and tombstones the dismissals about them.
+  TextColumn get personTags => text().withDefault(const Constant(''))();
+
   /// Get when the alert was dismissed.
   DateTimeColumn get dismissedAt => dateTime()();
 
