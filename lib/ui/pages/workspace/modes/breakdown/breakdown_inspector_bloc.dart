@@ -194,10 +194,12 @@ class OcptBreakdownInspectorBloc
       setNames: pendingSetNames,
     );
     final hasWritten = !written.isError;
-
-    if (hasWritten) {
-      await modeBloc.reload({OcptBreakdownReloadScope.snapshot});
+    if (!hasWritten) {
+      // What was typed stays typed, in its field and in the next flush.
+      return OcptPendingWritesStatus.failed;
     }
+
+    await modeBloc.reload({OcptBreakdownReloadScope.snapshot});
 
     emitter(
       state.copyWithPendingEditsWritten(
@@ -219,7 +221,7 @@ class OcptBreakdownInspectorBloc
     // The other of the two moments the working-copy card needs a fresh read for (see
     // `OcptBreakdownBloc._onRightDockTabSelected`): a field edit landing while the tab showing it
     // is already open.
-    if (hasWritten && modeBloc.state.rightDockTab == OcptBreakdownRightDockTab.versions) {
+    if (modeBloc.state.rightDockTab == OcptBreakdownRightDockTab.versions) {
       addToMode(const OcptProjectWorkingCopyRefreshRequestedEvent());
     }
 

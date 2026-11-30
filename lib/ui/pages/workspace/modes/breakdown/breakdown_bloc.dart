@@ -239,13 +239,13 @@ class OcptBreakdownBloc extends BlocForMixin<OcptBreakdownState>
 
   /// {@macro open_cine_prod_tools.MixinOcptModeBloc.flushAllPendingWritesIn}
   ///
-  /// Always true, for the reason [flushPendingProjectWrites] gives: a typed edit that cannot be
-  /// written is logged and dropped, and the action goes ahead on the value the database holds.
+  /// False when a view could not write what it held, which stops a decision about a conflict: the
+  /// edit stays typed in its field.
   @protected
   @override
   Future<bool> flushAllPendingWritesIn(Emitter<OcptBreakdownState> emitter) async {
-    await runPendingWritesFlushers();
-    return true;
+    final run = await runPendingWritesFlushers();
+    return !run.hasFailed;
   }
 
   /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesForAppliedChanges}

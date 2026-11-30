@@ -154,15 +154,11 @@ class OcptShotListFloorPlanPlacementsBloc
     final written = await _writeAllPendingEdits(project: project, pending: pending);
     if (written.isError) {
       emitter(
-        state.copyToFlushFailed(
-          pendingFieldEdits: ocptPendingEditsAfterWrite(
-            current: state.pendingFieldEdits,
-            written: pending,
-          ),
-        ),
+        // What was typed stays pending: a refused write loses nothing.
+        state.copyToFlushFailed(pendingFieldEdits: state.pendingFieldEdits),
       );
 
-      return OcptPendingWritesStatus.ok;
+      return OcptPendingWritesStatus.failed;
     }
 
     await modeBloc.reload({OcptShotListReloadScope.floorPlans});

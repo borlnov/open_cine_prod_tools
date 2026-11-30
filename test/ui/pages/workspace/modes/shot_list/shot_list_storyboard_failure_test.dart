@@ -246,16 +246,16 @@ void main() {
       await settle();
     }
 
-    test("a refused write loses the edits, raises the write error and goes on", () async {
+    test("a refused write keeps the edits, raises the write error and goes on", () async {
       await type();
       final held = mode.state;
       await refuse("UPDATE", "storyboard_panels");
 
       final status = await seeded.view.flushPendingWrites();
 
-      expect(status, OcptPendingWritesStatus.ok);
+      expect(status, OcptPendingWritesStatus.failed);
       expect(seeded.view.state.hasWriteError, isTrue);
-      expect(seeded.view.state.pendingFieldEdits, isEmpty);
+      expect(seeded.view.state.pendingFieldEdits, isNotEmpty);
       expect(mode.state.reloadEpoch, held.reloadEpoch);
 
       await lift("UPDATE", "storyboard_panels");
