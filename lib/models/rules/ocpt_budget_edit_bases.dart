@@ -61,7 +61,7 @@ Map<String, Object?> ocptBudgetShareBases(OcptBudgetShare share) => {
 Map<String, Object?> ocptBudgetEntryBases(OcptBudgetEntry entry) => {
   'date': entry.date.millisecondsSinceEpoch,
   'label': entry.label,
-  'accountId': entry.accountId,
+  'posteId': entry.accountId,
   'debitCents': entry.debitCents,
   'creditCents': entry.creditCents,
   'isTaxInclusive': entry.isTaxInclusive,
@@ -78,7 +78,7 @@ Map<String, Object?> ocptBudgetEntryBases(OcptBudgetEntry entry) => {
 Map<String, Object?> ocptBudgetCommitmentBases(OcptBudgetCommitment commitment) => {
   'dueDate': commitment.dueDate?.millisecondsSinceEpoch,
   'label': commitment.label,
-  'accountId': commitment.accountId,
+  'posteId': commitment.accountId,
   'amountCents': commitment.amount.amountCents,
   'isTaxInclusive': commitment.amount.isTaxInclusive,
   'vatRateBasisPoints': commitment.amount.vatRateBasisPoints,
