@@ -227,8 +227,12 @@ changeset was applied, that edit would be stamped as knowing what the peer wrote
 would be replaced without a conflict. `OcptSyncManager.pendingEdits` (an `OcptPendingEditsRegistry`)
 prevents it: the conflicts bloc registers the flusher of every mode and of every row that holds an
 edit of its own (the ones `OcptConflictFlusherScope` hands over), and the session passes
-`pendingEdits.flushAll` to `OcptChangesetService` as `beforeApply`, which awaits it before **each**
-changeset it applies (a replayed parked one included), not once per pull. The edit is then a stamped
+`pendingEdits.flushAll` to `OcptChangesetService` as `beforeApply`. A pull awaits it **once**, before
+the first changeset it applies (a replayed parked one included): flushing before each of a backlog's
+changesets would write, and have the mode read its data again, once per changeset while a field is
+typed in (two hundred changesets, two hundred reloads), and what is typed meanwhile is told by the
+**bases** of its save (below) instead. A flusher that failed or timed out is therefore not asked
+again in the same pull. The edit is then a stamped
 row, and the peer's write meets it as a conflict or a journal entry. The registry never throws and
 waits three seconds at most for a flusher: one that fails or is slow lets the apply go on and keeps
 its edit pending in its field. Nothing is asked when nothing is registered, and a flusher with nothing
@@ -255,7 +259,11 @@ services keep their signatures (a `scene_breakdowns` row, found by its scene, re
 the scene id). For every column the save changes:
 
 - when the new value is its base, the person did not change it: the stored value stays, nothing is
-  written and nothing is stamped (a form that rewrites every field only changes what was edited);
+  written and nothing is stamped (a form that rewrites every field only changes what was edited).
+  The columns of a coupled group (`ocptCoupledColumns`: a debit and a credit, a position id and its
+  free label, a slot's anchor) are written whole or not at all: when one of them is written, the
+  others are written from the person's values too, recording what they replace, so that a debit of
+  120 never sits beside the peer's credit of 50;
 - when the stored value is neither the base nor the new value, someone else wrote it since the edit
   began, and when **another device** stamped it, `OcptReplacedValueRecorder` tells what the save
   replaces, as `OcptConcurrencyDetector` does: an open conflict for a long text, a journal entry for
@@ -266,11 +274,18 @@ the scene id). For every column the save changes:
   never meets a conflict with themselves (two windows, a restore, an undo), and a project nobody
   shares has no stamp of another device.
 
+Every save asserts that its bases name keys of the row (`edit_bases_keys_test` also reads the
+source of the whole app for the literal bases and the column maps), since a key no row has is
+compared with nothing and tells nothing.
+
 The view blocs remember the base when a pending edit begins (`rememberEditBase`, the value the
 field showed, read from the mode's data) and give it back to the write (`withEditBases`), which
-forgets it once the write answered ok. A number typed as text and parsed before it is written (a
-shot's duration, a person's presence and commute, an element's cost, a location's coordinates, a
-quote line's quantity, price and rate, a poste's estimate) keeps the number it replaces as its base.
+forgets it once the write answered ok. A flush that wrote several keys and failed on one, or whose
+reload failed, does not write the keys that landed again (`AbsOcptViewBloc.writeEachEdit`, until the
+mode has read its data again): a second write would carry no base. A number typed as text and
+parsed before it is written (a shot's duration, a person's presence and commute, an element's cost,
+a location's coordinates, a quote line's quantity, price and rate, a poste's estimate) keeps the
+number it replaces as its base.
 The dialogs of the budget carry the columns they were opened on in the `bases` of their
 `…UpdateConfirmedEvent` (`ocpt_budget_edit_bases.dart`), and the rows of the resources mode that
 keep a text of their own (position, unavailability, availability, a role's thing, an element's
@@ -382,7 +397,12 @@ The per-column merge converges on the stamp that wins; what loses is kept
   stamp), restores or leaves deleted. Whether to write is a comparison with the value in place. A
   restore lifts every `isDeleted` stamped by the tick of the deletion, and answers
   `parentStillDeleted`, writing nothing, when a row it lifts belongs to one another deletion took.
-  Taking back a journal entry is taking the other value. `OcptConflictService.loadFieldConflicts`
+  Taking back a journal entry is taking the other value, and with it the columns coupled with it
+(`ocptCoupledColumns`) that the **same overwrite** replaced (the same loser device and version): a
+sibling that refuses rolls the whole group back with its outcome. The rows of an edit that met a
+delete are ordered by the version of the edit they tell of, never by the moment this replica
+detected them, so that a restore of a card of several edits of one text leaves the newest edit in
+place on every replica and writes no column a newer edit of the card writes. `OcptConflictService.loadFieldConflicts`
   reads them as `OcptFieldConflict` models (typed values, devices, versions, the decisions and
   their verdict), the journal apart, with the thirty-day rules.
 - **Erased people.** An erasure is a **fact**: `deletePerson` writes a `person_erasures` row (grow-only,

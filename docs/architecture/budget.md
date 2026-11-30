@@ -1684,7 +1684,10 @@ tables and the version codec pin on purpose.
   re-minted, never moved in place, since `budget_lines.sortKey` is fractional within its own
   account ("A commitment's poste is editable, a quote line's is not") — when the account changes,
   drops it on a reclassification away from in kind, and tombstones it with the contribution when
-  that is deleted.
+  that is deleted. The reconciliation reads the contribution **as stored once the write is done**,
+  never the dialog's fields: a save only writes the columns its person changed, so a kind or an
+  amount a peer wrote meanwhile stays, and the line follows what the row holds (the account, which
+  the row does not hold, comes from the dialog).
 - **Covered in kind, netted out.** A counterpart line stays in its account's quoted total like any
   real quote line (`ocptBudgetAccountQuotedTotalCents` counts it), which is what lifts the needs
   side by the valuation and lets the needs/resources balance net to zero against the contribution on
@@ -1778,3 +1781,11 @@ the line notes field tints its label and border while a conflict is open about i
 `OcptBudgetConflictHost` flushes what is typed before a decision and, on a request to go to an
 object, opens its view (expenses, resources, tools) and selects it, through the nearest live poste
 when a line was deleted.
+
+The six dialogs opened on a row (entry, commitment, resource, defrayal, revenue, share) do not close
+when they are confirmed: they hand their fields to an `onSave` callback, which dispatches the
+`…UpdateConfirmedEvent` with a `saved` completer and waits for the handler, and they close only once
+the write answered ok (`ocptBudgetDialogSave`). A refused write leaves the dialog open on what was
+typed, with the `budgetDialogSaveFailed` error notice, so that a failed save never loses it. The
+events carry the columns the dialog was opened on (`ocpt_budget_edit_bases.dart`), so that only what
+the person changed is written.
