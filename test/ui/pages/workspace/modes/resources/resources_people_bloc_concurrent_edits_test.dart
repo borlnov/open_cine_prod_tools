@@ -14,6 +14,8 @@ import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
+import 'package:open_cine_prod_tools/models/ocpt_person_unavailability.dart';
+import 'package:open_cine_prod_tools/types/ocpt_day_part_slot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_person_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
@@ -291,5 +293,99 @@ void main() {
 
     await database.customStatement('ALTER TABLE people_gone RENAME TO people');
     await closeAll(peopleBloc, bloc);
+  });
+
+  /// Open an unavailability row on a new person, let a peer write [peerColumn] of it, then save
+  /// the row as its card does after its person changed [slot] and [reason] only.
+  Future<OcptPersonUnavailability> saveRowAfterPeer({
+    required String peerColumn,
+    required String peerValue,
+    required String dartPeerColumn,
+    required OcptDayPartSlot slot,
+    required String reason,
+  }) async {
+    final bloc = buildBloc();
+    final peopleBloc = buildPeople(bloc, fieldEditDebounce: _neverDebounce);
+    await waitForState(bloc, (state) => !state.isLoading);
+    final personId = await createPerson(bloc, peopleBloc);
+    final database = projectsManager.currentProject!.database;
+    final rowId = await projectsManager.peopleService
+        .addUnavailability(
+          database: database,
+          personId: personId,
+          startDate: DateTime(2026, 8, 10),
+          endDate: DateTime(2026, 8, 10),
+          slot: OcptDayPartSlot.fullDay,
+          reason: 'seed',
+        )
+        .valueOrFail;
+    await bloc.reload({OcptResourcesReloadScope.snapshot});
+    final opened = bloc.state.selectedPerson!.unavailabilities.single;
+    await database.customStatement(
+      'UPDATE person_unavailabilities SET $peerColumn = ? WHERE id = ?',
+      [peerValue, rowId],
+    );
+    await database.customStatement(
+      'INSERT OR REPLACE INTO row_field_versions '
+      '(table_name, row_id, column_name, version, device_id) VALUES (?, ?, ?, ?, ?)',
+      ['person_unavailabilities', rowId, dartPeerColumn, 2000000, 'peer'],
+    );
+
+    peopleBloc.add(
+      OcptResourcesUnavailabilityUpdatedEvent(
+        id: rowId,
+        startDate: opened.startDate,
+        endDate: opened.endDate,
+        slot: slot,
+        startMinute: opened.startMinute,
+        endMinute: opened.endMinute,
+        reason: reason,
+        bases: {
+          'startDate': opened.startDate.millisecondsSinceEpoch,
+          'endDate': opened.endDate.millisecondsSinceEpoch,
+          'slot': opened.slot,
+          'startMinute': opened.startMinute,
+          'endMinute': opened.endMinute,
+          'reason': opened.reason,
+        },
+      ),
+    );
+    await peopleBloc.flushPendingWrites();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    await bloc.reload({OcptResourcesReloadScope.snapshot});
+
+    return bloc.state.selectedPerson!.unavailabilities.single;
+  }
+
+  test('a row saved after a peer wrote another column keeps the peer value', () async {
+    final stored = await saveRowAfterPeer(
+      peerColumn: 'reason',
+      peerValue: 'peer reason',
+      dartPeerColumn: 'reason',
+      slot: OcptDayPartSlot.morning,
+      reason: 'seed',
+    );
+
+    expect(stored.slot, OcptDayPartSlot.morning);
+    expect(stored.reason, 'peer reason');
+    expect(await conflictsOf(OcptSyncConflictKind.fieldOverwritten), isEmpty);
+    expect(await conflictsOf(OcptSyncConflictKind.fieldJournal), isEmpty);
+  });
+
+  test('a row saved over the column a peer wrote keeps both values', () async {
+    final stored = await saveRowAfterPeer(
+      peerColumn: 'reason',
+      peerValue: 'peer reason',
+      dartPeerColumn: 'reason',
+      slot: OcptDayPartSlot.fullDay,
+      reason: 'my reason',
+    );
+
+    expect(stored.reason, 'my reason');
+    final long =
+        await conflictsOf(OcptSyncConflictKind.fieldOverwritten) +
+        await conflictsOf(OcptSyncConflictKind.fieldJournal);
+    expect(long, hasLength(1));
+    expect(long.single.loserText, contains('peer reason'));
   });
 }
