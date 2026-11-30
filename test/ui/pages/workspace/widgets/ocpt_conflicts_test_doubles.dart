@@ -176,24 +176,26 @@ OcptConflictDecision testFieldDecision({
 
 /// Build the context the cards of the tests are read with: the shot `shot-1` of scene 12 and the
 /// person `p1`.
-OcptFieldConflictContext testFieldContext() => const OcptFieldConflictContext(
-  currencyCode: 'EUR',
-  places: {
-    'shots/shot-1': OcptObjectPlace(
-      tableName: 'shots',
-      rowId: 'shot-1',
-      steps: [
-        OcptPlaceStep(tableName: 'scenes', rowId: 'scene-1', text: '12'),
-        OcptPlaceStep(tableName: 'shots', rowId: 'shot-1', text: '12/1'),
-      ],
-    ),
-    'people/p1': OcptObjectPlace(
-      tableName: 'people',
-      rowId: 'p1',
-      steps: [OcptPlaceStep(tableName: 'people', rowId: 'p1', text: 'Paul Renaud')],
-    ),
-  },
-);
+OcptFieldConflictContext testFieldContext({Map<String, OcptObjectPlace> morePlaces = const {}}) =>
+    OcptFieldConflictContext(
+      currencyCode: 'EUR',
+      places: {
+        ...morePlaces,
+        'shots/shot-1': const OcptObjectPlace(
+          tableName: 'shots',
+          rowId: 'shot-1',
+          steps: [
+            OcptPlaceStep(tableName: 'scenes', rowId: 'scene-1', text: '12'),
+            OcptPlaceStep(tableName: 'shots', rowId: 'shot-1', text: '12/1'),
+          ],
+        ),
+        'people/p1': const OcptObjectPlace(
+          tableName: 'people',
+          rowId: 'p1',
+          steps: [OcptPlaceStep(tableName: 'people', rowId: 'p1', text: 'Paul Renaud')],
+        ),
+      },
+    );
 
 /// Build the state of a project holding [groups], this device being `device-own`.
 OcptConflictsState testConflictsState({
@@ -203,11 +205,12 @@ OcptConflictsState testConflictsState({
   Map<String, String> names = const {'device-julie': 'Julie'},
   bool isReadOnly = false,
   bool isAllModes = false,
+  Map<String, OcptObjectPlace> places = const {},
 }) => OcptConflictsState(
   groups: groups,
   fieldCards: ocptFieldConflictCards(fieldRows),
   journal: journal,
-  fieldContext: testFieldContext(),
+  fieldContext: testFieldContext(morePlaces: places),
   deviceNames: names,
   ownDeviceId: 'device-own',
   isReadOnly: isReadOnly,

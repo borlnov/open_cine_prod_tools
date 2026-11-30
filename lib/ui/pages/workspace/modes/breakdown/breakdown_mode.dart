@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_export_entry.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_export_pick.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_export_document.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
@@ -88,8 +89,11 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 /// switch, the search field and a recap row's click only ever read, so nothing here withholds
 /// anything from a previewed version — see their own doc comments.
 class OcptBreakdownMode extends StatelessWidget {
+  /// The object a conflict is about, to bring into view, or null.
+  final OcptObjectRevealRequest? objectRevealRequest;
+
   /// Create the breakdown mode.
-  const OcptBreakdownMode({super.key});
+  const OcptBreakdownMode({super.key, this.objectRevealRequest});
 
   /// Build the breakdown mode as a [MultiBlocProvider].
   @override

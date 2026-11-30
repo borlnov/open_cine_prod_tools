@@ -4,6 +4,8 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
@@ -15,7 +17,9 @@ const _ocptConflictRowMarkSize = 8.0;
 ///
 /// It reads the workspace's conflicts through `OcptConflictsState.openFor`, an index worked out
 /// once per state, so a row may ask on every build. [columnName] narrows it to the conflicts about
-/// one column of the row.
+/// one column of the row. A row that shows a container passes [mode], the mode it is shown in: the
+/// mark then also counts the conflicts about what the object holds that this mode edits, the one
+/// about a deleted object included, since nothing else in a list can carry it.
 class OcptConflictRowMark extends StatelessWidget {
   /// The SQL name of the table of the row.
   final String tableName;
@@ -26,19 +30,24 @@ class OcptConflictRowMark extends StatelessWidget {
   /// The column, spelt as a stamp spells it, to look at, or null for the whole row.
   final String? columnName;
 
+  /// The mode whose conflicts about what the object holds are counted too, or null to count only
+  /// the ones about the object itself.
+  final OcptWorkspaceMode? mode;
+
   /// Class constructor
   const OcptConflictRowMark({
     super.key,
     required this.tableName,
     required this.rowId,
     this.columnName,
+    this.mode,
   });
 
   /// Build the mark as a [Tooltip] around a dot, or nothing.
   @override
   Widget build(BuildContext context) => OcptConflictsBuilder(
     builder: (context, state) {
-      final count = state.openFor(tableName, rowId, columnName).length;
+      final count = ocptConflictMarkCount(state, tableName, rowId, columnName, mode);
       if (count == 0) {
         return const SizedBox.shrink();
       }
@@ -53,4 +62,21 @@ class OcptConflictRowMark extends StatelessWidget {
       );
     },
   );
+}
+
+/// Get how many open conflicts a row of the object [rowId] of [tableName] is marked with: the ones
+/// about the object ([columnName] narrowing them), and, when [mode] is given, the ones about what
+/// it holds that the mode edits, the ones about a deleted object included.
+int ocptConflictMarkCount(
+  OcptConflictsState state,
+  String tableName,
+  String rowId,
+  String? columnName,
+  OcptWorkspaceMode? mode,
+) {
+  if (mode == null || columnName != null) {
+    return state.openFor(tableName, rowId, columnName).length;
+  }
+
+  return state.openWithin(tableName, rowId, mode: mode).length;
 }

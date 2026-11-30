@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_export_entry.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_export_pick.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_day_convocation.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_version_notice_kind.dart';
@@ -75,8 +76,11 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 /// selector**: the mode reads every episode of the project at once, so it withholds the shell's
 /// own `onEpisodeSelected` outright.
 class OcptScheduleMode extends StatelessWidget {
+  /// The object a conflict is about, to bring into view, or null.
+  final OcptObjectRevealRequest? objectRevealRequest;
+
   /// Create the schedule mode.
-  const OcptScheduleMode({super.key});
+  const OcptScheduleMode({super.key, this.objectRevealRequest});
 
   /// Build the schedule mode as a [MultiBlocProvider].
   @override

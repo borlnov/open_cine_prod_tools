@@ -5,6 +5,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_wired_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_texts_cache.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
@@ -17,6 +18,9 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart'
 /// It is **an ordinary child of the scrolling content** it is given: never pinned above an
 /// `Expanded`, so it scrolls away with what it belongs to. It builds nothing when the object has
 /// no open conflict. [columnName] narrows it to the conflicts about one column of the object.
+/// With a [mode] it also holds the conflicts about what the object contains that the mode edits (a
+/// shot's storyboard panels, a person's positions): the ones about an object that was deleted stay
+/// in the `Conflicts` tab, where it can be restored.
 class OcptConflictInspectorGroup extends StatefulWidget {
   /// The SQL name of the table of the object.
   final String tableName;
@@ -27,12 +31,17 @@ class OcptConflictInspectorGroup extends StatefulWidget {
   /// The column, spelt as a stamp spells it, to look at, or null for the whole object.
   final String? columnName;
 
+  /// The mode whose conflicts about what the object contains are held too, or null for the
+  /// object's own alone.
+  final OcptWorkspaceMode? mode;
+
   /// Class constructor
   const OcptConflictInspectorGroup({
     super.key,
     required this.tableName,
     required this.rowId,
     this.columnName,
+    this.mode,
   });
 
   /// Create the [_OcptConflictInspectorGroupState] caching what the cards say.
@@ -49,7 +58,13 @@ class _OcptConflictInspectorGroupState extends State<OcptConflictInspectorGroup>
   @override
   Widget build(BuildContext context) => OcptConflictsBuilder(
     builder: (context, state) {
-      final cards = state.openFor(widget.tableName, widget.rowId, widget.columnName);
+      final mode = widget.mode;
+      final cards = mode == null || widget.columnName != null
+          ? state.openFor(widget.tableName, widget.rowId, widget.columnName)
+          : [
+              for (final card in state.openWithin(widget.tableName, widget.rowId, mode: mode))
+                if (!card.isEditVersusDelete) card,
+            ];
       if (cards.isEmpty) {
         return const SizedBox.shrink();
       }
@@ -78,7 +93,7 @@ class _OcptConflictInspectorGroupState extends State<OcptConflictInspectorGroup>
                 card: card,
                 state: state,
                 texts: texts,
-                showsLocation: false,
+                showsLocation: card.tableName != widget.tableName || card.rowId != widget.rowId,
               ),
             ],
           ],

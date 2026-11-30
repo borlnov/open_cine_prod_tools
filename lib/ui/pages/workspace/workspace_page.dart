@@ -157,11 +157,33 @@ class _WorkspaceActiveMode extends StatelessWidget {
           _ => null,
         },
       ),
-      OcptWorkspaceMode.breakdown => OcptBreakdownMode(key: key),
-      OcptWorkspaceMode.budget => OcptBudgetMode(key: key),
-      OcptWorkspaceMode.schedule => OcptScheduleMode(key: key),
+      OcptWorkspaceMode.breakdown => OcptBreakdownMode(
+        key: key,
+        objectRevealRequest: switch (state.revealRequest) {
+          final OcptObjectRevealRequest request => request,
+          _ => null,
+        },
+      ),
+      OcptWorkspaceMode.budget => OcptBudgetMode(
+        key: key,
+        objectRevealRequest: switch (state.revealRequest) {
+          final OcptObjectRevealRequest request => request,
+          _ => null,
+        },
+      ),
+      OcptWorkspaceMode.schedule => OcptScheduleMode(
+        key: key,
+        objectRevealRequest: switch (state.revealRequest) {
+          final OcptObjectRevealRequest request => request,
+          _ => null,
+        },
+      ),
       OcptWorkspaceMode.shotList => OcptShotListMode(
         key: key,
+        objectRevealRequest: switch (state.revealRequest) {
+          final OcptObjectRevealRequest request => request,
+          _ => null,
+        },
         revealRequest: switch (state.revealRequest) {
           final OcptShotListRevealRequest request => request,
           _ => null,
@@ -169,6 +191,10 @@ class _WorkspaceActiveMode extends StatelessWidget {
       ),
       OcptWorkspaceMode.resources => OcptResourcesMode(
         key: key,
+        objectRevealRequest: switch (state.revealRequest) {
+          final OcptObjectRevealRequest request => request,
+          _ => null,
+        },
         revealRequest: switch (state.revealRequest) {
           final OcptResourcesRevealRequest request => request,
           _ => null,

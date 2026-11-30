@@ -421,6 +421,18 @@ class _OcptPanelRow extends StatelessWidget {
       return;
     }
 
-    ocptRequestMode(context, requestMode, revealRequest: OcptObjectRevealRequest(request: request));
+    final requestEpisodeId = request.episodeId;
+    final selectedEpisodeId = ocptSelectedEpisodeId(context);
+    ocptRequestMode(
+      context,
+      requestMode,
+      episodeId:
+          requestEpisodeId != null &&
+              selectedEpisodeId != null &&
+              requestEpisodeId != selectedEpisodeId
+          ? requestEpisodeId
+          : null,
+      revealRequest: OcptObjectRevealRequest(request: request),
+    );
   }
 }

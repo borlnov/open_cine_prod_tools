@@ -135,6 +135,7 @@ class OcptConflictCard extends StatelessWidget {
                 text: group.currentText,
                 isKept: true,
                 hasText: !group.isFullText,
+                isScreenplayText: true,
               ),
               const SizedBox(height: 8),
               OcptConflictVersion(
@@ -143,6 +144,7 @@ class OcptConflictCard extends StatelessWidget {
                 when: formatRelativeTime(context, group.detectedAt),
                 text: _truncated(group.otherText),
                 isKept: false,
+                isScreenplayText: true,
               ),
             ] else
               for (final candidate in candidates) ...[
@@ -156,6 +158,7 @@ class OcptConflictCard extends StatelessWidget {
                   when: formatRelativeTime(context, candidate.decidedAt),
                   text: _truncated(candidate.outcomeText),
                   isKept: candidate == group.verdict.located,
+                  isScreenplayText: true,
                 ),
                 if (candidate != group.verdict.located && onTakeCandidateRequested != null)
                   Align(
@@ -218,6 +221,10 @@ class OcptConflictVersion extends StatelessWidget {
   /// Whether [text] is shown at all: a whole text that stayed is the screenplay itself.
   final bool hasText;
 
+  /// Whether [text] is a passage of a screenplay, set in the screenplay's own font; any other
+  /// value is set in the ordinary text style.
+  final bool isScreenplayText;
+
   /// Class constructor
   const OcptConflictVersion({
     super.key,
@@ -227,6 +234,7 @@ class OcptConflictVersion extends StatelessWidget {
     required this.text,
     required this.isKept,
     this.hasText = true,
+    this.isScreenplayText = false,
   });
 
   /// Build the version as a [Container] carrying its header and text.
@@ -252,9 +260,11 @@ class OcptConflictVersion extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               text,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontFamily: ocpt_theme.ocptMonospaceFontFamily,
-              ),
+              style: isScreenplayText
+                  ? theme.textTheme.bodySmall?.copyWith(
+                      fontFamily: ocpt_theme.ocptMonospaceFontFamily,
+                    )
+                  : theme.textTheme.bodySmall,
             ),
           ],
         ],

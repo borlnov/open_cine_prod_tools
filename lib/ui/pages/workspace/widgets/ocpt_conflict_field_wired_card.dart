@@ -14,10 +14,14 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_fi
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_texts.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_wired_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_conflict_field_labels.dart';
 
 /// Get the request to bring the object [card] is about into view, or null when the object is
 /// edited in no mode.
-OcptConflictGoToRequest? ocptConflictGoToRequestOf(OcptFieldConflictCard card) => card.mode == null
+OcptConflictGoToRequest? ocptConflictGoToRequestOf(
+  OcptFieldConflictCard card, [
+  OcptConflictsState? state,
+]) => card.mode == null
     ? null
     : OcptConflictGoToRequest(
         tableName: card.tableName,
@@ -25,6 +29,7 @@ OcptConflictGoToRequest? ocptConflictGoToRequestOf(OcptFieldConflictCard card) =
         columnName: card.columnName,
         conflictId: card.id,
         mode: card.mode,
+        steps: state?.fieldContext.placeOf(card.tableName, card.rowId)?.steps ?? const [],
       );
 
 /// An open conflict card about a value or an object of any mode, wired to the workspace's
@@ -73,7 +78,7 @@ class OcptConflictFieldWiredCard extends StatelessWidget {
     final place = showsLocation
         ? texts.placeLabel(card.tableName, card.rowId, card.columnName)
         : (card.isEditVersusDelete ? null : texts.fieldLabel(card.tableName, card.columnName));
-    final request = ocptConflictGoToRequestOf(card);
+    final request = ocptConflictGoToRequestOf(card, state);
     final onGoTo = onGoToRequested;
     final goTo = request == null || onGoTo == null ? null : () => onGoTo(request);
 
@@ -82,15 +87,18 @@ class OcptConflictFieldWiredCard extends StatelessWidget {
       final deleter = label(head.winnerDeviceId);
       final editor = label(head.loserDeviceId);
 
+      final kind = ocptConflictKindNoun(tr, card.tableName);
+      final gender = ocptConflictKindGender(card.tableName, kind);
+
       return OcptConflictDeletedCard(
         card: card,
         placeLabel: place,
         deviceLabel: label,
         sentence: head.loserDeviceId == state.ownDeviceId
-            ? tr.conflictDeletedByOther(deleter)
+            ? tr.conflictDeletedByOther(deleter, kind, gender)
             : head.winnerDeviceId == state.ownDeviceId
-            ? tr.conflictDeletedByYou(editor)
-            : tr.conflictDeletedByOthers(deleter, editor),
+            ? tr.conflictDeletedByYou(editor, kind, gender)
+            : tr.conflictDeletedByOthers(deleter, editor, kind, gender),
         editedLines: texts.editedLines(head),
         onRestoreRequested: isReadOnly ? null : () => _resolve(context, OcptConflictChoice.restore),
         onLeaveDeletedRequested: isReadOnly

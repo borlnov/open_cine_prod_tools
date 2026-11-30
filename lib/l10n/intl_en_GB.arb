@@ -18840,6 +18840,13 @@
     "type": "text",
     "placeholders": {}
   },
+  "conflictKindObject": "object",
+  "@conflictKindObject": {
+    "description": "The word for an object the conflict card cannot name more precisely, in a sentence",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
   "conflictKindPoste": "Poste",
   "@conflictKindPoste": {
     "description": "Label of a field or kind of object named by a conflict card",
@@ -19087,7 +19094,7 @@
       }
     }
   },
-  "conflictDeletedByOther": "{who} deleted this object while you were editing it.",
+  "conflictDeletedByOther": "{grammar, select, other{{who} deleted this {kind} while you were editing it.}}",
   "@conflictDeletedByOther": {
     "description": "Body of the card of an edit that met a delete, when the other person deleted",
     "context": "Conflict card",
@@ -19095,10 +19102,16 @@
     "placeholders": {
       "who": {
         "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      },
+      "grammar": {
+        "type": "String"
       }
     }
   },
-  "conflictDeletedByYou": "You deleted this object while {who} was editing it.",
+  "conflictDeletedByYou": "{grammar, select, other{You deleted this {kind} while {who} was editing it.}}",
   "@conflictDeletedByYou": {
     "description": "Body of the card of an edit that met a delete, when this device deleted",
     "context": "Conflict card",
@@ -19106,10 +19119,16 @@
     "placeholders": {
       "who": {
         "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      },
+      "grammar": {
+        "type": "String"
       }
     }
   },
-  "conflictDeletedByOthers": "{deleter} deleted this object while {editor} was editing it.",
+  "conflictDeletedByOthers": "{grammar, select, other{{deleter} deleted this {kind} while {editor} was editing it.}}",
   "@conflictDeletedByOthers": {
     "description": "Body of the card of an edit that met a delete, between two others",
     "context": "Conflict card",
@@ -19119,6 +19138,12 @@
         "type": "String"
       },
       "editor": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      },
+      "grammar": {
         "type": "String"
       }
     }

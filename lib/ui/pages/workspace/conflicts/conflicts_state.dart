@@ -4,6 +4,7 @@
 
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:equatable/equatable.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_roll_up.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict_card.dart';
@@ -148,6 +149,10 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
   /// The open field cards by column of an object, worked out once with the state.
   final Map<String, List<OcptFieldConflictCard>> _openByColumn;
 
+  /// The open field cards under every live object they are about or sit inside, worked out once
+  /// with the state.
+  final Map<String, List<OcptFieldConflictCard>> _openWithin;
+
   /// Get how many cards wait for a decision, every mode together: the passages of the screenplay
   /// and the fields and rows of every mode, never the journal.
   int get openCount => openGroups.length + openFieldCards.length;
@@ -186,7 +191,8 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
        _openByColumn = _openIndex(
          fieldCards,
          (card) => '${ocptPlaceKey(card.tableName, card.rowId)}/${card.columnName}',
-       );
+       ),
+       _openWithin = ocptConflictRollUp(fieldCards, fieldContext.places);
 
   /// Create the state of a project with no conflict read yet.
   const OcptConflictsState.init()
@@ -210,7 +216,8 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
       openFieldCards = const [],
       resolvedFieldCards = const [],
       _openByObject = const {},
-      _openByColumn = const {};
+      _openByColumn = const {},
+      _openWithin = const {};
 
   /// Get how many cards of [mode] wait for a decision.
   int openCountOf(OcptWorkspaceMode mode) =>
@@ -226,6 +233,26 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
           ? _openByObject[ocptPlaceKey(tableName, rowId)]
           : _openByColumn['${ocptPlaceKey(tableName, rowId)}/$columnName']) ??
       const [];
+
+  /// Get the open cards about the object [rowId] of the table [tableName] or about anything it
+  /// contains, narrowed to the objects [mode] edits when it is given: what a row of a list showing
+  /// that object is marked with.
+  ///
+  /// Answered from an index built once per state, so a row of a list may ask on every build.
+  List<OcptFieldConflictCard> openWithin(
+    String tableName,
+    String rowId, {
+    OcptWorkspaceMode? mode,
+  }) {
+    final cards = _openWithin[ocptPlaceKey(tableName, rowId)] ?? const [];
+
+    return mode == null
+        ? cards
+        : [
+            for (final card in cards)
+              if (card.mode == mode) card,
+          ];
+  }
 
   /// Get the open cards about the screenplay [screenplayId], or about any when it is null.
   List<OcptConflictGroup> openGroupsOfScreenplay(String? screenplayId) => [

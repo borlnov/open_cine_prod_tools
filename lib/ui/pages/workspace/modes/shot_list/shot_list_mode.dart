@@ -80,8 +80,11 @@ class OcptShotListMode extends StatelessWidget {
   /// `OcptResourcesMode.revealRequest` reaches `OcptResourcesBloc`.
   final OcptShotListRevealRequest? revealRequest;
 
+  /// The object a conflict is about, to bring into view, or null.
+  final OcptObjectRevealRequest? objectRevealRequest;
+
   /// Create the shot list mode.
-  const OcptShotListMode({super.key, this.revealRequest});
+  const OcptShotListMode({super.key, this.revealRequest, this.objectRevealRequest});
 
   /// Build the shot list mode as a [MultiBlocProvider].
   @override

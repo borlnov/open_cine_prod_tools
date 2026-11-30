@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_resource.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_financing.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_projection.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_provision_outcome.dart';
@@ -68,8 +69,11 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 /// reachable state (every account can be deleted one by one, a fresh project starts with no
 /// resource and no entry) rather than one invented for the sake of drawing a greyed card.
 class OcptBudgetMode extends StatelessWidget {
+  /// The object a conflict is about, to bring into view, or null.
+  final OcptObjectRevealRequest? objectRevealRequest;
+
   /// Create the budget mode.
-  const OcptBudgetMode({super.key});
+  const OcptBudgetMode({super.key, this.objectRevealRequest});
 
   /// Build the budget mode as a [MultiBlocProvider].
   @override

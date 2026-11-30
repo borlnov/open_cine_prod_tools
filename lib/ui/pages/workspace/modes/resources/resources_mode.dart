@@ -78,8 +78,11 @@ class OcptResourcesMode extends StatelessWidget {
   /// event racing it would be applied before or after it depending on the day.
   final OcptResourcesRevealRequest? revealRequest;
 
+  /// The object a conflict is about, to bring into view, or null.
+  final OcptObjectRevealRequest? objectRevealRequest;
+
   /// Create the resources mode.
-  const OcptResourcesMode({super.key, this.revealRequest});
+  const OcptResourcesMode({super.key, this.revealRequest, this.objectRevealRequest});
 
   /// Build the resources mode as a [MultiBlocProvider].
   @override

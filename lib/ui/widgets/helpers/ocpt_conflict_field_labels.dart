@@ -298,3 +298,45 @@ String? ocptConflictObjectKindLabel(Tr tr, String tableName) => switch (tableNam
   'floor_plan_arrows' => tr.conflictKindFloorPlanArrow,
   _ => null,
 };
+
+/// The tables whose objects a French sentence makes feminine.
+const _ocptFeminineKindTables = {
+  'screenplay_revisions',
+  'scenes',
+  'shot_coverages',
+  'people',
+  'person_positions',
+  'person_skills',
+  'person_unavailabilities',
+  'location_availabilities',
+  'budget_lines',
+  'budget_entries',
+  'budget_resources',
+  'budget_revenues',
+  'budget_shares',
+  'storyboard_panels',
+  'storyboard_annotations',
+  'floor_plan_arrows',
+};
+
+/// Get the name of the kind of object a row of [tableName] is, as it goes in the middle of a
+/// sentence: the kind label with its first letter in lower case.
+String ocptConflictKindNoun(Tr tr, String tableName) {
+  final label = ocptConflictObjectKindLabel(tr, tableName);
+  if (label == null || label.isEmpty) {
+    return tr.conflictKindObject;
+  }
+
+  return label.substring(0, 1).toLowerCase() + label.substring(1);
+}
+
+/// Get the grammatical gender a sentence about a row of [tableName] agrees with: `f` for a
+/// feminine noun, `mv` for a masculine one that starts with a vowel (`cet élément`) and `m` for any
+/// other.
+String ocptConflictKindGender(String tableName, String noun) {
+  if (_ocptFeminineKindTables.contains(tableName)) {
+    return 'f';
+  }
+
+  return noun.isNotEmpty && 'aeiouhéèêàâîïôûœ'.contains(noun.substring(0, 1)) ? 'mv' : 'm';
+}

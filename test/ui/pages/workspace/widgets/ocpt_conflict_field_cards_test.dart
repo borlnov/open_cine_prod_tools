@@ -5,6 +5,7 @@
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
@@ -261,7 +262,7 @@ void main() {
     final tr = trOf(tester);
 
     expect(find.text('Resources › Paul Renaud'), findsOneWidget);
-    expect(find.text(tr.conflictDeletedByOther('Julie')), findsOneWidget);
+    expect(find.text('Julie deleted this person while you were editing it.'), findsOneWidget);
     expect(find.textContaining('Phone: 06 12 34 56 78'), findsOneWidget);
     expect(find.textContaining('Notes: Weekends only.'), findsOneWidget);
 
@@ -300,10 +301,45 @@ void main() {
         names: const {'device-julie': 'Julie', 'device-lea': 'Léa'},
       ),
     );
-    final tr = trOf(tester);
 
-    expect(find.text(tr.conflictDeletedByYou('Julie')), findsOneWidget);
-    expect(find.text(tr.conflictDeletedByOthers('Julie', 'Léa')), findsOneWidget);
+    expect(find.text('You deleted this person while Julie was editing it.'), findsOneWidget);
+    expect(find.text('Julie deleted this person while Léa was editing it.'), findsOneWidget);
+  });
+
+  testWidgets('the sentence of a delete names the kind with its gender in French', (tester) async {
+    await pumpCard(
+      tester,
+      testConflictsState(
+        fieldRows: [
+          testFieldRow(
+            id: 'del-1',
+            table: 'people',
+            rowId: 'p1',
+            kind: OcptSyncConflictKind.editVersusDelete,
+          ),
+          testFieldRow(id: 'del-2', kind: OcptSyncConflictKind.editVersusDelete),
+          testFieldRow(
+            id: 'del-3',
+            table: 'elements',
+            rowId: 'e1',
+            kind: OcptSyncConflictKind.editVersusDelete,
+          ),
+        ],
+      ),
+      locale: const Locale('fr'),
+    );
+
+    expect(find.textContaining('cette personne'), findsOneWidget);
+    expect(find.textContaining('ce plan'), findsOneWidget);
+    expect(find.textContaining('cet élément'), findsOneWidget);
+  });
+
+  testWidgets('the versions of a value are set in the ordinary text style', (tester) async {
+    await pumpCard(tester, testConflictsState(fieldRows: [testFieldRow()]));
+
+    final text = tester.widget<Text>(find.text('Fixed shot on the window.'));
+
+    expect(text.style?.fontFamily, isNot(ocpt_theme.ocptMonospaceFontFamily));
   });
 
   testWidgets('the cards read in French, with a sequence for a scene', (tester) async {
