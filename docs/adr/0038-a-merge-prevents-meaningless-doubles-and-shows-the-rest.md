@@ -36,6 +36,10 @@ row is created; what cannot be prevented is shown, and a person decides.
    journal entry, two equal creations nothing). A row of an older build under a random id is reused
    as before. Several crew rows of one person, several blocks of one shot and overlapping coverage
    ranges are meant and keep random ids.
+   What a creation says of a column nobody typed in (a default, or what the engine minted) is a
+   **floor stamp** (version 0, below every tick): it creates the row on a replica that has none
+   and loses to anything else, so a default never beats a typed value whichever replica has the
+   higher clock. The id of the row and what the person supplied carry the tick.
 2. **A character of the text is one role.** The role a reconciliation creates gets
    `ocptDeterministicScreenplayRoleId(name)`, its episode link the id of its pair. An id that
    already holds a row (a deleted role of the name, which a cue that comes back does not resurrect,

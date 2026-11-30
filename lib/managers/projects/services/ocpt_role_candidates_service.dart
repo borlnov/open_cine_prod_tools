@@ -168,6 +168,7 @@ class OcptRoleCandidatesService extends AbsOcptService {
           ),
           isDeleted: false,
         ),
+        floorColumns: const {'status', 'notes', 'sortKey', 'auditionedOn'},
         stamps: stamps,
       );
       await stamps.flush(database);

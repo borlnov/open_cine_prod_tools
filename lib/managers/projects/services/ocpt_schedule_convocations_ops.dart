@@ -264,6 +264,7 @@ abstract final class OcptScheduleConvocationsOps {
           notes: notes,
           isDeleted: false,
         ),
+        floorColumns: {'sortKey', if (notes.isEmpty) 'notes'},
         stamps: stamps,
       );
       await stamps.flush(database);
@@ -609,6 +610,7 @@ abstract final class OcptScheduleConvocationsOps {
           notes: notes,
           isDeleted: false,
         ),
+        floorColumns: {'sortKey', if (notes.isEmpty) 'notes'},
         stamps: stamps,
       );
       await stamps.flush(database);

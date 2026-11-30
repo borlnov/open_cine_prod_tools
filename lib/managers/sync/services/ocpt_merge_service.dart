@@ -8,11 +8,13 @@ import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erasure_scrub.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_cast_disagreement_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_concurrency_detector.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_knowledge_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_screenplay_merge_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_key.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_version.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_winner.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_scene_naming_tables.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
@@ -299,6 +301,16 @@ class OcptMergeService extends AbsOcptService {
       if (settled > 0) {
         touchedTableNames.add(fileDatabase.ocptSyncConflictsTable.actualTableName);
       }
+      if (touchedTableNames.any(const {'role_candidates', 'roles'}.contains)) {
+        final stamps = await OcptRowStampService.seed(
+          database: fileDatabase,
+          deviceId: ownDeviceId,
+        );
+        if (await OcptCastDisagreementOps.record(database: fileDatabase, stamps: stamps) > 0) {
+          touchedTableNames.add(fileDatabase.ocptSyncConflictsTable.actualTableName);
+        }
+        await stamps.flush(fileDatabase);
+      }
       // Only a changeset that touches what an erasure concerns can bring an erased person back.
       // The parked payloads were stripped when they were parked: they are read again for a person
       // this changeset newly says is erased only, and a conflict is a candidate when it came with
@@ -340,7 +352,8 @@ class OcptMergeService extends AbsOcptService {
         versionBefore: ownVersionBefore,
         incoming: {
           for (final stamp in changeset.fieldStamps)
-            if (stamp.deviceId == ownDeviceId) stamp.version,
+            if (stamp.deviceId == ownDeviceId && stamp.version != ocptFloorStampVersion)
+              stamp.version,
         },
       );
     }
@@ -405,7 +418,8 @@ class OcptMergeService extends AbsOcptService {
   }) async {
     final versionsByDevice = <String, Set<int>>{};
     for (final stamp in changeset.fieldStamps) {
-      if (stamp.deviceId != ownDeviceId) {
+      // A floor stamp is no write of its device: nothing of it is known or unknown.
+      if (stamp.deviceId != ownDeviceId && stamp.version != ocptFloorStampVersion) {
         versionsByDevice.putIfAbsent(stamp.deviceId, () => {}).add(stamp.version);
       }
     }
@@ -572,7 +586,7 @@ class OcptMergeService extends AbsOcptService {
       table: table,
       rowId: rowId,
       incoming: genericIncoming,
-      localStamps: localStamps,
+      allLocalStamps: localStamps,
     );
 
     final genericWinners = [

@@ -81,6 +81,7 @@ abstract final class OcptElementsRoleLinkOps {
           notes: notes,
           isDeleted: false,
         ),
+        floorColumns: {if (notes.isEmpty) 'notes'},
         stamps: stamps,
       );
       await stamps.flush(database);

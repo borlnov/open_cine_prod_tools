@@ -475,7 +475,25 @@ person wrote.**
   otherwise, so two creations are one row: their notes meet in the per-column detection above, and
   two equal ones raise nothing. Several crew rows of one person, several blocks of one shot and
   overlapping coverage ranges are meant, and keep random ids. Project versions, the portable
-  package and project duplication keep ids as they are, so none of them re-mints a link.
+  package and project duplication keep ids as they are, so none of them re-mints a link. A pair
+  whose id a row of **another pair** holds (a row a merge of roles or a fold of scenes re-pointed
+  in place keeps the id it was minted under) is created under the next generation of its id
+  (`OcptFreeRowId`), never the taken one: the primary key would refuse it for ever.
+- **A creation says nothing of what nobody typed.** Two replicas that create one pair or one
+  role of the text write every column, and the defaults of one would beat, by a higher tick, a
+  value the other typed. So a creation stamps **at the floor** (`ocptFloorStampVersion`, 0, below
+  every tick) the columns nobody supplied (`floorColumns` of `OcptRowStampService.writeAndStamp`),
+  and only the identity of the row and what was supplied carry the tick. A floor travels with the
+  row it belongs to (the push adds the floors of the rows it sends, which `version > watermark`
+  would never select), creates the row on a replica that has none, loses to every other stamp,
+  whatever the ticks and the order the replicas meet in, and is no write: it is never counted as
+  known by `OcptKnowledgeOps`, never detected, never a reason for a card. Role of the text: every
+  column but its id is a floor, so a rename, a casting, notes or a deletion made elsewhere are
+  never reverted by a replica that mints the role later with a higher clock. Two floors of one
+  column settle by their devices, like two equal versions. Rows of an older build keep the stamps
+  they have, and a restore writes real stamps, since it is a person's choice. Two replicas that
+  retain different candidates leave two retained candidacies and one cast: the merge tells it in
+  the journal on the cast of the role (`OcptCastDisagreementOps`) and a person decides.
 - **Roles of the text.** `OcptRoleIndexReconcileOps` creates a role under
   `ocptDeterministicScreenplayRoleId(name)` and its episode link under the id of the pair: a
   character both replicas wrote is one role. An id that already holds a row (a deleted role of the

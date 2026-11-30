@@ -134,13 +134,20 @@ class OcptRowStampService extends AbsWithLifeCycle {
     required TableInfo<Table, DataClass> table,
     required String rowId,
     required Iterable<String> columnNames,
-  }) => _stampNamed(tableName: table.actualTableName, rowId: rowId, columnNames: columnNames);
+    Set<String> floorColumns = const {},
+  }) => _stampNamed(
+    tableName: table.actualTableName,
+    rowId: rowId,
+    columnNames: columnNames,
+    floorColumns: floorColumns,
+  );
 
   /// Stamp [columnNames] of the row [rowId] of the table named [tableName], as [_stamp] does.
   void _stampNamed({
     required String tableName,
     required String rowId,
     required Iterable<String> columnNames,
+    Set<String> floorColumns = const {},
   }) {
     for (final columnName in columnNames) {
       if (ocptIsLocalColumn(tableName, columnName)) {
@@ -153,7 +160,7 @@ class OcptRowStampService extends AbsWithLifeCycle {
           targetTableName: tableName,
           rowId: rowId,
           columnName: columnName,
-          version: version,
+          version: floorColumns.contains(columnName) ? ocptFloorStampVersion : version,
           deviceId: deviceId,
         ),
       );
@@ -193,6 +200,13 @@ class OcptRowStampService extends AbsWithLifeCycle {
   /// [stamps] is `null` for a write no merge ever needs to see: the row is still written, simply
   /// with nothing recorded about it in `row_field_versions`.
   ///
+  /// [floorColumns] (by Dart column name) are, for a creation only, the columns nobody typed in:
+  /// stamped at the floor (`ocptFloorStampVersion`) instead of the tick of the transaction. A
+  /// creation under a deterministic id (a link of a pair, a role of a character of the text) is
+  /// written by every replica that meets the same fact, so what it says of a default must never
+  /// beat what a person typed in the same row, whichever ticks the replicas have reached; only
+  /// the identity of the row and what was supplied compete.
+  ///
   /// [bases] (by Dart column name) are the values the edit started from, completed by the ones
   /// `ocptRunWithEditBases` carries for this row. A changed column whose stored value is neither
   /// its base nor the new value was written by someone else since the edit began: when another
@@ -208,10 +222,16 @@ class OcptRowStampService extends AbsWithLifeCycle {
     required D next,
     required OcptRowStampService? stamps,
     Map<String, Object?>? bases,
+    Set<String> floorColumns = const {},
   }) async {
     if (current == null) {
       await database.into(table).insert(_fullyPresentCompanion(next));
-      stamps?._stamp(table: table, rowId: rowId, columnNames: next.toJson().keys);
+      stamps?._stamp(
+        table: table,
+        rowId: rowId,
+        columnNames: next.toJson().keys,
+        floorColumns: floorColumns,
+      );
       return;
     }
 
@@ -251,7 +271,9 @@ class OcptRowStampService extends AbsWithLifeCycle {
                       stamp.columnName.equals(column),
                 ))
                 .getSingleOrNull();
-        if (stamp != null && stamp.deviceId != stamps.deviceId) {
+        if (stamp != null &&
+            stamp.deviceId != stamps.deviceId &&
+            stamp.version != ocptFloorStampVersion) {
           kept.add(column);
         }
       }
@@ -339,7 +361,9 @@ class OcptRowStampService extends AbsWithLifeCycle {
                     stamp.columnName.equals(column),
               ))
               .getSingleOrNull();
-      if (stamp == null || stamp.deviceId == stamps.deviceId) {
+      if (stamp == null ||
+          stamp.deviceId == stamps.deviceId ||
+          stamp.version == ocptFloorStampVersion) {
         continue;
       }
 

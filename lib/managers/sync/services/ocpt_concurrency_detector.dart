@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_policy.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fold_merged_tables.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_person_links.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_version.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_winner.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_version_coverage.dart';
@@ -235,21 +236,29 @@ class OcptConcurrencyDetector {
   bool isReplay(OcptFieldStamp stamp) => before[stamp.deviceId]?.contains(stamp.version) ?? false;
 
   /// Look at one row group of the changeset, before it is overlaid: [incoming] are the stamps that
-  /// name a column synchronised on this replica, [localStamps] what it holds for the row.
+  /// name a column synchronised on this replica, [allLocalStamps] what it holds for the row.
   Future<void> observe({
     required TableInfo<Table, Object?> table,
     required String rowId,
     required List<OcptFieldStamp> incoming,
-    required Map<String, OcptRowFieldVersionRow> localStamps,
+    required Map<String, OcptRowFieldVersionRow> allLocalStamps,
   }) async {
     if (!isActive) {
       return;
     }
 
+    // A floor stamp is no write: neither the one that came nor the one held is told.
+    final localStamps = {
+      for (final entry in allLocalStamps.entries)
+        if (entry.value.version != ocptFloorStampVersion) entry.key: entry.value,
+    };
     final tableName = table.actualTableName;
     final fresh = [
       for (final stamp in incoming)
-        if (stamp.deviceId != ownDeviceId && !isReplay(stamp)) stamp,
+        if (stamp.deviceId != ownDeviceId &&
+            stamp.version != ocptFloorStampVersion &&
+            !isReplay(stamp))
+          stamp,
     ];
     if (fresh.isEmpty) {
       return;

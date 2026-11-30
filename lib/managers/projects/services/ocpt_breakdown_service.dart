@@ -586,6 +586,10 @@ class OcptBreakdownService extends AbsOcptService {
           notes: notes.present ? notes.value : '',
           isDeleted: false,
         ),
+        floorColumns: {
+          if (!status.present) 'status',
+          if (!notes.present || notes.value.isEmpty) 'notes',
+        },
         stamps: stamps,
       );
       await stamps.flush(database);

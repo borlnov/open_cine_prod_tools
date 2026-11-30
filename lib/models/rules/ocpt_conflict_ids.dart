@@ -16,9 +16,12 @@ String ocptFieldConflictId({
   required String columnName,
   required String loserDeviceId,
   required int loserVersion,
+  String discriminator = '',
 }) => const Uuid().v5(
   _ocptFieldConflictNamespace,
-  'field/$tableName/$rowId/$columnName/$loserDeviceId/$loserVersion',
+  discriminator.isEmpty
+      ? 'field/$tableName/$rowId/$columnName/$loserDeviceId/$loserVersion'
+      : 'field/$tableName/$rowId/$columnName/$loserDeviceId/$loserVersion/$discriminator',
 );
 
 /// Get the id of the conflict raised when the row [rowId] of [tableName] was deleted by the stamp

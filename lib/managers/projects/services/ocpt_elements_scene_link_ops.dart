@@ -92,6 +92,7 @@ abstract final class OcptElementsSceneLinkOps {
           notes: notes,
           isDeleted: false,
         ),
+        floorColumns: {if (quantity.isEmpty) 'quantity', if (notes.isEmpty) 'notes'},
         stamps: stamps,
       );
       await stamps.flush(database);

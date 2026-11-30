@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.d
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_key.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_version.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_synchronised_tables.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
@@ -142,6 +143,23 @@ class OcptChangesetService extends AbsOcptService {
     final grouped = <(String tableName, String rowId), List<OcptRowFieldVersionRow>>{};
     for (final stamp in stamps) {
       grouped.putIfAbsent((stamp.targetTableName, stamp.rowId), () => []).add(stamp);
+    }
+
+    // The floor stamps (`ocptFloorStampVersion`) of the rows that leave: what a creation says of
+    // its columns nobody typed in, which the other replicas create the row with.
+    final floors =
+        await (database.select(database.ocptRowFieldVersionsTable)..where(
+              (table) =>
+                  table.deviceId.equals(deviceId) & table.version.equals(ocptFloorStampVersion),
+            ))
+            .get();
+    for (final floor in floors) {
+      final row = grouped[(floor.targetTableName, floor.rowId)];
+      if (row != null &&
+          !ocptLocalTombstonedTables.contains(floor.targetTableName) &&
+          !ocptIsLocalColumn(floor.targetTableName, floor.columnName)) {
+        row.add(floor);
+      }
     }
 
     final fieldStamps = <OcptFieldStamp>[];

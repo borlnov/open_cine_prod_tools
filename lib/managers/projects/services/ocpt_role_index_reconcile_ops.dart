@@ -348,6 +348,7 @@ abstract final class OcptRoleIndexReconcileOps {
         screenplayId: screenplayId,
         isDeleted: false,
       ),
+      floorColumns: const {'isDeleted'},
       stamps: stamps,
     );
   }
@@ -393,6 +394,16 @@ abstract final class OcptRoleIndexReconcileOps {
         isFromScreenplay: true,
         castingNotes: '',
       ),
+      floorColumns: const {
+        'name',
+        'sortKey',
+        'isDeleted',
+        'kind',
+        'isFromScreenplay',
+        'personId',
+        'orphanedName',
+        'castingNotes',
+      },
       stamps: stamps,
     );
 
