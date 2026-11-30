@@ -619,6 +619,7 @@ class OcptBreakdownInspectorBloc
   };
 
   /// Log that the target inspector never edits [field] and answer that nothing was written.
+  @useResult
   OcptDatabaseOutcome? _ignoreElementField(OcptElementField field, String elementId) {
     _logger.w(
       "The breakdown mode's target inspector never edits OcptElementField.${field.name}; "
@@ -629,6 +630,7 @@ class OcptBreakdownInspectorBloc
   }
 
   /// Write [notes] onto the breakdown of scene [sceneId].
+  @useResult
   Future<OcptDatabaseOutcome> _writeSceneNotes(
     OcptProjectDatabase database,
     String sceneId,
@@ -640,6 +642,7 @@ class OcptBreakdownInspectorBloc
   );
 
   /// Write [name] onto set [setId].
+  @useResult
   Future<OcptDatabaseOutcome> _writeSetName(
     OcptProjectDatabase database,
     String setId,
