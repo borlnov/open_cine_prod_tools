@@ -253,7 +253,9 @@ class OcptChangesetService extends AbsOcptService {
   ///
   /// Returns what applying any of those changesets touched ([OcptAppliedChanges], empty when
   /// nothing was applied) or the status of a [storage] that could not be read, with nothing
-  /// applied. A failure of the
+  /// applied. [beforeApply] runs before each changeset is applied, parked ones replayed included,
+  /// and is awaited: it writes what the person is typing, so that the stamp of that edit exists
+  /// before the peer's write meets it. A failure of the
   /// project database while applying one answers `unreachable` with its detail and the cursor is
   /// not advanced, so the next pull reads the batch again; the changesets applied before it stay
   /// applied.
@@ -263,9 +265,14 @@ class OcptChangesetService extends AbsOcptService {
     required OcptRemoteStorage storage,
     required String relayId,
     bool retriesEveryParked = false,
+    Future<void> Function()? beforeApply,
   }) async {
     await _seedKnowledge(database, null);
-    var changes = await _replayParked(database: database, retriesEveryParked: retriesEveryParked);
+    var changes = await _replayParked(
+      database: database,
+      retriesEveryParked: retriesEveryParked,
+      beforeApply: beforeApply,
+    );
 
     final cursor = await _lastAppliedSequence(database: database, relayId: relayId);
     final read = await storage.readSince(cursor);
@@ -295,7 +302,12 @@ class OcptChangesetService extends AbsOcptService {
       );
       final attempt = isBehindParked
           ? const _OcptApplyAttempt.parked(OcptParkedChangesetReason.missingDependency)
-          : await _tryApply(database, entry.envelope.payload, entry.sequenceNumber);
+          : await _tryApply(
+              database,
+              entry.envelope.payload,
+              entry.sequenceNumber,
+              beforeApply: beforeApply,
+            );
       final failure = attempt.failure;
       if (failure != null) {
         // The cursor stays where it was, so the next pull reads this changeset again.
@@ -315,7 +327,7 @@ class OcptChangesetService extends AbsOcptService {
     }
 
     // What a changeset of this batch was waiting for may have come with the rest of it.
-    changes = changes.merge(await _replayParked(database: database));
+    changes = changes.merge(await _replayParked(database: database, beforeApply: beforeApply));
 
     await _advanceLastAppliedSequence(
       database: database,
@@ -434,6 +446,7 @@ class OcptChangesetService extends AbsOcptService {
     required String relayId,
     required String deviceId,
     bool retriesEveryParked = false,
+    Future<void> Function()? beforeApply,
   }) async {
     final pushed = await pushLocalEdits(
       database: database,
@@ -450,6 +463,7 @@ class OcptChangesetService extends AbsOcptService {
       storage: storage,
       relayId: relayId,
       retriesEveryParked: retriesEveryParked,
+      beforeApply: beforeApply,
     );
   }
 
@@ -597,8 +611,9 @@ class OcptChangesetService extends AbsOcptService {
   Future<_OcptApplyAttempt> _tryApply(
     OcptProjectDatabase database,
     Uint8List payload,
-    OcptSequenceNumber sequence,
-  ) async {
+    OcptSequenceNumber sequence, {
+    Future<void> Function()? beforeApply,
+  }) async {
     OcptChangeset? changeset;
     try {
       changeset = OcptChangeset.decode(payload);
@@ -614,6 +629,9 @@ class OcptChangesetService extends AbsOcptService {
     // local column here and is dropped, and a snapshot row it carries is ignored. The text itself
     // reaches the others once its sender updates and seals its own.
     final isOlder = changeset.format < OcptChangeset.currentFormat;
+    // What this replica's person is typing is written first, so that its stamp exists and knows
+    // what it replaces when the changeset meets it.
+    await beforeApply?.call();
     final applied = await mergeService.applyChangeset(fileDatabase: database, changeset: changeset);
 
     return switch (applied.status) {
@@ -710,6 +728,7 @@ class OcptChangesetService extends AbsOcptService {
   Future<OcptAppliedChanges> _replayParked({
     required OcptProjectDatabase database,
     bool retriesEveryParked = false,
+    Future<void> Function()? beforeApply,
   }) async {
     var changes = OcptAppliedChanges.none;
 
@@ -735,7 +754,12 @@ class OcptChangesetService extends AbsOcptService {
           continue;
         }
 
-        final attempt = await _tryApply(database, row.payload, OcptSequenceNumber(row.sequence));
+        final attempt = await _tryApply(
+          database,
+          row.payload,
+          OcptSequenceNumber(row.sequence),
+          beforeApply: beforeApply,
+        );
         if (attempt.parkedReason != null || attempt.failure != null) {
           blockedDevices.add('${row.relayId}|${row.originDeviceId}');
           continue;

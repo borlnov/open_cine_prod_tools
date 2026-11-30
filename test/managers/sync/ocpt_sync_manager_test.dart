@@ -93,6 +93,7 @@ class _FakeChangesetService extends OcptChangesetService {
     required String relayId,
     required String deviceId,
     bool retriesEveryParked = false,
+    Future<void> Function()? beforeApply,
   }) async {
     syncOnceCalls++;
 
@@ -106,6 +107,7 @@ class _FakeChangesetService extends OcptChangesetService {
     required OcptRemoteStorage storage,
     required String relayId,
     bool retriesEveryParked = false,
+    Future<void> Function()? beforeApply,
   }) async =>
       const ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: OcptAppliedChanges.none);
 }

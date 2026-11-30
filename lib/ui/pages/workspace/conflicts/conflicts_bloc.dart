@@ -115,10 +115,22 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
 
   /// Register [flusher], which writes what a mode holds unsaved, to be awaited before a decision
   /// reads the text; answers what unregisters it.
-  VoidCallback registerFlusher(Future<void> Function() flusher) {
+  ///
+  /// The sync flushes it too before it applies a changeset of another replica, unless
+  /// [isFlushedBeforeApply] is false (the screenplay editor merges a received text by its base).
+  VoidCallback registerFlusher(
+    Future<void> Function() flusher, {
+    bool isFlushedBeforeApply = true,
+  }) {
     _flushers.add(flusher);
+    final unregisterFromSync = isFlushedBeforeApply
+        ? _syncManager?.pendingEdits.register(flusher)
+        : null;
 
-    return () => _flushers.remove(flusher);
+    return () {
+      _flushers.remove(flusher);
+      unregisterFromSync?.call();
+    };
   }
 
   /// Await every registered flusher, in registration order: what the open modes hold unsaved is

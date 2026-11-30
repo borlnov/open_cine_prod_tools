@@ -184,12 +184,17 @@ class OcptSyncReplica {
   }
 
   /// Push and pull against [storage] as [relayId], and expect it to succeed.
-  Future<void> sync(OcptRemoteStorage storage, {String relayId = 'relay-1'}) async {
+  Future<void> sync(
+    OcptRemoteStorage storage, {
+    String relayId = 'relay-1',
+    Future<void> Function()? beforeApply,
+  }) async {
     final synced = await changesetService.syncOnce(
       database: database,
       storage: storage,
       relayId: relayId,
       deviceId: deviceId,
+      beforeApply: beforeApply,
     );
     expect(synced.status.isSuccess, isTrue, reason: '$deviceId: ${synced.extraInfo}');
   }

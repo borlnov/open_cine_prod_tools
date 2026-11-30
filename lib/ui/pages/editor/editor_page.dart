@@ -307,7 +307,7 @@ class _EditorViewState extends State<_EditorView> {
       if (editorBloc.state.hasSaveError) {
         throw StateError('The text could not be saved before the decision');
       }
-    });
+    }, isFlushedBeforeApply: false);
   }
 
   /// Build the editor view as a [Shortcuts].

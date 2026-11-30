@@ -117,6 +117,10 @@ class OcptSyncSession extends AbsOcptService {
   /// The timer of the periodic sync, or null while the session is stopped.
   Timer? _pushTimer;
 
+  /// Called before each changeset is applied, to write what the person has typed and not saved
+  /// yet, or null when nothing needs it.
+  final Future<void> Function()? beforeApply;
+
   /// Whether the session is started.
   bool _isRunning;
 
@@ -158,6 +162,7 @@ class OcptSyncSession extends AbsOcptService {
     this.pushInterval = ocptDefaultSyncPushInterval,
     this.deviceService,
     this.deviceName,
+    this.beforeApply,
   }) : _status = ValueKeeperWithStream<OcptSyncStatus>(
          value: const OcptSyncStatusInSync(),
          emitUnchangedValue: true,
@@ -264,6 +269,7 @@ class OcptSyncSession extends AbsOcptService {
           storage: storage,
           relayId: relayId,
           retriesEveryParked: true,
+          beforeApply: beforeApply,
         );
         final changes = pulled.value;
         isPullFailed = !pulled.status.isSuccess || changes == null;
@@ -295,6 +301,7 @@ class OcptSyncSession extends AbsOcptService {
         database: database,
         storage: storage,
         relayId: relayId,
+        beforeApply: beforeApply,
       );
       await _settle(result, failureLabel: 'Sync pull failed');
     } catch (error, stackTrace) {
@@ -312,6 +319,7 @@ class OcptSyncSession extends AbsOcptService {
         relayId: relayId,
         deviceId: deviceId,
         retriesEveryParked: retriesEveryParked,
+        beforeApply: beforeApply,
       );
       await _settle(result, failureLabel: 'Sync failed');
     } catch (error, stackTrace) {

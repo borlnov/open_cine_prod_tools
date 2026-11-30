@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.d
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_secrets_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_pending_edits_registry.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_conflict_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
@@ -80,6 +81,10 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// The service turning a replica's own un-pushed local edits into a changeset, appending it to a
   /// relay, and applying every changeset a relay holds that this replica hasn't seen yet.
   final OcptChangesetService changesetService;
+
+  /// What the open modes hold unsaved, flushed before each changeset of another replica is
+  /// applied.
+  final OcptPendingEditsRegistry pendingEdits = OcptPendingEditsRegistry();
 
   /// The service turning a project into snapshot bytes and back — what [publishSnapshot] and
   /// [joinFromRelay] build on.
@@ -688,6 +693,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
       pushInterval: pushInterval,
       deviceService: deviceService,
       deviceName: _loadDeviceName,
+      beforeApply: pendingEdits.flushAll,
     );
     _syncSession = session;
 
