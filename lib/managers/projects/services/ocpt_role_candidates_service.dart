@@ -9,11 +9,11 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_s
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/ocpt_role_candidate.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_link_id.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_candidate_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_candidate_status_lead.dart';
-import 'package:uuid/uuid.dart';
 
 /// CRUD over `role_candidates`: the people seen for a part, what was thought of each of them, and
 /// which one was retained.
@@ -114,9 +114,11 @@ class OcptRoleCandidatesService extends AbsOcptService {
     }
 
     return database.transaction(() async {
-      final existingCandidacies = await (database.select(
-        database.ocptRoleCandidatesTable,
-      )..where((table) => table.roleId.equals(roleId) & table.personId.equals(personId))).get();
+      final existingCandidacies =
+          await (database.select(database.ocptRoleCandidatesTable)
+                ..where((table) => table.roleId.equals(roleId) & table.personId.equals(personId))
+                ..orderBy([(table) => OrderingTerm.asc(table.id)]))
+              .get();
 
       OcptRoleCandidateRow? droppedCandidacy;
       for (final candidacy in existingCandidacies) {
@@ -144,7 +146,10 @@ class OcptRoleCandidatesService extends AbsOcptService {
       }
 
       final existing = await _liveCandidateRows(database: database, roleId: roleId);
-      final id = const Uuid().v4();
+      final id = ocptDeterministicLinkId(
+        tableName: 'role_candidates',
+        parentIds: [roleId, personId],
+      );
       await OcptRowStampService.writeAndStamp(
         database: database,
         table: database.ocptRoleCandidatesTable,

@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_s
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_breakdown_scene.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_link_id.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_scene_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_target_kind.dart';
@@ -501,9 +502,11 @@ class OcptBreakdownService extends AbsOcptService {
     }
 
     await database.transaction(() async {
-      final existingRows = await (database.select(
-        database.ocptSceneBreakdownsTable,
-      )..where((table) => table.sceneId.equals(sceneId))).get();
+      final existingRows =
+          await (database.select(database.ocptSceneBreakdownsTable)
+                ..where((table) => table.sceneId.equals(sceneId))
+                ..orderBy([(table) => OrderingTerm.asc(table.id)]))
+              .get();
 
       OcptSceneBreakdownRow? liveRow;
       OcptSceneBreakdownRow? droppedRow;
@@ -565,7 +568,7 @@ class OcptBreakdownService extends AbsOcptService {
         return;
       }
 
-      final id = const Uuid().v4();
+      final id = ocptDeterministicLinkId(tableName: 'scene_breakdowns', parentIds: [sceneId]);
       await OcptRowStampService.writeAndStamp(
         database: database,
         table: database.ocptSceneBreakdownsTable,

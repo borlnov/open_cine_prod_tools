@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_ro
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_crew_position_ref.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_crew_position_prefill.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_link_id.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:uuid/uuid.dart';
@@ -209,9 +210,11 @@ abstract final class OcptScheduleConvocationsOps {
     }
 
     return database.transaction(() async {
-      final existingRows = await (database.select(
-        database.ocptShootingSlotCastTable,
-      )..where((table) => table.slotId.equals(slotId) & table.roleId.equals(roleId))).get();
+      final existingRows =
+          await (database.select(database.ocptShootingSlotCastTable)
+                ..where((table) => table.slotId.equals(slotId) & table.roleId.equals(roleId))
+                ..orderBy([(table) => OrderingTerm.asc(table.id)]))
+              .get();
 
       OcptShootingSlotCastRow? tombstoned;
       for (final row in existingRows) {
@@ -240,7 +243,10 @@ abstract final class OcptScheduleConvocationsOps {
         database: database,
         slotId: slotId,
       );
-      final id = const Uuid().v4();
+      final id = ocptDeterministicLinkId(
+        tableName: 'shooting_slot_cast',
+        parentIds: [slotId, roleId],
+      );
 
       await OcptRowStampService.writeAndStamp(
         database: database,
@@ -533,10 +539,12 @@ abstract final class OcptScheduleConvocationsOps {
       }
 
       final existingRows =
-          await (database.select(database.ocptShootingBlockCandidatesTable)..where(
-                (table) =>
-                    table.blockId.equals(blockId) & table.roleCandidateId.equals(roleCandidateId),
-              ))
+          await (database.select(database.ocptShootingBlockCandidatesTable)
+                ..where(
+                  (table) =>
+                      table.blockId.equals(blockId) & table.roleCandidateId.equals(roleCandidateId),
+                )
+                ..orderBy([(table) => OrderingTerm.asc(table.id)]))
               .get();
 
       OcptShootingBlockCandidateRow? tombstoned;
@@ -566,7 +574,10 @@ abstract final class OcptScheduleConvocationsOps {
         database: database,
         blockId: blockId,
       );
-      final id = const Uuid().v4();
+      final id = ocptDeterministicLinkId(
+        tableName: 'shooting_block_candidates',
+        parentIds: [blockId, roleCandidateId],
+      );
 
       await OcptRowStampService.writeAndStamp(
         database: database,

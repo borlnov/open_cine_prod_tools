@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_rows.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_link_id.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_set_code.dart';
 import 'package:uuid/uuid.dart';
@@ -398,9 +399,11 @@ abstract final class OcptLocationsSetOps {
     }
 
     return database.transaction(() async {
-      final existingLinks = await (database.select(
-        database.ocptSceneSetsTable,
-      )..where((table) => table.sceneId.equals(sceneId) & table.setId.equals(setId))).get();
+      final existingLinks =
+          await (database.select(database.ocptSceneSetsTable)
+                ..where((table) => table.sceneId.equals(sceneId) & table.setId.equals(setId))
+                ..orderBy([(table) => OrderingTerm.asc(table.id)]))
+              .get();
 
       OcptSceneSetRow? droppedLink;
       for (final link in existingLinks) {
@@ -427,7 +430,7 @@ abstract final class OcptLocationsSetOps {
         return droppedLink.id;
       }
 
-      final id = const Uuid().v4();
+      final id = ocptDeterministicLinkId(tableName: 'scene_sets', parentIds: [sceneId, setId]);
       await OcptRowStampService.writeAndStamp(
         database: database,
         table: database.ocptSceneSetsTable,
