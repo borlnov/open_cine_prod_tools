@@ -4,6 +4,7 @@
 
 import 'package:drift/drift.dart';
 import 'package:fountain_kit/fountain_kit.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_free_row_id.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_index_rows.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -12,10 +13,6 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_role_id.dar
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_role_origin.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
-import 'package:uuid/uuid.dart';
-
-/// How many generations of the id of one name are tried before a random id is taken.
-const _maxRoleGenerations = 16;
 
 /// The reconciliation of the roles against the characters a screenplay's text names.
 ///
@@ -335,7 +332,11 @@ abstract final class OcptRoleIndexReconcileOps {
       return;
     }
 
-    final linkId = ocptDeterministicRoleEpisodeId(roleId: roleId, screenplayId: screenplayId);
+    final linkId = await OcptFreeRowId.roleEpisode(
+      database: database,
+      roleId: roleId,
+      screenplayId: screenplayId,
+    );
     await OcptRowStampService.writeAndStamp(
       database: database,
       table: database.ocptRoleEpisodesTable,
@@ -365,8 +366,10 @@ abstract final class OcptRoleIndexReconcileOps {
     required String? previousSortKey,
     required OcptRowStampService? stamps,
   }) async {
+    // The first generation of the name no role holds: a loop over the rows that exist, which a
+    // finite table ends.
     var roleId = '';
-    for (var generation = 0; generation < _maxRoleGenerations && roleId.isEmpty; generation++) {
+    for (var generation = 0; roleId.isEmpty; generation++) {
       final candidate = ocptDeterministicScreenplayRoleId(name, generation: generation);
       final taken = await (database.select(
         database.ocptRolesTable,
@@ -374,9 +377,6 @@ abstract final class OcptRoleIndexReconcileOps {
       if (taken == null) {
         roleId = candidate;
       }
-    }
-    if (roleId.isEmpty) {
-      roleId = const Uuid().v4();
     }
 
     await OcptRowStampService.writeAndStamp(

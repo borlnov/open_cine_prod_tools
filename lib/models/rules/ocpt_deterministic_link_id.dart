@@ -19,5 +19,18 @@ const _ocptLinkIdNamespace = '0b7c1d52-6e93-4c2f-8a15-d4f09e6a3b78';
 /// but two replicas that create it apart cannot see each other, and a random id would leave two
 /// rows for one fact once they sync. Deterministic in the table and the ids, in this order: the
 /// two creations are the same row, and the per-column merge settles what they wrote.
-String ocptDeterministicLinkId({required String tableName, required List<String> parentIds}) =>
-    const Uuid().v5(_ocptLinkIdNamespace, '$tableName/${parentIds.join('/')}');
+///
+/// [generation] is 0 for the pair's own id. A row that was re-pointed in place (a role merged into
+/// another, a scene folded) keeps the id of the pair it used to link, so the id of the pair it now
+/// stands for can be held by a row of another pair: the next generation, which two replicas that
+/// hold the same rows pick alike, is then the id of the new row.
+String ocptDeterministicLinkId({
+  required String tableName,
+  required List<String> parentIds,
+  int generation = 0,
+}) => const Uuid().v5(
+  _ocptLinkIdNamespace,
+  generation == 0
+      ? '$tableName/${parentIds.join('/')}'
+      : '$tableName/${parentIds.join('/')}/$generation',
+);

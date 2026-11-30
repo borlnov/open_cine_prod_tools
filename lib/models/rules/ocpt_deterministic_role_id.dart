@@ -34,8 +34,17 @@ String ocptDeterministicRoleId(String normalizedCharacterName) =>
 /// Deterministic in the pair, the same way [ocptDeterministicRoleId] is deterministic in a name:
 /// two replicas that mint the same [roleId] for a name, and see it used in the same episode, mint
 /// the same link id for it too.
-String ocptDeterministicRoleEpisodeId({required String roleId, required String screenplayId}) =>
-    const Uuid().v5(_ocptDeterministicIdNamespace, '$roleId/$screenplayId');
+///
+/// [generation] is 0 for the pair's own id; the next ones are for a pair whose id a re-pointed row
+/// of another pair holds.
+String ocptDeterministicRoleEpisodeId({
+  required String roleId,
+  required String screenplayId,
+  int generation = 0,
+}) => const Uuid().v5(
+  _ocptDeterministicIdNamespace,
+  generation == 0 ? '$roleId/$screenplayId' : '$roleId/$screenplayId/$generation',
+);
 
 /// Get the id a role the screenplay's own text introduces must get when a reconciliation creates
 /// it: the character named [normalizedCharacterName], already normalised the way

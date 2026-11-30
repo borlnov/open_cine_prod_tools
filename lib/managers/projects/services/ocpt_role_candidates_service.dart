@@ -5,11 +5,11 @@
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_free_row_id.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/ocpt_role_candidate.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_link_id.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_first_row_per_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -147,7 +147,8 @@ class OcptRoleCandidatesService extends AbsOcptService {
       }
 
       final existing = await _liveCandidateRows(database: database, roleId: roleId);
-      final id = ocptDeterministicLinkId(
+      final id = await OcptFreeRowId.link(
+        database: database,
         tableName: 'role_candidates',
         parentIds: [roleId, personId],
       );

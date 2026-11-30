@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:drift/drift.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_free_row_id.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_rows.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_crew_position_ref.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_crew_position_prefill.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_link_id.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:uuid/uuid.dart';
@@ -243,7 +243,8 @@ abstract final class OcptScheduleConvocationsOps {
         database: database,
         slotId: slotId,
       );
-      final id = ocptDeterministicLinkId(
+      final id = await OcptFreeRowId.link(
+        database: database,
         tableName: 'shooting_slot_cast',
         parentIds: [slotId, roleId],
       );
@@ -574,7 +575,8 @@ abstract final class OcptScheduleConvocationsOps {
         database: database,
         blockId: blockId,
       );
-      final id = ocptDeterministicLinkId(
+      final id = await OcptFreeRowId.link(
+        database: database,
         tableName: 'shooting_block_candidates',
         parentIds: [blockId, roleCandidateId],
       );

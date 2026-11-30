@@ -7,11 +7,11 @@ import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_database_result_abort.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_free_row_id.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_breakdown_scene.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_link_id.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_first_row_per_key.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_scene_status.dart';
@@ -569,7 +569,11 @@ class OcptBreakdownService extends AbsOcptService {
         return;
       }
 
-      final id = ocptDeterministicLinkId(tableName: 'scene_breakdowns', parentIds: [sceneId]);
+      final id = await OcptFreeRowId.link(
+        database: database,
+        tableName: 'scene_breakdowns',
+        parentIds: [sceneId],
+      );
       await OcptRowStampService.writeAndStamp(
         database: database,
         table: database.ocptSceneBreakdownsTable,
