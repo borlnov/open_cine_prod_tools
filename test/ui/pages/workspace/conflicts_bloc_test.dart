@@ -396,4 +396,30 @@ void main() {
     expect(state.isAllModes, isTrue);
     await bloc.close();
   });
+
+  test('the edit dialog waits for the pending edits to be written', () async {
+    final bloc = buildBloc();
+    var isWritten = false;
+    final unregister = bloc.registerFlusher(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      isWritten = true;
+    });
+
+    expect(await bloc.flushBeforeEdit(), isTrue);
+    expect(isWritten, isTrue);
+
+    unregister();
+    await bloc.close();
+  });
+
+  test('a pending edit that cannot be written stops the edit and tells the person', () async {
+    final bloc = buildBloc();
+    bloc.registerFlusher(() async => throw StateError('write failed'));
+
+    expect(await bloc.flushBeforeEdit(), isFalse);
+    final state = await waitFor(bloc, (state) => state.notice != null);
+
+    expect(state.notice?.isFailure, isTrue);
+    await bloc.close();
+  });
 }

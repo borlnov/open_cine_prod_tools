@@ -150,10 +150,31 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     }
   }
 
+  /// Write what the modes hold unsaved before a dialog edits the text of a conflict, so that the
+  /// text it starts from is the one the project holds, and answer whether it could be written.
+  /// When it could not, the person is told as of a decision that failed, and the dialog stays shut.
+  Future<bool> flushBeforeEdit() async {
+    try {
+      await flushPendingEdits();
+
+      return true;
+    } catch (error, stackTrace) {
+      _logger.w("What the modes hold could not be written: ${error.runtimeType}", null, stackTrace);
+      if (!isClosed) {
+        add(const OcptConflictsFlushFailedEvent());
+      }
+
+      return false;
+    }
+  }
+
   /// {@macro act_flutter_utility.BlocForMixin.registerMixinEvents}
   @override
   void registerMixinEvents() {
     super.registerMixinEvents();
+    on<OcptConflictsFlushFailedEvent>(
+      (event, emit) => emit(state.copyWithNotice(const OcptConflictsNotice(isFailure: true))),
+    );
     on<OcptConflictsReloadRequestedEvent>(_onReloadRequested);
     on<OcptConflictsScopeSelectedEvent>(
       (event, emit) => emit(state.copyWithScope(isAllModes: event.isAllModes)),

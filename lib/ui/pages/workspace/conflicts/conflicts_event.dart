@@ -138,6 +138,13 @@ class OcptConflictsConfirmationConsumedEvent extends OcptConflictsEvent {
   const OcptConflictsConfirmationConsumedEvent();
 }
 
+/// Notification that what the modes hold unsaved could not be written before a dialog about a
+/// conflict opened: the person is told, as of a decision that failed.
+class OcptConflictsFlushFailedEvent extends OcptConflictsEvent {
+  /// Class constructor
+  const OcptConflictsFlushFailedEvent();
+}
+
 /// Notification that the person has been told of the pending notice.
 class OcptConflictsNoticeConsumedEvent extends OcptConflictsEvent {
   /// Class constructor

@@ -148,6 +148,14 @@ class OcptConflictFieldWiredCard extends StatelessWidget {
     String? place,
   ) async {
     final bloc = ocptMaybeConflictsBloc(context);
+    // What is typed and not saved yet is written first, so that the value the dialog starts from
+    // is the one the project holds.
+    if (bloc != null && !await bloc.flushBeforeEdit()) {
+      return;
+    }
+    if (!context.mounted) {
+      return;
+    }
     final edited = await OcptConflictFieldEditDialog.show(
       context,
       card: card,

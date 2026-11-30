@@ -118,6 +118,14 @@ class OcptConflictWiredCard extends StatelessWidget {
   /// Ask for the result by hand, then send the decision when one was written.
   Future<void> _edit(BuildContext context, String Function(String deviceId) label) async {
     final bloc = ocptMaybeConflictsBloc(context);
+    // What is typed and not saved yet is written first, so that the text the dialog starts from
+    // is the one the project holds.
+    if (bloc != null && !await bloc.flushBeforeEdit()) {
+      return;
+    }
+    if (!context.mounted) {
+      return;
+    }
     onDialogOpening?.call();
     final edited = await OcptConflictEditDialog.show(
       context,
