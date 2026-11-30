@@ -436,8 +436,8 @@ the three columns anchoring a slot) are taken back together, and a value is neve
 object that was deleted since (`rowDeleted`). A card of several rows is decided in one transaction:
 a row that cannot be decided leaves none written, and a decision shown against a value that moved
 since (`expectedInPlace`) is refused as `changed`. The conflicts bloc reads again, debounced, after
-any local save while it holds an open card or a journal entry (`OcptSyncManager.localEdits`). `Go to the object` is an
-`OcptConflictGoToRequest` (table, row, column, card): a mode that has an `onGoToObjectRequested`
+any local save while it holds an open card or a journal entry (`OcptSyncManager.localEdits`).
+`Go to the object` is an `OcptConflictGoToRequest` (table, row, column, card): a mode that has an `onGoToObjectRequested`
 handles it when the object is of the episode shown, any other is switched to (the episode first, when
 the object is of another one that is neither deleted nor missing) with an `OcptObjectRevealRequest`,
 which every mode honours through `OcptObjectRevealHost`.
