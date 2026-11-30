@@ -421,7 +421,10 @@ class _OcptBudgetViewSwitch extends StatelessWidget {
 
     return OcptConflictsBuilder(
       builder: (context, state) {
-        final viewsInConflict = ocptBudgetViewsInConflict(state.openFieldCards);
+        final viewsInConflict = ocptBudgetViewsInConflict(
+          state.openFieldCards,
+          state.fieldContext.places,
+        );
 
         return _OcptBudgetSwitchShell(
           children: [

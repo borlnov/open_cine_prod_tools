@@ -6,10 +6,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/models/ocpt_conflict_go_to_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_breakdown_conflict_reveal.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_conflict_reveal.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_field_conflict_cards.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_resources_conflict_tab.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_schedule_conflict_reveal.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_object_place.dart';
+import 'package:open_cine_prod_tools/types/ocpt_budget_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_tab.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+
+import '../../ui/pages/workspace/widgets/ocpt_conflicts_test_doubles.dart';
 
 /// Build a request for the last of [steps], the objects on the way to it.
 OcptConflictGoToRequest _request(List<OcptPlaceStep> steps) => OcptConflictGoToRequest(
@@ -127,5 +132,35 @@ void main() {
     expect(ocptResourcesTabOfObject('assets', 'a1', places), OcptResourcesTab.elements);
     expect(ocptResourcesTabOfObject('assets', 'a2', places), isNull);
     expect(ocptResourcesTabOfObject('role_candidates', 'x', places), OcptResourcesTab.roles);
+  });
+
+  test('a receipt leads to its entry, and its dot to the view of the entries', () {
+    final request = _request([
+      _step('budget_postes', 'poste-1'),
+      _step('budget_entries', 'entry-1'),
+      _step('assets', 'asset-1'),
+    ]);
+
+    expect(ocptBudgetObjectTargetOf(request)?.kind, OcptBudgetObjectKind.entry);
+    expect(ocptBudgetObjectTargetOf(request)?.id, 'entry-1');
+
+    final cards = ocptFieldConflictCards([
+      testFieldRow(
+        table: 'assets',
+        rowId: 'asset-1',
+        column: 'label',
+        mode: OcptWorkspaceMode.budget,
+      ),
+    ]);
+    final places = {
+      'assets/asset-1': OcptObjectPlace(
+        tableName: 'assets',
+        rowId: 'asset-1',
+        steps: request.steps,
+      ),
+    };
+
+    expect(ocptBudgetViewsInConflict(cards, places), {OcptBudgetView.expenses});
+    expect(ocptBudgetViewsInConflict(cards), isEmpty);
   });
 }

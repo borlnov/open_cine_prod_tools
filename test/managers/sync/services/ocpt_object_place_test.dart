@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_policy.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_object_place_spec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_synchronised_tables.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_object_place.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 
 import 'ocpt_field_conflict_test_doubles.dart';
 import 'ocpt_sync_replica_test_doubles.dart';
@@ -50,6 +51,10 @@ void main() {
       for (final (column, parent) in spec.parents) {
         expect(columns, contains(column), reason: '$name.$column');
         expect(tables, contains(parent), reason: '$name.$column');
+      }
+      for (final (parentTable, column) in spec.reverseParents) {
+        expect(tables, contains(parentTable), reason: '$name.$parentTable');
+        expect({for (final c in tables[parentTable]!.$columns) c.name}, contains(column));
       }
       final nameFrom = spec.nameFrom;
       if (nameFrom != null) {
@@ -133,5 +138,78 @@ void main() {
     );
     expect(place.steps.first.number, 1);
     expect(place.object.text, 'Léa');
+  });
+
+  /// Insert a document of [kind] named [id], owning none of the rows an asset points at.
+  Future<void> insertAsset(
+    String id,
+    String kind, {
+    String? budgetEntryId,
+  }) => replica.database.customStatement(
+    'INSERT INTO assets (id, kind, path, label, added_at, sort_key, is_deleted, budget_entry_id) '
+    "VALUES ('$id', '$kind', '/tmp/$id.png', '', 0, 'a', 0, "
+    "${budgetEntryId == null ? 'NULL' : "'$budgetEntryId'"})",
+  );
+
+  test('a receipt is found under the entry it vouches for, in the budget', () async {
+    await replica.database.customStatement(
+      "INSERT INTO budget_entries (id, date, label, is_deleted) "
+      "VALUES ('entry-1', 0, 'Camera rental', 0)",
+    );
+    await insertAsset('asset-1', 'receipt', budgetEntryId: 'entry-1');
+    final place = await placeOf('assets', 'asset-1');
+
+    expect([for (final step in place.steps) step.tableName], ['budget_entries', 'assets']);
+    expect(place.mode, OcptWorkspaceMode.budget);
+  });
+
+  test('a storyboard image is found under its panel, in the shot list', () async {
+    await replica.insertShot('shot-1');
+    await insertAsset('asset-1', 'storyboardPanelImage');
+    await replica.database.customStatement(
+      "INSERT INTO storyboard_panels (id, shot_id, sort_key, image_asset_id, is_deleted) "
+      "VALUES ('panel-1', 'shot-1', 'a', 'asset-1', 0)",
+    );
+    final place = await placeOf('assets', 'asset-1');
+
+    expect(place.steps.map((step) => step.tableName), contains('storyboard_panels'));
+    expect(place.steps.last.tableName, 'assets');
+    expect(place.steps[place.steps.length - 2].rowId, 'panel-1');
+    expect(place.mode, OcptWorkspaceMode.shotList);
+  });
+
+  test('a floor plan underlay is found under its set, in the shot list', () async {
+    await insertAsset('asset-1', 'floorPlanUnderlay');
+    await replica.database.customStatement(
+      "INSERT INTO locations (id, name, is_deleted) VALUES ('location-1', 'Mill', 0)",
+    );
+    await replica.database.customStatement(
+      "INSERT INTO sets (id, location_id, name, is_deleted) VALUES ('set-1', 'location-1', 'Hall', 0)",
+    );
+    await replica.database.customStatement(
+      "INSERT INTO floor_plan_sets (id, underlay_asset_id, is_deleted) "
+      "VALUES ('set-1', 'asset-1', 0)",
+    );
+    final place = await placeOf('assets', 'asset-1');
+
+    expect(place.steps.map((step) => step.tableName), [
+      'locations',
+      'sets',
+      'floor_plan_sets',
+      'assets',
+    ]);
+    expect(place.mode, OcptWorkspaceMode.shotList);
+  });
+
+  test('a photo stays in the resources, under its subject', () async {
+    await replica.insertPerson('person-1');
+    await replica.database.customStatement(
+      "INSERT INTO assets (id, kind, path, label, added_at, sort_key, is_deleted, person_id) "
+      "VALUES ('asset-1', 'personPhoto', '/tmp/a.png', '', 0, 'a', 0, 'person-1')",
+    );
+    final place = await placeOf('assets', 'asset-1');
+
+    expect([for (final step in place.steps) step.tableName], ['people', 'assets']);
+    expect(place.mode, OcptWorkspaceMode.resources);
   });
 }

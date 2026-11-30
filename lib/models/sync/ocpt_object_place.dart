@@ -65,8 +65,16 @@ class OcptObjectPlace extends Equatable {
   /// The objects on the way, the object last.
   final List<OcptPlaceStep> steps;
 
-  /// Get the production mode the object is edited in, or null when it has none.
-  OcptWorkspaceMode? get mode => ocptConflictModeOfTable(tableName);
+  /// Get the production mode the object is edited in, or null when it has none: a document is
+  /// edited where the object that owns it is shown (a receipt in the budget, a panel's image in
+  /// the shot list), and in the resources when nothing is known of its owner.
+  OcptWorkspaceMode? get mode {
+    final owner = steps.length > 1 ? steps[steps.length - 2].tableName : null;
+
+    return tableName == 'assets' && owner != null
+        ? ocptConflictModeOfTable(owner)
+        : ocptConflictModeOfTable(tableName);
+  }
 
   /// Get the object itself.
   OcptPlaceStep get object => steps.last;

@@ -59,10 +59,35 @@ class OcptObjectPlaceOps {
           break;
         }
       }
+      if (steps.isEmpty) {
+        for (final (parentTable, column) in spec.reverseParents) {
+          final parentId = await _pointingAt(parentTable, column, rowId);
+          if (parentId != null) {
+            final parent = await _place(parentTable, parentId, depth + 1);
+            steps.addAll(
+              parent.steps.where((step) => _hasSeveralEpisodes || step.tableName != 'screenplays'),
+            );
+            break;
+          }
+        }
+      }
     }
     steps.add(await _step(tableName, rowId, row, spec, depth));
 
     return _places[key] = OcptObjectPlace(tableName: tableName, rowId: rowId, steps: steps);
+  }
+
+  /// Get the id of the row of [tableName] whose [column] is [rowId], a live one first, or null
+  /// when there is none.
+  Future<String?> _pointingAt(String tableName, String column, String rowId) async {
+    final rows = await _database
+        .customSelect(
+          'SELECT id FROM "$tableName" WHERE "$column" = ? ORDER BY is_deleted, id LIMIT 1',
+          variables: [Variable<String>(rowId)],
+        )
+        .get();
+
+    return rows.isEmpty ? null : rows.first.read<String>('id');
   }
 
   /// Get the step of the object [rowId] of [tableName], whose row is [row] (null when missing).

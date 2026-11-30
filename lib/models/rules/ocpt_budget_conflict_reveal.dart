@@ -5,6 +5,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:open_cine_prod_tools/models/ocpt_conflict_go_to_request.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict_card.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_object_place.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 
@@ -88,9 +89,25 @@ const _ocptBudgetViewByTable = <String, OcptBudgetView>{
 };
 
 /// Get the views of the budget that hold an object with an open conflict among [cards]: what a dot
-/// on a tab of the view switch says.
-Set<OcptBudgetView> ocptBudgetViewsInConflict(Iterable<OcptFieldConflictCard> cards) => {
+/// on a tab of the view switch says. A document shows in the view of the object it belongs to,
+/// which [places] (where the objects stand) says.
+Set<OcptBudgetView> ocptBudgetViewsInConflict(
+  Iterable<OcptFieldConflictCard> cards, [
+  Map<String, OcptObjectPlace> places = const {},
+]) => {
   for (final card in cards)
     if (card.isOpen && card.mode == OcptWorkspaceMode.budget)
-      ?_ocptBudgetViewByTable[card.tableName],
+      ?_ocptBudgetViewByTable[_ocptBudgetOwnerTableOf(card, places)],
 };
+
+/// Get the table whose view shows [card]'s object: the table of the object, or the one of the object
+/// a document belongs to.
+String _ocptBudgetOwnerTableOf(OcptFieldConflictCard card, Map<String, OcptObjectPlace> places) {
+  if (card.tableName != 'assets') {
+    return card.tableName;
+  }
+
+  final steps = places[ocptPlaceKey(card.tableName, card.rowId)]?.steps ?? const <OcptPlaceStep>[];
+
+  return steps.length > 1 ? steps[steps.length - 2].tableName : card.tableName;
+}

@@ -33,16 +33,27 @@ typedef OcptPlaceSpec = ({
   List<String> textColumns,
   List<(String column, String table)> parents,
   (String column, String table)? nameFrom,
+  List<(String table, String column)> reverseParents,
 });
 
 /// Build the spec of a table whose objects are named by [textColumns], belonging to the first of
 /// [parents] that names a row, and named after the row [nameFrom] names when they have no text.
+/// An object that none of [parents] names belongs to the first row of [reverseParents] (a table
+/// and the column of it that names the object) that points at it: a document that a panel or a
+/// floor plan set points at, and that names neither of them.
 OcptPlaceSpec _spec({
   OcptPlaceNaming naming = OcptPlaceNaming.columns,
   List<String> textColumns = const [],
   List<(String, String)> parents = const [],
   (String, String)? nameFrom,
-}) => (naming: naming, textColumns: textColumns, parents: parents, nameFrom: nameFrom);
+  List<(String, String)> reverseParents = const [],
+}) => (
+  naming: naming,
+  textColumns: textColumns,
+  parents: parents,
+  nameFrom: nameFrom,
+  reverseParents: reverseParents,
+);
 
 /// The place spec of every synchronised table, by SQL name.
 final Map<String, OcptPlaceSpec> _ocptPlaceSpecs = {
@@ -81,7 +92,16 @@ final Map<String, OcptPlaceSpec> _ocptPlaceSpecs = {
   'scene_elements': _spec(parents: [('scene_id', 'scenes')], nameFrom: ('element_id', 'elements')),
   'assets': _spec(
     textColumns: ['label', 'path'],
-    parents: [('person_id', 'people'), ('location_id', 'locations'), ('element_id', 'elements')],
+    parents: [
+      ('person_id', 'people'),
+      ('location_id', 'locations'),
+      ('element_id', 'elements'),
+      ('budget_entry_id', 'budget_entries'),
+    ],
+    reverseParents: [
+      ('storyboard_panels', 'image_asset_id'),
+      ('floor_plan_sets', 'underlay_asset_id'),
+    ],
   ),
   'breakdown_tags': _spec(textColumns: ['tagged_text'], parents: [('scene_id', 'scenes')]),
   'scene_breakdowns': _spec(parents: [('scene_id', 'scenes')]),

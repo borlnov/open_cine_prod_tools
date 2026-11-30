@@ -132,7 +132,7 @@ class OcptFieldConflictOps {
         tableName: row.targetTableName,
         rowId: row.rowId,
         columnName: row.columnName,
-        mode: ocptConflictModeOfTable(row.targetTableName),
+        mode: ocptConflictModeOfRow(row.targetTableName, current),
         winnerValue: isEditVersusDelete ? null : ocptDecodeFieldValue(row.winnerText),
         loserValue: isEditVersusDelete ? null : ocptDecodeFieldValue(row.loserText),
         editedValues: isEditVersusDelete ? ocptDecodeFieldValues(row.loserText) : const {},

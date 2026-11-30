@@ -67,3 +67,19 @@ const ocptConflictModelessTables = {
 /// Get the production mode the conflicts about a row of the table [tableName] (its SQL name) are
 /// shown in, or null for a table nobody edits in a mode ([ocptConflictModelessTables]).
 OcptWorkspaceMode? ocptConflictModeOfTable(String tableName) => _ocptConflictModeByTable[tableName];
+
+/// Get the production mode the conflicts about the row [row] (raw, by SQL column) of the table
+/// [tableName] are shown in: [ocptConflictModeOfTable], except for a document, which is edited
+/// where what it belongs to is shown: a receipt in the budget, a panel's image and a floor plan's
+/// underlay in the shot list.
+OcptWorkspaceMode? ocptConflictModeOfRow(String tableName, Map<String, Object?>? row) {
+  if (tableName != 'assets') {
+    return ocptConflictModeOfTable(tableName);
+  }
+
+  return switch (row?['kind']) {
+    'receipt' => OcptWorkspaceMode.budget,
+    'storyboardPanelImage' || 'floorPlanUnderlay' => OcptWorkspaceMode.shotList,
+    _ => ocptConflictModeOfTable(tableName),
+  };
+}

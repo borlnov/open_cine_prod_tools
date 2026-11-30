@@ -30,4 +30,19 @@ void main() {
     expect(ocptConflictModeOfTable('budget_lines'), OcptWorkspaceMode.budget);
     expect(ocptConflictModeOfTable('screenplay_revisions'), isNull);
   });
+
+  test('a document is shown where what it belongs to is shown', () {
+    expect(ocptConflictModeOfRow('assets', {'kind': 'receipt'}), OcptWorkspaceMode.budget);
+    expect(
+      ocptConflictModeOfRow('assets', {'kind': 'storyboardPanelImage'}),
+      OcptWorkspaceMode.shotList,
+    );
+    expect(
+      ocptConflictModeOfRow('assets', {'kind': 'floorPlanUnderlay'}),
+      OcptWorkspaceMode.shotList,
+    );
+    expect(ocptConflictModeOfRow('assets', {'kind': 'personPhoto'}), OcptWorkspaceMode.resources);
+    expect(ocptConflictModeOfRow('assets', null), OcptWorkspaceMode.resources);
+    expect(ocptConflictModeOfRow('shots', null), OcptWorkspaceMode.shotList);
+  });
 }
