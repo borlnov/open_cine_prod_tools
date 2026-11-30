@@ -768,16 +768,6 @@ class OcptConcurrencyDetector {
     return _isTrue(row?['is_deleted']);
   }
 
-  /// Tell whether a write of [kind] to a row of [tableName] is one the engine or a text save made
-  /// for itself, and no person's own writing of a row.
-  ///
-  /// What a fold of two scenes writes to the one-per-scene rows holding what people typed
-  /// ([ocptFoldMergedTables]) is not: it overwrites or tombstones their notes, which a concurrent
-  /// edit must never lose silently, so it is told like a person's.
-  static bool _isEngineWrite(String tableName, OcptQuietTickKind? kind) =>
-      kind == OcptQuietTickKind.derived ||
-      (kind == OcptQuietTickKind.engine && !ocptFoldMergedTables.contains(tableName));
-
   /// Get what the write of this replica's own stamp of [version] was, when it was no edit.
   Future<OcptQuietTickKind?> _ownKind(int version) async {
     if (!_quietCache.containsKey(version)) {
@@ -879,6 +869,16 @@ class OcptConcurrencyDetector {
 
     return isSame;
   }
+
+  /// Tell whether a write of [kind] to a row of [tableName] is one the engine or a text save made
+  /// for itself, and no person's own writing of a row.
+  ///
+  /// What a fold of two scenes writes to the one-per-scene rows holding what people typed
+  /// ([ocptFoldMergedTables]) is not: it overwrites or tombstones their notes, which a concurrent
+  /// edit must never lose silently, so it is told like a person's.
+  static bool _isEngineWrite(String tableName, OcptQuietTickKind? kind) =>
+      kind == OcptQuietTickKind.derived ||
+      (kind == OcptQuietTickKind.engine && !ocptFoldMergedTables.contains(tableName));
 
   /// Tell whether the raw SQL value [value] is a true boolean.
   static bool _isTrue(Object? value) => value == 1 || value == true;

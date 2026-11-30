@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_role_id.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 
+/// The id of the episode the roles are linked to.
 const _screenplayId = 'screenplay-1';
 
 /// Run the scenarios of a link whose deterministic id a row of another pair holds.
