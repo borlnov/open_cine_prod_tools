@@ -6,7 +6,6 @@ import 'package:act_global_manager/act_global_manager.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart' show useResult;
-import 'package:open_cine_prod_tools/managers/ocpt_database_abort.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_database_outcome_abort.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_database_result_abort.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
@@ -123,10 +122,10 @@ class OcptBudgetCashJournalBloc
     }
 
     final fields = event.fields;
+    // One transaction: the resource, the taking and the share the entry names as still to be made
+    // are written with it or not at all, so that a retry never creates them twice.
     var isCreated = false;
     try {
-      // One transaction: the resource, the taking and the share the entry names as still to be made
-      // are written with it or not at all, so that a retry never creates them twice.
       await project.database.transaction(() async {
         final resourceId = await _createNewResourceOf(project, fields).valueOrAbort();
         final revenueId = await _createNewRevenueOf(project, fields).valueOrAbort();
@@ -155,10 +154,11 @@ class OcptBudgetCashJournalBloc
         }
       });
       isCreated = true;
-    } on OcptDatabaseAbort {
-      // Nothing of it was kept: the dialog stays open on what was typed.
+    } on Exception {
+      // Nothing of it was kept: the transaction rolled back.
     }
 
+    // A refused creation kept nothing: the dialog stays open on what was typed.
     if (isCreated) {
       event.saved?.complete(true);
       await modeBloc.reload({OcptBudgetReloadScope.snapshot});

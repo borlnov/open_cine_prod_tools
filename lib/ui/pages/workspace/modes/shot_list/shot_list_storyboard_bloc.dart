@@ -673,16 +673,18 @@ class OcptShotListStoryboardBloc
   }) => writeEachEdit<OcptShotListPendingEditKey, String>(
     pending,
     (key, value) async => switch (key) {
-      OcptShotListPanelCommentEditKey(:final panelId) => _storyboardService.updatePanelComment(
-        database: project.database,
-        panelId: panelId,
-        comment: value,
-      ),
-      OcptShotListAnnotationTextEditKey(:final annotationId) => _storyboardService.updateAnnotation(
-        database: project.database,
-        annotationId: annotationId,
-        text: Value(value),
-      ),
+      OcptShotListPanelCommentEditKey(:final panelId) =>
+        await _storyboardService.updatePanelComment(
+          database: project.database,
+          panelId: panelId,
+          comment: value,
+        ),
+      OcptShotListAnnotationTextEditKey(:final annotationId) =>
+        await _storyboardService.updateAnnotation(
+          database: project.database,
+          annotationId: annotationId,
+          text: Value(value),
+        ),
       // The other kinds of edit are the mode's own and are never recorded here.
       OcptShotListShotFieldEditKey() ||
       OcptShotListSetNameEditKey() ||

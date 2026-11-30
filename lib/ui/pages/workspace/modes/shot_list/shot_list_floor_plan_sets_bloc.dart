@@ -804,7 +804,7 @@ class OcptShotListFloorPlanSetsBloc
   }) => writeEachEdit<OcptShotListPendingEditKey, String>(
     pending,
     (key, value) async => switch (key) {
-      OcptShotListSetNameEditKey(:final setId) => _locationsService.updateSet(
+      OcptShotListSetNameEditKey(:final setId) => await _locationsService.updateSet(
         database: project.database,
         setId: setId,
         name: Value(value),

@@ -541,7 +541,7 @@ class OcptShotListFloorPlanPlacementsBloc
   }) => writeEachEdit<OcptShotListPendingEditKey, String>(
     pending,
     (key, value) async => switch (key) {
-      OcptShotListSymbolLabelEditKey(:final symbolId) => _floorPlanService.updateSymbol(
+      OcptShotListSymbolLabelEditKey(:final symbolId) => await _floorPlanService.updateSymbol(
         database: project.database,
         symbolId: symbolId,
         label: Value(value),
