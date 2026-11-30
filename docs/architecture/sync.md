@@ -322,15 +322,34 @@ The per-column merge converges on the stamp that wins; what loses is kept
   and blanks again what a concurrent edit brought back: the row, the rows only they own
   (`ocptPersonOwnedColumns`) and the roles cast with them. A conflict is about a person when its
   row is theirs or only theirs, or a value it kept holds their id; a row that merely links them
-  keeps its conflicts. A changeset is stripped of what concerns their rows when it is parked. No
-  edit-versus-delete conflict is raised about them.
+  keeps its conflicts, and a card of another row loses only the edited value that is their id,
+  keeping its other values and its decisions. A parked payload is **blanked, never stripped of a
+  stamp** (`ocptStripErasedFromChangeset`): the person's stamps take the values of the erasure, an
+  owned row's owned columns are emptied, a conflict's or a decision's texts are emptied, and each is
+  tombstoned, while identity, references and bookkeeping stay, so that the payload still applies and
+  the later changesets of its device are not held behind it for ever. It is blanked when it is
+  parked, and again only for a person a changeset newly says is erased; the conflicts rescanned
+  after a changeset are the ones it brought or the engine wrote for it. An old `local_erasures`
+  entry of a person who is live and not blank (a version restore brought them back under an older
+  build) is forgotten, not made a fact. No edit-versus-delete conflict is raised about them.
 - **Restoring and leaving deleted.** A restore of a deleted row lifts the tombstones of the very
-  tick of the row's own deletion, waits only for the rows it belongs to
-  (`ocptOwnershipReferences`, with a guard test over every foreign key of the schema), writes the
-  edited values the card shows where the row does not hold them, and is refused
-  (`referenceDeleted`) when a value it writes names a deleted row; taking back or editing a
-  reference is refused the same way. Leaving a row deleted answers `changed` for a live row no
-  standing restore brought back, and puts back exactly what a standing restore lifted.
+  tick of the row's own deletion, except for the history tables (every `sync_*` table,
+  `screenplay_revisions` and `person_erasures`), which a decision writes in its own tick and which
+  are never lifted nor deleted again. A conflict records whether the deletion came from a project
+  version restore (`sync_conflicts.isFromRestore`, set from the quiet tick that both replicas read
+  alike): such a tick tombstones hundreds of unrelated rows, so the card lifts only the row, the
+  rows it belongs to that fell in the tick, and the rows that belong to it (transitively) that fell
+  in it; a row that belongs to it and to another that stays deleted stays deleted. Whether it can
+  come back depends on that set alone: a row of it that belongs to a deleted row outside it
+  answers `parentStillDeleted` and nothing is written. Ownership is `ocptOwnershipReferences`, with
+  a guard test over every foreign key of the schema. The edited values the card shows are written
+  where the row does not hold them, **on a live row too**, and every non-ignored value so replaced
+  is recorded under an id derived from the stamp it replaced (the journal, or an open conflict for
+  a long text), so another card of the same row, or an older card of a row restored otherwise,
+  edited and deleted again, never overwrites in silence. Restore is refused (`referenceDeleted`)
+  when a value it writes names a deleted row; taking back or editing a reference is refused the
+  same way. Leaving a row deleted answers `changed` for a live row no standing restore brought
+  back, and puts back exactly the rows a standing restore lifted.
 - **Cost.** `row_field_versions` is indexed by `(device_id, version)` and by `version`, so the
   highest version of a device, the engine ticks and the stamps of a range are index reads. The
   knowledge is seeded once per open project, quiet ticks are read for the versions a candidate

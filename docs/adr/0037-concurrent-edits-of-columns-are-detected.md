@@ -66,13 +66,20 @@ Whichever of the two replicas receives the other's write second records it, unde
 replica that deleted a row it had edited itself has no card. Deleting a parent that tombstones its
 children in one tick raises a conflict only on a row somebody edited. A project version restore that
 tombstones a row another replica edited raises the same card; its plain overwrites of a column go to
-the journal only. Bringing the row back lifts every tombstone the very tick of its own deletion
-stamped, as ordinary stamped writes, and puts back the edit the card shows where the row does not
-hold it; it waits only for the rows the row **belongs to** (`ocptOwnershipReferences`, a guard test
-over the foreign keys of the schema classifies each one as owner or lookup), and is refused when a
-value it would write names a deleted row. Leaving it deleted never deletes live work: a row that is
-live without a standing decision to bring it back is answered `changed`, and over a standing restore
-it puts back exactly the rows that restore lifted.
+the journal only. Bringing the row back lifts every tombstone
+the very tick of its own deletion stamped (the history tables, which a decision writes in its own
+tick, are never lifted nor deleted again), as ordinary stamped writes, and puts back the edit the
+card shows where the row does not hold it, on a live row too, **recording every non-ignored value
+it replaces** under an id derived from the stamp it replaced (an open conflict for a long text, a
+journal entry otherwise): a second card of the same row, or an old card of a row restored otherwise,
+never overwrites in silence. A deletion that comes from a project version restore tombstones
+hundreds of unrelated rows in one tick, so its card (the conflict records it, `isFromRestore`, from
+the quiet tick every replica reads alike) lifts only the row, the rows it belongs to that fell in the
+tick and the rows that belong to it; it waits only for the rows **that set** belongs to
+(`ocptOwnershipReferences`, a guard test over the foreign keys of the schema classifies each one as
+owner or lookup), and is refused when a value it would write names a deleted row. Leaving it deleted
+never deletes live work: a row that is live without a standing decision to bring it back is answered
+`changed`, and over a standing restore it puts back exactly the rows that restore lifted.
 
 **Writes that are no person's edit are never read as one.** The versions this replica stamps while
 applying a changeset (what it derives from a text, the conflict rows, a scrub), except the stamps
@@ -104,10 +111,20 @@ tombstoned) and what they say in the payloads of the parked changesets that can 
 after a changeset that touches what an erasure concerns, a replica blanks again, as stamped
 idempotent writes, the person's row (a concurrent edit may have brought a value back), the rows only
 they own (positions, skills, unavailabilities, candidacies, assets) and the roles cast with them,
-and scrubs a conflict or a parked changeset that arrived later. What concerns a person is their
-row, the rows only they own and a kept value that holds their id; a row that merely links them (a
-location's contact, a crew assignment, a budget line) keeps its conflicts. No edit-versus-delete
-conflict is raised for a person or for the rows only they own. The package export and the snapshot
+and scrubs a conflict or a decision that arrived later. A parked payload is **blanked, never
+stripped of a stamp**: a stamp that is dropped may be the insert of a row, which then never applies
+(a column that cannot be null, a row others reference) and holds back every later changeset of its
+device for ever. The person's stamps take the values of the erasure, an owned row's owned columns
+are emptied, the texts of a conflict or a decision about them are emptied, and each is tombstoned;
+identity, references and bookkeeping stay. A payload is blanked when it is parked and when a person
+is erased, and read again only for a person a changeset newly says is erased; the conflicts a
+changeset rescans are those it brought or the engine wrote for it. What concerns a person is their
+row, the rows only they own and a kept value that is their id; a row that merely links them (a
+location's contact, a crew assignment, a budget line) keeps its conflicts, and an edit-versus-delete
+card of such a row loses only the edited value that is their id, keeping its other values and its
+decisions. A local erasure of a person who is live and not blank, brought back by a version restore
+under an older build, is forgotten and not made a fact. No edit-versus-delete conflict is raised
+for a person or for the rows only they own. The package export and the snapshot
 scrub both tables the same way and drop the parked payloads. What cannot be reached: a parked
 payload that is not JSON, the parts of a conflict row that say nothing of the person on their own,
 the relay's copies, and the bytes of freed pages of the file. The decisions table is otherwise
