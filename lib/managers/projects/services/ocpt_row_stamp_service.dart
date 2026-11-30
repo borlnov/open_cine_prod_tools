@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_diff.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_version.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_synchronised_tables.dart';
 
 /// Resolve the device id a domain service's own writes stamp with, once per write rather than
@@ -218,21 +219,52 @@ class OcptRowStampService extends AbsWithLifeCycle {
     }
 
     final allBases = {...?ocptCurrentEditBases()?[(table.actualTableName, rowId)], ...?bases};
-    if (stamps != null && allBases.isNotEmpty) {
+    if (allBases.isEmpty) {
+      await database.into(table).insertOnConflictUpdate(_fullyPresentCompanion(next));
+      stamps?._stamp(table: table, rowId: rowId, columnNames: changedColumnNames);
+      return;
+    }
+
+    // A column whose new value is its base is one the person did not change: what is stored now
+    // (another replica's write, or this one's from another window) stays, and is not stamped.
+    final nextJson = next.toJson();
+    final kept = {
+      for (final column in changedColumnNames)
+        if (allBases.containsKey(column) && ocptSameFieldValue(nextJson[column], allBases[column]))
+          column,
+    };
+    final written = changedColumnNames.where((column) => !kept.contains(column)).toList();
+    if (written.isEmpty) {
+      return;
+    }
+
+    if (stamps != null) {
       await _recordReplacedByStaleBases(
         database: database,
         tableName: table.actualTableName,
         rowId: rowId,
         current: current.toJson(),
-        next: next.toJson(),
-        changedColumnNames: changedColumnNames,
+        next: nextJson,
+        changedColumnNames: written,
         bases: allBases,
         stamps: stamps,
       );
     }
 
-    await database.into(table).insertOnConflictUpdate(_fullyPresentCompanion(next));
-    stamps?._stamp(table: table, rowId: rowId, columnNames: changedColumnNames);
+    Insertable<D> insertable = _fullyPresentCompanion(next);
+    if (kept.isNotEmpty) {
+      final columns = Map.of(insertable.toColumns(false));
+      final currentColumns = _fullyPresentCompanion(current).toColumns(false);
+      for (final column in table.$columns) {
+        if (kept.contains(ocptDartFieldName(column.name))) {
+          columns[column.name] = currentColumns[column.name]!;
+        }
+      }
+      insertable = RawValuesInsertable<D>(columns);
+    }
+
+    await database.into(table).insertOnConflictUpdate(insertable);
+    stamps?._stamp(table: table, rowId: rowId, columnNames: written);
   }
 
   /// Record what a write of [changedColumnNames] replaces although it did not start from it:

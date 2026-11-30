@@ -135,6 +135,35 @@ void main() {
     expect(await database.select(database.ocptSyncConflictsTable).get(), isEmpty);
   });
 
+  test('a column left at its base keeps what a peer wrote and is not stamped', () async {
+    final current = await insertShot(framing: 'peer text', shotSize: 'MS');
+    await save(
+      current,
+      current.copyWith(framing: 'base', shotSize: 'WS'),
+      bases: {'framing': 'base', 'shotSize': 'MS'},
+    );
+
+    final stored = await database.select(database.ocptShotsTable).getSingle();
+    expect(stored.framing, 'peer text');
+    expect(stored.shotSize, 'WS');
+    final stamps = await database.select(database.ocptRowFieldVersionsTable).get();
+    expect(
+      stamps.where((stamp) => stamp.columnName == 'framing').single.deviceId,
+      'peer',
+      reason: 'the peer keeps the stamp of the column nobody changed here',
+    );
+    expect(stamps.where((stamp) => stamp.columnName == 'shotSize').single.deviceId, 'me');
+    expect(await database.select(database.ocptSyncConflictsTable).get(), isEmpty);
+  });
+
+  test('a save that changes nothing but columns left at their base writes nothing', () async {
+    final current = await insertShot(framing: 'peer text');
+    await save(current, current.copyWith(framing: 'base'), bases: {'framing': 'base'});
+
+    expect((await database.select(database.ocptShotsTable).getSingle()).framing, 'peer text');
+    expect(await database.select(database.ocptSyncConflictsTable).get(), isEmpty);
+  });
+
   test('a row only an erased person owns is not told', () async {
     await database
         .into(database.ocptPeopleTable)
