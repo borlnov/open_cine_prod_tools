@@ -610,4 +610,84 @@ void main() {
     expect(announced.notice?.isOwnDeletion, isFalse);
     await bloc.close();
   });
+
+  test('the kept version is what somebody else wrote since, under their name', () async {
+    await insertShot('shot-1');
+    await insertFieldConflict(
+      'field-1',
+      'shot-1',
+      kind: OcptSyncConflictKind.fieldOverwritten,
+      column: 'notes',
+      winnerText: '"Julie notes"',
+      loserText: '"My notes"',
+    );
+    // Léa edited the notes in place after the conflict was told.
+    final database = projectsManager.currentProject!.fileDatabase;
+    await database.customStatement("UPDATE shots SET notes = 'Notes of Léa' WHERE id = 'shot-1'");
+    await database.customStatement(
+      'INSERT OR REPLACE INTO row_field_versions '
+      '(table_name, row_id, column_name, version, device_id) '
+      "VALUES ('shots', 'shot-1', 'notes', 1000000, 'device-lea')",
+    );
+    final bloc = buildBloc();
+    final loaded = await waitFor(bloc, (state) => state.fieldCards.isNotEmpty);
+
+    final kept = loaded.fieldCards.single.kept;
+    expect(kept.value, 'Notes of Léa');
+    expect(kept.deviceId, 'device-lea');
+    await bloc.close();
+  });
+
+  test('a decision asked twice at once is written once', () async {
+    await insertConflict('c', winnerDeviceId: 'device-julie', loserDeviceId: ownDeviceId);
+    final bloc = buildBloc();
+    final loaded = await waitFor(bloc, (state) => state.groups.isNotEmpty);
+
+    for (var click = 0; click < 2; click++) {
+      bloc.add(
+        OcptConflictsResolveRequestedEvent(
+          group: loaded.groups.single,
+          choice: OcptConflictChoice.keep,
+        ),
+      );
+    }
+    await waitFor(bloc, (state) => state.openCount == 0);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+
+    final database = projectsManager.currentProject!.fileDatabase;
+    final decisions = await database.select(database.ocptSyncConflictDecisionsTable).get();
+    expect(decisions, hasLength(1));
+    expect(bloc.state.notice, isNull);
+    await bloc.close();
+  });
+
+  test('a field decision asked twice at once is written once', () async {
+    await insertShot('shot-1');
+    await insertFieldConflict(
+      'field-1',
+      'shot-1',
+      kind: OcptSyncConflictKind.fieldOverwritten,
+      column: 'notes',
+      winnerText: '"Julie notes"',
+      loserText: '"My notes"',
+    );
+    final bloc = buildBloc();
+    final loaded = await waitFor(bloc, (state) => state.fieldCards.isNotEmpty);
+
+    for (var click = 0; click < 2; click++) {
+      bloc.add(
+        OcptConflictsResolveFieldRequestedEvent(
+          card: loaded.fieldCards.single,
+          choice: OcptConflictChoice.keep,
+        ),
+      );
+    }
+    await waitFor(bloc, (state) => state.openCount == 0);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+
+    final database = projectsManager.currentProject!.fileDatabase;
+    final decisions = await database.select(database.ocptSyncConflictDecisionsTable).get();
+    expect(decisions, hasLength(1));
+    await bloc.close();
+  });
 }
