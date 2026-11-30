@@ -7,6 +7,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_s
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_scene_prop_summary.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_link_id.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_first_row_per_key.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 
 /// The links between a scene and the elements it needs: adding, editing and removing one, the
@@ -213,9 +214,13 @@ abstract final class OcptElementsSceneLinkOps {
   static Future<List<OcptSceneElementRow>> sceneElementsOfScene({
     required OcptProjectDatabase database,
     required String sceneId,
-  }) => (database.select(
-    database.ocptSceneElementsTable,
-  )..where((table) => table.sceneId.equals(sceneId) & table.isDeleted.not())).get();
+  }) async => ocptFirstRowPerKey(
+    await (database.select(
+      database.ocptSceneElementsTable,
+    )..where((table) => table.sceneId.equals(sceneId) & table.isDeleted.not())).get(),
+    key: (row) => row.elementId,
+    id: (row) => row.id,
+  );
 
   /// Get scene [sceneId]'s own breakdown props (category [OcptElementCategory.prop] alone), each
   /// carrying its own effective quantity — the floor plans palette's own `Sequence` group chips. In
@@ -239,7 +244,11 @@ abstract final class OcptElementsSceneLinkOps {
           )
           ..orderBy([OrderingTerm.asc(database.ocptElementsTable.sortKey)]);
 
-    final rows = await query.get();
+    final rows = ocptFirstRowPerKey(
+      await query.get(),
+      key: (row) => row.readTable(database.ocptSceneElementsTable).elementId,
+      id: (row) => row.readTable(database.ocptSceneElementsTable).id,
+    );
     return [
       for (final row in rows)
         _scenePropSummaryOf(

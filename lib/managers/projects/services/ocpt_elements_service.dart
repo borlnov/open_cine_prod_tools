@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/models/ocpt_role_element_link.dart';
 import 'package:open_cine_prod_tools/models/ocpt_scene_element_link.dart';
 import 'package:open_cine_prod_tools/models/ocpt_scene_prop_summary.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_element_code.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_first_row_per_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -700,7 +701,11 @@ class OcptElementsService extends AbsOcptService {
     final positionBySceneId = {for (final row in sceneRows) row.id: row.position};
 
     final linksByElementId = <String, List<OcptSceneElementLink>>{};
-    for (final link in linkRows) {
+    for (final link in ocptFirstRowPerKey(
+      linkRows,
+      key: (row) => '${row.elementId}/${row.sceneId}',
+      id: (row) => row.id,
+    )) {
       if (positionBySceneId.containsKey(link.sceneId)) {
         linksByElementId
             .putIfAbsent(link.elementId, () => [])
@@ -750,7 +755,11 @@ class OcptElementsService extends AbsOcptService {
     final sortKeyByRoleId = {for (final row in roleRows) row.id: row.sortKey};
 
     final linksByElementId = <String, List<OcptRoleElementLink>>{};
-    for (final link in linkRows) {
+    for (final link in ocptFirstRowPerKey(
+      linkRows,
+      key: (row) => '${row.elementId}/${row.roleId}',
+      id: (row) => row.id,
+    )) {
       if (sortKeyByRoleId.containsKey(link.roleId)) {
         linksByElementId
             .putIfAbsent(link.elementId, () => [])

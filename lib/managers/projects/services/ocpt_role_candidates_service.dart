@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/ocpt_role_candidate.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_link_id.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_first_row_per_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_candidate_status.dart';
@@ -608,7 +609,7 @@ class OcptRoleCandidatesService extends AbsOcptService {
   Future<List<OcptRoleCandidateRow>> _liveCandidateRows({
     required OcptProjectDatabase database,
     String? roleId,
-  }) {
+  }) async {
     final query = database.select(database.ocptRoleCandidatesTable)
       ..where(
         (table) => roleId == null
@@ -617,6 +618,10 @@ class OcptRoleCandidatesService extends AbsOcptService {
       )
       ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]);
 
-    return query.get();
+    return ocptFirstRowPerKey(
+      await query.get(),
+      key: (row) => '${row.roleId}/${row.personId}',
+      id: (row) => row.id,
+    );
   }
 }

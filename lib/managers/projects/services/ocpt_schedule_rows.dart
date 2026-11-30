@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_first_row_per_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_shooting_day_timeline.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_shooting_day_timelines.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_shooting_timeline_block.dart';
@@ -93,11 +94,14 @@ abstract final class OcptScheduleRows {
   static Future<List<OcptShootingSlotCastRow>> liveCastRowsOfSlot({
     required OcptProjectDatabase database,
     required String slotId,
-  }) =>
-      (database.select(database.ocptShootingSlotCastTable)
-            ..where((table) => table.slotId.equals(slotId) & table.isDeleted.not())
-            ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
-          .get();
+  }) async => ocptFirstRowPerKey(
+    await (database.select(database.ocptShootingSlotCastTable)
+          ..where((table) => table.slotId.equals(slotId) & table.isDeleted.not())
+          ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
+        .get(),
+    key: (row) => row.roleId,
+    id: (row) => row.id,
+  );
 
   /// Get every live block row of slot [slotId], ordered by `sortKey` — that slot's own timetable
   /// order.
@@ -124,11 +128,14 @@ abstract final class OcptScheduleRows {
   static Future<List<OcptShootingBlockCandidateRow>> liveCandidateRowsOfBlock({
     required OcptProjectDatabase database,
     required String blockId,
-  }) =>
-      (database.select(database.ocptShootingBlockCandidatesTable)
-            ..where((table) => table.blockId.equals(blockId) & table.isDeleted.not())
-            ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
-          .get();
+  }) async => ocptFirstRowPerKey(
+    await (database.select(database.ocptShootingBlockCandidatesTable)
+          ..where((table) => table.blockId.equals(blockId) & table.isDeleted.not())
+          ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
+        .get(),
+    key: (row) => row.roleCandidateId,
+    id: (row) => row.id,
+  );
 
   /// Get every live block row of day [dayId], ordered by `sortKey` — the whole day's timetable,
   /// across

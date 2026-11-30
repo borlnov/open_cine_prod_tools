@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/ocpt_breakdown_scene.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_link_id.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_first_row_per_key.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_scene_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_target_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -866,9 +867,12 @@ class OcptBreakdownService extends AbsOcptService {
       database.ocptSceneBreakdownsTable,
     )..where((table) => table.sceneId.isIn(positionBySceneId.keys) & table.isDeleted.not())).get();
 
-    rows.sort((a, b) => positionBySceneId[a.sceneId]!.compareTo(positionBySceneId[b.sceneId]!));
+    final oneRowPerScene = ocptFirstRowPerKey(rows, key: (row) => row.sceneId, id: (row) => row.id);
+    oneRowPerScene.sort(
+      (a, b) => positionBySceneId[a.sceneId]!.compareTo(positionBySceneId[b.sceneId]!),
+    );
 
-    return rows;
+    return oneRowPerScene;
   }
 
   /// Get the 0-based `position` of every live scene of [database], restricted to [screenplayId]

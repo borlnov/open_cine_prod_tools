@@ -137,14 +137,14 @@ abstract final class OcptRoleIndexMergeOps {
       )..where((table) => table.roleId.equals(sourceRoleId) & table.isDeleted.not())).get();
       for (final row in sourceSlotCast) {
         final targetAlreadyConvoked =
-            await (database.select(database.ocptShootingSlotCastTable)..where(
-                  (table) =>
-                      table.slotId.equals(row.slotId) &
-                      table.roleId.equals(targetRoleId) &
-                      table.isDeleted.not(),
-                ))
-                .getSingleOrNull() !=
-            null;
+            (await (database.select(database.ocptShootingSlotCastTable)..where(
+                      (table) =>
+                          table.slotId.equals(row.slotId) &
+                          table.roleId.equals(targetRoleId) &
+                          table.isDeleted.not(),
+                    ))
+                    .get())
+                .isNotEmpty;
 
         await OcptRowStampService.writeAndStamp(
           database: database,

@@ -466,28 +466,31 @@ abstract final class OcptLocationsSetOps {
     }
 
     await database.transaction(() async {
-      final current =
+      // An older build may have left two live links for one pair: removing it removes them all.
+      final liveLinks =
           await (database.select(database.ocptSceneSetsTable)..where(
                 (table) =>
                     table.sceneId.equals(sceneId) &
                     table.setId.equals(setId) &
                     table.isDeleted.not(),
               ))
-              .getSingleOrNull();
+              .get();
 
-      if (current == null) {
+      if (liveLinks.isEmpty) {
         return;
       }
 
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptSceneSetsTable,
-        rowId: current.id,
-        current: current,
-        next: current.copyWith(isDeleted: true),
-        stamps: stamps,
-      );
+      for (final current in liveLinks) {
+        await OcptRowStampService.writeAndStamp(
+          database: database,
+          table: database.ocptSceneSetsTable,
+          rowId: current.id,
+          current: current,
+          next: current.copyWith(isDeleted: true),
+          stamps: stamps,
+        );
+      }
       await stamps.flush(database);
     });
   }

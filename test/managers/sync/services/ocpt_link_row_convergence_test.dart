@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_s
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_set_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_convocations_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_rows.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
@@ -302,5 +303,104 @@ void main() {
 
     expect(again, id);
     expect(await idsOf(all[0], 'scene_sets'), [id]);
+  });
+
+  group('an older build left two live rows for one pair', () {
+    Future<OcptSyncReplica> withTwins() async {
+      final all = await shared();
+      final a = all[0];
+      for (final id in ['twin-b', 'twin-a']) {
+        await a.insertRow(
+          a.database.ocptSceneElementsTable,
+          id,
+          OcptSceneElementsTableCompanion.insert(
+            id: id,
+            sceneId: 'scene-1',
+            elementId: 'el-1',
+            notes: Value('notes of $id'),
+          ),
+        );
+        await a.insertRow(
+          a.database.ocptSceneBreakdownsTable,
+          'bd-$id',
+          OcptSceneBreakdownsTableCompanion.insert(
+            id: 'bd-$id',
+            sceneId: 'scene-1',
+            notes: Value('notes of $id'),
+          ),
+        );
+        await a.insertRow(
+          a.database.ocptShootingSlotCastTable,
+          'cast-$id',
+          OcptShootingSlotCastTableCompanion.insert(
+            id: 'cast-$id',
+            slotId: 'slot-1',
+            roleId: 'role-1',
+          ),
+        );
+      }
+
+      return a;
+    }
+
+    test('the scene sees the element once, through the lowest id', () async {
+      final a = await withTwins();
+      final rows = await OcptElementsSceneLinkOps.sceneElementsOfScene(
+        database: a.database,
+        sceneId: 'scene-1',
+      );
+
+      expect([for (final row in rows) row.id], ['twin-a']);
+      final props = await OcptElementsSceneLinkOps.propsOfScene(
+        database: a.database,
+        sceneId: 'scene-1',
+      );
+      expect(props, hasLength(1));
+    });
+
+    test('an adding of the pair answers the lowest id and writes nothing', () async {
+      final a = await withTwins();
+      final id = await creations['scene_elements']!.$2(a, 'again');
+
+      expect(id, 'twin-a');
+      expect(await a.read('scene_elements', 'twin-a', 'notes'), 'notes of twin-a');
+    });
+
+    test('a write to the breakdown of the scene goes to the lowest id', () async {
+      final a = await withTwins();
+      await creations['scene_breakdowns']!.$2(a, 'edited');
+
+      expect(await a.read('scene_breakdowns', 'bd-twin-a', 'notes'), 'edited');
+      expect(await a.read('scene_breakdowns', 'bd-twin-b', 'notes'), 'notes of twin-b');
+    });
+
+    test('the cast of the slot lists the role once', () async {
+      final a = await withTwins();
+      final rows = await OcptScheduleRows.liveCastRowsOfSlot(
+        database: a.database,
+        slotId: 'slot-1',
+      );
+
+      expect([for (final row in rows) row.id], ['cast-twin-a']);
+    });
+
+    test('removing a scene from a set takes every twin, and does not throw', () async {
+      final a = await withTwins();
+      for (final id in ['set-twin-b', 'set-twin-a']) {
+        await a.insertRow(
+          a.database.ocptSceneSetsTable,
+          id,
+          OcptSceneSetsTableCompanion.insert(id: id, sceneId: 'scene-1', setId: 'set-1'),
+        );
+      }
+      await OcptLocationsSetOps.removeSceneFromSet(
+        deviceId: () async => a.deviceId,
+        database: a.database,
+        sceneId: 'scene-1',
+        setId: 'set-1',
+      );
+
+      expect(await idsOf(a, 'scene_sets'), isEmpty);
+    });
   });
 }
