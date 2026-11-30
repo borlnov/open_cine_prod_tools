@@ -2586,6 +2586,5 @@
   "conflictRestoreParentDeleted": "Impossible de restaurer : ce dont cet objet dépend est toujours supprimé.",
   "conflictReferenceDeleted": "Cette valeur désigne un objet supprimé : elle n'a pas été appliquée.",
   "conflictInspectorGroupObjectTitle": "{count, plural, one{{count} conflit sur cet objet} other{{count} conflits sur cet objet}}",
-  "conflictRowMarkTooltip": "{count, plural, one{{count} conflit ouvert} other{{count} conflits ouverts}}",
-  "conflictFieldEditTitle": "Résoudre le conflit"
+  "conflictRowMarkTooltip": "{count, plural, one{{count} conflit ouvert} other{{count} conflits ouverts}}"
 }

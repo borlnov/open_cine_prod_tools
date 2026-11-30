@@ -19050,9 +19050,9 @@
     "type": "text",
     "placeholders": {
       "number": {
-          "type": "String"
+        "type": "String"
       }
-  }
+    }
   },
   "conflictPlaceDay": "Day {number}",
   "@conflictPlaceDay": {
@@ -19061,9 +19061,9 @@
     "type": "text",
     "placeholders": {
       "number": {
-          "type": "int"
+        "type": "int"
       }
-  }
+    }
   },
   "conflictPlacePanel": "Panel {number}",
   "@conflictPlacePanel": {
@@ -19072,9 +19072,9 @@
     "type": "text",
     "placeholders": {
       "number": {
-          "type": "int"
+        "type": "int"
       }
-  }
+    }
   },
   "conflictPlaceBlock": "Block {time}",
   "@conflictPlaceBlock": {
@@ -19083,9 +19083,9 @@
     "type": "text",
     "placeholders": {
       "time": {
-          "type": "String"
+        "type": "String"
       }
-  }
+    }
   },
   "conflictDeletedByOther": "{who} deleted this object while you were editing it.",
   "@conflictDeletedByOther": {
@@ -19094,9 +19094,9 @@
     "type": "text",
     "placeholders": {
       "who": {
-          "type": "String"
+        "type": "String"
       }
-  }
+    }
   },
   "conflictDeletedByYou": "You deleted this object while {who} was editing it.",
   "@conflictDeletedByYou": {
@@ -19105,9 +19105,9 @@
     "type": "text",
     "placeholders": {
       "who": {
-          "type": "String"
+        "type": "String"
       }
-  }
+    }
   },
   "conflictDeletedByOthers": "{deleter} deleted this object while {editor} was editing it.",
   "@conflictDeletedByOthers": {
@@ -19116,12 +19116,12 @@
     "type": "text",
     "placeholders": {
       "deleter": {
-          "type": "String"
+        "type": "String"
       },
       "editor": {
-          "type": "String"
+        "type": "String"
       }
-  }
+    }
   },
   "conflictEditsLabel": "Edits",
   "@conflictEditsLabel": {
@@ -19137,12 +19137,12 @@
     "type": "text",
     "placeholders": {
       "field": {
-          "type": "String"
+        "type": "String"
       },
       "value": {
-          "type": "String"
+        "type": "String"
       }
-  }
+    }
   },
   "conflictActionRestore": "Restore",
   "@conflictActionRestore": {
@@ -19179,9 +19179,9 @@
     "type": "text",
     "placeholders": {
       "who": {
-          "type": "String"
+        "type": "String"
       }
-  }
+    }
   },
   "conflictResolvedLeaveDeleted": "{who} left it deleted",
   "@conflictResolvedLeaveDeleted": {
@@ -19190,9 +19190,9 @@
     "type": "text",
     "placeholders": {
       "who": {
-          "type": "String"
+        "type": "String"
       }
-  }
+    }
   },
   "conflictJournalSection": "Overwritten automatically ({count})",
   "@conflictJournalSection": {
@@ -19201,9 +19201,9 @@
     "type": "text",
     "placeholders": {
       "count": {
-          "type": "int"
+        "type": "int"
       }
-  }
+    }
   },
   "conflictJournalEntryLine": "{winner} ({who}) replaced {loser}",
   "@conflictJournalEntryLine": {
@@ -19212,15 +19212,15 @@
     "type": "text",
     "placeholders": {
       "winner": {
-          "type": "String"
+        "type": "String"
       },
       "who": {
-          "type": "String"
+        "type": "String"
       },
       "loser": {
-          "type": "String"
+        "type": "String"
       }
-  }
+    }
   },
   "conflictJournalGroupTitle": "{object} · {count} fields",
   "@conflictJournalGroupTitle": {
@@ -19229,12 +19229,12 @@
     "type": "text",
     "placeholders": {
       "object": {
-          "type": "String"
+        "type": "String"
       },
       "count": {
-          "type": "int"
+        "type": "int"
       }
-  }
+    }
   },
   "conflictsNewNoticeField": "{who} changed {field} of {object} at the same time as you",
   "@conflictsNewNoticeField": {
@@ -19243,15 +19243,15 @@
     "type": "text",
     "placeholders": {
       "who": {
-          "type": "String"
+        "type": "String"
       },
       "field": {
-          "type": "String"
+        "type": "String"
       },
       "object": {
-          "type": "String"
+        "type": "String"
       }
-  }
+    }
   },
   "conflictsNewNoticeDeleted": "{who} deleted {object} while you were editing it",
   "@conflictsNewNoticeDeleted": {
@@ -19260,12 +19260,12 @@
     "type": "text",
     "placeholders": {
       "who": {
-          "type": "String"
+        "type": "String"
       },
       "object": {
-          "type": "String"
+        "type": "String"
       }
-  }
+    }
   },
   "conflictRestoreParentDeleted": "This cannot be restored: something it belongs to is still deleted.",
   "@conflictRestoreParentDeleted": {
@@ -19288,9 +19288,9 @@
     "type": "text",
     "placeholders": {
       "count": {
-          "type": "int"
+        "type": "int"
       }
-  }
+    }
   },
   "conflictRowMarkTooltip": "{count, plural, one{{count} open conflict} other{{count} open conflicts}}",
   "@conflictRowMarkTooltip": {
@@ -19299,15 +19299,8 @@
     "type": "text",
     "placeholders": {
       "count": {
-          "type": "int"
+        "type": "int"
       }
-  }
-  },
-  "conflictFieldEditTitle": "Resolve the conflict",
-  "@conflictFieldEditTitle": {
-    "description": "Title of the dialog composing a value by hand",
-    "context": "Conflict card",
-    "type": "text",
-    "placeholders": {}
+    }
   }
 }

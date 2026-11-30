@@ -6,7 +6,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
-import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_page.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_bloc.dart';
@@ -18,8 +17,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resource
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_confirmation.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_texts.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_wired_card.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_notice_message.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_mode_switcher.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
@@ -107,51 +105,14 @@ class _WorkspaceView extends StatelessWidget {
       return;
     }
 
-    final tr = Tr.of(context);
-    final message = switch (notice) {
-      OcptConflictsNotice(outcome: OcptConflictResolveOutcome.changed) => tr.conflictChangedNotice,
-      OcptConflictsNotice(outcome: OcptConflictResolveOutcome.passageNotFound) =>
-        tr.conflictResolvePassageGone,
-      OcptConflictsNotice(outcome: OcptConflictResolveOutcome.resolvedWithoutPlacing) =>
-        tr.conflictResolvedWithoutPlacing,
-      OcptConflictsNotice(outcome: OcptConflictResolveOutcome.parentStillDeleted) =>
-        tr.conflictRestoreParentDeleted,
-      OcptConflictsNotice(outcome: OcptConflictResolveOutcome.referenceDeleted) =>
-        tr.conflictReferenceDeleted,
-      OcptConflictsNotice(isFailure: true) => tr.conflictResolveFailed,
-      OcptConflictsNotice(count: 1, :final otherDeviceId?, :final tableName?, :final rowId?) =>
-        _fieldNotice(context, state, notice, otherDeviceId, tableName, rowId),
-      OcptConflictsNotice(count: 1, :final otherDeviceId?) => tr.conflictsNewNoticeOne(
-        ocptConflictDeviceLabel(tr, state, otherDeviceId),
-      ),
-      OcptConflictsNotice(:final count) => tr.conflictsNewNoticeMany(count),
-    };
+    final message = ocptConflictsNoticeMessage(
+      Tr.of(context),
+      state,
+      notice,
+      Localizations.localeOf(context).toString(),
+    );
     ocptShowNotice(context, message, isError: notice.isFailure);
     context.read<OcptConflictsBloc>().add(const OcptConflictsNoticeConsumedEvent());
-  }
-
-  /// Get the notice telling that [otherDeviceId] changed, or deleted, the object [rowId] of the
-  /// table [tableName] at the same time as this device edited it.
-  String _fieldNotice(
-    BuildContext context,
-    OcptConflictsState state,
-    OcptConflictsNotice notice,
-    String otherDeviceId,
-    String tableName,
-    String rowId,
-  ) {
-    final tr = Tr.of(context);
-    final texts = OcptConflictFieldTexts(
-      tr: tr,
-      state: state,
-      localeName: Localizations.localeOf(context).toString(),
-    );
-    final who = ocptConflictDeviceLabel(tr, state, otherDeviceId);
-    final object = texts.objectLabel(tableName, rowId);
-
-    return notice.columnName.isEmpty
-        ? tr.conflictsNewNoticeDeleted(who, object)
-        : tr.conflictsNewNoticeField(who, texts.fieldLabel(tableName, notice.columnName), object);
   }
 }
 
