@@ -305,6 +305,20 @@ void main() {
     expect(await idsOf(all[0], 'scene_sets'), [id]);
   });
 
+  test('a restored version and a link created again are one row', () async {
+    final all = await shared();
+    await all[0].insertProjectInfo();
+    final id = (await creations['scene_sets']!.$2(all[0], ''))!;
+    final version = await all[0].createVersion('with the link');
+    await all[0].deleteRow('scene_sets', id);
+
+    await all[0].restoreVersion(version);
+    final again = await creations['scene_sets']!.$2(all[0], '');
+
+    expect(again, id);
+    expect(await idsOf(all[0], 'scene_sets'), [id]);
+  });
+
   group('an older build left two live rows for one pair', () {
     Future<OcptSyncReplica> withTwins() async {
       final all = await shared();
