@@ -66,6 +66,7 @@ bool _isInView(WidgetTester tester, int index) {
   return rect.top >= viewport.top - 0.5 && rect.bottom <= viewport.bottom + 0.5;
 }
 
+/// Run the tests of the scroll to a revealed object.
 void main() {
   testWidgets('scrolls to the 400th of 500 rows although it is not built', (tester) async {
     await tester.pumpWidget(_wrap());

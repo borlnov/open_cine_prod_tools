@@ -123,13 +123,6 @@ class _OcptRevealScrollTargetState extends State<OcptRevealScrollTarget> {
     ),
   );
 
-  /// Release the controller the target owns.
-  @override
-  void dispose() {
-    _ownController?.dispose();
-    super.dispose();
-  }
-
   /// End the request for this list as soon as the user moves it.
   bool _onUserScroll(UserScrollNotification notification) {
     if (notification.direction != ScrollDirection.idle) {
@@ -253,5 +246,12 @@ class _OcptRevealScrollTargetState extends State<OcptRevealScrollTarget> {
     if (offset != null) {
       position.jumpTo(offset);
     }
+  }
+
+  /// Release the controller the target owns.
+  @override
+  void dispose() {
+    _ownController?.dispose();
+    super.dispose();
   }
 }

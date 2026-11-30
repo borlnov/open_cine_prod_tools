@@ -60,13 +60,6 @@ class _OcptRevealAnchorState extends State<OcptRevealAnchor> {
   @override
   Widget build(BuildContext context) => widget.child;
 
-  /// Forget the row.
-  @override
-  void dispose() {
-    _unregister();
-    super.dispose();
-  }
-
   /// Hold the row under its table and id, and tell the target.
   void _register() {
     _unregister();
@@ -91,5 +84,12 @@ class _OcptRevealAnchorState extends State<OcptRevealAnchor> {
     }
     _registry = null;
     _key = null;
+  }
+
+  /// Forget the row.
+  @override
+  void dispose() {
+    _unregister();
+    super.dispose();
   }
 }

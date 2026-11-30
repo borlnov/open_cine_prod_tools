@@ -13,9 +13,6 @@ class OcptRevealTicket {
   /// The request the ticket comes from.
   final OcptConflictGoToRequest request;
 
-  /// Class constructor
-  const OcptRevealTicket({required this.request});
-
   /// Get the rows to bring into view, the object itself first and the objects that contain it
   /// after, as `(table name, row id)`: a list that does not show the object shows the nearest
   /// container it does show.
@@ -32,4 +29,7 @@ class OcptRevealTicket {
 
     return candidates;
   }
+
+  /// Class constructor
+  const OcptRevealTicket({required this.request});
 }

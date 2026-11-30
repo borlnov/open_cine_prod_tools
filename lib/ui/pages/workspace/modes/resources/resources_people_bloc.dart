@@ -859,6 +859,20 @@ class OcptResourcesPeopleBloc
     }
   }
 
+  /// Get the bases of the columns [columns] of person [personId] as the mode shows them: what a
+  /// document is chosen over, and what a peer may have written over since.
+  OcptEditBases _basesOfPerson(
+    String personId,
+    Map<String, Object? Function(OcptPerson person)> columns,
+  ) {
+    final person = modeBloc.state.people.firstWhereOrNull((person) => person.id == personId);
+
+    return {
+      if (person != null)
+        ('people', personId): {for (final entry in columns.entries) entry.key: entry.value(person)},
+    };
+  }
+
   /// Get the value [person] holds for [field]: the text, or the number of the two fields that are
   /// numbers; null for a person the data no longer has.
   static Object? _storedValue(OcptPerson? person, OcptPersonField field) => switch (field) {
@@ -890,18 +904,4 @@ class OcptResourcesPeopleBloc
     OcptPersonField.hmcNotes => person.hmcNotes,
     OcptPersonField.notes => person.notes,
   };
-
-  /// Get the bases of the columns [columns] of person [personId] as the mode shows them: what a
-  /// document is chosen over, and what a peer may have written over since.
-  OcptEditBases _basesOfPerson(
-    String personId,
-    Map<String, Object? Function(OcptPerson person)> columns,
-  ) {
-    final person = modeBloc.state.people.firstWhereOrNull((person) => person.id == personId);
-
-    return {
-      if (person != null)
-        ('people', personId): {for (final entry in columns.entries) entry.key: entry.value(person)},
-    };
-  }
 }

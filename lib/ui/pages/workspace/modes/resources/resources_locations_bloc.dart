@@ -13,11 +13,10 @@ import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dar
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
-import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
-import 'package:open_cine_prod_tools/models/ocpt_location.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_pending_edits.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_resources_edit_bases.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_location_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_pending_writes_status.dart';
@@ -533,7 +532,7 @@ class OcptResourcesLocationsBloc
     OcptResourcesLocationPermitStatusChangedEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) => _writeCatalogueChange(
-    editBases: _basesOfLocation(event.locationId, {
+    editBases: ocptLocationBases(modeBloc.state.locations, event.locationId, {
       'permitStatus': (location) => location.permitStatus,
     }),
     action: (project) => _locationsService.updateLocation(
@@ -548,7 +547,7 @@ class OcptResourcesLocationsBloc
     OcptResourcesLocationPermitDateChangedEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) => _writeCatalogueChange(
-    editBases: _basesOfLocation(event.locationId, {
+    editBases: ocptLocationBases(modeBloc.state.locations, event.locationId, {
       'permitDate': (location) => location.permitDate?.millisecondsSinceEpoch,
     }),
     action: (project) => _locationsService.updateLocation(
@@ -563,7 +562,7 @@ class OcptResourcesLocationsBloc
     OcptResourcesLocationContactChangedEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) => _writeCatalogueChange(
-    editBases: _basesOfLocation(event.locationId, {
+    editBases: ocptLocationBases(modeBloc.state.locations, event.locationId, {
       'contactPersonId': (location) => location.contactPersonId,
     }),
     action: (project) => _locationsService.updateLocation(
@@ -672,7 +671,7 @@ class OcptResourcesLocationsBloc
     }
 
     await _writeCatalogueChange(
-      editBases: _basesOfLocation(event.locationId, {
+      editBases: ocptLocationBases(modeBloc.state.locations, event.locationId, {
         'permitAssetId': (location) => location.permitAssetId,
       }),
       action: (project) async {
@@ -692,7 +691,7 @@ class OcptResourcesLocationsBloc
     OcptResourcesPermitDocumentClearedEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) => _writeCatalogueChange(
-    editBases: _basesOfLocation(event.locationId, {
+    editBases: ocptLocationBases(modeBloc.state.locations, event.locationId, {
       'permitAssetId': (location) => location.permitAssetId,
     }),
     action: (project) => _locationsService.clearPermitDocument(
@@ -706,7 +705,7 @@ class OcptResourcesLocationsBloc
     OcptResourcesAssetValidFromChangedEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) => _writeCatalogueChange(
-    editBases: _basesOfAsset(event.assetId, {
+    editBases: ocptLocationAssetBases(modeBloc.state.locations, event.assetId, {
       'validFrom': (asset) => asset.validFrom?.millisecondsSinceEpoch,
     }),
     action: (project) => _assetsService.updateAssetValidity(
@@ -721,7 +720,7 @@ class OcptResourcesLocationsBloc
     OcptResourcesAssetValidUntilChangedEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) => _writeCatalogueChange(
-    editBases: _basesOfAsset(event.assetId, {
+    editBases: ocptLocationAssetBases(modeBloc.state.locations, event.assetId, {
       'validUntil': (asset) => asset.validUntil?.millisecondsSinceEpoch,
     }),
     action: (project) => _assetsService.updateAssetValidity(
@@ -976,39 +975,5 @@ class OcptResourcesLocationsBloc
           notes: Value(rawValue),
         );
     }
-  }
-
-  /// Get the bases of the columns [columns] of location [locationId] as the mode shows them: what a
-  /// pick or a document is chosen from, and what a peer may have written over since.
-  OcptEditBases _basesOfLocation(
-    String locationId,
-    Map<String, Object? Function(OcptLocation location)> columns,
-  ) {
-    final location = modeBloc.state.locations.firstWhereOrNull(
-      (location) => location.id == locationId,
-    );
-
-    return {
-      if (location != null)
-        ('locations', locationId): {
-          for (final entry in columns.entries) entry.key: entry.value(location),
-        },
-    };
-  }
-
-  /// Get the bases of the columns [columns] of the document [assetId] as the mode shows it, among
-  /// the photos and the permit of its location.
-  OcptEditBases _basesOfAsset(
-    String assetId,
-    Map<String, Object? Function(OcptAssetRef asset)> columns,
-  ) {
-    final asset = modeBloc.state.locations
-        .expand((location) => [...location.photos, ?location.permitDocument])
-        .firstWhereOrNull((asset) => asset.id == assetId);
-
-    return {
-      if (asset != null)
-        ('assets', assetId): {for (final entry in columns.entries) entry.key: entry.value(asset)},
-    };
   }
 }

@@ -100,8 +100,8 @@ Set<OcptBudgetView> ocptBudgetViewsInConflict(
       ?_ocptBudgetViewByTable[_ocptBudgetOwnerTableOf(card, places)],
 };
 
-/// Get the table whose view shows [card]'s object: the table of the object, or the one of the object
-/// a document belongs to.
+/// Get the table whose view shows [card]'s object: the table of the object, or the one of the
+/// object a document belongs to.
 String _ocptBudgetOwnerTableOf(OcptFieldConflictCard card, Map<String, OcptObjectPlace> places) {
   if (card.tableName != 'assets') {
     return card.tableName;

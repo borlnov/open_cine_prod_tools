@@ -55,12 +55,6 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
   /// The logger category linked to this BLoC.
   static const _loggerCategory = "conflicts_bloc";
 
-  /// The tables whose rows being applied can change what the cards say: the conflicts and their
-  /// decisions, the names of the devices, the texts and scenes the cards locate their passage in,
-  /// and every table a conflict about a field can be about (the value in place, the name of the
-  /// object, where it stands).
-  static final _watchedTableNames = {..._alwaysReadTableNames, ...ocptConflictPolicyTableNames};
-
   /// The tables whose rows being applied always call for a new read: the conflicts and their
   /// decisions, the names of the devices, and the texts and scenes the cards of a passage locate
   /// it in. A change of any other watched table is read only when it touched what a conflict shows
@@ -72,6 +66,12 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     'screenplays',
     'scenes',
   };
+
+  /// The tables whose rows being applied can change what the cards say: the conflicts and their
+  /// decisions, the names of the devices, the texts and scenes the cards locate their passage in,
+  /// and every table a conflict about a field can be about (the value in place, the name of the
+  /// object, where it stands).
+  static final _watchedTableNames = {..._alwaysReadTableNames, ...ocptConflictPolicyTableNames};
 
   /// The logger this BLoC writes to.
   final LogsHelper _logger;
@@ -295,15 +295,15 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
       return false;
     }
 
+    var isUnchanged = false;
     try {
       final fingerprint = await service.loadFingerprint(fileDatabase: project.fileDatabase);
-
-      return !fingerprint.isError && fingerprint.value == state.readFingerprint;
+      isUnchanged = !fingerprint.isError && fingerprint.value == state.readFingerprint;
     } catch (error, stackTrace) {
       _logger.w("The conflicts could not be compared: ${error.runtimeType}", null, stackTrace);
-
-      return false;
     }
+
+    return isUnchanged;
   }
 
   /// Write the decision [event] asks for, then read the conflicts again and tell how it ended.

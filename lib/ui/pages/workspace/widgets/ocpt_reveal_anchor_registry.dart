@@ -21,14 +21,14 @@ class OcptRevealAnchorRegistry extends InheritedWidget {
     required super.child,
   });
 
+  /// Never tell a dependent: the registry is read, not watched.
+  @override
+  bool updateShouldNotify(OcptRevealAnchorRegistry oldWidget) => false;
+
   /// Get the registry around [context], or null, without subscribing to it.
   static OcptRevealAnchorRegistry? maybeOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<OcptRevealAnchorRegistry>();
 
   /// Get the key an anchor of [tableName] and [rowId] is held under.
   static String keyOf(String tableName, String rowId) => "$tableName/$rowId";
-
-  /// Never tell a dependent: the registry is read, not watched.
-  @override
-  bool updateShouldNotify(OcptRevealAnchorRegistry oldWidget) => false;
 }

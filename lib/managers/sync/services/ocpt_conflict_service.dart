@@ -336,8 +336,8 @@ class OcptConflictService extends AbsOcptService {
   );
 
   /// Load a short text that changes whenever what the conflicts show may have changed: the rows of
-  /// `sync_conflicts` and of `sync_conflict_decisions` (their number, the latest detection, how many
-  /// are tombstones) and the stamps of the rows the conflicts are about, which move whenever
+  /// `sync_conflicts` and of `sync_conflict_decisions` (their number, the latest detection, how
+  /// many are tombstones) and the stamps of the rows the conflicts are about, which move whenever
   /// somebody saves a value of one of them. Two reads of the project that answer the same text show
   /// the same cards, so the second is not worth making.
   ///

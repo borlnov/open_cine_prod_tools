@@ -184,7 +184,8 @@ void main() {
       "INSERT INTO locations (id, name, is_deleted) VALUES ('location-1', 'Mill', 0)",
     );
     await replica.database.customStatement(
-      "INSERT INTO sets (id, location_id, name, is_deleted) VALUES ('set-1', 'location-1', 'Hall', 0)",
+      "INSERT INTO sets (id, location_id, name, is_deleted) "
+      "VALUES ('set-1', 'location-1', 'Hall', 0)",
     );
     await replica.database.customStatement(
       "INSERT INTO floor_plan_sets (id, underlay_asset_id, is_deleted) "

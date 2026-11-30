@@ -30,11 +30,13 @@ import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_scene_display_number.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_schedule_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_first_weekday.dart';
 import 'package:open_cine_prod_tools/types/ocpt_schedule_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_schedule_right_dock_tab.dart';
+import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_mode_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_project_package_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_project_versions_bloc.dart';
@@ -835,50 +837,34 @@ class OcptScheduleBloc extends BlocForMixin<OcptScheduleState>
   Future<void> _onDayDateChanged(
     OcptScheduleDayDateChangedEvent event,
     Emitter<OcptScheduleState> emitter,
-  ) async {
-    final project = _projectsManager.currentProject;
-    if (project == null) {
-      return;
-    }
-
-    final shown = state.daysById[event.dayId];
-    final updated = await ocptRunWithEditBases(
-      {
-        if (shown != null)
-          ('shooting_days', event.dayId): {'date': shown.date.millisecondsSinceEpoch},
-      },
-      () => _scheduleService.updateDay(
-        database: project.database,
-        dayId: event.dayId,
-        date: Value(event.date),
-      ),
-    );
-    if (updated.isError) {
-      return;
-    }
-
-    final _ = await _applyScheduleSnapshot(emitter);
-  }
+  ) => _updateDay(emitter, event.dayId, date: Value(event.date));
 
   /// Write a new status onto the selected day.
   Future<void> _onDayStatusChanged(
     OcptScheduleDayStatusChangedEvent event,
     Emitter<OcptScheduleState> emitter,
-  ) async {
+  ) => _updateDay(emitter, event.dayId, status: Value(event.status));
+
+  /// Write the date or the status of day [dayId], as a pick of what the mode shows, then read the
+  /// schedule again.
+  Future<void> _updateDay(
+    Emitter<OcptScheduleState> emitter,
+    String dayId, {
+    Value<DateTime> date = const Value.absent(),
+    Value<OcptShootingDayStatus> status = const Value.absent(),
+  }) async {
     final project = _projectsManager.currentProject;
     if (project == null) {
       return;
     }
 
-    final shown = state.daysById[event.dayId];
     final updated = await ocptRunWithEditBases(
-      {
-        if (shown != null) ('shooting_days', event.dayId): {'status': shown.status},
-      },
+      ocptDayBases(state.daysById[dayId]),
       () => _scheduleService.updateDay(
         database: project.database,
-        dayId: event.dayId,
-        status: Value(event.status),
+        dayId: dayId,
+        date: date,
+        status: status,
       ),
     );
     if (updated.isError) {

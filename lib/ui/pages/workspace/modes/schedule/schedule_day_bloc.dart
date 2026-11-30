@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:act_global_manager/act_global_manager.dart';
-import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart' show useResult;
@@ -13,11 +12,9 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_s
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day_block.dart';
-import 'package:open_cine_prod_tools/models/ocpt_shooting_day_event.dart';
-import 'package:open_cine_prod_tools/models/ocpt_shooting_slot.dart';
-import 'package:open_cine_prod_tools/models/ocpt_shooting_slot_crew_member.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_pending_edits.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_schedule_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_schedule_field_target.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_pending_writes_status.dart';
@@ -298,12 +295,8 @@ class OcptScheduleDayBloc
       return;
     }
 
-    final shown = _shownSlot(event.slotId);
     final updated = await ocptRunWithEditBases(
-      {
-        if (shown != null)
-          ('shooting_slots', event.slotId): {'locationId': shown.locationId, 'setId': shown.setId},
-      },
+      ocptSlotPlaceBases(modeBloc.state.snapshot, event.slotId),
       () => _scheduleService.updateSlot(
         database: project.database,
         slotId: event.slotId,
@@ -328,16 +321,8 @@ class OcptScheduleDayBloc
       return;
     }
 
-    final shown = _shownSlot(event.slotId);
     final anchored = await ocptRunWithEditBases(
-      {
-        if (shown != null)
-          ('shooting_slots', event.slotId): {
-            'anchorEdge': shown.anchorEdge,
-            'anchorMinute': shown.anchorMinute,
-            'anchorSlotId': shown.anchorSlotId,
-          },
-      },
+      ocptSlotAnchorBases(modeBloc.state.snapshot, event.slotId),
       () => _scheduleService.setSlotAnchor(
         database: project.database,
         slotId: event.slotId,
@@ -428,15 +413,8 @@ class OcptScheduleDayBloc
       return;
     }
 
-    final shown = _shownCrewMember(event.crewMemberId);
     final updated = await ocptRunWithEditBases(
-      {
-        if (shown != null)
-          ('shooting_slot_crew', event.crewMemberId): {
-            'positionId': shown.positionId,
-            'customLabel': shown.customLabel,
-          },
-      },
+      ocptCrewMemberBases(modeBloc.state.snapshot, event.crewMemberId),
       () => _scheduleService.updateSlotCrewMember(
         database: project.database,
         crewMemberId: event.crewMemberId,
@@ -633,11 +611,8 @@ class OcptScheduleDayBloc
       return;
     }
 
-    final shown = _shownEvent(event.eventId);
     final updated = await ocptRunWithEditBases(
-      {
-        if (shown != null) ('shooting_day_events', event.eventId): {'minute': shown.minute},
-      },
+      ocptDayEventBases(modeBloc.state.snapshot, event.eventId),
       () => _scheduleService.updateDayEvent(
         database: project.database,
         eventId: event.eventId,
@@ -748,59 +723,21 @@ class OcptScheduleDayBloc
   Future<void> _onBlockDurationChanged(
     OcptScheduleBlockDurationChangedEvent event,
     Emitter<OcptScheduleDayState> emitter,
-  ) async {
-    final project = _projectsManager.currentProject;
-    if (project == null) {
-      return;
-    }
-
-    final shown = _shownBlock(event.blockId);
-    final updated = await ocptRunWithEditBases(
-      {
-        if (shown != null)
-          ('shooting_day_blocks', event.blockId): {'durationMinutes': shown.durationMinutes},
-      },
-      () => _scheduleService.updateBlock(
-        database: project.database,
-        blockId: event.blockId,
-        durationMinutes: Value(event.durationMinutes),
-      ),
-    );
-    if (updated.isError) {
-      return;
-    }
-
-    await modeBloc.reload({OcptScheduleReloadScope.schedule});
-  }
+  ) => _updateBlock(
+    event.blockId,
+    OcptScheduleBlockBaseColumn.durationMinutes,
+    durationMinutes: Value(event.durationMinutes),
+  );
 
   /// Write a new anchor onto a block.
   Future<void> _onBlockAnchorChanged(
     OcptScheduleBlockAnchorChangedEvent event,
     Emitter<OcptScheduleDayState> emitter,
-  ) async {
-    final project = _projectsManager.currentProject;
-    if (project == null) {
-      return;
-    }
-
-    final shown = _shownBlock(event.blockId);
-    final updated = await ocptRunWithEditBases(
-      {
-        if (shown != null)
-          ('shooting_day_blocks', event.blockId): {'anchorMinute': shown.anchorMinute},
-      },
-      () => _scheduleService.updateBlock(
-        database: project.database,
-        blockId: event.blockId,
-        anchorMinute: Value(event.anchorMinute),
-      ),
-    );
-    if (updated.isError) {
-      return;
-    }
-
-    await modeBloc.reload({OcptScheduleReloadScope.schedule});
-  }
+  ) => _updateBlock(
+    event.blockId,
+    OcptScheduleBlockBaseColumn.anchorMinute,
+    anchorMinute: Value(event.anchorMinute),
+  );
 
   /// Write a new sequence onto a hold block — `OcptScheduleService.updateBlock` itself refuses the
   /// column on any other kind, so this handler passes it through unconditionally rather than
@@ -808,21 +745,34 @@ class OcptScheduleDayBloc
   Future<void> _onBlockSequenceChanged(
     OcptScheduleBlockSequenceChangedEvent event,
     Emitter<OcptScheduleDayState> emitter,
-  ) async {
+  ) => _updateBlock(
+    event.blockId,
+    OcptScheduleBlockBaseColumn.sceneId,
+    sceneId: Value(event.sceneId),
+  );
+
+  /// Write [column] of block [blockId] as a pick of what the mode shows, then read the schedule
+  /// again.
+  Future<void> _updateBlock(
+    String blockId,
+    OcptScheduleBlockBaseColumn column, {
+    Value<int?> durationMinutes = const Value.absent(),
+    Value<int?> anchorMinute = const Value.absent(),
+    Value<String?> sceneId = const Value.absent(),
+  }) async {
     final project = _projectsManager.currentProject;
     if (project == null) {
       return;
     }
 
-    final shown = _shownBlock(event.blockId);
     final updated = await ocptRunWithEditBases(
-      {
-        if (shown != null) ('shooting_day_blocks', event.blockId): {'sceneId': shown.sceneId},
-      },
+      ocptBlockBases(modeBloc.state.snapshot, blockId, column),
       () => _scheduleService.updateBlock(
         database: project.database,
-        blockId: event.blockId,
-        sceneId: Value(event.sceneId),
+        blockId: blockId,
+        durationMinutes: durationMinutes,
+        anchorMinute: anchorMinute,
+        sceneId: sceneId,
       ),
     );
     if (updated.isError) {
@@ -1035,29 +985,4 @@ class OcptScheduleDayBloc
 
     return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
   }
-
-  /// Get slot [slotId] as the mode shows it, or null when it holds no such slot.
-  OcptShootingSlot? _shownSlot(String slotId) => modeBloc.state.snapshot?.slotsByDayId.values
-      .expand((slots) => slots)
-      .firstWhereOrNull((slot) => slot.id == slotId);
-
-  /// Get crew assignment [crewMemberId] as the mode shows it, or null when it holds none.
-  OcptShootingSlotCrewMember? _shownCrewMember(String crewMemberId) => modeBloc
-      .state
-      .snapshot
-      ?.slotsByDayId
-      .values
-      .expand((slots) => slots)
-      .expand((slot) => slot.crew)
-      .firstWhereOrNull((member) => member.id == crewMemberId);
-
-  /// Get day event [eventId] as the mode shows it, or null when it holds no such event.
-  OcptShootingDayEvent? _shownEvent(String eventId) => modeBloc.state.snapshot?.eventsByDayId.values
-      .expand((events) => events)
-      .firstWhereOrNull((event) => event.id == eventId);
-
-  /// Get block [blockId] as the mode shows it, or null when it holds no such block.
-  OcptShootingDayBlock? _shownBlock(String blockId) => modeBloc.state.snapshot?.blocksByDayId.values
-      .expand((blocks) => blocks)
-      .firstWhereOrNull((block) => block.id == blockId);
 }
