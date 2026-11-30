@@ -290,31 +290,30 @@ class OcptResourcesElementsBloc
     OcptResourcesElementFieldChangedEvent event,
     Emitter<OcptResourcesElementsState> emitter,
   ) async {
-    if (event.field != OcptElementField.cost) {
-      rememberEditBase(
-        (event.elementId, event.field),
-        table: 'elements',
-        rowId: event.elementId,
-        column: event.field.name,
-        stored: () {
-          final element = modeBloc.state.elements.firstWhereOrNull(
-            (element) => element.id == event.elementId,
-          );
+    // A cost is typed as text but stored as a number of cents, which is what its base is.
+    rememberEditBase(
+      (event.elementId, event.field),
+      table: 'elements',
+      rowId: event.elementId,
+      column: event.field.name,
+      stored: () {
+        final element = modeBloc.state.elements.firstWhereOrNull(
+          (element) => element.id == event.elementId,
+        );
 
-          return switch (event.field) {
-            _ when element == null => null,
-            OcptElementField.name => element.name,
-            OcptElementField.subCategory => element.subCategory,
-            OcptElementField.quantity => element.quantity,
-            OcptElementField.ownerNotes => element.ownerNotes,
-            OcptElementField.storageNotes => element.storageNotes,
-            OcptElementField.cost => null,
-            OcptElementField.purposeNotes => element.purposeNotes,
-            OcptElementField.notes => element.notes,
-          };
-        },
-      );
-    }
+        return switch (event.field) {
+          _ when element == null => null,
+          OcptElementField.name => element.name,
+          OcptElementField.subCategory => element.subCategory,
+          OcptElementField.quantity => element.quantity,
+          OcptElementField.ownerNotes => element.ownerNotes,
+          OcptElementField.storageNotes => element.storageNotes,
+          OcptElementField.cost => element.cost,
+          OcptElementField.purposeNotes => element.purposeNotes,
+          OcptElementField.notes => element.notes,
+        };
+      },
+    );
     final pending = Map<(String, OcptElementField), String>.of(state.pendingElementFieldEdits)
       ..[(event.elementId, event.field)] = event.rawValue;
     emitter(state.copyWithFieldEditTyped(pendingElementFieldEdits: pending));

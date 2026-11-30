@@ -300,19 +300,17 @@ class OcptResourcesPeopleBloc
     OcptResourcesPersonFieldChangedEvent event,
     Emitter<OcptResourcesPeopleState> emitter,
   ) async {
-    if (event.field != OcptPersonField.maxDailyPresenceMinutes &&
-        event.field != OcptPersonField.commuteKmMilli) {
-      rememberEditBase(
-        (event.personId, event.field),
-        table: 'people',
-        rowId: event.personId,
-        column: event.field.name,
-        stored: () => _storedText(
-          modeBloc.state.people.firstWhereOrNull((person) => person.id == event.personId),
-          event.field,
-        ),
-      );
-    }
+    // A presence or a commute is typed as text but stored as a number, which is what its base is.
+    rememberEditBase(
+      (event.personId, event.field),
+      table: 'people',
+      rowId: event.personId,
+      column: event.field.name,
+      stored: () => _storedValue(
+        modeBloc.state.people.firstWhereOrNull((person) => person.id == event.personId),
+        event.field,
+      ),
+    );
     final pending = Map<(String, OcptPersonField), String>.of(state.pendingFieldEdits)
       ..[(event.personId, event.field)] = event.rawValue;
     emitter(state.copyWithFieldEditTyped(pendingFieldEdits: pending));
@@ -853,9 +851,9 @@ class OcptResourcesPeopleBloc
     }
   }
 
-  /// Get the text [person] holds for [field], or null for a person the data no longer has and the
-  /// two fields that are numbers.
-  static String? _storedText(OcptPerson? person, OcptPersonField field) => switch (field) {
+  /// Get the value [person] holds for [field]: the text, or the number of the two fields that are
+  /// numbers; null for a person the data no longer has.
+  static Object? _storedValue(OcptPerson? person, OcptPersonField field) => switch (field) {
     _ when person == null => null,
     OcptPersonField.firstName => person.firstName,
     OcptPersonField.lastName => person.lastName,
@@ -868,7 +866,8 @@ class OcptResourcesPeopleBloc
     OcptPersonField.region => person.region,
     OcptPersonField.country => person.country,
     OcptPersonField.minorNotes => person.minorNotes,
-    OcptPersonField.maxDailyPresenceMinutes || OcptPersonField.commuteKmMilli => null,
+    OcptPersonField.maxDailyPresenceMinutes => person.maxDailyPresenceMinutes,
+    OcptPersonField.commuteKmMilli => person.commuteKmMilli,
     OcptPersonField.accommodationNotes => person.accommodationNotes,
     OcptPersonField.travelNotes => person.travelNotes,
     OcptPersonField.dietaryNotes => person.dietaryNotes,

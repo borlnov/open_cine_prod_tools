@@ -357,38 +357,38 @@ class OcptResourcesLocationsBloc
     OcptResourcesLocationFieldChangedEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) async {
-    if (event.field != OcptLocationField.latitude && event.field != OcptLocationField.longitude) {
-      rememberEditBase(
-        (event.locationId, event.field),
-        table: 'locations',
-        rowId: event.locationId,
-        column: event.field.name,
-        stored: () {
-          final location = modeBloc.state.locations.firstWhereOrNull(
-            (location) => location.id == event.locationId,
-          );
+    // A coordinate is typed as text but stored as a number, which is what its base is.
+    rememberEditBase(
+      (event.locationId, event.field),
+      table: 'locations',
+      rowId: event.locationId,
+      column: event.field.name,
+      stored: () {
+        final location = modeBloc.state.locations.firstWhereOrNull(
+          (location) => location.id == event.locationId,
+        );
 
-          return switch (event.field) {
-            _ when location == null => null,
-            OcptLocationField.name => location.name,
-            OcptLocationField.addressLine1 => location.addressLine1,
-            OcptLocationField.addressLine2 => location.addressLine2,
-            OcptLocationField.postalCode => location.postalCode,
-            OcptLocationField.city => location.city,
-            OcptLocationField.region => location.region,
-            OcptLocationField.country => location.country,
-            OcptLocationField.latitude || OcptLocationField.longitude => null,
-            OcptLocationField.contactNotes => location.contactNotes,
-            OcptLocationField.permitLabel => location.permitLabel,
-            OcptLocationField.parkingNotes => location.parkingNotes,
-            OcptLocationField.powerNotes => location.powerNotes,
-            OcptLocationField.facilitiesNotes => location.facilitiesNotes,
-            OcptLocationField.constraintsNotes => location.constraintsNotes,
-            OcptLocationField.notes => location.notes,
-          };
-        },
-      );
-    }
+        return switch (event.field) {
+          _ when location == null => null,
+          OcptLocationField.name => location.name,
+          OcptLocationField.addressLine1 => location.addressLine1,
+          OcptLocationField.addressLine2 => location.addressLine2,
+          OcptLocationField.postalCode => location.postalCode,
+          OcptLocationField.city => location.city,
+          OcptLocationField.region => location.region,
+          OcptLocationField.country => location.country,
+          OcptLocationField.latitude => location.latitude,
+          OcptLocationField.longitude => location.longitude,
+          OcptLocationField.contactNotes => location.contactNotes,
+          OcptLocationField.permitLabel => location.permitLabel,
+          OcptLocationField.parkingNotes => location.parkingNotes,
+          OcptLocationField.powerNotes => location.powerNotes,
+          OcptLocationField.facilitiesNotes => location.facilitiesNotes,
+          OcptLocationField.constraintsNotes => location.constraintsNotes,
+          OcptLocationField.notes => location.notes,
+        };
+      },
+    );
     final pending = Map<(String, OcptLocationField), String>.of(state.pendingLocationFieldEdits)
       ..[(event.locationId, event.field)] = event.rawValue;
     emitter(state.copyWithLocationFieldEditTyped(pendingLocationFieldEdits: pending));
