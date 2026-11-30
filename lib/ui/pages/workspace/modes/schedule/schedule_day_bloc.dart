@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:act_global_manager/act_global_manager.dart';
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart' show useResult;
@@ -12,6 +13,10 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_s
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day_block.dart';
+import 'package:open_cine_prod_tools/models/ocpt_shooting_day_event.dart';
+import 'package:open_cine_prod_tools/models/ocpt_shooting_slot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_shooting_slot_crew_member.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_pending_edits.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_schedule_field_target.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -293,11 +298,18 @@ class OcptScheduleDayBloc
       return;
     }
 
-    final updated = await _scheduleService.updateSlot(
-      database: project.database,
-      slotId: event.slotId,
-      locationId: Value(event.locationId),
-      setId: Value(event.setId),
+    final shown = _shownSlot(event.slotId);
+    final updated = await ocptRunWithEditBases(
+      {
+        if (shown != null)
+          ('shooting_slots', event.slotId): {'locationId': shown.locationId, 'setId': shown.setId},
+      },
+      () => _scheduleService.updateSlot(
+        database: project.database,
+        slotId: event.slotId,
+        locationId: Value(event.locationId),
+        setId: Value(event.setId),
+      ),
     );
     if (updated.isError) {
       return;
@@ -316,12 +328,23 @@ class OcptScheduleDayBloc
       return;
     }
 
-    final anchored = await _scheduleService.setSlotAnchor(
-      database: project.database,
-      slotId: event.slotId,
-      edge: event.edge,
-      minute: event.minute,
-      sourceSlotId: event.sourceSlotId,
+    final shown = _shownSlot(event.slotId);
+    final anchored = await ocptRunWithEditBases(
+      {
+        if (shown != null)
+          ('shooting_slots', event.slotId): {
+            'anchorEdge': shown.anchorEdge,
+            'anchorMinute': shown.anchorMinute,
+            'anchorSlotId': shown.anchorSlotId,
+          },
+      },
+      () => _scheduleService.setSlotAnchor(
+        database: project.database,
+        slotId: event.slotId,
+        edge: event.edge,
+        minute: event.minute,
+        sourceSlotId: event.sourceSlotId,
+      ),
     );
     if (anchored.isError) {
       return;
@@ -405,11 +428,21 @@ class OcptScheduleDayBloc
       return;
     }
 
-    final updated = await _scheduleService.updateSlotCrewMember(
-      database: project.database,
-      crewMemberId: event.crewMemberId,
-      positionId: Value(event.positionId),
-      customLabel: Value(event.customLabel),
+    final shown = _shownCrewMember(event.crewMemberId);
+    final updated = await ocptRunWithEditBases(
+      {
+        if (shown != null)
+          ('shooting_slot_crew', event.crewMemberId): {
+            'positionId': shown.positionId,
+            'customLabel': shown.customLabel,
+          },
+      },
+      () => _scheduleService.updateSlotCrewMember(
+        database: project.database,
+        crewMemberId: event.crewMemberId,
+        positionId: Value(event.positionId),
+        customLabel: Value(event.customLabel),
+      ),
     );
     if (updated.isError) {
       return;
@@ -600,10 +633,16 @@ class OcptScheduleDayBloc
       return;
     }
 
-    final updated = await _scheduleService.updateDayEvent(
-      database: project.database,
-      eventId: event.eventId,
-      minute: Value(event.minute),
+    final shown = _shownEvent(event.eventId);
+    final updated = await ocptRunWithEditBases(
+      {
+        if (shown != null) ('shooting_day_events', event.eventId): {'minute': shown.minute},
+      },
+      () => _scheduleService.updateDayEvent(
+        database: project.database,
+        eventId: event.eventId,
+        minute: Value(event.minute),
+      ),
     );
     if (updated.isError) {
       return;
@@ -715,10 +754,17 @@ class OcptScheduleDayBloc
       return;
     }
 
-    final updated = await _scheduleService.updateBlock(
-      database: project.database,
-      blockId: event.blockId,
-      durationMinutes: Value(event.durationMinutes),
+    final shown = _shownBlock(event.blockId);
+    final updated = await ocptRunWithEditBases(
+      {
+        if (shown != null)
+          ('shooting_day_blocks', event.blockId): {'durationMinutes': shown.durationMinutes},
+      },
+      () => _scheduleService.updateBlock(
+        database: project.database,
+        blockId: event.blockId,
+        durationMinutes: Value(event.durationMinutes),
+      ),
     );
     if (updated.isError) {
       return;
@@ -737,10 +783,17 @@ class OcptScheduleDayBloc
       return;
     }
 
-    final updated = await _scheduleService.updateBlock(
-      database: project.database,
-      blockId: event.blockId,
-      anchorMinute: Value(event.anchorMinute),
+    final shown = _shownBlock(event.blockId);
+    final updated = await ocptRunWithEditBases(
+      {
+        if (shown != null)
+          ('shooting_day_blocks', event.blockId): {'anchorMinute': shown.anchorMinute},
+      },
+      () => _scheduleService.updateBlock(
+        database: project.database,
+        blockId: event.blockId,
+        anchorMinute: Value(event.anchorMinute),
+      ),
     );
     if (updated.isError) {
       return;
@@ -761,10 +814,16 @@ class OcptScheduleDayBloc
       return;
     }
 
-    final updated = await _scheduleService.updateBlock(
-      database: project.database,
-      blockId: event.blockId,
-      sceneId: Value(event.sceneId),
+    final shown = _shownBlock(event.blockId);
+    final updated = await ocptRunWithEditBases(
+      {
+        if (shown != null) ('shooting_day_blocks', event.blockId): {'sceneId': shown.sceneId},
+      },
+      () => _scheduleService.updateBlock(
+        database: project.database,
+        blockId: event.blockId,
+        sceneId: Value(event.sceneId),
+      ),
     );
     if (updated.isError) {
       return;
@@ -976,4 +1035,29 @@ class OcptScheduleDayBloc
 
     return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
   }
+
+  /// Get slot [slotId] as the mode shows it, or null when it holds no such slot.
+  OcptShootingSlot? _shownSlot(String slotId) => modeBloc.state.snapshot?.slotsByDayId.values
+      .expand((slots) => slots)
+      .firstWhereOrNull((slot) => slot.id == slotId);
+
+  /// Get crew assignment [crewMemberId] as the mode shows it, or null when it holds none.
+  OcptShootingSlotCrewMember? _shownCrewMember(String crewMemberId) => modeBloc
+      .state
+      .snapshot
+      ?.slotsByDayId
+      .values
+      .expand((slots) => slots)
+      .expand((slot) => slot.crew)
+      .firstWhereOrNull((member) => member.id == crewMemberId);
+
+  /// Get day event [eventId] as the mode shows it, or null when it holds no such event.
+  OcptShootingDayEvent? _shownEvent(String eventId) => modeBloc.state.snapshot?.eventsByDayId.values
+      .expand((events) => events)
+      .firstWhereOrNull((event) => event.id == eventId);
+
+  /// Get block [blockId] as the mode shows it, or null when it holds no such block.
+  OcptShootingDayBlock? _shownBlock(String blockId) => modeBloc.state.snapshot?.blocksByDayId.values
+      .expand((blocks) => blocks)
+      .firstWhereOrNull((block) => block.id == blockId);
 }

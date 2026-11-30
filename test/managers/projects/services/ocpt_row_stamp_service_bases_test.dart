@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
+import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 
 /// Run the tests of the base-aware saves of [OcptRowStampService].
@@ -93,6 +94,26 @@ void main() {
 
     expect(await conflicts(OcptSyncConflictKind.fieldJournal), hasLength(1));
     expect(await conflicts(OcptSyncConflictKind.fieldOverwritten), isEmpty);
+  });
+
+  test('an enumeration replacing a peer one is recorded as the name it is stored as', () async {
+    final current = await insertShot();
+    await database.customStatement("UPDATE shots SET status = 'retake' WHERE id = 'shot-1'");
+    await database.customStatement(
+      "INSERT OR REPLACE INTO row_field_versions (table_name, row_id, column_name, version, "
+      "device_id) VALUES ('shots', 'shot-1', 'status', 9, 'peer')",
+    );
+    final stored = await (database.select(database.ocptShotsTable)).getSingle();
+    await save(
+      stored,
+      stored.copyWith(status: OcptShotStatus.shot),
+      bases: {'status': current.status},
+    );
+
+    final found = await conflicts(OcptSyncConflictKind.fieldJournal);
+    expect(found, hasLength(1));
+    expect(found.single.loserText, '"retake"');
+    expect(found.single.winnerText, '"shot"');
   });
 
   test('nothing is recorded when the stored value is the base or the new value', () async {

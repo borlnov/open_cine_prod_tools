@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_schedule_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_schedule_reload_scope.dart';
+import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_bloc.dart';
@@ -352,6 +353,78 @@ void main() {
     expect(dayBloc.state.pendingFieldEdits.values, contains('typed'));
 
     await database.customStatement('ALTER TABLE shooting_days_gone RENAME TO shooting_days');
+    await dayBloc.close();
+    await bloc.close();
+  });
+
+  test('a duration set after a peer set one is told in the journal', () async {
+    final fixture = await writePlacedShot();
+    final bloc = buildBloc();
+    final dayBloc = buildDay(bloc);
+    await waitForState(bloc, (state) => !state.isLoading);
+
+    // A peer's duration is in the project, which the mode has not read yet.
+    await peerWrites(
+      'shooting_day_blocks',
+      fixture.blockId,
+      'duration_minutes',
+      'durationMinutes',
+      '45',
+    );
+
+    dayBloc.add(
+      OcptScheduleBlockDurationChangedEvent(blockId: fixture.blockId, durationMinutes: 60),
+    );
+    await waitForState(
+      bloc,
+      (state) => state.snapshot!.blocksByDayId[fixture.dayId]!.single.durationMinutes == 60,
+    );
+
+    final journal = await conflictsOf(OcptSyncConflictKind.fieldJournal);
+    expect(journal, hasLength(1));
+    expect(journal.single.columnName, 'durationMinutes');
+    expect(journal.single.loserText, contains('45'));
+    await dayBloc.close();
+    await bloc.close();
+  });
+
+  test('a status set after a peer set one is told in the journal', () async {
+    final fixture = await writePlacedShot();
+    final bloc = buildBloc();
+    await waitForState(bloc, (state) => !state.isLoading);
+
+    await peerWrites('shooting_days', fixture.dayId, 'status', 'status', 'cancelled');
+
+    bloc.add(
+      OcptScheduleDayStatusChangedEvent(dayId: fixture.dayId, status: OcptShootingDayStatus.shot),
+    );
+    await waitForState(
+      bloc,
+      (state) => state.daysById[fixture.dayId]?.status == OcptShootingDayStatus.shot,
+    );
+
+    final journal = await conflictsOf(OcptSyncConflictKind.fieldJournal);
+    expect(journal, hasLength(1));
+    expect(journal.single.columnName, 'status');
+    expect(journal.single.loserText, contains('cancelled'));
+    await bloc.close();
+  });
+
+  test('a change nobody else made over is written with nothing told', () async {
+    final fixture = await writePlacedShot();
+    final bloc = buildBloc();
+    final dayBloc = buildDay(bloc);
+    await waitForState(bloc, (state) => !state.isLoading);
+
+    dayBloc.add(
+      OcptScheduleBlockDurationChangedEvent(blockId: fixture.blockId, durationMinutes: 60),
+    );
+    await waitForState(
+      bloc,
+      (state) => state.snapshot!.blocksByDayId[fixture.dayId]!.single.durationMinutes == 60,
+    );
+
+    expect(await conflictsOf(OcptSyncConflictKind.fieldJournal), isEmpty);
     await dayBloc.close();
     await bloc.close();
   });

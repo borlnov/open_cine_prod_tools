@@ -245,6 +245,8 @@ class OcptRowStampService extends AbsWithLifeCycle {
         rowId: rowId,
         current: current.toJson(),
         next: nextJson,
+        currentRaw: _rawValuesOf(database, table, current),
+        nextRaw: _rawValuesOf(database, table, next),
         changedColumnNames: written,
         bases: allBases,
         stamps: stamps,
@@ -276,6 +278,8 @@ class OcptRowStampService extends AbsWithLifeCycle {
     required String rowId,
     required Map<String, Object?> current,
     required Map<String, Object?> next,
+    required Map<String, Object?> currentRaw,
+    required Map<String, Object?> nextRaw,
     required Iterable<String> changedColumnNames,
     required Map<String, Object?> bases,
     required OcptRowStampService stamps,
@@ -317,10 +321,30 @@ class OcptRowStampService extends AbsWithLifeCycle {
         tableName: tableName,
         rowId: rowId,
         column: column,
-        replaced: current[column],
-        value: next[column],
+        replaced: currentRaw[column],
+        value: nextRaw[column],
       );
     }
+  }
+
+  /// Get the raw SQL cell values [row] is stored as, by Dart column name: what the conflicts record
+  /// and show, a date as the text it is stored as and an enumeration as the name its converter
+  /// stores, where `toJson` would give a number of milliseconds or the enumeration itself.
+  static Map<String, Object?> _rawValuesOf<D extends DataClass>(
+    OcptProjectDatabase database,
+    TableInfo<Table, D> table,
+    D row,
+  ) {
+    final context = GenerationContext.fromDb(database);
+    final columns = _fullyPresentCompanion(row).toColumns(false);
+
+    return {
+      for (final column in table.$columns)
+        ocptDartFieldName(column.name): switch (columns[column.name]) {
+          final Variable<Object> variable => variable.mapToSimpleValue(context),
+          _ => null,
+        },
+    };
   }
 
   /// Get [row] seen as an `UpdateCompanion` with every column marked present — even the null ones —

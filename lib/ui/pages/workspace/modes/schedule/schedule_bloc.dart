@@ -28,6 +28,7 @@ import 'package:open_cine_prod_tools/models/ocpt_role_candidate.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_scene_display_number.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -840,10 +841,17 @@ class OcptScheduleBloc extends BlocForMixin<OcptScheduleState>
       return;
     }
 
-    final updated = await _scheduleService.updateDay(
-      database: project.database,
-      dayId: event.dayId,
-      date: Value(event.date),
+    final shown = state.daysById[event.dayId];
+    final updated = await ocptRunWithEditBases(
+      {
+        if (shown != null)
+          ('shooting_days', event.dayId): {'date': shown.date.millisecondsSinceEpoch},
+      },
+      () => _scheduleService.updateDay(
+        database: project.database,
+        dayId: event.dayId,
+        date: Value(event.date),
+      ),
     );
     if (updated.isError) {
       return;
@@ -862,10 +870,16 @@ class OcptScheduleBloc extends BlocForMixin<OcptScheduleState>
       return;
     }
 
-    final updated = await _scheduleService.updateDay(
-      database: project.database,
-      dayId: event.dayId,
-      status: Value(event.status),
+    final shown = state.daysById[event.dayId];
+    final updated = await ocptRunWithEditBases(
+      {
+        if (shown != null) ('shooting_days', event.dayId): {'status': shown.status},
+      },
+      () => _scheduleService.updateDay(
+        database: project.database,
+        dayId: event.dayId,
+        status: Value(event.status),
+      ),
     );
     if (updated.isError) {
       return;
