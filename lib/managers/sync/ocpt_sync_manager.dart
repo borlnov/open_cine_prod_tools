@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dar
 import 'package:open_cine_prod_tools/managers/sync/ocpt_pending_edits_registry.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_conflict_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_consistency_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_pairing_service.dart';
@@ -103,6 +104,9 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// The conflict service, built on first use and exposed through [conflictService].
   OcptConflictService? _conflictService;
 
+  /// The consistency service, built on first use and exposed through [consistencyService].
+  OcptConsistencyService? _consistencyService;
+
   /// The device name service, built on first use and exposed through [deviceService].
   OcptSyncDeviceService? _deviceService;
 
@@ -157,6 +161,16 @@ class OcptSyncManager extends AbsWithLifeCycle {
     logger: _logger.createSubLogger(subCategory: 'conflicts'),
     screenplayService:
         (_projectsManagerOverride ?? globalGetIt().get<OcptProjectsManager>()).screenplayService,
+    deviceId: (_propertiesManagerOverride ?? globalGetIt().get<OcptPropertiesManager>())
+        .loadOrCreateDeviceId,
+  );
+
+  /// Get the service reading the consistency alerts of the open project and acting on them, built
+  /// on first use like [conflictService].
+  OcptConsistencyService get consistencyService => _consistencyService ??= OcptConsistencyService(
+    logger: _logger.createSubLogger(subCategory: 'consistency'),
+    roleIndexService:
+        (_projectsManagerOverride ?? globalGetIt().get<OcptProjectsManager>()).roleIndexService,
     deviceId: (_propertiesManagerOverride ?? globalGetIt().get<OcptPropertiesManager>())
         .loadOrCreateDeviceId,
   );
