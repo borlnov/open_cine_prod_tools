@@ -95,10 +95,7 @@ String ocptFormatFieldValue({
     OcptFieldValueKind.text => _plain(value),
     OcptFieldValueKind.integer => number == null ? null : '${number.round()}',
     OcptFieldValueKind.decimal => number == null ? null : labels.formatNumber(number),
-    OcptFieldValueKind.date =>
-      number == null
-          ? null
-          : labels.formatDate(DateTime.fromMillisecondsSinceEpoch(number.toInt() * 1000)),
+    OcptFieldValueKind.date => _date(value, labels),
     OcptFieldValueKind.minuteOfDay => number == null ? null : ocptFormatDayMinute(number.toInt()),
     OcptFieldValueKind.minutes => number == null ? null : ocptFormatMinuteDuration(number.toInt()),
     OcptFieldValueKind.durationMs => number == null ? null : _duration(number.toInt()),
@@ -124,6 +121,16 @@ String ocptFormatFieldValue({
   };
 
   return shown ?? _plain(value);
+}
+
+/// Get the date [value] stands for, an ISO 8601 text (how the project file stores a date) or the
+/// seconds since the epoch, or null when it is neither.
+String? _date(Object value, OcptFieldValueLabels labels) {
+  final date = value is String
+      ? DateTime.tryParse(value)
+      : (value is num ? DateTime.fromMillisecondsSinceEpoch(value.toInt() * 1000) : null);
+
+  return date == null ? null : labels.formatDate(date.toLocal());
 }
 
 /// Get [value] as the text it is, a blob as its size.

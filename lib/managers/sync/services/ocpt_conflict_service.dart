@@ -10,13 +10,17 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_s
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_lineage.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_field_conflict_ops.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_object_place_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_project_info_table.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_decisions.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_groups.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_passage.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_field_conflict_keys.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_object_place.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -317,6 +321,25 @@ class OcptConflictService extends AbsOcptService {
     "loadFieldConflicts",
     () => OcptFieldConflictOps.load(database: fileDatabase, now: now),
   );
+
+  /// Load what [conflicts] need to be read: where the objects they are about stand, and the
+  /// currency of the project.
+  @useResult
+  Future<OcptDatabaseResult<OcptFieldConflictContext>> loadFieldContext({
+    required OcptProjectDatabase fileDatabase,
+    required OcptFieldConflicts conflicts,
+  }) => guardResult("loadFieldContext", () async {
+    final places = await OcptObjectPlaceOps.load(
+      database: fileDatabase,
+      keys: ocptFieldConflictPlaceKeys(conflicts),
+    );
+    final info = await fileDatabase.select(fileDatabase.ocptProjectInfoTable).getSingleOrNull();
+
+    return OcptFieldConflictContext(
+      places: places,
+      currencyCode: info?.currencyCode ?? ocptDefaultCurrencyCode,
+    );
+  });
 
   /// Write the decision [choice] about the conflict [conflictId] about a column or a row, in one
   /// transaction (see `OcptFieldConflictOps.resolve`): [OcptConflictChoice.keep] writes only the

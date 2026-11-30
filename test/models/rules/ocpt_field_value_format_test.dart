@@ -70,8 +70,8 @@ void main() {
   });
 
   test('dates, booleans and weekdays are formatted', () {
-    final seconds = DateTime(2026, 3, 4).millisecondsSinceEpoch ~/ 1000;
-    expect(_format('shooting_days', 'date', seconds), '2026-3-4');
+    expect(_format('shooting_days', 'date', '2026-03-04T00:00:00.000'), '2026-3-4');
+    expect(_format('shooting_days', 'date', 'not a date'), 'not a date');
     expect(_format('elements', 'is_secured', 1), 'Yes');
     expect(_format('elements', 'is_secured', 0), 'No');
     expect(_format('people', 'is_transport_autonomous', null), '—');

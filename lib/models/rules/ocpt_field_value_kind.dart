@@ -16,7 +16,7 @@ enum OcptFieldValueKind {
   /// A real number shown as it is (a coordinate).
   decimal,
 
-  /// A calendar date, stored as the seconds since the epoch.
+  /// A calendar date, stored as an ISO 8601 text.
   date,
 
   /// A point of a day, as minutes since the day's midnight.
