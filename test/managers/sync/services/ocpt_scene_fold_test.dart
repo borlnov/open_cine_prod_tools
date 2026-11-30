@@ -7,6 +7,8 @@ import 'dart:io';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_scene_fold_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_scene_id.dart';
@@ -151,6 +153,71 @@ void main() {
     expect(await foldCount(all[0]), 0);
     for (final replica in all) {
       expect(await sceneOfShot(replica, 'late-shot'), isNull, reason: replica.deviceId);
+    }
+  });
+
+  test('a scene that is live again is no longer followed', () async {
+    final all = await shared();
+    String idOf(String text) => ocptDeterministicSceneId(
+      screenplayId: ocptSyncReplicaScreenplayId,
+      fountainText: text,
+      headingIndex: 0,
+    );
+    var counter = 0;
+    String textFor(String who, int n) => '$_heading\n\nAction by $who $n.\n';
+    while (idOf(textFor('A', counter)).compareTo(idOf(textFor('B', counter))) >= 0) {
+      counter++;
+    }
+    final bScene = idOf(textFor('B', counter));
+
+    await all[1].save(textFor('B', counter));
+    await all[1].sync(relay);
+    await all[0].save(textFor('A', counter));
+    await settle(all);
+    expect(await foldCount(all[0]), 1);
+
+    // The folded scene comes back to life (a restore) and somebody writes under it.
+    final replica = all[0];
+    await replica.setColumns('scenes', bScene, {'is_deleted': 0});
+    await insertShot(replica, 'shot-under-revived', bScene);
+    final stamps = await OcptRowStampService.seed(
+      database: replica.database,
+      deviceId: replica.deviceId,
+    );
+    await replica.database.transaction(
+      () => OcptSceneFoldOps.followFolds(database: replica.database, stamps: stamps),
+    );
+
+    expect(await sceneOfShot(replica, 'shot-under-revived'), bScene);
+  });
+
+  test('a shot under a folded scene whose survivor was deleted is detached', () async {
+    final all = await shared();
+    String idOf(String text) => ocptDeterministicSceneId(
+      screenplayId: ocptSyncReplicaScreenplayId,
+      fountainText: text,
+      headingIndex: 0,
+    );
+    var counter = 0;
+    String textFor(String who, int n) => '$_heading\n\nAction by $who $n.\n';
+    while (idOf(textFor('A', counter)).compareTo(idOf(textFor('B', counter))) >= 0) {
+      counter++;
+    }
+    final bScene = idOf(textFor('B', counter));
+
+    await all[1].save(textFor('B', counter));
+    await all[1].sync(relay);
+    await all[0].save(textFor('A', counter));
+    await settle(all);
+    expect(await foldCount(all[0]), 1);
+
+    // A cuts the survivor from the text while B writes a shot under the scene it folded away.
+    await all[0].save('Only an action.\n');
+    await insertShot(all[1], 'orphan-shot', bScene);
+    await settle(all);
+
+    for (final replica in all) {
+      expect(await sceneOfShot(replica, 'orphan-shot'), isNull, reason: replica.deviceId);
     }
   });
 }

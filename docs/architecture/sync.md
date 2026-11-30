@@ -490,11 +490,13 @@ person wrote.**
 - **Scene folds.** `scene_folds` (synchronised, grow-only, out of the version payload: a restore
   must not forget which scene took another's place) records `sceneId → survivorId`, written by
   `OcptSceneIndexMergeOps.mergeScene` alone. After a changeset that touched a table naming a scene
-  (`OcptSceneFoldOps.touchingTables`), `OcptScreenplayService.followFoldsAndDetach` re-points every
-  live row under a folded scene onto its survivor (chains followed, survivor live, engine writes:
-  quiet, and a second run finds nothing). Never by heading: a scene a person deleted or cut has no
+  (`ocptSceneNamingTables`), `OcptScreenplayService.followFoldsAndDetach` re-points every
+  live row under a scene a fold tombstoned onto its survivor (chains followed, survivor live, source
+  still tombstoned, engine writes: quiet, and a second run finds nothing). A source that is live
+  again keeps what is written under it. Never by heading: a scene a person deleted or cut has no
   fold, so two identical headings stay two scenes and deleting one moves nothing. The shots under
-  a scene cut from the text are detached as a save detaches them, and stay listed with the heading.
+  a scene cut from the text, or folded into a survivor deleted since, are detached as a save
+  detaches them, and stay listed with the heading.
 - **Work inside something deleted** extends the edit versus delete of this section. A row created
   or changed by a device that did not know of the deletion of one of its owners
   (`ocptOwnershipReferences`, transitively, `OcptOwnershipWalker`) is told on the **topmost deleted

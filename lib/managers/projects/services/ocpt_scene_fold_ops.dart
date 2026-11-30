@@ -15,52 +15,34 @@ const _maxChainLength = 32;
 /// Only the engine path calls it, inside the transaction that applied a changeset: a person's save
 /// never does.
 abstract final class OcptSceneFoldOps {
-  /// Re-point onto the survivor every live row written under a scene that has a fold fact, and
-  /// answer whether it moved any.
+  /// Re-point onto the survivor every live row written under a scene that a fold tombstoned.
   ///
   /// The survivor is read through the chain of folds (a scene folded into one that was folded
   /// into another), and a survivor that is deleted, or that is gone, moves nothing: a scene a
   /// person deleted, or that was cut from the text, was never folded, and **no heading is ever
-  /// compared** — only a fact a fold wrote moves a row. The writes are the engine's, so they are
-  /// quiet, and a second run finds nothing to move.
-  static Future<bool> followFolds({
+  /// compared** — only a fact a fold wrote moves a row. A source that is live again (a restore, a
+  /// revival of its id by the text) is a scene like any other and keeps what is written under it.
+  /// The writes are the engine's, so they are quiet, and a second run finds nothing to move.
+  static Future<void> followFolds({
     required OcptProjectDatabase database,
     required OcptRowStampService stamps,
   }) async {
-    final folds = await (database.select(
-      database.ocptSceneFoldsTable,
-    )..where((table) => table.isDeleted.not())).get();
-    if (folds.isEmpty) {
-      return false;
-    }
-
-    final survivorOf = {for (final fold in folds) fold.sceneId: fold.survivorId};
-    String resolve(String sceneId) {
-      var current = sceneId;
-      for (var depth = 0; depth < _maxChainLength; depth++) {
-        final next = survivorOf[current];
-        if (next == null || next == sceneId) {
-          break;
-        }
-        current = next;
-      }
-
-      return current;
+    final survivorOf = await _survivorsOfFolds(database);
+    if (survivorOf.isEmpty) {
+      return;
     }
 
     final sources = survivorOf.keys.toList()..sort();
     final withRows = await _scenesWithLiveRows(database, sources);
-    var moved = false;
     for (final source in sources) {
       if (!withRows.contains(source)) {
         continue;
       }
 
-      final survivor = resolve(source);
-      final survivorRow = await (database.select(
-        database.ocptScenesTable,
-      )..where((table) => table.id.equals(survivor) & table.isDeleted.not())).getSingleOrNull();
-      if (survivor == source || survivorRow == null) {
+      final survivor = _resolve(survivorOf, source);
+      if (survivor == source ||
+          !await _isSceneDeleted(database, source, isDeleted: true) ||
+          !await _isSceneDeleted(database, survivor, isDeleted: false)) {
         continue;
       }
 
@@ -70,14 +52,12 @@ abstract final class OcptSceneFoldOps {
         targetSceneId: survivor,
         stamps: stamps,
       );
-      moved = true;
     }
-
-    return moved;
   }
 
   /// Get the tombstoned scenes of live screenplays that a live shot still names, and that no fold
-  /// replaces: a scene another replica cut from the text while somebody wrote a shot under it.
+  /// replaces: a scene another replica cut from the text while somebody wrote a shot under it, or
+  /// a scene folded into one that was deleted since.
   ///
   /// The shots are detached the way a save of the text detaches them
   /// (`OcptShotListService.detachShotsFromDeletedScenes`), so that they stay listed.
@@ -86,18 +66,67 @@ abstract final class OcptSceneFoldOps {
         .customSelect(
           'SELECT DISTINCT c.id AS id FROM shots s JOIN scenes c ON c.id = s.scene_id '
           'JOIN screenplays p ON p.id = c.screenplay_id '
-          'WHERE s.is_deleted = 0 AND c.is_deleted = 1 AND p.is_deleted = 0 '
-          'AND s.scene_id NOT IN (SELECT scene_id FROM scene_folds WHERE is_deleted = 0)',
+          'WHERE s.is_deleted = 0 AND c.is_deleted = 1 AND p.is_deleted = 0',
         )
         .get();
     if (rows.isEmpty) {
       return const [];
     }
 
+    final survivorOf = await _survivorsOfFolds(database);
+    final cut = <String>[];
+    for (final row in rows) {
+      final id = row.read<String>('id');
+      final survivor = _resolve(survivorOf, id);
+      // A scene a fold moves its shots out of is the other path's; the others are cut.
+      if (survivor == id || !await _isSceneDeleted(database, survivor, isDeleted: false)) {
+        cut.add(id);
+      }
+    }
+    if (cut.isEmpty) {
+      return const [];
+    }
+
     return (database.select(database.ocptScenesTable)
-          ..where((table) => table.id.isIn(rows.map((row) => row.read<String>('id')).toList()))
+          ..where((table) => table.id.isIn(cut))
           ..orderBy([(table) => OrderingTerm.asc(table.id)]))
         .get();
+  }
+
+  /// Get the survivor of every scene a live fold fact names, by scene id.
+  static Future<Map<String, String>> _survivorsOfFolds(OcptProjectDatabase database) async {
+    final folds = await (database.select(
+      database.ocptSceneFoldsTable,
+    )..where((table) => table.isDeleted.not())).get();
+
+    return {for (final fold in folds) fold.sceneId: fold.survivorId};
+  }
+
+  /// Get the scene [sceneId] followed through the chain of folds [survivorOf].
+  static String _resolve(Map<String, String> survivorOf, String sceneId) {
+    var current = sceneId;
+    for (var depth = 0; depth < _maxChainLength; depth++) {
+      final next = survivorOf[current];
+      if (next == null || next == sceneId) {
+        break;
+      }
+      current = next;
+    }
+
+    return current;
+  }
+
+  /// Tell whether the scene [sceneId] exists and its tombstone is [isDeleted].
+  static Future<bool> _isSceneDeleted(
+    OcptProjectDatabase database,
+    String sceneId, {
+    required bool isDeleted,
+  }) async {
+    final row = await (database.select(
+      database.ocptScenesTable,
+    )..where((table) => table.id.equals(sceneId))).getSingleOrNull();
+
+    return row != null && row.isDeleted == isDeleted;
   }
 
   /// Get the scenes of [sceneIds] under which at least one live row hangs.
