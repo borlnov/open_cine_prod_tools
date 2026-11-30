@@ -180,6 +180,8 @@ class _ElementTextField extends StatelessWidget {
       suffixText: suffixText,
       errorTextOf: errorTextOf,
       onChanged: onFieldChanged == null ? null : (value) => onFieldChanged(field, value),
+      conflictTableName: 'elements',
+      conflictColumnName: field.name,
     );
   }
 }

@@ -83,6 +83,8 @@ class OcptElementSheetTrackingCard extends StatelessWidget {
             onChanged: onFieldChanged == null
                 ? null
                 : (value) => onFieldChanged(OcptElementField.storageNotes, value),
+            conflictTableName: 'elements',
+            conflictColumnName: OcptElementField.storageNotes.name,
           ),
         ],
       ),
