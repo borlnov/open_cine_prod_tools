@@ -478,9 +478,11 @@ person wrote.**
   package and project duplication keep ids as they are, so none of them re-mints a link.
 - **Roles of the text.** `OcptRoleIndexReconcileOps` creates a role under
   `ocptDeterministicScreenplayRoleId(name)` and its episode link under the id of the pair: a
-  character both replicas wrote is one role. A tombstoned role of that id and name is revived with
-  what it carries; an id held by a live role of another name (a rename) leaves the new role a
-  random one; a role added by hand of the same name is another role, as before. The engine path
+  character both replicas wrote is one role. An id that already holds a row (a deleted role of the
+  name, which a cue that comes back does not resurrect, or a live role that was renamed) is passed
+  over for the next generation of the name (`generation:`), the same on every replica that holds
+  the same rows, so the new role is fresh and uncast, as it always was; a role added by hand of
+  the same name is another role, as before. The engine path
   mints nothing the user's save would not.
 - **Old doubles are read, never repaired.** Reads that list or count a pair
   (`ocptFirstRowPerKey`) keep the lowest id; a write goes to it; removing a scene from a set removes

@@ -104,20 +104,27 @@ void main() {
     expect(await liveLinks(all[0]), hasLength(1));
   });
 
-  test('a tombstoned deterministic role is revived when its cue comes back', () async {
-    final all = await shared();
-    await all[0].save(_text);
-    final id = ocptDeterministicScreenplayRoleId('ANNE');
-    await all[0].save('INT. HOUSE - DAY\n\nAction.\n');
-    await all[0].deleteRow('roles', id);
-    await all[0].save(_text);
+  test(
+    'a deleted role is not resurrected: its cue coming back gets the next deterministic id',
+    () async {
+      final all = await shared();
+      await all[0].save(_text);
+      final id = ocptDeterministicScreenplayRoleId('ANNE');
+      await all[0].save('INT. HOUSE - DAY\n\nAction.\n');
+      await all[0].deleteRow('roles', id);
+      await all[0].save(_text);
 
-    final roles = await liveRoles(all[0]);
-    expect([for (final role in roles) role.id], [id]);
-    expect(await liveLinks(all[0]), hasLength(1));
-  });
+      final roles = await liveRoles(all[0]);
+      expect(
+        [for (final role in roles) role.id],
+        [ocptDeterministicScreenplayRoleId('ANNE', generation: 1)],
+      );
+      expect(await all[0].read('roles', id, 'is_deleted'), 1);
+      expect(await liveLinks(all[0]), hasLength(1));
+    },
+  );
 
-  test('an id taken by a renamed role does not stop the cue from getting its own role', () async {
+  test('an id taken by a renamed role passes the cue to the next deterministic id', () async {
     final all = await shared();
     await all[0].insertRow(
       all[0].database.ocptRolesTable,
@@ -135,7 +142,7 @@ void main() {
     expect({for (final role in roles) role.name}, {'ANNE', 'ZOE'});
     expect(
       roles.where((role) => role.name == 'ANNE').single.id,
-      isNot(ocptDeterministicScreenplayRoleId('ANNE')),
+      ocptDeterministicScreenplayRoleId('ANNE', generation: 1),
     );
   });
 

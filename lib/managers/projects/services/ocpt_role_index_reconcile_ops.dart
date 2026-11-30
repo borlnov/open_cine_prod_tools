@@ -14,6 +14,9 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_role_origin.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 import 'package:uuid/uuid.dart';
 
+/// How many generations of the id of one name are tried before a random id is taken.
+const _maxRoleGenerations = 16;
+
 /// The reconciliation of the roles against the characters a screenplay's text names.
 ///
 /// What `OcptRoleIndexService` forwards to; that service documents the role index whole.
@@ -351,10 +354,10 @@ abstract final class OcptRoleIndexReconcileOps {
   /// Write the role the screenplay introduces under the name [name] and answer its id.
   ///
   /// The id is deterministic in the name (`ocptDeterministicScreenplayRoleId`), so another replica
-  /// reading the same new cue writes the very same row. A row already holding that id is the
-  /// character's own tombstoned role, which a cue that is back **revives** (with what it carries)
-  /// rather than collides with; one that is live, or that names somebody else (a rename), leaves
-  /// the id taken and the role gets a random one, as before.
+  /// reading the same new cue writes the very same row. An id that already holds a row, live (a
+  /// rename took it) or deleted (the character's earlier role, which a cue that is back does not
+  /// resurrect: the new role is fresh and uncast), is passed over for the next generation of the
+  /// name, the same on every replica that holds the same rows.
   static Future<String> _writeScreenplayRole({
     required OcptProjectDatabase database,
     required String name,
@@ -362,25 +365,20 @@ abstract final class OcptRoleIndexReconcileOps {
     required String? previousSortKey,
     required OcptRowStampService? stamps,
   }) async {
-    final deterministicId = ocptDeterministicScreenplayRoleId(name);
-    final taken = await (database.select(
-      database.ocptRolesTable,
-    )..where((table) => table.id.equals(deterministicId))).getSingleOrNull();
-
-    if (taken != null && taken.isDeleted && taken.isFromScreenplay && taken.name == name) {
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptRolesTable,
-        rowId: taken.id,
-        current: taken,
-        next: taken.copyWith(isDeleted: false, kind: kind, orphanedName: const Value(null)),
-        stamps: stamps,
-      );
-
-      return taken.id;
+    var roleId = '';
+    for (var generation = 0; generation < _maxRoleGenerations && roleId.isEmpty; generation++) {
+      final candidate = ocptDeterministicScreenplayRoleId(name, generation: generation);
+      final taken = await (database.select(
+        database.ocptRolesTable,
+      )..where((table) => table.id.equals(candidate))).getSingleOrNull();
+      if (taken == null) {
+        roleId = candidate;
+      }
+    }
+    if (roleId.isEmpty) {
+      roleId = const Uuid().v4();
     }
 
-    final roleId = taken == null ? deterministicId : const Uuid().v4();
     await OcptRowStampService.writeAndStamp(
       database: database,
       table: database.ocptRolesTable,

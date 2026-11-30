@@ -45,5 +45,14 @@ String ocptDeterministicRoleEpisodeId({required String roleId, required String s
 /// `roles.id`, one role for one character instead of two the cast would then have to tell apart.
 /// It is **not** [ocptDeterministicRoleId]: the migration mints that one for a hand-added silent
 /// role, which this role never replaces, and a screenplay-derived role must not collide with it.
-String ocptDeterministicScreenplayRoleId(String normalizedCharacterName) =>
-    const Uuid().v5(_ocptDeterministicIdNamespace, 'screenplay-role/$normalizedCharacterName');
+///
+/// [generation] is 0 for the first role of the name. A role that was deleted keeps its id for
+/// good, and the cue that comes back gets a **fresh** role, as it always did: the next generation,
+/// which two replicas that hold the same rows pick alike.
+String ocptDeterministicScreenplayRoleId(String normalizedCharacterName, {int generation = 0}) =>
+    const Uuid().v5(
+      _ocptDeterministicIdNamespace,
+      generation == 0
+          ? 'screenplay-role/$normalizedCharacterName'
+          : 'screenplay-role/$normalizedCharacterName/$generation',
+    );

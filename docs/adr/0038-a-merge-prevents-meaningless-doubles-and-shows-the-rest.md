@@ -37,9 +37,10 @@ row is created; what cannot be prevented is shown, and a person decides.
    as before. Several crew rows of one person, several blocks of one shot and overlapping coverage
    ranges are meant and keep random ids.
 2. **A character of the text is one role.** The role a reconciliation creates gets
-   `ocptDeterministicScreenplayRoleId(name)`, its episode link the id of its pair. A tombstoned role
-   of that id and name is revived (with what it carries, like a candidacy is); an id held by a live
-   role of another name leaves the new role a random one.
+   `ocptDeterministicScreenplayRoleId(name)`, its episode link the id of its pair. An id that
+   already holds a row (a deleted role of the name, which a cue that comes back does not resurrect,
+   or a live role that was renamed) is passed over for the next generation of the name, the same on
+   every replica that holds the same rows: the new role is fresh and uncast, as it always was.
 3. **Old doubles are read once and never repaired.** A read that lists or counts a pair keeps the
    row of the lowest id (`ocptFirstRowPerKey`); a write to the pair goes to it; removing a scene
    from a set removes every twin. Nothing is written to settle them.
