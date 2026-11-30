@@ -18244,5 +18244,698 @@
     "context": "Notice",
     "type": "text",
     "placeholders": {}
+  },
+  "conflictFieldTitle": "Title",
+  "@conflictFieldTitle": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldNumber": "Number",
+  "@conflictFieldNumber": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldLocationScoutingNotes": "Location scouting notes",
+  "@conflictFieldLocationScoutingNotes": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldSetDifficulty": "Set difficulty",
+  "@conflictFieldSetDifficulty": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldCameraDifficulty": "Camera difficulty",
+  "@conflictFieldCameraDifficulty": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldActingDifficulty": "Acting difficulty",
+  "@conflictFieldActingDifficulty": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldSoundDifficulty": "Sound difficulty",
+  "@conflictFieldSoundDifficulty": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldNotesOnTheMinor": "Notes on the minor",
+  "@conflictFieldNotesOnTheMinor": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldAddress": "Address",
+  "@conflictFieldAddress": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldAddressLine2": "Address (line 2)",
+  "@conflictFieldAddressLine2": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldImageRightsDate": "Image rights date",
+  "@conflictFieldImageRightsDate": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldImageRightsDocument": "Image rights document",
+  "@conflictFieldImageRightsDocument": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldPhoto": "Photo",
+  "@conflictFieldPhoto": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldStartDate": "Start date",
+  "@conflictFieldStartDate": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldEndDate": "End date",
+  "@conflictFieldEndDate": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldTimeSlot": "Time slot",
+  "@conflictFieldTimeSlot": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldStartTime": "Start time",
+  "@conflictFieldStartTime": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldEndTime": "End time",
+  "@conflictFieldEndTime": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldName": "Name",
+  "@conflictFieldName": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldType": "Type",
+  "@conflictFieldType": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldDaysOfTheWeek": "Days of the week",
+  "@conflictFieldDaysOfTheWeek": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldLocation": "Location",
+  "@conflictFieldLocation": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldOwnerOrganisation": "Owner (organisation)",
+  "@conflictFieldOwnerOrganisation": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldStatus": "Status",
+  "@conflictFieldStatus": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldFile": "File",
+  "@conflictFieldFile": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldLabel": "Label",
+  "@conflictFieldLabel": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldTaggedText": "Tagged text",
+  "@conflictFieldTaggedText": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldDate": "Date",
+  "@conflictFieldDate": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldSet": "Set",
+  "@conflictFieldSet": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldAnchoredOn": "Anchored on",
+  "@conflictFieldAnchoredOn": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldAnchorTime": "Anchor time",
+  "@conflictFieldAnchorTime": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldAnchorSlot": "Anchor slot",
+  "@conflictFieldAnchorSlot": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldPerson": "Person",
+  "@conflictFieldPerson": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldReason": "Reason",
+  "@conflictFieldReason": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldPoste": "Poste",
+  "@conflictFieldPoste": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldTaxIncluded": "Tax included",
+  "@conflictFieldTaxIncluded": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldInKindContribution": "In-kind contribution",
+  "@conflictFieldInKindContribution": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldRevenue": "Revenue",
+  "@conflictFieldRevenue": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldDueDate": "Due date",
+  "@conflictFieldDueDate": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldAmount": "Amount",
+  "@conflictFieldAmount": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldQuoteLine": "Quote line",
+  "@conflictFieldQuoteLine": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldRatePerKm": "Rate per km",
+  "@conflictFieldRatePerKm": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldNotes": "Notes",
+  "@conflictFieldNotes": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldFamily": "Family",
+  "@conflictFieldFamily": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldReimbursable": "Reimbursable",
+  "@conflictFieldReimbursable": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldQuantity": "Quantity",
+  "@conflictFieldQuantity": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldUnitAmount": "Unit amount",
+  "@conflictFieldUnitAmount": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldComment": "Comment",
+  "@conflictFieldComment": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldText": "Text",
+  "@conflictFieldText": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindEpisode": "Episode",
+  "@conflictKindEpisode": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindRevision": "Revision",
+  "@conflictKindRevision": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindConflict": "Conflict",
+  "@conflictKindConflict": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindDecision": "Decision",
+  "@conflictKindDecision": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindErasure": "Erasure",
+  "@conflictKindErasure": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindDevice": "Device",
+  "@conflictKindDevice": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindScene": "Scene",
+  "@conflictKindScene": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindShot": "Shot",
+  "@conflictKindShot": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindShotCharacter": "Shot character",
+  "@conflictKindShotCharacter": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindScenarioCoverage": "Scenario coverage",
+  "@conflictKindScenarioCoverage": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindPerson": "Person",
+  "@conflictKindPerson": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindPosition": "Position",
+  "@conflictKindPosition": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindSkill": "Skill",
+  "@conflictKindSkill": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindUnavailability": "Unavailability",
+  "@conflictKindUnavailability": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindRole": "Role",
+  "@conflictKindRole": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindRoleEpisode": "Role episode",
+  "@conflictKindRoleEpisode": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindLocation": "Location",
+  "@conflictKindLocation": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindAvailability": "Availability",
+  "@conflictKindAvailability": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindSet": "Set",
+  "@conflictKindSet": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindSceneSet": "Scene set",
+  "@conflictKindSceneSet": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindElement": "Element",
+  "@conflictKindElement": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindSceneElement": "Scene element",
+  "@conflictKindSceneElement": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindRoleElement": "Role element",
+  "@conflictKindRoleElement": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindCandidate": "Candidate",
+  "@conflictKindCandidate": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindDocument": "Document",
+  "@conflictKindDocument": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindBreakdownTag": "Breakdown tag",
+  "@conflictKindBreakdownTag": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindSceneBreakdown": "Scene breakdown",
+  "@conflictKindSceneBreakdown": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindShootingDay": "Shooting day",
+  "@conflictKindShootingDay": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindSlot": "Slot",
+  "@conflictKindSlot": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindCrewMember": "Crew member",
+  "@conflictKindCrewMember": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindCastMember": "Cast member",
+  "@conflictKindCastMember": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindBlock": "Block",
+  "@conflictKindBlock": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindGuest": "Guest",
+  "@conflictKindGuest": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindBlockCandidate": "Block candidate",
+  "@conflictKindBlockCandidate": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindEvent": "Event",
+  "@conflictKindEvent": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindDictionaryWord": "Dictionary word",
+  "@conflictKindDictionaryWord": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindPoste": "Poste",
+  "@conflictKindPoste": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindQuoteLine": "Quote line",
+  "@conflictKindQuoteLine": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindCashEntry": "Cash entry",
+  "@conflictKindCashEntry": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindCommitment": "Commitment",
+  "@conflictKindCommitment": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindMileageRate": "Mileage rate",
+  "@conflictKindMileageRate": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindResource": "Resource",
+  "@conflictKindResource": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindRevenue": "Revenue",
+  "@conflictKindRevenue": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindShare": "Share",
+  "@conflictKindShare": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindDefrayal": "Defrayal",
+  "@conflictKindDefrayal": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindStoryboardPanel": "Storyboard panel",
+  "@conflictKindStoryboardPanel": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindAnnotation": "Annotation",
+  "@conflictKindAnnotation": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindFloorPlan": "Floor plan",
+  "@conflictKindFloorPlan": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindFloorPlanSymbol": "Floor plan symbol",
+  "@conflictKindFloorPlanSymbol": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindFloorPlanArrow": "Floor plan arrow",
+  "@conflictKindFloorPlanArrow": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
   }
 }
