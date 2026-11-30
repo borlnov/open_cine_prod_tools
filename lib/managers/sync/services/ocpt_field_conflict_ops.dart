@@ -5,6 +5,7 @@
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_replaced_value_recorder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_conflict_group_refused.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_raw_row_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_decisions.dart';
@@ -194,7 +195,9 @@ class OcptFieldConflictOps {
   /// place) is given, another value than that one.
   ///
   /// Taking back a value of the journal also takes back, in the same call, the values of the
-  /// columns coupled with it ([ocptCoupledColumns]) that the journal tells of and nobody decided.
+  /// columns coupled with it ([ocptCoupledColumns]) that the same overwrite (the same loser device
+  /// and version) replaced and nobody decided. A column of the group that refuses throws
+  /// [OcptConflictGroupRefused], which rolls the whole group back.
   static Future<OcptConflictResolveOutcome> resolve({
     required OcptProjectDatabase database,
     required String conflictId,
@@ -241,7 +244,9 @@ class OcptFieldConflictOps {
                   table.kind.equals(OcptSyncConflictKind.fieldJournal.name) &
                   table.targetTableName.equals(conflict.targetTableName) &
                   table.rowId.equals(conflict.rowId) &
-                  table.columnName.isIn(coupled),
+                  table.columnName.isIn(coupled) &
+                  table.loserDeviceId.equals(conflict.loserDeviceId) &
+                  table.loserVersion.equals(conflict.loserVersion),
             ))
             .get();
     for (final sibling in siblings) {
@@ -254,13 +259,16 @@ class OcptFieldConflictOps {
         continue;
       }
 
-      await _resolveOne(
+      final answered = await _resolveOne(
         database: database,
         conflictId: sibling.id,
         choice: choice,
         deviceId: deviceId,
         now: now,
       );
+      if (answered != OcptConflictResolveOutcome.resolved) {
+        throw OcptConflictGroupRefused(answered);
+      }
     }
 
     return outcome;

@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_database_result_abort.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_lineage.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_conflict_group_refused.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_field_conflict_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_object_place_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -405,19 +406,23 @@ class OcptConflictService extends AbsOcptService {
 
     final thisDevice = await deviceId();
 
-    return database.transaction(
-      () => OcptFieldConflictOps.resolve(
-        database: database,
-        conflictId: conflictId,
-        choice: choice,
-        deviceId: thisDevice,
-        editedValue: editedValue,
-        takenDecisionId: takenDecisionId,
-        expectedStandingIds: expectedStandingIds,
-        expectedInPlace: expectedInPlace,
-        now: now,
-      ),
-    );
+    try {
+      return await database.transaction(
+        () => OcptFieldConflictOps.resolve(
+          database: database,
+          conflictId: conflictId,
+          choice: choice,
+          deviceId: thisDevice,
+          editedValue: editedValue,
+          takenDecisionId: takenDecisionId,
+          expectedStandingIds: expectedStandingIds,
+          expectedInPlace: expectedInPlace,
+          now: now,
+        ),
+      );
+    } on OcptConflictGroupRefused catch (refusal) {
+      return refusal.outcome;
+    }
   });
 
   /// Write the decision [choice] about the card [card] of a value or an object: one decision for
