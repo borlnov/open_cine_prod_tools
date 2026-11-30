@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_s
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_breakdown_scene.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_scene_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_target_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -538,6 +539,8 @@ class OcptBreakdownService extends AbsOcptService {
             OcptSceneBreakdownsTableCompanion(status: status, notes: notes),
           ),
           stamps: stamps,
+          // The row of a scene is found by the scene, so is the base of an edit of its notes.
+          bases: ocptCurrentEditBases()?[('scene_breakdowns', sceneId)],
         );
         await stamps.flush(database);
         return;

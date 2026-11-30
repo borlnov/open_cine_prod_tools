@@ -4,6 +4,7 @@
 
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:act_logger_manager/act_logger_manager.dart';
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart' show useResult;
@@ -419,6 +420,15 @@ class OcptBreakdownInspectorBloc
     OcptBreakdownSceneNotesChangedEvent event,
     Emitter<OcptBreakdownInspectorState> emitter,
   ) async {
+    rememberEditBase(
+      ('sceneNotes', event.sceneId),
+      table: 'scene_breakdowns',
+      rowId: event.sceneId,
+      column: 'notes',
+      stored: () => modeBloc.state.snapshot?.scenes
+          .firstWhereOrNull((scene) => scene.id == event.sceneId)
+          ?.notes,
+    );
     final pending = Map<String, String>.of(state.pendingSceneNotesEdits)
       ..[event.sceneId] = event.rawValue;
     emitter(state.copyWithSceneNotesEditTyped(pendingSceneNotesEdits: pending));
@@ -482,6 +492,24 @@ class OcptBreakdownInspectorBloc
     OcptBreakdownElementFieldChangedEvent event,
     Emitter<OcptBreakdownInspectorState> emitter,
   ) async {
+    rememberEditBase(
+      (event.elementId, event.field),
+      table: 'elements',
+      rowId: event.elementId,
+      column: event.field.name,
+      stored: () => switch (modeBloc.state.snapshot?.elements.firstWhereOrNull(
+        (element) => element.id == event.elementId,
+      )) {
+        final element? => switch (event.field) {
+          OcptElementField.name => element.name,
+          OcptElementField.subCategory => element.subCategory,
+          OcptElementField.quantity => element.quantity,
+          OcptElementField.notes => element.notes,
+          _ => null,
+        },
+        null => null,
+      },
+    );
     final pending = Map<(String, OcptElementField), String>.of(state.pendingElementFieldEdits)
       ..[(event.elementId, event.field)] = event.rawValue;
     emitter(state.copyWithElementFieldEditTyped(pendingElementFieldEdits: pending));
@@ -496,6 +524,15 @@ class OcptBreakdownInspectorBloc
     OcptBreakdownSetNameChangedEvent event,
     Emitter<OcptBreakdownInspectorState> emitter,
   ) async {
+    rememberEditBase(
+      ('setName', event.setId),
+      table: 'sets',
+      rowId: event.setId,
+      column: 'name',
+      stored: () => modeBloc.state.snapshot?.sets
+          .firstWhereOrNull((floorPlanSet) => floorPlanSet.id == event.setId)
+          ?.name,
+    );
     final pending = Map<String, String>.of(state.pendingSetNameEdits)
       ..[event.setId] = event.rawValue;
     emitter(state.copyWithSetNameEditTyped(pendingSetNameEdits: pending));
@@ -533,37 +570,49 @@ class OcptBreakdownInspectorBloc
 
       switch (field) {
         case OcptElementField.name:
-          final nameWritten = await _elementsService.updateElement(
-            database: database,
-            elementId: elementId,
-            name: Value(rawValue),
+          final nameWritten = await withEditBases(
+            [entry.key],
+            () => _elementsService.updateElement(
+              database: database,
+              elementId: elementId,
+              name: Value(rawValue),
+            ),
           );
           if (nameWritten.isError) {
             return nameWritten;
           }
         case OcptElementField.subCategory:
-          final subCategoryWritten = await _elementsService.updateElement(
-            database: database,
-            elementId: elementId,
-            subCategory: Value(rawValue),
+          final subCategoryWritten = await withEditBases(
+            [entry.key],
+            () => _elementsService.updateElement(
+              database: database,
+              elementId: elementId,
+              subCategory: Value(rawValue),
+            ),
           );
           if (subCategoryWritten.isError) {
             return subCategoryWritten;
           }
         case OcptElementField.quantity:
-          final quantityWritten = await _elementsService.updateElement(
-            database: database,
-            elementId: elementId,
-            quantity: Value(rawValue),
+          final quantityWritten = await withEditBases(
+            [entry.key],
+            () => _elementsService.updateElement(
+              database: database,
+              elementId: elementId,
+              quantity: Value(rawValue),
+            ),
           );
           if (quantityWritten.isError) {
             return quantityWritten;
           }
         case OcptElementField.notes:
-          final notesWritten = await _elementsService.updateElement(
-            database: database,
-            elementId: elementId,
-            notes: Value(rawValue),
+          final notesWritten = await withEditBases(
+            [entry.key],
+            () => _elementsService.updateElement(
+              database: database,
+              elementId: elementId,
+              notes: Value(rawValue),
+            ),
           );
           if (notesWritten.isError) {
             return notesWritten;
@@ -580,10 +629,13 @@ class OcptBreakdownInspectorBloc
     }
 
     for (final entry in sceneNotes.entries) {
-      final notesWritten = await _breakdownService.updateSceneBreakdown(
-        database: database,
-        sceneId: entry.key,
-        notes: Value(entry.value),
+      final notesWritten = await withEditBases(
+        [('sceneNotes', entry.key)],
+        () => _breakdownService.updateSceneBreakdown(
+          database: database,
+          sceneId: entry.key,
+          notes: Value(entry.value),
+        ),
       );
       if (notesWritten.isError) {
         return notesWritten;
@@ -591,10 +643,13 @@ class OcptBreakdownInspectorBloc
     }
 
     for (final entry in setNames.entries) {
-      final namesWritten = await _locationsService.updateSet(
-        database: database,
-        setId: entry.key,
-        name: Value(entry.value),
+      final namesWritten = await withEditBases(
+        [('setName', entry.key)],
+        () => _locationsService.updateSet(
+          database: database,
+          setId: entry.key,
+          name: Value(entry.value),
+        ),
       );
       if (namesWritten.isError) {
         return namesWritten;
