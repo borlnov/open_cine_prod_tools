@@ -374,8 +374,9 @@ of a project are one list whichever mode shows them, so the `Conflicts` dock tab
 table to the mode where its rows are edited), the count and the line of the sync panel, and the
 notices all read the same state. (This departs from ADR 0034's view bloc, which takes the bloc of
 its mode: this one has no mode to belong to.) It reads again whenever a sync applied rows of
-`sync_conflicts`, `sync_devices`, `screenplays` or `scenes`, and tells **once** of a batch of new
-conflicts, only when one involves an edit of this device, through the app's one notice
+`sync_conflicts`, `sync_conflict_decisions`, `sync_devices`, `screenplays`, `scenes` or any table
+the conflict policy classifies, and tells **once** of a batch of new conflicts (passages, fields and
+deleted rows together), only when one involves an edit of this device, through the app's one notice
 (`ocptShowNotice`). A conflict read during a read-only preview, or by a read that announces
 nothing, is told by the next announcing read; only what a project holds when it opens is not news.
 A card is told of by its lost passage and the decisions that stand, so a duplicate row joining it is
@@ -386,6 +387,42 @@ and sends the decision again, confirmed. `Go to the passage` on a card of anothe
 switches to the screenplay and the card's episode with an `OcptScreenplayRevealRequest`, which
 lands the caret on the passage once the text is loaded. The open and resolved cards are worked out
 once with the state.
+
+**Conflicts about fields and rows, in every mode.** The bloc reads them with the passages
+(`loadFieldConflicts`, then `loadFieldContext` for what a person needs to read them: where each
+object stands and the project's currency). A chain of merges can leave several rows for one column of
+one object; `ocptFieldConflictCards` makes them **one card** (`OcptFieldConflictCard`) whose `others`
+list the values still open, newest first, or, once decisions made apart disagree, the outcomes of
+those decisions; deciding a card writes one decision per open row (`resolveFieldCard`: the row whose
+value is taken writes it, the others keep what is then in place). Counts are per card: the tab badge,
+the dots of the mode switcher, the sync indicator and its panel line all read
+`openCount`/`openCountOf(mode)`, which include the passages and the field cards of every mode and
+**never the journal**; a table that no mode edits (`ocptConflictModelessTables`) counts in the total
+only and is listed under `All modes` only. A decision answers `changed`, `parentStillDeleted` or
+`referenceDeleted` without writing, and each is a notice (`ocptConflictsNoticeMessage`).
+
+The words are never in a model. `OcptObjectPlace` (`OcptObjectPlaceOps`, from the `ocptPlaceSpecOf`
+table spec) is the chain of objects an object belongs to, outermost first, named by what the rows
+hold; a deleted or missing parent is a flagged step, never an error, and the episode is left out
+when the project holds one. `ocptFieldValueSpecOf` says how a raw cell value is read
+(`OcptFieldValueKind`) and `ocptFormatFieldValue` formats it, given an `OcptFieldValueLabels` the UI
+builds from `Tr` (`ocptFieldValueLabelsOf`); a value of a shape or an enumeration name this build
+does not know is shown as it is. `ocptConflictFieldLabel` and `ocptConflictObjectKindLabel`
+(`lib/ui/widgets/helpers/ocpt_conflict_field_labels.dart`) word every long and short column and
+every table; `ocpt_conflict_field_labels_test` fails on one left out, and
+`ocptShortColumnsWithoutValueSpec` on a short column no spec reads.
+
+**The panel** is a lazy list flattened once per state: the open cards, then `Resolved (n)` (passages
+and fields, latest decision first), then `Overwritten automatically (n)`, both collapsed, the latter
+grouped by object so that a version restore that overwrote dozens of fields is one line per object.
+Taking a journal value back is `takeOther` on its row, an ordinary edit. `Go to the object` is an
+`OcptConflictGoToRequest` (table, row, column, card): a mode that has an `onGoToObjectRequested`
+handles it, any other is switched to with an `OcptObjectRevealRequest`, which no mode honours yet.
+
+**Seams for a mode.** `OcptConflictsState.openFor(table, rowId[, column])` is an index built once
+with the state; `OcptConflictRowMark` is the dot of a row, `OcptConflictInspectorGroup` the amber
+group a mode puts as an ordinary child of the content it scrolls with (never pinned), and both
+build nothing without an open conflict.
 
 In the screenplay, `ocptConflictSpans` finds each open passage in the text being edited. The
 styled editor draws an accent bar in the left margin through a super_editor document layer

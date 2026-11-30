@@ -151,7 +151,10 @@ the persistence, the project versions, the sync-ready data model and the read-on
     bloc (`OcptConflictsBloc`, `lib/ui/pages/workspace/conflicts/`) is provided by the workspace
     page instead, takes no mode bloc, and is read by the tab of every mode, the mode switcher's
     dots and the sync indicator alike (see [`sync.md`](sync.md)). Its widgets mount without it and
-    then show no conflict (`OcptConflictsBuilder`), so a mode's own widget test needs none.
+    then show no conflict (`OcptConflictsBuilder`), so a mode's own widget test needs none. A mode
+    that shows an object a conflict can be about mounts `OcptConflictRowMark` on its rows and
+    `OcptConflictInspectorGroup` at the top of the content its inspector or sheet scrolls, both read
+    from the state by `openFor(table, rowId[, column])`.
   - **The epochs.** `MixinOcptModeState` makes the mode's state carry `reloadEpoch`, moved by every
     emit that replaces data a view can read, and `selectionEpoch`, moved by every emit that
     changes the selection **even to the same row** (selecting the shown sequence again must still
