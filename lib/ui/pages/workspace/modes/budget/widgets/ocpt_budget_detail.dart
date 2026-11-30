@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/models/ocpt_budget_selection.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_covered_total.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_tax_basis.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_detail_account.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_detail_commitment.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_detail_empty_state.dart';
@@ -23,6 +24,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_detail_receipt.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_detail_resource.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_detail_revenue.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_inspector_group.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
 
 /// The right dock's own `Inspector` tab, once and for all: a single panel, polymorphic on
@@ -320,7 +322,30 @@ class OcptBudgetDetail extends StatelessWidget {
 
     // The one scroll view every variant shares, kept here rather than in each variant so that
     // switching from one selection to another leaves the scroll position where it was.
-    return SingleChildScrollView(padding: const EdgeInsets.all(12), child: variant);
+    final (tableName, rowId) = switch (selection) {
+      OcptBudgetAccountSelection(:final accountId) => ('budget_postes', accountId),
+      OcptBudgetLineSelection(:final lineId) => ('budget_lines', lineId),
+      OcptBudgetCommitmentSelection(:final commitmentId) => ('budget_commitments', commitmentId),
+      OcptBudgetEntrySelection(:final entryId) => ('budget_entries', entryId),
+      OcptBudgetResourceSelection(:final resourceId) => ('budget_resources', resourceId),
+      OcptBudgetRevenueSelection(:final revenueId) => ('budget_revenues', revenueId),
+      OcptBudgetReceiptSelection(:final receiptId) => ('budget_entries', receiptId),
+    };
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          OcptConflictInspectorGroup(
+            tableName: tableName,
+            rowId: rowId,
+            mode: OcptWorkspaceMode.budget,
+          ),
+          variant,
+        ],
+      ),
+    );
   }
 
   /// Get [accounts]' own entry naming [accountId], or null while no live account carries that id.

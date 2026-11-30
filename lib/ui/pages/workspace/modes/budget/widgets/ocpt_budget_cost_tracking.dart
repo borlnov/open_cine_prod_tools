@@ -720,6 +720,8 @@ class _OcptCostTrackingIdentityRow extends StatelessWidget {
         isExpanded: row.isExpanded,
         onTwistyTap: () => costTracking.onNodeExpansionToggled(row.line.id),
         onTap: () => costTracking.onLineSelected(row.line.id),
+        conflictTableName: 'budget_lines',
+        conflictRowId: row.line.id,
         builder: (context) {
           final tr = Tr.of(context);
           final label = row.line.label;
@@ -744,6 +746,8 @@ class _OcptCostTrackingIdentityRow extends StatelessWidget {
             ? () => costTracking.onNodeExpansionToggled(row.commitment.id)
             : null,
         onTap: () => costTracking.onCommitmentSelected(row.commitment.id),
+        conflictTableName: 'budget_commitments',
+        conflictRowId: row.commitment.id,
         builder: (context) {
           final tr = Tr.of(context);
           final isSettled = ocptBudgetCommitmentIsSettledOf(
@@ -798,6 +802,8 @@ class _OcptCostTrackingIdentityRow extends StatelessWidget {
         isExpanded: false,
         onTwistyTap: null,
         onTap: () => costTracking.onEntrySelected(row.entry.id),
+        conflictTableName: 'budget_entries',
+        conflictRowId: row.entry.id,
         builder: (context) => OcptBudgetCostTrackingSubLabel(
           label: row.entry.label,
           isMuted: true,

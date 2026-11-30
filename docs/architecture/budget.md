@@ -1768,3 +1768,13 @@ tables and the version codec pin on purpose.
   names themselves** as its arguments — which keeps each locale's own word order — and handed on as
   a plain string for the service to substitute into. The indirection is stated in the two ARB keys'
   own descriptions and at the helper that performs it, since it would otherwise read as a mistake.
+
+## Conflicts
+
+The poste rows, the line, commitment and entry rows of the quote tree, the resource, revenue and
+share rows and the journal rows carry the dot of `OcptConflictRowMark`; a poste counts what its
+lines hold. The detail panel opens with `OcptConflictInspectorGroup` for the selected object, and
+the line notes field tints its label and border while a conflict is open about it.
+`OcptBudgetConflictHost` flushes what is typed before a decision and, on a request to go to an
+object, opens its view (expenses, resources, tools) and selects it, through the nearest live poste
+when a line was deleted.
