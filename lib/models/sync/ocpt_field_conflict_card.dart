@@ -61,14 +61,6 @@ class OcptFieldConflictCard extends Equatable {
   /// Get the id of the card: the id of its newest row.
   String get id => head.id;
 
-  /// Tell whether [other] is the same card as this one read again: about the same column of the
-  /// same object, whatever rows joined it since (its [id] then changed).
-  bool isSameCardAs(OcptFieldConflictCard other) =>
-      tableName == other.tableName &&
-      rowId == other.rowId &&
-      columnName == other.columnName &&
-      head.kind == other.head.kind;
-
   /// Get the SQL name of the table of the object.
   String get tableName => head.tableName;
 
@@ -135,6 +127,14 @@ class OcptFieldConflictCard extends Equatable {
 
   /// Class constructor
   const OcptFieldConflictCard({required this.conflicts, required this.others});
+
+  /// Tell whether [other] is the same card as this one read again: about the same column of the
+  /// same object, whatever rows joined it since (its [id] then changed).
+  bool isSameCardAs(OcptFieldConflictCard other) =>
+      tableName == other.tableName &&
+      rowId == other.rowId &&
+      columnName == other.columnName &&
+      head.kind == other.head.kind;
 
   /// List the fields that decide equality.
   @override

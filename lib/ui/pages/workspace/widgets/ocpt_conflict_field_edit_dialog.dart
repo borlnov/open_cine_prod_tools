@@ -85,10 +85,6 @@ class _OcptConflictFieldEditDialogState extends State<OcptConflictFieldEditDialo
   /// The controller of the result field.
   late final TextEditingController _resultController;
 
-  /// Get the text a value is edited as: what it holds, never the placeholder shown for an empty
-  /// one.
-  String _rawText(Object? value) => value == null ? '' : '$value';
-
   /// Start the result as the value in place.
   @override
   void initState() {
@@ -208,6 +204,10 @@ class _OcptConflictFieldEditDialogState extends State<OcptConflictFieldEditDialo
       ],
     );
   }
+
+  /// Get the text a value is edited as: what it holds, never the placeholder shown for an empty
+  /// one.
+  String _rawText(Object? value) => value == null ? '' : '$value';
 
   /// Dispose the result controller.
   @override

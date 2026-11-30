@@ -99,6 +99,10 @@ class OcptSyncSession extends AbsOcptService {
   /// Resolves the name this replica's person gave their device, or null when there is none.
   final Future<String?> Function()? deviceName;
 
+  /// Called before each changeset is applied, to write what the person has typed and not saved
+  /// yet, or null when nothing needs it.
+  final Future<void> Function()? beforeApply;
+
   /// The current status, exposed through [status] and [statusStream].
   ///
   /// It emits every value it is given, even one equal to the previous: a run reporting the same
@@ -116,10 +120,6 @@ class OcptSyncSession extends AbsOcptService {
 
   /// The timer of the periodic sync, or null while the session is stopped.
   Timer? _pushTimer;
-
-  /// Called before each changeset is applied, to write what the person has typed and not saved
-  /// yet, or null when nothing needs it.
-  final Future<void> Function()? beforeApply;
 
   /// Whether the session is started.
   bool _isRunning;

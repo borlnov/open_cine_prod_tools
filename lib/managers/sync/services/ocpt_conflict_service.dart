@@ -431,9 +431,10 @@ class OcptConflictService extends AbsOcptService {
         ? rows.reversed.toList()
         : [?first, ...rows.where((row) => row != first)];
 
+    var outcome = OcptConflictResolveOutcome.resolved;
     try {
       // One transaction for the whole card: a row that cannot be decided leaves none written.
-      return await database.transaction(() async {
+      await database.transaction(() async {
         for (final row in ordered) {
           final result = await resolveField(
             database: database,
@@ -456,12 +457,12 @@ class OcptConflictService extends AbsOcptService {
             throw _OcptCardNotResolved(answered);
           }
         }
-
-        return OcptConflictResolveOutcome.resolved;
       });
     } on _OcptCardNotResolved catch (refusal) {
-      return refusal.outcome;
+      outcome = refusal.outcome;
     }
+
+    return outcome;
   });
 
   /// Get the choice the rows that do not write a value make, once [choice] was made on the row
