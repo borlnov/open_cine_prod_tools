@@ -268,10 +268,30 @@ the scene id). For every column the save changes:
 
 The view blocs remember the base when a pending edit begins (`rememberEditBase`, the value the
 field showed, read from the mode's data) and give it back to the write (`withEditBases`), which
-forgets it once the write answered ok. Numeric fields parsed before they are written keep no base.
+forgets it once the write answered ok. A number typed as text and parsed before it is written (a
+shot's duration, a person's presence and commute, an element's cost, a location's coordinates, a
+quote line's quantity, price and rate, a poste's estimate) keeps the number it replaces as its base.
 The dialogs of the budget carry the columns they were opened on in the `bases` of their
-`…UpdateConfirmedEvent` (`ocpt_budget_edit_bases.dart`), and the availability, unavailability and
-position rows of the resources mode pass the columns they last adopted.
+`…UpdateConfirmedEvent` (`ocpt_budget_edit_bases.dart`), and the rows of the resources mode that
+keep a text of their own (position, unavailability, availability, a role's thing, an element's
+scene link) pass the columns they started from, read when the row is built and kept while it is
+typed in (a `late` field read at the first change would read what a peer wrote already).
+
+A pick, a date or a document chosen from what the mode shows takes that as its base too: the
+resources mode's picks (an element's category, source, owner and flags, a location's permit status,
+date and contact, a role's cast and kind, a candidacy's status and audition date), its photos and
+documents (a person's, an element's, a permit, the validity of a document), a storyboard panel's
+image, the schedule's day date and status, a slot's place and anchor, a crew position, an event's
+hour and a block's duration, anchor and sequence, and the episodes and mileage rates of the project
+settings (which hold what the page read). These bases are what the mode showed, so a peer's write
+the mode has not read yet is told; one already read and shown is what the person chose over.
+What a value replaces is recorded as the raw cell value (`OcptRowStampService` reads it back from
+the companion), a date as its stored text and an enumeration as its stored name. A floor plan's
+geometry (position, size, rotation, field of view, an arrow's curve, an underlay's frame) is
+`ignored` by the policy: the last writer wins and nothing is told, by design. A coverage range, a
+role merge and the project's own settings (`project_info`, local) write or tombstone whole rows and
+never replace a value in place, and a tombstone meeting an edit is the matter of an
+edit-versus-delete card.
 
 ### Resolving a conflict
 
@@ -474,11 +494,27 @@ the three columns anchoring a slot) are taken back together, and a value is neve
 object that was deleted since (`rowDeleted`). A card of several rows is decided in one transaction:
 a row that cannot be decided leaves none written, and a decision shown against a value that moved
 since (`expectedInPlace`) is refused as `changed`. The conflicts bloc reads again, debounced, after
-any local save while it holds an open card or a journal entry (`OcptSyncManager.localEdits`).
+any local save while it holds an open card or a journal entry (`OcptSyncManager.localEdits`), but
+only when what the conflicts depend on changed: a sync of a table no conflict is about, or a save
+of a value no conflict is about, first compares `OcptConflictService.loadFingerprint` (three
+aggregate queries: the conflict and decision rows, and the stamps of the rows the conflicts are
+about) with the one of the last read, and stops there when it is the same. The rows in place and the
+places of the objects are read a table at a time, and the places of the journal only once its
+section is open (`OcptConflictsJournalToggledEvent`).
+A document is placed where it shows (`reverseParents` of the place spec): a receipt under its entry,
+a panel's image under its panel and a floor plan's underlay under its set, and its conflicts belong
+to the budget or the shot list (`ocptConflictModeOfRow`, `OcptObjectPlace.mode`).
 `Go to the object` is an `OcptConflictGoToRequest` (table, row, column, card): a mode that has an `onGoToObjectRequested`
 handles it when the object is of the episode shown, any other is switched to (the episode first, when
 the object is of another one that is neither deleted nor missing) with an `OcptObjectRevealRequest`,
-which every mode honours through `OcptObjectRevealHost`.
+which every mode honours through `OcptObjectRevealHost`. The host also hands an `OcptRevealTicket`
+to the lists below, for three seconds: an `OcptRevealScrollTarget` around a list scrolls the object
+into view, once per request. A lazy list finds the row by index (`indexOf`; a separated list counts
+its separators) and, when it is not built (the 400th of 500), moves to where the rows built say it
+should stand, again until the row is built; a list that builds everything, and a row inside another
+one (a shot under its sequence), is found by an `OcptRevealAnchor`. A row in view does not move
+the list, the nearest container the list shows stands in for an object it does not, and the user
+scrolling by hand ends the request for that list.
 
 **Seams for a mode.** `OcptConflictsState.openFor(table, rowId[, column])` is an index built once
 with the state; `OcptConflictRowMark` is the dot of a row, `OcptConflictInspectorGroup` the amber

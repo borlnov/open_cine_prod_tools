@@ -1052,5 +1052,7 @@ wraps itself in a conflict host built from `OcptConflictFlusherScope`, which has
 write what the mode holds unsaved (and what rows keeping a local copy hand over,
 `ocptRegisterEditHandover`) before it writes a decision, and `OcptObjectRevealHost`, which hands an
 `OcptObjectRevealRequest` to the mode once loaded and consumes it; a request for another episode
-remounts the mode on that episode first. A text field shows a value changed elsewhere without
-moving its caret (`ocptShowExternalText`).
+remounts the mode on that episode first. The host then holds an `OcptRevealTicket` for three
+seconds, which the lists of the mode (`OcptRevealScrollTarget`, `OcptRevealAnchor`) read to scroll
+the object into view, a row that is not built included (`sync.md`). A text field shows a value
+changed elsewhere without moving its caret (`ocptShowExternalText`).
