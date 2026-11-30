@@ -121,6 +121,14 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     return () => _flushers.remove(flusher);
   }
 
+  /// Await every registered flusher, in registration order: what the open modes hold unsaved is
+  /// written before a decision reads the database. A flusher that throws stops the decision.
+  Future<void> flushPendingEdits() async {
+    for (final flusher in List.of(_flushers)) {
+      await flusher();
+    }
+  }
+
   /// {@macro act_flutter_utility.BlocForMixin.registerMixinEvents}
   @override
   void registerMixinEvents() {
@@ -201,9 +209,7 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
 
     OcptConflictResolveOutcome? outcome;
     try {
-      for (final flusher in List.of(_flushers)) {
-        await flusher();
-      }
+      await flushPendingEdits();
       final resolved = await service.resolve(
         database: project.database,
         group: event.group,
@@ -290,9 +296,7 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
 
     OcptConflictResolveOutcome? outcome;
     try {
-      for (final flusher in List.of(_flushers)) {
-        await flusher();
-      }
+      await flushPendingEdits();
       final resolved = await decide(service, project.database);
       outcome = resolved.isError ? null : resolved.value;
       if (outcome == OcptConflictResolveOutcome.resolved) {

@@ -27,8 +27,40 @@ class OcptConflictFlusherScope extends StatefulWidget {
   State<OcptConflictFlusherScope> createState() => _OcptConflictFlusherScopeState();
 }
 
+/// The registry of the widgets below an [OcptConflictFlusherScope] that hold an edit of their own
+/// in a debounce (a row with a local copy of its fields): they hand it what hands their edit to
+/// the mode, which runs before the mode is flushed.
+class _OcptEditHandovers extends InheritedWidget {
+  /// The handovers registered so far.
+  final Set<VoidCallback> handovers;
+
+  /// Class constructor
+  const _OcptEditHandovers({required this.handovers, required super.child});
+
+  /// Never tell a dependent: the registry is only ever read at registration.
+  @override
+  bool updateShouldNotify(_OcptEditHandovers oldWidget) => false;
+}
+
+/// Register [handover], which passes on to the mode the edit a widget still holds in a debounce,
+/// with the [OcptConflictFlusherScope] above [context], and answer what unregisters it, or null
+/// when there is no scope.
+VoidCallback? ocptRegisterEditHandover(BuildContext context, VoidCallback handover) {
+  final handovers = context.getInheritedWidgetOfExactType<_OcptEditHandovers>()?.handovers;
+  if (handovers == null) {
+    return null;
+  }
+
+  handovers.add(handover);
+
+  return () => handovers.remove(handover);
+}
+
 /// The state of [OcptConflictFlusherScope].
 class _OcptConflictFlusherScopeState extends State<OcptConflictFlusherScope> {
+  /// The handovers of the widgets that hold an edit of their own.
+  final Set<VoidCallback> _handovers = {};
+
   /// Unregister the flusher, or null when none was registered.
   VoidCallback? _unregister;
 
@@ -37,6 +69,9 @@ class _OcptConflictFlusherScopeState extends State<OcptConflictFlusherScope> {
   void initState() {
     super.initState();
     _unregister = ocptMaybeConflictsBloc(context)?.registerFlusher(() async {
+      for (final handover in List.of(_handovers)) {
+        handover();
+      }
       if (!await widget.flush()) {
         throw StateError('What the mode holds could not be saved before the decision');
       }
@@ -50,7 +85,8 @@ class _OcptConflictFlusherScopeState extends State<OcptConflictFlusherScope> {
     super.dispose();
   }
 
-  /// Build [OcptConflictFlusherScope.child].
+  /// Build [OcptConflictFlusherScope.child] under the registry of the handovers.
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) =>
+      _OcptEditHandovers(handovers: _handovers, child: widget.child);
 }

@@ -35,6 +35,9 @@ class OcptConflictInspectorGroup extends StatefulWidget {
   /// object's own alone.
   final OcptWorkspaceMode? mode;
 
+  /// The empty space around the box, applied only while it is shown.
+  final EdgeInsets outerPadding;
+
   /// Class constructor
   const OcptConflictInspectorGroup({
     super.key,
@@ -42,6 +45,7 @@ class OcptConflictInspectorGroup extends StatefulWidget {
     required this.rowId,
     this.columnName,
     this.mode,
+    this.outerPadding = EdgeInsets.zero,
   });
 
   /// Create the [_OcptConflictInspectorGroupState] caching what the cards say.
@@ -73,30 +77,36 @@ class _OcptConflictInspectorGroupState extends State<OcptConflictInspectorGroup>
       final theme = Theme.of(context);
       final texts = _texts.of(tr, state, Localizations.localeOf(context).toString());
 
-      return Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          border: Border.all(color: ocptWarningColor(context)),
-          borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusSmall),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              tr.conflictInspectorGroupObjectTitle(cards.length),
-              style: theme.textTheme.labelMedium?.copyWith(color: ocptWarningColor(context)),
+      return Padding(
+        padding: widget.outerPadding,
+        child: SizedBox(
+          width: double.infinity,
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              border: Border.all(color: ocptWarningColor(context)),
+              borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusSmall),
             ),
-            for (final card in cards) ...[
-              const SizedBox(height: 8),
-              OcptConflictFieldWiredCard(
-                card: card,
-                state: state,
-                texts: texts,
-                showsLocation: card.tableName != widget.tableName || card.rowId != widget.rowId,
-              ),
-            ],
-          ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  tr.conflictInspectorGroupObjectTitle(cards.length),
+                  style: theme.textTheme.labelMedium?.copyWith(color: ocptWarningColor(context)),
+                ),
+                for (final card in cards) ...[
+                  const SizedBox(height: 8),
+                  OcptConflictFieldWiredCard(
+                    card: card,
+                    state: state,
+                    texts: texts,
+                    showsLocation: card.tableName != widget.tableName || card.rowId != widget.rowId,
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       );
     },

@@ -18840,6 +18840,13 @@
     "type": "text",
     "placeholders": {}
   },
+  "conflictTabMarkTooltip": "A conflict is waiting in this tab",
+  "@conflictTabMarkTooltip": {
+    "description": "Tooltip of the dot on a tab that holds an object with an open conflict",
+    "context": "Resources tabs",
+    "type": "text",
+    "placeholders": {}
+  },
   "conflictKindObject": "object",
   "@conflictKindObject": {
     "description": "The word for an object the conflict card cannot name more precisely, in a sentence",

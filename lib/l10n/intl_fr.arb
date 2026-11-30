@@ -2534,6 +2534,7 @@
   "conflictKindBlockCandidate": "Candidat du bloc",
   "conflictKindEvent": "Événement",
   "conflictKindDictionaryWord": "Mot du dictionnaire",
+  "conflictTabMarkTooltip": "Un conflit attend dans cet onglet",
   "conflictKindObject": "objet",
   "conflictKindPoste": "Poste",
   "conflictKindQuoteLine": "Ligne de devis",

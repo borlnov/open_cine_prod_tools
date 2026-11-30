@@ -254,6 +254,19 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
           ];
   }
 
+  /// Get the open cards about the column [columnName] of the rows of [cardTableName] that sit
+  /// under the object [rowId] of [tableName]: what tints a field whose row has no id of its own
+  /// on screen (a sequence's breakdown notes).
+  List<OcptFieldConflictCard> openWithinColumn(
+    String tableName,
+    String rowId, {
+    required String cardTableName,
+    required String columnName,
+  }) => [
+    for (final card in openWithin(tableName, rowId))
+      if (card.tableName == cardTableName && card.columnName == columnName) card,
+  ];
+
   /// Get the open cards about the screenplay [screenplayId], or about any when it is null.
   List<OcptConflictGroup> openGroupsOfScreenplay(String? screenplayId) => [
     for (final group in openGroups)

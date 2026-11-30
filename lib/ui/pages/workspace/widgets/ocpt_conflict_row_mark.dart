@@ -34,6 +34,10 @@ class OcptConflictRowMark extends StatelessWidget {
   /// the ones about the object itself.
   final OcptWorkspaceMode? mode;
 
+  /// The empty space left before the dot when there is one, so that a row carries no gap while it
+  /// has nothing to mark.
+  final double leadingGap;
+
   /// Class constructor
   const OcptConflictRowMark({
     super.key,
@@ -41,6 +45,7 @@ class OcptConflictRowMark extends StatelessWidget {
     required this.rowId,
     this.columnName,
     this.mode,
+    this.leadingGap = 6,
   });
 
   /// Build the mark as a [Tooltip] around a dot, or nothing.
@@ -52,12 +57,15 @@ class OcptConflictRowMark extends StatelessWidget {
         return const SizedBox.shrink();
       }
 
-      return Tooltip(
-        message: Tr.of(context).conflictRowMarkTooltip(count),
-        child: Container(
-          width: _ocptConflictRowMarkSize,
-          height: _ocptConflictRowMarkSize,
-          decoration: BoxDecoration(color: ocptWarningColor(context), shape: BoxShape.circle),
+      return Padding(
+        padding: EdgeInsets.only(left: leadingGap),
+        child: Tooltip(
+          message: Tr.of(context).conflictRowMarkTooltip(count),
+          child: Container(
+            width: _ocptConflictRowMarkSize,
+            height: _ocptConflictRowMarkSize,
+            decoration: BoxDecoration(color: ocptWarningColor(context), shape: BoxShape.circle),
+          ),
         ),
       );
     },
