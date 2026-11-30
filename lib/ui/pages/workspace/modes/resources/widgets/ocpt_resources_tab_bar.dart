@@ -107,10 +107,12 @@ class _OcptResourcesTabEntry extends StatelessWidget {
               : Colors.transparent,
           borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusSmall),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Stack(
+          alignment: Alignment.center,
           children: [
-            Flexible(
+            // The dot sits over the corner of the tab, so that it never takes room from the label.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
                 label,
                 textAlign: TextAlign.center,
@@ -123,8 +125,9 @@ class _OcptResourcesTabEntry extends StatelessWidget {
               ),
             ),
             if (hasConflict)
-              Padding(
-                padding: const EdgeInsets.only(left: 5),
+              Positioned(
+                top: 0,
+                right: 3,
                 child: Tooltip(
                   message: Tr.of(context).conflictTabMarkTooltip,
                   child: Container(

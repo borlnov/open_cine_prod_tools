@@ -10,7 +10,10 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person_position.dart';
 import 'package:open_cine_prod_tools/types/ocpt_crew_department.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_card.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_tint.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_flusher_scope.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_text_controller_sync.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_crew_position_picker_dialog.dart';
 
 /// How long a position row waits after the last keystroke in its label field before dispatching
@@ -163,11 +166,39 @@ class _OcptPersonPositionRowState extends State<_OcptPersonPositionRow> {
   /// Whether a local edit is waiting to be flushed.
   bool _isDirty = false;
 
-  /// Register [_flushOnFocusLost] as a listener of [_labelFocusNode].
+  /// Unregister the handover of the pending edit to the conflicts' flush, or null when none.
+  VoidCallback? _unregisterHandover;
+
+  /// Register [_flushOnFocusLost] as a listener of [_labelFocusNode], and the handover of a
+  /// pending edit.
   @override
   void initState() {
     super.initState();
     _labelFocusNode.addListener(_flushOnFocusLost);
+    _unregisterHandover = ocptRegisterEditHandover(context, _flushIfDirty);
+  }
+
+  /// Show the position the row now holds when it changed elsewhere (a decision about a conflict, a
+  /// change another device sent) and no edit of the row is waiting to be written.
+  ///
+  /// The catalogue id and the free label are one value, adopted together.
+  @override
+  void didUpdateWidget(covariant _OcptPersonPositionRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final position = widget.position;
+    if (_isDirty ||
+        (position.positionId == oldWidget.position.positionId &&
+            position.customLabel == oldWidget.position.customLabel)) {
+      return;
+    }
+
+    _positionId = position.positionId;
+    ocptShowExternalText(
+      _labelController,
+      position.positionId.isNotEmpty
+          ? ocptCrewPositionLabel(Tr.of(context), position.positionId)
+          : position.customLabel,
+    );
   }
 
   /// Build the person position row as a [Container].
@@ -205,15 +236,22 @@ class _OcptPersonPositionRowState extends State<_OcptPersonPositionRow> {
             child: Row(
               children: [
                 Expanded(
-                  child: TextField(
-                    controller: _labelController,
-                    focusNode: _labelFocusNode,
-                    readOnly: isReadOnly,
-                    onChanged: isReadOnly ? null : _onLabelChanged,
-                    style: theme.textTheme.bodySmall,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      hintText: tr.resourcesPositionLabelHint,
+                  child: OcptConflictFieldTint(
+                    tableName: 'person_positions',
+                    rowId: widget.position.id,
+                    columnName: widget.position.positionId.isNotEmpty
+                        ? 'positionId'
+                        : 'customLabel',
+                    child: TextField(
+                      controller: _labelController,
+                      focusNode: _labelFocusNode,
+                      readOnly: isReadOnly,
+                      onChanged: isReadOnly ? null : _onLabelChanged,
+                      style: theme.textTheme.bodySmall,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: tr.resourcesPositionLabelHint,
+                      ),
                     ),
                   ),
                 ),
@@ -267,10 +305,12 @@ class _OcptPersonPositionRowState extends State<_OcptPersonPositionRow> {
       return;
     }
     _isDirty = false;
-    widget.onUpdated?.call(
-      positionId: _positionId,
-      customLabel: _positionId.isEmpty ? _labelController.text : "",
-    );
+    final customLabel = _positionId.isEmpty ? _labelController.text : "";
+    if (_positionId == widget.position.positionId && customLabel == widget.position.customLabel) {
+      // Typed back to what is stored: nothing changed, so nothing is written.
+      return;
+    }
+    widget.onUpdated?.call(positionId: _positionId, customLabel: customLabel);
   }
 
   /// Pick catalogue position [positionId] from the row's menu: written immediately, since picking
@@ -315,6 +355,7 @@ class _OcptPersonPositionRowState extends State<_OcptPersonPositionRow> {
   /// [_labelController].
   @override
   void dispose() {
+    _unregisterHandover?.call();
     _flushIfDirty();
     _debounce?.cancel();
     _labelFocusNode.dispose();

@@ -218,24 +218,23 @@ class OcptResourcesSceneAssignedToElementEvent extends OcptResourcesElementsEven
 
 /// Update the quantity and the notes of the scene ↔ element link [id], written immediately.
 ///
-/// Carries both fields at once because the row that reports it holds both: it debounces its own
-/// typing locally and reports the whole link, exactly as an unavailability's row does.
+/// Carries the fields the row changed, each null when it did not: the row debounces its own typing
+/// locally, and a field the person did not touch is never written, so it cannot replace a newer
+/// value another device sent.
 class OcptResourcesSceneElementUpdatedEvent extends OcptResourcesElementsEvent {
   /// The id of the link being updated.
   final String id;
 
-  /// How many of the element this scene needs.
-  final String quantity;
+  /// How many of the element this scene needs, or null when the row did not change it: only what
+  /// the person changed is written.
+  final String? quantity;
 
-  /// What this scene has to say about its need for the element.
-  final String notes;
+  /// What this scene has to say about its need for the element, or null when the row did not
+  /// change it.
+  final String? notes;
 
   /// Class constructor
-  const OcptResourcesSceneElementUpdatedEvent({
-    required this.id,
-    required this.quantity,
-    required this.notes,
-  });
+  const OcptResourcesSceneElementUpdatedEvent({required this.id, this.quantity, this.notes});
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override

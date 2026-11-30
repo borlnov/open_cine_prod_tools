@@ -113,7 +113,7 @@ class OcptResourcesElementSheetView extends StatelessWidget {
         onSceneAssigned: (sceneId) => elementsBloc.add(
           OcptResourcesSceneAssignedToElementEvent(sceneId: sceneId, elementId: selectedElement.id),
         ),
-        onLinkUpdated: (id, {required quantity, required notes}) => elementsBloc.add(
+        onLinkUpdated: (id, {quantity, notes}) => elementsBloc.add(
           OcptResourcesSceneElementUpdatedEvent(id: id, quantity: quantity, notes: notes),
         ),
         onLinkRemoved: (id) => elementsBloc.add(OcptResourcesSceneElementRemovedEvent(id: id)),

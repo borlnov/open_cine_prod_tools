@@ -277,16 +277,20 @@ class _OcptUnavailabilityRowState extends State<_OcptUnavailabilityRow> {
   void didUpdateWidget(covariant _OcptUnavailabilityRow oldWidget) {
     super.didUpdateWidget(oldWidget);
     final unavailability = widget.unavailability;
-    if (_isDirty || unavailability == oldWidget.unavailability) {
+    if (unavailability == oldWidget.unavailability) {
       return;
     }
 
+    // The reason being typed keeps its text; every other column, which nobody edits by typing,
+    // adopts what is stored now.
     _startDate = unavailability.startDate;
     _endDate = unavailability.endDate;
     _slot = unavailability.slot;
     _startMinute = unavailability.startMinute;
     _endMinute = unavailability.endMinute;
-    ocptShowExternalText(_reasonController, unavailability.reason);
+    if (!_isDirty) {
+      ocptShowExternalText(_reasonController, unavailability.reason);
+    }
   }
 
   /// Build the unavailability row as a [Container].

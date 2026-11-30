@@ -303,7 +303,19 @@ class _OcptAvailabilityRowState extends State<_OcptAvailabilityRow> {
   void didUpdateWidget(covariant _OcptAvailabilityRow oldWidget) {
     super.didUpdateWidget(oldWidget);
     final availability = widget.availability;
-    if (_isDirty || availability == oldWidget.availability) {
+    if (availability == oldWidget.availability) {
+      return;
+    }
+    if (_isDirty) {
+      // A note being typed keeps its text; every other column, which nobody edits by typing,
+      // adopts what is stored now.
+      _startDate = availability.startDate;
+      _endDate = availability.endDate;
+      _weekdays = availability.weekdays;
+      _slot = availability.slot;
+      _startMinute = availability.startMinute;
+      _endMinute = availability.endMinute;
+      _kind = availability.kind;
       return;
     }
 

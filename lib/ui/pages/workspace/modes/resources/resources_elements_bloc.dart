@@ -458,8 +458,8 @@ class OcptResourcesElementsBloc
     action: (project) => _elementsService.updateSceneElement(
       database: project.database,
       id: event.id,
-      quantity: Value(event.quantity),
-      notes: Value(event.notes),
+      quantity: event.quantity == null ? const Value.absent() : Value(event.quantity!),
+      notes: event.notes == null ? const Value.absent() : Value(event.notes!),
     ),
   );
 
