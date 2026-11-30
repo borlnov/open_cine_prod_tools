@@ -1030,3 +1030,19 @@ the persistence, the project versions, the sync-ready data model and the read-on
   plain restore of the version being read, which asks nothing further — the banner is that question,
   and `OcptProjectsManager.restoreProjectVersion` leaves the preview on its own before writing
   anything) and the filled `Back to the current version`.
+
+## Conflicts in the modes
+
+Every mode mounts the same few seams, and none of them reads another mode. `OcptConflictRowMark`
+marks a row, with `mode` for a row that shows a container: the mark then counts what the object
+holds that the mode edits (`OcptConflictsState.openWithin`, rolled up once per state by
+`ocptConflictRollUp`, a deleted object never keyed, its nearest live container carrying the mark).
+`OcptConflictInspectorGroup` sits at the top of the content an inspector or a sheet scrolls, never
+pinned above an `Expanded`. A field of a long text tints its label and border through
+`OcptConflictFieldTint` (typing never touches it: it reads the conflicts, not the text). A mode
+wraps itself in a conflict host built from `OcptConflictFlusherScope`, which has the conflicts bloc
+write what the mode holds unsaved (and what rows keeping a local copy hand over,
+`ocptRegisterEditHandover`) before it writes a decision, and `OcptObjectRevealHost`, which hands an
+`OcptObjectRevealRequest` to the mode once loaded and consumes it; a request for another episode
+remounts the mode on that episode first. A text field shows a value changed elsewhere without
+moving its caret (`ocptShowExternalText`).
