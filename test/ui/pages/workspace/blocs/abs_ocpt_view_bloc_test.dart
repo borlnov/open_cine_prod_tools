@@ -199,6 +199,18 @@ class _SelectEvent extends BlocEventForMixin {
   List<Object?> get props => [...super.props, name, isAwaited];
 }
 
+/// Has the double view write at once, through `writeImmediately`, what [outcome] says.
+class _WriteNowEvent extends BlocEventForMixin {
+  /// A gate the write waits on, or null.
+  final Completer<void>? gate;
+
+  /// Whether the write fails.
+  final bool fails;
+
+  /// Class constructor
+  const _WriteNowEvent({this.gate, this.fails = false});
+}
+
 /// Asks the double view to ask its mode for an event.
 class _AskModeEvent extends BlocEventForMixin {
   /// Class constructor
@@ -228,6 +240,9 @@ class _ViewBloc extends AbsOcptViewBloc<_ViewState, _ModeState, _ModeBloc> {
 
   /// Whether writing the typed text raises instead of answering, as a mistake in the view would.
   bool raisesToWrite = false;
+
+  /// The immediate writes that ran, in the order they finished.
+  final List<String> written = [];
 
   /// The errors this bloc reported to its own error report, in the order it did.
   final List<Object> reportedErrors = [];
@@ -271,6 +286,16 @@ class _ViewBloc extends AbsOcptViewBloc<_ViewState, _ModeState, _ModeBloc> {
         addToMode(const _ModeEvent(isSelection: true));
       }
       emitter(state.copyWith(selected: event.name));
+    });
+    on<_WriteNowEvent>((event, emitter) async {
+      final _ = await writeImmediately(() async {
+        await event.gate?.future;
+        written.add('now');
+
+        return OcptDatabaseOutcome(
+          status: event.fails ? OcptDatabaseStatus.databaseError : OcptDatabaseStatus.ok,
+        );
+      });
     });
     on<_AskModeEvent>((event, emitter) => addToMode(const _ModeEvent(isSelection: false)));
   }
@@ -812,5 +837,44 @@ void main() {
     expect(view.state.selected, 'after');
 
     await view.close();
+  });
+
+  test('a flush waits for the immediate write started before it and reports its failure', () async {
+    final mode = _ModeBloc();
+    final view = _ViewBloc(modeBloc: mode, sink: []);
+    final gate = Completer<void>();
+    view.add(_WriteNowEvent(gate: gate, fails: true));
+    var isFlushed = false;
+    final flush = mode.flushAllPendingWrites().then((ok) {
+      isFlushed = true;
+
+      return ok;
+    });
+    await pumpEventQueue();
+
+    expect(isFlushed, isFalse, reason: 'the write is still running');
+    expect(view.written, isEmpty);
+
+    gate.complete();
+
+    expect(await flush, isFalse);
+    expect(view.written, ['now']);
+    // The failure is reported once.
+    expect(await mode.flushAllPendingWrites(), isTrue);
+
+    await view.close();
+    await mode.close();
+  });
+
+  test('a flush after a write that succeeded answers ok', () async {
+    final mode = _ModeBloc();
+    final view = _ViewBloc(modeBloc: mode, sink: []);
+    view.add(const _WriteNowEvent());
+
+    expect(await mode.flushAllPendingWrites(), isTrue);
+    expect(view.written, ['now']);
+
+    await view.close();
+    await mode.close();
   });
 }

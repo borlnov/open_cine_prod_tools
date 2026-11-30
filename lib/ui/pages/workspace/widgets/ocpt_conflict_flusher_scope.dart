@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 
@@ -32,7 +34,7 @@ class OcptConflictFlusherScope extends StatefulWidget {
 /// the mode, which runs before the mode is flushed.
 class _OcptEditHandovers extends InheritedWidget {
   /// The handovers registered so far.
-  final Set<VoidCallback> handovers;
+  final Set<FutureOr<void> Function()> handovers;
 
   /// Class constructor
   const _OcptEditHandovers({required this.handovers, required super.child});
@@ -45,7 +47,11 @@ class _OcptEditHandovers extends InheritedWidget {
 /// Register [handover], which passes on to the mode the edit a widget still holds in a debounce,
 /// with the [OcptConflictFlusherScope] above [context], and answer what unregisters it, or null
 /// when there is no scope.
-VoidCallback? ocptRegisterEditHandover(BuildContext context, VoidCallback handover) {
+///
+/// The scope awaits what [handover] answers before it flushes the mode, and the mode's flush waits
+/// for the writes the handover started (`AbsOcptViewBloc.writeImmediately`) and reports the one that
+/// failed: a handover that raises stops the flush as well.
+VoidCallback? ocptRegisterEditHandover(BuildContext context, FutureOr<void> Function() handover) {
   final handovers = context.getInheritedWidgetOfExactType<_OcptEditHandovers>()?.handovers;
   if (handovers == null) {
     return null;
@@ -59,7 +65,7 @@ VoidCallback? ocptRegisterEditHandover(BuildContext context, VoidCallback handov
 /// The state of [OcptConflictFlusherScope].
 class _OcptConflictFlusherScopeState extends State<OcptConflictFlusherScope> {
   /// The handovers of the widgets that hold an edit of their own.
-  final Set<VoidCallback> _handovers = {};
+  final Set<FutureOr<void> Function()> _handovers = {};
 
   /// Unregister the flusher, or null when none was registered.
   VoidCallback? _unregister;
@@ -70,7 +76,7 @@ class _OcptConflictFlusherScopeState extends State<OcptConflictFlusherScope> {
     super.initState();
     _unregister = ocptMaybeConflictsBloc(context)?.registerFlusher(() async {
       for (final handover in List.of(_handovers)) {
-        handover();
+        await handover();
       }
       if (!await widget.flush()) {
         throw StateError('What the mode holds could not be saved before the decision');

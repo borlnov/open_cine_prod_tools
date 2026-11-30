@@ -423,7 +423,7 @@ class OcptResourcesLocationsBloc
       return;
     }
 
-    final written = await action(project);
+    final written = await writeImmediately(() => action(project));
     if (written.isError) {
       addToMode(const OcptResourcesWriteFailedEvent());
       return;

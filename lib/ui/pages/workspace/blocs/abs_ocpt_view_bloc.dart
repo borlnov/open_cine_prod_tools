@@ -116,6 +116,12 @@ abstract class AbsOcptViewBloc<
   /// The write [flushEditsWithoutState] is running, if any.
   Future<void>? _writeWithoutStateInFlight;
 
+  /// The writes [writeImmediately] started and that have not answered yet.
+  final Set<Future<OcptDatabaseOutcome>> _immediateWrites = {};
+
+  /// Whether an immediate write failed since the last flush reported it.
+  bool _hasImmediateWriteFailed = false;
+
   /// Tell whether this view is closing or closed, from which point `add` throws: `isClosed` stays
   /// false
   /// until every handler still running has finished, a window in which the event queue is already
@@ -311,6 +317,49 @@ abstract class AbsOcptViewBloc<
     return outcome;
   }
 
+  /// Run [write], a save made at once rather than from a debounce (a row of a card, a pick), and
+  /// remember it until it answers, so that a flush (`flushPendingWrites`) waits for it and reports
+  /// its failure: the edit a widget handed over just before the flush is as pending as one in a
+  /// debounce. The events of a bloc start their handlers in the order they were added, so a flush
+  /// asked for after the edit always finds it in flight.
+  @protected
+  Future<OcptDatabaseOutcome> writeImmediately(Future<OcptDatabaseOutcome> Function() write) {
+    final writing = Future<OcptDatabaseOutcome>.sync(write);
+    _immediateWrites.add(writing);
+    unawaited(
+      writing.then<void>(
+        (outcome) {
+          _immediateWrites.remove(writing);
+          _hasImmediateWriteFailed = _hasImmediateWriteFailed || outcome.isError;
+        },
+        onError: (Object _) {
+          _immediateWrites.remove(writing);
+          _hasImmediateWriteFailed = true;
+        },
+      ),
+    );
+
+    return writing;
+  }
+
+  /// Wait for the immediate writes in flight, and tell whether one failed since the last time this
+  /// was asked.
+  Future<bool> _settleImmediateWrites() async {
+    while (_immediateWrites.isNotEmpty) {
+      try {
+        await Future.wait(List.of(_immediateWrites));
+      } catch (_) {
+        // The failure is told by the flag the write itself set.
+      }
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    final hasFailed = _hasImmediateWriteFailed;
+    _hasImmediateWriteFailed = false;
+
+    return hasFailed;
+  }
+
   /// Turn an epoch moving in the mode's state into [OcptViewModeStateChangedEvent].
   void _onModeState(MS modeState) {
     // Only an epoch that grew is a move: a state older than one already seen (a handler that
@@ -385,7 +434,11 @@ abstract class AbsOcptViewBloc<
     _editsWrittenWithoutState.clear();
     var status = OcptPendingWritesStatus.failed;
     try {
+      final hasImmediateFailed = await _settleImmediateWrites();
       status = await onFlushRequested(emitter);
+      if (hasImmediateFailed) {
+        status = OcptPendingWritesStatus.failed;
+      }
     } catch (error, stackTrace) {
       addError(error, stackTrace);
     } finally {
