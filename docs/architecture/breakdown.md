@@ -209,3 +209,13 @@ selection and a tag stay offsets into the source, so a range running from the le
 right one reads in source order and highlights two zones. The trailing `^` of a cue is not a word,
 is hidden when the pair is side by side and painted dimmed otherwise (an orphan, or the stacked
 phone sheet). The reason for the whole feature is in ADR 0035.
+
+## Conflicts
+
+A conflict about a sequence's breakdown (its notes, its tags, its element links) marks the
+sequence row of the left dock and the heading in the script with `OcptConflictRowMark`, and puts
+`OcptConflictInspectorGroup` at the top of the sequence inspector; the notes field tints its label
+and border while one is open (the row has no id on screen, so the field looks under the sequence,
+`OcptConflictsState.openWithinColumn`). The target inspector shows the conflicts of the element it
+edits. `OcptBreakdownConflictHost` writes what is typed before a decision and selects the sequence
+of an object a conflict is about (through its nearest live sequence) on a request to go there.

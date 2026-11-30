@@ -13,9 +13,11 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_breakdown_scene_bars.dart
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_scene_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_target_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_choice_chip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_set_picker_popover.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_field.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_inspector_group.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_breakdown_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
@@ -269,6 +271,11 @@ class _OcptBreakdownSceneInspectorState extends State<OcptBreakdownSceneInspecto
       key: ValueKey(scene.id),
       padding: const EdgeInsets.all(16),
       children: [
+        OcptConflictInspectorGroup(
+          tableName: 'scenes',
+          rowId: scene.id,
+          mode: OcptWorkspaceMode.breakdown,
+        ),
         Text(
           tr.breakdownSceneInspectorTitle(scene.displayNumber),
           style: theme.textTheme.titleSmall,
@@ -368,6 +375,9 @@ class _OcptBreakdownSceneInspectorState extends State<OcptBreakdownSceneInspecto
           value: notesValue,
           multiline: true,
           onChanged: isReadOnly ? null : onNotesChanged,
+          conflictTableName: 'scene_breakdowns',
+          conflictColumnName: 'notes',
+          conflictContainer: (tableName: 'scenes', rowId: scene.id),
         ),
 
         const SizedBox(height: 8),

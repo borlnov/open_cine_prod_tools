@@ -27,6 +27,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/breakdow
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/breakdown_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/breakdown_tagging_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_centre.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_conflict_host.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_left_dock_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_read_only_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_right_dock_view.dart';
@@ -121,7 +122,10 @@ class OcptBreakdownMode extends StatelessWidget {
         create: (context) => OcptBreakdownTaggingBloc(modeBloc: context.read<OcptBreakdownBloc>()),
       ),
     ],
-    child: const OcptBreakdownViewEffects(child: _BreakdownView()),
+    child: OcptBreakdownConflictHost(
+      request: objectRevealRequest,
+      child: const OcptBreakdownViewEffects(child: _BreakdownView()),
+    ),
   );
 }
 

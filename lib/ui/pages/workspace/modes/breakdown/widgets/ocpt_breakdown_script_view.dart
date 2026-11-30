@@ -568,6 +568,7 @@ class _OcptBreakdownSheetBlock extends StatelessWidget {
         layoutScale: sheet.layoutScale,
         isSelected: sheet.isSelected,
         targetCount: ocptBreakdownSceneTargetsOf(sheet.scene, sheet.targetById).length,
+        sceneId: sheet.scene.id,
         onTap: sheet.onHeadingTapped,
         isFollowedByBlankLine: isFollowedByBlankLine,
       );
