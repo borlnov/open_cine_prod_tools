@@ -78,7 +78,7 @@ void main() {
   test('rows about two columns, or two objects, are two cards, oldest first', () {
     final cards = ocptFieldConflictCards([
       _row('b', column: 'sound', minute: 5),
-      _row('a', column: 'framing', minute: 1),
+      _row('a', minute: 1),
     ]);
 
     expect([for (final card in cards) card.columnName], ['framing', 'sound']);
@@ -100,7 +100,7 @@ void main() {
         'a',
         decisions: [
           _decision('a', 'kept', device: 'julie'),
-          _decision('a', 'mine', device: 'own'),
+          _decision('a', 'mine'),
           _decision('a', 'third', device: 'lea'),
         ],
       ),

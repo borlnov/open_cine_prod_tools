@@ -56,7 +56,7 @@ void main() {
     final bloc = StubConflictsBloc();
     addTearDown(bloc.close);
     bloc.seed(state);
-    Widget panel = wrapWithConflicts(
+    var panel = wrapWithConflicts(
       OcptConflictsPanel(mode: mode, onGoToObjectRequested: onGoToObject),
       bloc: bloc,
       width: width,
@@ -209,11 +209,7 @@ void main() {
   });
 
   testWidgets('the decided conflicts say who decided, and what was discarded', (tester) async {
-    final decision = testFieldDecision(
-      choice: OcptConflictChoice.keep,
-      deviceId: 'device-own',
-      discarded: 'Slow track towards Marc.',
-    );
+    final decision = testFieldDecision(deviceId: 'device-own');
     await pumpPanel(
       tester,
       testConflictsState(
@@ -238,7 +234,6 @@ void main() {
   ) async {
     final decision = testFieldDecision(
       choice: OcptConflictChoice.restore,
-      deviceId: 'device-julie',
       outcome: 'restore',
       discarded: 'leaveDeleted',
     );
@@ -327,7 +322,6 @@ void main() {
             table: 'people',
             rowId: 'p1',
             kind: OcptSyncConflictKind.editVersusDelete,
-            mode: OcptWorkspaceMode.shotList,
             editedValues: const {'phone': '0612'},
           ),
         ],

@@ -12,10 +12,10 @@ import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_texts.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_wired_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_inspector_group.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_texts.dart';
 
 import 'ocpt_conflicts_test_doubles.dart';
 
@@ -172,7 +172,7 @@ void main() {
   });
 
   testWidgets('a card reopened by decisions made apart lists three candidates', (tester) async {
-    final first = testFieldDecision(deviceId: 'device-julie', outcome: 'Fixed shot on the window.');
+    final first = testFieldDecision();
     final second = testFieldDecision(deviceId: 'device-own', outcome: 'My own words.');
     final third = testFieldDecision(deviceId: 'device-lea', outcome: 'Lea wrote this.');
     final bloc = await pumpCard(
@@ -253,8 +253,6 @@ void main() {
             table: 'people',
             rowId: 'p1',
             kind: OcptSyncConflictKind.editVersusDelete,
-            winnerDeviceId: 'device-julie',
-            loserDeviceId: 'device-own',
             editedValues: const {'phone': '06 12 34 56 78', 'notes': 'Weekends only.'},
           ),
         ],
@@ -296,7 +294,6 @@ void main() {
             table: 'people',
             rowId: 'p2',
             kind: OcptSyncConflictKind.editVersusDelete,
-            winnerDeviceId: 'device-julie',
             loserDeviceId: 'device-lea',
           ),
         ],
