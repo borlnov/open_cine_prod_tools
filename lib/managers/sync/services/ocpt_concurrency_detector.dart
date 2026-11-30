@@ -198,6 +198,9 @@ class OcptConcurrencyDetector {
   /// The ids of the conflicts [settle] wrote.
   final Set<String> recordedConflictIds = {};
 
+  /// The topmost deleted owner found above a deleted row, by row.
+  final Map<OcptOwnedRowKey, OcptOwnedRowKey> _topCache = {};
+
   /// What [ownQuietKind] answered, by version.
   final Map<int, OcptQuietTickKind?> _quietCache = {};
 
@@ -406,40 +409,8 @@ class OcptConcurrencyDetector {
         continue;
       }
 
-      final id = ocptDeleteConflictId(
-        tableName: candidate.tableName,
-        rowId: candidate.rowId,
-        deleteDeviceId: candidate.deleteDeviceId,
-        deleteVersion: candidate.deleteVersion,
-        editDeviceId: candidate.editDeviceId,
-      );
       recordedDeletes.add((candidate.tableName, candidate.rowId));
-      written += await _insertIfAbsent(
-        stamps,
-        OcptSyncConflictRow(
-          id: id,
-          kind: OcptSyncConflictKind.editVersusDelete,
-          targetTableName: candidate.tableName,
-          rowId: candidate.rowId,
-          columnName: '',
-          screenplayId: '',
-          revisionId: '',
-          stepId: '',
-          startLine: 0,
-          baseText: '',
-          winnerText: '',
-          loserText: ocptEncodeFieldValues(candidate.editedValues),
-          contextBefore: '',
-          contextAfter: '',
-          winnerDeviceId: candidate.deleteDeviceId,
-          winnerVersion: candidate.deleteVersion,
-          loserDeviceId: candidate.editDeviceId,
-          loserVersion: candidate.editVersion,
-          isFromRestore: candidate.isFromRestore,
-          detectedAt: detectedAt,
-          isDeleted: false,
-        ),
-      );
+      written += await _recordDeleteCard(stamps, candidate, detectedAt);
     }
 
     for (final candidate in _fields) {
@@ -527,6 +498,100 @@ class OcptConcurrencyDetector {
     return candidates.values.toList();
   }
 
+  /// Write the card of [candidate] and answer how many rows it wrote.
+  ///
+  /// The card of an edit is written once. The one that lists work is the card of a deletion and a
+  /// worker: work that comes to light later is added to it while it is open, and opens the card of
+  /// the next round once it was decided, since a decision is about what it was shown.
+  Future<int> _recordDeleteCard(
+    OcptRowStampService stamps,
+    _OcptDeleteCandidate candidate,
+    DateTime detectedAt,
+  ) async {
+    final newWork = ocptWorkRowsOf(candidate.editedValues[ocptWorkValuesKey]);
+    for (var round = 0; ; round++) {
+      final id = ocptDeleteConflictId(
+        tableName: candidate.tableName,
+        rowId: candidate.rowId,
+        deleteDeviceId: candidate.deleteDeviceId,
+        deleteVersion: candidate.deleteVersion,
+        editDeviceId: candidate.editDeviceId,
+        round: round,
+      );
+      final existing = await (database.select(
+        database.ocptSyncConflictsTable,
+      )..where((table) => table.id.equals(id))).getSingleOrNull();
+      if (existing == null) {
+        return _insertIfAbsent(stamps, _deleteCardRow(id, candidate, detectedAt));
+      }
+      final told = ocptDecodeFieldValues(existing.loserText);
+      final toldWork = ocptWorkRowsOf(told[ocptWorkValuesKey]);
+      if (newWork.every(toldWork.contains)) {
+        return 0;
+      }
+      final isDecided =
+          (await database
+                  .customSelect(
+                    'SELECT 1 FROM sync_conflict_decisions WHERE conflict_id = ? LIMIT 1',
+                    variables: [Variable<String>(id)],
+                  )
+                  .get())
+              .isNotEmpty;
+      if (isDecided) {
+        continue;
+      }
+
+      await OcptRowStampService.writeAndStamp(
+        database: database,
+        table: database.ocptSyncConflictsTable,
+        rowId: id,
+        current: existing,
+        next: existing.copyWith(
+          loserText: ocptEncodeFieldValues({
+            ...told,
+            ocptWorkValuesKey: ocptWorkRowsText({...toldWork, ...newWork}),
+          }),
+          loserVersion: candidate.editVersion > existing.loserVersion
+              ? candidate.editVersion
+              : existing.loserVersion,
+        ),
+        stamps: stamps,
+      );
+      recordedConflictIds.add(id);
+
+      return 1;
+    }
+  }
+
+  /// Get the row of the card of [candidate], under [id].
+  OcptSyncConflictRow _deleteCardRow(
+    String id,
+    _OcptDeleteCandidate candidate,
+    DateTime detectedAt,
+  ) => OcptSyncConflictRow(
+    id: id,
+    kind: OcptSyncConflictKind.editVersusDelete,
+    targetTableName: candidate.tableName,
+    rowId: candidate.rowId,
+    columnName: '',
+    screenplayId: '',
+    revisionId: '',
+    stepId: '',
+    startLine: 0,
+    baseText: '',
+    winnerText: '',
+    loserText: ocptEncodeFieldValues(candidate.editedValues),
+    contextBefore: '',
+    contextAfter: '',
+    winnerDeviceId: candidate.deleteDeviceId,
+    winnerVersion: candidate.deleteVersion,
+    loserDeviceId: candidate.editDeviceId,
+    loserVersion: candidate.editVersion,
+    isFromRestore: candidate.isFromRestore,
+    detectedAt: detectedAt,
+    isDeleted: false,
+  );
+
   /// Get the id of the conflict a delete candidate is told under.
   String _candidateId(_OcptDeleteCandidate candidate) => ocptDeleteConflictId(
     tableName: candidate.tableName,
@@ -542,15 +607,9 @@ class OcptConcurrencyDetector {
     Map<(String, String, String, String, int), _OcptWork> works,
   ) async {
     final writerKnows = changeset.knowledge?[ownDeviceId] ?? OcptVersionCoverage.empty;
-    final idsByTable = <String, List<String>>{};
-    for (final (table, id) in _workRows.keys) {
-      idsByTable.putIfAbsent(table, () => []).add(id);
-    }
-
-    for (final MapEntry(key: table, value: ids) in idsByTable.entries) {
-      final owners = await walker.deletedOwnersOf(table, ids, onlyLiveChildren: true);
-      for (final MapEntry(key: rowId, value: direct) in owners.entries) {
-        final top = await walker.topmostDeleted(direct.first);
+    final owners = await walker.deletedOwnersAbove(_workRows.keys);
+    for (final MapEntry(key: row, value: deleted) in owners.entries) {
+      for (final top in await _topmostOf(walker, deleted)) {
         final deletion = await _deletionStamp(top);
         if (deletion == null ||
             deletion.deviceId != ownDeviceId ||
@@ -558,11 +617,11 @@ class OcptConcurrencyDetector {
           continue;
         }
         final kind = await _ownKind(deletion.version);
-        if (kind == OcptQuietTickKind.engine) {
+        if (kind == OcptQuietTickKind.engine || kind == OcptQuietTickKind.derived) {
           continue;
         }
 
-        for (final stamp in _workRows[(table, rowId)]!) {
+        for (final stamp in _workRows[row]!) {
           final work = works.putIfAbsent(
             (top.$1, top.$2, ownDeviceId, stamp.deviceId, deletion.version),
             () => _OcptWork(
@@ -574,7 +633,7 @@ class OcptConcurrencyDetector {
               isFromRestore: kind == OcptQuietTickKind.restore,
             ),
           );
-          work.rows.add('$table/$rowId');
+          work.rows.add('${row.$1}/${row.$2}');
           if (stamp.version > work.workVersion) {
             work.workVersion = stamp.version;
           }
@@ -615,40 +674,26 @@ class OcptConcurrencyDetector {
       return;
     }
 
-    final roots = <OcptOwnedRowKey>[];
-    for (final entry in _freshDeletes.entries) {
-      if (await _isDeletedBy(
-        entry.key.$1,
-        entry.key.$2,
-        entry.value.deviceId,
-        entry.value.version,
-      )) {
-        roots.add(entry.key);
-      }
-    }
-    if (roots.isEmpty) {
-      return;
-    }
-
-    final inside = (await walker.liveRowsOwnedBy(roots)).where(workByRow.containsKey);
-    final idsByTable = <String, List<String>>{};
-    for (final (table, id) in inside) {
-      idsByTable.putIfAbsent(table, () => []).add(id);
-    }
-    for (final MapEntry(key: table, value: ids) in idsByTable.entries) {
-      final owners = await walker.deletedOwnersOf(table, ids);
-      for (final id in ids) {
-        final direct = owners[id];
-        // A row that hangs from a live row hangs, through it, from the deleted one: climb the
-        // live rows until a deleted owner is reached.
-        final top = direct == null
-            ? await _deletedAbove(walker, (table, id), roots)
-            : await walker.topmostDeleted(direct.first);
-        final deleteStamp = top == null ? null : _freshDeletes[top];
-        if (top == null || deleteStamp == null) {
+    // One climb for all the rows, whatever the number of rows the changeset deletes.
+    final owners = await walker.deletedOwnersAbove(workByRow.keys);
+    final stillDeleted = <OcptOwnedRowKey, bool>{};
+    for (final MapEntry(key: row, value: deleted) in owners.entries) {
+      for (final top in await _topmostOf(walker, deleted)) {
+        final deleteStamp = _freshDeletes[top];
+        if (deleteStamp == null) {
           continue;
         }
-        for (final stamp in workByRow[(table, id)]!) {
+        final isStillDeleted = stillDeleted[top] ??= await _isDeletedBy(
+          top.$1,
+          top.$2,
+          deleteStamp.deviceId,
+          deleteStamp.version,
+        );
+        if (!isStillDeleted) {
+          continue;
+        }
+
+        for (final stamp in workByRow[row]!) {
           final work = works.putIfAbsent(
             (top.$1, top.$2, deleteStamp.deviceId, ownDeviceId, deleteStamp.version),
             () => _OcptWork(
@@ -660,7 +705,7 @@ class OcptConcurrencyDetector {
               isFromRestore: _incomingKind(deleteStamp) == OcptQuietTickKind.restore,
             ),
           );
-          work.rows.add('$table/$id');
+          work.rows.add('${row.$1}/${row.$2}');
           if (stamp.version > work.workVersion) {
             work.workVersion = stamp.version;
           }
@@ -669,25 +714,17 @@ class OcptConcurrencyDetector {
     }
   }
 
-  /// Get the topmost of [roots] a live row hangs from through other live rows, or null.
-  Future<OcptOwnedRowKey?> _deletedAbove(
+  /// Get the topmost deleted owner above each of [deleted], without repeats.
+  Future<Set<OcptOwnedRowKey>> _topmostOf(
     OcptOwnershipWalker walker,
-    OcptOwnedRowKey row,
-    List<OcptOwnedRowKey> roots,
+    Set<OcptOwnedRowKey> deleted,
   ) async {
-    OcptOwnedRowKey? found;
-    for (final root in roots) {
-      if ((await walker.liveRowsOwnedBy([root])).contains(row)) {
-        final top = await walker.topmostDeleted(root);
-        if (found == null ||
-            top.$1.compareTo(found.$1) < 0 ||
-            (top.$1 == found.$1 && top.$2.compareTo(found.$2) < 0)) {
-          found = top;
-        }
-      }
+    final tops = <OcptOwnedRowKey>{};
+    for (final owner in deleted) {
+      tops.add(_topCache[owner] ??= await walker.topmostDeleted(owner));
     }
 
-    return found;
+    return tops;
   }
 
   /// Get the stamp of the tombstone of [row], or null when it holds none.

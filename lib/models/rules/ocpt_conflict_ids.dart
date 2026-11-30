@@ -25,13 +25,19 @@ String ocptFieldConflictId({
 /// `(deleteDeviceId, deleteVersion)` while the device [editDeviceId] edited it: one conflict for
 /// each device that edited, so an edit of another device that comes to light later is a conflict
 /// of its own.
+///
+/// [round] is 0 for the first card of that pair. Work that comes to light after the card was
+/// decided is told on the next round's: a decision is about what it was shown.
 String ocptDeleteConflictId({
   required String tableName,
   required String rowId,
   required String deleteDeviceId,
   required int deleteVersion,
   required String editDeviceId,
+  int round = 0,
 }) => const Uuid().v5(
   _ocptFieldConflictNamespace,
-  'delete/$tableName/$rowId/$deleteDeviceId/$deleteVersion/$editDeviceId',
+  round == 0
+      ? 'delete/$tableName/$rowId/$deleteDeviceId/$deleteVersion/$editDeviceId'
+      : 'delete/$tableName/$rowId/$deleteDeviceId/$deleteVersion/$editDeviceId/$round',
 );

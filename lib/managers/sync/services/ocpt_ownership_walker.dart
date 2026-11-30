@@ -20,8 +20,8 @@ const _chunkSize = 400;
 const _maxClimb = 16;
 
 /// Walk the ownership of the rows of a project, in both directions, with a few keyed queries a
-/// table and never one a row: the rows that hang from a deleted owner, and the rows that hang
-/// from a given one, transitively.
+/// table and a level and never one a row: the deleted owners a row hangs from, through live rows
+/// too, and the topmost of a chain of deleted rows.
 ///
 /// What the detection of work done inside something another person deleted reads.
 class OcptOwnershipWalker {
@@ -38,12 +38,11 @@ class OcptOwnershipWalker {
   OcptOwnershipWalker({required this.database, required this.tablesByName});
 
   /// Get, among the rows [ids] of [table], those that belong directly to a deleted row, each with
-  /// the deleted owners (the table and the id of each); only the live ones when [onlyLiveChildren].
+  /// the deleted owners (the table and the id of each).
   Future<Map<String, List<OcptOwnedRowKey>>> deletedOwnersOf(
     String table,
-    Iterable<String> ids, {
-    bool onlyLiveChildren = false,
-  }) async {
+    Iterable<String> ids,
+  ) async {
     final found = <String, List<OcptOwnedRowKey>>{};
     final idList = ids.toList();
     for (final key in (await _ownershipKeys()).where((key) => key.child == table)) {
@@ -56,7 +55,7 @@ class OcptOwnershipWalker {
             .customSelect(
               'SELECT ${_keyExpression(table, 'c')} AS child, p."id" AS owner '
               'FROM "$table" c JOIN "${key.parent}" p ON c."${key.column}" = p."${key.to}" '
-              'WHERE p.is_deleted = 1 ${onlyLiveChildren ? 'AND c.is_deleted = 0 ' : ''}'
+              'WHERE p.is_deleted = 1 '
               'AND ${_keyExpression(table, 'c')} '
               'IN (${List.filled(chunk.length, '?').join(', ')})',
               variables: [for (final id in chunk) Variable<String>(id)],
@@ -92,46 +91,61 @@ class OcptOwnershipWalker {
     return current;
   }
 
-  /// Get the live rows that belong, directly or through other live rows, to one of the rows
-  /// [roots] (a table and an id each), the roots themselves left out.
-  Future<Set<OcptOwnedRowKey>> liveRowsOwnedBy(Iterable<OcptOwnedRowKey> roots) async {
+  /// Get, for each of the live [rows], the deleted rows it hangs from: every owner that is deleted,
+  /// reached directly or through live rows, climbing every path with one query a table and a
+  /// level, whatever the number of rows and of deleted rows in the project.
+  ///
+  /// A path stops at the first deleted row it meets: the topmost of the chain above is
+  /// [topmostDeleted]'s to find. A row that hangs from no deleted row has no entry.
+  Future<Map<OcptOwnedRowKey, Set<OcptOwnedRowKey>>> deletedOwnersAbove(
+    Iterable<OcptOwnedRowKey> rows,
+  ) async {
     final keys = await _ownershipKeys();
-    final found = <OcptOwnedRowKey>{};
-    var frontier = roots.toSet();
+    final found = <OcptOwnedRowKey, Set<OcptOwnedRowKey>>{};
+    // The rows each climbed row stands for: the work rows whose path goes through it.
+    var frontier = <OcptOwnedRowKey, Set<OcptOwnedRowKey>>{
+      for (final row in rows) row: {row},
+    };
+    var isFirstLevel = true;
     for (var depth = 0; depth < _maxClimb && frontier.isNotEmpty; depth++) {
-      final next = <OcptOwnedRowKey>{};
+      final next = <OcptOwnedRowKey, Set<OcptOwnedRowKey>>{};
       final byTable = <String, List<String>>{};
-      for (final (table, id) in frontier) {
+      for (final (table, id) in frontier.keys) {
         byTable.putIfAbsent(table, () => []).add(id);
       }
-      for (final MapEntry(key: parent, value: ids) in byTable.entries) {
-        for (final key in keys.where((key) => key.parent == parent)) {
-          // The foreign key names the parent by `to`, which is its id but for a few tables: the
-          // roots are named by id, so a key onto another column is read through the parent.
+      for (final MapEntry(key: table, value: ids) in byTable.entries) {
+        for (final key in keys.where((key) => key.child == table)) {
           for (var start = 0; start < ids.length; start += _chunkSize) {
             final chunk = ids.sublist(
               start,
               start + _chunkSize > ids.length ? ids.length : start + _chunkSize,
             );
-            final rows = await database
+            final result = await database
                 .customSelect(
-                  'SELECT ${_keyExpression(key.child, 'c')} AS child FROM "${key.child}" c '
-                  'JOIN "$parent" p ON c."${key.column}" = p."${key.to}" '
-                  'WHERE c.is_deleted = 0 AND p."id" IN '
-                  '(${List.filled(chunk.length, '?').join(', ')})',
+                  'SELECT ${_keyExpression(table, 'c')} AS child, p."id" AS owner, '
+                  'p.is_deleted AS dead FROM "$table" c JOIN "${key.parent}" p '
+                  'ON c."${key.column}" = p."${key.to}" '
+                  '${isFirstLevel ? 'WHERE c.is_deleted = 0 AND ' : 'WHERE '}'
+                  '${_keyExpression(table, 'c')} IN (${List.filled(chunk.length, '?').join(', ')})',
                   variables: [for (final id in chunk) Variable<String>(id)],
                 )
                 .get();
-            for (final row in rows) {
-              final child = (key.child, row.read<String>('child'));
-              if (!roots.contains(child) && found.add(child)) {
-                next.add(child);
+            for (final row in result) {
+              final owner = (key.parent, row.read<String>('owner'));
+              final origins = frontier[(table, row.read<String>('child'))]!;
+              if (row.read<int>('dead') == 1) {
+                for (final origin in origins) {
+                  found.putIfAbsent(origin, () => {}).add(owner);
+                }
+              } else {
+                next.putIfAbsent(owner, () => {}).addAll(origins);
               }
             }
           }
         }
       }
       frontier = next;
+      isFirstLevel = false;
     }
 
     return found;

@@ -10,4 +10,9 @@ enum OcptQuietTickKind {
   /// A write the engine made for itself while applying a changeset (what is derived from a text,
   /// a conflict row, a scrub): it never raises anything.
   engine,
+
+  /// The writes of an ordinary save of a screenplay's text: the scenes, the cast, the coverage and
+  /// the tags it derives. They are the text's matter, which its own conflict tells, and never work
+  /// done inside something somebody deleted.
+  derived,
 }

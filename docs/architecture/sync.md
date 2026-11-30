@@ -506,8 +506,13 @@ person wrote.**
   the replica that deleted when it receives the work, the replica that did the work when it
   receives the deletion; both orders, three devices and the pull-only path write the same card.
   Restore lifts the deletion by the rules above, so the work reappears; Leave deleted keeps it
-  hidden. Nothing is raised for a deletion that leaves rows nobody touched since, for a writer that
-  knew of the deletion, for an engine or restore write, or about an erased person. **A scene** is
+  hidden. Both sides climb the owners of a row through live rows to **every** deleted owner it
+  hangs from (`OcptOwnershipWalker.deletedOwnersAbove`: one query a table and a level, whatever
+  the number of rows a changeset deletes), and each of them is told. Work that comes to light
+  after a card was written joins it while it is open, and opens the card of the next round
+  (`ocptDeleteConflictId`'s `round`) once it was decided. Nothing is raised for a deletion that
+  leaves rows nobody touched since, for a writer that knew of the deletion, for an engine or
+  restore write, or about an erased person. **A scene** is
   the one thing Restore cannot mean (`ocptCanRestoreDeletedRow`): its heading left the text, and a
   live row with no heading would be deleted again by the next save, so the card offers Leave
   deleted and the list of what was added; the shots written under it are detached and stay listed.
