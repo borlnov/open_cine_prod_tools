@@ -318,4 +318,71 @@ void main() {
 
     await database.customStatement('ALTER TABLE budget_lines_gone RENAME TO budget_lines');
   });
+
+  test('a flush that failed half way does not write the keys before the failure again', () async {
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+    final expensesBloc = buildExpenses(bloc, fieldEditDebounce: const Duration(days: 1));
+    final (accountId, lineId) = await openLine(bloc, expensesBloc);
+    expensesBloc
+      ..add(
+        OcptBudgetFieldChangedEvent(
+          targetId: accountId,
+          field: OcptBudgetField.accountLabel,
+          rawValue: 'typed label',
+        ),
+      )
+      ..add(
+        OcptBudgetFieldChangedEvent(
+          targetId: lineId,
+          field: OcptBudgetField.lineNotes,
+          rawValue: 'typed notes',
+        ),
+      );
+    await waitForState(expensesBloc, (state) => state.pendingFieldEdits.length == 2);
+    final database = projectsManager.currentProject!.database;
+    await database.customStatement(
+      "CREATE TRIGGER refuse_lines BEFORE UPDATE ON budget_lines "
+      "BEGIN SELECT RAISE(ABORT, 'refused'); END",
+    );
+
+    expect(await bloc.flushAllPendingWrites(), isFalse);
+
+    // The account label landed; a peer then wrote it, and the refusal is lifted.
+    await peerWrites('budget_postes', accountId, 'label', 'label', 'the peer label');
+    await database.customStatement('DROP TRIGGER refuse_lines');
+    expect(await bloc.flushAllPendingWrites(), isTrue);
+
+    final account = bloc.state.accounts.firstWhere((account) => account.id == accountId);
+    expect(account.label, 'the peer label', reason: 'the label was written once, not again');
+    expect(account.lines.single.notes, 'typed notes');
+  });
+
+  test('a flush whose reload failed does not write the keys again', () async {
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+    final expensesBloc = buildExpenses(bloc, fieldEditDebounce: const Duration(days: 1));
+    final (_, lineId) = await openLine(bloc, expensesBloc);
+    expensesBloc.add(
+      OcptBudgetFieldChangedEvent(
+        targetId: lineId,
+        field: OcptBudgetField.lineNotes,
+        rawValue: 'typed notes',
+      ),
+    );
+    await waitForState(expensesBloc, (state) => state.pendingFieldEdits.isNotEmpty);
+    final database = projectsManager.currentProject!.database;
+    // The write lands, then the reload meets a table it cannot read.
+    await database.customStatement('ALTER TABLE budget_entries RENAME TO budget_entries_gone');
+
+    expect(await bloc.flushAllPendingWrites(), isFalse);
+
+    await database.customStatement('ALTER TABLE budget_entries_gone RENAME TO budget_entries');
+    await peerWrites('budget_lines', lineId, 'notes', 'notes', 'the peer notes');
+    expect(await bloc.flushAllPendingWrites(), isTrue);
+
+    final notes = bloc.state.accounts.expand((account) => account.lines).single.notes;
+    expect(notes, 'the peer notes', reason: 'the notes were written once, not again');
+    expect(await conflictsOf(OcptSyncConflictKind.fieldOverwritten), isEmpty);
+  });
 }

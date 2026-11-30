@@ -357,6 +357,47 @@ void main() {
     await bloc.close();
   });
 
+  test('a flush that failed half way does not write the keys before the failure again', () async {
+    final fixture = await writePlacedShot();
+    final bloc = buildBloc();
+    final dayBloc = buildDay(bloc, fieldEditDebounce: _neverDebounce);
+    await waitForState(bloc, (state) => !state.isLoading);
+    dayBloc
+      ..add(
+        OcptScheduleFieldChangedEvent(
+          targetId: fixture.dayId,
+          field: OcptScheduleField.dayNotes,
+          rawValue: 'typed day notes',
+        ),
+      )
+      ..add(
+        OcptScheduleFieldChangedEvent(
+          targetId: fixture.blockId,
+          field: OcptScheduleField.blockNotes,
+          rawValue: 'typed block notes',
+        ),
+      );
+    await waitForDayState(dayBloc, (state) => state.pendingFieldEdits.length == 2);
+    final database = projectsManager.currentProject!.database;
+    await database.customStatement(
+      "CREATE TRIGGER refuse_blocks BEFORE UPDATE ON shooting_day_blocks "
+      "BEGIN SELECT RAISE(ABORT, 'refused'); END",
+    );
+
+    expect(await bloc.flushAllPendingWrites(), isFalse);
+
+    // The day notes landed; a peer then wrote them, and the refusal is lifted.
+    await peerWrites('shooting_days', fixture.dayId, 'notes', 'notes', 'the peer day notes');
+    await database.customStatement('DROP TRIGGER refuse_blocks');
+    expect(await bloc.flushAllPendingWrites(), isTrue);
+
+    final snapshot = await readSchedule();
+    final day = snapshot.days.firstWhere((day) => day.id == fixture.dayId);
+    expect(day.notes, 'the peer day notes', reason: 'the day notes were written once, not again');
+    await dayBloc.close();
+    await bloc.close();
+  });
+
   test('a duration set after a peer set one is told in the journal', () async {
     final fixture = await writePlacedShot();
     final bloc = buildBloc();

@@ -662,103 +662,92 @@ class OcptBudgetExpensesBloc
   Future<OcptDatabaseOutcome> _writeAllPendingFieldEdits(
     OcptOpenProjectModel project,
     Map<OcptBudgetPendingFieldKey, String> edits,
-  ) async {
-    for (final entry in edits.entries) {
-      final (targetId, field) = entry.key;
-      final value = entry.value;
+  ) => writeEachEdit<OcptBudgetPendingFieldKey, String>(edits, (key, value) async {
+    final (targetId, field) = key;
 
-      // A counterpart line's own fields follow the in-kind contribution it balances, never a direct
-      // edit's — the detail panel withholds them, so reaching here would be a bug; skip rather than
-      // let a line drift away from the resource it must equal.
-      if (_isInKindCounterpartLineField(field, targetId)) {
-        continue;
-      }
-
-      final written = await withEditBases([entry.key], () async {
-        OcptDatabaseOutcome? written;
-        switch (field) {
-          case OcptBudgetField.accountLabel:
-            written = await _budgetQuoteService.updateAccount(
-              database: project.database,
-              accountId: targetId,
-              label: Value(value),
-            );
-          case OcptBudgetField.accountCode:
-            written = await _budgetQuoteService.updateAccount(
-              database: project.database,
-              accountId: targetId,
-              code: Value(value),
-            );
-          case OcptBudgetField.accountSimpleLabel:
-            written = await _budgetQuoteService.updateAccount(
-              database: project.database,
-              accountId: targetId,
-              simpleLabel: Value(value.isEmpty ? null : value),
-            );
-          case OcptBudgetField.accountEstimateToComplete:
-            final amountCents = ocptCostCentsOf(value);
-            if (amountCents != null) {
-              written = await _budgetQuoteService.updateAccount(
-                database: project.database,
-                accountId: targetId,
-                estimateToCompleteCents: Value(amountCents),
-              );
-            }
-          case OcptBudgetField.lineLabel:
-            written = await _budgetQuoteService.updateLine(
-              database: project.database,
-              lineId: targetId,
-              label: Value(value),
-            );
-          case OcptBudgetField.lineQuantity:
-            final quantityMilli = ocptBudgetQuantityMilliOf(value);
-            if (quantityMilli != null) {
-              written = await _budgetQuoteService.updateLine(
-                database: project.database,
-                lineId: targetId,
-                quantityMilli: Value(quantityMilli),
-              );
-            }
-          case OcptBudgetField.lineUnit:
-            written = await _budgetQuoteService.updateLine(
-              database: project.database,
-              lineId: targetId,
-              unit: Value(value),
-            );
-          case OcptBudgetField.lineUnitAmount:
-            final amountCents = ocptCostCentsOf(value);
-            if (amountCents != null) {
-              written = await _budgetQuoteService.updateLine(
-                database: project.database,
-                lineId: targetId,
-                unitAmountCents: Value(amountCents),
-              );
-            }
-          case OcptBudgetField.lineVatRateOverride:
-            final basisPoints = ocptVatRateBasisPointsOf(value);
-            if (basisPoints != null) {
-              written = await _budgetQuoteService.updateLine(
-                database: project.database,
-                lineId: targetId,
-                vatRateBasisPoints: Value(basisPoints),
-              );
-            }
-          case OcptBudgetField.lineNotes:
-            written = await _budgetQuoteService.updateLine(
-              database: project.database,
-              lineId: targetId,
-              notes: Value(value),
-            );
-        }
-
-        return written;
-      });
-
-      if (written != null && written.isError) {
-        return written;
-      }
+    // A counterpart line's own fields follow the in-kind contribution it balances, never a direct
+    // edit's — the detail panel withholds them, so reaching here would be a bug; skip rather than
+    // let a line drift away from the resource it must equal.
+    if (_isInKindCounterpartLineField(field, targetId)) {
+      return null;
     }
 
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
-  }
+    OcptDatabaseOutcome? written;
+    switch (field) {
+      case OcptBudgetField.accountLabel:
+        written = await _budgetQuoteService.updateAccount(
+          database: project.database,
+          accountId: targetId,
+          label: Value(value),
+        );
+      case OcptBudgetField.accountCode:
+        written = await _budgetQuoteService.updateAccount(
+          database: project.database,
+          accountId: targetId,
+          code: Value(value),
+        );
+      case OcptBudgetField.accountSimpleLabel:
+        written = await _budgetQuoteService.updateAccount(
+          database: project.database,
+          accountId: targetId,
+          simpleLabel: Value(value.isEmpty ? null : value),
+        );
+      case OcptBudgetField.accountEstimateToComplete:
+        final amountCents = ocptCostCentsOf(value);
+        if (amountCents != null) {
+          written = await _budgetQuoteService.updateAccount(
+            database: project.database,
+            accountId: targetId,
+            estimateToCompleteCents: Value(amountCents),
+          );
+        }
+      case OcptBudgetField.lineLabel:
+        written = await _budgetQuoteService.updateLine(
+          database: project.database,
+          lineId: targetId,
+          label: Value(value),
+        );
+      case OcptBudgetField.lineQuantity:
+        final quantityMilli = ocptBudgetQuantityMilliOf(value);
+        if (quantityMilli != null) {
+          written = await _budgetQuoteService.updateLine(
+            database: project.database,
+            lineId: targetId,
+            quantityMilli: Value(quantityMilli),
+          );
+        }
+      case OcptBudgetField.lineUnit:
+        written = await _budgetQuoteService.updateLine(
+          database: project.database,
+          lineId: targetId,
+          unit: Value(value),
+        );
+      case OcptBudgetField.lineUnitAmount:
+        final amountCents = ocptCostCentsOf(value);
+        if (amountCents != null) {
+          written = await _budgetQuoteService.updateLine(
+            database: project.database,
+            lineId: targetId,
+            unitAmountCents: Value(amountCents),
+          );
+        }
+      case OcptBudgetField.lineVatRateOverride:
+        final basisPoints = ocptVatRateBasisPointsOf(value);
+        if (basisPoints != null) {
+          written = await _budgetQuoteService.updateLine(
+            database: project.database,
+            lineId: targetId,
+            vatRateBasisPoints: Value(basisPoints),
+          );
+        }
+      case OcptBudgetField.lineNotes:
+        written = await _budgetQuoteService.updateLine(
+          database: project.database,
+          lineId: targetId,
+          notes: Value(value),
+        );
+    }
+
+    return written;
+  });
 }

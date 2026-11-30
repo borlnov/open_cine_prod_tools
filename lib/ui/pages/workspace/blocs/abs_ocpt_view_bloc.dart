@@ -114,6 +114,10 @@ abstract class AbsOcptViewBloc<
   /// written into may have changed under them.
   final Map<Object?, Object?> _editsWrittenWithoutState;
 
+  /// The edits [writeEachEdit] has written, by key, until the data they were written into is read
+  /// again: a flush that failed half way, or whose reload failed, does not write them twice.
+  final Map<Object?, Object?> _landedEdits;
+
   /// The write [flushEditsWithoutState] is running, if any.
   Future<void>? _writeWithoutStateInFlight;
 
@@ -144,6 +148,7 @@ abstract class AbsOcptViewBloc<
       _handledReactions = 0,
       _reactionSignal = Completer<void>(),
       _editsWrittenWithoutState = {},
+      _landedEdits = {},
       _lastReloadEpoch = modeBloc.state.reloadEpoch,
       _lastSelectionEpoch = modeBloc.state.selectionEpoch {
     _unregisterFlusher = modeBloc.registerPendingWritesFlusher(this);
@@ -338,6 +343,34 @@ abstract class AbsOcptViewBloc<
     () => (table: table, rowId: rowId, column: column, base: stored()),
   );
 
+  /// Write [edits] one by one through [writeOne], each with its own base known (see
+  /// [withEditBases]), and answer the first failure, or `ok`.
+  ///
+  /// An edit that landed is remembered, and an edit with the same value is not written again by a
+  /// later call until the mode has read its data again: a flush that failed on one key does not
+  /// write the keys before it a second time, without the base they started from, and neither does
+  /// a flush whose reload failed. [writeOne] answers null for an edit it leaves unwritten.
+  @protected
+  @useResult
+  Future<OcptDatabaseOutcome> writeEachEdit<K, V>(
+    Map<K, V> edits,
+    Future<OcptDatabaseOutcome?> Function(K key, V value) writeOne,
+  ) async {
+    for (final entry in edits.entries) {
+      if (_landedEdits.containsKey(entry.key) && _landedEdits[entry.key] == entry.value) {
+        continue;
+      }
+
+      final written = await withEditBases([entry.key], () => writeOne(entry.key, entry.value));
+      if (written != null && written.isError) {
+        return written;
+      }
+      _landedEdits[entry.key] = entry.value;
+    }
+
+    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
+  }
+
   /// Run [write] with the bases of the pending edits [keys] known to every save it makes
   /// (`ocptRunWithEditBases`), and forget them once it answered, since the edits are then written:
   /// what is typed next starts from what the project holds.
@@ -419,6 +452,7 @@ abstract class AbsOcptViewBloc<
     _lastReloadEpoch = modeState.reloadEpoch;
     _lastSelectionEpoch = modeState.selectionEpoch;
     _editsWrittenWithoutState.clear();
+    _landedEdits.clear();
 
     if (isClosing) {
       return;

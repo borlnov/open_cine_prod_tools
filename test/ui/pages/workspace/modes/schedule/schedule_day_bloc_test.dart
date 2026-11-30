@@ -513,7 +513,7 @@ void main() {
       expect(uncaught, isEmpty);
     });
 
-    test("a debounced edit whose re-read fails stays pending and is written again", () async {
+    test("a debounced edit whose re-read fails stays pending and is not written twice", () async {
       final fixture = await writePlacedShot();
       final service = _CountingScheduleService();
       // A failed read is answered, not raised: this test is about the edit.
@@ -552,7 +552,7 @@ void main() {
 
         expect(await bloc.flushAllPendingWrites(), isTrue);
         expect(dayBloc.state.pendingFieldEdits, isEmpty);
-        expect(service.slotLabelWrites, ["Cave", "Cave"]);
+        expect(service.slotLabelWrites, ["Cave"], reason: "the edit landed once");
 
         await dayBloc.close();
         await bloc.close();
