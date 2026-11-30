@@ -369,7 +369,8 @@ void main() {
       'column_name, screenplay_id, revision_id, '
       "${change.isEmpty ? 'step_id' : change}, start_line, "
       'base_text, winner_text, loser_text, context_before, context_after, winner_device_id, '
-      'winner_version, loser_device_id, loser_version, is_from_restore, detected_at, is_deleted FROM sync_conflicts '
+      'winner_version, loser_device_id, loser_version, is_from_restore, detected_at, '
+      'is_deleted FROM sync_conflicts '
       "WHERE id = '${row.id}'",
     );
   }

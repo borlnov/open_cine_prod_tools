@@ -394,32 +394,6 @@ class OcptChangesetService extends AbsOcptService {
     }
   });
 
-  /// Forget the `local_erasures` of the people who have no fact and whose row is live and not
-  /// blank.
-  Future<void> _forgetRestoredErasures(OcptProjectDatabase database) async {
-    final stale = await database
-        .customSelect(
-          'SELECT l.person_id AS id FROM local_erasures l '
-          'WHERE l.person_id NOT IN (SELECT person_id FROM person_erasures)',
-        )
-        .get();
-    for (final entry in stale) {
-      final id = entry.read<String>('id');
-      final row = await (database.select(
-        database.ocptPeopleTable,
-      )..where((table) => table.id.equals(id))).getSingleOrNull();
-      final isBlank =
-          row == null ||
-          row.copyWithCompanion(OcptErasureScrub.personErasureCompanion) ==
-              row.copyWith(isDeleted: true);
-      if (!isBlank && !row.isDeleted) {
-        await (database.delete(
-          database.ocptLocalErasuresTable,
-        )..where((table) => table.personId.equals(id))).go();
-      }
-    }
-  }
-
   /// Tell whether [database] holds a `scenes` row no stamp names: a project shared before `scenes`
   /// was synchronised, whose rows were never pushed (see [stampUnstampedScenes]).
   Future<bool> hasUnstampedScenes({required OcptProjectDatabase database}) async =>
@@ -535,6 +509,32 @@ class OcptChangesetService extends AbsOcptService {
     return lowestParked == null || lowestParked.sequence > applied.value
         ? applied
         : OcptSequenceNumber(lowestParked.sequence - 1);
+  }
+
+  /// Forget the `local_erasures` of the people who have no fact and whose row is live and not
+  /// blank.
+  Future<void> _forgetRestoredErasures(OcptProjectDatabase database) async {
+    final stale = await database
+        .customSelect(
+          'SELECT l.person_id AS id FROM local_erasures l '
+          'WHERE l.person_id NOT IN (SELECT person_id FROM person_erasures)',
+        )
+        .get();
+    for (final entry in stale) {
+      final id = entry.read<String>('id');
+      final row = await (database.select(
+        database.ocptPeopleTable,
+      )..where((table) => table.id.equals(id))).getSingleOrNull();
+      final isBlank =
+          row == null ||
+          row.copyWithCompanion(OcptErasureScrub.personErasureCompanion) ==
+              row.copyWith(isDeleted: true);
+      if (!isBlank && !row.isDeleted) {
+        await (database.delete(
+          database.ocptLocalErasuresTable,
+        )..where((table) => table.personId.equals(id))).go();
+      }
+    }
   }
 
   /// Seed what [database] knows of the other devices' writes from the stamps it holds, for the

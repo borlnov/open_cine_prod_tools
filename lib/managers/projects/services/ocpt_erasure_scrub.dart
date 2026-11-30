@@ -215,9 +215,9 @@ class OcptErasureScrub {
     }
   }
 
-  /// Get [payload], a changeset's bytes, with what concerns [erasedIds] blanked, or null when there is
-  /// nothing to take out or the bytes are not JSON. With no [erasedIds] given, the people of
-  /// `person_erasures` are the ones.
+  /// Get [payload], a changeset's bytes, with what concerns [erasedIds] blanked, or null when
+  /// there is nothing to take out or the bytes are not JSON. With no [erasedIds] given, the people
+  /// of `person_erasures` are the ones.
   static Future<Uint8List?> stripPayload({
     required OcptProjectDatabase database,
     required Uint8List payload,
@@ -318,15 +318,6 @@ class OcptErasureScrub {
     return stripped;
   }
 
-  /// Get the raw value the erasure gives each column of a person, by Dart column name: what a
-  /// stamp of the person's row is blanked to.
-  static Map<String, Object?> _erasedPersonValues() => {
-    for (final entry in personErasureCompanion.toColumns(false).entries)
-      ocptDartFieldName(entry.key): entry.value is Variable
-          ? (entry.value as Variable).value
-          : null,
-  };
-
   /// Blank and tombstone the conflicts about [erasedIds], then the decisions about them, through
   /// [stamps]. Answers how many rows it wrote.
   static Future<int> scrubConflicts({
@@ -424,6 +415,15 @@ class OcptErasureScrub {
 
     return written;
   }
+
+  /// Get the raw value the erasure gives each column of a person, by Dart column name: what a
+  /// stamp of the person's row is blanked to.
+  static Map<String, Object?> _erasedPersonValues() => {
+    for (final entry in personErasureCompanion.toColumns(false).entries)
+      ocptDartFieldName(entry.key): entry.value is Variable
+          ? (entry.value as Variable).value
+          : null,
+  };
 
   /// Tombstone and blank the rows only an erased person owns.
   static Future<int> _scrubOwnedRows(
