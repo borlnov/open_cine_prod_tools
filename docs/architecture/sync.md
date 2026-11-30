@@ -220,6 +220,21 @@ out of the session. `start()` answers an `OcptSyncSessionStatus` (`alreadyRunnin
 `relayId` keying `sync_relay_cursors` is the relay's base URL, stable per relay so the same project
 behind two relays keeps two independent delivery cursors.
 
+### What a pending edit does to a changeset
+
+A field the person is typing in holds its text in a debounce, in no row yet. Written after a peer's
+changeset was applied, that edit would be stamped as knowing what the peer wrote, and the peer's text
+would be replaced without a conflict. `OcptSyncManager.pendingEdits` (an `OcptPendingEditsRegistry`)
+prevents it: the conflicts bloc registers the flusher of every mode and of every row that holds an
+edit of its own (the ones `OcptConflictFlusherScope` hands over), and the session passes
+`pendingEdits.flushAll` to `OcptChangesetService` as `beforeApply`, which awaits it before **each**
+changeset it applies (a replayed parked one included), not once per pull. The edit is then a stamped
+row, and the peer's write meets it as a conflict or a journal entry. The registry never throws and
+waits three seconds at most for a flusher: one that fails or is slow lets the apply go on and keeps
+its edit pending in its field. Nothing is asked when nothing is registered, and a flusher with nothing
+to write answers at once. The screenplay editor registers for the decisions only: it merges a
+received text by its base text, which is its own path.
+
 ### Resolving a conflict
 
 `OcptConflictService` (`lib/managers/sync/services/`) reads the rows and writes the decisions.
@@ -415,9 +430,17 @@ every table; `ocpt_conflict_field_labels_test` fails on one left out, and
 **The panel** is a lazy list flattened once per state: the open cards, then `Resolved (n)` (passages
 and fields, latest decision first), then `Overwritten automatically (n)`, both collapsed, the latter
 grouped by object so that a version restore that overwrote dozens of fields is one line per object.
-Taking a journal value back is `takeOther` on its row, an ordinary edit. `Go to the object` is an
+Taking a journal value back is `takeOther` on its row, an ordinary edit; the columns that only mean
+something together (`ocptCoupledColumns`: a debit and a credit, a position id and its custom label,
+the three columns anchoring a slot) are taken back together, and a value is never put back on an
+object that was deleted since (`rowDeleted`). A card of several rows is decided in one transaction:
+a row that cannot be decided leaves none written, and a decision shown against a value that moved
+since (`expectedInPlace`) is refused as `changed`. The conflicts bloc reads again, debounced, after
+any local save while it holds an open card or a journal entry (`OcptSyncManager.localEdits`). `Go to the object` is an
 `OcptConflictGoToRequest` (table, row, column, card): a mode that has an `onGoToObjectRequested`
-handles it, any other is switched to with an `OcptObjectRevealRequest`, which no mode honours yet.
+handles it when the object is of the episode shown, any other is switched to (the episode first, when
+the object is of another one that is neither deleted nor missing) with an `OcptObjectRevealRequest`,
+which every mode honours through `OcptObjectRevealHost`.
 
 **Seams for a mode.** `OcptConflictsState.openFor(table, rowId[, column])` is an index built once
 with the state; `OcptConflictRowMark` is the dot of a row, `OcptConflictInspectorGroup` the amber
