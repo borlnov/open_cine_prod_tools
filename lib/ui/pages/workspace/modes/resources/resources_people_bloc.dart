@@ -593,6 +593,7 @@ class OcptResourcesPeopleBloc
     }
 
     await _writeCatalogueChange(
+      editBases: _basesOfPerson(event.personId, {'photoAssetId': (person) => person.photoAssetId}),
       action: (project) async {
         final added = await _peopleService.setPersonPhoto(
           database: project.database,
@@ -610,6 +611,7 @@ class OcptResourcesPeopleBloc
     OcptResourcesPersonPhotoClearedEvent event,
     Emitter<OcptResourcesPeopleState> emitter,
   ) => _writeCatalogueChange(
+    editBases: _basesOfPerson(event.personId, {'photoAssetId': (person) => person.photoAssetId}),
     action: (project) =>
         _peopleService.clearPersonPhoto(database: project.database, personId: event.personId),
   );
@@ -630,6 +632,9 @@ class OcptResourcesPeopleBloc
     }
 
     await _writeCatalogueChange(
+      editBases: _basesOfPerson(event.personId, {
+        'imageRightsAssetId': (person) => person.imageRightsAssetId,
+      }),
       action: (project) async {
         final added = await _peopleService.setImageRightsDocument(
           database: project.database,
@@ -648,6 +653,9 @@ class OcptResourcesPeopleBloc
     OcptResourcesImageRightsDocumentClearedEvent event,
     Emitter<OcptResourcesPeopleState> emitter,
   ) => _writeCatalogueChange(
+    editBases: _basesOfPerson(event.personId, {
+      'imageRightsAssetId': (person) => person.imageRightsAssetId,
+    }),
     action: (project) => _peopleService.clearImageRightsDocument(
       database: project.database,
       personId: event.personId,
@@ -882,4 +890,18 @@ class OcptResourcesPeopleBloc
     OcptPersonField.hmcNotes => person.hmcNotes,
     OcptPersonField.notes => person.notes,
   };
+
+  /// Get the bases of the columns [columns] of person [personId] as the mode shows them: what a
+  /// document is chosen over, and what a peer may have written over since.
+  OcptEditBases _basesOfPerson(
+    String personId,
+    Map<String, Object? Function(OcptPerson person)> columns,
+  ) {
+    final person = modeBloc.state.people.firstWhereOrNull((person) => person.id == personId);
+
+    return {
+      if (person != null)
+        ('people', personId): {for (final entry in columns.entries) entry.key: entry.value(person)},
+    };
+  }
 }

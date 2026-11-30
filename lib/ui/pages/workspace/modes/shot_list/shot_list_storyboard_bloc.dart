@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_pending_edit_key.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_pending_edits.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_pending_writes_status.dart';
@@ -327,10 +328,19 @@ class OcptShotListStoryboardBloc
       return;
     }
 
-    final replaced = await _storyboardService.replacePanelImage(
-      database: project.database,
-      panelId: event.panelId,
-      path: path,
+    final shown = modeBloc.state.storyboardSnapshot?.panelsByShotId.values
+        .expand((panels) => panels)
+        .firstWhereOrNull((panel) => panel.id == event.panelId);
+    final replaced = await ocptRunWithEditBases(
+      {
+        if (shown != null)
+          ('storyboard_panels', event.panelId): {'imageAssetId': shown.imageAssetId},
+      },
+      () => _storyboardService.replacePanelImage(
+        database: project.database,
+        panelId: event.panelId,
+        path: path,
+      ),
     );
     if (replaced.isError) {
       emitter(state.copyToWriteFailed());

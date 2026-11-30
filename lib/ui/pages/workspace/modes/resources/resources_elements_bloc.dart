@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_asset_file_types.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_element.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_cost_amount.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
@@ -400,6 +401,7 @@ class OcptResourcesElementsBloc
     Emitter<OcptResourcesElementsState> emitter,
   ) async {
     await _writeCatalogueChange(
+      editBases: _basesOfElement(event.elementId, {'category': (element) => element.category}),
       action: (project) => _elementsService.updateElement(
         database: project.database,
         elementId: event.elementId,
@@ -413,6 +415,7 @@ class OcptResourcesElementsBloc
     OcptResourcesElementSourceKindChangedEvent event,
     Emitter<OcptResourcesElementsState> emitter,
   ) => _writeCatalogueChange(
+    editBases: _basesOfElement(event.elementId, {'sourceKind': (element) => element.sourceKind}),
     action: (project) => _elementsService.updateElement(
       database: project.database,
       elementId: event.elementId,
@@ -425,6 +428,9 @@ class OcptResourcesElementsBloc
     OcptResourcesElementOwnerChangedEvent event,
     Emitter<OcptResourcesElementsState> emitter,
   ) => _writeCatalogueChange(
+    editBases: _basesOfElement(event.elementId, {
+      'ownerPersonId': (element) => element.ownerPersonId,
+    }),
     action: (project) => _elementsService.updateElement(
       database: project.database,
       elementId: event.elementId,
@@ -437,6 +443,9 @@ class OcptResourcesElementsBloc
     OcptResourcesElementBringerChangedEvent event,
     Emitter<OcptResourcesElementsState> emitter,
   ) => _writeCatalogueChange(
+    editBases: _basesOfElement(event.elementId, {
+      'broughtByPersonId': (element) => element.broughtByPersonId,
+    }),
     action: (project) => _elementsService.updateElement(
       database: project.database,
       elementId: event.elementId,
@@ -449,6 +458,17 @@ class OcptResourcesElementsBloc
     OcptResourcesElementTrackingFlagChangedEvent event,
     Emitter<OcptResourcesElementsState> emitter,
   ) => _writeCatalogueChange(
+    editBases: _basesOfElement(event.elementId, {
+      switch (event.flag) {
+        OcptElementTrackingFlag.secured => 'isSecured',
+        OcptElementTrackingFlag.readyForShoot => 'isReadyForShoot',
+        OcptElementTrackingFlag.returned => 'isReturned',
+      }: (element) => switch (event.flag) {
+        OcptElementTrackingFlag.secured => element.isSecured,
+        OcptElementTrackingFlag.readyForShoot => element.isReadyForShoot,
+        OcptElementTrackingFlag.returned => element.isReturned,
+      },
+    }),
     action: (project) => _elementsService.updateElement(
       database: project.database,
       elementId: event.elementId,
@@ -553,6 +573,9 @@ class OcptResourcesElementsBloc
     }
 
     await _writeCatalogueChange(
+      editBases: _basesOfElement(event.elementId, {
+        'photoAssetId': (element) => element.photoAssetId,
+      }),
       action: (project) async => _outcomeOf(
         await _elementsService.setElementPhoto(
           database: project.database,
@@ -568,6 +591,9 @@ class OcptResourcesElementsBloc
     OcptResourcesElementPhotoClearedEvent event,
     Emitter<OcptResourcesElementsState> emitter,
   ) => _writeCatalogueChange(
+    editBases: _basesOfElement(event.elementId, {
+      'photoAssetId': (element) => element.photoAssetId,
+    }),
     action: (project) =>
         _elementsService.clearElementPhoto(database: project.database, elementId: event.elementId),
   );
@@ -665,5 +691,21 @@ class OcptResourcesElementsBloc
           notes: Value(rawValue),
         );
     }
+  }
+
+  /// Get the bases of the columns [columns] of element [elementId] as the mode shows them: what a
+  /// pick or a document is chosen from, and what a peer may have written over since.
+  OcptEditBases _basesOfElement(
+    String elementId,
+    Map<String, Object? Function(OcptElement element)> columns,
+  ) {
+    final element = modeBloc.state.elements.firstWhereOrNull((element) => element.id == elementId);
+
+    return {
+      if (element != null)
+        ('elements', elementId): {
+          for (final entry in columns.entries) entry.key: entry.value(element),
+        },
+    };
   }
 }

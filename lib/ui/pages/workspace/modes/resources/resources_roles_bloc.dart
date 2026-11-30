@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candid
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_index_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_pending_edits.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_pending_writes_status.dart';
@@ -409,13 +410,16 @@ class OcptResourcesRolesBloc
   /// open; a failed outcome raises the mode's write error and reads nothing.
   Future<void> _writeCatalogueChange({
     required Future<OcptDatabaseOutcome> Function(OcptOpenProjectModel project) action,
+    OcptEditBases editBases = const {},
   }) async {
     final project = _projectsManager.currentProject;
     if (project == null) {
       return;
     }
 
-    final written = await writeImmediately(() => action(project));
+    final written = await writeImmediately(
+      () => ocptRunWithEditBases(editBases, () => action(project)),
+    );
     if (written.isError) {
       addToMode(const OcptResourcesWriteFailedEvent());
       return;
@@ -430,6 +434,7 @@ class OcptResourcesRolesBloc
     OcptResourcesRoleCastChangedEvent event,
     Emitter<OcptResourcesRolesState> emitter,
   ) => _writeCatalogueChange(
+    editBases: _basesOfRole(event.roleId),
     action: (project) => _roleIndexService.updateRole(
       database: project.database,
       roleId: event.roleId,
@@ -442,6 +447,7 @@ class OcptResourcesRolesBloc
     OcptResourcesRoleKindChangedEvent event,
     Emitter<OcptResourcesRolesState> emitter,
   ) => _writeCatalogueChange(
+    editBases: _basesOfRole(event.roleId),
     action: (project) => _roleIndexService.updateRole(
       database: project.database,
       roleId: event.roleId,
@@ -518,6 +524,7 @@ class OcptResourcesRolesBloc
     OcptResourcesRoleCandidateStatusChangedEvent event,
     Emitter<OcptResourcesRolesState> emitter,
   ) => _writeCatalogueChange(
+    editBases: _basesOfCandidate(event.candidateId),
     action: (project) => _roleCandidatesService.setStatus(
       database: project.database,
       candidateId: event.candidateId,
@@ -531,6 +538,7 @@ class OcptResourcesRolesBloc
     OcptResourcesRoleCandidateAuditionDateChangedEvent event,
     Emitter<OcptResourcesRolesState> emitter,
   ) => _writeCatalogueChange(
+    editBases: _basesOfCandidate(event.candidateId),
     action: (project) => _roleCandidatesService.updateCandidate(
       database: project.database,
       candidateId: event.candidateId,
@@ -639,5 +647,34 @@ class OcptResourcesRolesBloc
           notes: Value(rawValue),
         );
     }
+  }
+
+  /// Get the bases of the casting and the kind of role [roleId] as the mode shows them: what a
+  /// pick is chosen from, and what a peer may have written over since.
+  OcptEditBases _basesOfRole(String roleId) {
+    final role = modeBloc.state.roles.firstWhereOrNull((role) => role.id == roleId);
+
+    return {
+      if (role != null) ('roles', roleId): {'personId': role.personId, 'kind': role.kind},
+    };
+  }
+
+  /// Get the bases of the status and the audition date of candidacy [candidateId] as the mode shows
+  /// them, with the casting of its role, which retaining the candidacy writes too.
+  OcptEditBases _basesOfCandidate(String candidateId) {
+    final candidate = modeBloc.state.snapshot?.candidatesByRoleId.values
+        .expand((candidates) => candidates)
+        .firstWhereOrNull((candidate) => candidate.id == candidateId);
+    if (candidate == null) {
+      return const {};
+    }
+
+    return {
+      ('role_candidates', candidateId): {
+        'status': candidate.status,
+        'auditionedOn': candidate.auditionedOn?.millisecondsSinceEpoch,
+      },
+      ..._basesOfRole(candidate.roleId),
+    };
   }
 }
