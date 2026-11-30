@@ -51,6 +51,7 @@ class OcptPersonSheetUnavailabilitiesCard extends StatelessWidget {
     required int? startMinute,
     required int? endMinute,
     required String reason,
+    required Map<String, Object?> bases,
   })?
   onUpdated;
 
@@ -116,6 +117,7 @@ class OcptPersonSheetUnavailabilitiesCard extends StatelessWidget {
                         required startMinute,
                         required endMinute,
                         required reason,
+                        required bases,
                       }) => onUpdated!(
                         unavailability.id,
                         startDate: startDate,
@@ -124,6 +126,7 @@ class OcptPersonSheetUnavailabilitiesCard extends StatelessWidget {
                         startMinute: startMinute,
                         endMinute: endMinute,
                         reason: reason,
+                        bases: bases,
                       ),
                 onRemoved: onRemoved == null ? null : () => onRemoved!(unavailability.id),
                 onSlotAdded: onAdded == null
@@ -197,6 +200,7 @@ class _OcptUnavailabilityRow extends StatefulWidget {
     required int? startMinute,
     required int? endMinute,
     required String reason,
+    required Map<String, Object?> bases,
   })?
   onUpdated;
 
@@ -246,6 +250,10 @@ class _OcptUnavailabilityRowState extends State<_OcptUnavailabilityRow> {
   /// [OcptDayPartSlot.custom].
   late int? _endMinute = widget.unavailability.endMinute;
 
+  /// The columns the row last adopted from what is stored, which its next report says it started
+  /// from (the reason stays the one the person saw while a reason is being typed).
+  late Map<String, Object?> _bases = _basesOf(widget.unavailability);
+
   /// The reason field's own controller.
   late final TextEditingController _reasonController = TextEditingController(
     text: widget.unavailability.reason,
@@ -288,6 +296,7 @@ class _OcptUnavailabilityRowState extends State<_OcptUnavailabilityRow> {
     _slot = unavailability.slot;
     _startMinute = unavailability.startMinute;
     _endMinute = unavailability.endMinute;
+    _bases = {..._basesOf(unavailability), if (_isDirty) 'reason': _bases['reason']};
     if (!_isDirty) {
       ocptShowExternalText(_reasonController, unavailability.reason);
     }
@@ -414,8 +423,19 @@ class _OcptUnavailabilityRowState extends State<_OcptUnavailabilityRow> {
       startMinute: _startMinute,
       endMinute: _endMinute,
       reason: _reasonController.text,
+      bases: _bases,
     );
   }
+
+  /// Get the columns [unavailability] holds, as the project's rows give them.
+  static Map<String, Object?> _basesOf(OcptPersonUnavailability unavailability) => {
+    'startDate': unavailability.startDate.millisecondsSinceEpoch,
+    'endDate': unavailability.endDate.millisecondsSinceEpoch,
+    'slot': unavailability.slot,
+    'startMinute': unavailability.startMinute,
+    'endMinute': unavailability.endMinute,
+    'reason': unavailability.reason,
+  };
 
   /// Pick a new first or last date for this range, written immediately.
   ///

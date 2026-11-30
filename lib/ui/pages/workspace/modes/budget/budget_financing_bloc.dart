@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_fina
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_quote_service.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_selection.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_totals.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_reload_scope.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_bloc.dart';
@@ -120,6 +121,15 @@ class OcptBudgetFinancingBloc
   Future<void> _onResourceUpdateConfirmed(
     OcptBudgetResourceUpdateConfirmedEvent event,
     Emitter<OcptBudgetFinancingState> emitter,
+  ) => ocptRunWithEditBases({
+    ('budget_resources', event.resourceId): event.bases,
+  }, () => _writeResourceUpdate(event, emitter));
+
+  /// Write what the dialog of the resource collected, the columns its person changed only
+  /// (see `OcptRowStampService.writeAndStamp`'s bases).
+  Future<void> _writeResourceUpdate(
+    OcptBudgetResourceUpdateConfirmedEvent event,
+    Emitter<OcptBudgetFinancingState> emitter,
   ) async {
     final project = _projectsManager.currentProject;
     if (project == null) {
@@ -213,6 +223,15 @@ class OcptBudgetFinancingBloc
 
   /// Write `event.fields` onto defrayal `event.allowanceId`.
   Future<void> _onAllowanceUpdateConfirmed(
+    OcptBudgetAllowanceUpdateConfirmedEvent event,
+    Emitter<OcptBudgetFinancingState> emitter,
+  ) => ocptRunWithEditBases({
+    ('budget_allowances', event.allowanceId): event.bases,
+  }, () => _writeAllowanceUpdate(event, emitter));
+
+  /// Write what the dialog of the allowance collected, the columns its person changed only
+  /// (see `OcptRowStampService.writeAndStamp`'s bases).
+  Future<void> _writeAllowanceUpdate(
     OcptBudgetAllowanceUpdateConfirmedEvent event,
     Emitter<OcptBudgetFinancingState> emitter,
   ) async {

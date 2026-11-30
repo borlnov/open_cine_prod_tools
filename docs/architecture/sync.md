@@ -235,6 +235,44 @@ its edit pending in its field. Nothing is asked when nothing is registered, and 
 to write answers at once. The screenplay editor registers for the decisions only: it merges a
 received text by its base text, which is its own path.
 
+A flush waits for what it asks for. A row of a card hands its edit over through
+`ocptRegisterEditHandover` (its callback is awaited by `OcptConflictFlusherScope`), and the view
+bloc that receives the edit tracks it with `AbsOcptViewBloc.writeImmediately`: the view's flush
+awaits the writes in flight, and answers `failed` for one that failed, so a decision does not go on
+over an edit that was not written and the typed text stays in its field. Opening the `Edit` dialog
+of a conflict flushes first (`OcptConflictsBloc.flushBeforeEdit`): when that fails the dialog stays
+shut and the person is told as of a failed decision.
+
+### What a save started from
+
+The flush above only covers an edit that is pending when a changeset arrives. A save that was typed
+or loaded **before** a peer's write was applied, and reaches the database after it (a flush that
+timed out, a dialog opened on a snapshot, two windows), still carries a stamp that knows the peer's
+write and would replace it in silence. `OcptRowStampService.writeAndStamp` therefore takes the
+**bases** of a save: per Dart column, the value the edit started from, either as the `bases`
+argument or from `ocptRunWithEditBases`, which a view bloc wraps around a service call so the
+services keep their signatures (a `scene_breakdowns` row, found by its scene, reads the bases under
+the scene id). For every column the save changes:
+
+- when the new value is its base, the person did not change it: the stored value stays, nothing is
+  written and nothing is stamped (a form that rewrites every field only changes what was edited);
+- when the stored value is neither the base nor the new value, someone else wrote it since the edit
+  began, and when **another device** stamped it, `OcptReplacedValueRecorder` tells what the save
+  replaces, as `OcptConcurrencyDetector` does: an open conflict for a long text, a journal entry for
+  a short value, under the id derived from the stamp that is replaced, so two replicas that record
+  it write one row (`OcptFieldConflictOps` records what a decision replaces through the same
+  class). A person erased (or a row only they own) is never told;
+- a column whose stamp is this device's own, or that carries none, records nothing: a lone person
+  never meets a conflict with themselves (two windows, a restore, an undo), and a project nobody
+  shares has no stamp of another device.
+
+The view blocs remember the base when a pending edit begins (`rememberEditBase`, the value the
+field showed, read from the mode's data) and give it back to the write (`withEditBases`), which
+forgets it once the write answered ok. Numeric fields parsed before they are written keep no base.
+The dialogs of the budget carry the columns they were opened on in the `bases` of their
+`…UpdateConfirmedEvent` (`ocpt_budget_edit_bases.dart`), and the availability, unavailability and
+position rows of the resources mode pass the columns they last adopted.
+
 ### Resolving a conflict
 
 `OcptConflictService` (`lib/managers/sync/services/`) reads the rows and writes the decisions.

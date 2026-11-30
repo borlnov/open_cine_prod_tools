@@ -36,12 +36,20 @@ class OcptBudgetRevenueUpdateConfirmedEvent extends OcptBudgetSharingEvent {
   /// Every field the dialog collected.
   final OcptBudgetRevenueFormFields fields;
 
+  /// The columns the dialog started from, by Dart column name: what lets a save change only what
+  /// its person changed.
+  final Map<String, Object?> bases;
+
   /// Class constructor
-  const OcptBudgetRevenueUpdateConfirmedEvent({required this.revenueId, required this.fields});
+  const OcptBudgetRevenueUpdateConfirmedEvent({
+    required this.revenueId,
+    required this.fields,
+    this.bases = const {},
+  });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, revenueId, fields];
+  List<Object?> get props => [...super.props, bases, revenueId, fields];
 }
 
 /// Move revenue [revenueId] to [newPosition] (0-based) within the sharing view's own flat order,
@@ -98,12 +106,20 @@ class OcptBudgetShareUpdateConfirmedEvent extends OcptBudgetSharingEvent {
   /// Every field the dialog collected.
   final OcptBudgetShareFormFields fields;
 
+  /// The columns the dialog started from, by Dart column name: what lets a save change only what
+  /// its person changed.
+  final Map<String, Object?> bases;
+
   /// Class constructor
-  const OcptBudgetShareUpdateConfirmedEvent({required this.shareId, required this.fields});
+  const OcptBudgetShareUpdateConfirmedEvent({
+    required this.shareId,
+    required this.fields,
+    this.bases = const {},
+  });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, shareId, fields];
+  List<Object?> get props => [...super.props, bases, shareId, fields];
 }
 
 /// Move share [shareId] to [newPosition] (0-based) within the sharing view's own flat order,

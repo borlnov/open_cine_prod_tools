@@ -167,6 +167,7 @@ class OcptLocationSheet extends StatelessWidget {
     required int? endMinute,
     required OcptLocationAvailabilityKind kind,
     required String note,
+    required Map<String, Object?> bases,
   })
   onAvailabilityUpdated;
 

@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/models/ocpt_budget_resource.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_revenue.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_share.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_budget_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_totals.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_tools_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_view.dart';
@@ -59,7 +60,13 @@ Future<void> ocptBudgetEditEntry(
     return;
   }
 
-  journalBloc.add(OcptBudgetEntryUpdateConfirmedEvent(entryId: entry.id, fields: result));
+  journalBloc.add(
+    OcptBudgetEntryUpdateConfirmedEvent(
+      entryId: entry.id,
+      fields: result,
+      bases: ocptBudgetEntryBases(entry),
+    ),
+  );
 }
 
 /// Open the commitment dialog pre-filled with [commitment], then dispatch the update if the
@@ -83,7 +90,11 @@ Future<void> ocptBudgetEditCommitment(
   }
 
   journalBloc.add(
-    OcptBudgetCommitmentUpdateConfirmedEvent(commitmentId: commitment.id, fields: fields),
+    OcptBudgetCommitmentUpdateConfirmedEvent(
+      commitmentId: commitment.id,
+      fields: fields,
+      bases: ocptBudgetCommitmentBases(commitment),
+    ),
   );
 }
 
@@ -115,7 +126,11 @@ Future<void> ocptBudgetEditResource(
   }
 
   financingBloc.add(
-    OcptBudgetResourceUpdateConfirmedEvent(resourceId: resource.id, fields: fields),
+    OcptBudgetResourceUpdateConfirmedEvent(
+      resourceId: resource.id,
+      fields: fields,
+      bases: ocptBudgetResourceBases(resource),
+    ),
   );
 }
 
@@ -141,7 +156,11 @@ Future<void> ocptBudgetEditAllowance(
   financingBloc.add(
     existing == null
         ? OcptBudgetAllowanceCreationConfirmedEvent(fields: fields)
-        : OcptBudgetAllowanceUpdateConfirmedEvent(allowanceId: existing.id, fields: fields),
+        : OcptBudgetAllowanceUpdateConfirmedEvent(
+            allowanceId: existing.id,
+            fields: fields,
+            bases: ocptBudgetAllowanceBases(existing),
+          ),
   );
 }
 
@@ -162,7 +181,13 @@ Future<void> ocptBudgetEditRevenue(
     return;
   }
 
-  sharingBloc.add(OcptBudgetRevenueUpdateConfirmedEvent(revenueId: revenue.id, fields: fields));
+  sharingBloc.add(
+    OcptBudgetRevenueUpdateConfirmedEvent(
+      revenueId: revenue.id,
+      fields: fields,
+      bases: ocptBudgetRevenueBases(revenue),
+    ),
+  );
 }
 
 /// Open the share dialog pre-filled with [share], then dispatch the update if the user
@@ -178,7 +203,13 @@ Future<void> ocptBudgetEditShare(
     return;
   }
 
-  sharingBloc.add(OcptBudgetShareUpdateConfirmedEvent(shareId: share.id, fields: fields));
+  sharingBloc.add(
+    OcptBudgetShareUpdateConfirmedEvent(
+      shareId: share.id,
+      fields: fields,
+      bases: ocptBudgetShareBases(share),
+    ),
+  );
 }
 
 /// Open the resources mode's own elements tab — `OcptBudgetFeedCard`'s own breakdown row,

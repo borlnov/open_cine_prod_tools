@@ -199,7 +199,7 @@ class _SelectEvent extends BlocEventForMixin {
   List<Object?> get props => [...super.props, name, isAwaited];
 }
 
-/// Has the double view write at once, through `writeImmediately`, what [outcome] says.
+/// Has the double view write at once, through `writeImmediately`, what it is told.
 class _WriteNowEvent extends BlocEventForMixin {
   /// A gate the write waits on, or null.
   final Completer<void>? gate;

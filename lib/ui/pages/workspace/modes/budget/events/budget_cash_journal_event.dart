@@ -37,12 +37,20 @@ class OcptBudgetEntryUpdateConfirmedEvent extends OcptBudgetCashJournalEvent {
   /// Every field the dialog collected.
   final OcptBudgetEntryFormFields fields;
 
+  /// The columns the dialog started from, by Dart column name: what lets a save change only what
+  /// its person changed.
+  final Map<String, Object?> bases;
+
   /// Class constructor
-  const OcptBudgetEntryUpdateConfirmedEvent({required this.entryId, required this.fields});
+  const OcptBudgetEntryUpdateConfirmedEvent({
+    required this.entryId,
+    required this.fields,
+    this.bases = const {},
+  });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, entryId, fields];
+  List<Object?> get props => [...super.props, bases, entryId, fields];
 }
 
 /// Delete cash-journal entry [entryId] for good, dispatched by the mode once its own
@@ -94,15 +102,20 @@ class OcptBudgetCommitmentUpdateConfirmedEvent extends OcptBudgetCashJournalEven
   /// Every field the dialog collected.
   final OcptBudgetCommitmentFormFields fields;
 
+  /// The columns the dialog started from, by Dart column name: what lets a save change only what
+  /// its person changed.
+  final Map<String, Object?> bases;
+
   /// Class constructor
   const OcptBudgetCommitmentUpdateConfirmedEvent({
     required this.commitmentId,
     required this.fields,
+    this.bases = const {},
   });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, commitmentId, fields];
+  List<Object?> get props => [...super.props, bases, commitmentId, fields];
 }
 
 /// Delete commitment [commitmentId] for good, dispatched by the mode once its own

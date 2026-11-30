@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_sharing_service.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_selection.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_reload_scope.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_bloc.dart';
@@ -97,6 +98,15 @@ class OcptBudgetSharingBloc
 
   /// Write `event.fields` onto revenue `event.revenueId`.
   Future<void> _onRevenueUpdateConfirmed(
+    OcptBudgetRevenueUpdateConfirmedEvent event,
+    Emitter<OcptBudgetSharingState> emitter,
+  ) => ocptRunWithEditBases({
+    ('budget_revenues', event.revenueId): event.bases,
+  }, () => _writeRevenueUpdate(event, emitter));
+
+  /// Write what the dialog of the revenue collected, the columns its person changed only
+  /// (see `OcptRowStampService.writeAndStamp`'s bases).
+  Future<void> _writeRevenueUpdate(
     OcptBudgetRevenueUpdateConfirmedEvent event,
     Emitter<OcptBudgetSharingState> emitter,
   ) async {
@@ -195,6 +205,15 @@ class OcptBudgetSharingBloc
 
   /// Write `event.fields` onto share `event.shareId`.
   Future<void> _onShareUpdateConfirmed(
+    OcptBudgetShareUpdateConfirmedEvent event,
+    Emitter<OcptBudgetSharingState> emitter,
+  ) => ocptRunWithEditBases({
+    ('budget_shares', event.shareId): event.bases,
+  }, () => _writeShareUpdate(event, emitter));
+
+  /// Write what the dialog of the share collected, the columns its person changed only
+  /// (see `OcptRowStampService.writeAndStamp`'s bases).
+  Future<void> _writeShareUpdate(
     OcptBudgetShareUpdateConfirmedEvent event,
     Emitter<OcptBudgetSharingState> emitter,
   ) async {

@@ -219,16 +219,21 @@ class OcptResourcesPositionUpdatedEvent extends OcptResourcesPeopleEvent {
   /// The new free-text position label.
   final String customLabel;
 
+  /// The columns the row started from, by Dart column name: what lets the write change only what
+  /// its person changed.
+  final Map<String, Object?> bases;
+
   /// Class constructor
   const OcptResourcesPositionUpdatedEvent({
     required this.id,
     required this.positionId,
     required this.customLabel,
+    this.bases = const {},
   });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, id, positionId, customLabel];
+  List<Object?> get props => [...super.props, bases, id, positionId, customLabel];
 }
 
 /// Remove position assignment [id], written immediately.
@@ -364,6 +369,10 @@ class OcptResourcesUnavailabilityUpdatedEvent extends OcptResourcesPeopleEvent {
   /// The new reason.
   final String reason;
 
+  /// The columns the row started from, by Dart column name: what lets the write change only what
+  /// its person changed.
+  final Map<String, Object?> bases;
+
   /// Class constructor
   const OcptResourcesUnavailabilityUpdatedEvent({
     required this.id,
@@ -373,12 +382,14 @@ class OcptResourcesUnavailabilityUpdatedEvent extends OcptResourcesPeopleEvent {
     required this.startMinute,
     required this.endMinute,
     required this.reason,
+    this.bases = const {},
   });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
   List<Object?> get props => [
     ...super.props,
+    bases,
     id,
     startDate,
     endDate,

@@ -37,12 +37,20 @@ class OcptBudgetAllowanceUpdateConfirmedEvent extends OcptBudgetFinancingEvent {
   /// Every field the dialog collected.
   final OcptBudgetAllowanceFormFields fields;
 
+  /// The columns the dialog started from, by Dart column name: what lets a save change only what
+  /// its person changed.
+  final Map<String, Object?> bases;
+
   /// Class constructor
-  const OcptBudgetAllowanceUpdateConfirmedEvent({required this.allowanceId, required this.fields});
+  const OcptBudgetAllowanceUpdateConfirmedEvent({
+    required this.allowanceId,
+    required this.fields,
+    this.bases = const {},
+  });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, allowanceId, fields];
+  List<Object?> get props => [...super.props, bases, allowanceId, fields];
 }
 
 /// Delete defrayal [allowanceId] for good, dispatched by the mode once its own `OcptConfirmDialog`
@@ -106,12 +114,20 @@ class OcptBudgetResourceUpdateConfirmedEvent extends OcptBudgetFinancingEvent {
   /// Every field the dialog collected.
   final OcptBudgetResourceFormFields fields;
 
+  /// The columns the dialog started from, by Dart column name: what lets a save change only what
+  /// its person changed.
+  final Map<String, Object?> bases;
+
   /// Class constructor
-  const OcptBudgetResourceUpdateConfirmedEvent({required this.resourceId, required this.fields});
+  const OcptBudgetResourceUpdateConfirmedEvent({
+    required this.resourceId,
+    required this.fields,
+    this.bases = const {},
+  });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, resourceId, fields];
+  List<Object?> get props => [...super.props, bases, resourceId, fields];
 }
 
 /// Delete financing resource [resourceId] for good, dispatched by the mode once its own

@@ -184,7 +184,12 @@ Widget buildSheet({
   bool isReadOnly = false,
   void Function(OcptPersonField field, String rawValue)? onFieldChanged,
   VoidCallback? onPositionAdded,
-  void Function(String id, {required String positionId, required String customLabel})?
+  void Function(
+    String id, {
+    required String positionId,
+    required String customLabel,
+    required Map<String, Object?> bases,
+  })?
   onPositionUpdated,
   ValueChanged<String>? onPositionRemoved,
   ValueChanged<String>? onSkillAdded,
@@ -205,6 +210,7 @@ Widget buildSheet({
     required int? startMinute,
     required int? endMinute,
     required String reason,
+    required Map<String, Object?> bases,
   })?
   onUnavailabilityUpdated,
   ValueChanged<String>? onUnavailabilityRemoved,
@@ -234,7 +240,8 @@ Widget buildSheet({
     mileageRates: mileageRates,
     onMileageRateChanged: onMileageRateChanged ?? (_) {},
     onPositionAdded: onPositionAdded ?? () {},
-    onPositionUpdated: onPositionUpdated ?? (id, {required positionId, required customLabel}) {},
+    onPositionUpdated:
+        onPositionUpdated ?? (id, {required positionId, required customLabel, required bases}) {},
     onPositionRemoved: onPositionRemoved ?? (_) {},
     onSkillAdded: onSkillAdded ?? (_) {},
     onSkillRemoved: onSkillRemoved ?? (_) {},
@@ -257,6 +264,7 @@ Widget buildSheet({
           required startMinute,
           required endMinute,
           required reason,
+          required bases,
         }) {},
     onUnavailabilityRemoved: onUnavailabilityRemoved ?? (_) {},
     onDeleteRequested: onDeleteRequested ?? () {},

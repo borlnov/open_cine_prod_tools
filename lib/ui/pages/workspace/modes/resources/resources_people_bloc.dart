@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_serv
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_max_daily_presence.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_pending_edits.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -340,13 +341,16 @@ class OcptResourcesPeopleBloc
   /// no project is open; a failed outcome raises the mode's write error and reads nothing.
   Future<void> _writeCatalogueChange({
     required Future<OcptDatabaseOutcome> Function(OcptOpenProjectModel project) action,
+    OcptEditBases editBases = const {},
   }) async {
     final project = _projectsManager.currentProject;
     if (project == null) {
       return;
     }
 
-    final written = await writeImmediately(() => action(project));
+    final written = await writeImmediately(
+      () => ocptRunWithEditBases(editBases, () => action(project)),
+    );
     if (written.isError) {
       addToMode(const OcptResourcesWriteFailedEvent());
       return;
@@ -478,6 +482,7 @@ class OcptResourcesPeopleBloc
     OcptResourcesPositionUpdatedEvent event,
     Emitter<OcptResourcesPeopleState> emitter,
   ) => _writeCatalogueChange(
+    editBases: {('person_positions', event.id): event.bases},
     action: (project) => _peopleService.updatePosition(
       database: project.database,
       id: event.id,
@@ -553,6 +558,7 @@ class OcptResourcesPeopleBloc
     OcptResourcesUnavailabilityUpdatedEvent event,
     Emitter<OcptResourcesPeopleState> emitter,
   ) => _writeCatalogueChange(
+    editBases: {('person_unavailabilities', event.id): event.bases},
     action: (project) => _peopleService.updateUnavailability(
       database: project.database,
       id: event.id,

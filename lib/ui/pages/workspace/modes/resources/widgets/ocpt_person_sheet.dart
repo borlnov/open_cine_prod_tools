@@ -97,7 +97,12 @@ class OcptPersonSheet extends StatelessWidget {
 
   /// Called with a position's id and its two current fields once a local edit is ready to be
   /// written.
-  final void Function(String id, {required String positionId, required String customLabel})
+  final void Function(
+    String id, {
+    required String positionId,
+    required String customLabel,
+    required Map<String, Object?> bases,
+  })
   onPositionUpdated;
 
   /// Called with a position's id when its row's remove button is clicked.
@@ -131,6 +136,7 @@ class OcptPersonSheet extends StatelessWidget {
     required int? startMinute,
     required int? endMinute,
     required String reason,
+    required Map<String, Object?> bases,
   })
   onUnavailabilityUpdated;
 

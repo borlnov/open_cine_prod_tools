@@ -57,6 +57,7 @@ class OcptLocationSheetAvailabilitiesCard extends StatelessWidget {
     required int? endMinute,
     required OcptLocationAvailabilityKind kind,
     required String note,
+    required Map<String, Object?> bases,
   })?
   onUpdated;
 
@@ -132,6 +133,7 @@ class OcptLocationSheetAvailabilitiesCard extends StatelessWidget {
                         required endMinute,
                         required kind,
                         required note,
+                        required bases,
                       }) => onUpdated!(
                         availability.id,
                         startDate: startDate,
@@ -142,6 +144,7 @@ class OcptLocationSheetAvailabilitiesCard extends StatelessWidget {
                         endMinute: endMinute,
                         kind: kind,
                         note: note,
+                        bases: bases,
                       ),
                 onRemoved: onRemoved == null ? null : () => onRemoved(availability.id),
                 onSlotAdded: onAdded == null
@@ -220,6 +223,7 @@ class _OcptAvailabilityRow extends StatefulWidget {
     required int? endMinute,
     required OcptLocationAvailabilityKind kind,
     required String note,
+    required Map<String, Object?> bases,
   })?
   onUpdated;
 
@@ -272,6 +276,10 @@ class _OcptAvailabilityRowState extends State<_OcptAvailabilityRow> {
   /// Whether the window is free or conditional, held locally.
   late OcptLocationAvailabilityKind _kind = widget.availability.kind;
 
+  /// The columns the row last adopted from what is stored, which its next report says it started
+  /// from (the note stays the one the person saw while a note is being typed).
+  late Map<String, Object?> _bases = _basesOf(widget.availability);
+
   /// The note field's own controller.
   late final TextEditingController _noteController = TextEditingController(
     text: widget.availability.note,
@@ -306,6 +314,7 @@ class _OcptAvailabilityRowState extends State<_OcptAvailabilityRow> {
     if (availability == oldWidget.availability) {
       return;
     }
+    _bases = {..._basesOf(availability), if (_isDirty) 'note': _bases['note']};
     if (_isDirty) {
       // A note being typed keeps its text; every other column, which nobody edits by typing,
       // adopts what is stored now.
@@ -465,8 +474,21 @@ class _OcptAvailabilityRowState extends State<_OcptAvailabilityRow> {
       endMinute: _endMinute,
       kind: _kind,
       note: _noteController.text,
+      bases: _bases,
     );
   }
+
+  /// Get the columns [availability] holds, as the project's rows give them.
+  static Map<String, Object?> _basesOf(OcptLocationAvailability availability) => {
+    'startDate': availability.startDate.millisecondsSinceEpoch,
+    'endDate': availability.endDate.millisecondsSinceEpoch,
+    'weekdays': availability.weekdays,
+    'slot': availability.slot,
+    'startMinute': availability.startMinute,
+    'endMinute': availability.endMinute,
+    'kind': availability.kind,
+    'note': availability.note,
+  };
 
   /// Pick a new first or last date for this range, written immediately.
   ///

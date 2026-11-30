@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/models/ocpt_budget_entry_form_fields.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_journal.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_projection.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
@@ -182,6 +183,15 @@ class OcptBudgetCashJournalBloc
   /// (`OcptBudgetJournalFormWrites.writeEntryReceiptChange`) in this very handler too, before the
   /// one reload at its end.
   Future<void> _onEntryUpdateConfirmed(
+    OcptBudgetEntryUpdateConfirmedEvent event,
+    Emitter<OcptBudgetCashJournalState> emitter,
+  ) => ocptRunWithEditBases({
+    ('budget_entries', event.entryId): event.bases,
+  }, () => _writeEntryUpdate(event, emitter));
+
+  /// Write what the dialog of the entry collected, the columns its person changed only
+  /// (see `OcptRowStampService.writeAndStamp`'s bases).
+  Future<void> _writeEntryUpdate(
     OcptBudgetEntryUpdateConfirmedEvent event,
     Emitter<OcptBudgetCashJournalState> emitter,
   ) async {
@@ -363,6 +373,15 @@ class OcptBudgetCashJournalBloc
   /// Write `event.fields` onto commitment `event.commitmentId` — `fields.accountId` is never sent
   /// on, see `OcptBudgetCommitmentUpdateConfirmedEvent`'s own doc comment.
   Future<void> _onCommitmentUpdateConfirmed(
+    OcptBudgetCommitmentUpdateConfirmedEvent event,
+    Emitter<OcptBudgetCashJournalState> emitter,
+  ) => ocptRunWithEditBases({
+    ('budget_commitments', event.commitmentId): event.bases,
+  }, () => _writeCommitmentUpdate(event, emitter));
+
+  /// Write what the dialog of the commitment collected, the columns its person changed only
+  /// (see `OcptRowStampService.writeAndStamp`'s bases).
+  Future<void> _writeCommitmentUpdate(
     OcptBudgetCommitmentUpdateConfirmedEvent event,
     Emitter<OcptBudgetCashJournalState> emitter,
   ) async {
