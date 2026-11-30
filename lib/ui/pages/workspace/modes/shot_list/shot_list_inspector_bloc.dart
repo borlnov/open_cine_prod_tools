@@ -405,22 +405,6 @@ class OcptShotListInspectorBloc
     );
   }
 
-  /// Get the text [shot] holds for [field], or null for a shot the data no longer has or a field
-  /// that is not text.
-  static String? _storedText(OcptShot? shot, OcptShotListEditableField field) => switch (field) {
-    _ when shot == null => null,
-    OcptShotListEditableField.shotSize => shot.shotSize,
-    OcptShotListEditableField.abbreviation => shot.abbreviation,
-    OcptShotListEditableField.framing => shot.framing,
-    OcptShotListEditableField.cameraMove => shot.cameraMove,
-    OcptShotListEditableField.lens => shot.lens,
-    OcptShotListEditableField.recordingFormat => shot.recordingFormat,
-    OcptShotListEditableField.estimatedDuration => null,
-    OcptShotListEditableField.sound => shot.sound,
-    OcptShotListEditableField.notes => shot.notes,
-    OcptShotListEditableField.locationNotes => shot.locationNotes,
-  };
-
   /// Write a single field edit through `OcptShotListService.updateShot`.
   /// [OcptShotListEditableField.estimatedDuration] is parsed first; an entry whose raw text
   /// doesn't parse is silently skipped, leaving whatever the database already holds untouched,
@@ -828,4 +812,20 @@ class OcptShotListInspectorBloc
   ) async {
     emitter(state.copyWithWriteErrorDismissed());
   }
+
+  /// Get the text [shot] holds for [field], or null for a shot the data no longer has or a field
+  /// that is not text.
+  static String? _storedText(OcptShot? shot, OcptShotListEditableField field) => switch (field) {
+    _ when shot == null => null,
+    OcptShotListEditableField.shotSize => shot.shotSize,
+    OcptShotListEditableField.abbreviation => shot.abbreviation,
+    OcptShotListEditableField.framing => shot.framing,
+    OcptShotListEditableField.cameraMove => shot.cameraMove,
+    OcptShotListEditableField.lens => shot.lens,
+    OcptShotListEditableField.recordingFormat => shot.recordingFormat,
+    OcptShotListEditableField.estimatedDuration => null,
+    OcptShotListEditableField.sound => shot.sound,
+    OcptShotListEditableField.notes => shot.notes,
+    OcptShotListEditableField.locationNotes => shot.locationNotes,
+  };
 }

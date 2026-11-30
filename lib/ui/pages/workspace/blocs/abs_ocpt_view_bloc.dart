@@ -368,6 +368,7 @@ abstract class AbsOcptViewBloc<
   /// debounce. The events of a bloc start their handlers in the order they were added, so a flush
   /// asked for after the edit always finds it in flight.
   @protected
+  @useResult
   Future<OcptDatabaseOutcome> writeImmediately(Future<OcptDatabaseOutcome> Function() write) {
     final writing = Future<OcptDatabaseOutcome>.sync(write);
     _immediateWrites.add(writing);

@@ -154,18 +154,18 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
   /// text it starts from is the one the project holds, and answer whether it could be written.
   /// When it could not, the person is told as of a decision that failed, and the dialog stays shut.
   Future<bool> flushBeforeEdit() async {
+    var isFlushed = true;
     try {
       await flushPendingEdits();
-
-      return true;
     } catch (error, stackTrace) {
+      isFlushed = false;
       _logger.w("What the modes hold could not be written: ${error.runtimeType}", null, stackTrace);
       if (!isClosed) {
         add(const OcptConflictsFlushFailedEvent());
       }
-
-      return false;
     }
+
+    return isFlushed;
   }
 
   /// {@macro act_flutter_utility.BlocForMixin.registerMixinEvents}

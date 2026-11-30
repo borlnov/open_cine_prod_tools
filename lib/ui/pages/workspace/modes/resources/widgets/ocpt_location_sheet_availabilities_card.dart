@@ -478,18 +478,6 @@ class _OcptAvailabilityRowState extends State<_OcptAvailabilityRow> {
     );
   }
 
-  /// Get the columns [availability] holds, as the project's rows give them.
-  static Map<String, Object?> _basesOf(OcptLocationAvailability availability) => {
-    'startDate': availability.startDate.millisecondsSinceEpoch,
-    'endDate': availability.endDate.millisecondsSinceEpoch,
-    'weekdays': availability.weekdays,
-    'slot': availability.slot,
-    'startMinute': availability.startMinute,
-    'endMinute': availability.endMinute,
-    'kind': availability.kind,
-    'note': availability.note,
-  };
-
   /// Pick a new first or last date for this range, written immediately.
   ///
   /// The two ends are kept in order rather than the pick refused: moving the start past the end
@@ -601,6 +589,18 @@ class _OcptAvailabilityRowState extends State<_OcptAvailabilityRow> {
     });
     _report();
   }
+
+  /// Get the columns [availability] holds, as the project's rows give them.
+  static Map<String, Object?> _basesOf(OcptLocationAvailability availability) => {
+    'startDate': availability.startDate.millisecondsSinceEpoch,
+    'endDate': availability.endDate.millisecondsSinceEpoch,
+    'weekdays': availability.weekdays,
+    'slot': availability.slot,
+    'startMinute': availability.startMinute,
+    'endMinute': availability.endMinute,
+    'kind': availability.kind,
+    'note': availability.note,
+  };
 
   /// Flush the pending edit, cancel [_debounce], then dispose [_noteFocusNode] and
   /// [_noteController].

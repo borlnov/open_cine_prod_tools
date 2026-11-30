@@ -427,16 +427,6 @@ class _OcptUnavailabilityRowState extends State<_OcptUnavailabilityRow> {
     );
   }
 
-  /// Get the columns [unavailability] holds, as the project's rows give them.
-  static Map<String, Object?> _basesOf(OcptPersonUnavailability unavailability) => {
-    'startDate': unavailability.startDate.millisecondsSinceEpoch,
-    'endDate': unavailability.endDate.millisecondsSinceEpoch,
-    'slot': unavailability.slot,
-    'startMinute': unavailability.startMinute,
-    'endMinute': unavailability.endMinute,
-    'reason': unavailability.reason,
-  };
-
   /// Pick a new first or last date for this range, written immediately.
   ///
   /// The two ends are kept in order rather than the pick refused: moving the start past the end
@@ -523,6 +513,16 @@ class _OcptUnavailabilityRowState extends State<_OcptUnavailabilityRow> {
     });
     _report();
   }
+
+  /// Get the columns [unavailability] holds, as the project's rows give them.
+  static Map<String, Object?> _basesOf(OcptPersonUnavailability unavailability) => {
+    'startDate': unavailability.startDate.millisecondsSinceEpoch,
+    'endDate': unavailability.endDate.millisecondsSinceEpoch,
+    'slot': unavailability.slot,
+    'startMinute': unavailability.startMinute,
+    'endMinute': unavailability.endMinute,
+    'reason': unavailability.reason,
+  };
 
   /// Flush the pending edit, cancel [_debounce], then dispose [_reasonFocusNode] and
   /// [_reasonController].

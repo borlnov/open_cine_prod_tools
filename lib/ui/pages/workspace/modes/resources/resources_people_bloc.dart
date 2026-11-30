@@ -684,37 +684,6 @@ class OcptResourcesPeopleBloc
     return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
   }
 
-  /// Get the text [person] holds for [field], or null for a person the data no longer has and the
-  /// two fields that are numbers.
-  static String? _storedText(OcptPerson? person, OcptPersonField field) => switch (field) {
-    _ when person == null => null,
-    OcptPersonField.firstName => person.firstName,
-    OcptPersonField.lastName => person.lastName,
-    OcptPersonField.email => person.email,
-    OcptPersonField.phone => person.phone,
-    OcptPersonField.addressLine1 => person.addressLine1,
-    OcptPersonField.addressLine2 => person.addressLine2,
-    OcptPersonField.postalCode => person.postalCode,
-    OcptPersonField.city => person.city,
-    OcptPersonField.region => person.region,
-    OcptPersonField.country => person.country,
-    OcptPersonField.minorNotes => person.minorNotes,
-    OcptPersonField.maxDailyPresenceMinutes || OcptPersonField.commuteKmMilli => null,
-    OcptPersonField.accommodationNotes => person.accommodationNotes,
-    OcptPersonField.travelNotes => person.travelNotes,
-    OcptPersonField.dietaryNotes => person.dietaryNotes,
-    OcptPersonField.allergies => person.allergies,
-    OcptPersonField.measurementHeight => person.measurementHeight,
-    OcptPersonField.measurementChest => person.measurementChest,
-    OcptPersonField.measurementWaist => person.measurementWaist,
-    OcptPersonField.measurementHips => person.measurementHips,
-    OcptPersonField.sizeTop => person.sizeTop,
-    OcptPersonField.sizeBottom => person.sizeBottom,
-    OcptPersonField.sizeShoes => person.sizeShoes,
-    OcptPersonField.hmcNotes => person.hmcNotes,
-    OcptPersonField.notes => person.notes,
-  };
-
   /// Write a single field edit through `OcptPeopleService.updatePerson`, translating [field] into
   /// the matching named argument (see `OcptPersonField`'s own doc comment for the mapping).
   @useResult
@@ -883,4 +852,35 @@ class OcptResourcesPeopleBloc
         );
     }
   }
+
+  /// Get the text [person] holds for [field], or null for a person the data no longer has and the
+  /// two fields that are numbers.
+  static String? _storedText(OcptPerson? person, OcptPersonField field) => switch (field) {
+    _ when person == null => null,
+    OcptPersonField.firstName => person.firstName,
+    OcptPersonField.lastName => person.lastName,
+    OcptPersonField.email => person.email,
+    OcptPersonField.phone => person.phone,
+    OcptPersonField.addressLine1 => person.addressLine1,
+    OcptPersonField.addressLine2 => person.addressLine2,
+    OcptPersonField.postalCode => person.postalCode,
+    OcptPersonField.city => person.city,
+    OcptPersonField.region => person.region,
+    OcptPersonField.country => person.country,
+    OcptPersonField.minorNotes => person.minorNotes,
+    OcptPersonField.maxDailyPresenceMinutes || OcptPersonField.commuteKmMilli => null,
+    OcptPersonField.accommodationNotes => person.accommodationNotes,
+    OcptPersonField.travelNotes => person.travelNotes,
+    OcptPersonField.dietaryNotes => person.dietaryNotes,
+    OcptPersonField.allergies => person.allergies,
+    OcptPersonField.measurementHeight => person.measurementHeight,
+    OcptPersonField.measurementChest => person.measurementChest,
+    OcptPersonField.measurementWaist => person.measurementWaist,
+    OcptPersonField.measurementHips => person.measurementHips,
+    OcptPersonField.sizeTop => person.sizeTop,
+    OcptPersonField.sizeBottom => person.sizeBottom,
+    OcptPersonField.sizeShoes => person.sizeShoes,
+    OcptPersonField.hmcNotes => person.hmcNotes,
+    OcptPersonField.notes => person.notes,
+  };
 }

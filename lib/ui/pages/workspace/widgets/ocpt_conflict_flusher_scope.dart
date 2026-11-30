@@ -49,8 +49,8 @@ class _OcptEditHandovers extends InheritedWidget {
 /// when there is no scope.
 ///
 /// The scope awaits what [handover] answers before it flushes the mode, and the mode's flush waits
-/// for the writes the handover started (`AbsOcptViewBloc.writeImmediately`) and reports the one that
-/// failed: a handover that raises stops the flush as well.
+/// for the writes the handover started (`AbsOcptViewBloc.writeImmediately`) and reports the one
+/// that failed: a handover that raises stops the flush as well.
 VoidCallback? ocptRegisterEditHandover(BuildContext context, FutureOr<void> Function() handover) {
   final handovers = context.getInheritedWidgetOfExactType<_OcptEditHandovers>()?.handovers;
   if (handovers == null) {

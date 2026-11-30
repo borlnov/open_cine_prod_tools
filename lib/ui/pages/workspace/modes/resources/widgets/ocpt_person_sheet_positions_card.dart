@@ -316,12 +316,6 @@ class _OcptPersonPositionRowState extends State<_OcptPersonPositionRow> {
     _debounce = Timer(_localFieldDebounce, _flushIfDirty);
   }
 
-  /// Get the columns [position] holds, as the project's rows give them.
-  static Map<String, Object?> _basesOf(OcptPersonPosition position) => {
-    'positionId': position.positionId,
-    'customLabel': position.customLabel,
-  };
-
   /// Report the row's two current fields, if a local edit is actually waiting; a no-op otherwise,
   /// so a focus change with nothing typed never triggers a redundant write.
   void _flushIfDirty() {
@@ -375,6 +369,12 @@ class _OcptPersonPositionRowState extends State<_OcptPersonPositionRow> {
       _pickCatalogPosition(result.position!.positionId);
     }
   }
+
+  /// Get the columns [position] holds, as the project's rows give them.
+  static Map<String, Object?> _basesOf(OcptPersonPosition position) => {
+    'positionId': position.positionId,
+    'customLabel': position.customLabel,
+  };
 
   /// Flush the pending edit, cancel [_debounce], then dispose [_labelFocusNode] and
   /// [_labelController].
