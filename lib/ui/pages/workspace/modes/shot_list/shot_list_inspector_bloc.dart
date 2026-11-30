@@ -280,17 +280,18 @@ class OcptShotListInspectorBloc
     Emitter<OcptShotListInspectorState> emitter,
   ) async {
     final key = OcptShotListShotFieldEditKey(shotId: event.shotId, field: event.field);
-    if (event.field != OcptShotListEditableField.estimatedDuration) {
-      // The value the field showed when the edit began, which the save compares with the stored
-      // one: another device may have written it since.
-      rememberEditBase(
-        key,
-        table: 'shots',
-        rowId: event.shotId,
-        column: event.field.name,
-        stored: () => _storedText(modeBloc.state.snapshot?.shotsById[event.shotId], event.field),
-      );
-    }
+    // The value the field showed when the edit began, which the save compares with the stored one:
+    // another device may have written it since. A duration is typed as text but stored as a number,
+    // which is what its base is.
+    rememberEditBase(
+      key,
+      table: 'shots',
+      rowId: event.shotId,
+      column: event.field == OcptShotListEditableField.estimatedDuration
+          ? 'estimatedDurationMs'
+          : event.field.name,
+      stored: () => _storedValue(modeBloc.state.snapshot?.shotsById[event.shotId], event.field),
+    );
     final pending = Map<OcptShotListPendingEditKey, String>.of(state.pendingFieldEdits)
       ..[key] = event.rawValue;
     emitter(state.copyWithTypedFieldEdits(pendingFieldEdits: pending));
@@ -813,9 +814,9 @@ class OcptShotListInspectorBloc
     emitter(state.copyWithWriteErrorDismissed());
   }
 
-  /// Get the text [shot] holds for [field], or null for a shot the data no longer has or a field
-  /// that is not text.
-  static String? _storedText(OcptShot? shot, OcptShotListEditableField field) => switch (field) {
+  /// Get the value [shot] holds for [field] (the duration in milliseconds, or null when it has
+  /// none), or null for a shot the data no longer has.
+  static Object? _storedValue(OcptShot? shot, OcptShotListEditableField field) => switch (field) {
     _ when shot == null => null,
     OcptShotListEditableField.shotSize => shot.shotSize,
     OcptShotListEditableField.abbreviation => shot.abbreviation,
@@ -823,7 +824,7 @@ class OcptShotListInspectorBloc
     OcptShotListEditableField.cameraMove => shot.cameraMove,
     OcptShotListEditableField.lens => shot.lens,
     OcptShotListEditableField.recordingFormat => shot.recordingFormat,
-    OcptShotListEditableField.estimatedDuration => null,
+    OcptShotListEditableField.estimatedDuration => shot.estimatedDurationMs,
     OcptShotListEditableField.sound => shot.sound,
     OcptShotListEditableField.notes => shot.notes,
     OcptShotListEditableField.locationNotes => shot.locationNotes,

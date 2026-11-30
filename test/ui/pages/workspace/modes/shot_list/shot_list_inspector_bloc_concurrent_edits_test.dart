@@ -264,6 +264,64 @@ void main() {
     );
   });
 
+  test('a duration typed on while a peer wrote one is told in the journal', () async {
+    await writeScreenplay(twoSceneText);
+    final mode = buildBloc();
+    final inspector = buildInspector(mode, fieldEditDebounce: const Duration(seconds: 30));
+    await waitForState(mode, (state) => !state.isLoading);
+    mode.add(const OcptShotListShotCreationRequestedEvent());
+    final created = await waitForState(mode, (state) => state.totalShotCount == 1);
+    final shotId = created.selectedShotId!;
+
+    inspector.add(
+      OcptShotListShotFieldChangedEvent(
+        shotId: shotId,
+        field: OcptShotListEditableField.estimatedDuration,
+        rawValue: '2:00',
+      ),
+    );
+    await waitForInspector(inspector, (state) => state.pendingFieldEdits.isNotEmpty);
+    await peerWrites(shotId, 'estimated_duration_ms', 'estimatedDurationMs', '60000');
+    await mode.reload({OcptShotListReloadScope.snapshot});
+
+    expect(await mode.flushAllPendingWrites(), isTrue);
+
+    expect(mode.state.selectedShot!.estimatedDurationMs, 120000);
+    final journal = await conflictsOf(OcptSyncConflictKind.fieldJournal);
+    expect(journal, hasLength(1));
+    expect(journal.single.columnName, 'estimatedDurationMs');
+    expect(journal.single.loserText, contains('60000'));
+    await closeAll(inspector, mode);
+  });
+
+  test('a duration left as it was is not written over a peer\'s', () async {
+    await writeScreenplay(twoSceneText);
+    final mode = buildBloc();
+    final inspector = buildInspector(mode, fieldEditDebounce: const Duration(seconds: 30));
+    await waitForState(mode, (state) => !state.isLoading);
+    mode.add(const OcptShotListShotCreationRequestedEvent());
+    final created = await waitForState(mode, (state) => state.totalShotCount == 1);
+    final shotId = created.selectedShotId!;
+
+    // The field showed nothing, and the person left it so: no duration was typed.
+    inspector.add(
+      OcptShotListShotFieldChangedEvent(
+        shotId: shotId,
+        field: OcptShotListEditableField.estimatedDuration,
+        rawValue: '',
+      ),
+    );
+    await waitForInspector(inspector, (state) => state.pendingFieldEdits.isNotEmpty);
+    await peerWrites(shotId, 'estimated_duration_ms', 'estimatedDurationMs', '60000');
+    await mode.reload({OcptShotListReloadScope.snapshot});
+
+    expect(await mode.flushAllPendingWrites(), isTrue);
+
+    expect(mode.state.selectedShot!.estimatedDurationMs, 60000);
+    expect(await conflictsOf(OcptSyncConflictKind.fieldJournal), isEmpty);
+    await closeAll(inspector, mode);
+  });
+
   test('a project nobody else writes to never raises anything', () async {
     await typeWhilePeerWrites(
       field: OcptShotListEditableField.framing,
