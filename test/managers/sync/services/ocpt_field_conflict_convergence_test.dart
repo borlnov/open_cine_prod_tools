@@ -5,10 +5,14 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
+import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
+import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 
 import 'ocpt_field_conflict_test_doubles.dart';
 import 'ocpt_sync_replica_test_doubles.dart';
@@ -32,6 +36,9 @@ void main() {
     'sync_conflict_decisions',
     'people',
     'person_erasures',
+    'roles',
+    'role_candidates',
+    'person_skills',
   ];
 
   Future<List<String>> dump(OcptSyncReplica replica) async {
@@ -69,6 +76,7 @@ void main() {
         await tempDir.delete(recursive: true);
       });
 
+      final nowhere = OcptFolderRemoteStorage(Directory('${tempDir.path}/nowhere')..createSync());
       await a.insertProjectInfo();
       await a.insertDay('day-1');
       for (final id in ['loc-1', 'loc-2', 'loc-3']) {
@@ -109,7 +117,7 @@ void main() {
       var hasJoinedLate = false;
       for (var step = 0; step < 70; step++) {
         final replica = all[random.nextInt(all.length)];
-        switch (random.nextInt(14)) {
+        switch (random.nextInt(16)) {
           case 0 || 1 || 2:
             final shot = 'shot-${1 + random.nextInt(3)}';
             if (await replica.read('shots', shot, 'is_deleted') == 0) {
@@ -214,6 +222,56 @@ void main() {
               all.add(copy);
               await copy.sync(relays[1], relayId: 'relay-2');
             }
+          case 14:
+            // Bringing back, or not, a row a version restore tombstoned.
+            final cards = [
+              for (final row in await replica.conflicts())
+                if (!row.isDeleted &&
+                    row.kind == OcptSyncConflictKind.editVersusDelete &&
+                    row.isFromRestore)
+                  row,
+            ];
+            if (cards.isNotEmpty) {
+              await replica.decide(
+                cards[random.nextInt(cards.length)].id,
+                random.nextBool() ? OcptConflictChoice.restore : OcptConflictChoice.leaveDeleted,
+              );
+            }
+          case 15:
+            // A changeset that waits for a row carried by the other relay only: it is parked by
+            // whoever reads it first, around any erasure that happens meanwhile.
+            final person = 'person-${1 + random.nextInt(2)}';
+            if (await replica.read('people', person, 'is_deleted') == 0) {
+              final role = 'role-${counter++}';
+              await replica.insertRow(
+                replica.database.ocptRolesTable,
+                role,
+                OcptRolesTableCompanion.insert(id: role, name: role, kind: OcptRoleKind.speaking),
+              );
+              await replica.sync(nowhere, relayId: 'relay-1');
+              await replica.sync(relays[1], relayId: 'relay-2');
+              final token = 'secret-${counter++}';
+              tokens[person]!.add(token);
+              await replica.insertRow(
+                replica.database.ocptPersonSkillsTable,
+                'skill-$counter',
+                OcptPersonSkillsTableCompanion.insert(
+                  id: 'skill-$counter',
+                  personId: person,
+                  label: Value(token),
+                ),
+              );
+              await replica.insertRow(
+                replica.database.ocptRoleCandidatesTable,
+                'cand-$counter',
+                OcptRoleCandidatesTableCompanion.insert(
+                  id: 'cand-$counter',
+                  roleId: role,
+                  personId: person,
+                ),
+              );
+              counter++;
+            }
           default:
             await sync(replica);
         }
@@ -247,6 +305,13 @@ void main() {
       };
       expect(verdicts.values.toSet(), hasLength(1), reason: '$verdicts');
       expect(await total(), count, reason: 'no further changeset once settled');
+      for (final replica in all) {
+        expect(
+          await replica.database.select(replica.database.ocptSyncParkedChangesetsTable).get(),
+          isEmpty,
+          reason: '${replica.deviceId} holds nothing parked once settled',
+        );
+      }
       for (final person in tokens.keys) {
         if (await all.first.read('people', person, 'is_deleted') == 1 &&
             (await all.first.database.select(all.first.database.ocptPersonErasuresTable).get()).any(

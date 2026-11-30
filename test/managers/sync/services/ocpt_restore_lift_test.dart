@@ -295,5 +295,29 @@ void main() {
         expect(await replica.read('shots', 'shot-1', 'is_deleted'), 0);
       }
     });
+
+    test('an old card of a row restored otherwise, edited and deleted again does not overwrite '
+        'newer text without telling it', () async {
+      final (a, b, _) = await shared((a) => a.insertShot('shot-1'));
+      await a.deleteRow('shots', 'shot-1');
+      await b.setColumns('shots', 'shot-1', {'framing': 'old text of B'});
+      await settle([a, b]);
+      final card = (await a.conflictsOf(OcptSyncConflictKind.editVersusDelete)).single;
+      await a.setColumns('shots', 'shot-1', {'is_deleted': 0, 'framing': 'newer text of A'});
+      await a.deleteRow('shots', 'shot-1');
+      await settle([a, b]);
+
+      expect(
+        await a.decide(card.id, OcptConflictChoice.restore),
+        OcptConflictResolveOutcome.resolved,
+      );
+
+      expect(await a.read('shots', 'shot-1', 'framing'), 'old text of B');
+      final told = [
+        for (final row in await a.conflictsOf(OcptSyncConflictKind.fieldOverwritten))
+          if (a.loserValue(row) == 'newer text of A') row,
+      ];
+      expect(told, hasLength(1));
+    });
   });
 }
