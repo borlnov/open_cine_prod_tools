@@ -124,7 +124,7 @@ void main() {
     final tr = harness.trOf(tester);
     final notes = harness.fieldLabelled(tr.breakdownSceneNotesLabel);
 
-    expect(find.text('1 conflict on this object'), findsOneWidget);
+    expect(find.text('1 conflict on this object or what it holds'), findsOneWidget);
     final context = tester.element(notes);
     expect(Theme.of(context).inputDecorationTheme.labelStyle?.color, ocptWarningColor(context));
     expect(harness.workspaceBlocOf(tester).state.revealRequest, isNull);
@@ -165,7 +165,7 @@ void main() {
     conflicts.seed(notesConflict(sceneId, isReadOnly: true));
     await mount(tester, reveal: request(sceneId));
 
-    expect(find.text('1 conflict on this object'), findsOneWidget);
+    expect(find.text('1 conflict on this object or what it holds'), findsOneWidget);
     expect(find.text('Keep'), findsNothing);
   });
 

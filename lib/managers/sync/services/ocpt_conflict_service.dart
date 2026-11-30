@@ -443,7 +443,10 @@ class OcptConflictService extends AbsOcptService {
             editedValue: editedValue,
             takenDecisionId: row == first ? takenDecisionId : null,
             expectedStandingIds: [for (final decision in row.verdict.standing) decision.id],
-            expectedInPlace: card.kind == OcptSyncConflictKind.editVersusDelete
+            // Only the first row is compared with what the person was shown: the ones after it
+            // meet the value the first just wrote.
+            expectedInPlace:
+                row != ordered.first || card.kind == OcptSyncConflictKind.editVersusDelete
                 ? null
                 : ocptEncodeFieldValue(row.currentValue),
           );
