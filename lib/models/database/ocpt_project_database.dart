@@ -53,6 +53,7 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_budget_mileage_
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_budget_resources_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_budget_revenues_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_budget_shares_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_dismissed_alerts_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_elements_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_floor_plan_arrows_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_floor_plan_sets_table.dart';
@@ -75,6 +76,7 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_roles_table.dar
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_row_field_versions_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_scene_breakdowns_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_scene_elements_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_scene_folds_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_scene_sets_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_scenes_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_screenplay_revisions_table.dart';
@@ -286,6 +288,8 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
     OcptSyncDeviceKnowledgeTable,
     OcptSyncQuietTicksTable,
     OcptPersonErasuresTable,
+    OcptSceneFoldsTable,
+    OcptDismissedAlertsTable,
   ],
 )
 class OcptProjectDatabase extends _$OcptProjectDatabase {

@@ -2505,6 +2505,8 @@
   "conflictKindConflict": "Conflit",
   "conflictKindDecision": "Décision",
   "conflictKindErasure": "Effacement",
+  "conflictKindSceneFold": "Fusion de séquences",
+  "conflictKindDismissedAlert": "Alerte écartée",
   "conflictKindDevice": "Appareil",
   "conflictKindScene": "Séquence",
   "conflictKindShot": "Plan",

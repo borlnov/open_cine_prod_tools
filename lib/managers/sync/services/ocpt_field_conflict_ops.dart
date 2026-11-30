@@ -564,7 +564,9 @@ class OcptFieldConflictOps {
       tables.containsKey(tableName) &&
       !tableName.startsWith('sync_') &&
       tableName != 'screenplay_revisions' &&
-      tableName != 'person_erasures';
+      tableName != 'person_erasures' &&
+      tableName != 'scene_folds' &&
+      tableName != 'dismissed_alerts';
 
   /// Get the rows that bringing the row of [conflict] back lifts, among those that are deleted
   /// now, or null when the row cannot come back: a row it belongs to stays deleted. The tick is

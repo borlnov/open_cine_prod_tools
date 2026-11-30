@@ -22,7 +22,10 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 ///   The first is seeded from the stamps the file already holds, one device at a time up to the
 ///   highest version of each: those writes were applied by the rules before it;
 /// - creates the synchronised `person_erasures`, the fact that a person was erased (out of the
-///   version payload, so that restoring an older version never forgets an erasure), and the two
+///   version payload, so that restoring an older version never forgets an erasure);
+/// - creates the synchronised, grow-only `scene_folds` (which scene was folded into which, so a row
+///   written late under a folded scene follows the survivor) and `dismissed_alerts` (the consistency
+///   alerts somebody said are no problem), both out of the version payload, and the two
 ///   indexes on `row_field_versions` the engine's queries read through;
 /// - drops the `row_field_versions` stamps of `screenplays.fountainText` and of every
 ///   `screenplay_snapshots` row: the working text and the safety copies are now local to each
@@ -48,6 +51,8 @@ Future<void> ocptMigrateToSchemaV6({
   await migrator.createTable(database.ocptSyncDeviceKnowledgeTable);
   await migrator.createTable(database.ocptSyncQuietTicksTable);
   await migrator.createTable(database.ocptPersonErasuresTable);
+  await migrator.createTable(database.ocptSceneFoldsTable);
+  await migrator.createTable(database.ocptDismissedAlertsTable);
   // The queries of the engine read the stamps of one device above a version, and the highest one.
   await database.customStatement(
     'CREATE INDEX IF NOT EXISTS row_field_versions_device_version '

@@ -147,6 +147,8 @@ final Map<String, OcptPlaceSpec> _ocptPlaceSpecs = {
   'sync_conflict_decisions': _spec(),
   'sync_devices': _spec(textColumns: ['display_name']),
   'person_erasures': _spec(),
+  'scene_folds': _spec(),
+  'dismissed_alerts': _spec(),
   'project_dictionary_words': _spec(textColumns: ['word']),
 };
 

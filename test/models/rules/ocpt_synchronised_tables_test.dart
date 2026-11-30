@@ -31,6 +31,8 @@ void main() {
     'sync_conflict_decisions',
     'sync_devices',
     'person_erasures',
+    'scene_folds',
+    'dismissed_alerts',
     'scenes',
     'shots',
     'shot_characters',
@@ -120,6 +122,8 @@ void main() {
         'sync_conflict_decisions',
         'sync_devices',
         'person_erasures',
+        'scene_folds',
+        'dismissed_alerts',
       });
 
     expect(OcptProjectVersionsPayloadOps.payloadTableNames.toSet(), expected);

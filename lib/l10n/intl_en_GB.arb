@@ -18641,6 +18641,20 @@
     "type": "text",
     "placeholders": {}
   },
+  "conflictKindSceneFold": "Scene merge",
+  "@conflictKindSceneFold": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindDismissedAlert": "Dismissed alert",
+  "@conflictKindDismissedAlert": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
   "conflictKindDevice": "Device",
   "@conflictKindDevice": {
     "description": "Label of a field or kind of object named by a conflict card",
