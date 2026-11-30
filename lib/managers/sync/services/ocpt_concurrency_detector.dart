@@ -4,6 +4,7 @@
 
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_ownership_walker.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_raw_row_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_ids.dart';
@@ -109,6 +110,58 @@ class _OcptDeleteCandidate {
     required this.editedValues,
     required this.isFromRestore,
   });
+
+  /// Get this candidate with the rows [work] (`table/id` each) told as what the editor added or
+  /// changed inside the deleted row.
+  _OcptDeleteCandidate withWork(Set<String> work) => _OcptDeleteCandidate(
+    tableName: tableName,
+    rowId: rowId,
+    deleteDeviceId: deleteDeviceId,
+    deleteVersion: deleteVersion,
+    editDeviceId: editDeviceId,
+    editVersion: editVersion,
+    editedValues: {...editedValues, _workKey: (work.toList()..sort()).join('\n')},
+    isFromRestore: isFromRestore,
+  );
+}
+
+/// The edited-values key under which a conflict about a deleted row lists the rows another person
+/// created or changed inside it, `table/id` one per line: it names no column, so a restore writes
+/// nothing for it.
+const _workKey = '@work';
+
+/// What one person did inside something another deleted, found before it is told.
+class _OcptWork {
+  /// The deleted row at the top of the chain the rows hang from.
+  final OcptOwnedRowKey owner;
+
+  /// The device that deleted it.
+  final String deleteDeviceId;
+
+  /// The version of the deletion.
+  final int deleteVersion;
+
+  /// The device that did the work.
+  final String workerDeviceId;
+
+  /// The highest version of the work.
+  int workVersion;
+
+  /// Tell whether the deletion was a project version restore's.
+  final bool isFromRestore;
+
+  /// The rows created or changed, as `table/id`.
+  final Set<String> rows = {};
+
+  /// Class constructor
+  _OcptWork({
+    required this.owner,
+    required this.deleteDeviceId,
+    required this.deleteVersion,
+    required this.workerDeviceId,
+    required this.workVersion,
+    required this.isFromRestore,
+  });
 }
 
 /// Find the concurrent writes of one incoming changeset, and settle them once it is applied.
@@ -158,6 +211,13 @@ class OcptConcurrencyDetector {
   /// The rows edited and deleted apart, by table and row.
   final Map<(String, String), _OcptDeleteCandidate> _deletes = {};
 
+  /// The rows another device created or changed, which may sit inside something this replica
+  /// deleted: the fresh stamps of each, by table and row.
+  final Map<(String, String), List<OcptFieldStamp>> _workRows = {};
+
+  /// The rows another device deleted in this changeset, by table and row.
+  final Map<(String, String), OcptFieldStamp> _freshDeletes = {};
+
   /// Tell whether the changeset says what its writer had seen, which detection needs.
   bool get isActive => changeset.knowledge != null;
 
@@ -196,6 +256,16 @@ class OcptConcurrencyDetector {
     }
 
     final writerKnows = changeset.knowledge?[ownDeviceId] ?? OcptVersionCoverage.empty;
+    for (final stamp in fresh) {
+      if (_incomingKind(stamp) != null) {
+        continue;
+      }
+      if (stamp.columnName == _isDeletedField && _isTrue(stamp.value)) {
+        _freshDeletes[(tableName, rowId)] = stamp;
+      } else {
+        _workRows.putIfAbsent((tableName, rowId), () => []).add(stamp);
+      }
+    }
     final sqlNames = {
       for (final column in table.$columns) ocptDartFieldName(column.name): column.name,
     };
@@ -321,7 +391,7 @@ class OcptConcurrencyDetector {
   /// and journal entries, written once each (a row already there is left alone), and stamped as
   /// this replica's own. Answers how many rows it wrote.
   Future<int> settle({DateTime? now}) async {
-    if (_fields.isEmpty && _deletes.isEmpty) {
+    if (_fields.isEmpty && _deletes.isEmpty && _workRows.isEmpty && _freshDeletes.isEmpty) {
       return 0;
     }
 
@@ -334,7 +404,7 @@ class OcptConcurrencyDetector {
     final detectedAt = (now ?? DateTime.now()).toUtc();
     var written = 0;
 
-    for (final candidate in _deletes.values) {
+    for (final candidate in await _candidatesWithWork()) {
       if (await _isAboutErasedPerson(candidate.tableName, candidate.rowId, erased) ||
           !await _isStillDeletedBy(candidate)) {
         continue;
@@ -423,6 +493,236 @@ class OcptConcurrencyDetector {
     await stamps.flush(database);
 
     return written;
+  }
+
+  /// Get the delete candidates found row by row, with the work other people did inside the rows
+  /// they deleted: a row created or changed by a device that did not know of the deletion of a row
+  /// it belongs to, which is told once, on the topmost deleted owner, for each deletion and each
+  /// worker.
+  ///
+  /// Detected by the author of one of the two writes, as the edit of a deleted row is: this
+  /// replica deleted and receives the work, or did the work and receives the deletion. A deletion
+  /// the engine or a restore wrote is no person's, and a row that is itself deleted is no work.
+  Future<List<_OcptDeleteCandidate>> _candidatesWithWork() async {
+    final candidates = {
+      for (final candidate in _deletes.values) _candidateId(candidate): candidate,
+    };
+    final works = <(String, String, String, String, int), _OcptWork>{};
+    if (_workRows.isNotEmpty || _freshDeletes.isNotEmpty) {
+      final walker = OcptOwnershipWalker(database: database, tablesByName: tablesByName);
+      await _workUnderOwnDeletes(walker, works);
+      await _ownWorkUnderFreshDeletes(walker, works);
+    }
+    for (final work in works.values) {
+      final base = _OcptDeleteCandidate(
+        tableName: work.owner.$1,
+        rowId: work.owner.$2,
+        deleteDeviceId: work.deleteDeviceId,
+        deleteVersion: work.deleteVersion,
+        editDeviceId: work.workerDeviceId,
+        editVersion: work.workVersion,
+        editedValues: const {},
+        isFromRestore: work.isFromRestore,
+      );
+      final id = _candidateId(base);
+      candidates[id] = (candidates[id] ?? base).withWork(work.rows);
+    }
+
+    return candidates.values.toList();
+  }
+
+  /// Get the id of the conflict a delete candidate is told under.
+  String _candidateId(_OcptDeleteCandidate candidate) => ocptDeleteConflictId(
+    tableName: candidate.tableName,
+    rowId: candidate.rowId,
+    deleteDeviceId: candidate.deleteDeviceId,
+    deleteVersion: candidate.deleteVersion,
+    editDeviceId: candidate.editDeviceId,
+  );
+
+  /// Find the work this changeset brings inside rows this replica deleted.
+  Future<void> _workUnderOwnDeletes(
+    OcptOwnershipWalker walker,
+    Map<(String, String, String, String, int), _OcptWork> works,
+  ) async {
+    final writerKnows = changeset.knowledge?[ownDeviceId] ?? OcptVersionCoverage.empty;
+    final idsByTable = <String, List<String>>{};
+    for (final (table, id) in _workRows.keys) {
+      idsByTable.putIfAbsent(table, () => []).add(id);
+    }
+
+    for (final MapEntry(key: table, value: ids) in idsByTable.entries) {
+      final owners = await walker.deletedOwnersOf(table, ids, onlyLiveChildren: true);
+      for (final MapEntry(key: rowId, value: direct) in owners.entries) {
+        final top = await walker.topmostDeleted(direct.first);
+        final deletion = await _deletionStamp(top);
+        if (deletion == null ||
+            deletion.deviceId != ownDeviceId ||
+            writerKnows.contains(deletion.version)) {
+          continue;
+        }
+        final kind = await _ownKind(deletion.version);
+        if (kind == OcptQuietTickKind.engine) {
+          continue;
+        }
+
+        for (final stamp in _workRows[(table, rowId)]!) {
+          final work = works.putIfAbsent(
+            (top.$1, top.$2, ownDeviceId, stamp.deviceId, deletion.version),
+            () => _OcptWork(
+              owner: top,
+              deleteDeviceId: ownDeviceId,
+              deleteVersion: deletion.version,
+              workerDeviceId: stamp.deviceId,
+              workVersion: stamp.version,
+              isFromRestore: kind == OcptQuietTickKind.restore,
+            ),
+          );
+          work.rows.add('$table/$rowId');
+          if (stamp.version > work.workVersion) {
+            work.workVersion = stamp.version;
+          }
+        }
+      }
+    }
+  }
+
+  /// Find the work of this replica that sits inside rows the changeset deletes, and that their
+  /// author had not seen.
+  Future<void> _ownWorkUnderFreshDeletes(
+    OcptOwnershipWalker walker,
+    Map<(String, String, String, String, int), _OcptWork> works,
+  ) async {
+    if (_freshDeletes.isEmpty) {
+      return;
+    }
+
+    final writerKnows = changeset.knowledge?[ownDeviceId] ?? OcptVersionCoverage.empty;
+    // This replica's own writes the deleter had not seen: the only ones that can be work.
+    final unseen =
+        await (database.select(database.ocptRowFieldVersionsTable)..where(
+              (stamp) =>
+                  stamp.deviceId.equals(ownDeviceId) &
+                  stamp.version.isBiggerThanValue(writerKnows.prefix),
+            ))
+            .get();
+    final workByRow = <(String, String), List<OcptRowFieldVersionRow>>{};
+    for (final stamp in unseen) {
+      if (writerKnows.contains(stamp.version) ||
+          await _ownKind(stamp.version) != null ||
+          (stamp.columnName == _isDeletedField)) {
+        continue;
+      }
+      workByRow.putIfAbsent((stamp.targetTableName, stamp.rowId), () => []).add(stamp);
+    }
+    if (workByRow.isEmpty) {
+      return;
+    }
+
+    final roots = <OcptOwnedRowKey>[];
+    for (final entry in _freshDeletes.entries) {
+      if (await _isDeletedBy(
+        entry.key.$1,
+        entry.key.$2,
+        entry.value.deviceId,
+        entry.value.version,
+      )) {
+        roots.add(entry.key);
+      }
+    }
+    if (roots.isEmpty) {
+      return;
+    }
+
+    final inside = (await walker.liveRowsOwnedBy(roots)).where(workByRow.containsKey);
+    final idsByTable = <String, List<String>>{};
+    for (final (table, id) in inside) {
+      idsByTable.putIfAbsent(table, () => []).add(id);
+    }
+    for (final MapEntry(key: table, value: ids) in idsByTable.entries) {
+      final owners = await walker.deletedOwnersOf(table, ids);
+      for (final id in ids) {
+        final direct = owners[id];
+        // A row that hangs from a live row hangs, through it, from the deleted one: climb the
+        // live rows until a deleted owner is reached.
+        final top = direct == null
+            ? await _deletedAbove(walker, (table, id), roots)
+            : await walker.topmostDeleted(direct.first);
+        final deleteStamp = top == null ? null : _freshDeletes[top];
+        if (top == null || deleteStamp == null) {
+          continue;
+        }
+        for (final stamp in workByRow[(table, id)]!) {
+          final work = works.putIfAbsent(
+            (top.$1, top.$2, deleteStamp.deviceId, ownDeviceId, deleteStamp.version),
+            () => _OcptWork(
+              owner: top,
+              deleteDeviceId: deleteStamp.deviceId,
+              deleteVersion: deleteStamp.version,
+              workerDeviceId: ownDeviceId,
+              workVersion: stamp.version,
+              isFromRestore: _incomingKind(deleteStamp) == OcptQuietTickKind.restore,
+            ),
+          );
+          work.rows.add('$table/$id');
+          if (stamp.version > work.workVersion) {
+            work.workVersion = stamp.version;
+          }
+        }
+      }
+    }
+  }
+
+  /// Get the topmost of [roots] a live row hangs from through other live rows, or null.
+  Future<OcptOwnedRowKey?> _deletedAbove(
+    OcptOwnershipWalker walker,
+    OcptOwnedRowKey row,
+    List<OcptOwnedRowKey> roots,
+  ) async {
+    OcptOwnedRowKey? found;
+    for (final root in roots) {
+      if ((await walker.liveRowsOwnedBy([root])).contains(row)) {
+        final top = await walker.topmostDeleted(root);
+        if (found == null ||
+            top.$1.compareTo(found.$1) < 0 ||
+            (top.$1 == found.$1 && top.$2.compareTo(found.$2) < 0)) {
+          found = top;
+        }
+      }
+    }
+
+    return found;
+  }
+
+  /// Get the stamp of the tombstone of [row], or null when it holds none.
+  Future<OcptRowFieldVersionRow?> _deletionStamp(OcptOwnedRowKey row) =>
+      (database.select(database.ocptRowFieldVersionsTable)..where(
+            (stamp) =>
+                stamp.targetTableName.equals(row.$1) &
+                stamp.rowId.equals(row.$2) &
+                stamp.columnName.equals(_isDeletedField),
+          ))
+          .getSingleOrNull();
+
+  /// Tell whether the row [rowId] of [tableName] is deleted now by the stamp
+  /// `(deviceId, version)`.
+  Future<bool> _isDeletedBy(String tableName, String rowId, String deviceId, int version) async {
+    final stamp = await _deletionStamp((tableName, rowId));
+
+    return stamp != null &&
+        stamp.deviceId == deviceId &&
+        stamp.version == version &&
+        await _isRowDeleted(tableName, rowId);
+  }
+
+  /// Tell whether the row [rowId] of [tableName] is a deleted one.
+  Future<bool> _isRowDeleted(String tableName, String rowId) async {
+    final table = tablesByName[tableName];
+    final row = table == null
+        ? null
+        : await OcptRawRowOps.read(database: database, table: table, rowId: rowId);
+
+    return _isTrue(row?['is_deleted']);
   }
 
   /// Get what the write of this replica's own stamp of [version] was, when it was no edit.

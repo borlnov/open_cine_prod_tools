@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_decisions.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_groups.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_mode.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_coupled_columns.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_deleted_row_restore.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_ownership_references.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
@@ -360,6 +361,11 @@ class OcptFieldConflictOps {
 
     if (isEditVersusDelete) {
       final isRestore = choice == OcptConflictChoice.restore;
+      if (isRestore && !ocptCanRestoreDeletedRow(conflict.targetTableName)) {
+        // A scene cut from the text has no heading to come back with: the card only leaves it
+        // deleted.
+        return OcptConflictResolveOutcome.nothingToResolve;
+      }
       outcomeText = isRestore ? _restoredOutcome : _leftDeletedOutcome;
       discardedText = isRestore ? _leftDeletedOutcome : _restoredOutcome;
       if (isRestore) {
