@@ -5,7 +5,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_object_place_ops.dart';
-import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_policy.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_object_place_spec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_synchronised_tables.dart';
