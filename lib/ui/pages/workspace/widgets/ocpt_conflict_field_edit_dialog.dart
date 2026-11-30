@@ -85,11 +85,15 @@ class _OcptConflictFieldEditDialogState extends State<OcptConflictFieldEditDialo
   /// The controller of the result field.
   late final TextEditingController _resultController;
 
+  /// Get the text a value is edited as: what it holds, never the placeholder shown for an empty
+  /// one.
+  String _rawText(Object? value) => value == null ? '' : '$value';
+
   /// Start the result as the value in place.
   @override
   void initState() {
     super.initState();
-    _resultController = TextEditingController(text: widget.valueText(widget.card.currentValue));
+    _resultController = TextEditingController(text: _rawText(widget.card.currentValue));
   }
 
   /// Build the edit dialog as an [AlertDialog].
@@ -107,7 +111,7 @@ class _OcptConflictFieldEditDialogState extends State<OcptConflictFieldEditDialo
       who: widget.deviceLabel(kept.deviceId),
       when: formatRelativeTime(context, kept.at),
       text: keptText,
-      onCopyRequested: () => setState(() => _resultController.text = keptText),
+      onCopyRequested: () => setState(() => _resultController.text = _rawText(kept.value)),
     );
     final otherBox = other == null
         ? null
@@ -116,7 +120,7 @@ class _OcptConflictFieldEditDialogState extends State<OcptConflictFieldEditDialo
             who: widget.deviceLabel(other.deviceId),
             when: formatRelativeTime(context, other.at),
             text: otherText!,
-            onCopyRequested: () => setState(() => _resultController.text = otherText),
+            onCopyRequested: () => setState(() => _resultController.text = _rawText(other.value)),
           );
 
     return AlertDialog(
