@@ -95,6 +95,9 @@ class _OcptDeleteCandidate {
   /// The columns the edit changed, by Dart column name, with the value it gave them.
   final Map<String, Object?> editedValues;
 
+  /// Tell whether the deletion was a project version restore's.
+  final bool isFromRestore;
+
   /// Class constructor
   const _OcptDeleteCandidate({
     required this.tableName,
@@ -104,6 +107,7 @@ class _OcptDeleteCandidate {
     required this.editDeviceId,
     required this.editVersion,
     required this.editedValues,
+    required this.isFromRestore,
   });
 }
 
@@ -284,6 +288,7 @@ class OcptConcurrencyDetector {
           editDeviceId: ownDeviceId,
           editVersion: edits.values.map((s) => s.version).reduce((a, b) => a > b ? a : b),
           editedValues: {for (final column in edits.keys) column: current?[sqlNames[column]]},
+          isFromRestore: _incomingKind(deleted) == OcptQuietTickKind.restore,
         );
       }
     } else if (isMine(localDelete) &&
@@ -306,6 +311,7 @@ class OcptConcurrencyDetector {
           editDeviceId: edits.first.deviceId,
           editVersion: edits.map((s) => s.version).reduce((a, b) => a > b ? a : b),
           editedValues: {for (final stamp in edits) stamp.columnName: stamp.value},
+          isFromRestore: await _ownKind(localDelete.version) == OcptQuietTickKind.restore,
         );
       }
     }
@@ -363,6 +369,7 @@ class OcptConcurrencyDetector {
           winnerVersion: candidate.deleteVersion,
           loserDeviceId: candidate.editDeviceId,
           loserVersion: candidate.editVersion,
+          isFromRestore: candidate.isFromRestore,
           detectedAt: detectedAt,
           isDeleted: false,
         ),
@@ -406,6 +413,7 @@ class OcptConcurrencyDetector {
           winnerVersion: candidate.winnerVersion,
           loserDeviceId: candidate.loserDeviceId,
           loserVersion: candidate.loserVersion,
+          isFromRestore: false,
           detectedAt: detectedAt,
           isDeleted: false,
         ),

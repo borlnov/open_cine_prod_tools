@@ -80,6 +80,7 @@ const _ocptConflictPolicy = <String, _OcptTablePolicy>{
       'winner_version',
       'loser_device_id',
       'loser_version',
+      'is_from_restore',
       'detected_at',
       'is_deleted',
     },

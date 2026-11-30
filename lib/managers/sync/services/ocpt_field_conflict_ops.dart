@@ -8,7 +8,9 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_raw_row_ops.dar
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_decisions.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_groups.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_ids.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_mode.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_policy.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_ownership_references.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
@@ -216,13 +218,18 @@ class OcptFieldConflictOps {
       final isRestore = choice == OcptConflictChoice.restore;
       outcomeText = isRestore ? _restoredOutcome : _leftDeletedOutcome;
       discardedText = isRestore ? _leftDeletedOutcome : _restoredOutcome;
-      if (isRestore && isDeleted) {
-        final dead = await _planLift(database, tables, conflict);
-        if (dead == null) {
-          return OcptConflictResolveOutcome.parentStillDeleted;
+      if (isRestore) {
+        var dead = <(String, String)>{};
+        if (isDeleted) {
+          final planned = await _planLift(database, tables, conflict);
+          if (planned == null) {
+            return OcptConflictResolveOutcome.parentStillDeleted;
+          }
+          dead = planned;
         }
 
-        // The edit the card shows comes back with the row, where the row does not hold it.
+        // The edit the card shows comes back with the row, where the row does not hold it: on a
+        // live row too, since the card says what its editor wrote.
         final edits = <String, Object?>{};
         for (final entry in ocptDecodeFieldValues(conflict.loserText).entries) {
           final column = sqlNames[entry.key];
@@ -241,6 +248,17 @@ class OcptFieldConflictOps {
           }
         }
 
+        // What the edit replaces is told, as a write of a column that meets another is.
+        await _recordReplaced(
+          database: database,
+          stamps: stamps,
+          conflict: conflict,
+          current: current,
+          edits: edits,
+          sqlNames: sqlNames,
+          deviceId: deviceId,
+          now: now,
+        );
         await _write(database, tables, stamps, {
           for (final row in dead) row: {'is_deleted': 0},
         });
@@ -264,7 +282,7 @@ class OcptFieldConflictOps {
             decision.writeDeviceId,
             decision.writeVersion,
           )) {
-            if (tables.containsKey(stamp.targetTableName)) {
+            if (_isLiftable(tables, stamp.targetTableName)) {
               lifted.add((stamp.targetTableName, stamp.rowId));
             }
           }
@@ -391,10 +409,24 @@ class OcptFieldConflictOps {
     }
   }
 
-  /// Get the rows that are deleted by the very tick that deleted the row of [conflict] now, and
-  /// that bringing it back lifts, or null, when one of them belongs to a row that stays deleted: it
-  /// cannot be restored on its own. The tick is the one of the row's own tombstone as it stands,
-  /// which a row deleted again carries newest.
+  /// Tell whether a row of [tableName] is one a restore lifts and a deletion that is left stands
+  /// for: a synchronised table the user edits, never a table that records history (the conflicts
+  /// and their decisions, the revisions of a text, the facts of an erasure), which a decision
+  /// itself writes in the very tick it lifts.
+  static bool _isLiftable(Map<String, TableInfo<Table, Object?>> tables, String tableName) =>
+      tables.containsKey(tableName) &&
+      !tableName.startsWith('sync_') &&
+      tableName != 'screenplay_revisions' &&
+      tableName != 'person_erasures';
+
+  /// Get the rows that bringing the row of [conflict] back lifts, among those that are deleted
+  /// now, or null when the row cannot come back: a row it belongs to stays deleted. The tick is
+  /// the one of the row's own tombstone as it stands, which a row deleted again carries newest.
+  ///
+  /// A deletion lifts every row its tick tombstoned, whose parent and children went with it. A
+  /// project version restore tombstones every row the version does not hold in its one tick, and
+  /// the rows it lifts are only the row, the rows it belongs to and the rows that belong to it
+  /// (transitively) that fell in that tick: whether they can come back depends on that set alone.
   static Future<Set<(String, String)>?> _planLift(
     OcptProjectDatabase database,
     Map<String, TableInfo<Table, Object?>> tables,
@@ -411,56 +443,188 @@ class OcptFieldConflictOps {
     final tick = own == null
         ? <OcptRowFieldVersionRow>[]
         : await _tickStamps(database, own.deviceId, own.version);
-    final targets = <(String, String)>{
+    final target = (conflict.targetTableName, conflict.rowId);
+    final inTick = <(String, String)>{
       for (final stamp in tick)
-        if (tables.containsKey(stamp.targetTableName)) (stamp.targetTableName, stamp.rowId),
-      (conflict.targetTableName, conflict.rowId),
+        if (_isLiftable(tables, stamp.targetTableName)) (stamp.targetTableName, stamp.rowId),
+      target,
     };
 
-    final dead = <(String, String)>{};
-    for (final (tableName, rowId) in targets) {
+    final rows = <(String, String), Map<String, Object?>>{};
+    for (final key in inTick) {
       final row = await OcptRawRowOps.read(
         database: database,
-        table: tables[tableName]!,
-        rowId: rowId,
+        table: tables[key.$1]!,
+        rowId: key.$2,
       );
       if (row != null && row['is_deleted'] == 1) {
-        dead.add((tableName, rowId));
+        rows[key] = row;
       }
     }
-
-    var isLiftable = true;
-    for (final (tableName, rowId) in dead) {
-      final row = (await OcptRawRowOps.read(
-        database: database,
-        table: tables[tableName]!,
-        rowId: rowId,
-      ))!;
-      final keys = await database.customSelect('PRAGMA foreign_key_list("$tableName")').get();
-      for (final key in keys) {
-        final column = key.read<String>('from');
-        final parentTable = key.read<String>('table');
-        final parent = tables[parentTable];
-        final value = row[column];
-        if (parent == null || value == null || !ocptIsOwnershipReference(tableName, column)) {
+    final foreignKeys = <String, List<({String column, String parent, String to})>>{};
+    // The rows a row belongs to, each with whether it is deleted now.
+    Future<List<((String, String), bool)>> ownersOf((String, String) key) async {
+      final row = rows[key]!;
+      final keys = foreignKeys[key.$1] ??= [
+        for (final foreignKey
+            in await database.customSelect('PRAGMA foreign_key_list("${key.$1}")').get())
+          (
+            column: foreignKey.read<String>('from'),
+            parent: foreignKey.read<String>('table'),
+            to: foreignKey.readNullable<String>('to') ?? 'id',
+          ),
+      ];
+      final owners = <((String, String), bool)>[];
+      for (final foreignKey in keys) {
+        final value = row[foreignKey.column];
+        if (value == null ||
+            !tables.containsKey(foreignKey.parent) ||
+            !ocptIsOwnershipReference(key.$1, foreignKey.column)) {
           continue;
         }
-        final to = key.readNullable<String>('to') ?? 'id';
-        final parentRow = await database
+        final parent = await database
             .customSelect(
-              'SELECT is_deleted, id FROM "$parentTable" WHERE "$to" = ?',
+              'SELECT id, is_deleted FROM "${foreignKey.parent}" WHERE "${foreignKey.to}" = ?',
               variables: [Variable<Object>(value)],
             )
             .getSingleOrNull();
-        if (parentRow != null &&
-            parentRow.data['is_deleted'] == 1 &&
-            !dead.contains((parentTable, parentRow.data['id'].toString()))) {
-          isLiftable = false;
+        if (parent != null) {
+          owners.add((
+            (foreignKey.parent, parent.read<String>('id')),
+            parent.read<bool>('is_deleted'),
+          ));
+        }
+      }
+
+      return owners;
+    }
+
+    final owned = {for (final key in rows.keys) key: await ownersOf(key)};
+    var lifted = rows.keys.toSet();
+    if (conflict.isFromRestore && rows.containsKey(target)) {
+      // The rows it belongs to that fell in the tick, then the rows that belong to it.
+      final ancestors = {target};
+      final queue = [target];
+      while (queue.isNotEmpty) {
+        for (final (owner, _) in owned[queue.removeLast()]!) {
+          if (rows.containsKey(owner) && ancestors.add(owner)) {
+            queue.add(owner);
+          }
+        }
+      }
+      final descendants = {target};
+      var grew = true;
+      while (grew) {
+        grew = false;
+        for (final entry in owned.entries) {
+          if (!descendants.contains(entry.key) &&
+              entry.value.any((owner) => descendants.contains(owner.$1))) {
+            descendants.add(entry.key);
+            grew = true;
+          }
+        }
+      }
+
+      // A row that belongs to this one and to another that stays deleted stays deleted with it.
+      lifted = {...ancestors, ...descendants};
+      var dropped = true;
+      while (dropped) {
+        dropped = false;
+        for (final key in [...lifted]) {
+          if (!ancestors.contains(key) &&
+              owned[key]!.any((owner) => owner.$2 && !lifted.contains(owner.$1))) {
+            lifted.remove(key);
+            dropped = true;
+          }
         }
       }
     }
 
-    return isLiftable ? dead : null;
+    for (final key in lifted) {
+      if (owned[key]!.any((owner) => owner.$2 && !lifted.contains(owner.$1))) {
+        return null;
+      }
+    }
+
+    return lifted;
+  }
+
+  /// Tell the journal, or an open conflict for a long text, what the edit of an edit-versus-delete
+  /// card [conflict] replaces in [current] (the row as it stands): the value that stays comes from
+  /// this write, and the one it replaces from the stamp of the column now, so two replicas that
+  /// decide alike write one row. Nothing is told for a column the policy ignores.
+  static Future<void> _recordReplaced({
+    required OcptProjectDatabase database,
+    required OcptRowStampService stamps,
+    required OcptSyncConflictRow conflict,
+    required Map<String, Object?> current,
+    required Map<String, Object?> edits,
+    required Map<String, String> sqlNames,
+    required String deviceId,
+    required DateTime? now,
+  }) async {
+    final dartNames = {for (final entry in sqlNames.entries) entry.value: entry.key};
+    for (final entry in edits.entries) {
+      final column = dartNames[entry.key]!;
+      final policy = ocptConflictPolicyOf(conflict.targetTableName, column);
+      if (policy == OcptConflictFieldPolicy.ignored || column == 'isDeleted') {
+        continue;
+      }
+
+      final replaced =
+          await (database.select(database.ocptRowFieldVersionsTable)..where(
+                (stamp) =>
+                    stamp.targetTableName.equals(conflict.targetTableName) &
+                    stamp.rowId.equals(conflict.rowId) &
+                    stamp.columnName.equals(column),
+              ))
+              .getSingleOrNull();
+      final id = ocptFieldConflictId(
+        tableName: conflict.targetTableName,
+        rowId: conflict.rowId,
+        columnName: column,
+        loserDeviceId: replaced?.deviceId ?? '',
+        loserVersion: replaced?.version ?? 0,
+      );
+      final existing = await (database.select(
+        database.ocptSyncConflictsTable,
+      )..where((table) => table.id.equals(id))).getSingleOrNull();
+      if (existing != null) {
+        continue;
+      }
+
+      final isLong = policy == OcptConflictFieldPolicy.longText;
+      await OcptRowStampService.writeAndStamp(
+        database: database,
+        table: database.ocptSyncConflictsTable,
+        rowId: id,
+        current: null,
+        next: OcptSyncConflictRow(
+          id: id,
+          kind: isLong ? OcptSyncConflictKind.fieldOverwritten : OcptSyncConflictKind.fieldJournal,
+          targetTableName: conflict.targetTableName,
+          rowId: conflict.rowId,
+          columnName: column,
+          screenplayId: '',
+          revisionId: '',
+          stepId: '',
+          startLine: 0,
+          baseText: '',
+          winnerText: ocptEncodeFieldValue(entry.value),
+          loserText: ocptEncodeFieldValue(current[entry.key]),
+          contextBefore: '',
+          contextAfter: '',
+          winnerDeviceId: deviceId,
+          winnerVersion: stamps.version,
+          loserDeviceId: replaced?.deviceId ?? '',
+          loserVersion: replaced?.version ?? 0,
+          isFromRestore: false,
+          detectedAt: (now ?? DateTime.now()).toUtc(),
+          isDeleted: false,
+        ),
+        stamps: stamps,
+      );
+    }
   }
 
   /// Tell whether [value], put in [column] of [tableName], names a row that is deleted or missing

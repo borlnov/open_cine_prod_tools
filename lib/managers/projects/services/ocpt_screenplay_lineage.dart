@@ -298,6 +298,7 @@ class OcptScreenplayLineage {
     winnerVersion: conflict.winner.authorVersion,
     loserDeviceId: conflict.loser.authorDeviceId,
     loserVersion: conflict.loser.authorVersion,
+    isFromRestore: false,
     detectedAt: detectedAt,
     isDeleted: false,
   );

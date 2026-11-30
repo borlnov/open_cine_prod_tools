@@ -82,6 +82,12 @@ class OcptSyncConflictsTable extends Table {
   /// Get the version the edit set aside was stamped with.
   IntColumn get loserVersion => integer().withDefault(const Constant(0))();
 
+  /// Tell whether the deletion this conflict is about (an edit meeting a delete) came from the
+  /// restore of a project version, which tombstones every row the version does not hold in one
+  /// tick: bringing the row back then lifts only the row and the rows it is bound to, not every
+  /// row that restore tombstoned. Always false for another kind of conflict.
+  BoolColumn get isFromRestore => boolean().withDefault(const Constant(false))();
+
   /// Get when the conflict arose: the creation time of the revision that merged it, so every
   /// replica agrees.
   DateTimeColumn get detectedAt => dateTime()();
