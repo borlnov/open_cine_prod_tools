@@ -53,7 +53,7 @@ class OcptRoleSheetElementsCard extends StatelessWidget {
 
   /// Called with a link's id and its note once a local edit is ready to be written, or null while
   /// the sheet may not be written to.
-  final void Function(String id, String notes)? onLinkUpdated;
+  final void Function(String id, String notes, Map<String, Object?> bases)? onLinkUpdated;
 
   /// Called with a link's id when its remove control is clicked, or null while it may not be used.
   final ValueChanged<String>? onLinkRemoved;
@@ -110,7 +110,7 @@ class OcptRoleSheetElementsCard extends StatelessWidget {
                   notes: _notesOf(element, linkId),
                   onUpdated: onLinkUpdated == null
                       ? null
-                      : (notes) => onLinkUpdated!(linkId, notes),
+                      : (notes, bases) => onLinkUpdated!(linkId, notes, bases),
                   onRemoved: onLinkRemoved == null ? null : () => onLinkRemoved!(linkId),
                 ),
                 const SizedBox(height: 8),
@@ -153,9 +153,9 @@ class _OcptRoleElementRow extends StatefulWidget {
   /// The note the link carries.
   final String notes;
 
-  /// Called with the row's note once a local edit is ready to be written, or null while the sheet
-  /// may not be written to.
-  final ValueChanged<String>? onUpdated;
+  /// Called with the row's note, and the columns it started from by Dart column name, once a local
+  /// edit is ready to be written, or null while the sheet may not be written to.
+  final void Function(String notes, Map<String, Object?> bases)? onUpdated;
 
   /// Called when the row's remove control is clicked, or null while it may not be used.
   final VoidCallback? onRemoved;
@@ -196,6 +196,9 @@ class _OcptRoleElementRowState extends State<_OcptRoleElementRow> {
   /// Whether a local edit is waiting to be flushed.
   bool _isDirty = false;
 
+  /// The note the edit started from: what the row showed before the person typed.
+  late String _baseNotes;
+
   /// Unregister the handover of the pending edit to the conflicts' flush, or null when none.
   VoidCallback? _unregisterHandover;
 
@@ -204,6 +207,7 @@ class _OcptRoleElementRowState extends State<_OcptRoleElementRow> {
   @override
   void initState() {
     super.initState();
+    _baseNotes = widget.notes;
     _focusNode.addListener(_flushOnFocusLost);
     _unregisterHandover = ocptRegisterEditHandover(context, _flushIfDirty);
   }
@@ -215,6 +219,9 @@ class _OcptRoleElementRowState extends State<_OcptRoleElementRow> {
     super.didUpdateWidget(oldWidget);
     if (widget.notes != oldWidget.notes && _notesController.text == oldWidget.notes) {
       ocptShowExternalText(_notesController, widget.notes);
+    }
+    if (!_isDirty) {
+      _baseNotes = widget.notes;
     }
   }
 
@@ -306,7 +313,7 @@ class _OcptRoleElementRowState extends State<_OcptRoleElementRow> {
       return;
     }
     _isDirty = false;
-    widget.onUpdated?.call(_notesController.text);
+    widget.onUpdated?.call(_notesController.text, {'notes': _baseNotes});
   }
 
   /// Flush the pending edit, cancel [_debounce], then dispose [_focusNode] and [_notesController].

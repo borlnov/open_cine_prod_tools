@@ -46,7 +46,13 @@ class OcptElementSheetScenesCard extends StatelessWidget {
 
   /// Called with a link's id and its two fields once a local edit is ready to be written, or null
   /// while the sheet may not be written to.
-  final void Function(String id, {String? quantity, String? notes})? onLinkUpdated;
+  final void Function(
+    String id, {
+    String? quantity,
+    String? notes,
+    required Map<String, Object?> bases,
+  })?
+  onLinkUpdated;
 
   /// Called with a link's id when its remove control is clicked, or null while it may not be used.
   final ValueChanged<String>? onLinkRemoved;
@@ -89,8 +95,8 @@ class OcptElementSheetScenesCard extends StatelessWidget {
                 scene: scene,
                 onUpdated: onLinkUpdated == null
                     ? null
-                    : ({quantity, notes}) =>
-                          onLinkUpdated!(link.id, quantity: quantity, notes: notes),
+                    : ({quantity, notes, required bases}) =>
+                          onLinkUpdated!(link.id, quantity: quantity, notes: notes, bases: bases),
                 onRemoved: onLinkRemoved == null ? null : () => onLinkRemoved!(link.id),
               ),
               const SizedBox(height: 8),
@@ -163,9 +169,11 @@ class _OcptSceneLinkRow extends StatefulWidget {
   /// The scene the link names.
   final OcptSceneRef scene;
 
-  /// Called with the fields the person changed (the other is null) once a local edit is ready to be
-  /// written, or null while the sheet may not be written to.
-  final void Function({String? quantity, String? notes})? onUpdated;
+  /// Called with the fields the person changed (the other is null), and the columns the row started
+  /// from by Dart column name, once a local edit is ready to be written, or null while the sheet
+  /// may not be written to.
+  final void Function({String? quantity, String? notes, required Map<String, Object?> bases})?
+  onUpdated;
 
   /// Called when the row's remove control is clicked, or null while it may not be used.
   final VoidCallback? onRemoved;
@@ -212,6 +220,10 @@ class _OcptSceneLinkRowState extends State<_OcptSceneLinkRow> {
   /// Whether a local edit is waiting to be flushed.
   bool _isDirty = false;
 
+  /// The columns the edit started from: what the row showed before the person typed, a field kept
+  /// as it was when the other one began to be typed in.
+  late Map<String, Object?> _bases;
+
   /// Unregister the handover of the pending edit to the conflicts' flush, or null when none.
   VoidCallback? _unregisterHandover;
 
@@ -220,6 +232,7 @@ class _OcptSceneLinkRowState extends State<_OcptSceneLinkRow> {
   @override
   void initState() {
     super.initState();
+    _bases = _basesOf(widget.link);
     _focusNode.addListener(_flushOnFocusLost);
     _unregisterHandover = ocptRegisterEditHandover(context, _flushIfDirty);
   }
@@ -238,6 +251,12 @@ class _OcptSceneLinkRowState extends State<_OcptSceneLinkRow> {
     if (link.notes != oldWidget.link.notes && _notesController.text == oldWidget.link.notes) {
       ocptShowExternalText(_notesController, link.notes);
     }
+    // A field the person has not typed in starts from what the project holds now.
+    _bases = {
+      ..._basesOf(link),
+      if (_isDirty && _quantityController.text != link.quantity) 'quantity': _bases['quantity'],
+      if (_isDirty && _notesController.text != link.notes) 'notes': _bases['notes'],
+    };
   }
 
   /// Build the scene link row as a [Focus].
@@ -346,8 +365,15 @@ class _OcptSceneLinkRowState extends State<_OcptSceneLinkRow> {
     widget.onUpdated?.call(
       quantity: quantity == link.quantity ? null : quantity,
       notes: notes == link.notes ? null : notes,
+      bases: _bases,
     );
   }
+
+  /// Get the columns of [link] an edit of it starts from.
+  static Map<String, Object?> _basesOf(OcptSceneElementLink link) => {
+    'quantity': link.quantity,
+    'notes': link.notes,
+  };
 
   /// Flush the pending edit, cancel [_debounce], then dispose [_focusNode], [_quantityController]
   /// and [_notesController].

@@ -108,7 +108,13 @@ class OcptElementSheet extends StatelessWidget {
   final ValueChanged<String> onSceneAssigned;
 
   /// Called with a link's id and its two fields once a row's local edit is ready to be written.
-  final void Function(String id, {String? quantity, String? notes}) onLinkUpdated;
+  final void Function(
+    String id, {
+    String? quantity,
+    String? notes,
+    required Map<String, Object?> bases,
+  })
+  onLinkUpdated;
 
   /// Called with a link's id when its row's remove control is clicked.
   final ValueChanged<String> onLinkRemoved;

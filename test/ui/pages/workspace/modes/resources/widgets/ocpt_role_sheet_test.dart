@@ -182,7 +182,7 @@ Widget _buildSheet({
   void Function(String candidateId, String rawValue)? onCandidateNotesChanged,
   ValueChanged<String>? onCandidateRemoveRequested,
   ValueChanged<String>? onElementLinked,
-  void Function(String id, String notes)? onRoleElementUpdated,
+  void Function(String id, String notes, Map<String, Object?> bases)? onRoleElementUpdated,
   ValueChanged<String>? onRoleElementRemoved,
   ValueChanged<Set<String>>? onEpisodesChanged,
 }) => _wrapInApp(
@@ -217,7 +217,7 @@ Widget _buildSheet({
     onCandidateNotesChanged: onCandidateNotesChanged ?? (candidateId, rawValue) {},
     onCandidateRemoveRequested: onCandidateRemoveRequested ?? (candidateId) {},
     onElementLinked: onElementLinked ?? (elementId) {},
-    onRoleElementUpdated: onRoleElementUpdated ?? (id, notes) {},
+    onRoleElementUpdated: onRoleElementUpdated ?? (id, notes, bases) {},
     onRoleElementRemoved: onRoleElementRemoved ?? (id) {},
     onEpisodesChanged: onEpisodesChanged ?? (episodeIds) {},
   ),

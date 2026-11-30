@@ -136,8 +136,9 @@ class OcptResourcesRoleSheetView extends StatelessWidget {
         onElementLinked: (elementId) => elementsBloc.add(
           OcptResourcesElementLinkedToRoleEvent(roleId: selectedRole.id, elementId: elementId),
         ),
-        onRoleElementUpdated: (id, notes) =>
-            elementsBloc.add(OcptResourcesRoleElementUpdatedEvent(id: id, notes: notes)),
+        onRoleElementUpdated: (id, notes, bases) => elementsBloc.add(
+          OcptResourcesRoleElementUpdatedEvent(id: id, notes: notes, bases: bases),
+        ),
         onRoleElementRemoved: (id) =>
             elementsBloc.add(OcptResourcesRoleElementRemovedEvent(id: id)),
       ),

@@ -154,7 +154,7 @@ class OcptRoleSheet extends StatelessWidget {
   final ValueChanged<String> onElementLinked;
 
   /// Called with a link's id and its note once a things row's local edit is ready to be written.
-  final void Function(String id, String notes) onRoleElementUpdated;
+  final void Function(String id, String notes, Map<String, Object?> bases) onRoleElementUpdated;
 
   /// Called with a link's id when a things row's remove control is clicked.
   final ValueChanged<String> onRoleElementRemoved;

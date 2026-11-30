@@ -233,12 +233,21 @@ class OcptResourcesSceneElementUpdatedEvent extends OcptResourcesElementsEvent {
   /// change it.
   final String? notes;
 
+  /// The columns the row started from, by Dart column name: what lets the write change only what
+  /// its person changed.
+  final Map<String, Object?> bases;
+
   /// Class constructor
-  const OcptResourcesSceneElementUpdatedEvent({required this.id, this.quantity, this.notes});
+  const OcptResourcesSceneElementUpdatedEvent({
+    required this.id,
+    this.quantity,
+    this.notes,
+    this.bases = const {},
+  });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, id, quantity, notes];
+  List<Object?> get props => [...super.props, id, quantity, notes, bases];
 }
 
 /// Remove the scene ↔ element link [id], written immediately.
@@ -285,12 +294,20 @@ class OcptResourcesRoleElementUpdatedEvent extends OcptResourcesElementsEvent {
   /// What this role has to say about its use of the element.
   final String notes;
 
+  /// The columns the row started from, by Dart column name: what lets the write change only what
+  /// its person changed.
+  final Map<String, Object?> bases;
+
   /// Class constructor
-  const OcptResourcesRoleElementUpdatedEvent({required this.id, required this.notes});
+  const OcptResourcesRoleElementUpdatedEvent({
+    required this.id,
+    required this.notes,
+    this.bases = const {},
+  });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, id, notes];
+  List<Object?> get props => [...super.props, id, notes, bases];
 }
 
 /// Remove the role ↔ element link [id], written immediately.
