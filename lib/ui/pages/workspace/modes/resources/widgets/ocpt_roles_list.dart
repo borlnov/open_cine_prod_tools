@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_list_message.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_role_avatar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
 
 /// The separator joining the names of the other roles a cast member holds, in
@@ -146,31 +147,42 @@ class OcptRolesList extends StatelessWidget {
       return OcptResourcesListMessage(message: tr.resourcesSearchNoMatchHint(searchQuery));
     }
 
-    return ListView.builder(
-      itemCount: filtered.length,
-      itemBuilder: (context, index) {
-        final role = filtered[index];
-        final castMember = _personOf(people, role.personId);
-        final otherRoleNames = castMember == null
-            ? const <String>[]
-            : [
-                for (final other in roles)
-                  if (other.id != role.id && other.personId == castMember.id) other.name,
-              ];
+    return OcptRevealScrollTarget(
+      indexOf: (tableName, rowId) {
+        if (tableName != 'roles') {
+          return null;
+        }
+        final index = filtered.indexWhere((role) => role.id == rowId);
 
-        return _OcptRoleEntry(
-          role: role,
-          castMember: castMember,
-          otherRoleNames: otherRoleNames,
-          episodeNumbers: _episodeNumbersOf(episodes, role),
-          progress: OcptRoleCastingProgress.of(
-            role: role,
-            candidates: candidatesByRoleId[role.id] ?? const [],
-          ),
-          isSelected: role.id == selectedRoleId,
-          onTap: () => onRoleSelected(role.id),
-        );
+        return index < 0 ? null : index;
       },
+      builder: (context, controller) => ListView.builder(
+        controller: controller,
+        itemCount: filtered.length,
+        itemBuilder: (context, index) {
+          final role = filtered[index];
+          final castMember = _personOf(people, role.personId);
+          final otherRoleNames = castMember == null
+              ? const <String>[]
+              : [
+                  for (final other in roles)
+                    if (other.id != role.id && other.personId == castMember.id) other.name,
+                ];
+
+          return _OcptRoleEntry(
+            role: role,
+            castMember: castMember,
+            otherRoleNames: otherRoleNames,
+            episodeNumbers: _episodeNumbersOf(episodes, role),
+            progress: OcptRoleCastingProgress.of(
+              role: role,
+              candidates: candidatesByRoleId[role.id] ?? const [],
+            ),
+            isSelected: role.id == selectedRoleId,
+            onTap: () => onRoleSelected(role.id),
+          );
+        },
+      ),
     );
   }
 }

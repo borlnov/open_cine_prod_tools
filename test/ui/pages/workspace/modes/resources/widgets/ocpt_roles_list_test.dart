@@ -10,10 +10,13 @@ import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/ocpt_role.dart';
 import 'package:open_cine_prod_tools/models/ocpt_role_candidate.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_candidate_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_roles_list.dart';
+
+import '../../../widgets/ocpt_reveal_test_doubles.dart';
 
 /// Builds a minimal [OcptPerson] for these tests, every free-text field left blank except the ones
 /// a case cares about.
@@ -462,5 +465,41 @@ void main() {
     final tr = Tr.of(tester.element(find.byType(OcptRolesList)));
     expect(find.text(tr.resourcesRolesListCastPill), findsNothing);
     expect(find.text(tr.resourcesRolesListCandidatesPill(0)), findsNothing);
+  });
+
+  group("reveal", () {
+    final rows = [
+      for (var index = 0; index < 500; index++) _role(id: "r$index", name: "Role$index"),
+    ];
+
+    Future<void> Function(OcptObjectRevealRequest?) mounter(WidgetTester tester) =>
+        (request) async => tester.pumpWidget(
+          wrapInRevealHost(
+            request,
+            OcptRolesList(
+              roles: rows,
+              people: const [],
+              candidatesByRoleId: const {},
+              episodes: const [],
+              selectedRoleId: null,
+              searchQuery: "",
+              onRoleSelected: (_) {},
+            ),
+          ),
+        );
+
+    testWidgets("brings the 400th of 500 roles into view, once", (tester) async {
+      await expectRevealsFarRow(
+        tester,
+        pump: mounter(tester),
+        tableName: "roles",
+        rowId: "r399",
+        rowFinder: () => find.text("Role399"),
+      );
+    });
+
+    testWidgets("leaves a row in view where it is", (tester) async {
+      await expectKeepsVisibleRow(tester, pump: mounter(tester), tableName: "roles", rowId: "r1");
+    });
   });
 }

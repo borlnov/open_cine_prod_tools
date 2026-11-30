@@ -7,10 +7,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_element.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_elements_list.dart';
+
+import '../../../widgets/ocpt_reveal_test_doubles.dart';
 
 /// Wraps [child] with the localization delegates so [Tr.of] lookups resolve, inside a dock-sized
 /// box.
@@ -197,5 +200,43 @@ void main() {
 
     expect(find.text(tr.resourcesSearchNoMatchHint("zzz")), findsOneWidget);
     expect(find.text(tr.resourcesElementsEmptyHint), findsNothing);
+  });
+
+  group("reveal", () {
+    final rows = [
+      for (var index = 0; index < 500; index++) _element(id: "e$index", name: "Thing$index"),
+    ];
+
+    Future<void> Function(OcptObjectRevealRequest?) mounter(WidgetTester tester) =>
+        (request) async => tester.pumpWidget(
+          wrapInRevealHost(
+            request,
+            OcptElementsList(
+              elements: rows,
+              selectedElementId: null,
+              searchQuery: "",
+              onElementSelected: (_) {},
+            ),
+          ),
+        );
+
+    testWidgets("brings the 400th of 500 elements into view, once", (tester) async {
+      await expectRevealsFarRow(
+        tester,
+        pump: mounter(tester),
+        tableName: "elements",
+        rowId: "e399",
+        rowFinder: () => find.text("Thing399"),
+      );
+    });
+
+    testWidgets("leaves a row in view where it is", (tester) async {
+      await expectKeepsVisibleRow(
+        tester,
+        pump: mounter(tester),
+        tableName: "elements",
+        rowId: "e1",
+      );
+    });
   });
 }

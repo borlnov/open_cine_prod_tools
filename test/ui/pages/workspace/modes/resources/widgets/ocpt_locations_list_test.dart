@@ -8,8 +8,11 @@ import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_location.dart';
 import 'package:open_cine_prod_tools/models/ocpt_set.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/types/ocpt_permit_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_locations_list.dart';
+
+import '../../../widgets/ocpt_reveal_test_doubles.dart';
 
 /// Wraps [child] with the localization delegates so [Tr.of] lookups resolve, inside a dock-sized
 /// box.
@@ -197,5 +200,43 @@ void main() {
 
     expect(find.text('No match for "zzz".'), findsOneWidget);
     expect(find.text("No location yet. Add the first place the film is shot in."), findsNothing);
+  });
+
+  group("reveal", () {
+    final rows = [
+      for (var index = 0; index < 500; index++) _location(id: "l$index", name: "Place$index"),
+    ];
+
+    Future<void> Function(OcptObjectRevealRequest?) mounter(WidgetTester tester) =>
+        (request) async => tester.pumpWidget(
+          wrapInRevealHost(
+            request,
+            OcptLocationsList(
+              locations: rows,
+              selectedLocationId: null,
+              searchQuery: "",
+              onLocationSelected: (_) {},
+            ),
+          ),
+        );
+
+    testWidgets("brings the 400th of 500 locations into view, once", (tester) async {
+      await expectRevealsFarRow(
+        tester,
+        pump: mounter(tester),
+        tableName: "locations",
+        rowId: "l399",
+        rowFinder: () => find.text("Place399"),
+      );
+    });
+
+    testWidgets("leaves a row in view where it is", (tester) async {
+      await expectKeepsVisibleRow(
+        tester,
+        pump: mounter(tester),
+        tableName: "locations",
+        rowId: "l1",
+      );
+    });
   });
 }

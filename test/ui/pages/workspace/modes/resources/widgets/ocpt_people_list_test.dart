@@ -7,9 +7,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person_position.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_people_list.dart';
+
+import '../../../widgets/ocpt_reveal_test_doubles.dart';
 
 /// Builds a minimal [OcptPerson] for these tests, every free-text field left blank except the ones
 /// a case cares about.
@@ -228,5 +231,47 @@ void main() {
     final tr = Tr.of(tester.element(find.byType(OcptPeopleList)));
     expect(find.text(tr.resourcesSearchNoMatchHint("zzz")), findsOneWidget);
     expect(find.text(tr.resourcesPeopleEmptyHint), findsNothing);
+  });
+
+  group("reveal", () {
+    final people = [
+      for (var index = 0; index < 500; index++) _person(id: "p$index", firstName: "Name$index"),
+    ];
+
+    testWidgets("brings the 400th of 500 people into view, once", (tester) async {
+      Future<void> mount(OcptObjectRevealRequest? request) async => tester.pumpWidget(
+        wrapInRevealHost(
+          request,
+          OcptPeopleList(
+            people: people,
+            selectedPersonId: null,
+            searchQuery: "",
+            onPersonSelected: (_) {},
+          ),
+        ),
+      );
+      await expectRevealsFarRow(
+        tester,
+        pump: mount,
+        tableName: "people",
+        rowId: "p399",
+        rowFinder: () => find.text("Name399"),
+      );
+    });
+
+    testWidgets("leaves a person in view where it is", (tester) async {
+      Future<void> mount(OcptObjectRevealRequest? request) async => tester.pumpWidget(
+        wrapInRevealHost(
+          request,
+          OcptPeopleList(
+            people: people,
+            selectedPersonId: null,
+            searchQuery: "",
+            onPersonSelected: (_) {},
+          ),
+        ),
+      );
+      await expectKeepsVisibleRow(tester, pump: mount, tableName: "people", rowId: "p1");
+    });
   });
 }
