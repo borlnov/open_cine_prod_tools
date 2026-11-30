@@ -523,7 +523,8 @@ person wrote.**
   `OcptConsistencyService`, never stored, only while the project is paired): duplicates that two
   different devices created by hand (people of one name that no e-mail or phone tells apart,
   locations of one name and town, sets of one location and name, elements of one category and
-  name, roles added by hand of one name) and contradictions only a merge produces (a cash entry
+  name, roles of one name and one origin: added by hand, or introduced by the text) and
+  contradictions only a merge produces (a cash entry
   with a debit and a credit, a window ending before it starts, a commitment on a line of another
   poste). Nothing on codes, day dates or the placement of a slot. A report is read again only when
   its fingerprint (the count, the sum and the highest version of the stamps of the tables the
@@ -533,14 +534,15 @@ person wrote.**
   changes. It also keeps a digest of each person the alert compared (`person_tags`), so that
   erasing a person tombstones the dismissals about them on every replica
   (`OcptErasureScrub`): a key made of what an alert compared must not outlive the person, and a
-  plain digest of a name and a row id could otherwise be tried against a guess. The only other action is merging two hand-made roles through `mergeRole`.
+  plain digest of a name and a row id could otherwise be tried against a guess.
+  The only other action is merging two roles of one origin through `mergeRole`.
 
 The invariants a service keeps, and what a merge does to each:
 
 | Invariant | Can a merge break it? | Decision |
 | --- | --- | --- |
 | One live row per pair (the eight link tables) | Yes: two creations apart | Id of the pair: the same row; older twins read once |
-| One role per character of the text | Yes: two replicas read a new cue | Deterministic role id and episode link |
+| One role per character of the text | Yes: a new cue read apart; different deleted generations | Deterministic role id and link; two generations are an alert, merged by hand |
 | One scene per heading occurrence | Yes: two replicas mint a scene | Scene ids of the text, fold recorded as a fact |
 | A row under a live scene | Yes: written under a scene folded away | Follows the survivor through `scene_folds` |
 | A shot under a scene of the text | Yes: written under a scene cut | Detached, as a save detaches |

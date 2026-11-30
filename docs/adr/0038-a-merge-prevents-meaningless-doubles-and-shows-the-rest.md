@@ -40,7 +40,10 @@ row is created; what cannot be prevented is shown, and a person decides.
    `ocptDeterministicScreenplayRoleId(name)`, its episode link the id of its pair. An id that
    already holds a row (a deleted role of the name, which a cue that comes back does not resurrect,
    or a live role that was renamed) is passed over for the next generation of the name, the same on
-   every replica that holds the same rows: the new role is fresh and uncast, as it always was.
+   every replica that holds the same rows: the new role is fresh and uncast, as it always was. Two
+   replicas whose rows differ (one deleted generation 0, the other 0 and 1) each mint a live
+   generation, and may end with two live roles for one character: nothing may resurrect or delete
+   one on a person's behalf, so the outcome is the duplicate-role alert (6), with its merge action.
 3. **Old doubles are read once and never repaired.** A read that lists or counts a pair keeps the
    row of the lowest id (`ocptFirstRowPerKey`); a write to the pair goes to it; removing a scene
    from a set removes every twin. Nothing is written to settle them.
@@ -60,9 +63,10 @@ row is created; what cannot be prevented is shown, and a person decides.
    the text): its card only leaves it deleted.
 6. **Alerts are computed, never stored, and few.** Hand-made duplicates that two different devices
    created (people of one name that no e-mail or phone tells apart, locations of one name and
-   town, sets of one location and name, elements of one category and name, roles added by hand of
-   one name) and the contradictions only a merge produces (a cash entry with a debit and a credit,
-   a window ending before it starts, a commitment on a line of another poste). Nothing on codes,
+   town, sets of one location and name, elements of one category and name, roles of one name and
+   one origin: added by hand, or introduced by the text) and the contradictions only a merge
+   produces (a cash entry with a debit and a credit, a window ending before it starts, a
+   commitment on a line of another poste). Nothing on codes,
    days or the placement of a slot. Only for a paired project. Values are compared without case,
    accents or repeated spaces.
 7. **A dismissal is a fact.** `dismissed_alerts` (grow-only, synchronised, out of the payload)

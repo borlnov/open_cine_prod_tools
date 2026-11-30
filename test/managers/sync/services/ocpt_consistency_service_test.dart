@@ -270,4 +270,48 @@ void main() {
       expect(live, isEmpty, reason: replica.deviceId);
     }
   });
+
+  test('two roles the text introduced for one character are one alert, merged by hand', () async {
+    final all = await shared();
+    // Two replicas with different deleted generations of the name each mint a live role.
+    for (final (replica, id) in [(all[0], 'gen-1'), (all[1], 'gen-2')]) {
+      await replica.insertRow(
+        replica.database.ocptRolesTable,
+        id,
+        OcptRolesTableCompanion.insert(
+          id: id,
+          name: 'ANNE',
+          kind: OcptRoleKind.speaking,
+          isFromScreenplay: const Value(true),
+        ),
+      );
+    }
+    await all[0].insertRow(
+      all[0].database.ocptRolesTable,
+      'by-hand',
+      OcptRolesTableCompanion.insert(id: 'by-hand', name: 'ANNE', kind: OcptRoleKind.silent),
+    );
+    await settle(all);
+
+    final alert = (await report(all[0])).alerts.single;
+    expect(alert.rule, OcptConsistencyRule.duplicateRole);
+    expect(alert.rows, [('roles', 'gen-1'), ('roles', 'gen-2')]);
+    expect(
+      await serviceOf(all[0])
+          .mergeRoles(database: all[0].database, keptRoleId: 'gen-1', mergedRoleId: 'by-hand')
+          .valueOrFail,
+      OcptConflictResolveOutcome.nothingToResolve,
+    );
+
+    final outcome = await serviceOf(all[0])
+        .mergeRoles(database: all[0].database, keptRoleId: 'gen-1', mergedRoleId: 'gen-2')
+        .valueOrFail;
+    await settle(all);
+
+    expect(outcome, OcptConflictResolveOutcome.resolved);
+    for (final replica in all) {
+      expect(await replica.read('roles', 'gen-2', 'is_deleted'), 1);
+      expect((await report(replica)).alerts, isEmpty);
+    }
+  });
 }

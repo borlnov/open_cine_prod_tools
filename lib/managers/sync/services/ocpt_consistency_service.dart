@@ -131,9 +131,10 @@ class OcptConsistencyService extends AbsOcptService {
     });
   });
 
-  /// Fold the role [mergedRoleId] into the role [keptRoleId], both live and added by hand, through
+  /// Fold the role [mergedRoleId] into the role [keptRoleId], both live and of one origin (added by
+  /// hand, or both introduced by the text), through
   /// `OcptRoleIndexService.mergeRole`. Answers [OcptConflictResolveOutcome.nothingToResolve], and
-  /// writes nothing, for two roles that are not both live hand-made ones.
+  /// writes nothing, for two roles that are not both live ones of one origin.
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   @useResult
@@ -151,7 +152,8 @@ class OcptConsistencyService extends AbsOcptService {
     )..where((table) => table.id.isIn([keptRoleId, mergedRoleId]))).get();
     if (keptRoleId == mergedRoleId ||
         roles.length != 2 ||
-        roles.any((role) => role.isDeleted || role.isFromScreenplay)) {
+        roles.any((role) => role.isDeleted) ||
+        roles.first.isFromScreenplay != roles.last.isFromScreenplay) {
       return OcptConflictResolveOutcome.nothingToResolve;
     }
 

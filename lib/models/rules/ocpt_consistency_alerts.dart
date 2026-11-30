@@ -53,9 +53,11 @@ List<OcptConsistencyAlert> ocptComputeConsistencyAlerts(OcptConsistencySnapshot 
     ..._duplicates(
       rule: OcptConsistencyRule.duplicateRole,
       rows: snapshot.roles,
-      key: (row) => [_normalised(row.fields['name'])],
+      // The role of a character of the text and one added by hand never double each other: only
+      // two of one origin do.
+      key: (row) => [_normalised(row.fields['name']), row.fields['origin'] ?? ''],
       isCompatible: (first, second) => true,
-      compared: const ['name'],
+      compared: const ['name', 'origin'],
     ),
   ]..sort(_compareAlerts);
 

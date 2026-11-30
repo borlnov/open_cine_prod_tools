@@ -59,7 +59,7 @@ abstract final class OcptConsistencySnapshotOps {
     final locations = await _read(database, 'locations', {'name': 'name', 'city': 'city'});
     final sets = await _read(database, 'sets', {'locationId': 'location_id', 'name': 'name'});
     final elements = await _read(database, 'elements', {'category': 'category', 'name': 'name'});
-    final roles = await _read(database, 'roles', {'name': 'name'}, where: 'is_from_screenplay = 0');
+    final roles = await _read(database, 'roles', {'name': 'name', 'origin': 'is_from_screenplay'});
 
     return OcptConsistencySnapshot(
       people: people,
