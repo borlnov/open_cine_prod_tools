@@ -32,7 +32,8 @@ const _texts = [
   'INT. HOUSE - DAY\n\nANNE\nHello.\n\nINT. GARDEN - DAY\n\nBOB\nHi.\n',
   'INT. HOUSE - DAY\n\nAction one.\n\nINT. GARDEN - DAY\n\nANNE\nBye.\n',
   'INT. HOUSE - DAY\n\nANNE\nHello again.\n',
-  'INT. HOUSE - DAY\n\nAction two.\n\nINT. GARDEN - DAY\n\nAction.\n\nEXT. STREET - NIGHT\n\nBOB\nGo.\n',
+  'INT. HOUSE - DAY\n\nAction two.\n\nINT. GARDEN - DAY\n\nAction.\n\n'
+      'EXT. STREET - NIGHT\n\nBOB\nGo.\n',
 ];
 
 /// Run the randomised convergence test of link rows, derived roles, scene folds and work inside
@@ -48,8 +49,9 @@ void main() {
           in await replica.database
               .customSelect(
                 "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' "
-                "AND name NOT IN ('row_field_versions', 'sync_device_knowledge', 'sync_quiet_ticks', "
-                "'screenplay_snapshots', 'screenplay_text_checkpoints', 'screenplay_sync_heads', "
+                "AND name NOT IN ('row_field_versions', 'sync_device_knowledge', "
+                "'sync_quiet_ticks', 'screenplay_snapshots', 'screenplay_text_checkpoints', "
+                "'screenplay_sync_heads', "
                 "'sync_parked_changesets', 'sync_relay_cursors', 'project_versions', "
                 "'local_erasures', 'sync_pairings') ORDER BY name",
               )

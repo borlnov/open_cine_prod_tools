@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_ownership_references.dart
 import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_synchronised_tables.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_work_rows.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
@@ -166,7 +167,15 @@ class OcptFieldConflictOps {
         mode: ocptConflictModeOfRow(row.targetTableName, current),
         winnerValue: isEditVersusDelete ? null : ocptDecodeFieldValue(row.winnerText),
         loserValue: isEditVersusDelete ? null : ocptDecodeFieldValue(row.loserText),
-        editedValues: isEditVersusDelete ? ocptDecodeFieldValues(row.loserText) : const {},
+        editedValues: isEditVersusDelete
+            ? {
+                for (final entry in ocptDecodeFieldValues(row.loserText).entries)
+                  if (entry.key != ocptWorkValuesKey) entry.key: entry.value,
+              }
+            : const {},
+        workRows: isEditVersusDelete
+            ? ocptWorkRowsOf(ocptDecodeFieldValues(row.loserText)[ocptWorkValuesKey])
+            : const [],
         currentValue: currentValue,
         isRowDeleted: isDeleted,
         currentDeviceId: isEditVersusDelete

@@ -14,7 +14,7 @@ const _ocptLinkIdNamespace = '0b7c1d52-6e93-4c2f-8a15-d4f09e6a3b78';
 
 /// Get the id the row of [tableName] that links [parentIds] must get when a service creates it.
 ///
-/// A link row (a scene's set, a role's element, a slot's cast line, a scene's breakdown sheet...) is
+/// A link row (a scene's set, a role's element, a slot's cast line, a scene's breakdown sheet) is
 /// one row per pair (or one per parent): the services already look the pair up before creating it,
 /// but two replicas that create it apart cannot see each other, and a random id would leave two
 /// rows for one fact once they sync. Deterministic in the table and the ids, in this order: the

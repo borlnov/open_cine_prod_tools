@@ -144,6 +144,19 @@ void main() {
     }
   });
 
+  test('the card lists the work apart from the edited values', () async {
+    final all = await shared(2);
+    await all[0].deleteRow('people', 'person-1');
+    await addPosition(all[1], 'pos-1');
+    await settle(all);
+
+    final card = (await all[0].fieldConflicts()).conflicts.single;
+
+    expect(card.workRows, ['person_positions/pos-1']);
+    expect(card.editedValues, isEmpty);
+    expect(card.isEditVersusDelete, isTrue);
+  });
+
   test('work two levels down is told on the topmost deleted owner, once', () async {
     final all = await shared(2);
     await all[0].deleteRow('locations', 'loc-1');

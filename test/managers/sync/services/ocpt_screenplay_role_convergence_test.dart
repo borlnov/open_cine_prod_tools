@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 import 'ocpt_field_conflict_test_doubles.dart';
 import 'ocpt_sync_replica_test_doubles.dart';
 
+/// A text that introduces one character.
 const _text = 'INT. HOUSE - DAY\n\nANNE\nHello.\n';
 
 /// Run the scenarios of the roles two replicas derive from the same screenplay text.

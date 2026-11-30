@@ -44,6 +44,10 @@ class OcptFieldConflict extends Equatable {
   /// deleted row holds of their edit. Empty otherwise.
   final Map<String, Object?> editedValues;
 
+  /// The rows another person created or changed inside the deleted row, as `table/id` (sorted),
+  /// for an edit meeting a delete that tells of work done inside it. Empty otherwise.
+  final List<String> workRows;
+
   /// The value the column holds now: what is "in place", which a decision is compared with. Null
   /// for an edit meeting a delete.
   final Object? currentValue;
@@ -97,6 +101,7 @@ class OcptFieldConflict extends Equatable {
     required this.winnerValue,
     required this.loserValue,
     required this.editedValues,
+    this.workRows = const [],
     required this.currentValue,
     required this.isRowDeleted,
     this.currentDeviceId = '',
@@ -121,6 +126,7 @@ class OcptFieldConflict extends Equatable {
     winnerValue,
     loserValue,
     editedValues,
+    workRows,
     currentValue,
     isRowDeleted,
     currentDeviceId,

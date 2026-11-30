@@ -90,6 +90,30 @@ abstract final class OcptSceneFoldOps {
     return moved;
   }
 
+  /// Get the tombstoned scenes of live screenplays that a live shot still names, and that no fold
+  /// replaces: a scene another replica cut from the text while somebody wrote a shot under it.
+  ///
+  /// The shots are detached the way a save of the text detaches them
+  /// (`OcptShotListService.detachShotsFromDeletedScenes`), so that they stay listed.
+  static Future<List<OcptSceneRow>> scenesCutUnderShots(OcptProjectDatabase database) async {
+    final rows = await database
+        .customSelect(
+          'SELECT DISTINCT c.id AS id FROM shots s JOIN scenes c ON c.id = s.scene_id '
+          'JOIN screenplays p ON p.id = c.screenplay_id '
+          'WHERE s.is_deleted = 0 AND c.is_deleted = 1 AND p.is_deleted = 0 '
+          'AND s.scene_id NOT IN (SELECT scene_id FROM scene_folds WHERE is_deleted = 0)',
+        )
+        .get();
+    if (rows.isEmpty) {
+      return const [];
+    }
+
+    return (database.select(database.ocptScenesTable)
+          ..where((table) => table.id.isIn(rows.map((row) => row.read<String>('id')).toList()))
+          ..orderBy([(table) => OrderingTerm.asc(table.id)]))
+        .get();
+  }
+
   /// Get the scenes of [sceneIds] under which at least one live row hangs.
   static Future<Set<String>> _scenesWithLiveRows(
     OcptProjectDatabase database,
@@ -117,29 +141,5 @@ abstract final class OcptSceneFoldOps {
     }
 
     return found;
-  }
-
-  /// Get the tombstoned scenes of live screenplays that a live shot still names, and that no fold
-  /// replaces: a scene another replica cut from the text while somebody wrote a shot under it.
-  ///
-  /// The shots are detached the way a save of the text detaches them
-  /// (`OcptShotListService.detachShotsFromDeletedScenes`), so that they stay listed.
-  static Future<List<OcptSceneRow>> scenesCutUnderShots(OcptProjectDatabase database) async {
-    final rows = await database
-        .customSelect(
-          'SELECT DISTINCT c.id AS id FROM shots s JOIN scenes c ON c.id = s.scene_id '
-          'JOIN screenplays p ON p.id = c.screenplay_id '
-          'WHERE s.is_deleted = 0 AND c.is_deleted = 1 AND p.is_deleted = 0 '
-          'AND s.scene_id NOT IN (SELECT scene_id FROM scene_folds WHERE is_deleted = 0)',
-        )
-        .get();
-    if (rows.isEmpty) {
-      return const [];
-    }
-
-    return (database.select(database.ocptScenesTable)
-          ..where((table) => table.id.isIn(rows.map((row) => row.read<String>('id')).toList()))
-          ..orderBy([(table) => OrderingTerm.asc(table.id)]))
-        .get();
   }
 }

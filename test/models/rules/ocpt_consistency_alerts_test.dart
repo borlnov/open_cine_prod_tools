@@ -7,9 +7,11 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_consistency_alert.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_consistency_alerts.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_consistency_snapshot.dart';
 
+/// Build a row of the snapshot.
 OcptAlertRow _row(String table, String id, String creator, Map<String, String> fields) =>
     (row: (table, id), creatorDeviceId: creator, fields: fields);
 
+/// Build a person row.
 OcptAlertRow _person(String id, String creator, String first, String last, {String email = ''}) =>
     _row('people', id, creator, {
       'firstName': first,
@@ -18,6 +20,7 @@ OcptAlertRow _person(String id, String creator, String first, String last, {Stri
       'phone': '',
     });
 
+/// Get the rules of the alerts of [snapshot], in order.
 List<OcptConsistencyRule> _rules(OcptConsistencySnapshot snapshot) => [
   for (final alert in ocptComputeConsistencyAlerts(snapshot)) alert.rule,
 ];

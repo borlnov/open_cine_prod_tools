@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 import 'ocpt_field_conflict_test_doubles.dart';
 import 'ocpt_sync_replica_test_doubles.dart';
 
+/// The heading of the scene the replicas write.
 const _heading = 'INT. HOUSE - DAY';
 
 /// Run the scenarios of the rows written under a scene another replica folded away.

@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_person_links.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_winner.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_version_coverage.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_work_rows.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_changeset.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_stamp.dart';
 import 'package:open_cine_prod_tools/types/ocpt_quiet_tick_kind.dart';
@@ -120,15 +121,10 @@ class _OcptDeleteCandidate {
     deleteVersion: deleteVersion,
     editDeviceId: editDeviceId,
     editVersion: editVersion,
-    editedValues: {...editedValues, _workKey: (work.toList()..sort()).join('\n')},
+    editedValues: {...editedValues, ocptWorkValuesKey: ocptWorkRowsText(work)},
     isFromRestore: isFromRestore,
   );
 }
-
-/// The edited-values key under which a conflict about a deleted row lists the rows another person
-/// created or changed inside it, `table/id` one per line: it names no column, so a restore writes
-/// nothing for it.
-const _workKey = '@work';
 
 /// What one person did inside something another deleted, found before it is told.
 class _OcptWork {

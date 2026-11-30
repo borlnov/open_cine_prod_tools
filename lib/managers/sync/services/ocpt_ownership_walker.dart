@@ -37,41 +37,6 @@ class OcptOwnershipWalker {
   /// Class constructor
   OcptOwnershipWalker({required this.database, required this.tablesByName});
 
-  /// Get the SQL expression that names a row of [table] the way a stamp does.
-  String _keyExpression(String table, String alias) => ocptCompositeRowStampKeySqlExpression([
-    for (final column in tablesByName[table]!.$primaryKey) '$alias."${column.name}"',
-  ]);
-
-  /// Get every ownership foreign key, with the table it names.
-  Future<List<_OwnershipKey>> _ownershipKeys() async {
-    final known = _keys;
-    if (known != null) {
-      return known;
-    }
-
-    final keys = <_OwnershipKey>[];
-    for (final table in tablesByName.keys) {
-      final owned = ocptOwnershipReferences[table];
-      if (owned == null) {
-        continue;
-      }
-      for (final key in await database.customSelect('PRAGMA foreign_key_list("$table")').get()) {
-        final column = key.read<String>('from');
-        final parent = key.read<String>('table');
-        if (owned.contains(column) && tablesByName.containsKey(parent) && parent != table) {
-          keys.add((
-            child: table,
-            column: column,
-            parent: parent,
-            to: key.readNullable<String>('to') ?? 'id',
-          ));
-        }
-      }
-    }
-
-    return _keys = keys;
-  }
-
   /// Get, among the rows [ids] of [table], those that belong directly to a deleted row, each with
   /// the deleted owners (the table and the id of each); only the live ones when [onlyLiveChildren].
   Future<Map<String, List<OcptOwnedRowKey>>> deletedOwnersOf(
@@ -170,6 +135,41 @@ class OcptOwnershipWalker {
     }
 
     return found;
+  }
+
+  /// Get the SQL expression that names a row of [table] the way a stamp does.
+  String _keyExpression(String table, String alias) => ocptCompositeRowStampKeySqlExpression([
+    for (final column in tablesByName[table]!.$primaryKey) '$alias."${column.name}"',
+  ]);
+
+  /// Get every ownership foreign key, with the table it names.
+  Future<List<_OwnershipKey>> _ownershipKeys() async {
+    final known = _keys;
+    if (known != null) {
+      return known;
+    }
+
+    final keys = <_OwnershipKey>[];
+    for (final table in tablesByName.keys) {
+      final owned = ocptOwnershipReferences[table];
+      if (owned == null) {
+        continue;
+      }
+      for (final key in await database.customSelect('PRAGMA foreign_key_list("$table")').get()) {
+        final column = key.read<String>('from');
+        final parent = key.read<String>('table');
+        if (owned.contains(column) && tablesByName.containsKey(parent) && parent != table) {
+          keys.add((
+            child: table,
+            column: column,
+            parent: parent,
+            to: key.readNullable<String>('to') ?? 'id',
+          ));
+        }
+      }
+    }
+
+    return _keys = keys;
   }
 
   /// Compare two row keys, by table then by id.

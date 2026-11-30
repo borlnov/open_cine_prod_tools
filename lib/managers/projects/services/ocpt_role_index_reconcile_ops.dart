@@ -300,6 +300,54 @@ abstract final class OcptRoleIndexReconcileOps {
     });
   }
 
+  /// Ensure the live `role_episodes` link of [roleId] to [screenplayId]: the pair's tombstoned
+  /// link is lifted, or its deterministic one is written.
+  static Future<void> ensureEpisodeLink({
+    required OcptProjectDatabase database,
+    required String roleId,
+    required String screenplayId,
+    required OcptRowStampService? stamps,
+  }) async {
+    final rows =
+        await (database.select(database.ocptRoleEpisodesTable)
+              ..where(
+                (table) => table.roleId.equals(roleId) & table.screenplayId.equals(screenplayId),
+              )
+              ..orderBy([(table) => OrderingTerm.asc(table.id)]))
+            .get();
+    if (rows.any((row) => !row.isDeleted)) {
+      return;
+    }
+
+    if (rows.isNotEmpty) {
+      await OcptRowStampService.writeAndStamp(
+        database: database,
+        table: database.ocptRoleEpisodesTable,
+        rowId: rows.first.id,
+        current: rows.first,
+        next: rows.first.copyWith(isDeleted: false),
+        stamps: stamps,
+      );
+
+      return;
+    }
+
+    final linkId = ocptDeterministicRoleEpisodeId(roleId: roleId, screenplayId: screenplayId);
+    await OcptRowStampService.writeAndStamp(
+      database: database,
+      table: database.ocptRoleEpisodesTable,
+      rowId: linkId,
+      current: null,
+      next: OcptRoleEpisodeRow(
+        id: linkId,
+        roleId: roleId,
+        screenplayId: screenplayId,
+        isDeleted: false,
+      ),
+      stamps: stamps,
+    );
+  }
+
   /// Write the role the screenplay introduces under the name [name] and answer its id.
   ///
   /// The id is deterministic in the name (`ocptDeterministicScreenplayRoleId`), so another replica
@@ -351,53 +399,5 @@ abstract final class OcptRoleIndexReconcileOps {
     );
 
     return roleId;
-  }
-
-  /// Ensure the live `role_episodes` link of [roleId] to [screenplayId]: the pair's tombstoned
-  /// link is lifted, or its deterministic one is written.
-  static Future<void> ensureEpisodeLink({
-    required OcptProjectDatabase database,
-    required String roleId,
-    required String screenplayId,
-    required OcptRowStampService? stamps,
-  }) async {
-    final rows =
-        await (database.select(database.ocptRoleEpisodesTable)
-              ..where(
-                (table) => table.roleId.equals(roleId) & table.screenplayId.equals(screenplayId),
-              )
-              ..orderBy([(table) => OrderingTerm.asc(table.id)]))
-            .get();
-    if (rows.any((row) => !row.isDeleted)) {
-      return;
-    }
-
-    if (rows.isNotEmpty) {
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptRoleEpisodesTable,
-        rowId: rows.first.id,
-        current: rows.first,
-        next: rows.first.copyWith(isDeleted: false),
-        stamps: stamps,
-      );
-
-      return;
-    }
-
-    final linkId = ocptDeterministicRoleEpisodeId(roleId: roleId, screenplayId: screenplayId);
-    await OcptRowStampService.writeAndStamp(
-      database: database,
-      table: database.ocptRoleEpisodesTable,
-      rowId: linkId,
-      current: null,
-      next: OcptRoleEpisodeRow(
-        id: linkId,
-        roleId: roleId,
-        screenplayId: screenplayId,
-        isDeleted: false,
-      ),
-      stamps: stamps,
-    );
   }
 }
