@@ -290,7 +290,8 @@ class _OcptPanelRow extends StatelessWidget {
     String deviceLabel(String deviceId) => ocptConflictDeviceLabel(tr, state, deviceId);
 
     return switch (item) {
-      _OcptScopeItem() => Align(
+      _OcptScopeItem() => FittedBox(
+        fit: BoxFit.scaleDown,
         alignment: Alignment.centerLeft,
         child: OcptViewSwitch<bool>(
           segments: [
