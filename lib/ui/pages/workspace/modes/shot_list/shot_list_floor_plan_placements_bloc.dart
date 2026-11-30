@@ -435,8 +435,19 @@ class OcptShotListFloorPlanPlacementsBloc
     OcptShotListFloorPlanSymbolLabelChangedEvent event,
     Emitter<OcptShotListFloorPlanPlacementsState> emitter,
   ) async {
+    final key = OcptShotListSymbolLabelEditKey(symbolId: event.symbolId);
+    rememberEditBase(
+      key,
+      table: 'floor_plan_symbols',
+      rowId: event.symbolId,
+      column: 'label',
+      stored: () => modeBloc.state.floorPlanSnapshot?.setsById.values
+          .expand((floorPlanSet) => floorPlanSet.symbols)
+          .firstWhereOrNull((symbol) => symbol.id == event.symbolId)
+          ?.label,
+    );
     final pending = Map<OcptShotListPendingEditKey, String>.of(state.pendingFieldEdits)
-      ..[OcptShotListSymbolLabelEditKey(symbolId: event.symbolId)] = event.rawValue;
+      ..[key] = event.rawValue;
     emitter(state.copyWithTypedFieldEdits(pendingFieldEdits: pending));
 
     restartDebounce(
@@ -531,10 +542,13 @@ class OcptShotListFloorPlanPlacementsBloc
     for (final entry in pending.entries) {
       switch (entry.key) {
         case OcptShotListSymbolLabelEditKey(:final symbolId):
-          final labelWritten = await _floorPlanService.updateSymbol(
-            database: project.database,
-            symbolId: symbolId,
-            label: Value(entry.value),
+          final labelWritten = await withEditBases(
+            [entry.key],
+            () => _floorPlanService.updateSymbol(
+              database: project.database,
+              symbolId: symbolId,
+              label: Value(entry.value),
+            ),
           );
           if (labelWritten.isError) {
             return labelWritten;

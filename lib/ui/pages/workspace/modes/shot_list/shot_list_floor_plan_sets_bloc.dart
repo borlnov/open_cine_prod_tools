@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:act_global_manager/act_global_manager.dart';
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -392,8 +393,18 @@ class OcptShotListFloorPlanSetsBloc
     OcptShotListSetNameChangedEvent event,
     Emitter<OcptShotListFloorPlanSetsState> emitter,
   ) async {
+    final key = OcptShotListSetNameEditKey(setId: event.setId);
+    rememberEditBase(
+      key,
+      table: 'sets',
+      rowId: event.setId,
+      column: 'name',
+      stored: () => modeBloc.state.setsOfSelectedSequence
+          .firstWhereOrNull((floorPlanSet) => floorPlanSet.id == event.setId)
+          ?.name,
+    );
     final pending = Map<OcptShotListPendingEditKey, String>.of(state.pendingFieldEdits)
-      ..[OcptShotListSetNameEditKey(setId: event.setId)] = event.rawValue;
+      ..[key] = event.rawValue;
     emitter(state.copyWithTypedFieldEdits(pendingFieldEdits: pending));
 
     restartDebounce(
@@ -794,10 +805,13 @@ class OcptShotListFloorPlanSetsBloc
     for (final entry in pending.entries) {
       switch (entry.key) {
         case OcptShotListSetNameEditKey(:final setId):
-          final written = await _locationsService.updateSet(
-            database: project.database,
-            setId: setId,
-            name: Value(entry.value),
+          final written = await withEditBases(
+            [entry.key],
+            () => _locationsService.updateSet(
+              database: project.database,
+              setId: setId,
+              name: Value(entry.value),
+            ),
           );
           if (written.isError) {
             return written;

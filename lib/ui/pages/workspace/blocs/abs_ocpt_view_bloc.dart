@@ -8,6 +8,7 @@ import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart' show useResult;
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_pending_writes_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_mode_bloc.dart';
@@ -115,6 +116,9 @@ abstract class AbsOcptViewBloc<
 
   /// The write [flushEditsWithoutState] is running, if any.
   Future<void>? _writeWithoutStateInFlight;
+
+  /// The values the pending edits started from, by the key the view holds the edit under.
+  final Map<Object?, ({String table, String rowId, String column, Object? base})> _editBases = {};
 
   /// The writes [writeImmediately] started and that have not answered yet.
   final Set<Future<OcptDatabaseOutcome>> _immediateWrites = {};
@@ -315,6 +319,47 @@ abstract class AbsOcptViewBloc<
     }
 
     return outcome;
+  }
+
+  /// Remember that the pending edit [key], of the Dart column [column] of the row [rowId] of the
+  /// SQL table [table], started from [stored] (the value the field showed), unless it was already
+  /// remembered: the base of an edit is the value it began from, however much was typed since.
+  ///
+  /// [stored] is read only when needed, from the data the view shows.
+  @protected
+  void rememberEditBase(
+    Object? key, {
+    required String table,
+    required String rowId,
+    required String column,
+    required Object? Function() stored,
+  }) => _editBases.putIfAbsent(
+    key,
+    () => (table: table, rowId: rowId, column: column, base: stored()),
+  );
+
+  /// Run [write] with the bases of the pending edits [keys] known to every save it makes
+  /// (`ocptRunWithEditBases`), and forget them once it answered, since the edits are then written:
+  /// what is typed next starts from what the project holds.
+  ///
+  /// Nothing is forgotten when [write] throws or answers an error, so that the edit written again
+  /// still starts from what its person saw.
+  @protected
+  Future<T> withEditBases<T>(Iterable<Object?> keys, Future<T> Function() write) async {
+    final bases = <(String, String), Map<String, Object?>>{};
+    for (final key in keys) {
+      final base = _editBases[key];
+      if (base != null) {
+        bases.putIfAbsent((base.table, base.rowId), () => {})[base.column] = base.base;
+      }
+    }
+
+    final answer = await ocptRunWithEditBases(bases, write);
+    if (answer is! OcptDatabaseOutcome || !answer.isError) {
+      keys.toList().forEach(_editBases.remove);
+    }
+
+    return answer;
   }
 
   /// Run [write], a save made at once rather than from a debounce (a row of a card, a pick), and

@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_script_word.dart';
 import 'package:open_cine_prod_tools/models/ocpt_script_word_layout.dart';
+import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_pending_edit_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_pending_edits.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -278,8 +279,20 @@ class OcptShotListInspectorBloc
     OcptShotListShotFieldChangedEvent event,
     Emitter<OcptShotListInspectorState> emitter,
   ) async {
+    final key = OcptShotListShotFieldEditKey(shotId: event.shotId, field: event.field);
+    if (event.field != OcptShotListEditableField.estimatedDuration) {
+      // The value the field showed when the edit began, which the save compares with the stored
+      // one: another device may have written it since.
+      rememberEditBase(
+        key,
+        table: 'shots',
+        rowId: event.shotId,
+        column: event.field.name,
+        stored: () => _storedText(modeBloc.state.snapshot?.shotsById[event.shotId], event.field),
+      );
+    }
     final pending = Map<OcptShotListPendingEditKey, String>.of(state.pendingFieldEdits)
-      ..[OcptShotListShotFieldEditKey(shotId: event.shotId, field: event.field)] = event.rawValue;
+      ..[key] = event.rawValue;
     emitter(state.copyWithTypedFieldEdits(pendingFieldEdits: pending));
 
     restartDebounce(_fieldEditDebounce, const OcptShotListInspectorFieldEditFlushRequestedEvent());
@@ -320,11 +333,14 @@ class OcptShotListInspectorBloc
     for (final entry in pending.entries) {
       switch (entry.key) {
         case OcptShotListShotFieldEditKey(:final shotId, :final field):
-          final written = await _writeField(
-            database: project.database,
-            shotId: shotId,
-            field: field,
-            rawValue: entry.value,
+          final written = await withEditBases(
+            [entry.key],
+            () => _writeField(
+              database: project.database,
+              shotId: shotId,
+              field: field,
+              rawValue: entry.value,
+            ),
           );
           if (written.isError) {
             return written;
@@ -388,6 +404,22 @@ class OcptShotListInspectorBloc
       abbreviation: Value(deduced),
     );
   }
+
+  /// Get the text [shot] holds for [field], or null for a shot the data no longer has or a field
+  /// that is not text.
+  static String? _storedText(OcptShot? shot, OcptShotListEditableField field) => switch (field) {
+    _ when shot == null => null,
+    OcptShotListEditableField.shotSize => shot.shotSize,
+    OcptShotListEditableField.abbreviation => shot.abbreviation,
+    OcptShotListEditableField.framing => shot.framing,
+    OcptShotListEditableField.cameraMove => shot.cameraMove,
+    OcptShotListEditableField.lens => shot.lens,
+    OcptShotListEditableField.recordingFormat => shot.recordingFormat,
+    OcptShotListEditableField.estimatedDuration => null,
+    OcptShotListEditableField.sound => shot.sound,
+    OcptShotListEditableField.notes => shot.notes,
+    OcptShotListEditableField.locationNotes => shot.locationNotes,
+  };
 
   /// Write a single field edit through `OcptShotListService.updateShot`.
   /// [OcptShotListEditableField.estimatedDuration] is parsed first; an entry whose raw text

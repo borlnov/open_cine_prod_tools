@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dar
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_pending_edit_key.dart';
+import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_pending_edits.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_pending_writes_status.dart';
@@ -394,11 +395,15 @@ class OcptShotListStoryboardBloc
     OcptShotListPanelCommentChangedEvent event,
     Emitter<OcptShotListStoryboardState> emitter,
   ) async {
-    _recordPendingEdit(
-      emitter: emitter,
-      key: OcptShotListPanelCommentEditKey(panelId: event.panelId),
-      rawValue: event.rawValue,
+    final key = OcptShotListPanelCommentEditKey(panelId: event.panelId);
+    rememberEditBase(
+      key,
+      table: 'storyboard_panels',
+      rowId: event.panelId,
+      column: 'comment',
+      stored: () => _storedPanels().firstWhereOrNull((panel) => panel.id == event.panelId)?.comment,
     );
+    _recordPendingEdit(emitter: emitter, key: key, rawValue: event.rawValue);
   }
 
   /// Delete panel `event.panelId` for good, dispatched once the inspector's Panels group's own
@@ -550,11 +555,18 @@ class OcptShotListStoryboardBloc
     OcptShotListAnnotationTextChangedEvent event,
     Emitter<OcptShotListStoryboardState> emitter,
   ) async {
-    _recordPendingEdit(
-      emitter: emitter,
-      key: OcptShotListAnnotationTextEditKey(annotationId: event.annotationId),
-      rawValue: event.rawValue,
+    final key = OcptShotListAnnotationTextEditKey(annotationId: event.annotationId);
+    rememberEditBase(
+      key,
+      table: 'storyboard_annotations',
+      rowId: event.annotationId,
+      column: 'text',
+      stored: () => _storedPanels()
+          .expand((panel) => panel.annotations)
+          .firstWhereOrNull((annotation) => annotation.id == event.annotationId)
+          ?.text,
     );
+    _recordPendingEdit(emitter: emitter, key: key, rawValue: event.rawValue);
   }
 
   /// Delete mark `event.annotationId` for good, dispatched once the annotation section's own
@@ -602,6 +614,11 @@ class OcptShotListStoryboardBloc
     emitter(state.copyWithWriteErrorDismissed());
   }
 
+  /// Get every panel the mode's storyboard holds, whichever shot it belongs to.
+  Iterable<OcptStoryboardPanel> _storedPanels() =>
+      modeBloc.state.storyboardSnapshot?.panelsByShotId.values.expand((panels) => panels) ??
+      const [];
+
   /// Record [rawValue] as the pending edit of [key], visible immediately, and (re)starts the
   /// field-edit debounce that eventually writes it — the body [_onPanelCommentChanged] and
   /// [_onAnnotationTextChanged] share, since both ride the very same debounce.
@@ -647,19 +664,25 @@ class OcptShotListStoryboardBloc
     for (final entry in pending.entries) {
       switch (entry.key) {
         case OcptShotListPanelCommentEditKey(:final panelId):
-          final commentWritten = await _storyboardService.updatePanelComment(
-            database: project.database,
-            panelId: panelId,
-            comment: entry.value,
+          final commentWritten = await withEditBases(
+            [entry.key],
+            () => _storyboardService.updatePanelComment(
+              database: project.database,
+              panelId: panelId,
+              comment: entry.value,
+            ),
           );
           if (commentWritten.isError) {
             return commentWritten;
           }
         case OcptShotListAnnotationTextEditKey(:final annotationId):
-          final textWritten = await _storyboardService.updateAnnotation(
-            database: project.database,
-            annotationId: annotationId,
-            text: Value(entry.value),
+          final textWritten = await withEditBases(
+            [entry.key],
+            () => _storyboardService.updateAnnotation(
+              database: project.database,
+              annotationId: annotationId,
+              text: Value(entry.value),
+            ),
           );
           if (textWritten.isError) {
             return textWritten;
