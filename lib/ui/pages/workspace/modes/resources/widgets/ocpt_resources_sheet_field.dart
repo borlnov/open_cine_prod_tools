@@ -158,20 +158,56 @@ class _OcptResourcesSheetFieldState extends State<OcptResourcesSheetField> {
     }
   }
 
-  /// Build the resources sheet field as a [Column].
+  /// Build the resources sheet field as a [Column], tinted while a conflict is open about it.
   @override
-  Widget build(BuildContext context) {
-    final tableName = widget.conflictTableName;
-    final columnName = widget.conflictColumnName;
-    if (tableName == null || columnName == null) {
-      return _buildField(context, isInConflict: false);
-    }
+  Widget build(BuildContext context) => OcptConflictsBuilder(
+    builder: (context, state) {
+      final tableName = widget.conflictTableName;
+      final columnName = widget.conflictColumnName;
+      final isInConflict =
+          tableName != null && columnName != null && _isInConflict(state, tableName, columnName);
+      final warning = ocptWarningColor(context);
+      final theme = isInConflict
+          ? ocptConflictTintedTheme(Theme.of(context), warning)
+          : Theme.of(context);
+      final label = widget.label;
 
-    return OcptConflictsBuilder(
-      builder: (context, state) =>
-          _buildField(context, isInConflict: _isInConflict(state, tableName, columnName)),
-    );
-  }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (label.isNotEmpty) ...[
+            Text(
+              label.toUpperCase(),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: isInConflict ? warning : theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 4),
+          ],
+          Theme(
+            data: theme,
+            child: TextField(
+              controller: _controller,
+              focusNode: _focusNode,
+              readOnly: widget.onChanged == null,
+              onChanged: widget.onChanged,
+              maxLines: widget.multiline ? null : 1,
+              minLines: widget.multiline ? _multilineMinLines : 1,
+              inputFormatters: widget.inputFormatters,
+              keyboardType: widget.keyboardType,
+              style: widget.textStyle ?? theme.textTheme.bodySmall,
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: widget.hintText,
+                suffixText: widget.suffixText,
+                errorText: _resolveErrorText(),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  );
 
   /// Tell whether an open conflict is about the column [columnName] of [tableName] for this field.
   bool _isInConflict(OcptConflictsState state, String tableName, String columnName) {
@@ -188,50 +224,6 @@ class _OcptResourcesSheetFieldState extends State<OcptResourcesSheetField> {
     }
 
     return state.openFor(tableName, widget.conflictRowId ?? widget.ownerId, columnName).isNotEmpty;
-  }
-
-  /// Build the field as a [Column], tinted when [isInConflict].
-  Widget _buildField(BuildContext context, {required bool isInConflict}) {
-    final warning = ocptWarningColor(context);
-    final theme = isInConflict
-        ? ocptConflictTintedTheme(Theme.of(context), warning)
-        : Theme.of(context);
-    final label = widget.label;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (label.isNotEmpty) ...[
-          Text(
-            label.toUpperCase(),
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: isInConflict ? warning : theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 4),
-        ],
-        Theme(
-          data: theme,
-          child: TextField(
-            controller: _controller,
-            focusNode: _focusNode,
-            readOnly: widget.onChanged == null,
-            onChanged: widget.onChanged,
-            maxLines: widget.multiline ? null : 1,
-            minLines: widget.multiline ? _multilineMinLines : 1,
-            inputFormatters: widget.inputFormatters,
-            keyboardType: widget.keyboardType,
-            style: widget.textStyle ?? theme.textTheme.bodySmall,
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: widget.hintText,
-              suffixText: widget.suffixText,
-              errorText: _resolveErrorText(),
-            ),
-          ),
-        ),
-      ],
-    );
   }
 
   /// Rebuild so the error message appears the moment the field loses the focus, and disappears

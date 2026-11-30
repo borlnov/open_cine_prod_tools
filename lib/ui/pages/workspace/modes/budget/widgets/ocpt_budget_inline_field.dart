@@ -84,6 +84,23 @@ class _OcptBudgetInlineFieldState extends State<OcptBudgetInlineField> {
       color: hasError ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant,
     );
 
+    final input = TextField(
+      controller: _controller,
+      readOnly: widget.onChanged == null,
+      onChanged: widget.onChanged,
+      maxLines: widget.multiline ? null : 1,
+      minLines: widget.multiline ? 3 : 1,
+      style: theme.textTheme.bodySmall,
+      decoration: InputDecoration(
+        isDense: true,
+        hintText: widget.hintText,
+        helperText: widget.helperText,
+        helperMaxLines: 3,
+        suffixText: widget.suffixText,
+        errorText: widget.errorText,
+      ),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -98,39 +115,18 @@ class _OcptBudgetInlineFieldState extends State<OcptBudgetInlineField> {
             style: labelStyle,
           ),
         const SizedBox(height: 4),
-        _tinted(
-          conflict,
-          TextField(
-            controller: _controller,
-            readOnly: widget.onChanged == null,
-            onChanged: widget.onChanged,
-            maxLines: widget.multiline ? null : 1,
-            minLines: widget.multiline ? 3 : 1,
-            style: theme.textTheme.bodySmall,
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: widget.hintText,
-              helperText: widget.helperText,
-              helperMaxLines: 3,
-              suffixText: widget.suffixText,
-              errorText: widget.errorText,
-            ),
+        if (conflict == null)
+          input
+        else
+          OcptConflictFieldTint(
+            tableName: conflict.$1,
+            rowId: conflict.$2,
+            columnName: conflict.$3,
+            child: input,
           ),
-        ),
       ],
     );
   }
-
-  /// Get [field] tinted while an open conflict is about [conflict], or [field] itself.
-  Widget _tinted((String tableName, String rowId, String columnName)? conflict, Widget field) =>
-      conflict == null
-      ? field
-      : OcptConflictFieldTint(
-          tableName: conflict.$1,
-          rowId: conflict.$2,
-          columnName: conflict.$3,
-          child: field,
-        );
 
   /// Dispose [_controller].
   @override

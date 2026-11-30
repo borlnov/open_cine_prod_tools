@@ -78,15 +78,15 @@ class _OcptConflictFlusherScopeState extends State<OcptConflictFlusherScope> {
     });
   }
 
+  /// Build [OcptConflictFlusherScope.child] under the registry of the handovers.
+  @override
+  Widget build(BuildContext context) =>
+      _OcptEditHandovers(handovers: _handovers, child: widget.child);
+
   /// Unregister the flusher.
   @override
   void dispose() {
     _unregister?.call();
     super.dispose();
   }
-
-  /// Build [OcptConflictFlusherScope.child] under the registry of the handovers.
-  @override
-  Widget build(BuildContext context) =>
-      _OcptEditHandovers(handovers: _handovers, child: widget.child);
 }

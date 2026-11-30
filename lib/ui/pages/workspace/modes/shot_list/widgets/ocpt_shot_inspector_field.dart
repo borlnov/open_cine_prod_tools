@@ -146,57 +146,49 @@ class _OcptShotInspectorFieldState extends State<OcptShotInspectorField> {
     }
   }
 
-  /// Build the shot inspector field as a [Padding].
+  /// Build the shot inspector field as a [Padding], tinted while a conflict is open about it.
   @override
-  Widget build(BuildContext context) {
-    final tableName = widget.conflictTableName;
-    final columnName = widget.conflictColumnName;
-    if (tableName == null || columnName == null) {
-      return _buildField(context, isInConflict: false);
-    }
+  Widget build(BuildContext context) => OcptConflictsBuilder(
+    builder: (context, state) {
+      final tableName = widget.conflictTableName;
+      final columnName = widget.conflictColumnName;
+      final isInConflict =
+          tableName != null &&
+          columnName != null &&
+          state.openFor(tableName, widget.shotId, columnName).isNotEmpty;
+      final warning = ocptWarningColor(context);
+      final theme = isInConflict
+          ? ocptConflictTintedTheme(Theme.of(context), warning)
+          : Theme.of(context);
+      final label = widget.label;
 
-    return OcptConflictsBuilder(
-      builder: (context, state) => _buildField(
-        context,
-        isInConflict: state.openFor(tableName, widget.shotId, columnName).isNotEmpty,
-      ),
-    );
-  }
-
-  /// Build the field as a [Padding], tinted when [isInConflict].
-  Widget _buildField(BuildContext context, {required bool isInConflict}) {
-    final warning = ocptWarningColor(context);
-    final theme = isInConflict
-        ? ocptConflictTintedTheme(Theme.of(context), warning)
-        : Theme.of(context);
-    final label = widget.label;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (label.isNotEmpty) ...[
-            Text(
-              label.toUpperCase(),
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: isInConflict ? warning : theme.colorScheme.onSurfaceVariant,
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (label.isNotEmpty) ...[
+              Text(
+                label.toUpperCase(),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: isInConflict ? warning : theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 4),
+            ],
+            Theme(
+              data: theme,
+              child: _OcptShotInspectorFieldInput(
+                field: widget,
+                controller: _controller,
+                focusNode: _focusNode,
               ),
             ),
-            const SizedBox(height: 4),
           ],
-          Theme(
-            data: theme,
-            child: _OcptShotInspectorFieldInput(
-              field: widget,
-              controller: _controller,
-              focusNode: _focusNode,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+        ),
+      );
+    },
+  );
 
   /// Dispose [_controller] and [_focusNode].
   @override

@@ -61,6 +61,10 @@ class _OcptObjectRevealHostState extends State<OcptObjectRevealHost> {
     _handOver();
   }
 
+  /// Build [OcptObjectRevealHost.child].
+  @override
+  Widget build(BuildContext context) => widget.child;
+
   /// Hand [OcptObjectRevealHost.request] to the mode after the frame, and consume it.
   void _handOver() {
     final request = widget.request;
@@ -88,8 +92,4 @@ class _OcptObjectRevealHostState extends State<OcptObjectRevealHost> {
       }
     });
   }
-
-  /// Build [OcptObjectRevealHost.child].
-  @override
-  Widget build(BuildContext context) => widget.child;
 }

@@ -97,35 +97,28 @@ class OcptShotListRow extends StatelessWidget {
               for (var index = 0; index < columns.length; index++)
                 Padding(
                   padding: const EdgeInsets.only(right: ocptShotListTableColumnGap),
-                  child: SizedBox(width: widths[index], child: _cell(context, index)),
+                  child: SizedBox(
+                    width: widths[index],
+                    child: columns[index] == OcptShotListTableColumn.shot
+                        ? Row(
+                            children: [
+                              Flexible(
+                                child: _OcptShotListCellText(row: this, index: index),
+                              ),
+                              OcptConflictRowMark(
+                                tableName: 'shots',
+                                rowId: shot.id,
+                                mode: OcptWorkspaceMode.shotList,
+                              ),
+                            ],
+                          )
+                        : _OcptShotListCellText(row: this, index: index),
+                  ),
                 ),
             ],
           ),
         ),
       ),
-    );
-  }
-
-  /// Build the cell of the column [index]: its text, and after the shot code the dot telling an
-  /// open conflict about the shot or what it holds.
-  Widget _cell(BuildContext context, int index) {
-    final cell = Text(
-      columns[index].valueFor(context, shot, sequenceHeading, placements),
-      maxLines: columns[index].wraps ? null : 1,
-      overflow: columns[index].wraps ? TextOverflow.clip : TextOverflow.ellipsis,
-      softWrap: columns[index].wraps,
-      textAlign: columns[index].alignment,
-      style: _styleFor(context, columns[index]),
-    );
-    if (columns[index] != OcptShotListTableColumn.shot) {
-      return cell;
-    }
-
-    return Row(
-      children: [
-        Flexible(child: cell),
-        OcptConflictRowMark(tableName: 'shots', rowId: shot.id, mode: OcptWorkspaceMode.shotList),
-      ],
     );
   }
 
@@ -152,5 +145,32 @@ class OcptShotListRow extends StatelessWidget {
       ),
       _ => baseStyle,
     };
+  }
+}
+
+/// The text of one cell of an [OcptShotListRow], in the style of its column.
+class _OcptShotListCellText extends StatelessWidget {
+  /// The row the cell belongs to.
+  final OcptShotListRow row;
+
+  /// The index of the cell's column among the row's columns.
+  final int index;
+
+  /// Class constructor
+  const _OcptShotListCellText({required this.row, required this.index});
+
+  /// Build the cell text as a [Text].
+  @override
+  Widget build(BuildContext context) {
+    final column = row.columns[index];
+
+    return Text(
+      column.valueFor(context, row.shot, row.sequenceHeading, row.placements),
+      maxLines: column.wraps ? null : 1,
+      overflow: column.wraps ? TextOverflow.clip : TextOverflow.ellipsis,
+      softWrap: column.wraps,
+      textAlign: column.alignment,
+      style: row._styleFor(context, column),
+    );
   }
 }

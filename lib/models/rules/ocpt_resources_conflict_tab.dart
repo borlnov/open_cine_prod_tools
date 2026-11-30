@@ -26,8 +26,7 @@ const _ocptResourcesTabByTable = <String, OcptResourcesTab>{
   'elements': OcptResourcesTab.elements,
 };
 
-/// The tab whose sheet shows the document that belongs to an object of the table the owner's table, or
-/// null when no sheet does.
+/// The tab whose sheet shows a document, by the SQL name of the table of the object that owns it.
 const _ocptResourcesTabByDocumentOwner = <String, OcptResourcesTab>{
   'people': OcptResourcesTab.people,
   'locations': OcptResourcesTab.locations,
