@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_sharing_distribution_header_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_sharing_share_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_sharing_total_row.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_anchor.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
 
 /// The right column: `Distribution`, a table over [shareSplits].
@@ -107,32 +108,37 @@ class OcptBudgetSharingDistributionColumn extends StatelessWidget {
                   )
                 else
                   for (final (index, split) in shareSplits.indexed)
-                    OcptBudgetSharingShareRow(
-                      split: split,
-                      person: split.share.personId == null
-                          ? null
-                          : personById[split.share.personId],
-                      currencyCode: currencyCode,
-                      isSelected: split.share.id == selectedShareId,
-                      onTap: () => onShareSelected(split.share.id),
-                      onEditRequested: isReadOnly || onShareEditRequested == null
-                          ? null
-                          : () => onShareEditRequested?.call(split.share),
-                      onPayoutRequested: isReadOnly || onSharePayoutRequested == null
-                          ? null
-                          : () => onSharePayoutRequested?.call(split.share),
-                      onMoveUpRequested: isReadOnly || onShareReorderRequested == null || index == 0
-                          ? null
-                          : () => onShareReorderRequested?.call(split.share.id, moveUp: true),
-                      onMoveDownRequested:
-                          isReadOnly ||
-                              onShareReorderRequested == null ||
-                              index == shareSplits.length - 1
-                          ? null
-                          : () => onShareReorderRequested?.call(split.share.id, moveUp: false),
-                      onDeletionRequested: isReadOnly || onShareDeletionRequested == null
-                          ? null
-                          : () => onShareDeletionRequested?.call(split.share.id),
+                    OcptRevealAnchor(
+                      tableName: 'budget_shares',
+                      rowId: split.share.id,
+                      child: OcptBudgetSharingShareRow(
+                        split: split,
+                        person: split.share.personId == null
+                            ? null
+                            : personById[split.share.personId],
+                        currencyCode: currencyCode,
+                        isSelected: split.share.id == selectedShareId,
+                        onTap: () => onShareSelected(split.share.id),
+                        onEditRequested: isReadOnly || onShareEditRequested == null
+                            ? null
+                            : () => onShareEditRequested?.call(split.share),
+                        onPayoutRequested: isReadOnly || onSharePayoutRequested == null
+                            ? null
+                            : () => onSharePayoutRequested?.call(split.share),
+                        onMoveUpRequested:
+                            isReadOnly || onShareReorderRequested == null || index == 0
+                            ? null
+                            : () => onShareReorderRequested?.call(split.share.id, moveUp: true),
+                        onMoveDownRequested:
+                            isReadOnly ||
+                                onShareReorderRequested == null ||
+                                index == shareSplits.length - 1
+                            ? null
+                            : () => onShareReorderRequested?.call(split.share.id, moveUp: false),
+                        onDeletionRequested: isReadOnly || onShareDeletionRequested == null
+                            ? null
+                            : () => onShareDeletionRequested?.call(split.share.id),
+                      ),
                     ),
                 const Divider(height: 1),
                 OcptBudgetSharingTotalRow(

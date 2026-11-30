@@ -13,13 +13,17 @@ import 'package:open_cine_prod_tools/models/ocpt_budget_resource.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_revenue.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_selection.dart';
 import 'package:open_cine_prod_tools/models/ocpt_money.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_covered_total.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_resource_group_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_resource_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_revenue_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_financing.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_object_reveal_host.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_empty_mode.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
+
+import '../../../widgets/ocpt_reveal_test_doubles.dart';
 
 /// Wraps [child] with the localization delegates so [Tr.of] lookups resolve, inside a wide, tall
 /// enough band that the whole tree, the footer and the coverage band lay out with no scroll needed
@@ -154,6 +158,7 @@ void main() {
     ValueChanged<String>? onRevenueDeletionRequested,
     ValueChanged<String>? onReceiptSelected,
     VoidCallback? onExpensesRequested,
+    OcptObjectRevealRequest? revealRequest,
   }) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;
@@ -162,32 +167,37 @@ void main() {
 
     await tester.pumpWidget(
       _wrap(
-        OcptBudgetFinancing(
-          resources: resources,
-          revenues: revenues,
-          entries: entries,
-          accounts: accounts,
-          defaultVatRateBasisPoints: defaultVatRateBasisPoints,
-          receivedByResourceId: receivedByResourceId,
-          receivedCentsOf: receivedCentsOf ?? (id) => receivedByResourceId[id]?.amountCents ?? 0,
-          receivedByRevenueId: receivedByRevenueId,
-          currencyCode: "EUR",
-          selection: selection,
-          expandedNodeIds: expandedNodeIds,
-          isReadOnly: isReadOnly,
-          onNodeExpansionToggled: onNodeExpansionToggled ?? (_) {},
-          onResourceSelected: onResourceSelected ?? (_) {},
-          onResourceEditRequested: onResourceEditRequested ?? (_) {},
-          onResourceReceiptRequested: onResourceReceiptRequested ?? (_) {},
-          onResourceReceiptUndoRequested: onResourceReceiptUndoRequested ?? (_) {},
-          onResourceDeletionRequested: onResourceDeletionRequested ?? (_) {},
-          onRevenueSelected: onRevenueSelected ?? (_) {},
-          onRevenueEditRequested: onRevenueEditRequested ?? (_) {},
-          onRevenueReceiptRequested: onRevenueReceiptRequested ?? (_) {},
-          onRevenueReorderRequested: onRevenueReorderRequested ?? (_, {required moveUp}) {},
-          onRevenueDeletionRequested: onRevenueDeletionRequested ?? (_) {},
-          onReceiptSelected: onReceiptSelected ?? (_) {},
-          onExpensesRequested: onExpensesRequested ?? () {},
+        OcptObjectRevealHost(
+          request: revealRequest,
+          isReady: true,
+          onReveal: (_) {},
+          child: OcptBudgetFinancing(
+            resources: resources,
+            revenues: revenues,
+            entries: entries,
+            accounts: accounts,
+            defaultVatRateBasisPoints: defaultVatRateBasisPoints,
+            receivedByResourceId: receivedByResourceId,
+            receivedCentsOf: receivedCentsOf ?? (id) => receivedByResourceId[id]?.amountCents ?? 0,
+            receivedByRevenueId: receivedByRevenueId,
+            currencyCode: "EUR",
+            selection: selection,
+            expandedNodeIds: expandedNodeIds,
+            isReadOnly: isReadOnly,
+            onNodeExpansionToggled: onNodeExpansionToggled ?? (_) {},
+            onResourceSelected: onResourceSelected ?? (_) {},
+            onResourceEditRequested: onResourceEditRequested ?? (_) {},
+            onResourceReceiptRequested: onResourceReceiptRequested ?? (_) {},
+            onResourceReceiptUndoRequested: onResourceReceiptUndoRequested ?? (_) {},
+            onResourceDeletionRequested: onResourceDeletionRequested ?? (_) {},
+            onRevenueSelected: onRevenueSelected ?? (_) {},
+            onRevenueEditRequested: onRevenueEditRequested ?? (_) {},
+            onRevenueReceiptRequested: onRevenueReceiptRequested ?? (_) {},
+            onRevenueReorderRequested: onRevenueReorderRequested ?? (_, {required moveUp}) {},
+            onRevenueDeletionRequested: onRevenueDeletionRequested ?? (_) {},
+            onReceiptSelected: onReceiptSelected ?? (_) {},
+            onExpensesRequested: onExpensesRequested ?? () {},
+          ),
         ),
       ),
     );
@@ -660,5 +670,27 @@ void main() {
     expect(find.text(tr.budgetFinancingCreationAction), findsNothing);
     // No menu at all on either row: every one of its own entries would be withheld.
     expect(find.byIcon(Icons.more_vert), findsNothing);
+  });
+
+  group("reveal", () {
+    final resources = [
+      for (var index = 0; index < 500; index++) _resource(id: "r$index", label: "Resource$index"),
+    ];
+
+    testWidgets("brings the 400th of 500 resources into view, once", (tester) async {
+      Future<void> pump(OcptObjectRevealRequest? request) => pumpView(
+        tester,
+        resources: resources,
+        expandedNodeIds: {"subsidies"},
+        revealRequest: request,
+      );
+      await expectRevealsFarRow(
+        tester,
+        pump: pump,
+        tableName: "budget_resources",
+        rowId: "r399",
+        rowFinder: () => find.text("Resource399"),
+      );
+    });
   });
 }

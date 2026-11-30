@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_budget_sharing_pot.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_sharing_distribution_column.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_sharing_left_column.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_sharing_metrics.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
 
 /// The budget mode's revenue sharing view: two columns side by side, wrapping onto one another
 /// once the centre narrows past [ocptBudgetSharingWrapWidth] — the layout the validated mockup lays
@@ -179,17 +180,25 @@ class OcptBudgetSharing extends StatelessWidget {
                   children: [
                     Expanded(child: SingleChildScrollView(child: leftColumn)),
                     const SizedBox(width: 16),
-                    Expanded(child: SingleChildScrollView(child: rightColumn)),
+                    Expanded(
+                      child: OcptRevealScrollTarget(
+                        builder: (context, controller) =>
+                            SingleChildScrollView(controller: controller, child: rightColumn),
+                      ),
+                    ),
                   ],
                 );
               }
 
               // Narrow: one scroll view holding both columns in sequence, rather than splitting
               // the height between two, each independently scrolling.
-              return SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [leftColumn, const SizedBox(height: 16), rightColumn],
+              return OcptRevealScrollTarget(
+                builder: (context, controller) => SingleChildScrollView(
+                  controller: controller,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [leftColumn, const SizedBox(height: 16), rightColumn],
+                  ),
                 ),
               );
             },

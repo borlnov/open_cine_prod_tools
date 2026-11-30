@@ -35,6 +35,10 @@ class OcptRevealScrollTarget extends StatefulWidget {
   /// The position, among the lazy slivers below, of the one [indexOf] counts rows of.
   final int sliverIndex;
 
+  /// Resolves the position of the lazy sliver that shows the rows of a table, when the list holds
+  /// several of them; [sliverIndex] stands for the others.
+  final int Function(String tableName)? sliverIndexOf;
+
   /// The controller of the list, or null to let the target own one, handed to [builder].
   final ScrollController? controller;
 
@@ -46,6 +50,7 @@ class OcptRevealScrollTarget extends StatefulWidget {
     super.key,
     this.indexOf,
     this.sliverIndex = 0,
+    this.sliverIndexOf,
     this.controller,
     required this.builder,
   });
@@ -212,7 +217,10 @@ class _OcptRevealScrollTargetState extends State<OcptRevealScrollTarget> {
     }
 
     final position = controller.position;
-    final sliver = ocptFindLazySliver(context.findRenderObject(), nth: widget.sliverIndex);
+    final sliver = ocptFindLazySliver(
+      context.findRenderObject(),
+      nth: widget.sliverIndexOf?.call(tableName) ?? widget.sliverIndex,
+    );
     if (sliver == null) {
       return false;
     }

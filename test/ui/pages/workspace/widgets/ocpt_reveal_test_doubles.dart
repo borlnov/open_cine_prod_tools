@@ -34,24 +34,40 @@ Widget wrapInRevealHost(
   ),
 );
 
-/// Get the scroll offset of the first scrollable.
-double revealOffsetOf(WidgetTester tester) =>
-    tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels;
+/// Get the innermost vertical scrollable showing [row], or the first vertical one of the tree when
+/// [row] is null or not built.
+ScrollableState verticalScrollableOf(WidgetTester tester, Finder? row) {
+  final Finder candidates;
+  if (row != null && row.evaluate().isNotEmpty) {
+    candidates = find.ancestor(of: row.first, matching: find.byType(Scrollable));
+  } else {
+    candidates = find.byType(Scrollable);
+  }
 
-/// Tell whether [finder] is built and wholly inside the first scrollable.
+  return tester
+      .stateList<ScrollableState>(candidates)
+      .firstWhere((state) => state.widget.axis == Axis.vertical);
+}
+
+/// Get the scroll offset of the vertical scrollable showing [row] (see [verticalScrollableOf]).
+double revealOffsetOf(WidgetTester tester, [Finder? row]) =>
+    verticalScrollableOf(tester, row).position.pixels;
+
+/// Tell whether [finder] is built and wholly inside the vertical scrollable showing it.
 bool isRevealedInView(WidgetTester tester, Finder finder) {
   if (finder.evaluate().isEmpty) {
     return false;
   }
   final rect = tester.getRect(finder.first);
-  final viewport = tester.getRect(find.byType(Scrollable).first);
+  final viewport = tester.getRect(find.byWidget(verticalScrollableOf(tester, finder).widget));
 
   return rect.top >= viewport.top - 0.5 && rect.bottom <= viewport.bottom + 0.5;
 }
 
-/// Check that the row [rowId] of [tableName], not built at first, is brought into view by a
-/// request, found through [rowFinder], and that the request is not honoured again once the user
-/// scrolled and the list was built again: [pump] mounts the list under a host handing over the
+/// Check that the row [rowId] of [tableName] is brought into view by a request, found through
+/// [rowFinder], and that the request is not honoured again once the user scrolled and the list was
+/// built again. [isLazy] says whether the row is not built before the request (a list that builds
+/// everything has it built, but out of view). [pump] mounts the list under a host handing over the
 /// request it is given, or none.
 Future<void> expectRevealsFarRow(
   WidgetTester tester, {
@@ -59,21 +75,27 @@ Future<void> expectRevealsFarRow(
   required String tableName,
   required String rowId,
   required Finder Function() rowFinder,
+  bool isLazy = true,
 }) async {
   await pump(null);
-  expect(rowFinder(), findsNothing);
+  if (isLazy) {
+    expect(rowFinder(), findsNothing);
+  }
 
   final request = revealRequestFor(tableName, rowId);
   await pump(request);
   await tester.pumpAndSettle();
   expect(isRevealedInView(tester, rowFinder()), isTrue);
 
-  await tester.drag(find.byType(Scrollable).first, const Offset(0, 150));
+  await tester.drag(
+    find.byWidget(verticalScrollableOf(tester, rowFinder()).widget),
+    const Offset(0, 150),
+  );
   await tester.pumpAndSettle();
-  final moved = revealOffsetOf(tester);
+  final moved = revealOffsetOf(tester, rowFinder());
   await pump(request);
   await tester.pumpAndSettle();
-  expect(revealOffsetOf(tester), moved);
+  expect(revealOffsetOf(tester, rowFinder()), moved);
   await tester.pump(OcptObjectRevealHost.ticketLifetime);
 }
 
