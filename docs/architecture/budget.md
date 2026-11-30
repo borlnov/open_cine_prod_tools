@@ -1789,3 +1789,11 @@ the write answered ok (`ocptBudgetDialogSave`). A refused write leaves the dialo
 typed, with the `budgetDialogSaveFailed` error notice, so that a failed save never loses it. The
 events carry the columns the dialog was opened on (`ocpt_budget_edit_bases.dart`), so that only what
 the person changed is written.
+
+The capture wizard (`OcptBudgetNewDialog`) does the same for what it creates: its `onSave` is
+`ocptBudgetApplyNewOutcome`, which dispatches the creation event with a `saved` completer
+(`ocptBudgetAwaitWrite`) and answers its outcome, so a refused creation leaves the wizard open on
+what was typed and the retry creates the row once. A creation that also makes what it names (an
+entry with a taking, a resource or a share still to be made) writes them in one transaction. The
+outcomes that dispatch several events (an accepted suggestion, the lines of the breakdown
+selector) and the settlement and direct-payment shortcuts close once dispatched.

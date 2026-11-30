@@ -38,6 +38,7 @@ import 'package:open_cine_prod_tools/types/ocpt_budget_gesture.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_gesture_attachment.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_gesture_family.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_resource_group_kind.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_dialog_saving.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_new_attachment_answers.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_new_attachment_step.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_new_breakdown_selection.dart';
@@ -182,9 +183,15 @@ class OcptBudgetNewDialog extends StatefulWidget {
   /// Whether the mode's header currently reads simplified.
   final bool isSimplified;
 
+  /// Called with the outcome once a form is valid, to write it: answers whether it was written.
+  /// The wizard closes only once it answered true, and otherwise stays open on what was typed and
+  /// tells the person. Null for a wizard that closes at once, returning its outcome.
+  final Future<bool> Function(OcptBudgetNewOutcome outcome)? onSave;
+
   /// Class constructor
   const OcptBudgetNewDialog({
     super.key,
+    this.onSave,
     this.promotedFamily,
     this.allowedGestures,
     this.filterLabel,
@@ -242,9 +249,11 @@ class OcptBudgetNewDialog extends StatefulWidget {
     required String currencyCode,
     required int? defaultVatRateBasisPoints,
     required bool isSimplified,
+    Future<bool> Function(OcptBudgetNewOutcome outcome)? onSave,
   }) => showDialog<OcptBudgetNewOutcome>(
     context: context,
     builder: (context) => OcptBudgetNewDialog(
+      onSave: onSave,
       promotedFamily: promotedFamily,
       allowedGestures: allowedGestures,
       filterLabel: filterLabel,
@@ -276,7 +285,8 @@ class OcptBudgetNewDialog extends StatefulWidget {
 /// The state of [OcptBudgetNewDialog]: every answer, controller and draft the three steps share,
 /// the navigation between the steps and the outcome each gesture ends in. The steps themselves are
 /// widgets that only draw what this state hands them and report back through callbacks.
-class _OcptBudgetNewDialogState extends State<OcptBudgetNewDialog> {
+class _OcptBudgetNewDialogState extends State<OcptBudgetNewDialog>
+    with OcptBudgetDialogSaving<OcptBudgetNewDialog> {
   /// The form step 3 validates against, whichever of its own bodies is currently drawn — reused
   /// across gestures, since only one is ever mounted at a time.
   final _formKey = GlobalKey<FormState>();
@@ -787,9 +797,10 @@ class _OcptBudgetNewDialogState extends State<OcptBudgetNewDialog> {
     };
   }
 
-  /// Close the wizard with [outcome].
+  /// Close the wizard with [outcome], once the write [OcptBudgetNewDialog.onSave] stands for
+  /// answered ok: a refused one leaves the wizard open on what was typed.
   void _pop(OcptBudgetNewOutcome outcome) =>
-      globalGetIt().get<OcptRouterManager>().pop<OcptBudgetNewOutcome>(outcome);
+      unawaited(saveAndClose<OcptBudgetNewOutcome>(draft: outcome, onSave: widget.onSave));
 
   /// Confirm the quote line form.
   void _submitLine() {

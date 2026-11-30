@@ -33,6 +33,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_cash
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_expenses_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_financing_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_saved_run.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_sharing_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_new_dialog.dart';
@@ -146,7 +147,7 @@ Future<void> ocptBudgetOpenNewWizard(BuildContext context, OcptBudgetState state
   final targets = OcptBudgetNewOutcomeTargets.of(context);
   final promotedFamily = _promotedGestureFamilyOf(state);
   final allowedGestures = _wizardGesturesForView(state);
-  final outcome = await OcptBudgetNewDialog.show(
+  await OcptBudgetNewDialog.show(
     context,
     promotedFamily: promotedFamily,
     allowedGestures: allowedGestures,
@@ -168,12 +169,8 @@ Future<void> ocptBudgetOpenNewWizard(BuildContext context, OcptBudgetState state
     currencyCode: state.currencyCode,
     defaultVatRateBasisPoints: state.defaultVatRateBasisPoints,
     isSimplified: state.isSimplified,
+    onSave: (outcome) => ocptBudgetApplyNewOutcome(targets, state, outcome),
   );
-  if (outcome == null) {
-    return;
-  }
-
-  ocptBudgetApplyNewOutcome(targets, state, outcome);
 }
 
 /// Turn a fresh [OcptBudgetNewOutcome] into a write — every door that **creates** something
@@ -185,11 +182,16 @@ Future<void> ocptBudgetOpenNewWizard(BuildContext context, OcptBudgetState state
 /// [_handleEntryWizardSuggestionAccepted] turns its own draft and the accepted suggestion into
 /// whichever of the two events its own kind calls for — see that method's own doc comment for the
 /// mapping, carried over from the capture band the wizard replaced.
-void ocptBudgetApplyNewOutcome(
+///
+/// Answers whether the write answered ok, for every outcome that creates one row: the wizard closes
+/// only then, and otherwise stays open on what was typed. The outcomes that dispatch several
+/// events (an accepted suggestion, the lines of the breakdown selector) answer true once
+/// dispatched.
+Future<bool> ocptBudgetApplyNewOutcome(
   OcptBudgetNewOutcomeTargets targets,
   OcptBudgetState state,
   OcptBudgetNewOutcome outcome,
-) {
+) async {
   final expensesBloc = targets.expensesBloc;
   final journalBloc = targets.journalBloc;
   final financingBloc = targets.financingBloc;
@@ -198,12 +200,17 @@ void ocptBudgetApplyNewOutcome(
   switch (outcome) {
     case OcptBudgetEntryWizardResult(:final fields, :final acceptedSuggestion):
       if (acceptedSuggestion == null) {
-        journalBloc.add(OcptBudgetEntryCreationConfirmedEvent(fields: fields));
-      } else {
-        _handleEntryWizardSuggestionAccepted(journalBloc, state, acceptedSuggestion, fields);
+        return ocptBudgetAwaitWrite(
+          journalBloc,
+          (saved) => OcptBudgetEntryCreationConfirmedEvent(fields: fields, saved: saved),
+        );
       }
+      _handleEntryWizardSuggestionAccepted(journalBloc, state, acceptedSuggestion, fields);
     case OcptBudgetNewLineOutcome(:final accountId, :final fields):
-      expensesBloc.add(OcptBudgetLineCreatedEvent(accountId: accountId, fields: fields));
+      return ocptBudgetAwaitWrite(
+        expensesBloc,
+        (saved) => OcptBudgetLineCreatedEvent(accountId: accountId, fields: fields, saved: saved),
+      );
     case OcptBudgetNewLinesFromBreakdownOutcome(:final lines):
       for (final line in lines) {
         expensesBloc.add(
@@ -215,16 +222,37 @@ void ocptBudgetApplyNewOutcome(
         );
       }
     case OcptBudgetNewCommitmentOutcome(:final fields, :final lineId):
-      journalBloc.add(OcptBudgetCommitmentCreationConfirmedEvent(fields: fields, lineId: lineId));
+      return ocptBudgetAwaitWrite(
+        journalBloc,
+        (saved) => OcptBudgetCommitmentCreationConfirmedEvent(
+          fields: fields,
+          lineId: lineId,
+          saved: saved,
+        ),
+      );
     case OcptBudgetNewResourceOutcome(:final fields):
-      financingBloc.add(OcptBudgetResourceCreationConfirmedEvent(fields: fields));
+      return ocptBudgetAwaitWrite(
+        financingBloc,
+        (saved) => OcptBudgetResourceCreationConfirmedEvent(fields: fields, saved: saved),
+      );
     case OcptBudgetNewRevenueOutcome(:final fields):
-      sharingBloc.add(OcptBudgetRevenueCreationConfirmedEvent(fields: fields));
+      return ocptBudgetAwaitWrite(
+        sharingBloc,
+        (saved) => OcptBudgetRevenueCreationConfirmedEvent(fields: fields, saved: saved),
+      );
     case OcptBudgetNewAllowanceOutcome(:final fields):
-      financingBloc.add(OcptBudgetAllowanceCreationConfirmedEvent(fields: fields));
+      return ocptBudgetAwaitWrite(
+        financingBloc,
+        (saved) => OcptBudgetAllowanceCreationConfirmedEvent(fields: fields, saved: saved),
+      );
     case OcptBudgetNewShareOutcome(:final fields):
-      sharingBloc.add(OcptBudgetShareCreationConfirmedEvent(fields: fields));
+      return ocptBudgetAwaitWrite(
+        sharingBloc,
+        (saved) => OcptBudgetShareCreationConfirmedEvent(fields: fields, saved: saved),
+      );
   }
+
+  return true;
 }
 
 /// Open the capture wizard's own step 3 directly, on [gesture], pre-filled with [prefill] — steps 1
@@ -249,7 +277,7 @@ Future<void> ocptBudgetOpenEntryShortcut(
   OcptBudgetEntryFormFields prefill,
 ) async {
   final targets = OcptBudgetNewOutcomeTargets.of(context);
-  final outcome = await OcptBudgetNewDialog.show(
+  await OcptBudgetNewDialog.show(
     context,
     initialGesture: gesture,
     entryPrefill: prefill,
@@ -270,12 +298,8 @@ Future<void> ocptBudgetOpenEntryShortcut(
     currencyCode: state.currencyCode,
     defaultVatRateBasisPoints: state.defaultVatRateBasisPoints,
     isSimplified: state.isSimplified,
+    onSave: (outcome) => ocptBudgetApplyNewOutcome(targets, state, outcome),
   );
-  if (outcome == null) {
-    return;
-  }
-
-  ocptBudgetApplyNewOutcome(targets, state, outcome);
 }
 
 /// Handle `C'est ça`: turns the wizard's own accepted [suggestion] and its plain [fields] into the
@@ -715,7 +739,7 @@ Future<void> ocptBudgetCommitLine(
     return;
   }
 
-  final outcome = await OcptBudgetNewDialog.show(
+  await OcptBudgetNewDialog.show(
     context,
     commitmentPrefill: OcptBudgetCommitmentFormFields(
       dueDate: null,
@@ -743,12 +767,8 @@ Future<void> ocptBudgetCommitLine(
     currencyCode: state.currencyCode,
     defaultVatRateBasisPoints: state.defaultVatRateBasisPoints,
     isSimplified: state.isSimplified,
+    onSave: (outcome) => ocptBudgetApplyNewOutcome(targets, state, outcome),
   );
-  if (outcome == null) {
-    return;
-  }
-
-  ocptBudgetApplyNewOutcome(targets, state, outcome);
 }
 
 /// Open the capture wizard to pay quote line [lineId] directly — its own `Pay` action, pre-filled

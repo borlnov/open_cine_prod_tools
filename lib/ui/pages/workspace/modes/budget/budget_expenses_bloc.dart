@@ -29,6 +29,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_view_events.d
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_expenses_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_saved_run.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_state.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
 
@@ -92,7 +93,9 @@ class OcptBudgetExpensesBloc
     on<OcptBudgetAccountEstimateToCompleteDerivedRequestedEvent>(
       _onAccountEstimateToCompleteDerivedRequested,
     );
-    on<OcptBudgetLineCreatedEvent>(_onLineCreated);
+    on<OcptBudgetLineCreatedEvent>(
+      (event, emitter) => ocptBudgetRunSaving(event.saved, () => _onLineCreated(event, emitter)),
+    );
     on<OcptBudgetLineCreatedFromElementEvent>(_onLineCreatedFromElement);
     on<OcptBudgetLineDeletionConfirmedEvent>(_onLineDeletionConfirmed);
     on<OcptBudgetLineTaxInclusiveChangedEvent>(_onLineTaxInclusiveChanged);
@@ -338,6 +341,8 @@ class OcptBudgetExpensesBloc
     if (created.isError) {
       return;
     }
+
+    event.saved?.complete(true);
 
     if (!await modeBloc.reload({OcptBudgetReloadScope.snapshot})) {
       return;

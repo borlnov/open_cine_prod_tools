@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_financing_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_saved_run.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_state.dart';
 
 /// This is the bloc class for the budget mode's financing views: the financing plan (the
@@ -67,10 +68,16 @@ class OcptBudgetFinancingBloc
   @override
   void registerMixinEvents() {
     super.registerMixinEvents();
-    on<OcptBudgetResourceCreationConfirmedEvent>(_onResourceCreationConfirmed);
+    on<OcptBudgetResourceCreationConfirmedEvent>(
+      (event, emitter) =>
+          ocptBudgetRunSaving(event.saved, () => _onResourceCreationConfirmed(event, emitter)),
+    );
     on<OcptBudgetResourceUpdateConfirmedEvent>(_onResourceUpdateConfirmed);
     on<OcptBudgetResourceDeletionConfirmedEvent>(_onResourceDeletionConfirmed);
-    on<OcptBudgetAllowanceCreationConfirmedEvent>(_onAllowanceCreationConfirmed);
+    on<OcptBudgetAllowanceCreationConfirmedEvent>(
+      (event, emitter) =>
+          ocptBudgetRunSaving(event.saved, () => _onAllowanceCreationConfirmed(event, emitter)),
+    );
     on<OcptBudgetAllowanceUpdateConfirmedEvent>(_onAllowanceUpdateConfirmed);
     on<OcptBudgetAllowanceDeletionConfirmedEvent>(_onAllowanceDeletionConfirmed);
     on<OcptBudgetProvisionConfirmedEvent>(_onProvisionConfirmed);
@@ -100,6 +107,8 @@ class OcptBudgetFinancingBloc
       await modeBloc.reload({OcptBudgetReloadScope.snapshot});
       return;
     }
+
+    event.saved?.complete(true);
 
     final resourceId = created.value;
 
@@ -226,6 +235,8 @@ class OcptBudgetFinancingBloc
     if (created.isError) {
       return;
     }
+
+    event.saved?.complete(true);
 
     await modeBloc.reload({OcptBudgetReloadScope.snapshot});
   }

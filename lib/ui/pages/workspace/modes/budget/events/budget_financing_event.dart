@@ -22,8 +22,12 @@ class OcptBudgetAllowanceCreationConfirmedEvent extends OcptBudgetFinancingEvent
   /// Every field the dialog collected.
   final OcptBudgetAllowanceFormFields fields;
 
+  /// Completed with whether the creation answered ok, once the handler is done: what lets a dialog
+  /// stay open on what was typed when it did not. Null when nobody waits for the answer.
+  final Completer<bool>? saved;
+
   /// Class constructor
-  const OcptBudgetAllowanceCreationConfirmedEvent({required this.fields});
+  const OcptBudgetAllowanceCreationConfirmedEvent({required this.fields, this.saved});
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
@@ -104,8 +108,12 @@ class OcptBudgetResourceCreationConfirmedEvent extends OcptBudgetFinancingEvent 
   /// Every field the dialog collected.
   final OcptBudgetResourceFormFields fields;
 
+  /// Completed with whether the creation answered ok, once the handler is done: what lets a dialog
+  /// stay open on what was typed when it did not. Null when nobody waits for the answer.
+  final Completer<bool>? saved;
+
   /// Class constructor
-  const OcptBudgetResourceCreationConfirmedEvent({required this.fields});
+  const OcptBudgetResourceCreationConfirmedEvent({required this.fields, this.saved});
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
@@ -14,8 +15,10 @@ import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dar
 import 'package:open_cine_prod_tools/models/ocpt_budget_account_seed.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_commitment_form_fields.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_entry_form_fields.dart';
+import 'package:open_cine_prod_tools/models/ocpt_budget_revenue_form_fields.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_projection.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_commitment_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_budget_revenue_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_cash_journal_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_event.dart';
@@ -699,6 +702,57 @@ void main() {
       await waitForState(bloc, (state) => !state.isLoading);
 
       expect(bloc.pendingWritesFlusherCount, 1);
+    });
+
+    test("a refused creation keeps nothing, and the retry creates the taking only once", () async {
+      final bloc = buildBloc();
+      addTearDown(bloc.close);
+      final journalBloc = buildJournal(bloc);
+      await waitForState(bloc, (state) => !state.isLoading);
+      final database = projectsManager.currentProject!.database;
+      OcptBudgetEntryCreationConfirmedEvent creation(Completer<bool> saved) =>
+          OcptBudgetEntryCreationConfirmedEvent(
+            saved: saved,
+            fields: OcptBudgetEntryFormFields(
+              date: DateTime(2026, 6),
+              label: "Festival prize paid",
+              accountId: null,
+              resourceId: null,
+              revenueId: null,
+              shareId: null,
+              newRevenue: OcptBudgetRevenueFormFields(
+                date: DateTime(2026, 5),
+                label: "Clermont-Ferrand — grand prix",
+                amountCents: 200000,
+                status: OcptBudgetRevenueStatus.expected,
+                notes: "",
+              ),
+              isDebit: false,
+              amountCents: 200000,
+              isTaxInclusive: true,
+              vatRateBasisPoints: null,
+              voucherNumber: null,
+              pickedReceiptPath: null,
+              isReceiptDetached: false,
+            ),
+          );
+
+      await database.customStatement(
+        "CREATE TRIGGER refuse_entries BEFORE INSERT ON budget_entries "
+        "BEGIN SELECT RAISE(ABORT, 'refused'); END",
+      );
+      final refused = Completer<bool>();
+      journalBloc.add(creation(refused));
+      expect(await refused.future.timeout(const Duration(seconds: 5)), isFalse);
+      expect(await database.select(database.ocptBudgetRevenuesTable).get(), isEmpty);
+
+      await database.customStatement("DROP TRIGGER refuse_entries");
+      final accepted = Completer<bool>();
+      journalBloc.add(creation(accepted));
+      expect(await accepted.future.timeout(const Duration(seconds: 5)), isTrue);
+
+      expect(await database.select(database.ocptBudgetRevenuesTable).get(), hasLength(1));
+      expect(await database.select(database.ocptBudgetEntriesTable).get(), hasLength(1));
     });
   });
 }

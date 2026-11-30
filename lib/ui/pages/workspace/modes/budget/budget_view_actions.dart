@@ -23,6 +23,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_bloc
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_cash_journal_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_financing_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_saved_run.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_sharing_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_allowance_dialog.dart';
@@ -55,7 +56,7 @@ Future<void> ocptBudgetEditEntry(
     currencyCode: state.currencyCode,
     defaultVatRateBasisPoints: state.defaultVatRateBasisPoints,
     isSimplified: state.isSimplified,
-    onSave: (fields) => _awaitWrite(
+    onSave: (fields) => ocptBudgetAwaitWrite(
       journalBloc,
       (saved) => OcptBudgetEntryUpdateConfirmedEvent(
         entryId: entry.id,
@@ -82,7 +83,7 @@ Future<void> ocptBudgetEditCommitment(
     currencyCode: state.currencyCode,
     defaultVatRateBasisPoints: state.defaultVatRateBasisPoints,
     isSimplified: state.isSimplified,
-    onSave: (fields) => _awaitWrite(
+    onSave: (fields) => ocptBudgetAwaitWrite(
       journalBloc,
       (saved) => OcptBudgetCommitmentUpdateConfirmedEvent(
         commitmentId: commitment.id,
@@ -116,7 +117,7 @@ Future<void> ocptBudgetEditResource(
     accounts: state.accounts,
     initialAccountId: ocptBudgetInKindCounterpartLineOf(state.accounts, resource.id)?.accountId,
     isSimplified: state.isSimplified,
-    onSave: (fields) => _awaitWrite(
+    onSave: (fields) => ocptBudgetAwaitWrite(
       financingBloc,
       (saved) => OcptBudgetResourceUpdateConfirmedEvent(
         resourceId: resource.id,
@@ -136,29 +137,24 @@ Future<void> ocptBudgetEditAllowance(
   OcptBudgetAllowance? existing,
 ) async {
   final financingBloc = context.read<OcptBudgetFinancingBloc>();
-  final fields = await OcptBudgetAllowanceDialog.show(
+  await OcptBudgetAllowanceDialog.show(
     context,
     existing: existing,
     people: state.people,
     mileageRates: state.mileageRates,
     currencyCode: state.currencyCode,
-    onSave: existing == null
-        ? null
-        : (fields) => _awaitWrite(
-            financingBloc,
-            (saved) => OcptBudgetAllowanceUpdateConfirmedEvent(
+    onSave: (fields) => ocptBudgetAwaitWrite(
+      financingBloc,
+      (saved) => existing == null
+          ? OcptBudgetAllowanceCreationConfirmedEvent(fields: fields, saved: saved)
+          : OcptBudgetAllowanceUpdateConfirmedEvent(
               allowanceId: existing.id,
               fields: fields,
               bases: ocptBudgetAllowanceBases(existing),
               saved: saved,
             ),
-          ),
+    ),
   );
-  if (fields == null || existing != null) {
-    return;
-  }
-
-  financingBloc.add(OcptBudgetAllowanceCreationConfirmedEvent(fields: fields));
 }
 
 /// Open the revenue dialog pre-filled with [revenue], then dispatch the update if the user
@@ -173,7 +169,7 @@ Future<void> ocptBudgetEditRevenue(
     context,
     existing: revenue,
     currencyCode: state.currencyCode,
-    onSave: (fields) => _awaitWrite(
+    onSave: (fields) => ocptBudgetAwaitWrite(
       sharingBloc,
       (saved) => OcptBudgetRevenueUpdateConfirmedEvent(
         revenueId: revenue.id,
@@ -197,7 +193,7 @@ Future<void> ocptBudgetEditShare(
     context,
     existing: share,
     people: state.people,
-    onSave: (fields) => _awaitWrite(
+    onSave: (fields) => ocptBudgetAwaitWrite(
       sharingBloc,
       (saved) => OcptBudgetShareUpdateConfirmedEvent(
         shareId: share.id,
@@ -231,18 +227,4 @@ void ocptBudgetOpenCatering(OcptBudgetBloc bloc) {
   bloc
     ..add(const OcptBudgetViewSelectedEvent(view: OcptBudgetView.tools))
     ..add(const OcptBudgetToolsViewSelectedEvent(toolsView: OcptBudgetToolsView.logistics));
-}
-
-/// Dispatch the event [build] makes to [bloc], which completes the `saved` it is given once its
-/// write answered, and answer whether that write was ok: what a dialog waits for before it closes.
-/// A bloc that is closed answers false at once.
-Future<bool> _awaitWrite<E>(Bloc<E, Object?> bloc, E Function(Completer<bool> saved) build) {
-  if (bloc.isClosed) {
-    return Future.value(false);
-  }
-
-  final saved = Completer<bool>();
-  bloc.add(build(saved));
-
-  return saved.future;
 }

@@ -22,8 +22,12 @@ class OcptBudgetEntryCreationConfirmedEvent extends OcptBudgetCashJournalEvent {
   /// Every field the dialog collected.
   final OcptBudgetEntryFormFields fields;
 
+  /// Completed with whether the creation answered ok, once the handler is done: what lets a dialog
+  /// stay open on what was typed when it did not. Null when nobody waits for the answer.
+  final Completer<bool>? saved;
+
   /// Class constructor
-  const OcptBudgetEntryCreationConfirmedEvent({required this.fields});
+  const OcptBudgetEntryCreationConfirmedEvent({required this.fields, this.saved});
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
@@ -89,8 +93,12 @@ class OcptBudgetCommitmentCreationConfirmedEvent extends OcptBudgetCashJournalEv
   /// also keeps the dialog usable, unchanged, for a commitment that has no line behind it.
   final String? lineId;
 
+  /// Completed with whether the creation answered ok, once the handler is done: what lets a dialog
+  /// stay open on what was typed when it did not. Null when nobody waits for the answer.
+  final Completer<bool>? saved;
+
   /// Class constructor
-  const OcptBudgetCommitmentCreationConfirmedEvent({required this.fields, this.lineId});
+  const OcptBudgetCommitmentCreationConfirmedEvent({required this.fields, this.lineId, this.saved});
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override

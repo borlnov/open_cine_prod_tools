@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/types/ocpt_budget_reload_scope.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_saved_run.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_sharing_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_state.dart';
 
@@ -47,11 +48,17 @@ class OcptBudgetSharingBloc
   @override
   void registerMixinEvents() {
     super.registerMixinEvents();
-    on<OcptBudgetRevenueCreationConfirmedEvent>(_onRevenueCreationConfirmed);
+    on<OcptBudgetRevenueCreationConfirmedEvent>(
+      (event, emitter) =>
+          ocptBudgetRunSaving(event.saved, () => _onRevenueCreationConfirmed(event, emitter)),
+    );
     on<OcptBudgetRevenueUpdateConfirmedEvent>(_onRevenueUpdateConfirmed);
     on<OcptBudgetRevenueReorderedEvent>(_onRevenueReordered);
     on<OcptBudgetRevenueDeletionConfirmedEvent>(_onRevenueDeletionConfirmed);
-    on<OcptBudgetShareCreationConfirmedEvent>(_onShareCreationConfirmed);
+    on<OcptBudgetShareCreationConfirmedEvent>(
+      (event, emitter) =>
+          ocptBudgetRunSaving(event.saved, () => _onShareCreationConfirmed(event, emitter)),
+    );
     on<OcptBudgetShareUpdateConfirmedEvent>(_onShareUpdateConfirmed);
     on<OcptBudgetShareReorderedEvent>(_onShareReordered);
     on<OcptBudgetShareDeletionConfirmedEvent>(_onShareDeletionConfirmed);
@@ -80,6 +87,8 @@ class OcptBudgetSharingBloc
       await modeBloc.reload({OcptBudgetReloadScope.snapshot});
       return;
     }
+
+    event.saved?.complete(true);
 
     if (!await modeBloc.reload({OcptBudgetReloadScope.snapshot})) {
       return;
@@ -201,6 +210,8 @@ class OcptBudgetSharingBloc
       await modeBloc.reload({OcptBudgetReloadScope.snapshot});
       return;
     }
+
+    event.saved?.complete(true);
 
     if (!await modeBloc.reload({OcptBudgetReloadScope.snapshot})) {
       return;

@@ -6,6 +6,9 @@ import 'package:act_global_manager/act_global_manager.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart' show useResult;
+import 'package:open_cine_prod_tools/managers/ocpt_database_abort.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_database_outcome_abort.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_database_result_abort.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_financing_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_journal_service.dart';
@@ -23,6 +26,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_bloc
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_cash_journal_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_journal_form_writes.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_saved_run.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_state.dart';
 
 /// This is the bloc class for the budget mode's cash journal: the entries, the commitments, and
@@ -83,12 +87,18 @@ class OcptBudgetCashJournalBloc
   @override
   void registerMixinEvents() {
     super.registerMixinEvents();
-    on<OcptBudgetEntryCreationConfirmedEvent>(_onEntryCreationConfirmed);
+    on<OcptBudgetEntryCreationConfirmedEvent>(
+      (event, emitter) =>
+          ocptBudgetRunSaving(event.saved, () => _onEntryCreationConfirmed(event, emitter)),
+    );
     on<OcptBudgetEntryUpdateConfirmedEvent>(_onEntryUpdateConfirmed);
     on<OcptBudgetEntryDeletionConfirmedEvent>(_onEntryDeletionConfirmed);
     on<OcptBudgetEntryPromotedToQuoteEvent>(_onEntryPromotedToQuote);
     on<OcptBudgetEntryMovedOffQuoteEvent>(_onEntryMovedOffQuote);
-    on<OcptBudgetCommitmentCreationConfirmedEvent>(_onCommitmentCreationConfirmed);
+    on<OcptBudgetCommitmentCreationConfirmedEvent>(
+      (event, emitter) =>
+          ocptBudgetRunSaving(event.saved, () => _onCommitmentCreationConfirmed(event, emitter)),
+    );
     on<OcptBudgetCommitmentUpdateConfirmedEvent>(_onCommitmentUpdateConfirmed);
     on<OcptBudgetCommitmentDeletionConfirmedEvent>(_onCommitmentDeletionConfirmed);
     on<OcptBudgetCommitmentSettlementConfirmedEvent>(_onCommitmentSettlementConfirmed);
@@ -113,56 +123,46 @@ class OcptBudgetCashJournalBloc
     }
 
     final fields = event.fields;
-    final resourceCreated = await _createNewResourceOf(project, fields);
-    if (resourceCreated.isError) {
-      return;
+    var isCreated = false;
+    try {
+      // One transaction: the resource, the taking and the share the entry names as still to be made
+      // are written with it or not at all, so that a retry never creates them twice.
+      await project.database.transaction(() async {
+        final resourceId = await _createNewResourceOf(project, fields).valueOrAbort();
+        final revenueId = await _createNewRevenueOf(project, fields).valueOrAbort();
+        final shareId = await _createNewShareOf(project, fields).valueOrAbort();
+        final entryId = await _budgetJournalService
+            .createEntry(
+              database: project.database,
+              date: fields.date,
+              label: fields.label,
+              accountId: fields.accountId,
+              resourceId: resourceId ?? fields.resourceId,
+              revenueId: revenueId ?? fields.revenueId,
+              shareId: shareId ?? fields.shareId,
+              commitmentId: fields.commitmentId,
+              personId: fields.personId,
+              debitCents: fields.isDebit ? fields.amountCents : 0,
+              creditCents: fields.isDebit ? 0 : fields.amountCents,
+              isTaxInclusive: fields.isTaxInclusive,
+              vatRateBasisPoints: fields.vatRateBasisPoints,
+            )
+            .valueOrAbort();
+        if (entryId != null) {
+          await _budgetJournalService
+              .writeEntryReceiptChange(database: project.database, entryId: entryId, fields: fields)
+              .okOrAbort();
+        }
+      });
+      isCreated = true;
+    } on OcptDatabaseAbort {
+      // Nothing of it was kept: the dialog stays open on what was typed.
     }
 
-    final resourceId = resourceCreated.value;
-    final revenueCreated = await _createNewRevenueOf(project, fields);
-    if (revenueCreated.isError) {
-      return;
+    if (isCreated) {
+      event.saved?.complete(true);
+      await modeBloc.reload({OcptBudgetReloadScope.snapshot});
     }
-
-    final revenueId = revenueCreated.value;
-    final shareCreated = await _createNewShareOf(project, fields);
-    if (shareCreated.isError) {
-      return;
-    }
-
-    final shareId = shareCreated.value;
-    final entryCreated = await _budgetJournalService.createEntry(
-      database: project.database,
-      date: fields.date,
-      label: fields.label,
-      accountId: fields.accountId,
-      resourceId: resourceId ?? fields.resourceId,
-      revenueId: revenueId ?? fields.revenueId,
-      shareId: shareId ?? fields.shareId,
-      commitmentId: fields.commitmentId,
-      personId: fields.personId,
-      debitCents: fields.isDebit ? fields.amountCents : 0,
-      creditCents: fields.isDebit ? 0 : fields.amountCents,
-      isTaxInclusive: fields.isTaxInclusive,
-      vatRateBasisPoints: fields.vatRateBasisPoints,
-    );
-    if (entryCreated.isError) {
-      return;
-    }
-
-    final entryId = entryCreated.value;
-    if (entryId != null) {
-      final receiptWritten = await _budgetJournalService.writeEntryReceiptChange(
-        database: project.database,
-        entryId: entryId,
-        fields: fields,
-      );
-      if (receiptWritten.isError) {
-        return;
-      }
-    }
-
-    await modeBloc.reload({OcptBudgetReloadScope.snapshot});
   }
 
   /// Write `event.fields` onto entry `event.entryId`, including its own voucher number — see
@@ -375,6 +375,8 @@ class OcptBudgetCashJournalBloc
     if (created.isError) {
       return;
     }
+
+    event.saved?.complete(true);
 
     await modeBloc.reload({OcptBudgetReloadScope.snapshot});
   }

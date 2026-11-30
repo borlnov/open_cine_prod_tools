@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:open_cine_prod_tools/models/ocpt_budget_entry_form_fields.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_line_form_fields.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_field.dart';
@@ -70,8 +72,12 @@ class OcptBudgetLineCreatedEvent extends OcptBudgetExpensesEvent {
   /// The line's own fields, already typed, or null for a blank line — see the class doc comment.
   final OcptBudgetLineFormFields? fields;
 
+  /// Completed with whether the creation answered ok, once the handler is done: what lets a dialog
+  /// stay open on what was typed when it did not. Null when nobody waits for the answer.
+  final Completer<bool>? saved;
+
   /// Class constructor
-  const OcptBudgetLineCreatedEvent({required this.accountId, this.fields});
+  const OcptBudgetLineCreatedEvent({required this.accountId, this.fields, this.saved});
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
