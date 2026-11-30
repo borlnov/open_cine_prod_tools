@@ -606,25 +606,16 @@ class OcptResourcesElementsBloc
   Future<OcptDatabaseOutcome> _writeAllPendingElementFields({
     required OcptProjectDatabase database,
     required Map<(String, OcptElementField), String> pending,
-  }) async {
-    for (final entry in pending.entries) {
-      final (elementId, field) = entry.key;
-      final written = await withEditBases(
-        [entry.key],
-        () => _writeElementField(
-          database: database,
-          elementId: elementId,
-          field: field,
-          rawValue: entry.value,
-        ),
-      );
-      if (written.isError) {
-        return written;
-      }
-    }
+  }) => writeEachEdit<(String, OcptElementField), String>(pending, (key, value) {
+    final (elementId, field) = key;
 
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
-  }
+    return _writeElementField(
+      database: database,
+      elementId: elementId,
+      field: field,
+      rawValue: value,
+    );
+  });
 
   /// Write a single element field edit through `OcptElementsService.updateElement`, translating
   /// [field] into the matching named argument (see `OcptElementField`'s own doc comment for the

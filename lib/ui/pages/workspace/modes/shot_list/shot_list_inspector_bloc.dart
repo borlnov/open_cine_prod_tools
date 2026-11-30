@@ -330,50 +330,42 @@ class OcptShotListInspectorBloc
   Future<OcptDatabaseOutcome> _writeAllPendingFields({
     required OcptOpenProjectModel project,
     required Map<OcptShotListPendingEditKey, String> pending,
-  }) async {
-    for (final entry in pending.entries) {
-      switch (entry.key) {
-        case OcptShotListShotFieldEditKey(:final shotId, :final field):
-          final written = await withEditBases(
-            [entry.key],
-            () => _writeField(
-              database: project.database,
-              shotId: shotId,
-              field: field,
-              rawValue: entry.value,
-            ),
+  }) => writeEachEdit<OcptShotListPendingEditKey, String>(pending, (key, value) async {
+    switch (key) {
+      case OcptShotListShotFieldEditKey(:final shotId, :final field):
+        final written = await _writeField(
+          database: project.database,
+          shotId: shotId,
+          field: field,
+          rawValue: value,
+        );
+        if (written.isError) {
+          return written;
+        }
+
+        if (field == OcptShotListEditableField.shotSize &&
+            !pending.containsKey(
+              OcptShotListShotFieldEditKey(
+                shotId: shotId,
+                field: OcptShotListEditableField.abbreviation,
+              ),
+            )) {
+          return _deduceAbbreviationIfEmpty(
+            database: project.database,
+            shotId: shotId,
+            shotSize: value,
           );
-          if (written.isError) {
-            return written;
-          }
+        }
 
-          if (field == OcptShotListEditableField.shotSize &&
-              !pending.containsKey(
-                OcptShotListShotFieldEditKey(
-                  shotId: shotId,
-                  field: OcptShotListEditableField.abbreviation,
-                ),
-              )) {
-            final deduced = await _deduceAbbreviationIfEmpty(
-              database: project.database,
-              shotId: shotId,
-              shotSize: entry.value,
-            );
-            if (deduced.isError) {
-              return deduced;
-            }
-          }
-        case OcptShotListPanelCommentEditKey() ||
-            OcptShotListAnnotationTextEditKey() ||
-            OcptShotListSetNameEditKey() ||
-            OcptShotListSymbolLabelEditKey():
-          // The other kinds of edit are the other views' own and are never recorded here.
-          break;
-      }
+        return written;
+      case OcptShotListPanelCommentEditKey() ||
+          OcptShotListAnnotationTextEditKey() ||
+          OcptShotListSetNameEditKey() ||
+          OcptShotListSymbolLabelEditKey():
+        // The other kinds of edit are the other views' own and are never recorded here.
+        return null;
     }
-
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
-  }
+  });
 
   /// Write onto shot [shotId] the abbreviation [ocptDeduceShotAbbreviation] reads out of the
   /// [shotSize] just committed, unless the shot already carries one.

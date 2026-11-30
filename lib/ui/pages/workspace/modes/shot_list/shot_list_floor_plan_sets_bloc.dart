@@ -801,30 +801,19 @@ class OcptShotListFloorPlanSetsBloc
   Future<OcptDatabaseOutcome> _writeAllPendingEdits({
     required OcptOpenProjectModel project,
     required Map<OcptShotListPendingEditKey, String> pending,
-  }) async {
-    for (final entry in pending.entries) {
-      switch (entry.key) {
-        case OcptShotListSetNameEditKey(:final setId):
-          final written = await withEditBases(
-            [entry.key],
-            () => _locationsService.updateSet(
-              database: project.database,
-              setId: setId,
-              name: Value(entry.value),
-            ),
-          );
-          if (written.isError) {
-            return written;
-          }
-        case OcptShotListShotFieldEditKey() ||
-            OcptShotListPanelCommentEditKey() ||
-            OcptShotListAnnotationTextEditKey() ||
-            OcptShotListSymbolLabelEditKey():
-          // The other kinds of edit belong to other blocs and are never recorded here.
-          break;
-      }
-    }
-
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
-  }
+  }) => writeEachEdit<OcptShotListPendingEditKey, String>(
+    pending,
+    (key, value) async => switch (key) {
+      OcptShotListSetNameEditKey(:final setId) => _locationsService.updateSet(
+        database: project.database,
+        setId: setId,
+        name: Value(value),
+      ),
+      // The other kinds of edit belong to other blocs and are never recorded here.
+      OcptShotListShotFieldEditKey() ||
+      OcptShotListPanelCommentEditKey() ||
+      OcptShotListAnnotationTextEditKey() ||
+      OcptShotListSymbolLabelEditKey() => null,
+    },
+  );
 }

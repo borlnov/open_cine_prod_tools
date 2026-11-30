@@ -325,4 +325,49 @@ void main() {
     await inspector.close();
     await bloc.close();
   });
+
+  test('a flush that failed half way does not write the keys before the failure again', () async {
+    final tagged = await writeTaggedElement();
+    final bloc = buildBloc();
+    final inspector = buildInspector(bloc, fieldEditDebounce: const Duration(days: 1));
+    final loaded = await waitForState(
+      bloc,
+      (state) => state.taggedTargetCount == 1 && state.scenes.isNotEmpty,
+    );
+    inspector
+      ..add(
+        OcptBreakdownElementFieldChangedEvent(
+          elementId: tagged.elementId,
+          field: OcptElementField.subCategory,
+          rawValue: 'typed sub-category',
+        ),
+      )
+      ..add(
+        OcptBreakdownSceneNotesChangedEvent(
+          sceneId: loaded.scenes.first.id,
+          rawValue: 'typed notes',
+        ),
+      );
+    await waitForState(
+      inspector,
+      (state) =>
+          state.pendingElementFieldEdits.isNotEmpty && state.pendingSceneNotesEdits.isNotEmpty,
+    );
+    final database = projectsManager.currentProject!.database;
+    await database.customStatement('ALTER TABLE scene_breakdowns RENAME TO scene_breakdowns_gone');
+
+    expect(await bloc.flushAllPendingWrites(), isFalse);
+
+    // The element landed; a peer then wrote it, and the table is back.
+    await peerWrites('elements', tagged.elementId, 'sub_category', 'subCategory', 'the peer one');
+    await database.customStatement('ALTER TABLE scene_breakdowns_gone RENAME TO scene_breakdowns');
+    expect(await bloc.flushAllPendingWrites(), isTrue);
+
+    final element = await (database.select(
+      database.ocptElementsTable,
+    )..where((table) => table.id.equals(tagged.elementId))).getSingle();
+    expect(element.subCategory, 'the peer one', reason: 'written once, not again');
+    await inspector.close();
+    await bloc.close();
+  });
 }

@@ -295,6 +295,41 @@ void main() {
     await closeAll(peopleBloc, bloc);
   });
 
+  test('a flush that failed half way does not write the keys before the failure again', () async {
+    final bloc = buildBloc();
+    final peopleBloc = buildPeople(bloc, fieldEditDebounce: _neverDebounce);
+    await waitForState(bloc, (state) => !state.isLoading);
+    final first = await createPerson(bloc, peopleBloc);
+    final second = await createPerson(bloc, peopleBloc);
+    for (final id in [first, second]) {
+      peopleBloc.add(
+        OcptResourcesPersonFieldChangedEvent(
+          personId: id,
+          field: OcptPersonField.notes,
+          rawValue: 'typed on $id',
+        ),
+      );
+    }
+    await waitForState(peopleBloc, (state) => state.pendingFieldEdits.length == 2);
+    final database = projectsManager.currentProject!.database;
+    await database.customStatement(
+      "CREATE TRIGGER refuse_second BEFORE UPDATE ON people WHEN NEW.id = '$second' "
+      "BEGIN SELECT RAISE(ABORT, 'refused'); END",
+    );
+
+    expect(await bloc.flushAllPendingWrites(), isFalse);
+
+    // The first person's notes landed; a peer then wrote them, and the refusal is lifted.
+    await peerWrites(first, 'notes', 'notes', 'the peer notes');
+    await database.customStatement('DROP TRIGGER refuse_second');
+    expect(await bloc.flushAllPendingWrites(), isTrue);
+
+    final people = {for (final person in await readPeople()) person.id: person};
+    expect(people[first]!.notes, 'the peer notes', reason: 'written once, not again');
+    expect(people[second]!.notes, 'typed on $second');
+    await closeAll(peopleBloc, bloc);
+  });
+
   /// Open an unavailability row on a new person, let a peer write [peerColumn] of it, then save
   /// the row as its card does after its person changed [slot] and [reason] only.
   Future<OcptPersonUnavailability> saveRowAfterPeer({

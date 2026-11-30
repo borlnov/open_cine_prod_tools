@@ -564,59 +564,37 @@ class OcptBreakdownInspectorBloc
     required Map<String, String> sceneNotes,
     required Map<String, String> setNames,
   }) async {
-    for (final entry in elementFields.entries) {
-      final (elementId, field) = entry.key;
-      final rawValue = entry.value;
+    final elementsWritten = await writeEachEdit<(String, OcptElementField), String>(elementFields, (
+      key,
+      rawValue,
+    ) async {
+      final (elementId, field) = key;
 
       switch (field) {
         case OcptElementField.name:
-          final nameWritten = await withEditBases(
-            [entry.key],
-            () => _elementsService.updateElement(
-              database: database,
-              elementId: elementId,
-              name: Value(rawValue),
-            ),
+          return _elementsService.updateElement(
+            database: database,
+            elementId: elementId,
+            name: Value(rawValue),
           );
-          if (nameWritten.isError) {
-            return nameWritten;
-          }
         case OcptElementField.subCategory:
-          final subCategoryWritten = await withEditBases(
-            [entry.key],
-            () => _elementsService.updateElement(
-              database: database,
-              elementId: elementId,
-              subCategory: Value(rawValue),
-            ),
+          return _elementsService.updateElement(
+            database: database,
+            elementId: elementId,
+            subCategory: Value(rawValue),
           );
-          if (subCategoryWritten.isError) {
-            return subCategoryWritten;
-          }
         case OcptElementField.quantity:
-          final quantityWritten = await withEditBases(
-            [entry.key],
-            () => _elementsService.updateElement(
-              database: database,
-              elementId: elementId,
-              quantity: Value(rawValue),
-            ),
+          return _elementsService.updateElement(
+            database: database,
+            elementId: elementId,
+            quantity: Value(rawValue),
           );
-          if (quantityWritten.isError) {
-            return quantityWritten;
-          }
         case OcptElementField.notes:
-          final notesWritten = await withEditBases(
-            [entry.key],
-            () => _elementsService.updateElement(
-              database: database,
-              elementId: elementId,
-              notes: Value(rawValue),
-            ),
+          return _elementsService.updateElement(
+            database: database,
+            elementId: elementId,
+            notes: Value(rawValue),
           );
-          if (notesWritten.isError) {
-            return notesWritten;
-          }
         case OcptElementField.ownerNotes ||
             OcptElementField.storageNotes ||
             OcptElementField.cost ||
@@ -625,38 +603,31 @@ class OcptBreakdownInspectorBloc
             "The breakdown mode's target inspector never edits OcptElementField.${field.name}; "
             "ignoring the pending edit for element $elementId",
           );
+
+          return null;
       }
+    });
+    if (elementsWritten.isError) {
+      return elementsWritten;
     }
 
-    for (final entry in sceneNotes.entries) {
-      final notesWritten = await withEditBases(
-        [('sceneNotes', entry.key)],
-        () => _breakdownService.updateSceneBreakdown(
-          database: database,
-          sceneId: entry.key,
-          notes: Value(entry.value),
-        ),
-      );
-      if (notesWritten.isError) {
-        return notesWritten;
-      }
+    final notesWritten = await writeEachEdit<(String, String), String>(
+      {for (final entry in sceneNotes.entries) ('sceneNotes', entry.key): entry.value},
+      (key, notes) => _breakdownService.updateSceneBreakdown(
+        database: database,
+        sceneId: key.$2,
+        notes: Value(notes),
+      ),
+    );
+    if (notesWritten.isError) {
+      return notesWritten;
     }
 
-    for (final entry in setNames.entries) {
-      final namesWritten = await withEditBases(
-        [('setName', entry.key)],
-        () => _locationsService.updateSet(
-          database: database,
-          setId: entry.key,
-          name: Value(entry.value),
-        ),
-      );
-      if (namesWritten.isError) {
-        return namesWritten;
-      }
-    }
-
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
+    return writeEachEdit<(String, String), String>(
+      {for (final entry in setNames.entries) ('setName', entry.key): entry.value},
+      (key, name) =>
+          _locationsService.updateSet(database: database, setId: key.$2, name: Value(name)),
+    );
   }
 
   /// Write the selected element's new owner immediately — a pick, not typing — then have the mode

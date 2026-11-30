@@ -670,25 +670,11 @@ class OcptResourcesPeopleBloc
   Future<OcptDatabaseOutcome> _writeAllPendingFields({
     required OcptProjectDatabase database,
     required Map<(String, OcptPersonField), String> pending,
-  }) async {
-    for (final entry in pending.entries) {
-      final (personId, field) = entry.key;
-      final written = await withEditBases(
-        [entry.key],
-        () => _writeField(
-          database: database,
-          personId: personId,
-          field: field,
-          rawValue: entry.value,
-        ),
-      );
-      if (written.isError) {
-        return written;
-      }
-    }
+  }) => writeEachEdit<(String, OcptPersonField), String>(pending, (key, value) {
+    final (personId, field) = key;
 
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
-  }
+    return _writeField(database: database, personId: personId, field: field, rawValue: value);
+  });
 
   /// Write a single field edit through `OcptPeopleService.updatePerson`, translating [field] into
   /// the matching named argument (see `OcptPersonField`'s own doc comment for the mapping).

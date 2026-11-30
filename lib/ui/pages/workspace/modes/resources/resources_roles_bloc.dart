@@ -554,25 +554,11 @@ class OcptResourcesRolesBloc
   Future<OcptDatabaseOutcome> _writeAllPendingRoleFields({
     required OcptProjectDatabase database,
     required Map<(String, OcptRoleField), String> pending,
-  }) async {
-    for (final entry in pending.entries) {
-      final (roleId, field) = entry.key;
-      final written = await withEditBases(
-        [entry.key],
-        () => _writeRoleField(
-          database: database,
-          roleId: roleId,
-          field: field,
-          rawValue: entry.value,
-        ),
-      );
-      if (written.isError) {
-        return written;
-      }
-    }
+  }) => writeEachEdit<(String, OcptRoleField), String>(pending, (key, value) {
+    final (roleId, field) = key;
 
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
-  }
+    return _writeRoleField(database: database, roleId: roleId, field: field, rawValue: value);
+  });
 
   /// Write a single role field edit through `OcptRoleIndexService.updateRole`, translating
   /// [field] into the matching named argument (see `OcptRoleField`'s own doc comment for the
@@ -609,25 +595,16 @@ class OcptResourcesRolesBloc
   Future<OcptDatabaseOutcome> _writeAllPendingCandidateFields({
     required OcptProjectDatabase database,
     required Map<(String, OcptRoleCandidateField), String> pending,
-  }) async {
-    for (final entry in pending.entries) {
-      final (candidateId, field) = entry.key;
-      final written = await withEditBases(
-        [entry.key],
-        () => _writeCandidateField(
-          database: database,
-          candidateId: candidateId,
-          field: field,
-          rawValue: entry.value,
-        ),
-      );
-      if (written.isError) {
-        return written;
-      }
-    }
+  }) => writeEachEdit<(String, OcptRoleCandidateField), String>(pending, (key, value) {
+    final (candidateId, field) = key;
 
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
-  }
+    return _writeCandidateField(
+      database: database,
+      candidateId: candidateId,
+      field: field,
+      rawValue: value,
+    );
+  });
 
   /// Write a single candidacy field edit through `OcptRoleCandidatesService.updateCandidate`,
   /// translating [field] into the matching named argument (see `OcptRoleCandidateField`'s own doc

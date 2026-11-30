@@ -395,4 +395,41 @@ void main() {
     await database.customStatement('ALTER TABLE shots_gone RENAME TO shots');
     await closeAll(inspector, mode);
   });
+
+  test('a flush that failed half way does not write the keys before the failure again', () async {
+    await writeScreenplay(twoSceneText);
+    final mode = buildBloc();
+    final inspector = buildInspector(mode, fieldEditDebounce: const Duration(seconds: 30));
+    await waitForState(mode, (state) => !state.isLoading);
+    mode.add(const OcptShotListShotCreationRequestedEvent());
+    final created = await waitForState(mode, (state) => state.totalShotCount == 1);
+    final shotId = created.selectedShotId!;
+    for (final field in [OcptShotListEditableField.framing, OcptShotListEditableField.lens]) {
+      inspector.add(
+        OcptShotListShotFieldChangedEvent(
+          shotId: shotId,
+          field: field,
+          rawValue: 'typed ${field.name}',
+        ),
+      );
+    }
+    await waitForInspector(inspector, (state) => state.pendingFieldEdits.length == 2);
+    final database = projectsManager.currentProject!.database;
+    await database.customStatement(
+      'CREATE TRIGGER refuse_lens BEFORE UPDATE ON shots WHEN NEW.lens <> OLD.lens '
+      "BEGIN SELECT RAISE(ABORT, 'refused'); END",
+    );
+
+    expect(await mode.flushAllPendingWrites(), isFalse);
+
+    // The framing landed; a peer then wrote it, and the refusal is lifted.
+    await peerWrites(shotId, 'framing', 'framing', 'the peer framing');
+    await database.customStatement('DROP TRIGGER refuse_lens');
+    expect(await mode.flushAllPendingWrites(), isTrue);
+
+    final row = await database.select(database.ocptShotsTable).getSingle();
+    expect(row.framing, 'the peer framing', reason: 'written once, not again');
+    expect(row.lens, 'typed lens');
+    await closeAll(inspector, mode);
+  });
 }

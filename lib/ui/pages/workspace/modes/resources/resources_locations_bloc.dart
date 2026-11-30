@@ -799,25 +799,16 @@ class OcptResourcesLocationsBloc
   Future<OcptDatabaseOutcome> _writeAllPendingLocationFields({
     required OcptProjectDatabase database,
     required Map<(String, OcptLocationField), String> pending,
-  }) async {
-    for (final entry in pending.entries) {
-      final (locationId, field) = entry.key;
-      final written = await withEditBases(
-        [entry.key],
-        () => _writeLocationField(
-          database: database,
-          locationId: locationId,
-          field: field,
-          rawValue: entry.value,
-        ),
-      );
-      if (written.isError) {
-        return written;
-      }
-    }
+  }) => writeEachEdit<(String, OcptLocationField), String>(pending, (key, value) {
+    final (locationId, field) = key;
 
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
-  }
+    return _writeLocationField(
+      database: database,
+      locationId: locationId,
+      field: field,
+      rawValue: value,
+    );
+  });
 
   /// Write a single location field edit through `OcptLocationsService.updateLocation`, translating
   /// [field] into the matching named argument (see `OcptLocationField`'s own doc comment for the
@@ -941,20 +932,11 @@ class OcptResourcesLocationsBloc
   Future<OcptDatabaseOutcome> _writeAllPendingSetFields({
     required OcptProjectDatabase database,
     required Map<(String, OcptSetField), String> pending,
-  }) async {
-    for (final entry in pending.entries) {
-      final (setId, field) = entry.key;
-      final written = await withEditBases(
-        [entry.key],
-        () => _writeSetField(database: database, setId: setId, field: field, rawValue: entry.value),
-      );
-      if (written.isError) {
-        return written;
-      }
-    }
+  }) => writeEachEdit<(String, OcptSetField), String>(pending, (key, value) {
+    final (setId, field) = key;
 
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
-  }
+    return _writeSetField(database: database, setId: setId, field: field, rawValue: value);
+  });
 
   /// Write a single set field edit through `OcptLocationsService.updateSet`, translating [field]
   /// into the matching named argument (see `OcptSetField`'s own doc comment for the mapping).

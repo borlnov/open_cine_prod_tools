@@ -670,41 +670,23 @@ class OcptShotListStoryboardBloc
   Future<OcptDatabaseOutcome> _writeAllPendingEdits({
     required OcptOpenProjectModel project,
     required Map<OcptShotListPendingEditKey, String> pending,
-  }) async {
-    for (final entry in pending.entries) {
-      switch (entry.key) {
-        case OcptShotListPanelCommentEditKey(:final panelId):
-          final commentWritten = await withEditBases(
-            [entry.key],
-            () => _storyboardService.updatePanelComment(
-              database: project.database,
-              panelId: panelId,
-              comment: entry.value,
-            ),
-          );
-          if (commentWritten.isError) {
-            return commentWritten;
-          }
-        case OcptShotListAnnotationTextEditKey(:final annotationId):
-          final textWritten = await withEditBases(
-            [entry.key],
-            () => _storyboardService.updateAnnotation(
-              database: project.database,
-              annotationId: annotationId,
-              text: Value(entry.value),
-            ),
-          );
-          if (textWritten.isError) {
-            return textWritten;
-          }
-        case OcptShotListShotFieldEditKey() ||
-            OcptShotListSetNameEditKey() ||
-            OcptShotListSymbolLabelEditKey():
-          // The other kinds of edit are the mode's own and are never recorded here.
-          break;
-      }
-    }
-
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
-  }
+  }) => writeEachEdit<OcptShotListPendingEditKey, String>(
+    pending,
+    (key, value) async => switch (key) {
+      OcptShotListPanelCommentEditKey(:final panelId) => _storyboardService.updatePanelComment(
+        database: project.database,
+        panelId: panelId,
+        comment: value,
+      ),
+      OcptShotListAnnotationTextEditKey(:final annotationId) => _storyboardService.updateAnnotation(
+        database: project.database,
+        annotationId: annotationId,
+        text: Value(value),
+      ),
+      // The other kinds of edit are the mode's own and are never recorded here.
+      OcptShotListShotFieldEditKey() ||
+      OcptShotListSetNameEditKey() ||
+      OcptShotListSymbolLabelEditKey() => null,
+    },
+  );
 }
