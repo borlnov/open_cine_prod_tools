@@ -876,7 +876,7 @@ void main() {
       await closeAll(board, mode);
     });
 
-    test("a failing comment write raises the write error and forgets the comment", () async {
+    test("a failing comment write raises the write error and keeps the comment", () async {
       await writeScreenplay(twoSceneText);
       final mounted = await mountWithAPanel(fieldEditDebounce: const Duration(days: 1));
       final mode = mounted.mode;
@@ -892,7 +892,7 @@ void main() {
       await mode.flushAllPendingWrites();
 
       expect(board.state.hasWriteError, isTrue);
-      expect(board.state.pendingFieldEdits, isEmpty);
+      expect(board.state.pendingFieldEdits, isNotEmpty);
 
       await closeAll(board, mode);
     });
