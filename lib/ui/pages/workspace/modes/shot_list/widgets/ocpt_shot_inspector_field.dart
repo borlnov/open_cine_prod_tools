@@ -5,6 +5,10 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_tint.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_text_controller_sync.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
 /// The number of lines a [OcptShotInspectorField.multiline] field is tall before it grows with
 /// what is typed into it.
@@ -84,6 +88,14 @@ class OcptShotInspectorField extends StatefulWidget {
   /// its own, since there is nothing left to complete.
   final ValueChanged<String>? onChanged;
 
+  /// The SQL name of the table of the row the field is a column of (its id is [shotId]), or null
+  /// for a field no conflict can be about: with [conflictColumnName], what tints the field while
+  /// one is open.
+  final String? conflictTableName;
+
+  /// The column of the field, spelt as a stamp spells it, or null.
+  final String? conflictColumnName;
+
   /// Class constructor
   const OcptShotInspectorField({
     super.key,
@@ -97,6 +109,8 @@ class OcptShotInspectorField extends StatefulWidget {
     this.inputFormatters,
     this.fieldWidth,
     required this.onChanged,
+    this.conflictTableName,
+    this.conflictColumnName,
   });
 
   /// Create the [_OcptShotInspectorFieldState] holding the state of the shot inspector field.
@@ -123,16 +137,38 @@ class _OcptShotInspectorFieldState extends State<OcptShotInspectorField> {
   void didUpdateWidget(covariant OcptShotInspectorField oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (widget.shotId != _trackedShotId || widget.value != _controller.text) {
+    if (widget.shotId != _trackedShotId) {
       _controller.text = widget.value;
       _trackedShotId = widget.shotId;
+    } else {
+      // A value changed elsewhere (a decision, a merge) lands without moving the caret.
+      ocptShowExternalText(_controller, widget.value);
     }
   }
 
   /// Build the shot inspector field as a [Padding].
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final tableName = widget.conflictTableName;
+    final columnName = widget.conflictColumnName;
+    if (tableName == null || columnName == null) {
+      return _buildField(context, isInConflict: false);
+    }
+
+    return OcptConflictsBuilder(
+      builder: (context, state) => _buildField(
+        context,
+        isInConflict: state.openFor(tableName, widget.shotId, columnName).isNotEmpty,
+      ),
+    );
+  }
+
+  /// Build the field as a [Padding], tinted when [isInConflict].
+  Widget _buildField(BuildContext context, {required bool isInConflict}) {
+    final warning = ocptWarningColor(context);
+    final theme = isInConflict
+        ? ocptConflictTintedTheme(Theme.of(context), warning)
+        : Theme.of(context);
     final label = widget.label;
 
     return Padding(
@@ -144,15 +180,18 @@ class _OcptShotInspectorFieldState extends State<OcptShotInspectorField> {
             Text(
               label.toUpperCase(),
               style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+                color: isInConflict ? warning : theme.colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 4),
           ],
-          _OcptShotInspectorFieldInput(
-            field: widget,
-            controller: _controller,
-            focusNode: _focusNode,
+          Theme(
+            data: theme,
+            child: _OcptShotInspectorFieldInput(
+              field: widget,
+              controller: _controller,
+              focusNode: _focusNode,
+            ),
           ),
         ],
       ),

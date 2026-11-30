@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_set.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 
 /// The floor plans view's own set tabs, sitting in `OcptShotListCentreHeader`'s trailing slot: a
 /// tab per set of the selected sequence, each
@@ -208,6 +210,11 @@ class _SetTab extends StatelessWidget {
               _PlacedShotCountBadge(
                 count: tabs.placedShotCountOf(floorPlanSet.id),
                 isSelected: isSelected,
+              ),
+              OcptConflictRowMark(
+                tableName: 'floor_plan_sets',
+                rowId: floorPlanSet.id,
+                mode: OcptWorkspaceMode.shotList,
               ),
               if (onSetDeleteRequested != null) ...[
                 const SizedBox(width: 4),

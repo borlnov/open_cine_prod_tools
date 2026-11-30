@@ -38,6 +38,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_copy_blocking_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_scenario_coverage_export_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_centre.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_conflict_host.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_inspector_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_read_only_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_sequence_body.dart';
@@ -127,7 +128,10 @@ class OcptShotListMode extends StatelessWidget {
             OcptShotListFloorPlanPlacementsBloc(modeBloc: context.read<OcptShotListBloc>()),
       ),
     ],
-    child: _ShotListView(hasRevealRequest: revealRequest != null),
+    child: OcptShotListConflictHost(
+      request: objectRevealRequest,
+      child: _ShotListView(hasRevealRequest: revealRequest != null),
+    ),
   );
 }
 
@@ -167,11 +171,8 @@ class _ShotListViewState extends State<_ShotListView> {
     super.initState();
 
     if (widget.hasRevealRequest) {
-      // The bloc already has the request — it was handed it at construction, above — so all that
-      // is left is telling the workspace it has been taken into account, exactly as
-      // `_ResourcesViewState.initState` does for `OcptResourcesRevealRequest`. Dispatched here
-      // rather than during the build that reads it, since emitting a state while the tree is being
-      // built is not allowed.
+      // The bloc was handed the request at construction: tell the workspace it was taken, here
+      // rather than during a build, where emitting a state is not allowed.
       context.read<OcptWorkspaceBloc>().add(const OcptWorkspaceRevealRequestConsumedEvent());
     }
   }
@@ -225,10 +226,8 @@ class _ShotListViewState extends State<_ShotListView> {
                 ),
                 modeLabel: Tr.of(context).workspaceModeLabelShotList,
                 onExportRequested: (anchor) => unawaited(_requestExport(context, state, anchor)),
-                // The mode's `⋮` overflow menu: resetting the panel layout, alone — the exports are
-                // the toolbar's own `Export` button and its panel (see [_requestExport]). A `⋮`
-                // holding one entry is thin, but honest: moving it somewhere else is a separate
-                // question.
+                // The `⋮` overflow menu holds the panel layout reset alone: the exports are the
+                // toolbar's own `Export` button (see [_requestExport]).
                 overflowEntries: [
                   PopupMenuItem<void>(
                     onTap: () => context.read<OcptShotListBloc>().add(

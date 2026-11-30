@@ -9,7 +9,9 @@ import 'package:open_cine_prod_tools/models/ocpt_storyboard_annotation.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_tool.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_inspector_field.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_referenced_image.dart';
 
 /// The side of the small thumbnail every row of [OcptStoryboardPanelsGroup] leads with.
@@ -489,11 +491,20 @@ class _PanelRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  "$rank/$total",
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                Row(
+                  children: [
+                    Text(
+                      "$rank/$total",
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    OcptConflictRowMark(
+                      tableName: 'storyboard_panels',
+                      rowId: panel.id,
+                      mode: OcptWorkspaceMode.shotList,
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 4),
                 // `shotId` only ever tracks a switch of what this field is bound to (see its own
@@ -505,6 +516,8 @@ class _PanelRow extends StatelessWidget {
                   multiline: true,
                   hintText: tr.shotListBoardPanelCommentHint,
                   onChanged: onCommentChanged,
+                  conflictTableName: 'storyboard_panels',
+                  conflictColumnName: 'comment',
                 ),
               ],
             ),

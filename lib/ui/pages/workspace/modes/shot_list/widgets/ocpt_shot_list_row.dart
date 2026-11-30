@@ -7,8 +7,10 @@ import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_placement.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_table_column.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_table_constants.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
@@ -95,22 +97,35 @@ class OcptShotListRow extends StatelessWidget {
               for (var index = 0; index < columns.length; index++)
                 Padding(
                   padding: const EdgeInsets.only(right: ocptShotListTableColumnGap),
-                  child: SizedBox(
-                    width: widths[index],
-                    child: Text(
-                      columns[index].valueFor(context, shot, sequenceHeading, placements),
-                      maxLines: columns[index].wraps ? null : 1,
-                      overflow: columns[index].wraps ? TextOverflow.clip : TextOverflow.ellipsis,
-                      softWrap: columns[index].wraps,
-                      textAlign: columns[index].alignment,
-                      style: _styleFor(context, columns[index]),
-                    ),
-                  ),
+                  child: SizedBox(width: widths[index], child: _cell(context, index)),
                 ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  /// Build the cell of the column [index]: its text, and after the shot code the dot telling an
+  /// open conflict about the shot or what it holds.
+  Widget _cell(BuildContext context, int index) {
+    final cell = Text(
+      columns[index].valueFor(context, shot, sequenceHeading, placements),
+      maxLines: columns[index].wraps ? null : 1,
+      overflow: columns[index].wraps ? TextOverflow.clip : TextOverflow.ellipsis,
+      softWrap: columns[index].wraps,
+      textAlign: columns[index].alignment,
+      style: _styleFor(context, columns[index]),
+    );
+    if (columns[index] != OcptShotListTableColumn.shot) {
+      return cell;
+    }
+
+    return Row(
+      children: [
+        Flexible(child: cell),
+        OcptConflictRowMark(tableName: 'shots', rowId: shot.id, mode: OcptWorkspaceMode.shotList),
+      ],
     );
   }
 

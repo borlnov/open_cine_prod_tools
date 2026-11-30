@@ -13,12 +13,14 @@ import 'package:open_cine_prod_tools/models/ocpt_shot_field_suggestions.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_check_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_difficulty_axis.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_editable_field.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_character_chips.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_coverage_summary.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_difficulty_rating.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_inspector_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_inspector_read_only_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_status_pill.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_inspector_group.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_section_title.dart';
@@ -167,6 +169,11 @@ class OcptShotInspectorPanel extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        OcptConflictInspectorGroup(
+          tableName: 'shots',
+          rowId: shot.id,
+          mode: OcptWorkspaceMode.shotList,
+        ),
         Row(
           children: [
             Text(
@@ -242,6 +249,8 @@ class OcptShotInspectorPanel extends StatelessWidget {
           suggestions: suggestions.framings,
           multiline: true,
           onChanged: _onFieldChangedOrNull(OcptShotListEditableField.framing),
+          conflictTableName: 'shots',
+          conflictColumnName: 'framing',
         ),
         OcptShotInspectorField(
           shotId: shot.id,
@@ -250,6 +259,8 @@ class OcptShotInspectorPanel extends StatelessWidget {
           suggestions: suggestions.cameraMoves,
           multiline: true,
           onChanged: _onFieldChangedOrNull(OcptShotListEditableField.cameraMove),
+          conflictTableName: 'shots',
+          conflictColumnName: 'cameraMove',
         ),
         OcptShotInspectorField(
           shotId: shot.id,
@@ -309,6 +320,8 @@ class OcptShotInspectorPanel extends StatelessWidget {
           suggestions: suggestions.sounds,
           multiline: true,
           onChanged: _onFieldChangedOrNull(OcptShotListEditableField.sound),
+          conflictTableName: 'shots',
+          conflictColumnName: 'sound',
         ),
         OcptShotInspectorReadOnlyField(
           label: tr.shotListInspectorSequenceLabel,
@@ -324,6 +337,8 @@ class OcptShotInspectorPanel extends StatelessWidget {
           value: fieldValueOf(OcptShotListEditableField.notes),
           multiline: true,
           onChanged: _onFieldChangedOrNull(OcptShotListEditableField.notes),
+          conflictTableName: 'shots',
+          conflictColumnName: 'notes',
         ),
         const SizedBox(height: 8),
 
@@ -335,6 +350,8 @@ class OcptShotInspectorPanel extends StatelessWidget {
           value: fieldValueOf(OcptShotListEditableField.locationNotes),
           multiline: true,
           onChanged: _onFieldChangedOrNull(OcptShotListEditableField.locationNotes),
+          conflictTableName: 'shots',
+          conflictColumnName: 'locationNotes',
         ),
         const SizedBox(height: 20),
 

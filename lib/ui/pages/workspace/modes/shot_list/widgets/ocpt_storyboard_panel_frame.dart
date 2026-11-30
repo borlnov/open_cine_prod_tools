@@ -8,7 +8,9 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_tool.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_annotation_overlay.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_referenced_image.dart';
 
 /// One imported frame of a shot's storyboard: its image (or the placeholder, at the same aspect
@@ -158,7 +160,18 @@ class OcptStoryboardPanelFrame extends StatelessWidget {
                 Positioned(
                   top: 4,
                   left: 4,
-                  child: _RankBadge(rank: rank, total: total),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _RankBadge(rank: rank, total: total),
+                      OcptConflictRowMark(
+                        tableName: 'storyboard_panels',
+                        rowId: panel.id,
+                        mode: OcptWorkspaceMode.shotList,
+                        leadingGap: 4,
+                      ),
+                    ],
+                  ),
                 ),
                 if (onReplaceRequested != null || onDeleteRequested != null)
                   Positioned(
