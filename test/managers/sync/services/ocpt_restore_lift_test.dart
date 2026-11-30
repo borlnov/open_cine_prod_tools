@@ -257,12 +257,12 @@ void main() {
 
       final cards = await a.conflictsOf(OcptSyncConflictKind.editVersusDelete);
       expect(cards, hasLength(2));
-      final current = await a.read('shots', 'shot-1', 'framing') as String;
-      OcptSyncConflictRow cardWith(bool isCurrent) => cards.firstWhere(
+      final current = (await a.read('shots', 'shot-1', 'framing'))! as String;
+      OcptSyncConflictRow cardWith({required bool isCurrent}) => cards.firstWhere(
         (card) => (ocptDecodeFieldValues(card.loserText)['framing'] == current) == isCurrent,
       );
-      final replacing = cardWith(false);
-      final other = cardWith(true);
+      final replacing = cardWith(isCurrent: false);
+      final other = cardWith(isCurrent: true);
       final replacingValue = ocptDecodeFieldValues(replacing.loserText)['framing'];
 
       expect(

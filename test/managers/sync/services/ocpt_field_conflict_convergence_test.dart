@@ -248,7 +248,7 @@ void main() {
                 role,
                 OcptRolesTableCompanion.insert(id: role, name: role, kind: OcptRoleKind.speaking),
               );
-              await replica.sync(nowhere, relayId: 'relay-1');
+              await replica.sync(nowhere);
               await replica.sync(relays[1], relayId: 'relay-2');
               final token = 'secret-${counter++}';
               tokens[person]!.add(token);
