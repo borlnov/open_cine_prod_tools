@@ -221,6 +221,11 @@ class OcptRowStampService extends AbsWithLifeCycle {
     }
 
     final allBases = {...?ocptCurrentEditBases()?[(table.actualTableName, rowId)], ...?bases};
+    assert(
+      allBases.keys.every(current.toJson().containsKey),
+      'The bases of ${table.actualTableName} name a column that is no key of its row: '
+      '${allBases.keys.where((key) => !current.toJson().containsKey(key))}',
+    );
     if (allBases.isEmpty) {
       await database.into(table).insertOnConflictUpdate(_fullyPresentCompanion(next));
       stamps?._stamp(table: table, rowId: rowId, columnNames: changedColumnNames);
