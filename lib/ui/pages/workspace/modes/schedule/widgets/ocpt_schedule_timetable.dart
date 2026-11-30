@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_dragged_block.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_timetable_row.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_anchor.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
 
 /// One slot's own timetable: its chained blocks in `sortKey` order, each with its computed start
@@ -455,41 +456,45 @@ class _OcptScheduleBlockRow extends StatelessWidget {
 
   /// Build the schedule block row as an [OcptScheduleTimetableRow].
   @override
-  Widget build(BuildContext context) => OcptScheduleTimetableRow(
-    block: block,
-    entry: timetable.entryByBlockId[block.id],
-    isOverrun: timetable.overrunBlockIds.contains(block.id),
-    shot: block.kind == OcptShootingBlockKind.shot && block.shotId != null
-        ? timetable.shotOf(block.shotId!)
-        : null,
-    roles: timetable.roles,
-    roleCandidateById: timetable.roleCandidateById,
-    isSelected: block.id == timetable.selectedBlockId,
-    reorderIndex: reorderIndex,
-    sequences: timetable.sequences,
-    otherSlots: timetable.otherSlots,
-    onSelected: () => timetable.onBlockSelected(block.id),
-    onDurationChanged: timetable.onDurationChanged == null
-        ? null
-        : (durationMinutes) => timetable.onDurationChanged!(block.id, durationMinutes),
-    onAnchorChanged: timetable.onAnchorChanged == null
-        ? null
-        : (anchorMinute) => timetable.onAnchorChanged!(block.id, anchorMinute),
-    onShotStatusChanged: timetable.onShotStatusChanged == null || block.shotId == null
-        ? null
-        : (status) => timetable.onShotStatusChanged!(block.shotId!, status),
-    onSequenceChanged: timetable.onHoldSequenceChanged == null
-        ? null
-        : (sceneId) => timetable.onHoldSequenceChanged!(block.id, sceneId),
-    onCandidateAdded: timetable.onCandidateAdded == null
-        ? null
-        : (roleCandidateId) => timetable.onCandidateAdded!(block.id, roleCandidateId),
-    onCandidateRemoved: timetable.onCandidateRemoved,
-    onDeletionRequested: timetable.onDeletionRequested == null
-        ? null
-        : () => timetable.onDeletionRequested!(block.id),
-    onMovedToSlot: timetable.onBlockMovedToSlot == null
-        ? null
-        : (targetSlotId) => timetable.onBlockMovedToSlot!(block.id, targetSlotId),
+  Widget build(BuildContext context) => OcptRevealAnchor(
+    tableName: 'shooting_day_blocks',
+    rowId: block.id,
+    child: OcptScheduleTimetableRow(
+      block: block,
+      entry: timetable.entryByBlockId[block.id],
+      isOverrun: timetable.overrunBlockIds.contains(block.id),
+      shot: block.kind == OcptShootingBlockKind.shot && block.shotId != null
+          ? timetable.shotOf(block.shotId!)
+          : null,
+      roles: timetable.roles,
+      roleCandidateById: timetable.roleCandidateById,
+      isSelected: block.id == timetable.selectedBlockId,
+      reorderIndex: reorderIndex,
+      sequences: timetable.sequences,
+      otherSlots: timetable.otherSlots,
+      onSelected: () => timetable.onBlockSelected(block.id),
+      onDurationChanged: timetable.onDurationChanged == null
+          ? null
+          : (durationMinutes) => timetable.onDurationChanged!(block.id, durationMinutes),
+      onAnchorChanged: timetable.onAnchorChanged == null
+          ? null
+          : (anchorMinute) => timetable.onAnchorChanged!(block.id, anchorMinute),
+      onShotStatusChanged: timetable.onShotStatusChanged == null || block.shotId == null
+          ? null
+          : (status) => timetable.onShotStatusChanged!(block.shotId!, status),
+      onSequenceChanged: timetable.onHoldSequenceChanged == null
+          ? null
+          : (sceneId) => timetable.onHoldSequenceChanged!(block.id, sceneId),
+      onCandidateAdded: timetable.onCandidateAdded == null
+          ? null
+          : (roleCandidateId) => timetable.onCandidateAdded!(block.id, roleCandidateId),
+      onCandidateRemoved: timetable.onCandidateRemoved,
+      onDeletionRequested: timetable.onDeletionRequested == null
+          ? null
+          : () => timetable.onDeletionRequested!(block.id),
+      onMovedToSlot: timetable.onBlockMovedToSlot == null
+          ? null
+          : (targetSlotId) => timetable.onBlockMovedToSlot!(block.id, targetSlotId),
+    ),
   );
 }

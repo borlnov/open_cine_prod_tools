@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/o
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_episode_band.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_shot_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_workspace_episode_label.dart';
 
@@ -137,118 +138,132 @@ class OcptScheduleLeftDock extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: CustomScrollView(
-            slivers: [
-              if (days.isEmpty)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    child: Text(
-                      tr.scheduleDaysEmptyHint,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+          child: OcptRevealScrollTarget(
+            indexOf: _dayIndexOf,
+            builder: (context, controller) => CustomScrollView(
+              controller: controller,
+              slivers: [
+                if (days.isEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      child: Text(
+                        tr.scheduleDaysEmptyHint,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
+                  )
+                else
+                  SliverList.builder(
+                    itemCount: days.length,
+                    itemBuilder: (context, index) {
+                      final day = days[index];
+                      return _OcptScheduleDayCard(
+                        day: day,
+                        isSelected: day.id == selectedDayId,
+                        blockCount: blockCountByDayId[day.id] ?? 0,
+                        location: firstLocationByDayId[day.id],
+                        alerts: alertsOfDay(day.id),
+                        onSelected: () => onDaySelected(day.id),
+                        onDateChangeRequested: onDayDateChangeRequested == null
+                            ? null
+                            : () => _pickDateThen(
+                                context,
+                                (date) => onDayDateChangeRequested!(day.id, date),
+                                initialDate: day.date,
+                              ),
+                        onDuplicationRequested: onDayDuplicationRequested == null
+                            ? null
+                            : () => _pickDateThen(
+                                context,
+                                (date) => onDayDuplicationRequested!(day.id, date),
+                              ),
+                        onDeletionRequested: onDayDeletionRequested == null
+                            ? null
+                            : () => onDayDeletionRequested!(day.id),
+                      );
+                    },
                   ),
-                )
-              else
+                SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 8),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                tr.scheduleUnplacedPanelTitle,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                  letterSpacing: 0.4,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              unplacedGroups.isEmpty
+                                  ? tr.scheduleUnplacedAllPlaced
+                                  : tr.scheduleUnplacedCount(_totalUnplacedCount),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // One [_OcptScheduleUnplacedGroupSection] per group of [unplacedGroups], banded by
+                // episode ([OcptScheduleEpisodeBand]) while [episodes] holds more than one. A
+                // single-episode project names no episode anywhere (ADR 0019), so with one episode
+                // or none this reads flat, and an episode left with nothing to place draws no band
+                // at all — a band over nothing would read as a heading that lies, the same argument
+                // the elements grid's own category band makes (`docs/architecture/schedule.md`).
                 SliverList.builder(
-                  itemCount: days.length,
+                  itemCount: unplacedRows.length,
                   itemBuilder: (context, index) {
-                    final day = days[index];
-                    return _OcptScheduleDayCard(
-                      day: day,
-                      isSelected: day.id == selectedDayId,
-                      blockCount: blockCountByDayId[day.id] ?? 0,
-                      location: firstLocationByDayId[day.id],
-                      alerts: alertsOfDay(day.id),
-                      onSelected: () => onDaySelected(day.id),
-                      onDateChangeRequested: onDayDateChangeRequested == null
-                          ? null
-                          : () => _pickDateThen(
-                              context,
-                              (date) => onDayDateChangeRequested!(day.id, date),
-                              initialDate: day.date,
-                            ),
-                      onDuplicationRequested: onDayDuplicationRequested == null
-                          ? null
-                          : () => _pickDateThen(
-                              context,
-                              (date) => onDayDuplicationRequested!(day.id, date),
-                            ),
-                      onDeletionRequested: onDayDeletionRequested == null
-                          ? null
-                          : () => onDayDeletionRequested!(day.id),
+                    final row = unplacedRows[index];
+                    if (row.group case final group?) {
+                      return _OcptScheduleUnplacedGroupSection(
+                        group: group,
+                        storyboardThumbnailPathByShotId: storyboardThumbnailPathByShotId,
+                        selectedShotId: selectedShotId,
+                        onShotSelected: onShotSelected,
+                      );
+                    }
+                    // The band insets itself horizontally by nothing, so this list frames it in
+                    // the very padding its own sequence sections carry — see
+                    // [OcptScheduleEpisodeBand]'s doc comment.
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: OcptScheduleEpisodeBand(
+                        label: ocptWorkspaceEpisodeLabelOf(tr, row.episode!),
+                      ),
                     );
                   },
                 ),
-              SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: 8),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              tr.scheduleUnplacedPanelTitle,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                                letterSpacing: 0.4,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            unplacedGroups.isEmpty
-                                ? tr.scheduleUnplacedAllPlaced
-                                : tr.scheduleUnplacedCount(_totalUnplacedCount),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              // One [_OcptScheduleUnplacedGroupSection] per group of [unplacedGroups], banded by
-              // episode ([OcptScheduleEpisodeBand]) while [episodes] holds more than one. A
-              // single-episode project names no episode anywhere (ADR 0019), so with one episode
-              // or none this reads flat, and an episode left with nothing to place draws no band
-              // at all — a band over nothing would read as a heading that lies, the same argument
-              // the elements grid's own category band makes (`docs/architecture/schedule.md`).
-              SliverList.builder(
-                itemCount: unplacedRows.length,
-                itemBuilder: (context, index) {
-                  final row = unplacedRows[index];
-                  if (row.group case final group?) {
-                    return _OcptScheduleUnplacedGroupSection(
-                      group: group,
-                      storyboardThumbnailPathByShotId: storyboardThumbnailPathByShotId,
-                      selectedShotId: selectedShotId,
-                      onShotSelected: onShotSelected,
-                    );
-                  }
-                  // The band insets itself horizontally by nothing, so this list frames it in
-                  // the very padding its own sequence sections carry — see
-                  // [OcptScheduleEpisodeBand]'s doc comment.
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: OcptScheduleEpisodeBand(
-                      label: ocptWorkspaceEpisodeLabelOf(tr, row.episode!),
-                    ),
-                  );
-                },
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 12)),
-            ],
+                const SliverToBoxAdapter(child: SizedBox(height: 12)),
+              ],
+            ),
           ),
         ),
       ],
     );
+  }
+
+  /// Get the index of the card of the day a `shooting_days` row names, or null for any other row.
+  int? _dayIndexOf(String tableName, String rowId) {
+    if (tableName != 'shooting_days') {
+      return null;
+    }
+    final index = days.indexWhere((day) => day.id == rowId);
+
+    return index < 0 ? null : index;
   }
 
   /// Get the unplaced rows in display order: every group, preceded by its episode's band while

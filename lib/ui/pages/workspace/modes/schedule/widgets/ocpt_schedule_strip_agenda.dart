@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_shooting_day_timelines.da
 import 'package:open_cine_prod_tools/models/rules/ocpt_shooting_timeline_entry.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_day_alert_badge.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
 
 /// The strip agenda: one card per shooting day, in order, each carrying its own placed shots as
@@ -96,26 +97,41 @@ class OcptScheduleStripAgenda extends StatelessWidget {
       );
     }
 
-    return ListView.separated(
-      itemCount: days.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 9),
-      itemBuilder: (context, index) {
-        final day = days[index];
-        return _OcptScheduleStripDayCard(
-          day: day,
-          isSelected: day.id == selectedDayId,
-          location: firstLocationByDayId[day.id],
-          tint: dayTintOf(day.id),
-          blocks: blocksByDayId[day.id] ?? const [],
-          shotOf: shotOf,
-          timeline: timelineOf(day.id),
-          arrivalMinute: arrivalMinuteOf(day.id),
-          alerts: alertsOfDay(day.id),
-          onSelected: () => onDayOpenRequested(day.id),
-          onBlockSelected: (blockId) => onBlockSelected(blockId, day.id),
-        );
-      },
+    return OcptRevealScrollTarget(
+      indexOf: _dayIndexOf,
+      builder: (context, controller) => ListView.separated(
+        controller: controller,
+        itemCount: days.length,
+        separatorBuilder: (context, index) => const SizedBox(height: 9),
+        itemBuilder: (context, index) {
+          final day = days[index];
+          return _OcptScheduleStripDayCard(
+            day: day,
+            isSelected: day.id == selectedDayId,
+            location: firstLocationByDayId[day.id],
+            tint: dayTintOf(day.id),
+            blocks: blocksByDayId[day.id] ?? const [],
+            shotOf: shotOf,
+            timeline: timelineOf(day.id),
+            arrivalMinute: arrivalMinuteOf(day.id),
+            alerts: alertsOfDay(day.id),
+            onSelected: () => onDayOpenRequested(day.id),
+            onBlockSelected: (blockId) => onBlockSelected(blockId, day.id),
+          );
+        },
+      ),
     );
+  }
+
+  /// Get the index of the child of the day a `shooting_days` row names, or null for any other row.
+  /// The list is separated: its children alternate a day and a separator.
+  int? _dayIndexOf(String tableName, String rowId) {
+    if (tableName != 'shooting_days') {
+      return null;
+    }
+    final index = days.indexWhere((day) => day.id == rowId);
+
+    return index < 0 ? null : index * 2;
   }
 }
 
