@@ -185,6 +185,24 @@ void main() {
     expect(await database.select(database.ocptSyncConflictsTable).get(), isEmpty);
   });
 
+  test('a column this device wrote itself is never kept at a stale base', () async {
+    // The debounce fired and the reload did not finish: the base is older than this device's own
+    // last write, and the new value is that stale base again (typed back, Ctrl+Z).
+    final current = await insertShot(framing: 'own write', writer: 'me');
+    await save(current, current.copyWith(framing: 'base'), bases: {'framing': 'base'});
+
+    expect((await database.select(database.ocptShotsTable).getSingle()).framing, 'base');
+    expect(await database.select(database.ocptSyncConflictsTable).get(), isEmpty);
+  });
+
+  test('a column nobody stamped is written whatever its base', () async {
+    final current = await insertShot(framing: 'stored');
+    await database.delete(database.ocptRowFieldVersionsTable).go();
+    await save(current, current.copyWith(framing: 'base'), bases: {'framing': 'base'});
+
+    expect((await database.select(database.ocptShotsTable).getSingle()).framing, 'base');
+  });
+
   test('a row only an erased person owns is not told', () async {
     await database
         .into(database.ocptPeopleTable)

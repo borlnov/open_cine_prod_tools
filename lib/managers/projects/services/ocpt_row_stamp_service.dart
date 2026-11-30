@@ -225,14 +225,30 @@ class OcptRowStampService extends AbsWithLifeCycle {
       return;
     }
 
-    // A column whose new value is its base is one the person did not change: what is stored now
-    // (another replica's write, or this one's from another window) stays, and is not stamped.
+    // A column whose new value is its base is one the person did not change: what another device
+    // wrote there stays, and is not stamped. A column this device wrote itself, or nobody stamped,
+    // is the person's own to change back, whatever the base says.
     final nextJson = next.toJson();
-    final kept = {
-      for (final column in changedColumnNames)
-        if (allBases.containsKey(column) && ocptSameFieldValue(nextJson[column], allBases[column]))
-          column,
-    };
+    final kept = <String>{};
+    if (stamps != null) {
+      for (final column in changedColumnNames) {
+        if (!allBases.containsKey(column) ||
+            !ocptSameFieldValue(nextJson[column], allBases[column])) {
+          continue;
+        }
+        final stamp =
+            await (database.select(database.ocptRowFieldVersionsTable)..where(
+                  (stamp) =>
+                      stamp.targetTableName.equals(table.actualTableName) &
+                      stamp.rowId.equals(rowId) &
+                      stamp.columnName.equals(column),
+                ))
+                .getSingleOrNull();
+        if (stamp != null && stamp.deviceId != stamps.deviceId) {
+          kept.add(column);
+        }
+      }
+    }
     final written = changedColumnNames.where((column) => !kept.contains(column)).toList();
     if (written.isEmpty) {
       return;
