@@ -556,20 +556,15 @@ class OcptBudgetExpensesBloc
     restartDebounce(_fieldEditDebounce, const OcptBudgetFieldEditFlushRequestedEvent());
   }
 
-  /// Remember the text [field] of the row [targetId] shows now, as the base of the edit that
-  /// starts: only the text fields, a number being parsed before it is written.
+  /// Remember the value [field] of the row [targetId] holds now, as the base of the edit that
+  /// starts: the text of a text field, and the number a numeric field is parsed to before it is
+  /// written.
   void _rememberFieldBase(String targetId, OcptBudgetField field) {
     final isAccount =
         field == OcptBudgetField.accountLabel ||
         field == OcptBudgetField.accountCode ||
-        field == OcptBudgetField.accountSimpleLabel;
-    final isLine =
-        field == OcptBudgetField.lineLabel ||
-        field == OcptBudgetField.lineUnit ||
-        field == OcptBudgetField.lineNotes;
-    if (!isAccount && !isLine) {
-      return;
-    }
+        field == OcptBudgetField.accountSimpleLabel ||
+        field == OcptBudgetField.accountEstimateToComplete;
 
     rememberEditBase(
       (targetId, field),
@@ -579,8 +574,12 @@ class OcptBudgetExpensesBloc
         OcptBudgetField.accountLabel || OcptBudgetField.lineLabel => 'label',
         OcptBudgetField.accountCode => 'code',
         OcptBudgetField.accountSimpleLabel => 'simpleLabel',
+        OcptBudgetField.accountEstimateToComplete => 'estimateToCompleteCents',
+        OcptBudgetField.lineQuantity => 'quantityMilli',
         OcptBudgetField.lineUnit => 'unit',
-        _ => 'notes',
+        OcptBudgetField.lineUnitAmount => 'unitAmountCents',
+        OcptBudgetField.lineVatRateOverride => 'vatRateBasisPoints',
+        OcptBudgetField.lineNotes => 'notes',
       },
       stored: () {
         final accounts = modeBloc.state.accounts;
@@ -591,6 +590,7 @@ class OcptBudgetExpensesBloc
             _ when account == null => null,
             OcptBudgetField.accountLabel => account.label,
             OcptBudgetField.accountCode => account.code,
+            OcptBudgetField.accountEstimateToComplete => account.estimateToCompleteCents,
             _ => account.simpleLabel,
           };
         }
@@ -602,7 +602,10 @@ class OcptBudgetExpensesBloc
         return switch (field) {
           _ when line == null => null,
           OcptBudgetField.lineLabel => line.label,
+          OcptBudgetField.lineQuantity => line.quantityMilli,
           OcptBudgetField.lineUnit => line.unit,
+          OcptBudgetField.lineUnitAmount => line.unitPrice.amountCents,
+          OcptBudgetField.lineVatRateOverride => line.unitPrice.vatRateBasisPoints,
           _ => line.notes,
         };
       },

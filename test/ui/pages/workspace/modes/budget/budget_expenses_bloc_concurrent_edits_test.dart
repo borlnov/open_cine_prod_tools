@@ -204,6 +204,57 @@ void main() {
     );
   });
 
+  test('a quantity typed on while a peer wrote one is told in the journal', () async {
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+    final expensesBloc = buildExpenses(bloc, fieldEditDebounce: const Duration(days: 1));
+    final (_, lineId) = await openLine(bloc, expensesBloc);
+
+    expensesBloc.add(
+      OcptBudgetFieldChangedEvent(
+        targetId: lineId,
+        field: OcptBudgetField.lineQuantity,
+        rawValue: '3',
+      ),
+    );
+    await waitForState(expensesBloc, (state) => state.pendingFieldEdits.isNotEmpty);
+    await peerWrites('budget_lines', lineId, 'quantity_milli', 'quantityMilli', '5000');
+    await bloc.reload({OcptBudgetReloadScope.snapshot});
+
+    expect(await bloc.flushAllPendingWrites(), isTrue);
+
+    expect(bloc.state.accounts.expand((account) => account.lines).single.quantityMilli, 3000);
+    final journal = await conflictsOf(OcptSyncConflictKind.fieldJournal);
+    expect(journal, hasLength(1));
+    expect(journal.single.columnName, 'quantityMilli');
+    expect(journal.single.loserText, contains('5000'));
+  });
+
+  test('a unit price typed on while a peer wrote one is told in the journal', () async {
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+    final expensesBloc = buildExpenses(bloc, fieldEditDebounce: const Duration(days: 1));
+    final (_, lineId) = await openLine(bloc, expensesBloc);
+
+    expensesBloc.add(
+      OcptBudgetFieldChangedEvent(
+        targetId: lineId,
+        field: OcptBudgetField.lineUnitAmount,
+        rawValue: '12',
+      ),
+    );
+    await waitForState(expensesBloc, (state) => state.pendingFieldEdits.isNotEmpty);
+    await peerWrites('budget_lines', lineId, 'unit_amount_cents', 'unitAmountCents', '700');
+    await bloc.reload({OcptBudgetReloadScope.snapshot});
+
+    expect(await bloc.flushAllPendingWrites(), isTrue);
+
+    final journal = await conflictsOf(OcptSyncConflictKind.fieldJournal);
+    expect(journal, hasLength(1));
+    expect(journal.single.columnName, 'unitAmountCents');
+    expect(journal.single.loserText, contains('700'));
+  });
+
   test('a project nobody else writes to never raises anything', () async {
     await typeWhilePeerWrites(
       field: OcptBudgetField.lineNotes,
