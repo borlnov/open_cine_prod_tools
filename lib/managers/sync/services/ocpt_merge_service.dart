@@ -8,6 +8,7 @@ import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erasure_scrub.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_scene_fold_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_concurrency_detector.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_knowledge_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_screenplay_merge_service.dart';
@@ -26,6 +27,10 @@ import 'package:open_cine_prod_tools/types/ocpt_merge_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_quiet_tick_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_screenplay_merge_outcome.dart';
 import 'package:sqlite3/sqlite3.dart' show SqliteException;
+
+/// The tables a changeset can touch that leave a row under a scene another replica folded away or
+/// cut from the text: the rows naming a scene, the folds and the scenes themselves.
+final _sceneRowTables = {...OcptSceneFoldOps.touchingTables, 'scenes'};
 
 /// Thrown inside [OcptMergeService.applyChangeset]'s transaction when the changeset names a table
 /// or a column this replica does not know, or when the merge of a screenplay's text fails, so the
@@ -273,6 +278,19 @@ class OcptMergeService extends AbsOcptService {
     }
 
     final mergeService = screenplayMergeService;
+    if (mergeService != null &&
+        ownDeviceId != null &&
+        touchedTableNames.any(_sceneRowTables.contains)) {
+      // Rows written under a scene another replica folded away follow the survivor, and shots
+      // under a scene it cut from the text are detached, before the texts are derived.
+      final followed = await mergeService.followScenes(fileDatabase: fileDatabase);
+      if (!followed.status.isSuccess) {
+        throw _OcptMergeRefusal(
+          status: OcptMergeStatus.databaseError,
+          message: "Settling the rows under a folded scene failed",
+        );
+      }
+    }
     final derived = mergeService == null
         ? const <String>{}
         : await _mergeTextsAndDerive(

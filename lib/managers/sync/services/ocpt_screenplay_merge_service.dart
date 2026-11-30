@@ -251,6 +251,22 @@ class OcptScreenplayMergeService extends AbsOcptService {
     });
   });
 
+  /// Settle the rows another replica wrote under a scene that has been folded away or cut from the
+  /// text, on [fileDatabase] (`OcptScreenplayService.followFoldsAndDetach`): the engine path of a
+  /// changeset that touched a table naming a scene.
+  @useResult
+  Future<OcptDatabaseOutcome> followScenes({required OcptProjectDatabase fileDatabase}) =>
+      guardOutcome("followScenes", () async {
+        await fileDatabase.transaction(() async {
+          final stamps = await OcptRowStampService.seed(
+            database: fileDatabase,
+            deviceId: await deviceId(),
+          );
+          await screenplayService.followFoldsAndDetach(database: fileDatabase, stamps: stamps);
+          await stamps.flush(fileDatabase);
+        });
+      });
+
   /// Get what the decisions of the screenplay [screenplayId] sealed, to tell on which side of a
   /// later merge each of them is.
   Future<OcptDecidedConflicts> _decidedConflicts({

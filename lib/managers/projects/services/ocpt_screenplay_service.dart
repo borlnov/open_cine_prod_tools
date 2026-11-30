@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_breakdown_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_index_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_scene_fold_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_scene_index_merge_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_scene_index_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_service.dart';
@@ -380,6 +381,34 @@ class OcptScreenplayService extends AbsOcptService {
       currentFountainText: fountainText,
       stamps: stamps,
     );
+  }
+
+  /// Settle the rows written under a scene that is not one any more, on the engine path: the rows
+  /// under a scene with a fold fact follow its survivor (`OcptSceneFoldOps.followFolds`), and the
+  /// shots under a scene another replica cut from the text are detached the way a save detaches
+  /// them, so that they stay listed with their heading instead of vanishing with the scene.
+  ///
+  /// Never by heading, and nothing else moves: a scene a person deleted or cut has no fold, and
+  /// only its shots are detached. Runs inside the caller's transaction and stamps through [stamps],
+  /// which the caller flushes; a second run finds nothing to do.
+  Future<void> followFoldsAndDetach({
+    required OcptProjectDatabase database,
+    required OcptRowStampService stamps,
+  }) async {
+    await OcptSceneFoldOps.followFolds(database: database, stamps: stamps);
+
+    final cutScenes = await OcptSceneFoldOps.scenesCutUnderShots(database);
+    final scenesByScreenplay = <String, List<OcptSceneRow>>{};
+    for (final scene in cutScenes) {
+      scenesByScreenplay.putIfAbsent(scene.screenplayId, () => []).add(scene);
+    }
+    for (final scenes in scenesByScreenplay.values) {
+      await _shotListService.detachShotsFromDeletedScenes(
+        database: database,
+        scenesAboutToBeDeleted: scenes,
+        stamps: stamps,
+      );
+    }
   }
 
   /// Load every live episode of the project in [database] — every live `screenplays` row — in

@@ -1,0 +1,155 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'dart:io';
+
+import 'package:drift/drift.dart' hide isNotNull, isNull;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
+import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_scene_id.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
+
+import 'ocpt_field_conflict_test_doubles.dart';
+import 'ocpt_sync_replica_test_doubles.dart';
+
+const _heading = 'INT. HOUSE - DAY';
+
+/// Run the scenarios of the rows written under a scene another replica folded away.
+void main() {
+  setUpAll(() => OcptGlobalManager.instance);
+
+  late Directory tempDir;
+  late OcptFolderRemoteStorage relay;
+  final replicas = <OcptSyncReplica>[];
+
+  setUp(() async {
+    tempDir = await createRelayDirectory('ocpt_scene_folds_');
+    relay = OcptFolderRemoteStorage(Directory('${tempDir.path}/relay')..createSync());
+  });
+
+  tearDown(() async {
+    for (final replica in replicas) {
+      await replica.close();
+    }
+    replicas.clear();
+    await tempDir.delete(recursive: true);
+  });
+
+  Future<void> settle(List<OcptSyncReplica> all) async {
+    for (var round = 0; round < 4; round++) {
+      for (final replica in all) {
+        await replica.sync(relay);
+      }
+    }
+  }
+
+  Future<List<OcptSyncReplica>> shared() async {
+    final a = await OcptSyncReplica.first('device-a');
+    replicas.add(a);
+    await a.sync(relay);
+    final copy = await a.copyTo('device-b', File('${tempDir.path}/b.ocpt'));
+    replicas.add(copy);
+    await copy.sync(relay);
+
+    return [a, copy];
+  }
+
+  Future<void> insertShot(OcptSyncReplica replica, String id, String? sceneId) => replica.insertRow(
+    replica.database.ocptShotsTable,
+    id,
+    OcptShotsTableCompanion.insert(
+      id: id,
+      screenplayId: ocptSyncReplicaScreenplayId,
+      position: 0,
+      sceneId: Value(sceneId),
+    ),
+  );
+
+  Future<String?> sceneOfShot(OcptSyncReplica replica, String id) async =>
+      (await replica.read('shots', id, 'scene_id')) as String?;
+
+  Future<int> foldCount(OcptSyncReplica replica) async =>
+      (await replica.database.customSelect('SELECT COUNT(*) AS n FROM scene_folds').getSingle())
+          .read<int>('n');
+
+  test('a shot written under a scene the other replica folded follows the survivor', () async {
+    final all = await shared();
+    String idOf(String text) => ocptDeterministicSceneId(
+      screenplayId: ocptSyncReplicaScreenplayId,
+      fountainText: text,
+      headingIndex: 0,
+    );
+    // Texts whose scene of the heading gets, on A, the lower id: A's scene survives the fold.
+    var counter = 0;
+    String textFor(String who, int n) => '$_heading\n\nAction by $who $n.\n';
+    while (idOf(textFor('A', counter)).compareTo(idOf(textFor('B', counter))) >= 0) {
+      counter++;
+    }
+    final aScene = idOf(textFor('A', counter));
+    final bScene = idOf(textFor('B', counter));
+
+    await all[1].save(textFor('B', counter));
+    await all[1].sync(relay);
+    await all[0].save(textFor('A', counter));
+    await all[0].sync(relay);
+    expect(await foldCount(all[0]), 1, reason: 'A folded the two scenes of one heading');
+    expect(await all[0].liveSceneIds(), {_heading: aScene});
+
+    // B has not read the fold: it writes a shot under its own scene.
+    await insertShot(all[1], 'late-shot', bScene);
+    await settle(all);
+
+    for (final replica in all) {
+      expect(await sceneOfShot(replica, 'late-shot'), aScene, reason: replica.deviceId);
+      expect(await foldCount(replica), 1);
+    }
+    // The two texts conflict, which is the text's own matter: nothing about the moved shot does.
+    for (final replica in all) {
+      expect(await replica.conflictsOf(OcptSyncConflictKind.editVersusDelete), isEmpty);
+      expect(await replica.conflictsOf(OcptSyncConflictKind.fieldOverwritten), isEmpty);
+    }
+    final sent = await relayChangesetCount(relay);
+    await settle(all);
+    expect(await relayChangesetCount(relay), sent, reason: 'quiet once settled');
+  });
+
+  test('two identical headings: deleting one moves nothing, ever', () async {
+    final all = await shared();
+    await all[0].save('$_heading\n\nFirst.\n\n$_heading\n\nSecond.\n');
+    await settle(all);
+    final scenes = await all[0].liveScenes();
+    expect(scenes, hasLength(2));
+    await insertShot(all[0], 'shot-1', scenes[0].$1);
+    await insertShot(all[0], 'shot-2', scenes[1].$1);
+    await settle(all);
+
+    await all[0].save('$_heading\n\nFirst.\n');
+    await settle(all);
+
+    expect(await foldCount(all[0]), 0);
+    expect(await foldCount(all[1]), 0);
+    for (final replica in all) {
+      expect(await sceneOfShot(replica, 'shot-1'), scenes[0].$1, reason: 'the kept scene');
+      expect(await sceneOfShot(replica, 'shot-2'), isNull, reason: 'detached, not moved');
+    }
+  });
+
+  test('a shot written under a scene another replica cut from the text is detached', () async {
+    final all = await shared();
+    await all[0].save('$_heading\n\nFirst.\n\nINT. GARDEN - DAY\n\nSecond.\n');
+    await settle(all);
+    final garden = (await all[0].liveSceneIds())['INT. GARDEN - DAY']!;
+
+    await all[0].save('$_heading\n\nFirst.\n');
+    await insertShot(all[1], 'late-shot', garden);
+    await settle(all);
+
+    expect(await foldCount(all[0]), 0);
+    for (final replica in all) {
+      expect(await sceneOfShot(replica, 'late-shot'), isNull, reason: replica.deviceId);
+    }
+  });
+}

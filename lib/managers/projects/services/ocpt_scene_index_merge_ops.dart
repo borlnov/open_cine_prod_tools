@@ -35,6 +35,9 @@ abstract final class OcptSceneIndexMergeOps {
   /// - `shots`, `shot_coverages`, `breakdown_tags`, `shooting_day_blocks` and
   ///   `floor_plan_symbols`: each row is its own object, so each one is simply re-pointed.
   ///
+  /// The fold is also recorded, as a `scene_folds` row (*source* folded into *target*), so that a
+  /// row another replica writes later under *source* follows *target*.
+  ///
   /// Every write is stamped through [stamps], which the caller owns: it must already be seeded,
   /// runs
   /// inside the caller's transaction, and is flushed by the caller once. A merged scene is never
@@ -60,6 +63,47 @@ abstract final class OcptSceneIndexMergeOps {
       return;
     }
 
+    await moveChildren(
+      database: database,
+      sourceSceneId: sourceSceneId,
+      targetSceneId: targetSceneId,
+      stamps: stamps,
+    );
+
+    // The source goes last, once everything it carried has moved.
+    await _write(
+      database: database,
+      table: database.ocptScenesTable,
+      rowId: sourceSceneId,
+      current: source,
+      next: source.copyWith(isDeleted: true),
+      stamps: stamps,
+    );
+
+    // The fold is a fact: a row another replica writes later under the source follows the target
+    // (`OcptSceneFoldOps.followFolds`).
+    await OcptRowStampService.writeAndStamp(
+      database: database,
+      table: database.ocptSceneFoldsTable,
+      rowId: sourceSceneId,
+      current: await (database.select(
+        database.ocptSceneFoldsTable,
+      )..where((table) => table.sceneId.equals(sourceSceneId))).getSingleOrNull(),
+      next: OcptSceneFoldRow(sceneId: sourceSceneId, survivorId: targetSceneId, isDeleted: false),
+      stamps: stamps,
+    );
+  }
+
+  /// Re-point every live row that names scene [sourceSceneId] onto scene [targetSceneId], merging
+  /// what the user wrote on the one-per-scene rows into the target's (see [mergeScene] for what
+  /// moves and how), without looking at either scene's own row: the source may be tombstoned
+  /// already, which is the case of a row written under a scene that was folded away.
+  static Future<void> moveChildren({
+    required OcptProjectDatabase database,
+    required String sourceSceneId,
+    required String targetSceneId,
+    required OcptRowStampService stamps,
+  }) async {
     await _mergeBreakdowns(database, sourceSceneId, targetSceneId, stamps);
     await _mergeSetLinks(database, sourceSceneId, targetSceneId, stamps);
     await _mergeElementLinks(database, sourceSceneId, targetSceneId, stamps);
@@ -133,16 +177,6 @@ abstract final class OcptSceneIndexMergeOps {
         stamps: stamps,
       );
     }
-
-    // The source goes last, once everything it carried has moved.
-    await _write(
-      database: database,
-      table: database.ocptScenesTable,
-      rowId: sourceSceneId,
-      current: source,
-      next: source.copyWith(isDeleted: true),
-      stamps: stamps,
-    );
   }
 
   /// Merge the breakdown row of *source* into *target*'s: a scene has at most one live one.
