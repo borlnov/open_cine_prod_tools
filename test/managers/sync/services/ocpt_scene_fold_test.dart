@@ -220,4 +220,61 @@ void main() {
       expect(await sceneOfShot(replica, 'orphan-shot'), isNull, reason: replica.deviceId);
     }
   });
+
+  test('a note typed on a scene meanwhile folded away is kept or told, never lost', () async {
+    final all = await shared();
+    String idOf(String text) => ocptDeterministicSceneId(
+      screenplayId: ocptSyncReplicaScreenplayId,
+      fountainText: text,
+      headingIndex: 0,
+    );
+    var counter = 0;
+    String textFor(String who, int n) => '$_heading\n\nAction by $who $n.\n';
+    while (idOf(textFor('A', counter)).compareTo(idOf(textFor('B', counter))) >= 0) {
+      counter++;
+    }
+    final aScene = idOf(textFor('A', counter));
+    final bScene = idOf(textFor('B', counter));
+
+    await all[1].save(textFor('B', counter));
+    await all[1].insertRow(
+      all[1].database.ocptSceneBreakdownsTable,
+      'bd-b',
+      OcptSceneBreakdownsTableCompanion.insert(
+        id: 'bd-b',
+        sceneId: bScene,
+        notes: const Value('B first'),
+      ),
+    );
+    await all[1].sync(relay);
+    await all[0].save(textFor('A', counter));
+    await all[0].insertRow(
+      all[0].database.ocptSceneBreakdownsTable,
+      'bd-a',
+      OcptSceneBreakdownsTableCompanion.insert(
+        id: 'bd-a',
+        sceneId: aScene,
+        notes: const Value('A first'),
+      ),
+    );
+    // A is far ahead on the clock, so what its engine writes outranks what B types.
+    for (var i = 0; i < 30; i++) {
+      await all[0].insertPerson('person-$i');
+    }
+    // A reads B's scene: it folds it, merging the two notes, while B types on.
+    await all[0].sync(relay);
+    expect(await foldCount(all[0]), 1);
+    await all[1].setColumns('scene_breakdowns', 'bd-b', {'notes': 'B typed meanwhile'});
+    await settle(all);
+
+    for (final replica in all) {
+      final live = await replica.database
+          .customSelect('SELECT notes FROM scene_breakdowns WHERE is_deleted = 0')
+          .get();
+      final told = (await replica.conflicts()).map((row) => '${row.winnerText}${row.loserText}');
+      final everything = [...live.map((row) => row.read<String>('notes')), ...told].join('\n');
+      expect(everything, contains('B typed meanwhile'), reason: replica.deviceId);
+      expect(everything, contains('A first'), reason: replica.deviceId);
+    }
+  });
 }

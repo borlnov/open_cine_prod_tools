@@ -496,7 +496,11 @@ person wrote.**
   again keeps what is written under it. Never by heading: a scene a person deleted or cut has no
   fold, so two identical headings stay two scenes and deleting one moves nothing. The shots under
   a scene cut from the text, or folded into a survivor deleted since, are detached as a save
-  detaches them, and stay listed with the heading.
+  detaches them, and stay listed with the heading. What a fold writes to the rows that hold what
+  people typed (`ocptFoldMergedTables`: a breakdown's notes and status, an element's quantity and
+  notes) is not quiet: a concurrent edit of such a row meeting the fold's merge or tombstone is
+  told like two people's (a conflict on the column, a card on the tombstoned row), so a note typed
+  while two scenes were folded is never lost silently.
 - **Work inside something deleted** extends the edit versus delete of this section. A row created
   or changed by a device that did not know of the deletion of one of its owners
   (`ocptOwnershipReferences`, transitively, `OcptOwnershipWalker`) is told on the **topmost deleted

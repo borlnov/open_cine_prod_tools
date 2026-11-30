@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_s
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_convocations_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_link_id.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
@@ -130,6 +131,7 @@ void main() {
       }
 
       final tokens = <String>[];
+      final visibleTokens = <String>[];
       var counter = 0;
 
       Future<bool> hasPair(OcptSyncReplica replica, String table, String one, String two) async {
@@ -154,7 +156,7 @@ void main() {
       for (var step = 0; step < 60; step++) {
         final replica = all[random.nextInt(all.length)];
         Future<String> deviceId() async => replica.deviceId;
-        switch (random.nextInt(13)) {
+        switch (random.nextInt(15)) {
           case 0 || 1:
             final scenes = (await replica.liveSceneIds()).values.toList();
             if (scenes.isNotEmpty) {
@@ -263,6 +265,50 @@ void main() {
                 random.nextBool() ? OcptConflictChoice.restore : OcptConflictChoice.leaveDeleted,
               );
             }
+          case 10 || 11:
+            // A note on the breakdown of a scene, written only where there is none yet: what is
+            // typed there is never replaced on purpose, so it has to stay visible whatever folds
+            // of scenes happen meanwhile.
+            final scenes = (await replica.liveSceneIds()).values.toList();
+            if (scenes.isNotEmpty) {
+              final scene = scenes[random.nextInt(scenes.length)];
+              final existing = await replica.database
+                  .customSelect(
+                    'SELECT id, notes FROM scene_breakdowns WHERE scene_id = ? AND is_deleted = 0',
+                    variables: [Variable<String>(scene)],
+                  )
+                  .get();
+              final token = 'bd-note-${counter++}';
+              if (existing.isEmpty) {
+                final id = ocptDeterministicLinkId(
+                  tableName: 'scene_breakdowns',
+                  parentIds: [scene],
+                );
+                final held = await replica.database
+                    .customSelect(
+                      'SELECT 1 FROM scene_breakdowns WHERE id = ?',
+                      variables: [Variable<String>(id)],
+                    )
+                    .get();
+                if (held.isEmpty) {
+                  visibleTokens.add(token);
+                  await replica.insertRow(
+                    replica.database.ocptSceneBreakdownsTable,
+                    id,
+                    OcptSceneBreakdownsTableCompanion.insert(
+                      id: id,
+                      sceneId: scene,
+                      notes: Value(token),
+                    ),
+                  );
+                }
+              } else if (existing.first.read<String>('notes').isEmpty) {
+                visibleTokens.add(token);
+                await replica.setColumns('scene_breakdowns', existing.first.read<String>('id'), {
+                  'notes': token,
+                });
+              }
+            }
           default:
             await sync(replica);
         }
@@ -288,6 +334,19 @@ void main() {
         final dump = await dumpOf(replica);
         for (final token in tokens) {
           expect(dump, contains(token), reason: '${replica.deviceId} lost the text $token');
+        }
+
+        // What was typed on a breakdown stays visible: in a live row, or told in a conflict.
+        final visible = [
+          for (final row
+              in await replica.database
+                  .customSelect('SELECT notes FROM scene_breakdowns WHERE is_deleted = 0')
+                  .get())
+            row.read<String>('notes'),
+          for (final row in await replica.conflicts()) '${row.winnerText} ${row.loserText}',
+        ].join('\n');
+        for (final token in visibleTokens) {
+          expect(visible, contains(token), reason: '${replica.deviceId} hid the note $token');
         }
 
         // One live row per pair, for the links this build creates.

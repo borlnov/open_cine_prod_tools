@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_ids.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_policy.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_fold_merged_tables.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_person_links.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_winner.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
@@ -294,7 +295,7 @@ class OcptConcurrencyDetector {
       }
       final incomingKind = _incomingKind(stamp);
       final localKind = await _ownKind(local.version);
-      if (_isEngineWrite(incomingKind) || _isEngineWrite(localKind)) {
+      if (_isEngineWrite(tableName, incomingKind) || _isEngineWrite(tableName, localKind)) {
         continue;
       }
 
@@ -337,7 +338,7 @@ class OcptConcurrencyDetector {
     final isDeletedHere = _isTrue(current?[sqlNames[_isDeletedField]]);
     if (deleted != null &&
         _isTrue(deleted.value) &&
-        _incomingKind(deleted) != OcptQuietTickKind.engine) {
+        !_isEngineWrite(tableName, _incomingKind(deleted))) {
       final edits = <String, OcptRowFieldVersionRow>{};
       for (final entry in localStamps.entries) {
         if (entry.key != _isDeletedField &&
@@ -363,7 +364,7 @@ class OcptConcurrencyDetector {
     } else if (isMine(localDelete) &&
         isDeletedHere &&
         !writerKnows.contains(localDelete!.version) &&
-        await _ownKind(localDelete.version) != OcptQuietTickKind.engine) {
+        !_isEngineWrite(tableName, await _ownKind(localDelete.version))) {
       final edits = [
         for (final stamp in fresh)
           if (stamp.columnName != _isDeletedField &&
@@ -617,7 +618,7 @@ class OcptConcurrencyDetector {
           continue;
         }
         final kind = await _ownKind(deletion.version);
-        if (_isEngineWrite(kind)) {
+        if (_isEngineWrite(top.$1, kind)) {
           continue;
         }
 
@@ -758,10 +759,15 @@ class OcptConcurrencyDetector {
     return _isTrue(row?['is_deleted']);
   }
 
-  /// Tell whether a write of [kind] is one the engine or a text save made for itself, and no
-  /// person's own writing of a row.
-  static bool _isEngineWrite(OcptQuietTickKind? kind) =>
-      kind == OcptQuietTickKind.engine || kind == OcptQuietTickKind.derived;
+  /// Tell whether a write of [kind] to a row of [tableName] is one the engine or a text save made
+  /// for itself, and no person's own writing of a row.
+  ///
+  /// What a fold of two scenes writes to the one-per-scene rows holding what people typed
+  /// ([ocptFoldMergedTables]) is not: it overwrites or tombstones their notes, which a concurrent
+  /// edit must never lose silently, so it is told like a person's.
+  static bool _isEngineWrite(String tableName, OcptQuietTickKind? kind) =>
+      kind == OcptQuietTickKind.derived ||
+      (kind == OcptQuietTickKind.engine && !ocptFoldMergedTables.contains(tableName));
 
   /// Get what the write of this replica's own stamp of [version] was, when it was no edit.
   Future<OcptQuietTickKind?> _ownKind(int version) async {
