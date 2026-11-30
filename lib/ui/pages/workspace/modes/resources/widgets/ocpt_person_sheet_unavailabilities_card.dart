@@ -252,7 +252,7 @@ class _OcptUnavailabilityRowState extends State<_OcptUnavailabilityRow> {
 
   /// The columns the row last adopted from what is stored, which its next report says it started
   /// from (the reason stays the one the person saw while a reason is being typed).
-  late Map<String, Object?> _bases = _basesOf(widget.unavailability);
+  late Map<String, Object?> _bases;
 
   /// The reason field's own controller.
   late final TextEditingController _reasonController = TextEditingController(
@@ -275,6 +275,7 @@ class _OcptUnavailabilityRowState extends State<_OcptUnavailabilityRow> {
   @override
   void initState() {
     super.initState();
+    _bases = _basesOf(widget.unavailability);
     _reasonFocusNode.addListener(_flushOnFocusLost);
     _unregisterHandover = ocptRegisterEditHandover(context, _flushIfDirty);
   }

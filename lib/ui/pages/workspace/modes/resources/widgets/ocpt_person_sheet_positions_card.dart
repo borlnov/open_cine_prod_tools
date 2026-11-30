@@ -165,7 +165,7 @@ class _OcptPersonPositionRowState extends State<_OcptPersonPositionRow> {
 
   /// The columns the row last adopted from what is stored, which its next report says it started
   /// from.
-  late Map<String, Object?> _bases = _basesOf(widget.position);
+  late Map<String, Object?> _bases;
 
   /// The label field's own controller, seeded from the catalogue's resolved label or the free
   /// label, whichever `widget.position` holds at construction time.
@@ -192,6 +192,7 @@ class _OcptPersonPositionRowState extends State<_OcptPersonPositionRow> {
   @override
   void initState() {
     super.initState();
+    _bases = _basesOf(widget.position);
     _labelFocusNode.addListener(_flushOnFocusLost);
     _unregisterHandover = ocptRegisterEditHandover(context, _flushIfDirty);
   }

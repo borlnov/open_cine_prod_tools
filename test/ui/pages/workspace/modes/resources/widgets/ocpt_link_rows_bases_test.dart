@@ -7,13 +7,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_element.dart';
+import 'package:open_cine_prod_tools/models/ocpt_person_unavailability.dart';
 import 'package:open_cine_prod_tools/models/ocpt_role_element_link.dart';
 import 'package:open_cine_prod_tools/models/ocpt_scene_element_link.dart';
 import 'package:open_cine_prod_tools/models/ocpt_scene_ref.dart';
+import 'package:open_cine_prod_tools/types/ocpt_day_part_slot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_scenes_card.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_sheet_unavailabilities_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_role_sheet_elements_card.dart';
 
 /// Wrap [child] with the localization delegates so [Tr.of] lookups resolve.
@@ -135,5 +138,49 @@ void main() {
     expect(reported, hasLength(1));
     expect(reported.single.$1, 'my note');
     expect(reported.single.$2['notes'], 'first note');
+  });
+
+  testWidgets('an unavailability row reports the reason it started from, whatever a peer wrote', (
+    tester,
+  ) async {
+    final reported = <Map<String, Object?>>[];
+    Widget card(String reason) => _wrap(
+      OcptPersonSheetUnavailabilitiesCard(
+        unavailabilities: [
+          OcptPersonUnavailability(
+            id: 'u1',
+            personId: 'p1',
+            startDate: DateTime(2026, 8, 15),
+            endDate: DateTime(2026, 8, 15),
+            slot: OcptDayPartSlot.fullDay,
+            startMinute: null,
+            endMinute: null,
+            reason: reason,
+          ),
+        ],
+        onUpdated: (
+          id, {
+          required startDate,
+          required endDate,
+          required slot,
+          required startMinute,
+          required endMinute,
+          required reason,
+          required bases,
+        }) => reported.add(bases),
+        onRemoved: null,
+        onAdded: null,
+      ),
+    );
+
+    await tester.pumpWidget(card('first reason'));
+    await tester.enterText(find.widgetWithText(TextField, 'first reason'), 'my reason');
+    await tester.pump();
+    // A peer's reason arrives while the person is still typing.
+    await tester.pumpWidget(card('peer reason'));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(reported, hasLength(1));
+    expect(reported.single['reason'], 'first reason');
   });
 }

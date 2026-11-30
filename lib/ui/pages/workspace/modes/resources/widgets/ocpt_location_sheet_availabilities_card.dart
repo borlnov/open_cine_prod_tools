@@ -278,7 +278,7 @@ class _OcptAvailabilityRowState extends State<_OcptAvailabilityRow> {
 
   /// The columns the row last adopted from what is stored, which its next report says it started
   /// from (the note stays the one the person saw while a note is being typed).
-  late Map<String, Object?> _bases = _basesOf(widget.availability);
+  late Map<String, Object?> _bases;
 
   /// The note field's own controller.
   late final TextEditingController _noteController = TextEditingController(
@@ -301,6 +301,7 @@ class _OcptAvailabilityRowState extends State<_OcptAvailabilityRow> {
   @override
   void initState() {
     super.initState();
+    _bases = _basesOf(widget.availability);
     _noteFocusNode.addListener(_flushOnFocusLost);
     _unregisterHandover = ocptRegisterEditHandover(context, _flushIfDirty);
   }
