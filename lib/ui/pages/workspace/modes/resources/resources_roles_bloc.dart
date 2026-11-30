@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:act_global_manager/act_global_manager.dart';
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart';
@@ -263,6 +264,21 @@ class OcptResourcesRolesBloc
     OcptResourcesRoleFieldChangedEvent event,
     Emitter<OcptResourcesRolesState> emitter,
   ) async {
+    rememberEditBase(
+      (event.roleId, event.field),
+      table: 'roles',
+      rowId: event.roleId,
+      column: event.field.name,
+      stored: () {
+        final role = modeBloc.state.roles.firstWhereOrNull((role) => role.id == event.roleId);
+
+        return switch (event.field) {
+          _ when role == null => null,
+          OcptRoleField.name => role.name,
+          OcptRoleField.castingNotes => role.castingNotes,
+        };
+      },
+    );
     final pending = Map<(String, OcptRoleField), String>.of(state.pendingRoleFieldEdits)
       ..[(event.roleId, event.field)] = event.rawValue;
     emitter(state.copyWithRoleFieldEditTyped(pendingRoleFieldEdits: pending));
@@ -277,6 +293,16 @@ class OcptResourcesRolesBloc
     OcptResourcesRoleCandidateFieldChangedEvent event,
     Emitter<OcptResourcesRolesState> emitter,
   ) async {
+    rememberEditBase(
+      (event.candidateId, event.field),
+      table: 'role_candidates',
+      rowId: event.candidateId,
+      column: event.field.name,
+      stored: () => modeBloc.state.snapshot?.candidatesByRoleId.values
+          .expand((candidates) => candidates)
+          .firstWhereOrNull((candidate) => candidate.id == event.candidateId)
+          ?.notes,
+    );
     final pending = Map<(String, OcptRoleCandidateField), String>.of(
       state.pendingCandidateFieldEdits,
     )..[(event.candidateId, event.field)] = event.rawValue;
@@ -523,11 +549,14 @@ class OcptResourcesRolesBloc
   }) async {
     for (final entry in pending.entries) {
       final (roleId, field) = entry.key;
-      final written = await _writeRoleField(
-        database: database,
-        roleId: roleId,
-        field: field,
-        rawValue: entry.value,
+      final written = await withEditBases(
+        [entry.key],
+        () => _writeRoleField(
+          database: database,
+          roleId: roleId,
+          field: field,
+          rawValue: entry.value,
+        ),
       );
       if (written.isError) {
         return written;
@@ -575,11 +604,14 @@ class OcptResourcesRolesBloc
   }) async {
     for (final entry in pending.entries) {
       final (candidateId, field) = entry.key;
-      final written = await _writeCandidateField(
-        database: database,
-        candidateId: candidateId,
-        field: field,
-        rawValue: entry.value,
+      final written = await withEditBases(
+        [entry.key],
+        () => _writeCandidateField(
+          database: database,
+          candidateId: candidateId,
+          field: field,
+          rawValue: entry.value,
+        ),
       );
       if (written.isError) {
         return written;

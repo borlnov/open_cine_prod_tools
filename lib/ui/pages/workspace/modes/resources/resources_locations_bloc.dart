@@ -4,6 +4,7 @@
 
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:act_global_manager/act_global_manager.dart';
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart';
@@ -355,6 +356,38 @@ class OcptResourcesLocationsBloc
     OcptResourcesLocationFieldChangedEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) async {
+    if (event.field != OcptLocationField.latitude && event.field != OcptLocationField.longitude) {
+      rememberEditBase(
+        (event.locationId, event.field),
+        table: 'locations',
+        rowId: event.locationId,
+        column: event.field.name,
+        stored: () {
+          final location = modeBloc.state.locations.firstWhereOrNull(
+            (location) => location.id == event.locationId,
+          );
+
+          return switch (event.field) {
+            _ when location == null => null,
+            OcptLocationField.name => location.name,
+            OcptLocationField.addressLine1 => location.addressLine1,
+            OcptLocationField.addressLine2 => location.addressLine2,
+            OcptLocationField.postalCode => location.postalCode,
+            OcptLocationField.city => location.city,
+            OcptLocationField.region => location.region,
+            OcptLocationField.country => location.country,
+            OcptLocationField.latitude || OcptLocationField.longitude => null,
+            OcptLocationField.contactNotes => location.contactNotes,
+            OcptLocationField.permitLabel => location.permitLabel,
+            OcptLocationField.parkingNotes => location.parkingNotes,
+            OcptLocationField.powerNotes => location.powerNotes,
+            OcptLocationField.facilitiesNotes => location.facilitiesNotes,
+            OcptLocationField.constraintsNotes => location.constraintsNotes,
+            OcptLocationField.notes => location.notes,
+          };
+        },
+      );
+    }
     final pending = Map<(String, OcptLocationField), String>.of(state.pendingLocationFieldEdits)
       ..[(event.locationId, event.field)] = event.rawValue;
     emitter(state.copyWithLocationFieldEditTyped(pendingLocationFieldEdits: pending));
@@ -369,6 +402,23 @@ class OcptResourcesLocationsBloc
     OcptResourcesSetFieldChangedEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) async {
+    rememberEditBase(
+      (event.setId, event.field),
+      table: 'sets',
+      rowId: event.setId,
+      column: event.field.name,
+      stored: () {
+        final floorPlanSet = modeBloc.state.locations
+            .expand((location) => location.sets)
+            .firstWhereOrNull((floorPlanSet) => floorPlanSet.id == event.setId);
+
+        return switch (event.field) {
+          _ when floorPlanSet == null => null,
+          OcptSetField.name => floorPlanSet.name,
+          OcptSetField.notes => floorPlanSet.notes,
+        };
+      },
+    );
     final pending = Map<(String, OcptSetField), String>.of(state.pendingSetFieldEdits)
       ..[(event.setId, event.field)] = event.rawValue;
     emitter(state.copyWithSetFieldEditTyped(pendingSetFieldEdits: pending));
@@ -725,11 +775,14 @@ class OcptResourcesLocationsBloc
   }) async {
     for (final entry in pending.entries) {
       final (locationId, field) = entry.key;
-      final written = await _writeLocationField(
-        database: database,
-        locationId: locationId,
-        field: field,
-        rawValue: entry.value,
+      final written = await withEditBases(
+        [entry.key],
+        () => _writeLocationField(
+          database: database,
+          locationId: locationId,
+          field: field,
+          rawValue: entry.value,
+        ),
       );
       if (written.isError) {
         return written;
@@ -864,11 +917,9 @@ class OcptResourcesLocationsBloc
   }) async {
     for (final entry in pending.entries) {
       final (setId, field) = entry.key;
-      final written = await _writeSetField(
-        database: database,
-        setId: setId,
-        field: field,
-        rawValue: entry.value,
+      final written = await withEditBases(
+        [entry.key],
+        () => _writeSetField(database: database, setId: setId, field: field, rawValue: entry.value),
       );
       if (written.isError) {
         return written;

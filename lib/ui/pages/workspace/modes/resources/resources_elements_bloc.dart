@@ -4,6 +4,7 @@
 
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:act_global_manager/act_global_manager.dart';
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart' show useResult;
@@ -289,6 +290,31 @@ class OcptResourcesElementsBloc
     OcptResourcesElementFieldChangedEvent event,
     Emitter<OcptResourcesElementsState> emitter,
   ) async {
+    if (event.field != OcptElementField.cost) {
+      rememberEditBase(
+        (event.elementId, event.field),
+        table: 'elements',
+        rowId: event.elementId,
+        column: event.field.name,
+        stored: () {
+          final element = modeBloc.state.elements.firstWhereOrNull(
+            (element) => element.id == event.elementId,
+          );
+
+          return switch (event.field) {
+            _ when element == null => null,
+            OcptElementField.name => element.name,
+            OcptElementField.subCategory => element.subCategory,
+            OcptElementField.quantity => element.quantity,
+            OcptElementField.ownerNotes => element.ownerNotes,
+            OcptElementField.storageNotes => element.storageNotes,
+            OcptElementField.cost => null,
+            OcptElementField.purposeNotes => element.purposeNotes,
+            OcptElementField.notes => element.notes,
+          };
+        },
+      );
+    }
     final pending = Map<(String, OcptElementField), String>.of(state.pendingElementFieldEdits)
       ..[(event.elementId, event.field)] = event.rawValue;
     emitter(state.copyWithFieldEditTyped(pendingElementFieldEdits: pending));
@@ -552,11 +578,14 @@ class OcptResourcesElementsBloc
   }) async {
     for (final entry in pending.entries) {
       final (elementId, field) = entry.key;
-      final written = await _writeElementField(
-        database: database,
-        elementId: elementId,
-        field: field,
-        rawValue: entry.value,
+      final written = await withEditBases(
+        [entry.key],
+        () => _writeElementField(
+          database: database,
+          elementId: elementId,
+          field: field,
+          rawValue: entry.value,
+        ),
       );
       if (written.isError) {
         return written;
