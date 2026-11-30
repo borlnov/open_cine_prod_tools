@@ -19313,6 +19313,27 @@
     "type": "text",
     "placeholders": {}
   },
+  "conflictResolveRowDeleted": "This object was deleted meanwhile: the value was not put back.",
+  "@conflictResolveRowDeleted": {
+    "description": "Notice when a value could not be put back on a deleted object",
+    "context": "Conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictResolveNothing": "There is nothing left to decide for this conflict.",
+  "@conflictResolveNothing": {
+    "description": "Notice when a decision found nothing to decide",
+    "context": "Conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictResolveReadOnly": "This project is a read-only preview: the conflict was not decided.",
+  "@conflictResolveReadOnly": {
+    "description": "Notice when a decision was refused by a read-only preview",
+    "context": "Conflict",
+    "type": "text",
+    "placeholders": {}
+  },
   "conflictInspectorGroupObjectTitle": "{count, plural, one{{count} conflict on this object} other{{count} conflicts on this object}}",
   "@conflictInspectorGroupObjectTitle": {
     "description": "Title of the group at the top of an inspector",

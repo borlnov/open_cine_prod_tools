@@ -251,6 +251,8 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     if (failed ||
         outcome == OcptConflictResolveOutcome.changed ||
         outcome == OcptConflictResolveOutcome.passageNotFound ||
+        outcome == OcptConflictResolveOutcome.readOnly ||
+        outcome == OcptConflictResolveOutcome.nothingToResolve ||
         outcome == OcptConflictResolveOutcome.resolvedWithoutPlacing) {
       emit(state.copyWithNotice(OcptConflictsNotice(outcome: outcome, isFailure: failed)));
     }
@@ -330,7 +332,10 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     if (failed ||
         outcome == OcptConflictResolveOutcome.changed ||
         outcome == OcptConflictResolveOutcome.parentStillDeleted ||
-        outcome == OcptConflictResolveOutcome.referenceDeleted) {
+        outcome == OcptConflictResolveOutcome.referenceDeleted ||
+        outcome == OcptConflictResolveOutcome.readOnly ||
+        outcome == OcptConflictResolveOutcome.nothingToResolve ||
+        outcome == OcptConflictResolveOutcome.rowDeleted) {
       emit(state.copyWithNotice(OcptConflictsNotice(outcome: outcome, isFailure: failed)));
     }
   }

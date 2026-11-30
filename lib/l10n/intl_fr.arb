@@ -2587,6 +2587,9 @@
   "conflictsNewNoticeDeleted": "{who} a supprimé {object} pendant que vous y travailliez",
   "conflictRestoreParentDeleted": "Impossible de restaurer : ce dont cet objet dépend est toujours supprimé.",
   "conflictReferenceDeleted": "Cette valeur désigne un objet supprimé : elle n'a pas été appliquée.",
+  "conflictResolveRowDeleted": "Cet objet a été supprimé entre-temps : la valeur n'a pas été remise.",
+  "conflictResolveNothing": "Il n'y a plus rien à décider pour ce conflit.",
+  "conflictResolveReadOnly": "Ce projet est un aperçu en lecture seule : le conflit n'a pas été décidé.",
   "conflictInspectorGroupObjectTitle": "{count, plural, one{{count} conflit sur cet objet} other{{count} conflits sur cet objet}}",
   "conflictRowMarkTooltip": "{count, plural, one{{count} conflit ouvert} other{{count} conflits ouverts}}"
 }

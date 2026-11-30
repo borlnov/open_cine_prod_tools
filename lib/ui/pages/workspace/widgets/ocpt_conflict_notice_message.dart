@@ -31,6 +31,11 @@ String ocptConflictsNoticeMessage(
       tr.conflictRestoreParentDeleted,
     OcptConflictsNotice(outcome: OcptConflictResolveOutcome.referenceDeleted) =>
       tr.conflictReferenceDeleted,
+    OcptConflictsNotice(outcome: OcptConflictResolveOutcome.readOnly) => tr.conflictResolveReadOnly,
+    OcptConflictsNotice(outcome: OcptConflictResolveOutcome.nothingToResolve) =>
+      tr.conflictResolveNothing,
+    OcptConflictsNotice(outcome: OcptConflictResolveOutcome.rowDeleted) =>
+      tr.conflictResolveRowDeleted,
     OcptConflictsNotice(isFailure: true) => tr.conflictResolveFailed,
     OcptConflictsNotice(count: 1)
         when otherDeviceId != null && tableName != null && rowId != null =>

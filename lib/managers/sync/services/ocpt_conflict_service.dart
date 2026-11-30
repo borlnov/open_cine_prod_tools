@@ -28,6 +28,16 @@ import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:uuid/uuid.dart';
 
+/// Thrown inside [OcptConflictService.resolveFieldCard]'s transaction by a row that could not be
+/// decided, to roll back the rows decided before it.
+class _OcptCardNotResolved implements Exception {
+  /// What the row answered.
+  final OcptConflictResolveOutcome outcome;
+
+  /// Class constructor
+  const _OcptCardNotResolved(this.outcome);
+}
+
 /// Reads the conflicts the merges set aside (`sync_conflicts`) and the decisions about them
 /// (`sync_conflict_decisions`), and writes new decisions.
 ///
@@ -400,33 +410,51 @@ class OcptConflictService extends AbsOcptService {
     String? takenDecisionId,
   }) => guardResult("resolveFieldCard", () async {
     final rows = card.openRows;
+    if (rows.isEmpty) {
+      return OcptConflictResolveOutcome.nothingToResolve;
+    }
+    if (database.refusesUserWrite("resolveFieldConflict")) {
+      return OcptConflictResolveOutcome.readOnly;
+    }
+
     final isWriting = choice == OcptConflictChoice.takeOther || choice == OcptConflictChoice.edit;
     final first = isWriting
         ? (rows.where((row) => row.id == takenConflictId).firstOrNull ?? rows.firstOrNull)
         : null;
-    if (rows.isEmpty) {
-      return OcptConflictResolveOutcome.nothingToResolve;
-    }
+    // The rows of a restore go from the oldest to the newest, so that the newest edit is the one
+    // that stays in place; the row that writes a value goes first: the others then keep it.
+    final ordered = choice == OcptConflictChoice.restore
+        ? rows.reversed.toList()
+        : [?first, ...rows.where((row) => row != first)];
 
-    var outcome = OcptConflictResolveOutcome.resolved;
-    // The row that writes the value goes first: the others then keep what it left in place.
-    for (final row in [?first, ...rows.where((row) => row != first)]) {
-      final result = await resolveField(
-        database: database,
-        conflictId: row.id,
-        choice: row == first ? choice : _followingChoice(choice),
-        editedValue: editedValue,
-        takenDecisionId: row == first ? takenDecisionId : null,
-        expectedStandingIds: [for (final decision in row.verdict.standing) decision.id],
-      );
-      final answered = result.isError ? null : result.value;
-      if (answered != OcptConflictResolveOutcome.resolved) {
-        outcome = answered ?? OcptConflictResolveOutcome.nothingToResolve;
-        break;
-      }
-    }
+    try {
+      // One transaction for the whole card: a row that cannot be decided leaves none written.
+      return await database.transaction(() async {
+        for (final row in ordered) {
+          final result = await resolveField(
+            database: database,
+            conflictId: row.id,
+            choice: row == first ? choice : _followingChoice(choice),
+            editedValue: editedValue,
+            takenDecisionId: row == first ? takenDecisionId : null,
+            expectedStandingIds: [for (final decision in row.verdict.standing) decision.id],
+          );
+          if (result.isError) {
+            // A failure is told as one, and rolls the card back.
+            throw StateError('A row of the card could not be decided: ${result.status}');
+          }
 
-    return outcome;
+          final answered = result.value ?? OcptConflictResolveOutcome.nothingToResolve;
+          if (answered != OcptConflictResolveOutcome.resolved) {
+            throw _OcptCardNotResolved(answered);
+          }
+        }
+
+        return OcptConflictResolveOutcome.resolved;
+      });
+    } on _OcptCardNotResolved catch (refusal) {
+      return refusal.outcome;
+    }
   });
 
   /// Get the choice the rows that do not write a value make, once [choice] was made on the row

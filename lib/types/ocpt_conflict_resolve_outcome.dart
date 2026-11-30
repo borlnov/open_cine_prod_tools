@@ -33,4 +33,7 @@ enum OcptConflictResolveOutcome {
 
   /// Nothing was written: the project is a read-only preview.
   readOnly,
+
+  /// Nothing was written: the object was deleted since, and a deleted object takes no value back.
+  rowDeleted,
 }

@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_groups.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_ids.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_mode.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_policy.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_coupled_columns.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_ownership_references.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
@@ -149,7 +150,80 @@ class OcptFieldConflictOps {
   /// [editedValue] is the raw SQL value an [OcptConflictChoice.edit] puts in the column.
   /// [expectedStandingIds], when given, are the decisions the person saw standing: a conflict
   /// decided or reopened since answers [OcptConflictResolveOutcome.changed] and nothing is written.
+  ///
+  /// Taking back a value of the journal also takes back, in the same call, the values of the
+  /// columns coupled with it ([ocptCoupledColumns]) that the journal tells of and nobody decided.
   static Future<OcptConflictResolveOutcome> resolve({
+    required OcptProjectDatabase database,
+    required String conflictId,
+    required OcptConflictChoice choice,
+    required String deviceId,
+    Object? editedValue,
+    String? takenDecisionId,
+    List<String>? expectedStandingIds,
+    DateTime? now,
+  }) async {
+    final outcome = await _resolveOne(
+      database: database,
+      conflictId: conflictId,
+      choice: choice,
+      deviceId: deviceId,
+      editedValue: editedValue,
+      takenDecisionId: takenDecisionId,
+      expectedStandingIds: expectedStandingIds,
+      now: now,
+    );
+    if (outcome != OcptConflictResolveOutcome.resolved || choice != OcptConflictChoice.takeOther) {
+      return outcome;
+    }
+
+    final conflict = await (database.select(
+      database.ocptSyncConflictsTable,
+    )..where((table) => table.id.equals(conflictId))).getSingleOrNull();
+    if (conflict == null || conflict.kind != OcptSyncConflictKind.fieldJournal) {
+      return outcome;
+    }
+
+    final coupled = {...ocptCoupledColumnsOf(conflict.targetTableName, conflict.columnName)}
+      ..remove(conflict.columnName);
+    if (coupled.isEmpty) {
+      return outcome;
+    }
+
+    final siblings =
+        await (database.select(database.ocptSyncConflictsTable)..where(
+              (table) =>
+                  table.isDeleted.not() &
+                  table.kind.equals(OcptSyncConflictKind.fieldJournal.name) &
+                  table.targetTableName.equals(conflict.targetTableName) &
+                  table.rowId.equals(conflict.rowId) &
+                  table.columnName.isIn(coupled),
+            ))
+            .get();
+    for (final sibling in siblings) {
+      final decided =
+          await (database.select(database.ocptSyncConflictDecisionsTable)..where(
+                (decision) => decision.conflictId.equals(sibling.id) & decision.isDeleted.not(),
+              ))
+              .get();
+      if (decided.isNotEmpty) {
+        continue;
+      }
+
+      await _resolveOne(
+        database: database,
+        conflictId: sibling.id,
+        choice: choice,
+        deviceId: deviceId,
+        now: now,
+      );
+    }
+
+    return outcome;
+  }
+
+  /// Write the decision [choice] about one conflict, see [resolve].
+  static Future<OcptConflictResolveOutcome> _resolveOne({
     required OcptProjectDatabase database,
     required String conflictId,
     required OcptConflictChoice choice,
@@ -209,6 +283,13 @@ class OcptFieldConflictOps {
       return OcptConflictResolveOutcome.changed;
     }
 
+    if (!isEditVersusDelete &&
+        isDeleted &&
+        (choice == OcptConflictChoice.takeOther || choice == OcptConflictChoice.edit)) {
+      // A row that was deleted since takes no value back: nothing is written.
+      return OcptConflictResolveOutcome.rowDeleted;
+    }
+
     final stamps = await OcptRowStampService.seed(database: database, deviceId: deviceId);
     var wrote = false;
     final String outcomeText;
@@ -233,7 +314,9 @@ class OcptFieldConflictOps {
         final edits = <String, Object?>{};
         for (final entry in ocptDecodeFieldValues(conflict.loserText).entries) {
           final column = sqlNames[entry.key];
-          if (column != null && !ocptSameFieldValue(current[column], entry.value)) {
+          if (column != null &&
+              !ocptSameFieldValue(current[column], entry.value) &&
+              !await _isWrittenSince(database, conflict, entry.key)) {
             if (await _isDeadReference(
               database: database,
               tables: tables,
@@ -547,6 +630,28 @@ class OcptFieldConflictOps {
     }
 
     return lifted;
+  }
+
+  /// Tell whether the column [dartColumn] of the row of [conflict] was written again by the device
+  /// whose edit the conflict tells of, after that edit: the value in place is then a later edit of
+  /// the same person, which bringing the older one back would replace.
+  static Future<bool> _isWrittenSince(
+    OcptProjectDatabase database,
+    OcptSyncConflictRow conflict,
+    String dartColumn,
+  ) async {
+    final stamp =
+        await (database.select(database.ocptRowFieldVersionsTable)..where(
+              (stamp) =>
+                  stamp.targetTableName.equals(conflict.targetTableName) &
+                  stamp.rowId.equals(conflict.rowId) &
+                  stamp.columnName.equals(dartColumn),
+            ))
+            .getSingleOrNull();
+
+    return stamp != null &&
+        stamp.deviceId == conflict.loserDeviceId &&
+        stamp.version > conflict.loserVersion;
   }
 
   /// Tell the journal, or an open conflict for a long text, what the edit of an edit-versus-delete
