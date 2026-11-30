@@ -152,6 +152,7 @@ void main() {
   );
 }
 
+/// Get the Dart spelling of the SQL column name [sql], as a stamp spells it.
 String _dart(String sql) {
   final words = sql.split('_');
 

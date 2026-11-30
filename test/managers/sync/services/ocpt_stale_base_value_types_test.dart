@@ -112,7 +112,7 @@ void main() {
       shownPeer: 'Retake',
       seed: (replica) => replica.insertShot('row'),
     ),
-    _Case(
+    const _Case(
       name: 'an enumeration of four values (commitment status)',
       table: 'budget_commitments',
       rowId: 'row',
@@ -122,7 +122,7 @@ void main() {
       shownPeer: 'Invoice received',
       seed: _seedCommitment,
     ),
-    _Case(
+    const _Case(
       name: 'a slot of the day (unavailability slot)',
       table: 'person_unavailabilities',
       rowId: 'row',
@@ -172,7 +172,7 @@ void main() {
       shownPeer: 'Jun 2, 2026',
       seed: (replica) => replica.insertDay('row'),
     ),
-    _Case(
+    const _Case(
       name: 'an amount of money',
       table: 'budget_resources',
       rowId: 'row',
@@ -182,7 +182,7 @@ void main() {
       shownPeer: r'$1,234.50',
       seed: _seedResource,
     ),
-    _Case(
+    const _Case(
       name: 'a reference',
       table: 'budget_resources',
       rowId: 'row',
@@ -197,7 +197,7 @@ void main() {
       table: 'budget_commitments',
       rowId: 'row',
       column: 'due_date',
-      peer: _stored(DateTime.utc(2026, 7, 1)),
+      peer: _stored(DateTime.utc(2026, 7)),
       typed: null,
       shownPeer: 'Jul 1, 2026',
       seed: _seedCommitment,
@@ -208,7 +208,7 @@ void main() {
       rowId: 'row',
       column: 'due_date',
       peer: null,
-      typed: _stored(DateTime.utc(2026, 8, 1)),
+      typed: _stored(DateTime.utc(2026, 8)),
       shownPeer: ocptResourcesEmptyValue,
       seed: _seedCommitment,
     ),
@@ -373,7 +373,7 @@ Future<void> _seedCommitment(OcptSyncReplica replica) async {
       id: 'row',
       label: 'Quote',
       accountId: 'poste',
-      dueDate: Value(DateTime.utc(2026, 6, 1)),
+      dueDate: Value(DateTime.utc(2026, 6)),
     ),
   );
 }
@@ -382,7 +382,7 @@ Future<void> _seedCommitment(OcptSyncReplica replica) async {
 Future<void> _seedEntry(OcptSyncReplica replica) => replica.insertRow(
   replica.database.ocptBudgetEntriesTable,
   'row',
-  OcptBudgetEntriesTableCompanion.insert(id: 'row', date: DateTime.utc(2026, 5, 1), label: 'Rent'),
+  OcptBudgetEntriesTableCompanion.insert(id: 'row', date: DateTime.utc(2026, 5), label: 'Rent'),
 );
 
 /// Insert a person and an unavailability of theirs.
@@ -394,7 +394,7 @@ Future<void> _seedUnavailability(OcptSyncReplica replica) async {
     OcptPersonUnavailabilitiesTableCompanion.insert(
       id: 'row',
       personId: 'person-1',
-      startDate: DateTime.utc(2026, 3, 1),
+      startDate: DateTime.utc(2026, 3),
       endDate: DateTime.utc(2026, 3, 2),
     ),
   );

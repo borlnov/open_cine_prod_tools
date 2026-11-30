@@ -29,17 +29,17 @@ void main() {
     await b.sync(relay);
     for (var i = 0; i < 200; i++) {
       await b.setColumns('shots', 'shot-1', {'notes': 'note $i'});
-      await b.changesetService.pushLocalEdits(
+      final pushed = await b.changesetService.pushLocalEdits(
         database: b.database,
         storage: relay,
         relayId: 'relay-1',
         deviceId: b.deviceId,
       );
+      expect(pushed.status.isSuccess, isTrue);
     }
 
     // The flush stands for a write of what is being typed, and the reload of the mode that follows.
     var flushes = 0;
-    final watch = Stopwatch()..start();
     await a.sync(
       relay,
       beforeApply: () async {
@@ -47,10 +47,7 @@ void main() {
         await a.setColumns('shots', 'shot-1', {'framing': 'typed $flushes'});
       },
     );
-    watch.stop();
 
-    // ignore: avoid_print
-    print('MEASURE flushes=$flushes elapsedMs=${watch.elapsedMilliseconds}');
     expect(await a.read('shots', 'shot-1', 'notes'), 'note 199');
     expect(flushes, 1, reason: 'one flush, hence at most one reload of the mode, for the pull');
   });

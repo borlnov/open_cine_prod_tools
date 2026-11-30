@@ -14,7 +14,8 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
 /// The bases of a save are spelt by hand, and a key no row has is compared with nothing: the save
 /// then writes over a peer's value without telling it. This guard reads the source of the whole
 /// app: the bases written as a literal under their table, the `_basesOf` helpers of the sheets and
-/// the column maps the resources blocs hand to their helpers, each against the columns of its table.
+/// the column maps the resources blocs hand to their helpers, each against the columns of its
+/// table.
 void main() {
   late OcptProjectDatabase database;
   late Map<String, Set<String>> columnsByTable;

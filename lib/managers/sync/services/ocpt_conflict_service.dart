@@ -407,8 +407,9 @@ class OcptConflictService extends AbsOcptService {
 
     final thisDevice = await deviceId();
 
+    var outcome = OcptConflictResolveOutcome.nothingToResolve;
     try {
-      return await database.transaction(
+      outcome = await database.transaction(
         () => OcptFieldConflictOps.resolve(
           database: database,
           conflictId: conflictId,
@@ -423,8 +424,10 @@ class OcptConflictService extends AbsOcptService {
         ),
       );
     } on OcptConflictGroupRefused catch (refusal) {
-      return refusal.outcome;
+      outcome = refusal.outcome;
     }
+
+    return outcome;
   });
 
   /// Write the decision [choice] about the card [card] of a value or an object: one decision for
