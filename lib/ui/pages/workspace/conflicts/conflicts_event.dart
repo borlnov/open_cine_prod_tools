@@ -4,6 +4,8 @@
 
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict_card.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 
 /// The events of the conflicts bloc.
@@ -76,6 +78,58 @@ class OcptConflictsResolveRequestedEvent extends OcptConflictsEvent {
     takenDecisionId,
     isConfirmed,
   ];
+}
+
+/// Request to decide what becomes of [card], a value or an object of a mode.
+class OcptConflictsResolveFieldRequestedEvent extends OcptConflictsEvent {
+  /// The card the decision is about.
+  final OcptFieldConflictCard card;
+
+  /// What is decided.
+  final OcptConflictChoice choice;
+
+  /// The raw value composed by hand, for an edit.
+  final Object? editedValue;
+
+  /// The id of the row whose lost value a "take" puts in place, or null for the newest open one.
+  final String? takenConflictId;
+
+  /// The decision of a reopened conflict whose outcome a "take" puts in place, or null.
+  final String? takenDecisionId;
+
+  /// Class constructor
+  const OcptConflictsResolveFieldRequestedEvent({
+    required this.card,
+    required this.choice,
+    this.editedValue,
+    this.takenConflictId,
+    this.takenDecisionId,
+  });
+
+  /// List the fields that decide equality.
+  @override
+  List<Object?> get props => [
+    ...super.props,
+    card,
+    choice,
+    editedValue,
+    takenConflictId,
+    takenDecisionId,
+  ];
+}
+
+/// Request to take back the value an entry of the journal of what was overwritten automatically
+/// replaced: an ordinary edit, which the others will see as one.
+class OcptConflictsTakeBackRequestedEvent extends OcptConflictsEvent {
+  /// The entry of the journal.
+  final OcptFieldConflict entry;
+
+  /// Class constructor
+  const OcptConflictsTakeBackRequestedEvent({required this.entry});
+
+  /// List the fields that decide equality.
+  @override
+  List<Object?> get props => [...super.props, entry];
 }
 
 /// Notification that the page has taken the pending confirmation request in hand.

@@ -20,6 +20,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_field_conflict_keys.dart'
 import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict_card.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_object_place.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
@@ -378,6 +379,62 @@ class OcptConflictService extends AbsOcptService {
       ),
     );
   });
+
+  /// Write the decision [choice] about the card [card] of a value or an object: one decision for
+  /// every row of the card that is open (a chain of merges can leave several), answering the first
+  /// outcome that is not [OcptConflictResolveOutcome.resolved].
+  ///
+  /// [OcptConflictChoice.takeOther] puts the value of the row [takenConflictId] (the newest open
+  /// one by default), and, once decisions disagreed, of the decision [takenDecisionId]; the other
+  /// open rows are then kept as they stand. [OcptConflictChoice.edit] writes [editedValue] through
+  /// the newest open row, keeping the others.
+  ///
+  /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
+  @useResult
+  Future<OcptDatabaseResult<OcptConflictResolveOutcome>> resolveFieldCard({
+    required OcptProjectDatabase database,
+    required OcptFieldConflictCard card,
+    required OcptConflictChoice choice,
+    Object? editedValue,
+    String? takenConflictId,
+    String? takenDecisionId,
+  }) => guardResult("resolveFieldCard", () async {
+    final rows = card.openRows;
+    final isWriting = choice == OcptConflictChoice.takeOther || choice == OcptConflictChoice.edit;
+    final first = isWriting
+        ? (rows.where((row) => row.id == takenConflictId).firstOrNull ?? rows.firstOrNull)
+        : null;
+    if (rows.isEmpty) {
+      return OcptConflictResolveOutcome.nothingToResolve;
+    }
+
+    var outcome = OcptConflictResolveOutcome.resolved;
+    // The row that writes the value goes first: the others then keep what it left in place.
+    for (final row in [?first, ...rows.where((row) => row != first)]) {
+      final result = await resolveField(
+        database: database,
+        conflictId: row.id,
+        choice: row == first ? choice : _followingChoice(choice),
+        editedValue: editedValue,
+        takenDecisionId: row == first ? takenDecisionId : null,
+        expectedStandingIds: [for (final decision in row.verdict.standing) decision.id],
+      );
+      final answered = result.isError ? null : result.value;
+      if (answered != OcptConflictResolveOutcome.resolved) {
+        outcome = answered ?? OcptConflictResolveOutcome.nothingToResolve;
+        break;
+      }
+    }
+
+    return outcome;
+  });
+
+  /// Get the choice the rows that do not write a value make, once [choice] was made on the row
+  /// that does: the rows of an edit or a take keep what is in place, a row choice is made alike.
+  OcptConflictChoice _followingChoice(OcptConflictChoice choice) =>
+      choice == OcptConflictChoice.takeOther || choice == OcptConflictChoice.edit
+      ? OcptConflictChoice.keep
+      : choice;
 
   /// Tell whether the ids [a] and [b] are the same set.
   bool _sameIds(List<String> a, List<String> b) => a.length == b.length && a.toSet().containsAll(b);

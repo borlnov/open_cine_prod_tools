@@ -5,6 +5,9 @@
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:equatable/equatable.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict_card.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_object_place.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 
@@ -22,17 +25,39 @@ class OcptConflictsNotice extends Equatable {
   /// Whether writing the decision failed.
   final bool isFailure;
 
+  /// The SQL name of the table of the object, when the batch is a single conflict about a field or
+  /// a row.
+  final String? tableName;
+
+  /// The id of the object, when the batch is a single conflict about a field or a row.
+  final String? rowId;
+
+  /// The column, spelt as a stamp spells it, when the batch is a single conflict about a field;
+  /// empty for a row that was deleted.
+  final String columnName;
+
   /// Class constructor
   const OcptConflictsNotice({
     this.count = 0,
     this.otherDeviceId,
     this.outcome,
     this.isFailure = false,
+    this.tableName,
+    this.rowId,
+    this.columnName = '',
   });
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [count, otherDeviceId, outcome, isFailure];
+  List<Object?> get props => [
+    count,
+    otherDeviceId,
+    outcome,
+    isFailure,
+    tableName,
+    rowId,
+    columnName,
+  ];
 }
 
 /// A decision the person has to confirm before it is written: the page opens the dialog, and sends
@@ -94,18 +119,43 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
   /// open it.
   final int tabRequestEpoch;
 
+  /// Every card about a field or a row of any mode, oldest first.
+  final List<OcptFieldConflictCard> fieldCards;
+
+  /// The entries of the journal of what was overwritten automatically that were not taken back,
+  /// the newest first.
+  final List<OcptFieldConflict> journal;
+
+  /// What the cards need to be read: where their objects stand, and the project's currency.
+  final OcptFieldConflictContext fieldContext;
+
   /// The cards that wait for a decision, worked out once with the state.
   final List<OcptConflictGroup> openGroups;
+
+  /// The cards about a field or a row that wait for a decision, worked out once with the state.
+  final List<OcptFieldConflictCard> openFieldCards;
+
+  /// The cards about a field or a row that were decided, latest decision first, worked out once
+  /// with the state.
+  final List<OcptFieldConflictCard> resolvedFieldCards;
 
   /// The cards that were decided, latest decision first, worked out once with the state.
   final List<OcptConflictGroup> resolvedGroups;
 
-  /// Get how many cards wait for a decision, every mode together.
-  int get openCount => openGroups.length;
+  /// The open field cards by object, worked out once with the state.
+  final Map<String, List<OcptFieldConflictCard>> _openByObject;
+
+  /// The open field cards by column of an object, worked out once with the state.
+  final Map<String, List<OcptFieldConflictCard>> _openByColumn;
+
+  /// Get how many cards wait for a decision, every mode together: the passages of the screenplay
+  /// and the fields and rows of every mode, never the journal.
+  int get openCount => openGroups.length + openFieldCards.length;
 
   /// Get the modes that have an open conflict.
   Set<OcptWorkspaceMode> get modesWithOpenConflicts => {
     for (final group in openGroups) ?group.mode,
+    for (final card in openFieldCards) ?card.mode,
   };
 
   /// Class constructor
@@ -120,10 +170,23 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     required this.noticeEpoch,
     required this.tabRequestEpoch,
     required this.localDecisionEpoch,
+    this.fieldCards = const [],
+    this.journal = const [],
+    this.fieldContext = const OcptFieldConflictContext.empty(),
     this.confirmation,
     this.confirmationEpoch = 0,
   }) : openGroups = _openOf(groups),
-       resolvedGroups = _resolvedOf(groups);
+       resolvedGroups = _resolvedOf(groups),
+       openFieldCards = [
+         for (final card in fieldCards)
+           if (card.isOpen) card,
+       ],
+       resolvedFieldCards = _resolvedFieldCardsOf(fieldCards),
+       _openByObject = _openIndex(fieldCards, (card) => ocptPlaceKey(card.tableName, card.rowId)),
+       _openByColumn = _openIndex(
+         fieldCards,
+         (card) => '${ocptPlaceKey(card.tableName, card.rowId)}/${card.columnName}',
+       );
 
   /// Create the state of a project with no conflict read yet.
   const OcptConflictsState.init()
@@ -139,11 +202,30 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
       localDecisionEpoch = 0,
       confirmation = null,
       confirmationEpoch = 0,
+      fieldCards = const [],
+      journal = const [],
+      fieldContext = const OcptFieldConflictContext.empty(),
       openGroups = const [],
-      resolvedGroups = const [];
+      resolvedGroups = const [],
+      openFieldCards = const [],
+      resolvedFieldCards = const [],
+      _openByObject = const {},
+      _openByColumn = const {};
 
   /// Get how many cards of [mode] wait for a decision.
-  int openCountOf(OcptWorkspaceMode mode) => openGroups.where((group) => group.mode == mode).length;
+  int openCountOf(OcptWorkspaceMode mode) =>
+      openGroups.where((group) => group.mode == mode).length +
+      openFieldCards.where((card) => card.mode == mode).length;
+
+  /// Get the open cards about the object [rowId] of the table [tableName] (its SQL name), whatever
+  /// the column, or about its column [columnName] (as a stamp spells it) when it is given.
+  ///
+  /// Answered from an index built once per state, so a row of a list may ask on every build.
+  List<OcptFieldConflictCard> openFor(String tableName, String rowId, [String? columnName]) =>
+      (columnName == null
+          ? _openByObject[ocptPlaceKey(tableName, rowId)]
+          : _openByColumn['${ocptPlaceKey(tableName, rowId)}/$columnName']) ??
+      const [];
 
   /// Get the open cards about the screenplay [screenplayId], or about any when it is null.
   List<OcptConflictGroup> openGroupsOfScreenplay(String? screenplayId) => [
@@ -155,6 +237,9 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
   @override
   OcptConflictsState copyWith({
     List<OcptConflictGroup>? groups,
+    List<OcptFieldConflictCard>? fieldCards,
+    List<OcptFieldConflict>? journal,
+    OcptFieldConflictContext? fieldContext,
     Map<String, String>? deviceNames,
     String? ownDeviceId,
     bool? isReadOnly,
@@ -170,6 +255,9 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     int? confirmationEpoch,
   }) => OcptConflictsState(
     groups: groups ?? this.groups,
+    fieldCards: fieldCards ?? this.fieldCards,
+    journal: journal ?? this.journal,
+    fieldContext: fieldContext ?? this.fieldContext,
     deviceNames: deviceNames ?? this.deviceNames,
     ownDeviceId: ownDeviceId ?? this.ownDeviceId,
     isReadOnly: isReadOnly ?? this.isReadOnly,
@@ -211,6 +299,9 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
   /// Get this state with what was just read of the project.
   OcptConflictsState copyWithRead({
     required List<OcptConflictGroup> groups,
+    required List<OcptFieldConflictCard> fieldCards,
+    required List<OcptFieldConflict> journal,
+    required OcptFieldConflictContext fieldContext,
     required Map<String, String> deviceNames,
     required String ownDeviceId,
     required Map<String, String> latestForeignAuthorIds,
@@ -218,6 +309,9 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     required OcptConflictsNotice? notice,
   }) => copyWith(
     groups: groups,
+    fieldCards: fieldCards,
+    journal: journal,
+    fieldContext: fieldContext,
     deviceNames: deviceNames,
     ownDeviceId: ownDeviceId,
     latestForeignAuthorIds: latestForeignAuthorIds,
@@ -238,11 +332,35 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
       if (!group.isOpen && group.lastDecision != null) group,
   ]..sort((a, b) => b.lastDecision!.decidedAtMs.compareTo(a.lastDecision!.decidedAtMs));
 
+  /// Get the open cards of [cards] by the key [keyOf] gives them.
+  static Map<String, List<OcptFieldConflictCard>> _openIndex(
+    List<OcptFieldConflictCard> cards,
+    String Function(OcptFieldConflictCard card) keyOf,
+  ) {
+    final index = <String, List<OcptFieldConflictCard>>{};
+    for (final card in cards) {
+      if (card.isOpen) {
+        index.putIfAbsent(keyOf(card), () => []).add(card);
+      }
+    }
+
+    return index;
+  }
+
+  /// Get the cards of [cards] that were decided, latest decision first.
+  static List<OcptFieldConflictCard> _resolvedFieldCardsOf(List<OcptFieldConflictCard> cards) => [
+    for (final card in cards)
+      if (!card.isOpen && card.lastDecision != null) card,
+  ]..sort((a, b) => b.lastDecision!.decidedAtMs.compareTo(a.lastDecision!.decidedAtMs));
+
   /// List the fields that decide equality.
   @override
   List<Object?> get props => [
     ...super.props,
     groups,
+    fieldCards,
+    journal,
+    fieldContext,
     deviceNames,
     ownDeviceId,
     isReadOnly,

@@ -50,6 +50,11 @@ class OcptFieldConflictCard extends Equatable {
   /// Every conflict row of the card, the newest first.
   final List<OcptFieldConflict> conflicts;
 
+  /// The values that could replace the one in place, the newest first: the value that lost at
+  /// each open row, or, once decisions disagreed, the outcomes of those decisions that are not in
+  /// place.
+  final List<OcptFieldVersion> others;
+
   /// Get the newest conflict row, which names the card.
   OcptFieldConflict get head => conflicts.first;
 
@@ -104,11 +109,6 @@ class OcptFieldConflictCard extends Equatable {
     deviceId: head.winnerDeviceId,
     at: head.detectedAt,
   );
-
-  /// Get the values that could replace the one in place, the newest first: the value that lost at
-  /// each open row, or, once decisions disagreed, the outcomes of those decisions that are not in
-  /// place.
-  final List<OcptFieldVersion> others;
 
   /// Get the decision that settled the card last, or null while nobody decided.
   OcptConflictDecision? get lastDecision {

@@ -37,26 +37,6 @@ class OcptObjectPlaceOps {
   /// Class constructor
   OcptObjectPlaceOps._(this._database, this._tables, this._hasSeveralEpisodes);
 
-  /// Read the places of [keys] (`(table, row)` pairs) in [database], by [ocptPlaceKey].
-  static Future<Map<String, OcptObjectPlace>> load({
-    required OcptProjectDatabase database,
-    required Iterable<(String, String)> keys,
-  }) async {
-    final live =
-        await (database.selectOnly(database.ocptScreenplaysTable)
-              ..addColumns([database.ocptScreenplaysTable.id])
-              ..where(database.ocptScreenplaysTable.isDeleted.not()))
-            .get();
-    final reader = OcptObjectPlaceOps._(database, {
-      for (final table in ocptSynchronisedTables(database)) table.actualTableName: table,
-    }, live.length > 1);
-
-    return {
-      for (final (table, row) in keys.toSet())
-        ocptPlaceKey(table, row): await reader._place(table, row, 0),
-    };
-  }
-
   /// Get the place of the object [rowId] of [tableName].
   Future<OcptObjectPlace> _place(String tableName, String rowId, int depth) async {
     final key = ocptPlaceKey(tableName, rowId);
@@ -210,5 +190,25 @@ class OcptObjectPlaceOps {
         : await OcptRawRowOps.read(database: _database, table: table, rowId: rowId);
 
     return _rows[key] = row;
+  }
+
+  /// Read the places of [keys] (`(table, row)` pairs) in [database], by [ocptPlaceKey].
+  static Future<Map<String, OcptObjectPlace>> load({
+    required OcptProjectDatabase database,
+    required Iterable<(String, String)> keys,
+  }) async {
+    final live =
+        await (database.selectOnly(database.ocptScreenplaysTable)
+              ..addColumns([database.ocptScreenplaysTable.id])
+              ..where(database.ocptScreenplaysTable.isDeleted.not()))
+            .get();
+    final reader = OcptObjectPlaceOps._(database, {
+      for (final table in ocptSynchronisedTables(database)) table.actualTableName: table,
+    }, live.length > 1);
+
+    return {
+      for (final (table, row) in keys.toSet())
+        ocptPlaceKey(table, row): await reader._place(table, row, 0),
+    };
   }
 }

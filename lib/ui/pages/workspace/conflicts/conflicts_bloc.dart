@@ -13,12 +13,19 @@ import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.d
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_conflict_service.dart';
+import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_policy.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_field_conflict_cards.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_synchronised_tables.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict_card.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
+import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_state.dart';
 
@@ -45,9 +52,18 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
   /// The logger category linked to this BLoC.
   static const _loggerCategory = "conflicts_bloc";
 
-  /// The tables whose rows being applied can change what the cards say: the conflicts themselves,
-  /// the names of the devices, and the texts and scenes the cards locate their passage in.
-  static const _watchedTableNames = {'sync_conflicts', 'sync_devices', 'screenplays', 'scenes'};
+  /// The tables whose rows being applied can change what the cards say: the conflicts and their
+  /// decisions, the names of the devices, the texts and scenes the cards locate their passage in,
+  /// and every table a conflict about a field can be about (the value in place, the name of the
+  /// object, where it stands).
+  static final _watchedTableNames = {
+    'sync_conflicts',
+    'sync_conflict_decisions',
+    'sync_devices',
+    'screenplays',
+    'scenes',
+    ...ocptConflictPolicyTableNames,
+  };
 
   /// The logger this BLoC writes to.
   final LogsHelper _logger;
@@ -114,6 +130,8 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
       (event, emit) => emit(state.copyWithScope(isAllModes: event.isAllModes)),
     );
     on<OcptConflictsResolveRequestedEvent>(_onResolveRequested);
+    on<OcptConflictsResolveFieldRequestedEvent>(_onResolveFieldRequested);
+    on<OcptConflictsTakeBackRequestedEvent>(_onTakeBackRequested);
     on<OcptConflictsTabRequestedEvent>((event, emit) => emit(state.copyWithTabRequested()));
     on<OcptConflictsNoticeConsumedEvent>((event, emit) => emit(state.copyWithNoticeConsumed()));
     on<OcptConflictsConfirmationConsumedEvent>(
@@ -220,6 +238,87 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     }
   }
 
+  /// Write the decision [event] asks for about a field or an object, then read the conflicts again
+  /// and tell how it ended.
+  Future<void> _onResolveFieldRequested(
+    OcptConflictsResolveFieldRequestedEvent event,
+    Emitter<OcptConflictsState> emit,
+  ) => _decideField(
+    emit,
+    tableName: event.card.tableName,
+    decide: (service, database) => service.resolveFieldCard(
+      database: database,
+      card: event.card,
+      choice: event.choice,
+      editedValue: event.editedValue,
+      takenConflictId: event.takenConflictId,
+      takenDecisionId: event.takenDecisionId,
+    ),
+  );
+
+  /// Take back the value the journal entry of [event] tells of, then read the conflicts again.
+  Future<void> _onTakeBackRequested(
+    OcptConflictsTakeBackRequestedEvent event,
+    Emitter<OcptConflictsState> emit,
+  ) => _decideField(
+    emit,
+    tableName: event.entry.tableName,
+    decide: (service, database) => service.resolveField(
+      database: database,
+      conflictId: event.entry.id,
+      choice: OcptConflictChoice.takeOther,
+      expectedStandingIds: [for (final decision in event.entry.verdict.standing) decision.id],
+    ),
+  );
+
+  /// Run [decide] against the open project, which writes a decision about an object of the table
+  /// [tableName], then read the conflicts again and tell how it ended.
+  Future<void> _decideField(
+    Emitter<OcptConflictsState> emit, {
+    required String tableName,
+    required Future<OcptDatabaseResult<OcptConflictResolveOutcome>> Function(
+      OcptConflictService service,
+      OcptProjectDatabase database,
+    )
+    decide,
+  }) async {
+    final project = _projectsManager?.currentProject;
+    final service = _syncManager?.conflictService;
+    if (project == null || service == null || project.isReadOnly) {
+      return;
+    }
+
+    OcptConflictResolveOutcome? outcome;
+    try {
+      for (final flusher in List.of(_flushers)) {
+        await flusher();
+      }
+      final resolved = await decide(service, project.database);
+      outcome = resolved.isError ? null : resolved.value;
+      if (outcome == OcptConflictResolveOutcome.resolved) {
+        emit(state.copyWithLocalDecision());
+        // The modes read what changed again.
+        _syncManager?.announceLocalChanges(
+          OcptAppliedChanges(
+            tableNames: {tableName, 'sync_conflict_decisions'},
+            screenplayIds: const {},
+          ),
+        );
+      }
+    } catch (error, stackTrace) {
+      _logger.w("A conflict could not be resolved: ${error.runtimeType}", null, stackTrace);
+    }
+
+    await _read(emit, announce: false);
+    final failed = outcome == null;
+    if (failed ||
+        outcome == OcptConflictResolveOutcome.changed ||
+        outcome == OcptConflictResolveOutcome.parentStillDeleted ||
+        outcome == OcptConflictResolveOutcome.referenceDeleted) {
+      emit(state.copyWithNotice(OcptConflictsNotice(outcome: outcome, isFailure: failed)));
+    }
+  }
+
   /// Read the cards, the names and the read-only state, and announce the cards that are new when
   /// [announce] is true.
   Future<void> _read(Emitter<OcptConflictsState> emit, {required bool announce}) async {
@@ -252,8 +351,18 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
       fileDatabase: project.fileDatabase,
       ownDeviceId: ownDeviceId,
     );
-    if (!groups.isError && !names.isError) {
+    final fields = await syncManager.conflictService.loadFieldConflicts(
+      fileDatabase: project.fileDatabase,
+    );
+    final fieldContext = fields.isError
+        ? null
+        : await syncManager.conflictService.loadFieldContext(
+            fileDatabase: project.fileDatabase,
+            conflicts: fields.value!,
+          );
+    if (!groups.isError && !names.isError && !fields.isError && !(fieldContext?.isError ?? true)) {
       final cards = groups.value!;
+      final fieldCards = ocptFieldConflictCards(fields.value!.conflicts);
       final isOpening = _knownProjectPath != project.path;
       _knownProjectPath = project.path;
       OcptConflictsNotice? notice;
@@ -261,15 +370,24 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
         // What a project holds when it opens is not news.
         _announcedIds
           ..clear()
-          ..addAll(cards.where((card) => card.isOpen).map(_announcementKey));
+          ..addAll(cards.where((card) => card.isOpen).map(_announcementKey))
+          ..addAll(fieldCards.where((card) => card.isOpen).map(_fieldAnnouncementKey));
       } else if (announce && !project.isReadOnly) {
-        notice = _noticeFor(cards, ownDeviceId);
-        _announcedIds.addAll(cards.where((card) => card.isOpen).map(_announcementKey));
+        notice = _noticeFor(cards, fieldCards, ownDeviceId);
+        _announcedIds
+          ..addAll(cards.where((card) => card.isOpen).map(_announcementKey))
+          ..addAll(fieldCards.where((card) => card.isOpen).map(_fieldAnnouncementKey));
       }
 
       emit(
         state.copyWithRead(
           groups: cards,
+          fieldCards: fieldCards,
+          journal: [
+            for (final entry in fields.value!.journal.reversed)
+              if (entry.isOpen) entry,
+          ],
+          fieldContext: fieldContext!.value!,
           deviceNames: names.value ?? const {},
           ownDeviceId: ownDeviceId,
           latestForeignAuthorIds: author.isError ? const {} : (author.value ?? const {}),
@@ -286,9 +404,30 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
       '${card.screenplayId}/${card.loserDeviceId}/${card.baseText}/${card.loserText}/'
       '${card.verdict.standing.map((d) => d.id).join(',')}';
 
-  /// Get the notice for the open cards of [cards] not announced before that involve an edit of
-  /// [ownDeviceId], or null when there is none.
-  OcptConflictsNotice? _noticeFor(List<OcptConflictGroup> cards, String ownDeviceId) {
+  /// Get what says a field card was told of: the values it holds apart and the decisions that
+  /// stand, so a card that reopens is told again, once, and a row joining it is not news.
+  String _fieldAnnouncementKey(OcptFieldConflictCard card) =>
+      '${card.tableName}/${card.rowId}/${card.columnName}/${card.kind.name}/'
+      '${card.openRows.map((row) => '${row.loserDeviceId}:${ocptEncodeFieldValue(row.loserValue)}:'
+          '${ocptEncodeFieldValues(row.editedValues)}').toSet().join(',')}/'
+      '${card.openRows.expand((row) => row.verdict.standing).map((d) => d.id).join(',')}';
+
+  /// Tell whether [card] involves an edit of [ownDeviceId].
+  bool _involvesOwnEdit(OcptFieldConflictCard card, String ownDeviceId) =>
+      card.head.winnerDeviceId == ownDeviceId ||
+      card.openRows.any(
+        (row) =>
+            row.loserDeviceId == ownDeviceId ||
+            row.verdict.standing.any((decision) => decision.deviceId == ownDeviceId),
+      );
+
+  /// Get the notice for the open cards of [cards] and [fieldCards] not announced before that
+  /// involve an edit of [ownDeviceId], or null when there is none.
+  OcptConflictsNotice? _noticeFor(
+    List<OcptConflictGroup> cards,
+    List<OcptFieldConflictCard> fieldCards,
+    String ownDeviceId,
+  ) {
     final fresh = [
       for (final card in cards)
         if (card.isOpen &&
@@ -298,17 +437,34 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
                 card.verdict.standing.any((d) => d.deviceId == ownDeviceId)))
           card,
     ];
-    if (fresh.isEmpty) {
+    final freshFields = [
+      for (final card in fieldCards)
+        if (card.isOpen &&
+            !_announcedIds.contains(_fieldAnnouncementKey(card)) &&
+            _involvesOwnEdit(card, ownDeviceId))
+          card,
+    ];
+    final count = fresh.length + freshFields.length;
+    if (count == 0) {
       return null;
     }
 
-    final only = fresh.length == 1 ? fresh.single : null;
+    final only = fresh.length == 1 && freshFields.isEmpty ? fresh.single : null;
+    final onlyField = freshFields.length == 1 && fresh.isEmpty ? freshFields.single : null;
+    final otherDeviceId = only != null
+        ? (only.winnerDeviceId == ownDeviceId ? only.loserDeviceId : only.winnerDeviceId)
+        : onlyField == null
+        ? null
+        : (onlyField.head.winnerDeviceId == ownDeviceId
+              ? onlyField.openRows.first.loserDeviceId
+              : onlyField.head.winnerDeviceId);
 
     return OcptConflictsNotice(
-      count: fresh.length,
-      otherDeviceId: only == null
-          ? null
-          : (only.winnerDeviceId == ownDeviceId ? only.loserDeviceId : only.winnerDeviceId),
+      count: count,
+      otherDeviceId: otherDeviceId,
+      tableName: onlyField?.tableName,
+      rowId: onlyField?.rowId,
+      columnName: onlyField?.columnName ?? '',
     );
   }
 
