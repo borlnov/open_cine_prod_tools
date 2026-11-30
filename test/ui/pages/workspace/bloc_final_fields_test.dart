@@ -48,8 +48,6 @@ const _allowed = <String, String>{
       "counted around a handler that has no state of its own",
   "abs_ocpt_view_bloc.dart:_editsWrittenWithoutState":
       "written by the flush a widget leaving the tree runs, where nothing can emit",
-  "abs_ocpt_view_bloc.dart:_editBases":
-      "filled by the handler of a keystroke and emptied by a flush a widget leaving the tree runs",
   "abs_ocpt_view_bloc.dart:_immediateWrites":
       "the writes in flight, which a flush asked for later waits for, outside any handler",
   "abs_ocpt_view_bloc.dart:_hasImmediateWriteFailed":
