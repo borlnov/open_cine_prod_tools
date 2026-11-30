@@ -335,6 +335,32 @@ class OcptConflictService extends AbsOcptService {
     () => OcptFieldConflictOps.load(database: fileDatabase, now: now),
   );
 
+  /// Load a short text that changes whenever what the conflicts show may have changed: the rows of
+  /// `sync_conflicts` and of `sync_conflict_decisions` (their number, the latest detection, how many
+  /// are tombstones) and the stamps of the rows the conflicts are about, which move whenever
+  /// somebody saves a value of one of them. Two reads of the project that answer the same text show
+  /// the same cards, so the second is not worth making.
+  ///
+  /// It is three aggregate queries, whatever the number of conflicts.
+  @useResult
+  Future<OcptDatabaseResult<String>> loadFingerprint({required OcptProjectDatabase fileDatabase}) =>
+      guardResult("loadFingerprint", () async {
+        final row = await fileDatabase
+            .customSelect(
+              'SELECT '
+              '(SELECT COUNT(*) || ":" || COALESCE(MAX(detected_at), 0) || ":" || '
+              'COALESCE(SUM(is_deleted), 0) FROM sync_conflicts) AS conflicts, '
+              '(SELECT COUNT(*) || ":" || COALESCE(SUM(is_deleted), 0) '
+              'FROM sync_conflict_decisions) AS decisions, '
+              '(SELECT COUNT(*) || ":" || COALESCE(SUM(version), 0) FROM row_field_versions '
+              'WHERE row_id IN (SELECT row_id FROM sync_conflicts WHERE is_deleted = 0)) AS stamps',
+            )
+            .getSingle();
+
+        return '${row.read<String>('conflicts')}/${row.read<String>('decisions')}/'
+            '${row.read<String>('stamps')}';
+      });
+
   /// Load what [conflicts] need to be read: where the objects they are about stand, and the
   /// currency of the project.
   @useResult

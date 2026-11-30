@@ -67,10 +67,18 @@ class OcptFieldConflictOps {
     }
 
     final ids = {for (final row in rows) row.id};
+    final fieldConflictIds = database.selectOnly(database.ocptSyncConflictsTable)
+      ..addColumns([database.ocptSyncConflictsTable.id])
+      ..where(
+        database.ocptSyncConflictsTable.isDeleted.not() &
+            database.ocptSyncConflictsTable.kind.isIn(_fieldKinds.map((k) => k.name)),
+      );
     final decisions = [
-      for (final row in await (database.select(
-        database.ocptSyncConflictDecisionsTable,
-      )..where((table) => table.isDeleted.not())).get())
+      for (final row
+          in await (database.select(database.ocptSyncConflictDecisionsTable)..where(
+                (table) => table.isDeleted.not() & table.conflictId.isInQuery(fieldConflictIds),
+              ))
+              .get())
         if (ids.contains(row.conflictId)) ?_decisionOf(row),
     ];
     final tables = {
@@ -82,21 +90,42 @@ class OcptFieldConflictOps {
         .millisecondsSinceEpoch;
 
     // Who wrote what is in place, from the stamp of each column the conflicts are about.
+    final conflictedRowIds = database.selectOnly(database.ocptSyncConflictsTable)
+      ..addColumns([database.ocptSyncConflictsTable.rowId])
+      ..where(
+        database.ocptSyncConflictsTable.isDeleted.not() &
+            database.ocptSyncConflictsTable.kind.isIn(_fieldKinds.map((k) => k.name)),
+      );
     final stampRows = await (database.select(
       database.ocptRowFieldVersionsTable,
-    )..where((stamp) => stamp.rowId.isIn(rows.map((row) => row.rowId).toSet()))).get();
+    )..where((stamp) => stamp.rowId.isInQuery(conflictedRowIds))).get();
     final writers = {
       for (final stamp in stampRows)
         (stamp.targetTableName, stamp.rowId, stamp.columnName): stamp.deviceId,
     };
 
+    // The rows in place, a table at a time.
+    final rowIdsByTable = <String, Set<String>>{};
+    for (final row in rows) {
+      rowIdsByTable.putIfAbsent(row.targetTableName, () => {}).add(row.rowId);
+    }
+    final currentRows = <String, Map<String, Map<String, Object?>>>{};
+    for (final entry in rowIdsByTable.entries) {
+      final table = tables[entry.key];
+      if (table != null) {
+        currentRows[entry.key] = await OcptRawRowOps.readMany(
+          database: database,
+          table: table,
+          rowIds: entry.value,
+        );
+      }
+    }
+
     final conflicts = <OcptFieldConflict>[];
     final journal = <OcptFieldConflict>[];
     for (final row in rows..sort((a, b) => a.detectedAt.compareTo(b.detectedAt))) {
       final table = tables[row.targetTableName];
-      final current = table == null
-          ? null
-          : await OcptRawRowOps.read(database: database, table: table, rowId: row.rowId);
+      final current = currentRows[row.targetTableName]?[row.rowId];
       final isEditVersusDelete = row.kind == OcptSyncConflictKind.editVersusDelete;
       final sqlColumn = table == null
           ? null

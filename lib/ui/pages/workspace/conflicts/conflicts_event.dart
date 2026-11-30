@@ -20,12 +20,31 @@ class OcptConflictsReloadRequestedEvent extends OcptConflictsEvent {
   /// Whether the new conflicts of the read are announced to the person.
   final bool announce;
 
+  /// Whether the read is skipped when the project holds nothing different, as far as the
+  /// conflicts go, from what the last read found: what a save of a value no conflict is about, or
+  /// a sync of rows no conflict is about, leaves.
+  final bool skipIfUnchanged;
+
   /// Class constructor
-  const OcptConflictsReloadRequestedEvent({this.announce = false});
+  const OcptConflictsReloadRequestedEvent({this.announce = false, this.skipIfUnchanged = false});
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [...super.props, announce];
+  List<Object?> get props => [...super.props, announce, skipIfUnchanged];
+}
+
+/// Request to open or close the section of the journal of what was overwritten automatically: the
+/// places of its entries are read when it opens, and not before.
+class OcptConflictsJournalToggledEvent extends OcptConflictsEvent {
+  /// Whether the section is opened, rather than closed.
+  final bool isExpanded;
+
+  /// Class constructor
+  const OcptConflictsJournalToggledEvent({required this.isExpanded});
+
+  /// List the fields that decide equality.
+  @override
+  List<Object?> get props => [...super.props, isExpanded];
 }
 
 /// Request to choose whether the panel shows the conflicts of every mode.

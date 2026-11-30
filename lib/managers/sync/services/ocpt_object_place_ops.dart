@@ -31,6 +31,10 @@ class OcptObjectPlaceOps {
   /// The places already built, by place key.
   final Map<String, OcptObjectPlace> _places = {};
 
+  /// The ids each ranking query answered, by the query and its variables, so that the many shots
+  /// of one scene are ranked by one read.
+  final Map<String, List<String>> _ranks = {};
+
   /// Whether the project holds several episodes, so that a place names the episode.
   final bool _hasSeveralEpisodes;
 
@@ -186,9 +190,58 @@ class OcptObjectPlaceOps {
 
   /// Get the rank, from zero, of [rowId] among the ids [sql] selects, or -1 when it is not one.
   Future<int> _rank(String sql, List<Variable<Object>> variables, String rowId) async {
-    final rows = await _database.customSelect(sql, variables: variables).get();
+    final key = '$sql|${variables.map((variable) => variable.value).join('|')}';
+    var ids = _ranks[key];
+    if (ids == null) {
+      final rows = await _database.customSelect(sql, variables: variables).get();
+      ids = _ranks[key] = [for (final row in rows) row.read<String>('id')];
+    }
 
-    return rows.indexWhere((row) => row.read<String>('id') == rowId);
+    return ids.indexOf(rowId);
+  }
+
+  /// Read, a table at a time, the rows of [keys] and of the objects they belong to or are named
+  /// after, so that building the places asks the database for none of them one by one.
+  Future<void> _prefetch(Iterable<(String, String)> keys) async {
+    var pending = keys.toSet();
+    for (var depth = 0; depth < _maxDepth && pending.isNotEmpty; depth++) {
+      final idsByTable = <String, Set<String>>{};
+      for (final (tableName, rowId) in pending) {
+        if (!_rows.containsKey(ocptPlaceKey(tableName, rowId))) {
+          idsByTable.putIfAbsent(tableName, () => {}).add(rowId);
+        }
+      }
+
+      final next = <(String, String)>{};
+      for (final entry in idsByTable.entries) {
+        final table = _tables[entry.key];
+        final found = table == null
+            ? const <String, Map<String, Object?>>{}
+            : await OcptRawRowOps.readMany(database: _database, table: table, rowIds: entry.value);
+        final spec = ocptPlaceSpecOf(entry.key);
+        for (final rowId in entry.value) {
+          final row = found[rowId];
+          _rows[ocptPlaceKey(entry.key, rowId)] = row;
+          if (row == null || spec == null) {
+            continue;
+          }
+
+          for (final (column, parentTable) in spec.parents) {
+            final parentId = row[column];
+            if (parentId is String && parentId.isNotEmpty) {
+              next.add((parentTable, parentId));
+              break;
+            }
+          }
+          final nameFrom = spec.nameFrom;
+          final reference = nameFrom == null ? null : row[nameFrom.$1];
+          if (nameFrom != null && reference is String && reference.isNotEmpty) {
+            next.add((nameFrom.$2, reference));
+          }
+        }
+      }
+      pending = next;
+    }
   }
 
   /// Get the first of the [columns] of [row] that is not blank.
@@ -230,6 +283,8 @@ class OcptObjectPlaceOps {
     final reader = OcptObjectPlaceOps._(database, {
       for (final table in ocptSynchronisedTables(database)) table.actualTableName: table,
     }, live.length > 1);
+
+    await reader._prefetch(keys);
 
     return {
       for (final (table, row) in keys.toSet())

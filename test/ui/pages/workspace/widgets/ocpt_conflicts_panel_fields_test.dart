@@ -176,6 +176,8 @@ void main() {
 
     await tester.tap(find.text(tr.conflictJournalSection(4)));
     await tester.pump();
+    // Opening the section asks for the places of its entries, which are not read before.
+    expect(bloc.events.single, const OcptConflictsJournalToggledEvent(isExpanded: true));
 
     // The three fields of the shot are one line of the journal, the person's one another.
     expect(find.text('Shot list › Sc. 12 › Shot 12/1 · 3 fields'), findsOneWidget);
@@ -183,7 +185,7 @@ void main() {
     expect(find.textContaining('0612 (Julie) replaced 0611'), findsOneWidget);
 
     await tester.tap(find.text(tr.conflictActionTakeBack));
-    expect((bloc.events.single as OcptConflictsTakeBackRequestedEvent).entry.id, 'j4');
+    expect(bloc.events.whereType<OcptConflictsTakeBackRequestedEvent>().single.entry.id, 'j4');
 
     await tester.tap(find.text('Shot list › Sc. 12 › Shot 12/1 · 3 fields'));
     await tester.pump();

@@ -137,8 +137,17 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
   /// the newest first.
   final List<OcptFieldConflict> journal;
 
-  /// What the cards need to be read: where their objects stand, and the project's currency.
+  /// What the cards need to be read: where their objects stand, and the project's currency. The
+  /// places of the entries of the journal are in it only while [isJournalExpanded].
   final OcptFieldConflictContext fieldContext;
+
+  /// Whether the section of the journal is open, which is when the places of its entries are read.
+  final bool isJournalExpanded;
+
+  /// What the last read of the project found of what the conflicts depend on (see
+  /// `OcptConflictService.loadFingerprint`), or the empty string before any: a read that would find
+  /// the same is not worth making.
+  final String readFingerprint;
 
   /// The cards that wait for a decision, worked out once with the state.
   final List<OcptConflictGroup> openGroups;
@@ -188,6 +197,8 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     this.fieldCards = const [],
     this.journal = const [],
     this.fieldContext = const OcptFieldConflictContext.empty(),
+    this.isJournalExpanded = false,
+    this.readFingerprint = '',
     this.confirmation,
     this.confirmationEpoch = 0,
   }) : openGroups = _openOf(groups),
@@ -221,6 +232,8 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
       fieldCards = const [],
       journal = const [],
       fieldContext = const OcptFieldConflictContext.empty(),
+      isJournalExpanded = false,
+      readFingerprint = '',
       openGroups = const [],
       resolvedGroups = const [],
       openFieldCards = const [],
@@ -290,6 +303,8 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     List<OcptFieldConflictCard>? fieldCards,
     List<OcptFieldConflict>? journal,
     OcptFieldConflictContext? fieldContext,
+    bool? isJournalExpanded,
+    String? readFingerprint,
     Map<String, String>? deviceNames,
     String? ownDeviceId,
     bool? isReadOnly,
@@ -308,6 +323,8 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     fieldCards: fieldCards ?? this.fieldCards,
     journal: journal ?? this.journal,
     fieldContext: fieldContext ?? this.fieldContext,
+    isJournalExpanded: isJournalExpanded ?? this.isJournalExpanded,
+    readFingerprint: readFingerprint ?? this.readFingerprint,
     deviceNames: deviceNames ?? this.deviceNames,
     ownDeviceId: ownDeviceId ?? this.ownDeviceId,
     isReadOnly: isReadOnly ?? this.isReadOnly,
@@ -320,6 +337,13 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     confirmation: confirmation ?? (forceConfirmationValue ? null : this.confirmation),
     confirmationEpoch: confirmationEpoch ?? this.confirmationEpoch,
   );
+
+  /// Get this state with the section of the journal open or closed, and [fieldContext] read for
+  /// what that shows.
+  OcptConflictsState copyWithJournalExpanded({
+    required bool isExpanded,
+    required OcptFieldConflictContext fieldContext,
+  }) => copyWith(isJournalExpanded: isExpanded, fieldContext: fieldContext);
 
   /// Get this state showing the conflicts of every mode when [isAllModes], of the active one
   /// otherwise.
@@ -357,6 +381,7 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     required Map<String, String> latestForeignAuthorIds,
     required bool isReadOnly,
     required OcptConflictsNotice? notice,
+    required String readFingerprint,
   }) => copyWith(
     groups: groups,
     fieldCards: fieldCards,
@@ -368,6 +393,7 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     isReadOnly: isReadOnly,
     notice: notice,
     noticeEpoch: notice == null ? null : noticeEpoch + 1,
+    readFingerprint: readFingerprint,
   );
 
   /// Get the cards of [groups] that wait for a decision.
@@ -411,6 +437,8 @@ class OcptConflictsState extends BlocStateForMixin<OcptConflictsState> {
     fieldCards,
     journal,
     fieldContext,
+    isJournalExpanded,
+    readFingerprint,
     deviceNames,
     ownDeviceId,
     isReadOnly,

@@ -24,6 +24,7 @@ import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict_card.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_object_place.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -58,13 +59,18 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
   /// decisions, the names of the devices, the texts and scenes the cards locate their passage in,
   /// and every table a conflict about a field can be about (the value in place, the name of the
   /// object, where it stands).
-  static final _watchedTableNames = {
+  static final _watchedTableNames = {..._alwaysReadTableNames, ...ocptConflictPolicyTableNames};
+
+  /// The tables whose rows being applied always call for a new read: the conflicts and their
+  /// decisions, the names of the devices, and the texts and scenes the cards of a passage locate
+  /// it in. A change of any other watched table is read only when it touched what a conflict shows
+  /// (see `OcptConflictService.loadFingerprint`).
+  static const _alwaysReadTableNames = {
     'sync_conflicts',
     'sync_conflict_decisions',
     'sync_devices',
     'screenplays',
     'scenes',
-    ...ocptConflictPolicyTableNames,
   };
 
   /// The logger this BLoC writes to.
@@ -176,6 +182,7 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
       (event, emit) => emit(state.copyWithNotice(const OcptConflictsNotice(isFailure: true))),
     );
     on<OcptConflictsReloadRequestedEvent>(_onReloadRequested);
+    on<OcptConflictsJournalToggledEvent>(_onJournalToggled);
     on<OcptConflictsScopeSelectedEvent>(
       (event, emit) => emit(state.copyWithScope(isAllModes: event.isAllModes)),
     );
@@ -192,9 +199,10 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
       if (!isClosed && changes.tableNames.any(_watchedTableNames.contains)) {
         // A burst of local saves is read once, a moment after the last.
         _reloadTimer?.cancel();
+        final isAlwaysRead = changes.tableNames.any(_alwaysReadTableNames.contains);
         _reloadTimer = Timer(const Duration(milliseconds: 300), () {
           if (!isClosed) {
-            add(const OcptConflictsReloadRequestedEvent(announce: true));
+            add(OcptConflictsReloadRequestedEvent(announce: true, skipIfUnchanged: !isAlwaysRead));
           }
         });
       }
@@ -206,7 +214,7 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
         _reloadTimer?.cancel();
         _reloadTimer = Timer(const Duration(milliseconds: 300), () {
           if (!isClosed) {
-            add(const OcptConflictsReloadRequestedEvent());
+            add(const OcptConflictsReloadRequestedEvent(skipIfUnchanged: true));
           }
         });
       }
@@ -230,11 +238,73 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     await _read(emit, announce: false);
   }
 
-  /// Read the conflicts again.
+  /// Read the conflicts again, unless the event allows to skip a read that would find nothing new
+  /// and the project holds nothing the conflicts depend on that the last read did not see.
   Future<void> _onReloadRequested(
     OcptConflictsReloadRequestedEvent event,
     Emitter<OcptConflictsState> emit,
-  ) => _read(emit, announce: event.announce);
+  ) async {
+    if (event.skipIfUnchanged && await _isUnchangedSinceRead()) {
+      return;
+    }
+
+    await _read(emit, announce: event.announce);
+  }
+
+  /// Open or close the section of the journal: the places of its entries are read when it opens,
+  /// and the next reads keep them up to date for as long as it stays open.
+  Future<void> _onJournalToggled(
+    OcptConflictsJournalToggledEvent event,
+    Emitter<OcptConflictsState> emit,
+  ) async {
+    if (!event.isExpanded) {
+      emit(state.copyWithJournalExpanded(isExpanded: false, fieldContext: state.fieldContext));
+
+      return;
+    }
+
+    final project = _projectsManager?.currentProject;
+    final service = _syncManager?.conflictService;
+    var context = state.fieldContext;
+    if (project != null && service != null) {
+      try {
+        final read = await service.loadFieldContext(
+          fileDatabase: project.fileDatabase,
+          conflicts: OcptFieldConflicts(conflicts: const [], journal: state.journal),
+        );
+        if (!read.isError) {
+          context = OcptFieldConflictContext(
+            places: {...state.fieldContext.places, ...read.value!.places},
+            currencyCode: state.fieldContext.currencyCode,
+          );
+        }
+      } catch (error, stackTrace) {
+        _logger.w("The journal could not be read: ${error.runtimeType}", null, stackTrace);
+      }
+    }
+
+    emit(state.copyWithJournalExpanded(isExpanded: true, fieldContext: context));
+  }
+
+  /// Tell whether the project holds, as far as the conflicts go, what the last read found: it is
+  /// false whenever that cannot be told.
+  Future<bool> _isUnchangedSinceRead() async {
+    final project = _projectsManager?.currentProject;
+    final service = _syncManager?.conflictService;
+    if (project == null || service == null || state.readFingerprint.isEmpty) {
+      return false;
+    }
+
+    try {
+      final fingerprint = await service.loadFingerprint(fileDatabase: project.fileDatabase);
+
+      return !fingerprint.isError && fingerprint.value == state.readFingerprint;
+    } catch (error, stackTrace) {
+      _logger.w("The conflicts could not be compared: ${error.runtimeType}", null, stackTrace);
+
+      return false;
+    }
+  }
 
   /// Write the decision [event] asks for, then read the conflicts again and tell how it ended.
   Future<void> _onResolveRequested(
@@ -415,6 +485,10 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     final ownDeviceId = state.ownDeviceId.isNotEmpty
         ? state.ownDeviceId
         : (await _propertiesManager?.loadOrCreateDeviceId()) ?? '';
+    // Taken before the rows are read: a save landing meanwhile makes the next comparison differ.
+    final fingerprint = await syncManager.conflictService.loadFingerprint(
+      fileDatabase: project.fileDatabase,
+    );
     final groups = await syncManager.conflictService.loadGroups(fileDatabase: project.fileDatabase);
     final names = await syncManager.deviceService.loadNames(database: project.fileDatabase);
     final author = await syncManager.conflictService.loadLatestForeignAuthors(
@@ -425,7 +499,7 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
       fileDatabase: project.fileDatabase,
     );
     // The places are read for what is shown: the cards, and the entries of the journal that wait
-    // for a look (the ones the person has not taken back or left).
+    // for a look (the ones the person has not taken back or left) once its section is open.
     final fieldContext = fields.isError
         ? null
         : await syncManager.conflictService.loadFieldContext(
@@ -433,8 +507,9 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
             conflicts: OcptFieldConflicts(
               conflicts: fields.value!.conflicts,
               journal: [
-                for (final entry in fields.value!.journal)
-                  if (entry.isOpen) entry,
+                if (state.isJournalExpanded)
+                  for (final entry in fields.value!.journal)
+                    if (entry.isOpen) entry,
               ],
             ),
           );
@@ -471,6 +546,7 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
           latestForeignAuthorIds: author.isError ? const {} : (author.value ?? const {}),
           isReadOnly: project.isReadOnly,
           notice: notice,
+          readFingerprint: fingerprint.isError ? '' : (fingerprint.value ?? ''),
         ),
       );
     }

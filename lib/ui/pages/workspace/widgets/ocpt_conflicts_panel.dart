@@ -188,13 +188,19 @@ class _OcptConflictsPanelState extends State<OcptConflictsPanel> {
   );
 
   /// Open or close the section of the journal (when [isJournal]) or of the decided conflicts.
-  void _toggleSection(bool isJournal) => setState(() {
+  void _toggleSection(bool isJournal) {
+    setState(() {
+      if (isJournal) {
+        _isJournalOpen = !_isJournalOpen;
+      } else {
+        _isResolvedOpen = !_isResolvedOpen;
+      }
+    });
     if (isJournal) {
-      _isJournalOpen = !_isJournalOpen;
-    } else {
-      _isResolvedOpen = !_isResolvedOpen;
+      // The places of the entries are read when the section opens, and not before.
+      ocptAddConflictsEvent(context, OcptConflictsJournalToggledEvent(isExpanded: _isJournalOpen));
     }
-  });
+  }
 
   /// Get the flattened list of [state], worked out again only when the state or an open section
   /// changed.

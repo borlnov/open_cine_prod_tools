@@ -422,4 +422,192 @@ void main() {
     expect(state.notice?.isFailure, isTrue);
     await bloc.close();
   });
+
+  /// Insert a shot of the project's screenplay named [id].
+  Future<void> insertShot(String id) async {
+    final project = projectsManager.currentProject!;
+    final database = project.fileDatabase;
+    await database
+        .into(database.ocptShotsTable)
+        .insert(
+          OcptShotsTableCompanion.insert(
+            id: id,
+            screenplayId: project.primaryScreenplayId,
+            position: 0,
+          ),
+        );
+  }
+
+  /// Write a conflict about the column [column] of the shot [shotId].
+  Future<void> insertFieldConflict(
+    String id,
+    String shotId, {
+    required OcptSyncConflictKind kind,
+    String column = 'shotSize',
+    String winnerDeviceId = 'device-julie',
+    String? loserDeviceId,
+    String winnerText = 'WS',
+    String loserText = 'CU',
+  }) async {
+    final database = projectsManager.currentProject!.fileDatabase;
+    await database
+        .into(database.ocptSyncConflictsTable)
+        .insert(
+          OcptSyncConflictsTableCompanion.insert(
+            id: id,
+            kind: kind,
+            targetTableName: 'shots',
+            rowId: shotId,
+            columnName: Value(column),
+            winnerText: Value(winnerText),
+            loserText: Value(loserText),
+            winnerDeviceId: Value(winnerDeviceId),
+            loserDeviceId: Value(loserDeviceId ?? ownDeviceId),
+            detectedAt: DateTime.now(),
+          ),
+        );
+  }
+
+  test('the places of the journal are read when its section opens, not before', () async {
+    await insertShot('shot-1');
+    await insertShot('shot-2');
+    await insertFieldConflict(
+      'journal-1',
+      'shot-1',
+      kind: OcptSyncConflictKind.fieldJournal,
+      winnerText: '"WS"',
+      loserText: '"CU"',
+    );
+    await insertFieldConflict(
+      'open-1',
+      'shot-2',
+      kind: OcptSyncConflictKind.fieldOverwritten,
+      column: 'notes',
+      winnerText: '"Notes of Julie"',
+      loserText: '"Notes of mine"',
+    );
+    final bloc = buildBloc();
+    final loaded = await waitFor(bloc, (state) => state.fieldCards.isNotEmpty);
+
+    expect(loaded.journal, hasLength(1));
+    expect(loaded.fieldContext.places, contains('shots/shot-2'));
+    expect(loaded.fieldContext.places, isNot(contains('shots/shot-1')));
+
+    bloc.add(const OcptConflictsJournalToggledEvent(isExpanded: true));
+    final opened = await waitFor(bloc, (state) => state.isJournalExpanded);
+    expect(opened.fieldContext.places, contains('shots/shot-1'));
+    expect(opened.fieldContext.places, contains('shots/shot-2'));
+
+    // A later read keeps them while the section stays open.
+    bloc.add(const OcptConflictsReloadRequestedEvent());
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(bloc.state.fieldContext.places, contains('shots/shot-1'));
+
+    bloc.add(const OcptConflictsJournalToggledEvent(isExpanded: false));
+    await waitFor(bloc, (state) => !state.isJournalExpanded);
+    bloc.add(const OcptConflictsReloadRequestedEvent());
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(bloc.state.fieldContext.places, isNot(contains('shots/shot-1')));
+    await bloc.close();
+  });
+
+  test('a read that would find the same conflicts is not made', () async {
+    await insertShot('shot-1');
+    await insertShot('shot-2');
+    await insertFieldConflict(
+      'open-1',
+      'shot-1',
+      kind: OcptSyncConflictKind.fieldOverwritten,
+      column: 'notes',
+      winnerText: '"Notes of Julie"',
+      loserText: '"Notes of mine"',
+    );
+    final bloc = buildBloc();
+    final loaded = await waitFor(bloc, (state) => state.fieldCards.isNotEmpty);
+    expect(loaded.readFingerprint, isNotEmpty);
+    final emitted = <OcptConflictsState>[];
+    final subscription = bloc.stream.listen(emitted.add);
+
+    // A value changed with no stamp is what a read would find and the fingerprint does not: a sync
+    // of a table no conflict is about is then not read, a plain read is.
+    await projectsManager.currentProject!.fileDatabase.customStatement(
+      "UPDATE shots SET notes = 'Changed in place' WHERE id = 'shot-1'",
+    );
+    syncManager.controller.add(const OcptAppliedChanges(tableNames: {'shots'}, screenplayIds: {}));
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    expect(emitted, isEmpty);
+
+    bloc.add(const OcptConflictsReloadRequestedEvent());
+    final read = await waitFor(
+      bloc,
+      (state) => state.fieldCards.single.currentValue == 'Changed in place',
+    );
+    expect(read.readFingerprint, loaded.readFingerprint);
+
+    // A conflict that arrives is read, though only a shot table is told of.
+    await insertFieldConflict(
+      'open-2',
+      'shot-2',
+      kind: OcptSyncConflictKind.fieldOverwritten,
+      column: 'notes',
+      winnerText: '"Other notes"',
+      loserText: '"Mine"',
+    );
+    syncManager.controller.add(const OcptAppliedChanges(tableNames: {'shots'}, screenplayIds: {}));
+    final changed = await waitFor(bloc, (state) => state.fieldCards.length == 2);
+    expect(changed.readFingerprint, isNot(loaded.readFingerprint));
+
+    await subscription.cancel();
+    await bloc.close();
+  });
+
+  test('the person is told when a conflict ends with their own deletion', () async {
+    await insertShot('shot-1');
+    final bloc = buildBloc();
+    await waitFor(bloc, (state) => state.ownDeviceId.isNotEmpty);
+
+    await insertFieldConflict(
+      'deleted-1',
+      'shot-1',
+      kind: OcptSyncConflictKind.editVersusDelete,
+      column: '',
+      winnerDeviceId: ownDeviceId,
+      loserDeviceId: 'device-julie',
+      winnerText: '',
+      loserText: '{}',
+    );
+    announceConflicts();
+    final announced = await waitFor(bloc, (state) => state.notice != null);
+
+    expect(announced.notice?.count, 1);
+    expect(announced.notice?.isOwnDeletion, isTrue);
+    expect(announced.notice?.isReopening, isFalse);
+    expect(announced.notice?.otherDeviceId, 'device-julie');
+    expect(announced.notice?.tableName, 'shots');
+    await bloc.close();
+  });
+
+  test('the person is told when somebody else reopens a decided conflict', () async {
+    await insertShot('shot-1');
+    await insertFieldConflict(
+      'field-1',
+      'shot-1',
+      kind: OcptSyncConflictKind.fieldOverwritten,
+      column: 'notes',
+      winnerText: '"Julie"',
+      loserText: '"Mine"',
+    );
+    final bloc = buildBloc();
+    await waitFor(bloc, (state) => state.fieldCards.isNotEmpty);
+    // Two devices decided apart, in two ways nobody put in place.
+    await insertDecision('field-1', 'device-julie', '"Julie decided."');
+    await insertDecision('field-1', ownDeviceId, '"I decided."');
+    announceConflicts();
+    final announced = await waitFor(bloc, (state) => state.notice != null);
+
+    expect(announced.notice?.isReopening, isTrue);
+    expect(announced.notice?.otherDeviceId, 'device-julie');
+    expect(announced.notice?.isOwnDeletion, isFalse);
+    await bloc.close();
+  });
 }
