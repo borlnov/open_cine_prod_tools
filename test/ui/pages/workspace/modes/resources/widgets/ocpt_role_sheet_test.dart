@@ -748,12 +748,13 @@ void main() {
       {"ep-1", "ep-2"},
     ]);
 
-    // Episode 1 is checked: toggling it off drops it, whatever [reported] already holds.
+    // Episode 1 is checked: toggling it off drops it from the set the chips show now, which holds
+    // the first toggle although the mode has not stored it yet.
     await tester.tap(find.text("1. Le départ"));
     await tester.pumpAndSettle();
     expect(reported, [
       {"ep-1", "ep-2"},
-      <String>{},
+      {"ep-2"},
     ]);
   });
 
