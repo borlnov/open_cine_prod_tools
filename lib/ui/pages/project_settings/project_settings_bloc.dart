@@ -5,6 +5,7 @@
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:act_logger_manager/act_logger_manager.dart';
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -16,6 +17,7 @@ import 'package:open_cine_prod_tools/managers/sync/ocpt_relay_host_manager.dart'
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_project_info_table.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_host_state.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_move_status.dart';
@@ -683,10 +685,18 @@ class OcptProjectSettingsBloc extends BlocForMixin<OcptProjectSettingsState>
     OcptProjectSettingsEpisodeTitleChangedEvent event,
     Emitter<OcptProjectSettingsState> emitter,
   ) async {
-    final updated = await _projectsManager.screenplayService.updateEpisode(
-      database: _database,
-      screenplayId: event.screenplayId,
-      title: Value(event.title),
+    // The card shows what the page read: that is what the title started from, whatever another
+    // device wrote since.
+    final shown = state.episodes.firstWhereOrNull((episode) => episode.id == event.screenplayId);
+    final updated = await ocptRunWithEditBases(
+      {
+        if (shown != null) ('screenplays', event.screenplayId): {'title': shown.title},
+      },
+      () => _projectsManager.screenplayService.updateEpisode(
+        database: _database,
+        screenplayId: event.screenplayId,
+        title: Value(event.title),
+      ),
     );
     if (updated.isError) {
       return;
@@ -706,10 +716,16 @@ class OcptProjectSettingsBloc extends BlocForMixin<OcptProjectSettingsState>
     OcptProjectSettingsEpisodeNumberChangedEvent event,
     Emitter<OcptProjectSettingsState> emitter,
   ) async {
-    final updated = await _projectsManager.screenplayService.updateEpisode(
-      database: _database,
-      screenplayId: event.screenplayId,
-      number: Value(event.number),
+    final shown = state.episodes.firstWhereOrNull((episode) => episode.id == event.screenplayId);
+    final updated = await ocptRunWithEditBases(
+      {
+        if (shown != null) ('screenplays', event.screenplayId): {'number': shown.number},
+      },
+      () => _projectsManager.screenplayService.updateEpisode(
+        database: _database,
+        screenplayId: event.screenplayId,
+        number: Value(event.number),
+      ),
     );
     if (updated.isError) {
       return;
@@ -815,10 +831,16 @@ class OcptProjectSettingsBloc extends BlocForMixin<OcptProjectSettingsState>
     OcptProjectSettingsMileageRateLabelChangedEvent event,
     Emitter<OcptProjectSettingsState> emitter,
   ) async {
-    final updated = await _projectsManager.budgetFinancingService.updateMileageRate(
-      database: _database,
-      rateId: event.rateId,
-      label: Value(event.label),
+    final shown = state.mileageRates.firstWhereOrNull((rate) => rate.id == event.rateId);
+    final updated = await ocptRunWithEditBases(
+      {
+        if (shown != null) ('budget_mileage_rates', event.rateId): {'label': shown.label},
+      },
+      () => _projectsManager.budgetFinancingService.updateMileageRate(
+        database: _database,
+        rateId: event.rateId,
+        label: Value(event.label),
+      ),
     );
     if (updated.isError) {
       return;
@@ -840,10 +862,19 @@ class OcptProjectSettingsBloc extends BlocForMixin<OcptProjectSettingsState>
     OcptProjectSettingsMileageRateAmountChangedEvent event,
     Emitter<OcptProjectSettingsState> emitter,
   ) async {
-    final updated = await _projectsManager.budgetFinancingService.updateMileageRate(
-      database: _database,
-      rateId: event.rateId,
-      ratePerKmMilliCents: Value(event.ratePerKmMilliCents),
+    final shown = state.mileageRates.firstWhereOrNull((rate) => rate.id == event.rateId);
+    final updated = await ocptRunWithEditBases(
+      {
+        if (shown != null)
+          ('budget_mileage_rates', event.rateId): {
+            'ratePerKmMilliCents': shown.ratePerKmMilliCents,
+          },
+      },
+      () => _projectsManager.budgetFinancingService.updateMileageRate(
+        database: _database,
+        rateId: event.rateId,
+        ratePerKmMilliCents: Value(event.ratePerKmMilliCents),
+      ),
     );
     if (updated.isError) {
       return;
