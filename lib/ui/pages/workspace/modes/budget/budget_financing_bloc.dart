@@ -121,19 +121,26 @@ class OcptBudgetFinancingBloc
   Future<void> _onResourceUpdateConfirmed(
     OcptBudgetResourceUpdateConfirmedEvent event,
     Emitter<OcptBudgetFinancingState> emitter,
-  ) => ocptRunWithEditBases({
-    ('budget_resources', event.resourceId): event.bases,
-  }, () => _writeResourceUpdate(event, emitter));
+  ) async {
+    var isSaved = false;
+    try {
+      isSaved = await ocptRunWithEditBases({
+        ('budget_resources', event.resourceId): event.bases,
+      }, () => _writeResourceUpdate(event, emitter));
+    } finally {
+      event.saved?.complete(isSaved);
+    }
+  }
 
   /// Write what the dialog of the resource collected, the columns its person changed only
   /// (see `OcptRowStampService.writeAndStamp`'s bases).
-  Future<void> _writeResourceUpdate(
+  Future<bool> _writeResourceUpdate(
     OcptBudgetResourceUpdateConfirmedEvent event,
     Emitter<OcptBudgetFinancingState> emitter,
   ) async {
     final project = _projectsManager.currentProject;
     if (project == null) {
-      return;
+      return false;
     }
 
     final written = await _budgetFinancingService.writeResourceFields(
@@ -143,10 +150,12 @@ class OcptBudgetFinancingBloc
     );
     if (written.isError) {
       await modeBloc.reload({OcptBudgetReloadScope.snapshot});
-      return;
+      return false;
     }
 
     await modeBloc.reload({OcptBudgetReloadScope.snapshot});
+
+    return true;
   }
 
   /// Delete financing resource `event.resourceId` for good, confirmed by the mode's own
@@ -225,19 +234,26 @@ class OcptBudgetFinancingBloc
   Future<void> _onAllowanceUpdateConfirmed(
     OcptBudgetAllowanceUpdateConfirmedEvent event,
     Emitter<OcptBudgetFinancingState> emitter,
-  ) => ocptRunWithEditBases({
-    ('budget_allowances', event.allowanceId): event.bases,
-  }, () => _writeAllowanceUpdate(event, emitter));
+  ) async {
+    var isSaved = false;
+    try {
+      isSaved = await ocptRunWithEditBases({
+        ('budget_allowances', event.allowanceId): event.bases,
+      }, () => _writeAllowanceUpdate(event, emitter));
+    } finally {
+      event.saved?.complete(isSaved);
+    }
+  }
 
   /// Write what the dialog of the allowance collected, the columns its person changed only
   /// (see `OcptRowStampService.writeAndStamp`'s bases).
-  Future<void> _writeAllowanceUpdate(
+  Future<bool> _writeAllowanceUpdate(
     OcptBudgetAllowanceUpdateConfirmedEvent event,
     Emitter<OcptBudgetFinancingState> emitter,
   ) async {
     final project = _projectsManager.currentProject;
     if (project == null) {
-      return;
+      return false;
     }
 
     final fields = event.fields;
@@ -254,10 +270,12 @@ class OcptBudgetFinancingBloc
       notes: Value(fields.notes),
     );
     if (updated.isError) {
-      return;
+      return false;
     }
 
     await modeBloc.reload({OcptBudgetReloadScope.snapshot});
+
+    return true;
   }
 
   /// Delete defrayal `event.allowanceId` for good, confirmed by the mode's own

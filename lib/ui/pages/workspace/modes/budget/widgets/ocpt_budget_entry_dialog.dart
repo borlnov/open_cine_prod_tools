@@ -23,6 +23,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_cost_amount.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_entry_link_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_entry_nature.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_binary_choice.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_dialog_save.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_entry_date_amount_basis_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_entry_dialog_values.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_entry_direction_field.dart';
@@ -90,9 +91,15 @@ class OcptBudgetEntryDialog extends StatefulWidget {
   /// account labels.
   final bool isSimplified;
 
+  /// Called with the fields once the form is valid, to write them: answers whether they were
+  /// written. The dialog closes only once it answered true, and otherwise stays open on what was
+  /// typed and tells the person. Null for a dialog that closes at once, returning its fields.
+  final Future<bool> Function(OcptBudgetEntryFormFields fields)? onSave;
+
   /// Class constructor
   const OcptBudgetEntryDialog({
     super.key,
+    this.onSave,
     required this.existing,
     this.existingReceipt,
     required this.accounts,
@@ -122,9 +129,11 @@ class OcptBudgetEntryDialog extends StatefulWidget {
     required String currencyCode,
     required int? defaultVatRateBasisPoints,
     required bool isSimplified,
+    Future<bool> Function(OcptBudgetEntryFormFields fields)? onSave,
   }) => showDialog<OcptBudgetEntryFormFields>(
     context: context,
     builder: (context) => OcptBudgetEntryDialog(
+      onSave: onSave,
       existing: existing,
       existingReceipt: existingReceipt,
       accounts: accounts,
@@ -141,6 +150,9 @@ class OcptBudgetEntryDialog extends StatefulWidget {
 
 /// The state of [OcptBudgetEntryDialog]: the draft — one continuous set of controllers and fields.
 class _OcptBudgetEntryDialogState extends State<OcptBudgetEntryDialog> {
+  /// Whether the fields are being written: the dialog waits for the answer.
+  bool _isSaving = false;
+
   /// The form validating the label field before `Save` is honoured.
   final _formKey = GlobalKey<FormState>();
 
@@ -345,7 +357,7 @@ class _OcptBudgetEntryDialogState extends State<OcptBudgetEntryDialog> {
         ),
         FilledButton(
           key: const Key("ocptBudgetEntryWizardSaveButton"),
-          onPressed: _submit,
+          onPressed: _isSaving ? null : _submit,
           child: Text(tr.budgetEntryDialogConfirmAction),
         ),
       ],
@@ -397,7 +409,7 @@ class _OcptBudgetEntryDialogState extends State<OcptBudgetEntryDialog> {
   }
 
   /// Handle `Enregistrer`: validates the form and, if it passes, pops with every field collected.
-  void _submit() {
+  Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
@@ -407,7 +419,7 @@ class _OcptBudgetEntryDialogState extends State<OcptBudgetEntryDialog> {
       return;
     }
 
-    globalGetIt().get<OcptRouterManager>().pop<OcptBudgetEntryFormFields>(
+    await _save(
       OcptBudgetEntryFormFields(
         date: _date,
         label: _labelController.text.trim(),
@@ -428,6 +440,30 @@ class _OcptBudgetEntryDialogState extends State<OcptBudgetEntryDialog> {
         isReceiptDetached: _isReceiptDetached,
       ),
     );
+  }
+
+  /// Hand [draft] to the dialog's save and close once it was written, or stay open on what was
+  /// typed.
+  Future<void> _save(OcptBudgetEntryFormFields draft) async {
+    if (_isSaving) {
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    final isSaved = await ocptBudgetDialogSave(
+      context: context,
+      draft: draft,
+      onSave: widget.onSave,
+    );
+    if (!mounted) {
+      return;
+    }
+
+    if (isSaved) {
+      globalGetIt().get<OcptRouterManager>().pop<OcptBudgetEntryFormFields>(draft);
+    } else {
+      setState(() => _isSaving = false);
+    }
   }
 
   /// Dispose [_labelController], [_amountController], [_vatRateController] and

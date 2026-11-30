@@ -14133,6 +14133,13 @@
     "type": "text",
     "placeholders": {}
   },
+  "budgetDialogSaveFailed": "The change could not be saved. What you typed is kept, try again.",
+  "@budgetDialogSaveFailed": {
+    "description": "Notice shown when a budget dialog's save failed, the dialog staying open",
+    "context": "Displayed over a budget dialog whose write was refused or failed",
+    "type": "text",
+    "placeholders": {}
+  },
   "budgetEntryDialogBackAction": "Back",
   "@budgetEntryDialogBackAction": {
     "description": "Action of the entry dialog's own step 2 returning to step 1, its own nature left selected",

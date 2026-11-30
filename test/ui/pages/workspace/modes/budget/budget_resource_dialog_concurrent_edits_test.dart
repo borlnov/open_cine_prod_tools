@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
@@ -251,5 +252,42 @@ void main() {
     for (final entry in ocptBudgetResourceBases(OcptBudgetResource.fromRow(row)).entries) {
       expect(json[entry.key], entry.value, reason: entry.key);
     }
+  });
+
+  test('the confirmation tells a dialog whether the write answered ok', () async {
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+    final financingBloc = buildFinancing(bloc);
+    await waitForState(bloc, (state) => !state.isLoading);
+    final project = projectsManager.currentProject!;
+    final resourceId = await projectsManager.budgetFinancingService
+        .createResource(database: project.database, label: 'Original')
+        .maybeValueOrFail;
+    bloc.add(const OcptBudgetProjectSettingsChangedEvent());
+    final opened = (await waitForState(
+      bloc,
+      (state) => state.resources.isNotEmpty,
+    )).resources.single;
+    OcptBudgetResourceUpdateConfirmedEvent confirmation(Completer<bool> saved) =>
+        OcptBudgetResourceUpdateConfirmedEvent(
+          resourceId: resourceId!,
+          fields: fieldsOf(opened, label: 'Renamed'),
+          bases: ocptBudgetResourceBases(opened),
+          saved: saved,
+        );
+
+    await project.database.customStatement(
+      'ALTER TABLE budget_resources RENAME TO budget_resources_gone',
+    );
+    final refused = Completer<bool>();
+    financingBloc.add(confirmation(refused));
+    expect(await refused.future.timeout(const Duration(seconds: 5)), isFalse);
+
+    await project.database.customStatement(
+      'ALTER TABLE budget_resources_gone RENAME TO budget_resources',
+    );
+    final accepted = Completer<bool>();
+    financingBloc.add(confirmation(accepted));
+    expect(await accepted.future.timeout(const Duration(seconds: 5)), isTrue);
   });
 }

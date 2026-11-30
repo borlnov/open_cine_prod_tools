@@ -1871,6 +1871,7 @@
   "budgetEntryDialogCancelAction": "Annuler",
   "budgetEntryDialogBackAction": "Retour",
   "budgetEntryDialogConfirmAction": "Enregistrer",
+  "budgetDialogSaveFailed": "La modification n'a pas pu être enregistrée. Ce que vous avez saisi est conservé, réessayez.",
   "budgetEntryDialogDirectionFieldLabel": "Mouvement",
   "budgetEntryDialogPaidOption": "J'ai payé",
   "budgetEntryDialogReceivedOption": "J'ai reçu",

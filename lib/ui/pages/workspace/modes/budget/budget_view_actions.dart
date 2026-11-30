@@ -43,7 +43,7 @@ Future<void> ocptBudgetEditEntry(
   OcptBudgetEntry entry,
 ) async {
   final journalBloc = context.read<OcptBudgetCashJournalBloc>();
-  final result = await OcptBudgetEntryDialog.show(
+  await OcptBudgetEntryDialog.show(
     context,
     existing: entry,
     existingReceipt: state.receiptsByEntryId[entry.id],
@@ -55,16 +55,14 @@ Future<void> ocptBudgetEditEntry(
     currencyCode: state.currencyCode,
     defaultVatRateBasisPoints: state.defaultVatRateBasisPoints,
     isSimplified: state.isSimplified,
-  );
-  if (result == null) {
-    return;
-  }
-
-  journalBloc.add(
-    OcptBudgetEntryUpdateConfirmedEvent(
-      entryId: entry.id,
-      fields: result,
-      bases: ocptBudgetEntryBases(entry),
+    onSave: (fields) => _awaitWrite(
+      journalBloc,
+      (saved) => OcptBudgetEntryUpdateConfirmedEvent(
+        entryId: entry.id,
+        fields: fields,
+        bases: ocptBudgetEntryBases(entry),
+        saved: saved,
+      ),
     ),
   );
 }
@@ -77,23 +75,21 @@ Future<void> ocptBudgetEditCommitment(
   OcptBudgetCommitment commitment,
 ) async {
   final journalBloc = context.read<OcptBudgetCashJournalBloc>();
-  final fields = await OcptBudgetCommitmentDialog.show(
+  await OcptBudgetCommitmentDialog.show(
     context,
     existing: commitment,
     accounts: state.accounts,
     currencyCode: state.currencyCode,
     defaultVatRateBasisPoints: state.defaultVatRateBasisPoints,
     isSimplified: state.isSimplified,
-  );
-  if (fields == null) {
-    return;
-  }
-
-  journalBloc.add(
-    OcptBudgetCommitmentUpdateConfirmedEvent(
-      commitmentId: commitment.id,
-      fields: fields,
-      bases: ocptBudgetCommitmentBases(commitment),
+    onSave: (fields) => _awaitWrite(
+      journalBloc,
+      (saved) => OcptBudgetCommitmentUpdateConfirmedEvent(
+        commitmentId: commitment.id,
+        fields: fields,
+        bases: ocptBudgetCommitmentBases(commitment),
+        saved: saved,
+      ),
     ),
   );
 }
@@ -111,7 +107,7 @@ Future<void> ocptBudgetEditResource(
   OcptBudgetResource resource,
 ) async {
   final financingBloc = context.read<OcptBudgetFinancingBloc>();
-  final fields = await OcptBudgetResourceDialog.show(
+  await OcptBudgetResourceDialog.show(
     context,
     existing: resource,
     groupKind: resource.groupKind,
@@ -120,16 +116,14 @@ Future<void> ocptBudgetEditResource(
     accounts: state.accounts,
     initialAccountId: ocptBudgetInKindCounterpartLineOf(state.accounts, resource.id)?.accountId,
     isSimplified: state.isSimplified,
-  );
-  if (fields == null) {
-    return;
-  }
-
-  financingBloc.add(
-    OcptBudgetResourceUpdateConfirmedEvent(
-      resourceId: resource.id,
-      fields: fields,
-      bases: ocptBudgetResourceBases(resource),
+    onSave: (fields) => _awaitWrite(
+      financingBloc,
+      (saved) => OcptBudgetResourceUpdateConfirmedEvent(
+        resourceId: resource.id,
+        fields: fields,
+        bases: ocptBudgetResourceBases(resource),
+        saved: saved,
+      ),
     ),
   );
 }
@@ -148,20 +142,23 @@ Future<void> ocptBudgetEditAllowance(
     people: state.people,
     mileageRates: state.mileageRates,
     currencyCode: state.currencyCode,
+    onSave: existing == null
+        ? null
+        : (fields) => _awaitWrite(
+            financingBloc,
+            (saved) => OcptBudgetAllowanceUpdateConfirmedEvent(
+              allowanceId: existing.id,
+              fields: fields,
+              bases: ocptBudgetAllowanceBases(existing),
+              saved: saved,
+            ),
+          ),
   );
-  if (fields == null) {
+  if (fields == null || existing != null) {
     return;
   }
 
-  financingBloc.add(
-    existing == null
-        ? OcptBudgetAllowanceCreationConfirmedEvent(fields: fields)
-        : OcptBudgetAllowanceUpdateConfirmedEvent(
-            allowanceId: existing.id,
-            fields: fields,
-            bases: ocptBudgetAllowanceBases(existing),
-          ),
-  );
+  financingBloc.add(OcptBudgetAllowanceCreationConfirmedEvent(fields: fields));
 }
 
 /// Open the revenue dialog pre-filled with [revenue], then dispatch the update if the user
@@ -172,20 +169,18 @@ Future<void> ocptBudgetEditRevenue(
   OcptBudgetRevenue revenue,
 ) async {
   final sharingBloc = context.read<OcptBudgetSharingBloc>();
-  final fields = await OcptBudgetRevenueDialog.show(
+  await OcptBudgetRevenueDialog.show(
     context,
     existing: revenue,
     currencyCode: state.currencyCode,
-  );
-  if (fields == null) {
-    return;
-  }
-
-  sharingBloc.add(
-    OcptBudgetRevenueUpdateConfirmedEvent(
-      revenueId: revenue.id,
-      fields: fields,
-      bases: ocptBudgetRevenueBases(revenue),
+    onSave: (fields) => _awaitWrite(
+      sharingBloc,
+      (saved) => OcptBudgetRevenueUpdateConfirmedEvent(
+        revenueId: revenue.id,
+        fields: fields,
+        bases: ocptBudgetRevenueBases(revenue),
+        saved: saved,
+      ),
     ),
   );
 }
@@ -198,16 +193,18 @@ Future<void> ocptBudgetEditShare(
   OcptBudgetShare share,
 ) async {
   final sharingBloc = context.read<OcptBudgetSharingBloc>();
-  final fields = await OcptBudgetShareDialog.show(context, existing: share, people: state.people);
-  if (fields == null) {
-    return;
-  }
-
-  sharingBloc.add(
-    OcptBudgetShareUpdateConfirmedEvent(
-      shareId: share.id,
-      fields: fields,
-      bases: ocptBudgetShareBases(share),
+  await OcptBudgetShareDialog.show(
+    context,
+    existing: share,
+    people: state.people,
+    onSave: (fields) => _awaitWrite(
+      sharingBloc,
+      (saved) => OcptBudgetShareUpdateConfirmedEvent(
+        shareId: share.id,
+        fields: fields,
+        bases: ocptBudgetShareBases(share),
+        saved: saved,
+      ),
     ),
   );
 }
@@ -234,4 +231,18 @@ void ocptBudgetOpenCatering(OcptBudgetBloc bloc) {
   bloc
     ..add(const OcptBudgetViewSelectedEvent(view: OcptBudgetView.tools))
     ..add(const OcptBudgetToolsViewSelectedEvent(toolsView: OcptBudgetToolsView.logistics));
+}
+
+/// Dispatch the event [build] makes to [bloc], which completes the `saved` it is given once its
+/// write answered, and answer whether that write was ok: what a dialog waits for before it closes.
+/// A bloc that is closed answers false at once.
+Future<bool> _awaitWrite<E>(Bloc<E, Object?> bloc, E Function(Completer<bool> saved) build) {
+  if (bloc.isClosed) {
+    return Future.value(false);
+  }
+
+  final saved = Completer<bool>();
+  bloc.add(build(saved));
+
+  return saved.future;
 }

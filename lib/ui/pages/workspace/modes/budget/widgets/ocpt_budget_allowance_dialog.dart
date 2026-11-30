@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/models/ocpt_budget_allowance_form_fields.da
 import 'package:open_cine_prod_tools/models/ocpt_budget_mileage_rate.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_allowance_form_body.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_dialog_save.dart';
 
 /// The dialog that both **creates and edits** a defrayal — one shape for both, mirroring
 /// `OcptBudgetResourceDialog`'s own structure exactly, [show] and all: a [Form], an `AlertDialog`
@@ -36,9 +37,15 @@ class OcptBudgetAllowanceDialog extends StatefulWidget {
   /// The project's currency, an ISO 4217 code, shown beside the `Unit price` field.
   final String currencyCode;
 
+  /// Called with the fields once the form is valid, to write them: answers whether they were
+  /// written. The dialog closes only once it answered true, and otherwise stays open on what was
+  /// typed and tells the person. Null for a dialog that closes at once, returning its fields.
+  final Future<bool> Function(OcptBudgetAllowanceFormFields fields)? onSave;
+
   /// Class constructor
   const OcptBudgetAllowanceDialog({
     super.key,
+    this.onSave,
     required this.existing,
     required this.people,
     required this.mileageRates,
@@ -56,9 +63,11 @@ class OcptBudgetAllowanceDialog extends StatefulWidget {
     required List<OcptPerson> people,
     required List<OcptBudgetMileageRate> mileageRates,
     required String currencyCode,
+    Future<bool> Function(OcptBudgetAllowanceFormFields fields)? onSave,
   }) => showDialog<OcptBudgetAllowanceFormFields>(
     context: context,
     builder: (context) => OcptBudgetAllowanceDialog(
+      onSave: onSave,
       existing: existing,
       people: people,
       mileageRates: mileageRates,
@@ -70,6 +79,9 @@ class OcptBudgetAllowanceDialog extends StatefulWidget {
 /// The state of [OcptBudgetAllowanceDialog]: the form key it hands to
 /// [OcptBudgetAllowanceFormBody] and the last draft that body reported.
 class _OcptBudgetAllowanceDialogState extends State<OcptBudgetAllowanceDialog> {
+  /// Whether the fields are being written: the dialog waits for the answer.
+  bool _isSaving = false;
+
   /// The form [OcptBudgetAllowanceFormBody] validates against, owned here since this shell is the
   /// one that decides when to validate it.
   final _formKey = GlobalKey<FormState>();
@@ -105,7 +117,10 @@ class _OcptBudgetAllowanceDialogState extends State<OcptBudgetAllowanceDialog> {
           onPressed: () => globalGetIt().get<OcptRouterManager>().pop(),
           child: Text(tr.budgetEntryDialogCancelAction),
         ),
-        FilledButton(onPressed: _submit, child: Text(tr.budgetEntryDialogConfirmAction)),
+        FilledButton(
+          onPressed: _isSaving ? null : _submit,
+          child: Text(tr.budgetEntryDialogConfirmAction),
+        ),
       ],
     );
   }
@@ -113,7 +128,7 @@ class _OcptBudgetAllowanceDialogState extends State<OcptBudgetAllowanceDialog> {
   /// Validate the form and, if it passes, pop the dialog returning the last draft
   /// [OcptBudgetAllowanceFormBody] reported — mirrors what this dialog's own `_submit` did before
   /// it was split.
-  void _submit() {
+  Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
@@ -123,6 +138,30 @@ class _OcptBudgetAllowanceDialogState extends State<OcptBudgetAllowanceDialog> {
       return;
     }
 
-    globalGetIt().get<OcptRouterManager>().pop<OcptBudgetAllowanceFormFields>(draft);
+    await _save(draft);
+  }
+
+  /// Hand [draft] to the dialog's save and close once it was written, or stay open on what was
+  /// typed.
+  Future<void> _save(OcptBudgetAllowanceFormFields draft) async {
+    if (_isSaving) {
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    final isSaved = await ocptBudgetDialogSave(
+      context: context,
+      draft: draft,
+      onSave: widget.onSave,
+    );
+    if (!mounted) {
+      return;
+    }
+
+    if (isSaved) {
+      globalGetIt().get<OcptRouterManager>().pop<OcptBudgetAllowanceFormFields>(draft);
+    } else {
+      setState(() => _isSaving = false);
+    }
   }
 }

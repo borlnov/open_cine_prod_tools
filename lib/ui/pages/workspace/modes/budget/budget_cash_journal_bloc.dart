@@ -185,19 +185,26 @@ class OcptBudgetCashJournalBloc
   Future<void> _onEntryUpdateConfirmed(
     OcptBudgetEntryUpdateConfirmedEvent event,
     Emitter<OcptBudgetCashJournalState> emitter,
-  ) => ocptRunWithEditBases({
-    ('budget_entries', event.entryId): event.bases,
-  }, () => _writeEntryUpdate(event, emitter));
+  ) async {
+    var isSaved = false;
+    try {
+      isSaved = await ocptRunWithEditBases({
+        ('budget_entries', event.entryId): event.bases,
+      }, () => _writeEntryUpdate(event, emitter));
+    } finally {
+      event.saved?.complete(isSaved);
+    }
+  }
 
   /// Write what the dialog of the entry collected, the columns its person changed only
   /// (see `OcptRowStampService.writeAndStamp`'s bases).
-  Future<void> _writeEntryUpdate(
+  Future<bool> _writeEntryUpdate(
     OcptBudgetEntryUpdateConfirmedEvent event,
     Emitter<OcptBudgetCashJournalState> emitter,
   ) async {
     final project = _projectsManager.currentProject;
     if (project == null) {
-      return;
+      return false;
     }
 
     final fields = event.fields;
@@ -206,19 +213,19 @@ class OcptBudgetCashJournalBloc
     final personId = fields.personId;
     final resourceCreated = await _createNewResourceOf(project, fields);
     if (resourceCreated.isError) {
-      return;
+      return false;
     }
 
     final resourceId = resourceCreated.value;
     final revenueCreated = await _createNewRevenueOf(project, fields);
     if (revenueCreated.isError) {
-      return;
+      return false;
     }
 
     final revenueId = revenueCreated.value;
     final shareCreated = await _createNewShareOf(project, fields);
     if (shareCreated.isError) {
-      return;
+      return false;
     }
 
     final shareId = shareCreated.value;
@@ -240,7 +247,7 @@ class OcptBudgetCashJournalBloc
       voucherNumber: voucherNumber == null ? const Value.absent() : Value(voucherNumber),
     );
     if (updated.isError) {
-      return;
+      return false;
     }
 
     final receiptWritten = await _budgetJournalService.writeEntryReceiptChange(
@@ -249,10 +256,12 @@ class OcptBudgetCashJournalBloc
       fields: fields,
     );
     if (receiptWritten.isError) {
-      return;
+      return false;
     }
 
     await modeBloc.reload({OcptBudgetReloadScope.snapshot});
+
+    return true;
   }
 
   /// Create the taking `fields` carries as still-to-be-made
@@ -375,19 +384,26 @@ class OcptBudgetCashJournalBloc
   Future<void> _onCommitmentUpdateConfirmed(
     OcptBudgetCommitmentUpdateConfirmedEvent event,
     Emitter<OcptBudgetCashJournalState> emitter,
-  ) => ocptRunWithEditBases({
-    ('budget_commitments', event.commitmentId): event.bases,
-  }, () => _writeCommitmentUpdate(event, emitter));
+  ) async {
+    var isSaved = false;
+    try {
+      isSaved = await ocptRunWithEditBases({
+        ('budget_commitments', event.commitmentId): event.bases,
+      }, () => _writeCommitmentUpdate(event, emitter));
+    } finally {
+      event.saved?.complete(isSaved);
+    }
+  }
 
   /// Write what the dialog of the commitment collected, the columns its person changed only
   /// (see `OcptRowStampService.writeAndStamp`'s bases).
-  Future<void> _writeCommitmentUpdate(
+  Future<bool> _writeCommitmentUpdate(
     OcptBudgetCommitmentUpdateConfirmedEvent event,
     Emitter<OcptBudgetCashJournalState> emitter,
   ) async {
     final project = _projectsManager.currentProject;
     if (project == null) {
-      return;
+      return false;
     }
 
     final fields = event.fields;
@@ -403,10 +419,12 @@ class OcptBudgetCashJournalBloc
       status: Value(fields.status),
     );
     if (updated.isError) {
-      return;
+      return false;
     }
 
     await modeBloc.reload({OcptBudgetReloadScope.snapshot});
+
+    return true;
   }
 
   /// Delete commitment `event.commitmentId` for good, confirmed by the mode's own

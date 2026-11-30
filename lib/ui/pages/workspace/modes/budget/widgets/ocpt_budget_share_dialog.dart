@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_share.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_share_form_fields.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_dialog_save.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_share_form_body.dart';
 
 /// The dialog that both **creates and edits** a revenue sharing share — one shape for both,
@@ -27,8 +28,18 @@ class OcptBudgetShareDialog extends StatefulWidget {
   /// {@macro open_cine_prod_tools.budgetFormPeople}
   final List<OcptPerson> people;
 
+  /// Called with the fields once the form is valid, to write them: answers whether they were
+  /// written. The dialog closes only once it answered true, and otherwise stays open on what was
+  /// typed and tells the person. Null for a dialog that closes at once, returning its fields.
+  final Future<bool> Function(OcptBudgetShareFormFields fields)? onSave;
+
   /// Class constructor
-  const OcptBudgetShareDialog({super.key, required this.existing, required this.people});
+  const OcptBudgetShareDialog({
+    super.key,
+    this.onSave,
+    required this.existing,
+    required this.people,
+  });
 
   /// Create the [_OcptBudgetShareDialogState] holding the state of the budget share dialog.
   @override
@@ -39,15 +50,19 @@ class OcptBudgetShareDialog extends StatefulWidget {
     BuildContext context, {
     required OcptBudgetShare? existing,
     required List<OcptPerson> people,
+    Future<bool> Function(OcptBudgetShareFormFields fields)? onSave,
   }) => showDialog<OcptBudgetShareFormFields>(
     context: context,
-    builder: (context) => OcptBudgetShareDialog(existing: existing, people: people),
+    builder: (context) => OcptBudgetShareDialog(onSave: onSave, existing: existing, people: people),
   );
 }
 
 /// The state of [OcptBudgetShareDialog]: the form key it hands to [OcptBudgetShareFormBody] and the
 /// last draft that body reported.
 class _OcptBudgetShareDialogState extends State<OcptBudgetShareDialog> {
+  /// Whether the fields are being written: the dialog waits for the answer.
+  bool _isSaving = false;
+
   /// The form [OcptBudgetShareFormBody] validates against, owned here since this shell is the one
   /// that decides when to validate it.
   final _formKey = GlobalKey<FormState>();
@@ -75,7 +90,10 @@ class _OcptBudgetShareDialogState extends State<OcptBudgetShareDialog> {
           onPressed: () => globalGetIt().get<OcptRouterManager>().pop(),
           child: Text(tr.budgetEntryDialogCancelAction),
         ),
-        FilledButton(onPressed: _submit, child: Text(tr.budgetEntryDialogConfirmAction)),
+        FilledButton(
+          onPressed: _isSaving ? null : _submit,
+          child: Text(tr.budgetEntryDialogConfirmAction),
+        ),
       ],
     );
   }
@@ -83,7 +101,7 @@ class _OcptBudgetShareDialogState extends State<OcptBudgetShareDialog> {
   /// Validate the form and, if it passes, pop the dialog returning the last draft
   /// [OcptBudgetShareFormBody] reported — mirrors what this dialog's own `_submit` did before it
   /// was split.
-  void _submit() {
+  Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
@@ -93,6 +111,30 @@ class _OcptBudgetShareDialogState extends State<OcptBudgetShareDialog> {
       return;
     }
 
-    globalGetIt().get<OcptRouterManager>().pop<OcptBudgetShareFormFields>(draft);
+    await _save(draft);
+  }
+
+  /// Hand [draft] to the dialog's save and close once it was written, or stay open on what was
+  /// typed.
+  Future<void> _save(OcptBudgetShareFormFields draft) async {
+    if (_isSaving) {
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    final isSaved = await ocptBudgetDialogSave(
+      context: context,
+      draft: draft,
+      onSave: widget.onSave,
+    );
+    if (!mounted) {
+      return;
+    }
+
+    if (isSaved) {
+      globalGetIt().get<OcptRouterManager>().pop<OcptBudgetShareFormFields>(draft);
+    } else {
+      setState(() => _isSaving = false);
+    }
   }
 }

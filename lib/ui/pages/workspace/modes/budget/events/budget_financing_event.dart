@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:open_cine_prod_tools/models/ocpt_budget_allowance_form_fields.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_resource_form_fields.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_provision_entry.dart';
@@ -41,11 +43,16 @@ class OcptBudgetAllowanceUpdateConfirmedEvent extends OcptBudgetFinancingEvent {
   /// its person changed.
   final Map<String, Object?> bases;
 
+  /// Completed with whether the write answered ok, once the handler is done: what lets the dialog
+  /// stay open on what was typed when it did not. Null when nobody waits for the answer.
+  final Completer<bool>? saved;
+
   /// Class constructor
   const OcptBudgetAllowanceUpdateConfirmedEvent({
     required this.allowanceId,
     required this.fields,
     this.bases = const {},
+    this.saved,
   });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
@@ -118,11 +125,16 @@ class OcptBudgetResourceUpdateConfirmedEvent extends OcptBudgetFinancingEvent {
   /// its person changed.
   final Map<String, Object?> bases;
 
+  /// Completed with whether the write answered ok, once the handler is done: what lets the dialog
+  /// stay open on what was typed when it did not. Null when nobody waits for the answer.
+  final Completer<bool>? saved;
+
   /// Class constructor
   const OcptBudgetResourceUpdateConfirmedEvent({
     required this.resourceId,
     required this.fields,
     this.bases = const {},
+    this.saved,
   });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
