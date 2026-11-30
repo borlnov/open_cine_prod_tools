@@ -41,8 +41,7 @@ OcptBreakdownScene _scene(int index) => OcptBreakdownScene(
   episodeNumber: null,
 );
 
-/// Build the request revealing the object of table [table] and row [row], standing in for scene
-/// [index].
+/// Build the request revealing scene [index].
 OcptObjectRevealRequest _request(int index) => OcptObjectRevealRequest(
   request: OcptConflictGoToRequest(tableName: 'scenes', rowId: 'scene-$index', conflictId: 'c'),
 );
