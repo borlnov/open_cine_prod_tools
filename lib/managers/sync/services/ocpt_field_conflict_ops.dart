@@ -3,14 +3,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:drift/drift.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_replaced_value_recorder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_raw_row_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_decisions.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_groups.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_ids.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_mode.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_policy.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_coupled_columns.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_ownership_references.dart';
@@ -693,63 +692,15 @@ class OcptFieldConflictOps {
     final dartNames = {for (final entry in sqlNames.entries) entry.value: entry.key};
     for (final entry in edits.entries) {
       final column = dartNames[entry.key]!;
-      final policy = ocptConflictPolicyOf(conflict.targetTableName, column);
-      if (policy == OcptConflictFieldPolicy.ignored || column == 'isDeleted') {
-        continue;
-      }
-
-      final replaced =
-          await (database.select(database.ocptRowFieldVersionsTable)..where(
-                (stamp) =>
-                    stamp.targetTableName.equals(conflict.targetTableName) &
-                    stamp.rowId.equals(conflict.rowId) &
-                    stamp.columnName.equals(column),
-              ))
-              .getSingleOrNull();
-      final id = ocptFieldConflictId(
+      await OcptReplacedValueRecorder.record(
+        database: database,
+        stamps: stamps,
         tableName: conflict.targetTableName,
         rowId: conflict.rowId,
-        columnName: column,
-        loserDeviceId: replaced?.deviceId ?? '',
-        loserVersion: replaced?.version ?? 0,
-      );
-      final existing = await (database.select(
-        database.ocptSyncConflictsTable,
-      )..where((table) => table.id.equals(id))).getSingleOrNull();
-      if (existing != null) {
-        continue;
-      }
-
-      final isLong = policy == OcptConflictFieldPolicy.longText;
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptSyncConflictsTable,
-        rowId: id,
-        current: null,
-        next: OcptSyncConflictRow(
-          id: id,
-          kind: isLong ? OcptSyncConflictKind.fieldOverwritten : OcptSyncConflictKind.fieldJournal,
-          targetTableName: conflict.targetTableName,
-          rowId: conflict.rowId,
-          columnName: column,
-          screenplayId: '',
-          revisionId: '',
-          stepId: '',
-          startLine: 0,
-          baseText: '',
-          winnerText: ocptEncodeFieldValue(entry.value),
-          loserText: ocptEncodeFieldValue(current[entry.key]),
-          contextBefore: '',
-          contextAfter: '',
-          winnerDeviceId: deviceId,
-          winnerVersion: stamps.version,
-          loserDeviceId: replaced?.deviceId ?? '',
-          loserVersion: replaced?.version ?? 0,
-          isFromRestore: false,
-          detectedAt: (now ?? DateTime.now()).toUtc(),
-          isDeleted: false,
-        ),
-        stamps: stamps,
+        column: column,
+        replaced: current[entry.key],
+        value: entry.value,
+        now: now,
       );
     }
   }

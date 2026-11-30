@@ -4,7 +4,10 @@
 
 import 'package:act_life_cycle/act_life_cycle.dart';
 import 'package:drift/drift.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_replaced_value_recorder.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_diff.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_version.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_synchronised_tables.dart';
@@ -187,6 +190,13 @@ class OcptRowStampService extends AbsWithLifeCycle {
   ///
   /// [stamps] is `null` for a write no merge ever needs to see: the row is still written, simply
   /// with nothing recorded about it in `row_field_versions`.
+  ///
+  /// [bases] (by Dart column name) are the values the edit started from, completed by the ones
+  /// `ocptRunWithEditBases` carries for this row. A changed column whose stored value is neither
+  /// its base nor the new value was written by someone else since the edit began: when another
+  /// device stamped it, the value this write replaces is recorded (`OcptReplacedValueRecorder`),
+  /// and a column only this device ever wrote records nothing, so a lone person never meets a
+  /// conflict with themselves.
   static Future<void> writeAndStamp<D extends DataClass>({
     required OcptProjectDatabase database,
     required TableInfo<Table, D> table,
@@ -194,6 +204,7 @@ class OcptRowStampService extends AbsWithLifeCycle {
     required D? current,
     required D next,
     required OcptRowStampService? stamps,
+    Map<String, Object?>? bases,
   }) async {
     if (current == null) {
       await database.into(table).insert(_fullyPresentCompanion(next));
@@ -206,8 +217,78 @@ class OcptRowStampService extends AbsWithLifeCycle {
       return;
     }
 
+    final allBases = {...?ocptCurrentEditBases()?[(table.actualTableName, rowId)], ...?bases};
+    if (stamps != null && allBases.isNotEmpty) {
+      await _recordReplacedByStaleBases(
+        database: database,
+        tableName: table.actualTableName,
+        rowId: rowId,
+        current: current.toJson(),
+        next: next.toJson(),
+        changedColumnNames: changedColumnNames,
+        bases: allBases,
+        stamps: stamps,
+      );
+    }
+
     await database.into(table).insertOnConflictUpdate(_fullyPresentCompanion(next));
     stamps?._stamp(table: table, rowId: rowId, columnNames: changedColumnNames);
+  }
+
+  /// Record what a write of [changedColumnNames] replaces although it did not start from it:
+  /// the columns [bases] names whose stored value in [current] is neither the base nor the one in
+  /// [next], and that another device stamped.
+  static Future<void> _recordReplacedByStaleBases({
+    required OcptProjectDatabase database,
+    required String tableName,
+    required String rowId,
+    required Map<String, Object?> current,
+    required Map<String, Object?> next,
+    required Iterable<String> changedColumnNames,
+    required Map<String, Object?> bases,
+    required OcptRowStampService stamps,
+  }) async {
+    final stale = [
+      for (final column in changedColumnNames)
+        if (bases.containsKey(column) &&
+            !ocptIsLocalColumn(tableName, column) &&
+            !ocptSameFieldValue(current[column], bases[column]) &&
+            !ocptSameFieldValue(current[column], next[column]))
+          column,
+    ];
+    if (stale.isEmpty ||
+        await OcptReplacedValueRecorder.isAboutErasedPerson(
+          database: database,
+          tableName: tableName,
+          rowId: rowId,
+          row: current,
+        )) {
+      return;
+    }
+
+    for (final column in stale) {
+      final stamp =
+          await (database.select(database.ocptRowFieldVersionsTable)..where(
+                (stamp) =>
+                    stamp.targetTableName.equals(tableName) &
+                    stamp.rowId.equals(rowId) &
+                    stamp.columnName.equals(column),
+              ))
+              .getSingleOrNull();
+      if (stamp == null || stamp.deviceId == stamps.deviceId) {
+        continue;
+      }
+
+      await OcptReplacedValueRecorder.record(
+        database: database,
+        stamps: stamps,
+        tableName: tableName,
+        rowId: rowId,
+        column: column,
+        replaced: current[column],
+        value: next[column],
+      );
+    }
   }
 
   /// Get [row] seen as an `UpdateCompanion` with every column marked present — even the null ones —
