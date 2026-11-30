@@ -253,9 +253,11 @@ class OcptChangesetService extends AbsOcptService {
   ///
   /// Returns what applying any of those changesets touched ([OcptAppliedChanges], empty when
   /// nothing was applied) or the status of a [storage] that could not be read, with nothing
-  /// applied. [beforeApply] runs before each changeset is applied, parked ones replayed included,
-  /// and is awaited: it writes what the person is typing, so that the stamp of that edit exists
-  /// before the peer's write meets it. A failure of the
+  /// applied. [beforeApply] runs once, before the first changeset the pull applies (parked ones
+  /// replayed included), and is awaited: it writes what the person is typing, so that the stamp of
+  /// that edit exists before the peer's write meets it. It is not run again for the others of the
+  /// pull: a backlog would write, and have the mode read its data again, once per changeset, and
+  /// what is typed meanwhile is told by the bases of its save. A failure of the
   /// project database while applying one answers `unreachable` with its detail and the cursor is
   /// not advanced, so the next pull reads the batch again; the changesets applied before it stay
   /// applied.
@@ -267,11 +269,12 @@ class OcptChangesetService extends AbsOcptService {
     bool retriesEveryParked = false,
     Future<void> Function()? beforeApply,
   }) async {
+    final hook = _oncePerPull(beforeApply);
     await _seedKnowledge(database, null);
     var changes = await _replayParked(
       database: database,
       retriesEveryParked: retriesEveryParked,
-      beforeApply: beforeApply,
+      beforeApply: hook,
     );
 
     final cursor = await _lastAppliedSequence(database: database, relayId: relayId);
@@ -306,7 +309,7 @@ class OcptChangesetService extends AbsOcptService {
               database,
               entry.envelope.payload,
               entry.sequenceNumber,
-              beforeApply: beforeApply,
+              beforeApply: hook,
             );
       final failure = attempt.failure;
       if (failure != null) {
@@ -327,7 +330,7 @@ class OcptChangesetService extends AbsOcptService {
     }
 
     // What a changeset of this batch was waiting for may have come with the rest of it.
-    changes = changes.merge(await _replayParked(database: database, beforeApply: beforeApply));
+    changes = changes.merge(await _replayParked(database: database, beforeApply: hook));
 
     await _advanceLastAppliedSequence(
       database: database,
@@ -604,6 +607,24 @@ class OcptChangesetService extends AbsOcptService {
             .toSet();
 
     return scenes.where((row) => !stamped.contains(row.id)).toList();
+  }
+
+  /// Get [beforeApply] as a hook that runs it the first time it is asked, and never again: what
+  /// one pull flushes before applying its changesets.
+  Future<void> Function()? _oncePerPull(Future<void> Function()? beforeApply) {
+    if (beforeApply == null) {
+      return null;
+    }
+
+    var isDone = false;
+
+    return () async {
+      if (isDone) {
+        return;
+      }
+      isDone = true;
+      await beforeApply();
+    };
   }
 
   /// Decode and apply the changeset [payload], and say how it went: applied, parked for a reason,
