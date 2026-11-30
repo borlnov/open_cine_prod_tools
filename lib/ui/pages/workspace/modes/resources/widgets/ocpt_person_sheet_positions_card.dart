@@ -167,6 +167,11 @@ class _OcptPersonPositionRowState extends State<_OcptPersonPositionRow> {
   /// from.
   late Map<String, Object?> _bases;
 
+  /// The catalogue id and the free label the row last adopted from what is stored or reported
+  /// itself, whichever came last: what a typed-back value is compared with, since the stored one
+  /// only follows a report once the mode has reloaded.
+  late (String, String) _lastReported = (widget.position.positionId, widget.position.customLabel);
+
   /// The label field's own controller, seeded from the catalogue's resolved label or the free
   /// label, whichever `widget.position` holds at construction time.
   late final TextEditingController _labelController = TextEditingController(
@@ -212,6 +217,7 @@ class _OcptPersonPositionRowState extends State<_OcptPersonPositionRow> {
     }
 
     _positionId = position.positionId;
+    _lastReported = (position.positionId, position.customLabel);
     _bases = _basesOf(position);
     ocptShowExternalText(
       _labelController,
@@ -326,10 +332,11 @@ class _OcptPersonPositionRowState extends State<_OcptPersonPositionRow> {
     }
     _isDirty = false;
     final customLabel = _positionId.isEmpty ? _labelController.text : "";
-    if (_positionId == widget.position.positionId && customLabel == widget.position.customLabel) {
-      // Typed back to what is stored: nothing changed, so nothing is written.
+    if ((_positionId, customLabel) == _lastReported) {
+      // Typed back to what the row last held or reported: nothing changed, so nothing is written.
       return;
     }
+    _lastReported = (_positionId, customLabel);
     widget.onUpdated?.call(positionId: _positionId, customLabel: customLabel, bases: _bases);
   }
 
@@ -342,6 +349,7 @@ class _OcptPersonPositionRowState extends State<_OcptPersonPositionRow> {
       _positionId = positionId;
       _labelController.text = ocptCrewPositionLabel(Tr.of(context), positionId);
     });
+    _lastReported = (positionId, "");
     widget.onUpdated?.call(positionId: positionId, customLabel: "", bases: _bases);
   }
 
@@ -352,6 +360,7 @@ class _OcptPersonPositionRowState extends State<_OcptPersonPositionRow> {
     _debounce?.cancel();
     _isDirty = false;
     setState(() => _positionId = "");
+    _lastReported = ("", _labelController.text);
     widget.onUpdated?.call(positionId: "", customLabel: _labelController.text, bases: _bases);
   }
 

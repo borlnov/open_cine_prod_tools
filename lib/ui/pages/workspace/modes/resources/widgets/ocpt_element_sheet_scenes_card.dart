@@ -224,6 +224,15 @@ class _OcptSceneLinkRowState extends State<_OcptSceneLinkRow> {
   /// as it was when the other one began to be typed in.
   late Map<String, Object?> _bases;
 
+  /// The quantity the row last adopted from what is stored or reported itself, whichever came
+  /// last: what a typed-back quantity is compared with, since the stored one only follows a report
+  /// once the mode has reloaded.
+  late String _reportedQuantity = widget.link.quantity;
+
+  /// The notes the row last adopted from what is stored or reported itself, see
+  /// [_reportedQuantity].
+  late String _reportedNotes = widget.link.notes;
+
   /// Unregister the handover of the pending edit to the conflicts' flush, or null when none.
   VoidCallback? _unregisterHandover;
 
@@ -244,6 +253,12 @@ class _OcptSceneLinkRowState extends State<_OcptSceneLinkRow> {
   void didUpdateWidget(covariant _OcptSceneLinkRow oldWidget) {
     super.didUpdateWidget(oldWidget);
     final link = widget.link;
+    if (link.quantity != oldWidget.link.quantity) {
+      _reportedQuantity = link.quantity;
+    }
+    if (link.notes != oldWidget.link.notes) {
+      _reportedNotes = link.notes;
+    }
     if (link.quantity != oldWidget.link.quantity &&
         _quantityController.text == oldWidget.link.quantity) {
       ocptShowExternalText(_quantityController, link.quantity);
@@ -359,12 +374,19 @@ class _OcptSceneLinkRowState extends State<_OcptSceneLinkRow> {
       return;
     }
     _isDirty = false;
-    final link = widget.link;
     final quantity = _quantityController.text;
     final notes = _notesController.text;
+    final reportedQuantity = _reportedQuantity;
+    final reportedNotes = _reportedNotes;
+    if (quantity == reportedQuantity && notes == reportedNotes) {
+      // Typed back to what the row last held or reported: nothing changed, nothing is written.
+      return;
+    }
+    _reportedQuantity = quantity;
+    _reportedNotes = notes;
     widget.onUpdated?.call(
-      quantity: quantity == link.quantity ? null : quantity,
-      notes: notes == link.notes ? null : notes,
+      quantity: quantity == reportedQuantity ? null : quantity,
+      notes: notes == reportedNotes ? null : notes,
       bases: _bases,
     );
   }
