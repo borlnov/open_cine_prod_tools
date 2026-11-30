@@ -281,6 +281,8 @@ class _OcptRoleCandidateRowState extends State<_OcptRoleCandidateRow> {
               onChanged: widget.onNotesChanged == null
                   ? null
                   : (value) => widget.onNotesChanged!(candidate.id, value),
+              conflictTableName: 'role_candidates',
+              conflictColumnName: 'notes',
             ),
           ],
         ],

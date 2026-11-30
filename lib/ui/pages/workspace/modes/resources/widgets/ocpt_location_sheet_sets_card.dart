@@ -320,6 +320,8 @@ class _SetField extends StatelessWidget {
       onChanged: onSetFieldChanged == null
           ? null
           : (value) => onSetFieldChanged(set.id, field, value),
+      conflictTableName: field == OcptSetField.notes ? 'sets' : null,
+      conflictColumnName: field == OcptSetField.notes ? 'notes' : null,
     );
   }
 }

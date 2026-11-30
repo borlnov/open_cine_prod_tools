@@ -24,6 +24,13 @@ class OcptResourcesNotesCard extends StatelessWidget {
   /// written to.
   final ValueChanged<String>? onChanged;
 
+  /// The SQL name of the table the field is a column of, and the column, spelt as a stamp spells
+  /// it: what tints the field while a conflict is open about it.
+  final String? conflictTableName;
+
+  /// The column of the field, spelt as a stamp spells it.
+  final String? conflictColumnName;
+
   /// Class constructor
   const OcptResourcesNotesCard({
     super.key,
@@ -31,6 +38,8 @@ class OcptResourcesNotesCard extends StatelessWidget {
     required this.ownerId,
     required this.value,
     required this.onChanged,
+    this.conflictTableName,
+    this.conflictColumnName,
   });
 
   /// Build the resources notes card as an [OcptResourcesSheetCard].
@@ -43,6 +52,8 @@ class OcptResourcesNotesCard extends StatelessWidget {
       value: value,
       multiline: true,
       onChanged: onChanged,
+      conflictTableName: conflictTableName,
+      conflictColumnName: conflictColumnName,
     ),
   );
 }

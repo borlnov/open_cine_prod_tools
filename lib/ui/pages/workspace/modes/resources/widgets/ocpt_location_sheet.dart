@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/types/ocpt_location_availability_kind.dart'
 import 'package:open_cine_prod_tools/types/ocpt_location_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_permit_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_set_editable_field.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_location_sheet_address_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_location_sheet_availabilities_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_location_sheet_header.dart';
@@ -22,6 +23,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_delete_action.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_field.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_inspector_group.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
 /// The share of the sheet's top row the address card takes, against the permit card's own — the
@@ -235,6 +237,11 @@ class OcptLocationSheet extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          OcptConflictInspectorGroup(
+            tableName: 'locations',
+            rowId: location.id,
+            mode: OcptWorkspaceMode.resources,
+          ),
           OcptLocationSheetHeader(
             location: location,
             fieldValueOf: fieldValueOf,
@@ -507,6 +514,8 @@ class _NotesField extends StatelessWidget {
       multiline: true,
       hintText: hintText,
       onChanged: onFieldChanged == null ? null : (value) => onFieldChanged(field, value),
+      conflictTableName: 'locations',
+      conflictColumnName: field.name,
     );
   }
 }

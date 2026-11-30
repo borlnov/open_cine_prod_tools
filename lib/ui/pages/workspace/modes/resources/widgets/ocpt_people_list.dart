@@ -7,8 +7,10 @@ import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_resources_search.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_avatar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_list_message.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
 
 /// Get the subset of [people] matching [query], through [ocptResourcesSearchMatches] against every
@@ -155,6 +157,11 @@ class _OcptPersonEntry extends StatelessWidget {
                     ],
                   ],
                 ),
+              ),
+              OcptConflictRowMark(
+                tableName: 'people',
+                rowId: person.id,
+                mode: OcptWorkspaceMode.resources,
               ),
             ],
           ),

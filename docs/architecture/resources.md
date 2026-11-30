@@ -323,3 +323,15 @@ their sets, the elements catalogue, and the two documents the mode prints.
     export notice (`OcptResourcesViewEffects`). The folder holds one public type per file, and no
     widget builds a piece of itself with a `_build…` method: a part used once is a private widget
     of its file, a part shared is a widget of its own.
+
+## Conflicts
+
+Each list row (people, roles, locations, elements) carries the dot of `OcptConflictRowMark` for the
+record and what it holds (positions, unavailabilities, availabilities, sets, documents), and the
+four tabs carry a dot when a record of the tab has one (`ocptResourcesTabsInConflict`). The sheet
+opens, inside its scroll view, with `OcptConflictInspectorGroup`. A long-text field in conflict
+tints its label and border (`OcptResourcesSheetField`); the unavailability and availability rows
+keep a local copy of their fields, so they hand their pending edit to the flush the conflicts bloc
+runs before a decision (`ocptRegisterEditHandover`) and show the decided value when their row
+changes. `OcptResourcesConflictHost` opens the tab and selects the record of an object a conflict
+is about (`OcptResourcesObjectRevealedEvent`).

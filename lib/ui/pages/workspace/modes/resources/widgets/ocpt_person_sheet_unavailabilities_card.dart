@@ -13,6 +13,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_day_part_slot_selector.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_time_window_control.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_tint.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_flusher_scope.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_text_controller_sync.dart';
 
 /// How long an unavailability row waits after the last keystroke in its reason field before
 /// dispatching the update — this card's own local debounce, mirroring
@@ -257,11 +260,33 @@ class _OcptUnavailabilityRowState extends State<_OcptUnavailabilityRow> {
   /// Whether a local reason edit is waiting to be flushed.
   bool _isDirty = false;
 
+  /// Unregister the handover of the pending edit to the conflicts' flush, or null when none.
+  VoidCallback? _unregisterHandover;
+
   /// Register [_flushOnFocusLost] as a listener of [_reasonFocusNode].
   @override
   void initState() {
     super.initState();
     _reasonFocusNode.addListener(_flushOnFocusLost);
+    _unregisterHandover = ocptRegisterEditHandover(context, _flushIfDirty);
+  }
+
+  /// Show what the row now holds when it changed elsewhere (a decision about a conflict, a change
+  /// another device sent) and no edit of this row is waiting to be written.
+  @override
+  void didUpdateWidget(covariant _OcptUnavailabilityRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final unavailability = widget.unavailability;
+    if (_isDirty || unavailability == oldWidget.unavailability) {
+      return;
+    }
+
+    _startDate = unavailability.startDate;
+    _endDate = unavailability.endDate;
+    _slot = unavailability.slot;
+    _startMinute = unavailability.startMinute;
+    _endMinute = unavailability.endMinute;
+    ocptShowExternalText(_reasonController, unavailability.reason);
   }
 
   /// Build the unavailability row as a [Container].
@@ -318,22 +343,30 @@ class _OcptUnavailabilityRowState extends State<_OcptUnavailabilityRow> {
             ),
           ],
           const SizedBox(height: 8),
-          Text(
-            tr.resourcesUnavailabilityReasonLabel.toUpperCase(),
+          OcptConflictFieldLabel(
+            tableName: 'person_unavailabilities',
+            rowId: widget.unavailability.id,
+            columnName: 'reason',
+            text: tr.resourcesUnavailabilityReasonLabel.toUpperCase(),
             style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 4),
-          TextField(
-            controller: _reasonController,
-            focusNode: _reasonFocusNode,
-            readOnly: isReadOnly,
-            onChanged: isReadOnly ? null : _onReasonChanged,
-            minLines: _reasonMinLines,
-            maxLines: null,
-            style: theme.textTheme.bodySmall,
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: tr.resourcesUnavailabilityReasonHint,
+          OcptConflictFieldTint(
+            tableName: 'person_unavailabilities',
+            rowId: widget.unavailability.id,
+            columnName: 'reason',
+            child: TextField(
+              controller: _reasonController,
+              focusNode: _reasonFocusNode,
+              readOnly: isReadOnly,
+              onChanged: isReadOnly ? null : _onReasonChanged,
+              minLines: _reasonMinLines,
+              maxLines: null,
+              style: theme.textTheme.bodySmall,
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: tr.resourcesUnavailabilityReasonHint,
+              ),
             ),
           ),
         ],
@@ -471,6 +504,7 @@ class _OcptUnavailabilityRowState extends State<_OcptUnavailabilityRow> {
   /// [_reasonController].
   @override
   void dispose() {
+    _unregisterHandover?.call();
     _flushIfDirty();
     _debounce?.cancel();
     _reasonFocusNode.dispose();

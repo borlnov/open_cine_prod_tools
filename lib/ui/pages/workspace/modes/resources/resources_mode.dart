@@ -34,6 +34,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resource
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_contact_list_export_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_centre.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_conflict_host.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_list_panel_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_read_only_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_right_dock_view.dart';
@@ -119,7 +120,12 @@ class OcptResourcesMode extends StatelessWidget {
         create: (context) => OcptResourcesElementsBloc(modeBloc: context.read<OcptResourcesBloc>()),
       ),
     ],
-    child: OcptResourcesViewEffects(child: _ResourcesView(hasRevealRequest: revealRequest != null)),
+    child: OcptResourcesConflictHost(
+      request: objectRevealRequest,
+      child: OcptResourcesViewEffects(
+        child: _ResourcesView(hasRevealRequest: revealRequest != null),
+      ),
+    ),
   );
 }
 

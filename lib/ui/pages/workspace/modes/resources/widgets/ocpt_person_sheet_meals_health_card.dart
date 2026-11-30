@@ -66,6 +66,8 @@ class OcptPersonSheetMealsHealthCard extends StatelessWidget {
             label: tr.resourcesDietaryNotesLabel,
             value: fieldValueOf(OcptPersonField.dietaryNotes),
             onChanged: _onFieldChangedOrNull(OcptPersonField.dietaryNotes),
+            conflictTableName: 'people',
+            conflictColumnName: OcptPersonField.dietaryNotes.name,
           ),
           const SizedBox(height: 10),
           OcptResourcesSheetField(
@@ -73,6 +75,8 @@ class OcptPersonSheetMealsHealthCard extends StatelessWidget {
             label: tr.resourcesAllergiesLabel,
             value: fieldValueOf(OcptPersonField.allergies),
             onChanged: _onFieldChangedOrNull(OcptPersonField.allergies),
+            conflictTableName: 'people',
+            conflictColumnName: OcptPersonField.allergies.name,
           ),
           const SizedBox(height: 10),
           Text(

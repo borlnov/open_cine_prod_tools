@@ -194,6 +194,7 @@ class OcptResourcesBloc extends BlocForMixin<OcptResourcesState>
     on<OcptResourcesRoleSelectedEvent>(_onRoleSelected);
     on<OcptResourcesPersonSheetOpenRequestedEvent>(_onPersonSheetOpenRequested);
     on<OcptResourcesLocationSelectedEvent>(_onLocationSelected);
+    on<OcptResourcesObjectRevealedEvent>(_onObjectRevealed);
     on<OcptResourcesOpenSetInShotListRequestedEvent>(_onOpenSetInShotListRequested);
     on<OcptResourcesShotListRevealDismissedEvent>(_onShotListRevealDismissed);
     on<OcptResourcesElementSelectedEvent>(_onElementSelected);
@@ -715,6 +716,16 @@ class OcptResourcesBloc extends BlocForMixin<OcptResourcesState>
     await runPendingWritesFlushers();
 
     emitter(state.copyWithOpenedPersonSheet(personId: event.personId));
+  }
+
+  /// Open the tab and select the record `event.reveal` names, after writing what is typed.
+  Future<void> _onObjectRevealed(
+    OcptResourcesObjectRevealedEvent event,
+    Emitter<OcptResourcesState> emitter,
+  ) async {
+    await runPendingWritesFlushers();
+
+    emitter(_revealed(state, event.reveal));
   }
 
   /// Select location `event.locationId`.

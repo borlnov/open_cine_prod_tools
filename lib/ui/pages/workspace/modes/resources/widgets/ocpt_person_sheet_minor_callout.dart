@@ -5,6 +5,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/types/ocpt_person_editable_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_field.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
@@ -60,6 +61,8 @@ class OcptPersonSheetMinorCallout extends StatelessWidget {
             multiline: true,
             hintText: tr.resourcesMinorNotesHint,
             onChanged: onChanged,
+            conflictTableName: 'people',
+            conflictColumnName: OcptPersonField.minorNotes.name,
           ),
         ],
       ),

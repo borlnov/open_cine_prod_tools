@@ -16,7 +16,10 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_selectable_pill.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_time_window_control.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_tint.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_flusher_scope.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_text_controller_sync.dart';
 
 /// How long a window waits after the last keystroke in its note field before dispatching the
 /// update — this card's own local debounce, mirroring `OcptPersonSheetUnavailabilitiesCard`'s.
@@ -283,11 +286,35 @@ class _OcptAvailabilityRowState extends State<_OcptAvailabilityRow> {
   /// Whether a local note edit is waiting to be flushed.
   bool _isDirty = false;
 
+  /// Unregister the handover of the pending edit to the conflicts' flush, or null when none.
+  VoidCallback? _unregisterHandover;
+
   /// Register [_flushOnFocusLost] as a listener of [_noteFocusNode].
   @override
   void initState() {
     super.initState();
     _noteFocusNode.addListener(_flushOnFocusLost);
+    _unregisterHandover = ocptRegisterEditHandover(context, _flushIfDirty);
+  }
+
+  /// Show what the row now holds when it changed elsewhere (a decision about a conflict, a change
+  /// another device sent) and no edit of this row is waiting to be written.
+  @override
+  void didUpdateWidget(covariant _OcptAvailabilityRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final availability = widget.availability;
+    if (_isDirty || availability == oldWidget.availability) {
+      return;
+    }
+
+    _startDate = availability.startDate;
+    _endDate = availability.endDate;
+    _weekdays = availability.weekdays;
+    _slot = availability.slot;
+    _startMinute = availability.startMinute;
+    _endMinute = availability.endMinute;
+    _kind = availability.kind;
+    ocptShowExternalText(_noteController, availability.note);
   }
 
   /// Build the availability row as a [Container].
@@ -364,17 +391,22 @@ class _OcptAvailabilityRowState extends State<_OcptAvailabilityRow> {
             style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 4),
-          TextField(
-            controller: _noteController,
-            focusNode: _noteFocusNode,
-            readOnly: isReadOnly,
-            onChanged: isReadOnly ? null : _onNoteChanged,
-            minLines: _noteMinLines,
-            maxLines: null,
-            style: theme.textTheme.bodySmall,
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: tr.resourcesLocationAvailabilityNoteHint,
+          OcptConflictFieldTint(
+            tableName: 'location_availabilities',
+            rowId: widget.availability.id,
+            columnName: 'note',
+            child: TextField(
+              controller: _noteController,
+              focusNode: _noteFocusNode,
+              readOnly: isReadOnly,
+              onChanged: isReadOnly ? null : _onNoteChanged,
+              minLines: _noteMinLines,
+              maxLines: null,
+              style: theme.textTheme.bodySmall,
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: tr.resourcesLocationAvailabilityNoteHint,
+              ),
             ),
           ),
         ],
@@ -540,6 +572,7 @@ class _OcptAvailabilityRowState extends State<_OcptAvailabilityRow> {
   /// [_noteController].
   @override
   void dispose() {
+    _unregisterHandover?.call();
     _flushIfDirty();
     _debounce?.cancel();
     _noteFocusNode.dispose();
