@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_index_
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_role.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_role_id.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_role_origin.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
@@ -87,7 +88,10 @@ abstract final class OcptRoleIndexReconcileOps {
 
     final projectRolesQuery = database.select(database.ocptRolesTable)
       ..where((table) => table.isFromScreenplay.equals(true) & table.isDeleted.not())
-      ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]);
+      ..orderBy([
+        (table) => OrderingTerm.asc(table.sortKey),
+        (table) => OrderingTerm.asc(table.id),
+      ]);
     final projectRoles = await projectRolesQuery.get();
 
     final roleByName = <String, OcptRoleRow>{};
@@ -97,8 +101,14 @@ abstract final class OcptRoleIndexReconcileOps {
     final roleById = {for (final role in projectRoles) role.id: role};
 
     final existingLinksQuery = database.select(database.ocptRoleEpisodesTable)
-      ..where((table) => table.screenplayId.equals(screenplayId));
-    final linkByRoleId = {for (final link in await existingLinksQuery.get()) link.roleId: link};
+      ..where((table) => table.screenplayId.equals(screenplayId))
+      ..orderBy([(table) => OrderingTerm.asc(table.id)]);
+    // An older build may have created two links for one pair: they are all read, the lowest id
+    // answers for the pair, and a drop reaches every live one.
+    final linksByRoleId = <String, List<OcptRoleEpisodeRow>>{};
+    for (final link in await existingLinksQuery.get()) {
+      linksByRoleId.putIfAbsent(link.roleId, () => []).add(link);
+    }
 
     // Rule 3's rejection: every tombstoned, action-detected role's name, matched only when this
     // episode does not cue it (a cued name is never rejected, see the doc comment above). The
@@ -133,11 +143,11 @@ abstract final class OcptRoleIndexReconcileOps {
         continue;
       }
 
-      final existingLink = linkByRoleId[role.id];
-      if (existingLink == null) {
+      final existingLinks = linksByRoleId[role.id];
+      if (existingLinks == null) {
         roleIdsNeedingNewLink.add(role.id);
-      } else if (existingLink.isDeleted) {
-        linksToRevive.add(existingLink);
+      } else if (existingLinks.every((link) => link.isDeleted)) {
+        linksToRevive.add(existingLinks.first);
       }
 
       if (role.orphanedName != null) {
@@ -155,9 +165,12 @@ abstract final class OcptRoleIndexReconcileOps {
     final linksToDrop = <OcptRoleEpisodeRow>[];
     final droppedRoleIds = <String>[];
     for (final role in projectRoles) {
-      final link = linkByRoleId[role.id];
-      if (link != null && !link.isDeleted && !screenplaySet.contains(role.name)) {
-        linksToDrop.add(link);
+      final liveLinks = [
+        for (final link in linksByRoleId[role.id] ?? const <OcptRoleEpisodeRow>[])
+          if (!link.isDeleted) link,
+      ];
+      if (liveLinks.isNotEmpty && !screenplaySet.contains(role.name)) {
+        linksToDrop.addAll(liveLinks);
         droppedRoleIds.add(role.id);
       }
     }
@@ -207,18 +220,10 @@ abstract final class OcptRoleIndexReconcileOps {
       }
 
       for (final roleId in roleIdsNeedingNewLink) {
-        final linkId = const Uuid().v4();
-        await OcptRowStampService.writeAndStamp(
+        await ensureEpisodeLink(
           database: database,
-          table: database.ocptRoleEpisodesTable,
-          rowId: linkId,
-          current: null,
-          next: OcptRoleEpisodeRow(
-            id: linkId,
-            roleId: roleId,
-            screenplayId: screenplayId,
-            isDeleted: false,
-          ),
+          roleId: roleId,
+          screenplayId: screenplayId,
           stamps: stamps,
         );
       }
@@ -275,41 +280,124 @@ abstract final class OcptRoleIndexReconcileOps {
         var previousSortKey = liveRoles.isEmpty ? null : liveRoles.last.sortKey;
 
         for (final (name, isSpeaking) in newRoleNames) {
-          previousSortKey = ocptFractionalKeyBetween(before: previousSortKey);
-          final roleId = const Uuid().v4();
-          await OcptRowStampService.writeAndStamp(
+          final roleId = await _writeScreenplayRole(
             database: database,
-            table: database.ocptRolesTable,
-            rowId: roleId,
-            current: null,
-            next: OcptRoleRow(
-              id: roleId,
-              name: name,
-              sortKey: previousSortKey,
-              isDeleted: false,
-              kind: isSpeaking ? OcptRoleKind.speaking : OcptRoleKind.silent,
-              isFromScreenplay: true,
-              castingNotes: '',
-            ),
+            name: name,
+            kind: isSpeaking ? OcptRoleKind.speaking : OcptRoleKind.silent,
+            previousSortKey: previousSortKey,
             stamps: stamps,
           );
+          previousSortKey = ocptFractionalKeyBetween(before: previousSortKey);
 
-          final linkId = const Uuid().v4();
-          await OcptRowStampService.writeAndStamp(
+          await ensureEpisodeLink(
             database: database,
-            table: database.ocptRoleEpisodesTable,
-            rowId: linkId,
-            current: null,
-            next: OcptRoleEpisodeRow(
-              id: linkId,
-              roleId: roleId,
-              screenplayId: screenplayId,
-              isDeleted: false,
-            ),
+            roleId: roleId,
+            screenplayId: screenplayId,
             stamps: stamps,
           );
         }
       }
     });
+  }
+
+  /// Write the role the screenplay introduces under the name [name] and answer its id.
+  ///
+  /// The id is deterministic in the name (`ocptDeterministicScreenplayRoleId`), so another replica
+  /// reading the same new cue writes the very same row. A row already holding that id is the
+  /// character's own tombstoned role, which a cue that is back **revives** (with what it carries)
+  /// rather than collides with; one that is live, or that names somebody else (a rename), leaves
+  /// the id taken and the role gets a random one, as before.
+  static Future<String> _writeScreenplayRole({
+    required OcptProjectDatabase database,
+    required String name,
+    required OcptRoleKind kind,
+    required String? previousSortKey,
+    required OcptRowStampService? stamps,
+  }) async {
+    final deterministicId = ocptDeterministicScreenplayRoleId(name);
+    final taken = await (database.select(
+      database.ocptRolesTable,
+    )..where((table) => table.id.equals(deterministicId))).getSingleOrNull();
+
+    if (taken != null && taken.isDeleted && taken.isFromScreenplay && taken.name == name) {
+      await OcptRowStampService.writeAndStamp(
+        database: database,
+        table: database.ocptRolesTable,
+        rowId: taken.id,
+        current: taken,
+        next: taken.copyWith(isDeleted: false, kind: kind, orphanedName: const Value(null)),
+        stamps: stamps,
+      );
+
+      return taken.id;
+    }
+
+    final roleId = taken == null ? deterministicId : const Uuid().v4();
+    await OcptRowStampService.writeAndStamp(
+      database: database,
+      table: database.ocptRolesTable,
+      rowId: roleId,
+      current: null,
+      next: OcptRoleRow(
+        id: roleId,
+        name: name,
+        sortKey: ocptFractionalKeyBetween(before: previousSortKey),
+        isDeleted: false,
+        kind: kind,
+        isFromScreenplay: true,
+        castingNotes: '',
+      ),
+      stamps: stamps,
+    );
+
+    return roleId;
+  }
+
+  /// Ensure the live `role_episodes` link of [roleId] to [screenplayId]: the pair's tombstoned
+  /// link is lifted, or its deterministic one is written.
+  static Future<void> ensureEpisodeLink({
+    required OcptProjectDatabase database,
+    required String roleId,
+    required String screenplayId,
+    required OcptRowStampService? stamps,
+  }) async {
+    final rows =
+        await (database.select(database.ocptRoleEpisodesTable)
+              ..where(
+                (table) => table.roleId.equals(roleId) & table.screenplayId.equals(screenplayId),
+              )
+              ..orderBy([(table) => OrderingTerm.asc(table.id)]))
+            .get();
+    if (rows.any((row) => !row.isDeleted)) {
+      return;
+    }
+
+    if (rows.isNotEmpty) {
+      await OcptRowStampService.writeAndStamp(
+        database: database,
+        table: database.ocptRoleEpisodesTable,
+        rowId: rows.first.id,
+        current: rows.first,
+        next: rows.first.copyWith(isDeleted: false),
+        stamps: stamps,
+      );
+
+      return;
+    }
+
+    final linkId = ocptDeterministicRoleEpisodeId(roleId: roleId, screenplayId: screenplayId);
+    await OcptRowStampService.writeAndStamp(
+      database: database,
+      table: database.ocptRoleEpisodesTable,
+      rowId: linkId,
+      current: null,
+      next: OcptRoleEpisodeRow(
+        id: linkId,
+        roleId: roleId,
+        screenplayId: screenplayId,
+        isDeleted: false,
+      ),
+      stamps: stamps,
+    );
   }
 }

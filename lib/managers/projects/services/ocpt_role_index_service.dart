@@ -174,18 +174,10 @@ class OcptRoleIndexService extends AbsOcptService {
         stamps: stamps,
       );
 
-      final linkId = const Uuid().v4();
-      await OcptRowStampService.writeAndStamp(
+      await OcptRoleIndexReconcileOps.ensureEpisodeLink(
         database: database,
-        table: database.ocptRoleEpisodesTable,
-        rowId: linkId,
-        current: null,
-        next: OcptRoleEpisodeRow(
-          id: linkId,
-          roleId: id,
-          screenplayId: screenplayId,
-          isDeleted: false,
-        ),
+        roleId: id,
+        screenplayId: screenplayId,
         stamps: stamps,
       );
 
@@ -275,53 +267,30 @@ class OcptRoleIndexService extends AbsOcptService {
       final existingLinksQuery = database.select(database.ocptRoleEpisodesTable)
         ..where((table) => table.roleId.equals(roleId));
       final existingLinks = await existingLinksQuery.get();
-      final linkByScreenplayId = {for (final link in existingLinks) link.screenplayId: link};
+      final liveScreenplayIds = {
+        for (final link in existingLinks)
+          if (!link.isDeleted) link.screenplayId,
+      };
 
       final linksToDrop = [
         for (final link in existingLinks)
           if (!link.isDeleted && !screenplayIds.contains(link.screenplayId)) link,
       ];
 
-      final hasWork =
-          linksToDrop.isNotEmpty ||
-          screenplayIds.any(
-            (screenplayId) =>
-                linkByScreenplayId[screenplayId] == null ||
-                linkByScreenplayId[screenplayId]!.isDeleted,
-          );
-      if (!hasWork) {
+      final screenplayIdsToLink = screenplayIds.difference(liveScreenplayIds);
+      if (linksToDrop.isEmpty && screenplayIdsToLink.isEmpty) {
         return;
       }
 
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
 
-      for (final screenplayId in screenplayIds) {
-        final existingLink = linkByScreenplayId[screenplayId];
-        if (existingLink == null) {
-          final linkId = const Uuid().v4();
-          await OcptRowStampService.writeAndStamp(
-            database: database,
-            table: database.ocptRoleEpisodesTable,
-            rowId: linkId,
-            current: null,
-            next: OcptRoleEpisodeRow(
-              id: linkId,
-              roleId: roleId,
-              screenplayId: screenplayId,
-              isDeleted: false,
-            ),
-            stamps: stamps,
-          );
-        } else if (existingLink.isDeleted) {
-          await OcptRowStampService.writeAndStamp(
-            database: database,
-            table: database.ocptRoleEpisodesTable,
-            rowId: existingLink.id,
-            current: existingLink,
-            next: existingLink.copyWith(isDeleted: false),
-            stamps: stamps,
-          );
-        }
+      for (final screenplayId in screenplayIdsToLink) {
+        await OcptRoleIndexReconcileOps.ensureEpisodeLink(
+          database: database,
+          roleId: roleId,
+          screenplayId: screenplayId,
+          stamps: stamps,
+        );
       }
 
       for (final link in linksToDrop) {

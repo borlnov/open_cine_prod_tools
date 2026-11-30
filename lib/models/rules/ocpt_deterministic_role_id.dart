@@ -36,3 +36,14 @@ String ocptDeterministicRoleId(String normalizedCharacterName) =>
 /// the same link id for it too.
 String ocptDeterministicRoleEpisodeId({required String roleId, required String screenplayId}) =>
     const Uuid().v5(_ocptDeterministicIdNamespace, '$roleId/$screenplayId');
+
+/// Get the id a role the screenplay's own text introduces must get when a reconciliation creates
+/// it: the character named [normalizedCharacterName], already normalised the way
+/// [ocptDeterministicRoleId] expects.
+///
+/// Deterministic in the name alone, so two replicas that each read the same new cue mint the same
+/// `roles.id`, one role for one character instead of two the cast would then have to tell apart.
+/// It is **not** [ocptDeterministicRoleId]: the migration mints that one for a hand-added silent
+/// role, which this role never replaces, and a screenplay-derived role must not collide with it.
+String ocptDeterministicScreenplayRoleId(String normalizedCharacterName) =>
+    const Uuid().v5(_ocptDeterministicIdNamespace, 'screenplay-role/$normalizedCharacterName');
