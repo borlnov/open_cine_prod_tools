@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/models/ocpt_conflict_go_to_request.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_object_place.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_object_reveal_host.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_anchor.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
@@ -111,7 +112,7 @@ void main() {
     final scrolled = _offset(tester);
 
     // A peer's write reloads the list: the same rows, rebuilt.
-    await tester.pumpWidget(_wrap(request: request, rowCount: _rowCount));
+    await tester.pumpWidget(_wrap(request: request));
     await tester.pumpAndSettle();
     await tester.pumpWidget(_wrap(request: request, rowCount: _rowCount + 1));
     await tester.pumpAndSettle();
@@ -137,17 +138,21 @@ void main() {
 
   testWidgets('falls back to the nearest container the list shows', (tester) async {
     await tester.pumpWidget(_wrap());
-    final request = OcptObjectRevealRequest(
+    const request = OcptObjectRevealRequest(
       request: OcptConflictGoToRequest(
         tableName: 'storyboard_panels',
         rowId: 'p1',
         conflictId: 'c',
-        steps: const [],
+        steps: [
+          OcptPlaceStep(tableName: 'shots', rowId: 'r300'),
+          OcptPlaceStep(tableName: 'storyboard_panels', rowId: 'p1'),
+        ],
       ),
     );
     await tester.pumpWidget(_wrap(request: request));
     await tester.pumpAndSettle();
-    expect(_offset(tester), 0);
+
+    expect(_isInView(tester, 300), isTrue);
     await tester.pump(OcptObjectRevealHost.ticketLifetime);
   });
 
