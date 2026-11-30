@@ -144,6 +144,19 @@ void main() {
       ]);
     });
 
+    test('roles of the text double each other, a role of the text and one by hand do not', () {
+      OcptAlertRow role(String id, String creator, String origin) =>
+          _row('roles', id, creator, {'name': 'ANNE', 'origin': origin});
+
+      expect(_rules(OcptConsistencySnapshot(roles: [role('r1', 'a', '1'), role('r2', 'b', '1')])), [
+        OcptConsistencyRule.duplicateRole,
+      ]);
+      expect(
+        _rules(OcptConsistencySnapshot(roles: [role('r1', 'a', '1'), role('r2', 'b', '0')])),
+        isEmpty,
+      );
+    });
+
     test('codes, days and slots are never compared', () {
       OcptAlertRow withCode(String id, String creator) =>
           _row('sets', id, creator, {'locationId': 'L$id', 'name': 'N$id', 'code': 'KIT'});

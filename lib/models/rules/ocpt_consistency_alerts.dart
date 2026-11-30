@@ -55,7 +55,7 @@ List<OcptConsistencyAlert> ocptComputeConsistencyAlerts(OcptConsistencySnapshot 
       rows: snapshot.roles,
       // The role of a character of the text and one added by hand never double each other: only
       // two of one origin do.
-      key: (row) => [_normalised(row.fields['name']), row.fields['origin'] ?? ''],
+      key: (row) => [_normalised(row.fields['name']), row.fields['origin'] ?? '0'],
       isCompatible: (first, second) => true,
       compared: const ['name', 'origin'],
     ),
