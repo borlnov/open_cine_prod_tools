@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_decisions.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_groups.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_passage.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_conflict_keys.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict.dart';
@@ -26,6 +27,7 @@ import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 import 'package:uuid/uuid.dart';
 
 /// Thrown inside [OcptConflictService.resolveFieldCard]'s transaction by a row that could not be
@@ -368,6 +370,7 @@ class OcptConflictService extends AbsOcptService {
     Object? editedValue,
     String? takenDecisionId,
     List<String>? expectedStandingIds,
+    String? expectedInPlace,
     DateTime? now,
   }) => guardResult("resolveField", () async {
     if (database.refusesUserWrite("resolveFieldConflict")) {
@@ -385,6 +388,7 @@ class OcptConflictService extends AbsOcptService {
         editedValue: editedValue,
         takenDecisionId: takenDecisionId,
         expectedStandingIds: expectedStandingIds,
+        expectedInPlace: expectedInPlace,
         now: now,
       ),
     );
@@ -438,6 +442,9 @@ class OcptConflictService extends AbsOcptService {
             editedValue: editedValue,
             takenDecisionId: row == first ? takenDecisionId : null,
             expectedStandingIds: [for (final decision in row.verdict.standing) decision.id],
+            expectedInPlace: card.kind == OcptSyncConflictKind.editVersusDelete
+                ? null
+                : ocptEncodeFieldValue(row.currentValue),
           );
           if (result.isError) {
             // A failure is told as one, and rolls the card back.

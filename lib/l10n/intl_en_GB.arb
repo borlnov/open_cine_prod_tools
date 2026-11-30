@@ -17904,6 +17904,17 @@
       }
     }
   },
+  "conflictResolvedKeepField": "{who} kept the version in place",
+  "@conflictResolvedKeepField": {
+    "description": "Resolved conflict history line about a field or an object",
+    "context": "Conflict",
+    "type": "text",
+    "placeholders": {
+        "who": {
+            "type": "String"
+        }
+    }
+  },
   "conflictResolvedTakeOther": "{who} took the other version",
   "@conflictResolvedTakeOther": {
     "description": "Resolved conflict history line",
@@ -18952,19 +18963,27 @@
     "type": "text",
     "placeholders": {}
   },
-  "conflictValueDeletedSuffix": "(deleted)",
+  "conflictValueDeletedSuffix": "{grammar, select, other{(deleted)}}",
   "@conflictValueDeletedSuffix": {
     "description": "Wording of the conflict cards",
     "context": "Conflict card",
     "type": "text",
-    "placeholders": {}
+    "placeholders": {
+      "grammar": {
+        "type": "String"
+      }
+    }
   },
-  "conflictValueUnknownReference": "(unknown)",
+  "conflictValueUnknownReference": "{grammar, select, other{(unknown)}}",
   "@conflictValueUnknownReference": {
     "description": "Wording of the conflict cards",
     "context": "Conflict card",
     "type": "text",
-    "placeholders": {}
+    "placeholders": {
+      "grammar": {
+        "type": "String"
+      }
+    }
   },
   "conflictValueEveryDay": "Every day",
   "@conflictValueEveryDay": {
@@ -19299,6 +19318,34 @@
       }
     }
   },
+  "conflictsNewNoticeReopened": "{who} decided {object} differently: the conflict is open again",
+  "@conflictsNewNoticeReopened": {
+    "description": "Notice when a decided conflict was reopened by another device's decision",
+    "context": "Conflict",
+    "type": "text",
+    "placeholders": {
+        "who": {
+            "type": "String"
+        },
+        "object": {
+            "type": "String"
+        }
+    }
+  },
+  "conflictsNewNoticeDeletedByYou": "You deleted {object} while {who} was editing it",
+  "@conflictsNewNoticeDeletedByYou": {
+    "description": "Notice when this device deleted an object another device edited",
+    "context": "Conflict",
+    "type": "text",
+    "placeholders": {
+        "who": {
+            "type": "String"
+        },
+        "object": {
+            "type": "String"
+        }
+    }
+  },
   "conflictRestoreParentDeleted": "This cannot be restored: something it belongs to is still deleted.",
   "@conflictRestoreParentDeleted": {
     "description": "Notice when a restore was refused",
@@ -19343,6 +19390,17 @@
       "count": {
         "type": "int"
       }
+    }
+  },
+  "conflictInspectorGroupContainedTitle": "{count, plural, one{{count} conflict on this object or what it holds} other{{count} conflicts on this object or what it holds}}",
+  "@conflictInspectorGroupContainedTitle": {
+    "description": "Title of the group at the top of an inspector when it also holds conflicts about what the object contains",
+    "context": "Conflict",
+    "type": "text",
+    "placeholders": {
+        "count": {
+            "type": "int"
+        }
     }
   },
   "conflictRowMarkTooltip": "{count, plural, one{{count} open conflict} other{{count} open conflicts}}",

@@ -37,6 +37,12 @@ class OcptConflictsNotice extends Equatable {
   /// empty for a row that was deleted.
   final String columnName;
 
+  /// Whether the batch, a single deletion, is one this device made against an edit of another.
+  final bool isOwnDeletion;
+
+  /// Whether the batch, a single card, is one a decision of another device opened again.
+  final bool isReopening;
+
   /// Class constructor
   const OcptConflictsNotice({
     this.count = 0,
@@ -46,6 +52,8 @@ class OcptConflictsNotice extends Equatable {
     this.tableName,
     this.rowId,
     this.columnName = '',
+    this.isOwnDeletion = false,
+    this.isReopening = false,
   });
 
   /// List the fields that decide equality.
@@ -58,6 +66,8 @@ class OcptConflictsNotice extends Equatable {
     tableName,
     rowId,
     columnName,
+    isOwnDeletion,
+    isReopening,
   ];
 }
 

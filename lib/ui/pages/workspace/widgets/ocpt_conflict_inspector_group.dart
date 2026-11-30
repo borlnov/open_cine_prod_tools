@@ -67,7 +67,9 @@ class _OcptConflictInspectorGroupState extends State<OcptConflictInspectorGroup>
           ? state.openFor(widget.tableName, widget.rowId, widget.columnName)
           : [
               for (final card in state.openWithin(widget.tableName, widget.rowId, mode: mode))
-                if (!card.isEditVersusDelete) card,
+                // A deletion stays in the tab, where the object can be restored; an edit that met
+                // a delete of an object that is live now (somebody brought it back) is here.
+                if (!card.isEditVersusDelete || !card.head.isRowDeleted) card,
             ];
       if (cards.isEmpty) {
         return const SizedBox.shrink();
@@ -92,7 +94,11 @@ class _OcptConflictInspectorGroupState extends State<OcptConflictInspectorGroup>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  tr.conflictInspectorGroupObjectTitle(cards.length),
+                  cards.any(
+                        (card) => card.tableName != widget.tableName || card.rowId != widget.rowId,
+                      )
+                      ? tr.conflictInspectorGroupContainedTitle(cards.length)
+                      : tr.conflictInspectorGroupObjectTitle(cards.length),
                   style: theme.textTheme.labelMedium?.copyWith(color: ocptWarningColor(context)),
                 ),
                 for (final card in cards) ...[

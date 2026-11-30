@@ -50,6 +50,8 @@ const _allowed = <String, String>{
       "written by the flush a widget leaving the tree runs, where nothing can emit",
   "conflicts_bloc.dart:_flushers":
       "a registry of callbacks the open modes add and remove as they come and go",
+  "conflicts_bloc.dart:_isDeciding":
+      "marks the decision in flight, which a state emitted later would report too late",
   "conflicts_bloc.dart:_reloadTimer":
       "the debounce of a read a local save asked for, outside any handler",
   "conflicts_bloc.dart:_announcedIds":

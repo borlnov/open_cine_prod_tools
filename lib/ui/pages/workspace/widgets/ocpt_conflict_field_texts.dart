@@ -32,11 +32,12 @@ String ocptConflictPlaceStepLabel(Tr tr, OcptPlaceStep step) {
     'person_positions' => step.text.isEmpty ? kind : ocptCrewPositionLabel(tr, step.text),
     _ => step.text.isEmpty ? kind : step.text,
   };
+  final grammar = ocptConflictKindGender(step.tableName, ocptConflictKindNoun(tr, step.tableName));
   if (step.isMissing) {
-    return '$kind ${tr.conflictValueUnknownReference}';
+    return '$kind ${tr.conflictValueUnknownReference(grammar)}';
   }
 
-  return step.isDeleted ? '$named ${tr.conflictValueDeletedSuffix}' : named;
+  return step.isDeleted ? '$named ${tr.conflictValueDeletedSuffix(grammar)}' : named;
 }
 
 /// What the cards about fields and rows say, read once for one state of the conflicts: the words

@@ -31,10 +31,11 @@ class OcptConflictGoToRequest extends Equatable {
   /// these it can, and one that is deleted or missing is passed over.
   final List<OcptPlaceStep> steps;
 
-  /// Get the id of the episode the object belongs to, or null when its place does not name one.
+  /// Get the id of the episode the object belongs to, or null when its place does not name one, or
+  /// names one that is deleted or missing: the workspace then stays on the episode it shows.
   String? get episodeId {
     for (final step in steps) {
-      if (step.tableName == 'screenplays' && !step.isMissing) {
+      if (step.tableName == 'screenplays' && !step.isMissing && !step.isDeleted) {
         return step.rowId;
       }
     }

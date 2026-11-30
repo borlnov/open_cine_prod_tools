@@ -77,4 +77,39 @@ void main() {
       'Director',
     );
   });
+
+  test('coordinates and thousandths of a cent keep their decimals', () async {
+    expect(
+      await format(const Locale('en', 'GB'), 'locations', 'latitude', 48.856614),
+      contains('48.856614'),
+    );
+    expect(
+      await format(
+        const Locale('en', 'GB'),
+        'budget_allowances',
+        'unit_amount_milli_cents',
+        123456,
+      ),
+      contains('1.23456'),
+    );
+    expect(
+      await format(
+        const Locale('en', 'GB'),
+        'budget_allowances',
+        'unit_amount_milli_cents',
+        150000,
+      ),
+      contains('1.50'),
+    );
+  });
+
+  test('a missing or deleted object agrees with its kind in French', () async {
+    final tr = await Tr.load(const Locale('fr'));
+    final labels = ocptFieldValueLabelsOf(tr, 'fr');
+
+    expect(labels.deletedSuffix('person_positions'), '(supprimée)');
+    expect(labels.deletedSuffix('shots'), '(supprimé)');
+    expect(labels.unknownReference('people'), '(inconnue)');
+    expect(labels.unknownReference('locations'), '(inconnu)');
+  });
 }

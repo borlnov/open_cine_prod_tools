@@ -146,7 +146,7 @@ class _OcptConflictFieldEditDialogState extends State<OcptConflictFieldEditDialo
             children: [
               OcptConflictsBuilder(
                 builder: (context, state) {
-                  final live = state.fieldCards.where((c) => c.id == card.id).firstOrNull;
+                  final live = state.fieldCards.where(card.isSameCardAs).firstOrNull;
                   final decision = live == null || live.isOpen ? null : live.lastDecision;
                   if (decision == null) {
                     return const SizedBox.shrink();

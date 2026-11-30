@@ -28,6 +28,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shooting_slot_anchor_edge.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_breakdown_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_conflict_field_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
@@ -37,23 +38,33 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.da
 OcptFieldValueLabels ocptFieldValueLabelsOf(Tr tr, String localeName) {
   final weekdayFormat = DateFormat.E(localeName);
   final dateFormat = DateFormat.yMMMd(localeName);
-  final numberFormat = NumberFormat.decimalPattern(localeName);
+  // Up to six decimals, so that a latitude or a quantity in thousandths is never rounded away.
+  final numberFormat = NumberFormat.decimalPatternDigits(locale: localeName, decimalDigits: 6)
+    ..minimumFractionDigits = 0;
   final firstMonday = DateTime(2024);
 
   return OcptFieldValueLabels(
     empty: ocptResourcesEmptyValue,
     yes: tr.resourcesTransportAutonomyYes,
     no: tr.resourcesTransportAutonomyNo,
-    deletedSuffix: tr.conflictValueDeletedSuffix,
-    unknownReference: tr.conflictValueUnknownReference,
+    deletedSuffix: (tableName) => tr.conflictValueDeletedSuffix(_grammarOf(tr, tableName)),
+    unknownReference: (tableName) => tr.conflictValueUnknownReference(_grammarOf(tr, tableName)),
     weekdayNames: [
       for (final weekday in ocptWeekdays)
         weekdayFormat.format(firstMonday.add(Duration(days: weekday - DateTime.monday))),
     ],
     everyDay: tr.conflictValueEveryDay,
     formatDate: dateFormat.format,
+    // A fraction of a cent (an amount in thousandths of a cent) keeps its five decimals.
     formatMoney: (cents, currencyCode) =>
-        NumberFormat.simpleCurrency(name: currencyCode, locale: localeName).format(cents / 100),
+        (cents == cents.round()
+                ? NumberFormat.simpleCurrency(name: currencyCode, locale: localeName)
+                : NumberFormat.simpleCurrency(
+                    name: currencyCode,
+                    locale: localeName,
+                    decimalDigits: 5,
+                  ))
+            .format(cents / 100),
     formatNumber: numberFormat.format,
     enumLabel: (tableName, column, raw) => _enumLabel(tr, '$tableName.$column', raw),
     crewPositionLabel: (positionId) {
@@ -178,3 +189,7 @@ String _assetKindLabel(Tr tr, OcptAssetKind kind) => switch (kind) {
   OcptAssetKind.storyboardPanelImage => tr.conflictValueAssetKindStoryboardPanelImage,
   OcptAssetKind.floorPlanUnderlay => tr.conflictValueAssetKindFloorPlanUnderlay,
 };
+
+/// Get the grammatical gender the kind of object a row of [tableName] is takes in a sentence.
+String _grammarOf(Tr tr, String tableName) =>
+    ocptConflictKindGender(tableName, ocptConflictKindNoun(tr, tableName));

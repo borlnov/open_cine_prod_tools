@@ -155,4 +155,42 @@ void main() {
     expect(outcome, OcptConflictResolveOutcome.rowDeleted);
     expect(await a.read('shots', 'shot-1', 'shot_size'), before);
   });
+
+  /// Two replicas that wrote the framing of a shot apart, settled.
+  Future<(OcptSyncReplica, OcptSyncReplica)> sharedLongTextConflict() async {
+    final (a, b) = await shared();
+    await a.setColumns('shots', 'shot-1', {'framing': 'wide from A, long enough'});
+    await b.setColumns('shots', 'shot-1', {'framing': 'close from B, long enough'});
+    for (var round = 0; round < 3; round++) {
+      await a.sync(relay);
+      await b.sync(relay);
+    }
+
+    return (a, b);
+  }
+
+  test('a decision made on a card shown before the value moved is refused as changed', () async {
+    final (a, _) = await sharedLongTextConflict();
+    final card = ocptFieldConflictCards((await a.fieldConflicts()).conflicts).single;
+    await a.setColumns('shots', 'shot-1', {'framing': 'typed later on A'});
+
+    final outcome = await a.conflictService
+        .resolveFieldCard(database: a.database, card: card, choice: OcptConflictChoice.keep)
+        .valueOrFail;
+
+    expect(outcome, OcptConflictResolveOutcome.changed);
+    expect(await a.read('shots', 'shot-1', 'framing'), 'typed later on A');
+    expect((await a.fieldConflicts()).conflicts.single.isOpen, isTrue);
+  });
+
+  test('the kept version is credited to whoever wrote the value in place', () async {
+    final (a, _) = await sharedLongTextConflict();
+    final before = ocptFieldConflictCards((await a.fieldConflicts()).conflicts).single;
+    await a.setColumns('shots', 'shot-1', {'framing': 'typed later on A'});
+
+    final after = ocptFieldConflictCards((await a.fieldConflicts()).conflicts).single;
+
+    expect(after.kept.deviceId, a.deviceId);
+    expect(before.kept.deviceId, isNotEmpty);
+  });
 }

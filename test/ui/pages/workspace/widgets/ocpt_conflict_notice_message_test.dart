@@ -60,6 +60,53 @@ void main() {
     );
   });
 
+  test('the outcomes that wrote nothing each have their own words', () async {
+    final tr = await Tr.load(const Locale('en', 'GB'));
+    final state = testConflictsState();
+    String of(OcptConflictResolveOutcome outcome) =>
+        ocptConflictsNoticeMessage(tr, state, OcptConflictsNotice(outcome: outcome), 'en_GB');
+
+    final words = {
+      for (final outcome in [
+        OcptConflictResolveOutcome.readOnly,
+        OcptConflictResolveOutcome.nothingToResolve,
+        OcptConflictResolveOutcome.rowDeleted,
+        OcptConflictResolveOutcome.changed,
+      ])
+        of(outcome),
+    };
+
+    expect(words, hasLength(4));
+  });
+
+  test('a delete this device made is told as its own, and a reopening as one', () async {
+    const own = OcptConflictsNotice(
+      count: 1,
+      otherDeviceId: 'device-julie',
+      tableName: 'people',
+      rowId: 'p1',
+      isOwnDeletion: true,
+    );
+    const reopened = OcptConflictsNotice(
+      count: 1,
+      otherDeviceId: 'device-julie',
+      tableName: 'shots',
+      rowId: 'shot-1',
+      columnName: 'framing',
+      isReopening: true,
+    );
+
+    expect(
+      await message(own, const Locale('en', 'GB')),
+      'You deleted Paul Renaud while Julie was editing it',
+    );
+    expect(await message(own, const Locale('fr')), contains('Vous avez supprimé'));
+    expect(
+      await message(reopened, const Locale('en', 'GB')),
+      'Julie decided Shot 12/1 differently: the conflict is open again',
+    );
+  });
+
   test('a device nobody named is told by its presence label', () async {
     const notice = OcptConflictsNotice(
       count: 1,

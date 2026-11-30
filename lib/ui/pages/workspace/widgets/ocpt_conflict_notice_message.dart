@@ -62,7 +62,14 @@ String _fieldMessage(
   final who = ocptConflictDeviceLabel(tr, state, otherDeviceId);
   final object = texts.objectLabel(tableName, rowId);
 
-  return notice.columnName.isEmpty
-      ? tr.conflictsNewNoticeDeleted(who, object)
-      : tr.conflictsNewNoticeField(who, texts.fieldLabel(tableName, notice.columnName), object);
+  if (notice.isReopening) {
+    return tr.conflictsNewNoticeReopened(who, object);
+  }
+  if (notice.columnName.isEmpty) {
+    return notice.isOwnDeletion
+        ? tr.conflictsNewNoticeDeletedByYou(who, object)
+        : tr.conflictsNewNoticeDeleted(who, object);
+  }
+
+  return tr.conflictsNewNoticeField(who, texts.fieldLabel(tableName, notice.columnName), object);
 }

@@ -158,7 +158,7 @@ class OcptConflictFieldWiredCard extends StatelessWidget {
     if (edited != null) {
       // Saved against the card as it stands now: a decision a peer made while the dialog was open
       // is the one this replaces.
-      final latest = bloc?.state.fieldCards.where((c) => c.id == card.id).firstOrNull ?? card;
+      final latest = bloc?.state.fieldCards.where(card.isSameCardAs).firstOrNull ?? card;
       bloc?.add(
         OcptConflictsResolveFieldRequestedEvent(
           card: latest,

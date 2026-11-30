@@ -240,7 +240,16 @@ mixin MixinOcptModeBloc<S extends MixinOcptModeState<S>, Scope extends Enum> on 
       return false;
     }
 
-    return await OcptModeReloadRequestedEvent<Scope>(scopes: scopes).addToAndWait(this) ?? false;
+    final isReloaded =
+        await OcptModeReloadRequestedEvent<Scope>(scopes: scopes).addToAndWait(this) ?? false;
+    // A view reads again after it wrote: the conflicts, which hold a copy of the values in place,
+    // are told.
+    final managers = AbsGlobalManager.instance?.managers;
+    if (managers != null && managers.isRegistered<OcptSyncManager>()) {
+      managers.get<OcptSyncManager>().announceLocalEdit();
+    }
+
+    return isReloaded;
   }
 
   /// {@template open_cine_prod_tools.MixinOcptModeBloc.flushAllPendingWritesIn}

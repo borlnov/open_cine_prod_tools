@@ -4,6 +4,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_card.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_relative_time.dart';
@@ -106,6 +107,14 @@ class OcptConflictFieldCard extends StatelessWidget {
     final isReopened = card.isReopened;
     final isListed = isReopened || card.others.length > 1;
     final kept = card.kept;
+    // Two values that read alike once formatted (a rounded number) show the raw value too.
+    String shown(Object? value, Object? sibling) {
+      final text = valueText(value);
+
+      return text == valueText(sibling) && !ocptSameFieldValue(value, sibling)
+          ? '$text ($value)'
+          : text;
+    }
 
     return Card(
       margin: EdgeInsets.zero,
@@ -132,7 +141,7 @@ class OcptConflictFieldCard extends StatelessWidget {
                 label: tr.conflictKeptLabel,
                 who: deviceLabel(kept.deviceId),
                 when: formatRelativeTime(context, kept.at),
-                text: valueText(kept.value),
+                text: shown(kept.value, card.others.firstOrNull?.value),
                 isKept: true,
               ),
               const SizedBox(height: 8),
@@ -142,7 +151,7 @@ class OcptConflictFieldCard extends StatelessWidget {
                 label: !card.isPresentKnown ? tr.conflictVersionNeutralLabel : tr.conflictLostLabel,
                 who: deviceLabel(other.deviceId),
                 when: formatRelativeTime(context, other.at),
-                text: valueText(other.value),
+                text: shown(other.value, kept.value),
                 isKept: false,
               ),
               if (isListed && onTakeVersionRequested != null)

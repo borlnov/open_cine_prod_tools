@@ -165,7 +165,7 @@ void main() {
       state,
     );
 
-    expect(find.text('2 conflicts on this object'), findsOneWidget);
+    expect(find.text('2 conflicts on this object or what it holds'), findsOneWidget);
     expect(find.textContaining('Dolly in'), findsOneWidget);
   });
 

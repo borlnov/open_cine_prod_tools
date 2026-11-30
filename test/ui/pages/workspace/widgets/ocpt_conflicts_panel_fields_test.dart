@@ -224,7 +224,7 @@ void main() {
     await tester.tap(find.text(tr.conflictResolvedSection(1)));
     await tester.pump();
 
-    expect(find.textContaining(tr.conflictResolvedKeep(tr.conflictYouLabel)), findsOneWidget);
+    expect(find.textContaining(tr.conflictResolvedKeepField(tr.conflictYouLabel)), findsOneWidget);
     expect(find.text('Slow track towards Marc.'), findsOneWidget);
     expect(find.text(tr.conflictDiscardedVersion), findsOneWidget);
   });

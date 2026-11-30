@@ -51,6 +51,11 @@ class OcptFieldConflict extends Equatable {
   /// Tell whether the row is deleted now.
   final bool isRowDeleted;
 
+  /// The device that wrote the value in place, read from the column's own stamp, or the empty
+  /// string when the column holds no stamp: a later write than the one the conflict is about has
+  /// another author than [winnerDeviceId].
+  final String currentDeviceId;
+
   /// The device whose write stayed (the one that deleted, for an edit meeting a delete).
   final String winnerDeviceId;
 
@@ -94,6 +99,7 @@ class OcptFieldConflict extends Equatable {
     required this.editedValues,
     required this.currentValue,
     required this.isRowDeleted,
+    this.currentDeviceId = '',
     required this.winnerDeviceId,
     required this.winnerVersion,
     required this.loserDeviceId,
@@ -117,6 +123,7 @@ class OcptFieldConflict extends Equatable {
     editedValues,
     currentValue,
     isRowDeleted,
+    currentDeviceId,
     winnerDeviceId,
     winnerVersion,
     loserDeviceId,

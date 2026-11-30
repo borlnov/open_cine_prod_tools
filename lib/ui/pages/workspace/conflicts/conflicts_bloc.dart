@@ -22,10 +22,12 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_synchronised_tables.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict_card.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_state.dart';
 
@@ -89,11 +91,18 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
   /// conflicts are not news) from the same one read again.
   String? _knownProjectPath;
 
+  /// Whether a decision is being written: a second one asked meanwhile (a double click) is
+  /// ignored, since it would only meet the first and be refused.
+  bool _isDeciding = false;
+
   /// The timer of the debounced read a local save asks for, or null when none is pending.
   Timer? _reloadTimer;
 
   /// The subscription to what the syncs applied, cancelled when this bloc closes.
   StreamSubscription<OcptAppliedChanges>? _appliedChangesSubscription;
+
+  /// The subscription to the local edits, cancelled when this bloc closes.
+  StreamSubscription<void>? _localEditsSubscription;
 
   /// The subscription to the open project changing, cancelled when this bloc closes.
   StreamSubscription<Object?>? _projectSubscription;
@@ -169,6 +178,18 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
         });
       }
     });
+    _localEditsSubscription = _syncManager?.localEdits.listen((_) {
+      // A card or an entry shows the value in place: once somebody saves a field, it is read
+      // again, but only when there is one to keep right.
+      if (!isClosed && (state.fieldCards.any((card) => card.isOpen) || state.journal.isNotEmpty)) {
+        _reloadTimer?.cancel();
+        _reloadTimer = Timer(const Duration(milliseconds: 300), () {
+          if (!isClosed) {
+            add(const OcptConflictsReloadRequestedEvent());
+          }
+        });
+      }
+    });
     _projectSubscription = _projectsManager?.currentProjectStream.listen((_) {
       if (!isClosed) {
         // Closing a preview reads the same project again: what arrived meanwhile is announced
@@ -201,7 +222,7 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
   ) async {
     final project = _projectsManager?.currentProject;
     final service = _syncManager?.conflictService;
-    if (project == null || service == null || project.isReadOnly) {
+    if (project == null || service == null || project.isReadOnly || _isDeciding) {
       return;
     }
 
@@ -220,6 +241,7 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     }
 
     OcptConflictResolveOutcome? outcome;
+    _isDeciding = true;
     try {
       await flushPendingEdits();
       final resolved = await service.resolve(
@@ -244,6 +266,8 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
       }
     } catch (error, stackTrace) {
       _logger.w("A conflict could not be resolved: ${error.runtimeType}", null, stackTrace);
+    } finally {
+      _isDeciding = false;
     }
 
     await _read(emit, announce: false);
@@ -288,6 +312,7 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
       conflictId: event.entry.id,
       choice: OcptConflictChoice.takeOther,
       expectedStandingIds: [for (final decision in event.entry.verdict.standing) decision.id],
+      expectedInPlace: ocptEncodeFieldValue(event.entry.currentValue),
     ),
   );
 
@@ -304,11 +329,12 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
   }) async {
     final project = _projectsManager?.currentProject;
     final service = _syncManager?.conflictService;
-    if (project == null || service == null || project.isReadOnly) {
+    if (project == null || service == null || project.isReadOnly || _isDeciding) {
       return;
     }
 
     OcptConflictResolveOutcome? outcome;
+    _isDeciding = true;
     try {
       await flushPendingEdits();
       final resolved = await decide(service, project.database);
@@ -325,6 +351,8 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
       }
     } catch (error, stackTrace) {
       _logger.w("A conflict could not be resolved: ${error.runtimeType}", null, stackTrace);
+    } finally {
+      _isDeciding = false;
     }
 
     await _read(emit, announce: false);
@@ -375,11 +403,19 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     final fields = await syncManager.conflictService.loadFieldConflicts(
       fileDatabase: project.fileDatabase,
     );
+    // The places are read for what is shown: the cards, and the entries of the journal that wait
+    // for a look (the ones the person has not taken back or left).
     final fieldContext = fields.isError
         ? null
         : await syncManager.conflictService.loadFieldContext(
             fileDatabase: project.fileDatabase,
-            conflicts: fields.value!,
+            conflicts: OcptFieldConflicts(
+              conflicts: fields.value!.conflicts,
+              journal: [
+                for (final entry in fields.value!.journal)
+                  if (entry.isOpen) entry,
+              ],
+            ),
           );
     if (!groups.isError && !names.isError && !fields.isError && !(fieldContext?.isError ?? true)) {
       final cards = groups.value!;
@@ -472,13 +508,27 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
 
     final only = fresh.length == 1 && freshFields.isEmpty ? fresh.single : null;
     final onlyField = freshFields.length == 1 && fresh.isEmpty ? freshFields.single : null;
+    // The deleter wins an edit-versus-delete conflict and the editor is the one set aside.
+    final isOwnDeletion =
+        onlyField != null &&
+        onlyField.kind == OcptSyncConflictKind.editVersusDelete &&
+        onlyField.head.winnerDeviceId == ownDeviceId;
+    final isReopening = onlyField != null && onlyField.isReopened;
+    final reopener = isReopening
+        ? onlyField.openRows
+              .expand((row) => row.verdict.standing)
+              .where((decision) => decision.deviceId != ownDeviceId)
+              .map((decision) => decision.deviceId)
+              .firstOrNull
+        : null;
     final otherDeviceId = only != null
         ? (only.winnerDeviceId == ownDeviceId ? only.loserDeviceId : only.winnerDeviceId)
         : onlyField == null
         ? null
-        : (onlyField.head.winnerDeviceId == ownDeviceId
-              ? onlyField.openRows.first.loserDeviceId
-              : onlyField.head.winnerDeviceId);
+        : (reopener ??
+              (onlyField.head.winnerDeviceId == ownDeviceId
+                  ? onlyField.openRows.first.loserDeviceId
+                  : onlyField.head.winnerDeviceId));
 
     return OcptConflictsNotice(
       count: count,
@@ -486,6 +536,8 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
       tableName: onlyField?.tableName,
       rowId: onlyField?.rowId,
       columnName: onlyField?.columnName ?? '',
+      isOwnDeletion: isOwnDeletion,
+      isReopening: isReopening && reopener != null,
     );
   }
 
@@ -506,6 +558,7 @@ class OcptConflictsBloc extends BlocForMixin<OcptConflictsState>
     _reloadTimer?.cancel();
     await _appliedChangesSubscription?.cancel();
     await _projectSubscription?.cancel();
+    await _localEditsSubscription?.cancel();
 
     return super.close();
   }

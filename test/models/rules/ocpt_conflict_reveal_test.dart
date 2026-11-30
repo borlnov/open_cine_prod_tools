@@ -32,6 +32,20 @@ void main() {
     expect(_request([_step('scenes', 's1')]).episodeId, isNull);
   });
 
+  test('a deleted or missing episode is never the episode to go to', () {
+    expect(
+      _request([_step('screenplays', 'ep-2', isDeleted: true), _step('scenes', 's1')]).episodeId,
+      isNull,
+    );
+    expect(
+      _request([
+        const OcptPlaceStep(tableName: 'screenplays', rowId: 'ep-3', isMissing: true),
+        _step('scenes', 's1'),
+      ]).episodeId,
+      isNull,
+    );
+  });
+
   test('a deleted or missing step is skipped, the object first', () {
     final request = _request([
       _step('scenes', 's1'),

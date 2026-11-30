@@ -25,11 +25,13 @@ class OcptFieldValueLabels {
   /// What a false boolean is shown as.
   final String no;
 
-  /// What follows the name of a reference to a deleted row, e.g. `(deleted)`.
-  final String deletedSuffix;
+  /// What follows the name of a reference to a deleted row of a table, e.g. `(deleted)`, agreeing
+  /// with the kind of object the table holds.
+  final String Function(String tableName) deletedSuffix;
 
-  /// What a reference to a row this replica does not hold is shown as.
-  final String unknownReference;
+  /// What a reference to a row of a table this replica does not hold is shown as, agreeing with
+  /// the kind of object the table holds (an empty name for a column that names no table).
+  final String Function(String tableName) unknownReference;
 
   /// The names of the seven days of the week, Monday first.
   final List<String> weekdayNames;
@@ -168,8 +170,8 @@ String _reference(
 ) {
   final target = table == null ? null : referenceName(table, id);
   if (target == null) {
-    return labels.unknownReference;
+    return labels.unknownReference(table ?? '');
   }
 
-  return target.isDeleted ? '${target.name} ${labels.deletedSuffix}' : target.name;
+  return target.isDeleted ? '${target.name} ${labels.deletedSuffix(table!)}' : target.name;
 }

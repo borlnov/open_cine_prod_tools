@@ -135,6 +135,9 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// Emits what the sessions applied, across the whole session lifecycle — see [appliedChanges].
   final StreamController<OcptAppliedChanges> _appliedChanges;
 
+  /// Emits when this replica saved something the person edited, see [localEdits].
+  final StreamController<void> _localEdits = StreamController<void>.broadcast();
+
   /// The subscription piping the running session's [OcptSyncSession.appliedChangesStream] onto
   /// [_appliedChanges], cancelled when the session stops.
   StreamSubscription<OcptAppliedChanges>? _appliedChangesForwarder;
@@ -201,6 +204,10 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// screenplays rewritten — across the whole session lifecycle, for the modes to reload on. Like
   /// [syncStatusChanges] it outlives any one session, and never replays a past value.
   Stream<OcptAppliedChanges> get appliedChanges => _appliedChanges.stream;
+
+  /// Emit each time this replica saves an edit of the person, with no detail of what: a listener
+  /// that holds a copy of values (the conflicts) reads them again if it needs to.
+  Stream<void> get localEdits => _localEdits.stream;
 
   /// Get the running presence service's current roster, or null when none is running.
   /// [presenceRosterStream] never replays this to a new listener — read this first to seed a fresh
@@ -740,6 +747,14 @@ class OcptSyncManager extends AbsWithLifeCycle {
     await _syncSession?.prepareDevice();
   }
 
+  /// Announce on [localEdits] that this replica saved something the person typed or picked, so that
+  /// what shows the open conflicts reads them again, since the value in place may have moved.
+  void announceLocalEdit() {
+    if (!_localEdits.isClosed) {
+      _localEdits.add(null);
+    }
+  }
+
   /// Announce on [appliedChanges] that this replica itself changed [changes], so that the modes
   /// that read what they show again do so for a local decision as they do for a sync.
   void announceLocalChanges(OcptAppliedChanges changes) {
@@ -890,6 +905,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
     await stopSyncSession();
     await _syncStatus.disposeLifeCycle();
     await _appliedChanges.close();
+    await _localEdits.close();
     await _presenceRoster.disposeLifeCycle();
     await _pairingService?.disposeLifeCycle();
     await snapshotService.disposeLifeCycle();

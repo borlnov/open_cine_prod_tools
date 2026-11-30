@@ -414,24 +414,27 @@ class _OcptPanelRow extends StatelessWidget {
       return;
     }
 
+    final requestEpisodeId = request.episodeId;
+    final selectedEpisodeId = ocptSelectedEpisodeId(context);
+    final switchedEpisodeId =
+        requestEpisodeId != null &&
+            selectedEpisodeId != null &&
+            requestEpisodeId != selectedEpisodeId
+        ? requestEpisodeId
+        : null;
     final handler = onGoToObjectRequested;
-    if (requestMode == mode && handler != null) {
+    if (requestMode == mode && handler != null && switchedEpisodeId == null) {
       handler(request);
 
       return;
     }
 
-    final requestEpisodeId = request.episodeId;
-    final selectedEpisodeId = ocptSelectedEpisodeId(context);
+    // An object of another episode is reached through the workspace, which selects the episode
+    // first, even from the mode that edits it.
     ocptRequestMode(
       context,
       requestMode,
-      episodeId:
-          requestEpisodeId != null &&
-              selectedEpisodeId != null &&
-              requestEpisodeId != selectedEpisodeId
-          ? requestEpisodeId
-          : null,
+      episodeId: switchedEpisodeId,
       revealRequest: OcptObjectRevealRequest(request: request),
     );
   }

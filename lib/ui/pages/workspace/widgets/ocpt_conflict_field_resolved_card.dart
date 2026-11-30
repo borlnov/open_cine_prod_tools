@@ -43,7 +43,7 @@ class OcptConflictFieldResolvedCard extends StatelessWidget {
     final theme = Theme.of(context);
     final record = card.lastDecision!;
     final line = tr.conflictResolvedWhen(
-      ocptConflictDecisionLine(tr, record, deviceLabel(record.deviceId)),
+      ocptConflictDecisionLine(tr, record, deviceLabel(record.deviceId), isField: true),
       formatRelativeTime(context, record.decidedAt),
     );
     final isRowChoice =

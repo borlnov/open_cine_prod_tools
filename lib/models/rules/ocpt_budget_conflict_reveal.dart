@@ -4,6 +4,9 @@
 
 import 'package:equatable/equatable.dart';
 import 'package:open_cine_prod_tools/models/ocpt_conflict_go_to_request.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict_card.dart';
+import 'package:open_cine_prod_tools/types/ocpt_budget_view.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 
 /// What kind of object the budget selects to bring an object a conflict is about into view.
 enum OcptBudgetObjectKind {
@@ -70,3 +73,24 @@ OcptBudgetObjectTarget? ocptBudgetObjectTargetOf(OcptConflictGoToRequest request
 
   return null;
 }
+
+/// The view of the budget that shows the objects of each table, by SQL name.
+const _ocptBudgetViewByTable = <String, OcptBudgetView>{
+  'budget_postes': OcptBudgetView.expenses,
+  'budget_lines': OcptBudgetView.expenses,
+  'budget_commitments': OcptBudgetView.expenses,
+  'budget_entries': OcptBudgetView.expenses,
+  'budget_resources': OcptBudgetView.resources,
+  'budget_revenues': OcptBudgetView.resources,
+  'budget_shares': OcptBudgetView.tools,
+  'budget_allowances': OcptBudgetView.tools,
+  'budget_mileage_rates': OcptBudgetView.tools,
+};
+
+/// Get the views of the budget that hold an object with an open conflict among [cards]: what a dot
+/// on a tab of the view switch says.
+Set<OcptBudgetView> ocptBudgetViewsInConflict(Iterable<OcptFieldConflictCard> cards) => {
+  for (final card in cards)
+    if (card.isOpen && card.mode == OcptWorkspaceMode.budget)
+      ?_ocptBudgetViewByTable[card.tableName],
+};

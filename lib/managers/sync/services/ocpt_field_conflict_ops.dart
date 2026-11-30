@@ -82,6 +82,15 @@ class OcptFieldConflictOps {
         .subtract(ocptResolvedConflictRetention)
         .millisecondsSinceEpoch;
 
+    // Who wrote what is in place, from the stamp of each column the conflicts are about.
+    final stampRows = await (database.select(
+      database.ocptRowFieldVersionsTable,
+    )..where((stamp) => stamp.rowId.isIn(rows.map((row) => row.rowId).toSet()))).get();
+    final writers = {
+      for (final stamp in stampRows)
+        (stamp.targetTableName, stamp.rowId, stamp.columnName): stamp.deviceId,
+    };
+
     final conflicts = <OcptFieldConflict>[];
     final journal = <OcptFieldConflict>[];
     for (final row in rows..sort((a, b) => a.detectedAt.compareTo(b.detectedAt))) {
@@ -130,6 +139,9 @@ class OcptFieldConflictOps {
         editedValues: isEditVersusDelete ? ocptDecodeFieldValues(row.loserText) : const {},
         currentValue: currentValue,
         isRowDeleted: isDeleted,
+        currentDeviceId: isEditVersusDelete
+            ? ''
+            : (writers[(row.targetTableName, row.rowId, row.columnName)] ?? ''),
         winnerDeviceId: row.winnerDeviceId,
         winnerVersion: row.winnerVersion,
         loserDeviceId: row.loserDeviceId,
@@ -150,6 +162,8 @@ class OcptFieldConflictOps {
   /// [editedValue] is the raw SQL value an [OcptConflictChoice.edit] puts in the column.
   /// [expectedStandingIds], when given, are the decisions the person saw standing: a conflict
   /// decided or reopened since answers [OcptConflictResolveOutcome.changed] and nothing is written.
+  /// So does a column that holds, when [expectedInPlace] (the encoded value the person was shown in
+  /// place) is given, another value than that one.
   ///
   /// Taking back a value of the journal also takes back, in the same call, the values of the
   /// columns coupled with it ([ocptCoupledColumns]) that the journal tells of and nobody decided.
@@ -161,6 +175,7 @@ class OcptFieldConflictOps {
     Object? editedValue,
     String? takenDecisionId,
     List<String>? expectedStandingIds,
+    String? expectedInPlace,
     DateTime? now,
   }) async {
     final outcome = await _resolveOne(
@@ -171,6 +186,7 @@ class OcptFieldConflictOps {
       editedValue: editedValue,
       takenDecisionId: takenDecisionId,
       expectedStandingIds: expectedStandingIds,
+      expectedInPlace: expectedInPlace,
       now: now,
     );
     if (outcome != OcptConflictResolveOutcome.resolved || choice != OcptConflictChoice.takeOther) {
@@ -231,6 +247,7 @@ class OcptFieldConflictOps {
     Object? editedValue,
     String? takenDecisionId,
     List<String>? expectedStandingIds,
+    String? expectedInPlace,
     DateTime? now,
   }) async {
     final conflict = await (database.select(
@@ -288,6 +305,11 @@ class OcptFieldConflictOps {
         (choice == OcptConflictChoice.takeOther || choice == OcptConflictChoice.edit)) {
       // A row that was deleted since takes no value back: nothing is written.
       return OcptConflictResolveOutcome.rowDeleted;
+    }
+
+    if (expectedInPlace != null && !isEditVersusDelete && expectedInPlace != inPlace) {
+      // The value in place is not the one the person was shown: somebody wrote it since.
+      return OcptConflictResolveOutcome.changed;
     }
 
     final stamps = await OcptRowStampService.seed(database: database, deviceId: deviceId);
