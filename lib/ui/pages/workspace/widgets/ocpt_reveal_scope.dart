@@ -11,8 +11,11 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_tick
 /// elsewhere, finds none and stays where it opens.
 class OcptRevealScope extends InheritedNotifier<ValueNotifier<OcptRevealTicket?>> {
   /// Class constructor
-  const OcptRevealScope({super.key, required ValueNotifier<OcptRevealTicket?> ticket, required super.child})
-    : super(notifier: ticket);
+  const OcptRevealScope({
+    super.key,
+    required ValueNotifier<OcptRevealTicket?> ticket,
+    required super.child,
+  }) : super(notifier: ticket);
 
   /// Get the ticket being handed over around [context], or null, subscribing to its changes.
   static OcptRevealTicket? ticketOf(BuildContext context) =>

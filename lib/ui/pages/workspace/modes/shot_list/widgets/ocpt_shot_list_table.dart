@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_list_column.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_table_column.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_table_constants.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
 
 // The table's rows are drawn by their own widget; the table's callers reach both through here.
 export 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_row.dart';
@@ -94,16 +95,20 @@ class OcptShotListTable extends StatelessWidget {
                 _HeaderRow(columns: columns, widths: widths),
                 Divider(height: 1, thickness: 1, color: theme.colorScheme.outlineVariant),
                 Expanded(
-                  child: ListView.builder(
-                    itemCount: shots.length,
-                    itemBuilder: (context, index) => OcptShotListRow(
-                      shot: shots[index],
-                      sequenceHeading: sequenceHeading,
-                      columns: columns,
-                      widths: widths,
-                      isSelected: shots[index].id == selectedShotId,
-                      placements: placementsByShotId[shots[index].id] ?? const [],
-                      onTap: () => onShotSelected(shots[index].id),
+                  child: OcptRevealScrollTarget(
+                    indexOf: _shotIndexOf,
+                    builder: (context, controller) => ListView.builder(
+                      controller: controller,
+                      itemCount: shots.length,
+                      itemBuilder: (context, index) => OcptShotListRow(
+                        shot: shots[index],
+                        sequenceHeading: sequenceHeading,
+                        columns: columns,
+                        widths: widths,
+                        isSelected: shots[index].id == selectedShotId,
+                        placements: placementsByShotId[shots[index].id] ?? const [],
+                        onTap: () => onShotSelected(shots[index].id),
+                      ),
                     ),
                   ),
                 ),
@@ -113,6 +118,16 @@ class OcptShotListTable extends StatelessWidget {
         );
       },
     );
+  }
+
+  /// Get the index of the row of the shot a `shots` row names, or null for any other row.
+  int? _shotIndexOf(String tableName, String rowId) {
+    if (tableName != 'shots') {
+      return null;
+    }
+    final index = shots.indexWhere((shot) => shot.id == rowId);
+
+    return index < 0 ? null : index;
   }
 
   /// Resolve the pixel width of each of [columns] inside an area [availableWidth] wide.

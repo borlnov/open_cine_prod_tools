@@ -28,7 +28,8 @@ class OcptRevealScrollTarget extends StatefulWidget {
   static const int maxPasses = 40;
 
   /// Get the index of the row showing the object `(tableName, rowId)` in the lazy list, or null
-  /// when the list does not show it as a row of its own.
+  /// when the list does not show it as a row of its own. A `ListView.separated` counts its
+  /// separators: the row of item `n` is the child `2 * n`.
   final int? Function(String tableName, String rowId)? indexOf;
 
   /// The position, among the lazy slivers below, of the one [indexOf] counts rows of.
