@@ -27,7 +27,20 @@ List<OcptFieldConflictCard> ocptFieldConflictCards(Iterable<OcptFieldConflict> c
 }
 
 /// Compare two rows, the newest first, the id breaking a tie so that every replica agrees.
+///
+/// The rows of an edit that met a delete are ordered by the version of the edit they tell of, which
+/// every replica holds alike, and not by the moment this replica detected them, which depends on
+/// the order its pulls came in.
 int _byNewest(OcptFieldConflict a, OcptFieldConflict b) {
+  if (a.isEditVersusDelete && b.isEditVersusDelete) {
+    final byVersion = b.loserVersion.compareTo(a.loserVersion);
+    if (byVersion != 0) {
+      return byVersion;
+    }
+    final byDevice = b.loserDeviceId.compareTo(a.loserDeviceId);
+
+    return byDevice != 0 ? byDevice : a.id.compareTo(b.id);
+  }
   final byTime = b.detectedAt.compareTo(a.detectedAt);
 
   return byTime != 0 ? byTime : a.id.compareTo(b.id);

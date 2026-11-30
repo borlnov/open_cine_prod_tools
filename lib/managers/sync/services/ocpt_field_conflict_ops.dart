@@ -189,6 +189,8 @@ class OcptFieldConflictOps {
   /// one transaction, to be run inside the caller's.
   ///
   /// [editedValue] is the raw SQL value an [OcptConflictChoice.edit] puts in the column.
+  /// [supersededColumns] (Dart spelling) are the columns a restore leaves alone because a newer edit
+  /// of the same card writes them.
   /// [expectedStandingIds], when given, are the decisions the person saw standing: a conflict
   /// decided or reopened since answers [OcptConflictResolveOutcome.changed] and nothing is written.
   /// So does a column that holds, when [expectedInPlace] (the encoded value the person was shown in
@@ -207,6 +209,7 @@ class OcptFieldConflictOps {
     String? takenDecisionId,
     List<String>? expectedStandingIds,
     String? expectedInPlace,
+    Set<String> supersededColumns = const {},
     DateTime? now,
   }) async {
     final outcome = await _resolveOne(
@@ -218,6 +221,7 @@ class OcptFieldConflictOps {
       takenDecisionId: takenDecisionId,
       expectedStandingIds: expectedStandingIds,
       expectedInPlace: expectedInPlace,
+      supersededColumns: supersededColumns,
       now: now,
     );
     if (outcome != OcptConflictResolveOutcome.resolved || choice != OcptConflictChoice.takeOther) {
@@ -284,6 +288,7 @@ class OcptFieldConflictOps {
     String? takenDecisionId,
     List<String>? expectedStandingIds,
     String? expectedInPlace,
+    Set<String> supersededColumns = const {},
     DateTime? now,
   }) async {
     final conflict = await (database.select(
@@ -373,6 +378,7 @@ class OcptFieldConflictOps {
         for (final entry in ocptDecodeFieldValues(conflict.loserText).entries) {
           final column = sqlNames[entry.key];
           if (column != null &&
+              !supersededColumns.contains(entry.key) &&
               !ocptSameFieldValue(current[column], entry.value) &&
               !await _isWrittenSince(database, conflict, entry.key)) {
             if (await _isDeadReference(

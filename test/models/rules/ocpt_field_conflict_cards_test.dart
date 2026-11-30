@@ -35,7 +35,7 @@ OcptFieldConflict _row(
   winnerDeviceId: 'julie',
   winnerVersion: 2,
   loserDeviceId: 'own',
-  loserVersion: 1,
+  loserVersion: 1 + minute,
   detectedAt: DateTime.utc(2026, 1, 1, 12, minute),
   decisions: decisions,
   verdict: ocptConflictVerdict(

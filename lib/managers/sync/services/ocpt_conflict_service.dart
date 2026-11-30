@@ -398,6 +398,7 @@ class OcptConflictService extends AbsOcptService {
     String? takenDecisionId,
     List<String>? expectedStandingIds,
     String? expectedInPlace,
+    Set<String> supersededColumns = const {},
     DateTime? now,
   }) => guardResult("resolveField", () async {
     if (database.refusesUserWrite("resolveFieldConflict")) {
@@ -417,6 +418,7 @@ class OcptConflictService extends AbsOcptService {
           takenDecisionId: takenDecisionId,
           expectedStandingIds: expectedStandingIds,
           expectedInPlace: expectedInPlace,
+          supersededColumns: supersededColumns,
           now: now,
         ),
       );
@@ -461,6 +463,14 @@ class OcptConflictService extends AbsOcptService {
     final ordered = choice == OcptConflictChoice.restore
         ? rows.reversed.toList()
         : [?first, ...rows.where((row) => row != first)];
+    // A restore brings back every edit of the card, the newest by version last; a column that a
+    // newer edit writes is left to it, so that no value is written only to be replaced.
+    final superseded = <String, Set<String>>{
+      for (var i = 0; i < ordered.length; i++)
+        ordered[i].id: choice == OcptConflictChoice.restore
+            ? {for (final newer in ordered.skip(i + 1)) ...newer.editedValues.keys}
+            : const <String>{},
+    };
 
     var outcome = OcptConflictResolveOutcome.resolved;
     try {
@@ -474,6 +484,7 @@ class OcptConflictService extends AbsOcptService {
             editedValue: editedValue,
             takenDecisionId: row == first ? takenDecisionId : null,
             expectedStandingIds: [for (final decision in row.verdict.standing) decision.id],
+            supersededColumns: superseded[row.id] ?? const {},
             // Only the first row is compared with what the person was shown: the ones after it
             // meet the value the first just wrote.
             expectedInPlace:
