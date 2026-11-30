@@ -222,6 +222,18 @@ void main() {
               all.add(copy);
               await copy.sync(relays[1], relayId: 'relay-2');
             }
+          case 13:
+            // A save whose edit started from an older value than the one stored: the value it
+            // replaces is told, whichever device wrote it, and every replica agrees on it.
+            final shot = 'shot-${1 + random.nextInt(3)}';
+            if (await replica.read('shots', shot, 'is_deleted') == 0) {
+              await replica.saveWithStaleBase(
+                shot,
+                random.nextBool() ? 'framing' : 'shotSize',
+                'v${counter++}',
+                staleBase: random.nextBool() ? 'never-stored' : 'v${random.nextInt(counter + 1)}',
+              );
+            }
           case 14:
             // Bringing back, or not, a row a version restore tombstoned.
             final cards = [

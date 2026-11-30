@@ -96,7 +96,7 @@ void main() {
   });
 
   test('nothing is recorded when the stored value is the base or the new value', () async {
-    final current = await insertShot(framing: 'base');
+    final current = await insertShot();
     await save(current, current.copyWith(framing: 'typed'), bases: {'framing': 'base'});
     final again = await (database.select(database.ocptShotsTable)).getSingle();
     await save(again, again.copyWith(framing: 'typed again'), bases: {'framing': 'typed again'});
@@ -136,7 +136,7 @@ void main() {
   });
 
   test('a column left at its base keeps what a peer wrote and is not stamped', () async {
-    final current = await insertShot(framing: 'peer text', shotSize: 'MS');
+    final current = await insertShot(framing: 'peer text');
     await save(
       current,
       current.copyWith(framing: 'base', shotSize: 'WS'),

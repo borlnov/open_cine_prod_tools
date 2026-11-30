@@ -67,6 +67,33 @@ extension OcptFieldConflictReplica on OcptSyncReplica {
     OcptShotsTableCompanion.insert(id: id, screenplayId: ocptSyncReplicaScreenplayId, position: 0),
   );
 
+  /// Save [value] in [dartColumn] (`framing` or `shotSize`) of shot [shotId] the way a form does,
+  /// with [staleBase] as the value the edit started from.
+  Future<void> saveWithStaleBase(
+    String shotId,
+    String dartColumn,
+    String value, {
+    required String staleBase,
+  }) => database.transaction(() async {
+    final current = await (database.select(
+      database.ocptShotsTable,
+    )..where((table) => table.id.equals(shotId))).getSingle();
+    final next = dartColumn == 'framing'
+        ? current.copyWith(framing: value)
+        : current.copyWith(shotSize: value);
+    final stamps = await OcptRowStampService.seed(database: database, deviceId: deviceId);
+    await OcptRowStampService.writeAndStamp(
+      database: database,
+      table: database.ocptShotsTable,
+      rowId: shotId,
+      current: current,
+      next: next,
+      stamps: stamps,
+      bases: {dartColumn: staleBase},
+    );
+    await stamps.flush(database);
+  });
+
   /// Insert a person.
   Future<void> insertPerson(String id) =>
       insertRow(database.ocptPeopleTable, id, OcptPeopleTableCompanion.insert(id: id));
