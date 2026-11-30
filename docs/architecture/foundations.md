@@ -244,6 +244,14 @@ the persistence, the project versions, the sync-ready data model and the read-on
     starts the flush, closes the view, and only then awaits the flush: awaiting the flush first is
     a sequence the widget tree never produces. The old shot list wrote twice here too; the old
     schedule did not flush at close at all.
+  - **A typed edit remembers what it started from.** `rememberEditBase` stores, when the first
+    keystroke of a pending edit arrives, the value the field showed (read from the mode's data);
+    the write goes through `withEditBases`, so that `OcptRowStampService.writeAndStamp` knows the
+    base (see "What a save started from" in `sync.md`) and tells a peer's text it replaces. A
+    write made at once (a card row, a pick) goes through `writeImmediately`, which the view's flush
+    awaits and whose failure it reports. Every shot list, breakdown, resources, schedule and
+    budget view that buffers text does both; a numeric field parsed before it is written keeps no
+    base.
   - **What flushes is each mode's own.** The shot list flushes on every selection move; the
     schedule flushes on none (a day or block selection, a centre view switch, going back) and only
     ahead of a dock tab change, a version preview, a package export and an export. The flush sites
