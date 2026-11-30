@@ -416,5 +416,21 @@ void main() {
 
       expect(await idsOf(a, 'scene_sets'), isEmpty);
     });
+    test('removing a link by its id takes its twins, and does not throw', () async {
+      final a = await withTwins();
+      await OcptElementsSceneLinkOps.removeSceneElement(
+        deviceId: () async => a.deviceId,
+        database: a.database,
+        id: 'twin-a',
+      );
+      await OcptScheduleConvocationsOps.removeSlotCastRole(
+        deviceId: () async => a.deviceId,
+        database: a.database,
+        castRoleId: 'cast-twin-a',
+      );
+
+      expect(await idsOf(a, 'scene_elements'), isEmpty);
+      expect(await idsOf(a, 'shooting_slot_cast'), isEmpty);
+    });
   });
 }

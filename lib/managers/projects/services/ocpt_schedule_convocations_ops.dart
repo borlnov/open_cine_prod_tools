@@ -334,15 +334,28 @@ abstract final class OcptScheduleConvocationsOps {
         return;
       }
 
+      // An older build may have left twins of the pair (same ids, another row id): the link goes
+      // with all of them, or the pair would stay linked.
+      final twins =
+          await (database.select(database.ocptShootingSlotCastTable)..where(
+                (table) =>
+                    table.slotId.equals(current.slotId) &
+                    table.roleId.equals(current.roleId) &
+                    table.isDeleted.not() &
+                    table.id.equals(castRoleId).not(),
+              ))
+              .get();
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptShootingSlotCastTable,
-        rowId: castRoleId,
-        current: current,
-        next: current.copyWith(isDeleted: true),
-        stamps: stamps,
-      );
+      for (final row in [current, ...twins]) {
+        await OcptRowStampService.writeAndStamp(
+          database: database,
+          table: database.ocptShootingSlotCastTable,
+          rowId: row.id,
+          current: row,
+          next: row.copyWith(isDeleted: true),
+          stamps: stamps,
+        );
+      }
       await stamps.flush(database);
     });
   }
@@ -735,15 +748,28 @@ abstract final class OcptScheduleConvocationsOps {
         return;
       }
 
+      // An older build may have left twins of the pair (same ids, another row id): the link goes
+      // with all of them, or the pair would stay linked.
+      final twins =
+          await (database.select(database.ocptShootingBlockCandidatesTable)..where(
+                (table) =>
+                    table.blockId.equals(current.blockId) &
+                    table.roleCandidateId.equals(current.roleCandidateId) &
+                    table.isDeleted.not() &
+                    table.id.equals(blockCandidateId).not(),
+              ))
+              .get();
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptShootingBlockCandidatesTable,
-        rowId: blockCandidateId,
-        current: current,
-        next: current.copyWith(isDeleted: true),
-        stamps: stamps,
-      );
+      for (final row in [current, ...twins]) {
+        await OcptRowStampService.writeAndStamp(
+          database: database,
+          table: database.ocptShootingBlockCandidatesTable,
+          rowId: row.id,
+          current: row,
+          next: row.copyWith(isDeleted: true),
+          stamps: stamps,
+        );
+      }
       await stamps.flush(database);
     });
   }

@@ -370,17 +370,29 @@ class OcptRoleCandidatesService extends AbsOcptService {
         return;
       }
 
+      // An older build may have left twins of the pair: the candidacy goes with all of them.
+      final twins =
+          await (database.select(database.ocptRoleCandidatesTable)..where(
+                (table) =>
+                    table.roleId.equals(candidacy.roleId) &
+                    table.personId.equals(candidacy.personId) &
+                    table.isDeleted.not() &
+                    table.id.equals(candidateId).not(),
+              ))
+              .get();
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptRoleCandidatesTable,
-        rowId: candidateId,
-        current: candidacy,
-        next: candidacy.copyWith(isDeleted: true),
-        stamps: stamps,
-      );
+      for (final row in [candidacy, ...twins]) {
+        await OcptRowStampService.writeAndStamp(
+          database: database,
+          table: database.ocptRoleCandidatesTable,
+          rowId: row.id,
+          current: row,
+          next: row.copyWith(isDeleted: true),
+          stamps: stamps,
+        );
+      }
 
-      if (candidacy.status == OcptRoleCandidateStatus.retained) {
+      if ([candidacy, ...twins].any((row) => row.status == OcptRoleCandidateStatus.retained)) {
         await _writeRoleCasting(
           database: database,
           roleId: candidacy.roleId,

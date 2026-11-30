@@ -147,15 +147,28 @@ abstract final class OcptElementsRoleLinkOps {
         return;
       }
 
+      // An older build may have left twins of the pair (same ids, another row id): the link goes
+      // with all of them, or the pair would stay linked.
+      final twins =
+          await (database.select(database.ocptRoleElementsTable)..where(
+                (table) =>
+                    table.roleId.equals(current.roleId) &
+                    table.elementId.equals(current.elementId) &
+                    table.isDeleted.not() &
+                    table.id.equals(id).not(),
+              ))
+              .get();
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptRoleElementsTable,
-        rowId: id,
-        current: current,
-        next: current.copyWith(isDeleted: true),
-        stamps: stamps,
-      );
+      for (final row in [current, ...twins]) {
+        await OcptRowStampService.writeAndStamp(
+          database: database,
+          table: database.ocptRoleElementsTable,
+          rowId: row.id,
+          current: row,
+          next: row.copyWith(isDeleted: true),
+          stamps: stamps,
+        );
+      }
       await stamps.flush(database);
     });
   }
