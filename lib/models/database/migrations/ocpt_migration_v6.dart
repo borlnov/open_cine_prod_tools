@@ -53,6 +53,7 @@ Future<void> ocptMigrateToSchemaV6({
   await migrator.createTable(database.ocptPersonErasuresTable);
   await migrator.createTable(database.ocptSceneFoldsTable);
   await migrator.createTable(database.ocptDismissedAlertsTable);
+  await migrator.createTable(database.ocptFoldTypistsTable);
   // The queries of the engine read the stamps of one device above a version, and the highest one.
   await database.customStatement(
     'CREATE INDEX IF NOT EXISTS row_field_versions_device_version '

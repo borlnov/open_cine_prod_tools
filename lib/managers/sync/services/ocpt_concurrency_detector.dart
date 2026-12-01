@@ -54,6 +54,10 @@ class _OcptFieldCandidate {
   /// The device whose write was set aside.
   final String loserDeviceId;
 
+  /// The device that wrote the stamp of the write set aside, which the id of the conflict derives
+  /// from: the same on every replica, which [loserDeviceId] (who typed the text) may not be.
+  final String loserStampDeviceId;
+
   /// The version the write set aside was stamped with.
   final int loserVersion;
 
@@ -71,6 +75,7 @@ class _OcptFieldCandidate {
     required this.winnerVersion,
     required this.winnerValue,
     required this.loserDeviceId,
+    required this.loserStampDeviceId,
     required this.loserVersion,
     required this.loserValue,
   });
@@ -330,10 +335,23 @@ class OcptConcurrencyDetector {
           policy: policy,
           isJournalOnly:
               incomingKind == OcptQuietTickKind.restore || localKind == OcptQuietTickKind.restore,
-          winnerDeviceId: incomingWins ? stamp.deviceId : local.deviceId,
+          winnerDeviceId: await _typistOf(
+            tableName,
+            rowId,
+            column,
+            incomingWins ? stamp.deviceId : local.deviceId,
+            incomingWins ? stamp.version : local.version,
+          ),
           winnerVersion: incomingWins ? stamp.version : local.version,
           winnerValue: incomingWins ? stamp.value : localValue,
-          loserDeviceId: incomingWins ? local.deviceId : stamp.deviceId,
+          loserDeviceId: await _typistOf(
+            tableName,
+            rowId,
+            column,
+            incomingWins ? local.deviceId : stamp.deviceId,
+            incomingWins ? local.version : stamp.version,
+          ),
+          loserStampDeviceId: incomingWins ? local.deviceId : stamp.deviceId,
           loserVersion: incomingWins ? local.version : stamp.version,
           loserValue: incomingWins ? localValue : stamp.value,
         ),
@@ -436,7 +454,7 @@ class OcptConcurrencyDetector {
         tableName: candidate.tableName,
         rowId: candidate.rowId,
         columnName: candidate.columnName,
-        loserDeviceId: candidate.loserDeviceId,
+        loserDeviceId: candidate.loserStampDeviceId,
         loserVersion: candidate.loserVersion,
       );
       final isLong =
@@ -534,7 +552,21 @@ class OcptConcurrencyDetector {
         database.ocptSyncConflictsTable,
       )..where((table) => table.id.equals(id))).getSingleOrNull();
       if (existing == null) {
-        return _insertIfAbsent(stamps, _deleteCardRow(id, candidate, detectedAt));
+        return _insertIfAbsent(
+          stamps,
+          _deleteCardRow(
+            id,
+            candidate,
+            detectedAt,
+            await _typistOf(
+              candidate.tableName,
+              candidate.rowId,
+              _isDeletedField,
+              candidate.deleteDeviceId,
+              candidate.deleteVersion,
+            ),
+          ),
+        );
       }
       final told = ocptDecodeFieldValues(existing.loserText);
       final toldWork = ocptWorkRowsOf(told[ocptWorkValuesKey]);
@@ -580,6 +612,7 @@ class OcptConcurrencyDetector {
     String id,
     _OcptDeleteCandidate candidate,
     DateTime detectedAt,
+    String deleterDeviceId,
   ) => OcptSyncConflictRow(
     id: id,
     kind: OcptSyncConflictKind.editVersusDelete,
@@ -595,7 +628,7 @@ class OcptConcurrencyDetector {
     loserText: ocptEncodeFieldValues(candidate.editedValues),
     contextBefore: '',
     contextAfter: '',
-    winnerDeviceId: candidate.deleteDeviceId,
+    winnerDeviceId: deleterDeviceId,
     winnerVersion: candidate.deleteVersion,
     loserDeviceId: candidate.editDeviceId,
     loserVersion: candidate.editVersion,
@@ -768,6 +801,33 @@ class OcptConcurrencyDetector {
         : await OcptRawRowOps.read(database: database, table: table, rowId: rowId);
 
     return _isTrue(row?['is_deleted']);
+  }
+
+  /// Get the device to name for the write of [deviceId]'s stamp of [version] on a column of a row
+  /// of [tableName]: who typed the text when the stamp is this replica's own fold's, [deviceId]
+  /// otherwise.
+  Future<String> _typistOf(
+    String tableName,
+    String rowId,
+    String column,
+    String deviceId,
+    int version,
+  ) async {
+    if (deviceId != ownDeviceId || !ocptFoldMergedTables.contains(tableName)) {
+      return deviceId;
+    }
+    final recorded =
+        await (database.select(database.ocptFoldTypistsTable)..where(
+              (row) =>
+                  row.deviceId.equals(deviceId) &
+                  row.version.equals(version) &
+                  row.targetTableName.equals(tableName) &
+                  row.rowId.equals(rowId) &
+                  row.columnName.equals(column),
+            ))
+            .getSingleOrNull();
+
+    return recorded?.typistDeviceId ?? deviceId;
   }
 
   /// Get what the write of this replica's own stamp of [version] was, when it was no edit.

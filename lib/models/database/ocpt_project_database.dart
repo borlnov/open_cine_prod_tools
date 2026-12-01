@@ -58,6 +58,7 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_elements_table.
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_floor_plan_arrows_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_floor_plan_sets_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_floor_plan_symbols_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_fold_typists_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_local_erasures_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_location_availabilities_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_locations_table.dart';
@@ -290,6 +291,7 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
     OcptPersonErasuresTable,
     OcptSceneFoldsTable,
     OcptDismissedAlertsTable,
+    OcptFoldTypistsTable,
   ],
 )
 class OcptProjectDatabase extends _$OcptProjectDatabase {

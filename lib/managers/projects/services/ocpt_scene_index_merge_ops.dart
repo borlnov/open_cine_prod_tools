@@ -5,6 +5,9 @@
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_fold_merged_tables.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_diff.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_version.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_scene_status.dart';
 
 /// The merge of one scene row into another, with everything that names either.
@@ -358,6 +361,10 @@ abstract final class OcptSceneIndexMergeOps {
   }
 
   /// Write [next] over [current] in [table], stamped through [stamps].
+  ///
+  /// A row of the tables that hold what people typed (`ocptFoldMergedTables`) first has the typist
+  /// of each column it changes recorded (`OcptFoldTypistsTable`), since the stamp the fold writes
+  /// is the engine's own.
   static Future<void> _write<D extends DataClass>({
     required OcptProjectDatabase database,
     required TableInfo<Table, D> table,
@@ -365,12 +372,97 @@ abstract final class OcptSceneIndexMergeOps {
     required D current,
     required D next,
     required OcptRowStampService stamps,
-  }) => OcptRowStampService.writeAndStamp(
-    database: database,
-    table: table,
-    rowId: rowId,
-    current: current,
-    next: next,
-    stamps: stamps,
-  );
+  }) async {
+    final typists = ocptFoldMergedTables.contains(table.actualTableName)
+        ? await _typistsOf(
+            database: database,
+            tableName: table.actualTableName,
+            rowId: rowId,
+            columns: ocptChangedColumnNames(from: current.toJson(), to: next.toJson()),
+            deviceId: stamps.deviceId,
+          )
+        : const <String, String>{};
+    await OcptRowStampService.writeAndStamp(
+      database: database,
+      table: table,
+      rowId: rowId,
+      current: current,
+      next: next,
+      stamps: stamps,
+    );
+    for (final MapEntry(key: column, value: typist) in typists.entries) {
+      await database
+          .into(database.ocptFoldTypistsTable)
+          .insertOnConflictUpdate(
+            OcptFoldTypistsTableCompanion.insert(
+              deviceId: stamps.deviceId,
+              version: stamps.version,
+              targetTableName: table.actualTableName,
+              rowId: rowId,
+              columnName: column,
+              typistDeviceId: typist,
+            ),
+          );
+    }
+  }
+
+  /// Get, for each of [columns] of the row [rowId] of [tableName], the device that typed what the
+  /// column holds: the writer of its stamp, or the typist recorded for it when that stamp was this
+  /// replica's own fold. The tombstone has the typist of the last text typed in the row.
+  static Future<Map<String, String>> _typistsOf({
+    required OcptProjectDatabase database,
+    required String tableName,
+    required String rowId,
+    required Iterable<String> columns,
+    required String deviceId,
+  }) async {
+    final stamps = await (database.select(
+      database.ocptRowFieldVersionsTable,
+    )..where((stamp) => stamp.targetTableName.equals(tableName) & stamp.rowId.equals(rowId))).get();
+    final byColumn = {for (final stamp in stamps) stamp.columnName: stamp};
+
+    Future<(String, int)?> typistOf(String column) async {
+      final stamp = byColumn[column];
+      if (stamp == null || stamp.version == ocptFloorStampVersion) {
+        return null;
+      }
+      final recorded = stamp.deviceId == deviceId
+          ? await (database.select(database.ocptFoldTypistsTable)..where(
+                  (row) =>
+                      row.deviceId.equals(deviceId) &
+                      row.version.equals(stamp.version) &
+                      row.targetTableName.equals(tableName) &
+                      row.rowId.equals(rowId) &
+                      row.columnName.equals(column),
+                ))
+                .getSingleOrNull()
+          : null;
+
+      return (recorded?.typistDeviceId ?? stamp.deviceId, stamp.version);
+    }
+
+    final found = <String, String>{};
+    for (final column in columns) {
+      if (column == 'isDeleted') {
+        (String, int)? last;
+        for (final text in const ['notes', 'quantity', 'status']) {
+          final typist = await typistOf(text);
+          if (typist != null && (last == null || typist.$2 > last.$2)) {
+            last = typist;
+          }
+        }
+        if (last != null) {
+          found[column] = last.$1;
+        }
+        continue;
+      }
+
+      final typist = await typistOf(column);
+      if (typist != null) {
+        found[column] = typist.$1;
+      }
+    }
+
+    return found;
+  }
 }

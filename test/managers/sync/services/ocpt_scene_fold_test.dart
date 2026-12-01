@@ -277,4 +277,75 @@ void main() {
       expect(everything, contains('A first'), reason: replica.deviceId);
     }
   });
+
+  test('a conflict about folded notes names who typed them, not the replica that folded', () async {
+    final a = await OcptSyncReplica.first('device-a');
+    replicas.add(a);
+    await a.sync(relay);
+    final b = await a.copyTo('device-b', File('${tempDir.path}/b.ocpt'));
+    replicas.add(b);
+    final c = await a.copyTo('device-c', File('${tempDir.path}/c.ocpt'));
+    replicas.add(c);
+    String idOf(String text) => ocptDeterministicSceneId(
+      screenplayId: ocptSyncReplicaScreenplayId,
+      fountainText: text,
+      headingIndex: 0,
+    );
+    var counter = 0;
+    String textFor(String who, int n) => '$_heading\n\nAction by $who $n.\n';
+    while (idOf(textFor('A', counter)).compareTo(idOf(textFor('B', counter))) >= 0) {
+      counter++;
+    }
+    final aScene = idOf(textFor('A', counter));
+    final bScene = idOf(textFor('B', counter));
+
+    // A and B only push what they wrote: the third replica is the one that folds the two scenes.
+    Future<void> push(OcptSyncReplica replica) async {
+      final pushed = await replica.changesetService.pushLocalEdits(
+        database: replica.database,
+        storage: relay,
+        relayId: 'relay-1',
+        deviceId: replica.deviceId,
+      );
+      expect(pushed.status.isSuccess, isTrue);
+    }
+
+    await a.save(textFor('A', counter));
+    await a.insertRow(
+      a.database.ocptSceneBreakdownsTable,
+      'bd-a',
+      OcptSceneBreakdownsTableCompanion.insert(
+        id: 'bd-a',
+        sceneId: aScene,
+        notes: const Value('A first'),
+      ),
+    );
+    await push(a);
+    await b.save(textFor('B', counter));
+    await b.insertRow(
+      b.database.ocptSceneBreakdownsTable,
+      'bd-b',
+      OcptSceneBreakdownsTableCompanion.insert(
+        id: 'bd-b',
+        sceneId: bScene,
+        notes: const Value('B first'),
+      ),
+    );
+    await push(b);
+    await c.sync(relay);
+    expect(await foldCount(c), 1);
+
+    await b.setColumns('scene_breakdowns', 'bd-b', {'notes': 'B typed meanwhile'});
+    await push(b);
+    await c.sync(relay);
+
+    final told = [
+      for (final row in await c.conflicts())
+        if (row.targetTableName == 'scene_breakdowns') row,
+    ];
+    expect(told, isNotEmpty);
+    for (final row in told) {
+      expect({row.winnerDeviceId, row.loserDeviceId}, isNot(contains('device-c')));
+    }
+  });
 }

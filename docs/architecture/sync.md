@@ -520,7 +520,9 @@ person wrote.**
   people typed (`ocptFoldMergedTables`: a breakdown's notes and status, an element's quantity and
   notes) is not quiet: a concurrent edit of such a row meeting the fold's merge or tombstone is
   told like two people's (a conflict on the column, a card on the tombstoned row), so a note typed
-  while two scenes were folded is never lost silently.
+  while two scenes were folded is never lost silently. The fold records who typed what it
+  overwrites (`fold_typists`, local), and the conflict names that person, not the replica that ran
+  the fold.
 - **Work inside something deleted** extends the edit versus delete of this section. A row created
   or changed by a device that did not know of the deletion of one of its owners
   (`ocptOwnershipReferences`, transitively, `OcptOwnershipWalker`) is told on the **topmost deleted

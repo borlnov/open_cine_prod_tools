@@ -105,6 +105,7 @@ void main() {
       'screenplay_snapshots',
       'sync_device_knowledge',
       'sync_quiet_ticks',
+      'fold_typists',
     };
 
     expect(names.intersection(localTableNames), isEmpty);
