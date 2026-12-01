@@ -76,11 +76,12 @@ orphelins** dans le découpage.
 ### Dans le scénario
 
 Dans le scénario, seule la version restée figure dans le texte : le scénario reste donc toujours
-valide et exportable. Une barre d'accent verticale, dans la marge gauche, longe chaque passage qui
-a un conflit ; cliquez dessus pour ouvrir la carte sur place. La liste des séquences marque la
-séquence d'une pastille, et l'inspecteur montre la même carte en haut. Pendant que vous tapez, ce
-qu'un collègue écrit ailleurs est fusionné dans votre éditeur sans déplacer votre curseur ; si le
-passage sous votre curseur a changé, un bref avis dit qui l'a modifié.
+valide et exportable. Une barre ambre verticale, dans la marge gauche, longe chaque passage qui a un
+conflit ; cliquez dessus pour ouvrir la carte sur place (la source Fountain teinte le passage à la
+place). La liste des séquences marque la séquence d'une pastille, et l'inspecteur dit combien de
+passages de la séquence sont en conflit, avec un **Voir** qui ouvre l'onglet. Pendant que vous
+tapez, ce qu'un collègue écrit ailleurs est fusionné dans votre éditeur sans déplacer votre curseur
+; si le passage sous votre curseur a changé, un bref avis dit qui l'a modifié.
 
 ### Après votre décision
 
@@ -111,9 +112,9 @@ Les cartes, les avis et la liste de présence disent **qui** a fait quelque chos
 l'appareil. La première fois que vous partagez un projet ou que vous en rejoignez un, l'application
 demande « Comment vous présenter aux autres ? » — votre nom, ou celui de l'appareil, comme « Julie »
 ou « Tablette régie ». **Plus tard** passe cette étape, et elle redemande la fois suivante. Vous
-pouvez changer le nom à tout moment dans les réglages de l'application, sous **Nom pour la synchro**.
-Un appareil sans nom se reconnaît à son système et à un court identifiant, comme « Linux · a3f ».
-Sur votre propre appareil, une carte dit « Vous ».
+pouvez changer le nom à tout moment dans les réglages de l'application, sous **Nom pour la
+synchro**. Un appareil sans nom se reconnaît à son système et à un court identifiant, comme « Linux
+· a3f ». Sur votre propre appareil, une carte dit « Vous ».
 
 ## Les alertes
 
@@ -161,20 +162,21 @@ cela ne peut pas être annulé. Dans un projet partagé, l'effacement se propage
 Restaurer une ancienne version du projet ne ramène jamais la personne, sur aucun appareil, et ce
 qu'un conflit ou une décision avait enregistré à son sujet est effacé. Si quelqu'un modifiait la
 fiche d'une personne pendant qu'un autre l'effaçait, aucun conflit n'est créé : l'effacement
-l'emporte, et les informations sont de nouveau vides partout. Une alerte écartée au sujet de cette
-personne est elle aussi abandonnée.
+l'emporte, et les informations sont vides sur tous les appareils. Une alerte écartée au sujet de
+cette personne est elle aussi abandonnée.
 
 ## Tous les appareils doivent se mettre à jour ensemble
 
-Un projet partagé fonctionne mieux quand chaque appareil utilise la **même version** de
-l'application. Un appareil sur une version plus ancienne ne dit pas aux autres ce qu'il savait
-quand il a modifié quelque chose : ses modifications simultanées ne sont donc pas repérées comme des
-conflits, et il peut créer des doublons qu'une version plus récente aurait évités. Ses changements
-s'appliquent quand même, et le panneau de synchronisation le dit : « Un appareil utilise une version
-plus ancienne de l'app. Ses modifications s'appliqueront dès qu'il sera mis à jour ; rien d'autre
-n'est bloqué. » Un appareil sur une version plus récente que la vôtre dit l'inverse — « Mettez
-celle-ci à jour pour appliquer ses modifications. » — et attend que vous la mettiez à jour. Mettez
-à jour tous les appareils, tablettes de plateau comprises, avant un tournage partagé.
+Tous les appareils d'un projet partagé doivent utiliser une version de l'application qui connaît les
+conflits. Un appareil resté sur une version plus ancienne garde son travail et peut encore
+l'envoyer, mais **il ne reçoit plus** ce que font les autres : son indicateur le montre hors ligne
+jusqu'à sa mise à jour. Ce qu'il envoie est appliqué quand c'est possible, et le panneau de
+synchronisation des autres le dit : « Un appareil utilise une version plus ancienne de l'app. Ses
+modifications s'appliqueront dès qu'il sera mis à jour ; rien d'autre n'est bloqué. » Ses
+modifications faites en même temps que celles d'un autre ne sont pas repérées comme des conflits. Un
+appareil sur une version plus récente que la vôtre dit l'inverse — « Mettez celle-ci à jour pour
+appliquer ses modifications. » — et attend que vous la mettiez à jour. Mettez à jour tous les
+appareils, tablettes de plateau comprises, avant un tournage partagé.
 
 ## Pour la suite
 

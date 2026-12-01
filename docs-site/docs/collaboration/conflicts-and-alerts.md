@@ -71,9 +71,10 @@ a scene that was cut are not lost: they appear under **Orphaned shots** in the s
 ### In the screenplay
 
 In the screenplay, only the version that stayed is in the text, so the screenplay is always valid
-and exportable. A vertical accent bar in the left margin runs alongside each passage that has a
-conflict; click it to open the card in place. The scene list marks the scene with a dot, and the
-inspector shows the same card at the top. While you are typing, what a colleague wrote elsewhere
+and exportable. A vertical amber bar in the left margin runs alongside each passage that has a
+conflict; click it to open the card in place (the Fountain source tints the passage instead). The
+scene list marks the scene with a dot, and the inspector says how many passages of the scene are in
+conflict, with a **View** that opens the tab. While you are typing, what a colleague wrote elsewhere
 is merged into your editor without moving your cursor; if the passage under your cursor changed, a
 short notice says who changed it.
 
@@ -149,19 +150,19 @@ Deleting a person erases their personal details — contact information, address
 cannot be undone. In a shared project the erasure travels to every device. Restoring an older
 project version never brings the person back, on any device, and what a conflict or a decision
 recorded about them is wiped. If somebody edited a person's record while another erased it, no
-- [Project versions](../concepts/project-versions.md) to keep a checkpoint before a delicate
-  edit.
-that person is dropped too.
+conflict is raised: the erasure wins, and the details are blank on every device. An alert that was
+set aside about that person is dropped too.
 
 ## Every device must update together
 
-A shared project works best when every device runs the **same version** of the application. A
-device on an older version does not tell the others what it knew when it edited, so its concurrent
-edits are not detected as conflicts, and it can create duplicates that a newer one would have
-avoided. Its changes still apply, and the sync panel says so: "A device uses an older version of
-the app. Its changes will apply once it is updated; nothing else is blocked." A device on a newer
-version than yours says the opposite — "Update this one to apply its changes." — and waits for you
-to update. Update every device, the tablets on set included, before a shared shoot.
+Every device of a shared project has to run a version of the application that knows conflicts. A
+device left on an older version keeps its own work and can still send it, but **it stops receiving**
+what the others do: its indicator shows it offline until it is updated. What it sends is applied
+where it can be, and the sync panel of the others says so: "A device uses an older version of the
+app. Its changes will apply once it is updated; nothing else is blocked." Its edits made at the same
+time as somebody else's are not found as conflicts. A device on a newer version than yours says the
+opposite — "Update this one to apply its changes." — and waits for you to update. Update every
+device, the tablets on set included, before a shared shoot.
 
 ## Where to go next
 
