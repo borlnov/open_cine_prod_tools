@@ -932,8 +932,8 @@ class OcptConcurrencyDetector {
     return isSame;
   }
 
-  /// Tell whether a deletion of [kind] of a row of [tableName] is the engine's: a deletion a save of
-  /// the text wrote is a person's, which work added apart under it is told on.
+  /// Tell whether a deletion of [kind] of a row of [tableName] is the engine's: a deletion a save
+  /// of the text wrote is a person's, which work added apart under it is told on.
   static bool _isEngineDeletion(String tableName, OcptQuietTickKind? kind) =>
       kind == OcptQuietTickKind.engine && !ocptFoldMergedTables.contains(tableName);
 
