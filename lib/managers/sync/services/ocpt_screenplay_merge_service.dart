@@ -113,10 +113,13 @@ class OcptScreenplayMergeService extends AbsOcptService {
   }) => guardResult("mergeScreenplay", () async {
     final screenplay = await (fileDatabase.select(
       fileDatabase.ocptScreenplaysTable,
-    )..where((table) => table.id.equals(screenplayId) & table.isDeleted.not())).getSingleOrNull();
+    )..where((table) => table.id.equals(screenplayId))).getSingleOrNull();
     if (screenplay == null) {
       return OcptScreenplayMergeOutcome.unchanged;
     }
+    // The text of an episode that is deleted is merged all the same, so that restoring it brings
+    // back everything typed meanwhile; nothing is derived from it until it is live again.
+    final isDeleted = screenplay.isDeleted;
 
     return fileDatabase.transaction(() async {
       final thisDevice = await deviceId();
@@ -181,16 +184,22 @@ class OcptScreenplayMergeService extends AbsOcptService {
       if (merge.text != (head?.headText ?? screenplay.fountainText)) {
         // The text of the history differs from what the replica holds: it is the replica's text
         // now.
-        await screenplayService.reconcileScreenplayText(
-          database: fileDatabase,
-          screenplayId: screenplayId,
-          fountainText: merge.text,
-          snapshotReason: OcptSnapshotReason.merge,
-          stamps: stamps,
-          isIncomingMerge: true,
-          updatedAt: _latestCreatedAt(texts, leaves),
-        );
-        isTextWritten = true;
+        if (isDeleted) {
+          await (fileDatabase.update(fileDatabase.ocptScreenplaysTable)
+                ..where((table) => table.id.equals(screenplayId)))
+              .write(OcptScreenplaysTableCompanion(fountainText: Value(merge.text)));
+        } else {
+          await screenplayService.reconcileScreenplayText(
+            database: fileDatabase,
+            screenplayId: screenplayId,
+            fountainText: merge.text,
+            snapshotReason: OcptSnapshotReason.merge,
+            stamps: stamps,
+            isIncomingMerge: true,
+            updatedAt: _latestCreatedAt(texts, leaves),
+          );
+        }
+        isTextWritten = !isDeleted;
       }
 
       await OcptScreenplayLineage.saveHead(

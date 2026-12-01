@@ -153,6 +153,27 @@ class OcptMergeService extends AbsOcptService {
       return const ResultWithStatus(status: OcptMergeStatus.ok, value: OcptAppliedChanges.none);
     }
 
+    // A text typed here and not sealed yet is no row of the history: an episode another replica
+    // deleted would take it with it, unseen. It is recorded first, so that the deletion meets
+    // the work it did not know of and tells it.
+    if (changeset.fieldStamps.any(
+      (stamp) =>
+          stamp.tableName == fileDatabase.ocptScreenplaysTable.actualTableName &&
+          stamp.columnName == 'isDeleted' &&
+          (stamp.value == 1 || stamp.value == true),
+    )) {
+      final sealed = await sealScreenplayTexts(fileDatabase: fileDatabase);
+      if (!sealed.status.isSuccess) {
+        return ResultWithStatus(
+          status: OcptMergeStatus.databaseError,
+          extraInfo: OcptSyncMergeFailure(
+            error: sealed.extraInfo ?? StateError("The sealing of the screenplay texts failed"),
+            stackTrace: StackTrace.current,
+          ),
+        );
+      }
+    }
+
     final tablesByName = {
       for (final table in ocptSynchronisedTables(fileDatabase)) table.actualTableName: table,
     };
