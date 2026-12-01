@@ -75,7 +75,9 @@ class OcptBudgetRightDock extends StatelessWidget {
           // The alerts tab exists only while the project is shared.
           final tabs = [
             for (final tab in availableTabs)
-              if (tab != OcptBudgetRightDockTab.alerts || consistency.isShared) tab,
+              if (tab != OcptBudgetRightDockTab.alerts ||
+                  consistency.hasTabIn(OcptWorkspaceMode.budget))
+                tab,
           ];
           final shownTab = tabs.contains(activeTab) ? activeTab : OcptBudgetRightDockTab.help;
 

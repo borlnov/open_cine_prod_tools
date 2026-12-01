@@ -41,7 +41,7 @@ class OcptScheduleAlertsView extends StatelessWidget {
     return OcptConsistencyBuilder(
       builder: (context, consistency) => OcptScheduleAlertsPanel(
         // The section exists only while the project is shared: otherwise the tab is as it was.
-        footer: consistency.isShared
+        footer: consistency.hasTabIn(OcptWorkspaceMode.schedule)
             ? const OcptConsistencySection(mode: OcptWorkspaceMode.schedule)
             : null,
         alerts: state.planSnapshot?.alerts ?? const <OcptScheduleAlert>[],

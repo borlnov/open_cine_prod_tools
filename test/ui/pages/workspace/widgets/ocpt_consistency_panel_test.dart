@@ -231,7 +231,7 @@ void main() {
     }
   });
 
-  testWidgets('the schedule section draws nothing while the project is not shared', (tester) async {
+  testWidgets('a section draws nothing while the project is not shared', (tester) async {
     final bloc = StubConsistencyBloc()..seed(testConsistencyState(isPaired: false));
     addTearDown(bloc.close);
     await tester.pumpWidget(
@@ -245,9 +245,7 @@ void main() {
     expect(find.byType(Text), findsNothing);
   });
 
-  testWidgets('the schedule section says it holds nothing when the shoot has no alert', (
-    tester,
-  ) async {
+  testWidgets('the schedule has no section, no rule being about its objects', (tester) async {
     final bloc = StubConsistencyBloc()..seed(testConsistencyState());
     addTearDown(bloc.close);
     await tester.pumpWidget(
@@ -255,6 +253,19 @@ void main() {
         const OcptConsistencySection(mode: OcptWorkspaceMode.schedule),
         bloc: bloc,
       ),
+    );
+    await tester.pump();
+
+    expect(find.byType(Text), findsNothing);
+  });
+
+  testWidgets('a section of a mode a rule is about says it holds nothing without an alert', (
+    tester,
+  ) async {
+    final bloc = StubConsistencyBloc()..seed(testConsistencyState(alerts: const []));
+    addTearDown(bloc.close);
+    await tester.pumpWidget(
+      wrapWithConsistency(const OcptConsistencySection(mode: OcptWorkspaceMode.budget), bloc: bloc),
     );
     await tester.pump();
     final tr = Tr.of(tester.element(find.byType(OcptConsistencySection)));

@@ -5,6 +5,7 @@
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:equatable/equatable.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_consistency_alert.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_consistency_modes.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_consistency_report.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 
@@ -97,6 +98,10 @@ class OcptConsistencyState extends BlocStateForMixin<OcptConsistencyState> {
       confirmationEpoch = 0,
       notice = null,
       noticeEpoch = 0;
+
+  /// Get whether [mode] offers an `Alerts` tab: the project is shared and some rule can raise an
+  /// alert in that mode.
+  bool hasTabIn(OcptWorkspaceMode mode) => isShared && ocptModeHasConsistencyAlerts(mode);
 
   /// Get the alerts shown in [mode], none while the project is not shared.
   List<OcptConsistencyAlert> alertsOf(OcptWorkspaceMode mode) =>

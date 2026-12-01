@@ -72,7 +72,9 @@ class OcptShotListRightDock extends StatelessWidget {
           // The alerts tab exists only while the project is shared.
           final tabs = [
             for (final tab in OcptShotListRightDockTab.values)
-              if (tab != OcptShotListRightDockTab.alerts || consistency.isShared) tab,
+              if (tab != OcptShotListRightDockTab.alerts ||
+                  consistency.hasTabIn(OcptWorkspaceMode.shotList))
+                tab,
           ];
           final shownTab = tabs.contains(activeTab) ? activeTab : OcptShotListRightDockTab.versions;
 

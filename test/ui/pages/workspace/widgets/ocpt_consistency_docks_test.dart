@@ -84,7 +84,22 @@ void main() {
     'budget': OcptBudgetRightDockTab.alerts,
   };
 
-  for (final MapEntry(key: name, value: buildDock) in docks.entries) {
+  // The modes some rule can raise an alert in: the other docks never offer the tab.
+  const withTab = {'resources', 'budget'};
+
+  for (final name in docks.keys.where((name) => !withTab.contains(name))) {
+    testWidgets('the $name dock has no Alerts tab, no rule being about its objects', (
+      tester,
+    ) async {
+      await pump(tester, docks[name]!(alertTabs[name]!), testConsistencyState());
+
+      expect(find.text(trOf(tester).consistencyDockTabLabel), findsNothing);
+      expect(find.text('alerts body'), findsNothing);
+    });
+  }
+
+  for (final name in withTab) {
+    final buildDock = docks[name]!;
     testWidgets('the $name dock offers the Alerts tab while the project is shared', (tester) async {
       await pump(tester, buildDock(alertTabs[name]!), testConsistencyState());
 

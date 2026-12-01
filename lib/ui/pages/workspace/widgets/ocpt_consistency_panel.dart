@@ -96,7 +96,7 @@ class OcptConsistencySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) => OcptConsistencyBuilder(
     builder: (context, state) {
-      if (!state.isShared) {
+      if (!state.hasTabIn(mode)) {
         return const SizedBox.shrink();
       }
 
