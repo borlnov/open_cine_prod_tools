@@ -420,6 +420,21 @@ void main() {
     );
   }
 
+  test('a recast by hand and a retained candidate of one device raise no journal entry', () async {
+    final all = await shared();
+    final id = await candidatesOf(all[0])
+        .addCandidate(database: all[0].database, roleId: 'role-1', personId: 'person-1')
+        .valueOrFail;
+    await candidatesOf(all[0]).retainCandidate(database: all[0].database, candidateId: id).okOrFail;
+    await settle(all);
+    await all[1].setColumns('roles', 'role-1', {'person_id': 'person-2'});
+    await settle(all);
+
+    for (final replica in all) {
+      expect(await replica.conflictsOf(OcptSyncConflictKind.fieldJournal), isEmpty);
+    }
+  });
+
   test('a deleted role of the text is not brought back by a mint of a replica far ahead', () async {
     final all = await shared();
     final roleId = ocptDeterministicScreenplayRoleId('ANNE');
