@@ -143,6 +143,10 @@ class OcptConsistencyState extends BlocStateForMixin<OcptConsistencyState> {
     isReadOnly: isReadOnly,
   );
 
+  /// Get this state with the read-only flag set to [isReadOnly].
+  OcptConsistencyState copyWithReadOnly({required bool isReadOnly}) =>
+      copyWith(isReadOnly: isReadOnly);
+
   /// Get this state asking the page to confirm [confirmation].
   OcptConsistencyState copyWithConfirmation(OcptConsistencyMergeConfirmation confirmation) =>
       copyWith(confirmation: confirmation, confirmationEpoch: confirmationEpoch + 1);

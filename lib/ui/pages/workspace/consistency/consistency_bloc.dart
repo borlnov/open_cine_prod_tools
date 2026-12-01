@@ -323,7 +323,7 @@ class OcptConsistencyBloc extends BlocForMixin<OcptConsistencyState>
       );
       final report = read.isError ? null : read.value;
       if (!read.isError && report == null && state.isReadOnly != project.isReadOnly) {
-        emit(state.copyWith(isReadOnly: project.isReadOnly));
+        emit(state.copyWithReadOnly(isReadOnly: project.isReadOnly));
       } else if (report != null) {
         final names = await syncManager.deviceService.loadNames(database: project.fileDatabase);
         final ownDeviceId = state.ownDeviceId.isNotEmpty
