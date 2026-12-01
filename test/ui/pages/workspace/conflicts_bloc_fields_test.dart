@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_servi
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_work_rows.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
@@ -131,6 +132,7 @@ void main() {
     String winner = 'kept',
     OcptSyncConflictKind kind = OcptSyncConflictKind.fieldOverwritten,
     int minute = 0,
+    String? deleteValues,
   }) async {
     final database = projectsManager.currentProject!.fileDatabase;
     await database
@@ -145,7 +147,7 @@ void main() {
             winnerText: Value(ocptEncodeFieldValue(winner)),
             loserText: Value(
               kind == OcptSyncConflictKind.editVersusDelete
-                  ? ocptEncodeFieldValues({'phone': '0612'})
+                  ? (deleteValues ?? ocptEncodeFieldValues({'phone': '0612'}))
                   : ocptEncodeFieldValue(loser),
             ),
             winnerDeviceId: Value(winnerDeviceId),
@@ -179,6 +181,31 @@ void main() {
       database.ocptPeopleTable,
     )..where((table) => table.id.equals('p1'))).getSingle()).notes;
   }
+
+  test(
+    'the work listed in a deleted object is read apart from the values that were edited',
+    () async {
+      await insertPerson('p1');
+      await insertFieldConflict(
+        'd1',
+        winnerDeviceId: 'device-julie',
+        loserDeviceId: ownDeviceId,
+        kind: OcptSyncConflictKind.editVersusDelete,
+        deleteValues: ocptEncodeFieldValues({
+          'phone': '0612',
+          ocptWorkValuesKey: ocptWorkRowsText(['shots/s2', 'sets/x1']),
+        }),
+      );
+
+      final bloc = buildBloc();
+      final state = await waitFor(bloc, (state) => state.fieldCards.isNotEmpty);
+
+      final head = state.fieldCards.single.head;
+      expect(head.editedValues.keys, ['phone']);
+      expect(head.workRows, ['sets/x1', 'shots/s2']);
+      await bloc.close();
+    },
+  );
 
   test('a conflict on a long text of another mode is a card, counted for its mode only', () async {
     await insertPerson('p1');

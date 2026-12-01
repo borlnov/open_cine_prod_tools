@@ -5,6 +5,7 @@
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_day_minute.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_format.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_work_rows.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_object_place.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_state.dart';
@@ -105,6 +106,29 @@ class OcptConflictFieldTexts {
         fieldLabel(conflict.tableName, entry.key),
         value(conflict.tableName, entry.key, entry.value),
       ),
+  ];
+
+  /// Get the sentence saying what the editor was doing inside the object [conflict] is about, in
+  /// words (`Léa was adding or changing 2 shots and 1 set in it`), or null when the conflict tells
+  /// of no such work. [who] is how the editor is shown, [isOwn] whether it is this device.
+  String? workSummary(OcptFieldConflict conflict, {required String who, required bool isOwn}) {
+    final counts = ocptWorkCountsByTable(conflict.workRows).entries.toList();
+    if (counts.isEmpty) {
+      return null;
+    }
+
+    final items = [for (final entry in counts) tr.conflictWorkItems(entry.key, entry.value)];
+    final list = items.length == 1
+        ? items.single
+        : '${items.sublist(0, items.length - 1).join(', ')} ${tr.conflictWorkAnd} ${items.last}';
+
+    return isOwn ? tr.conflictWorkSummaryYou(list) : tr.conflictWorkSummary(who, list);
+  }
+
+  /// Get where the first rows of the work [conflict] tells of are, one place each.
+  List<String> workPlaces(OcptFieldConflict conflict) => [
+    for (final row in conflict.workRows.take(ocptWorkPlacesShown))
+      if (row.contains('/')) placeLabel(row.split('/').first, row.substring(row.indexOf('/') + 1)),
   ];
 
   /// Get what a reference to the object [rowId] of [tableName] names, as far as the state knows.

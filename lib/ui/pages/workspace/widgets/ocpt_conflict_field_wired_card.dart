@@ -5,8 +5,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_conflict_go_to_request.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_deleted_row_restore.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict_card.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_card.dart';
@@ -14,6 +16,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_fi
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_texts.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_wired_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_mode_switcher.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_conflict_field_labels.dart';
 
 /// Get the request to bring the object [card] is about into view, or null when the object is
@@ -87,6 +90,7 @@ class OcptConflictFieldWiredCard extends StatelessWidget {
       final deleter = label(head.winnerDeviceId);
       final editor = label(head.loserDeviceId);
 
+      final workPlaces = texts.workPlaces(head);
       final kind = ocptConflictKindNoun(tr, card.tableName);
       final gender = ocptConflictKindGender(card.tableName, kind);
 
@@ -100,7 +104,28 @@ class OcptConflictFieldWiredCard extends StatelessWidget {
             ? tr.conflictDeletedByYou(editor, kind, gender)
             : tr.conflictDeletedByOthers(deleter, editor, kind, gender),
         editedLines: texts.editedLines(head),
-        onRestoreRequested: isReadOnly ? null : () => _resolve(context, OcptConflictChoice.restore),
+        workSummary: texts.workSummary(
+          head,
+          who: editor,
+          isOwn: head.loserDeviceId == state.ownDeviceId,
+        ),
+        workPlaces: workPlaces,
+        workMoreCount: head.workRows.length - workPlaces.length,
+        notes: [
+          if (!ocptCanRestoreDeletedRow(card.tableName)) ...[
+            tr.conflictDeletedSceneNote,
+            if (head.workRows.any((row) => row.startsWith('shots/')))
+              tr.conflictDeletedSceneShotsNote(
+                tr.shotListOrphanSequenceTitle,
+                ocptWorkspaceModeLabel(tr, OcptWorkspaceMode.shotList),
+              ),
+          ],
+        ],
+        // A scene cannot be brought back: its heading left the text, so only leaving it deleted
+        // means something.
+        onRestoreRequested: isReadOnly || !ocptCanRestoreDeletedRow(card.tableName)
+            ? null
+            : () => _resolve(context, OcptConflictChoice.restore),
         onLeaveDeletedRequested: isReadOnly
             ? null
             : () => _resolve(context, OcptConflictChoice.leaveDeleted),

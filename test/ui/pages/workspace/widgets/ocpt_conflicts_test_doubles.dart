@@ -121,6 +121,7 @@ OcptFieldConflict testFieldRow({
   String loserDeviceId = 'device-own',
   List<OcptConflictDecision> decisions = const [],
   Map<String, Object?> editedValues = const {},
+  List<String> workRows = const [],
   OcptWorkspaceMode? mode = OcptWorkspaceMode.shotList,
   int minutesAgo = 3,
 }) => OcptFieldConflict(
@@ -133,6 +134,7 @@ OcptFieldConflict testFieldRow({
   winnerValue: winner,
   loserValue: loser,
   editedValues: editedValues,
+  workRows: workRows,
   currentValue: kind == OcptSyncConflictKind.editVersusDelete ? null : winner,
   isRowDeleted: kind == OcptSyncConflictKind.editVersusDelete,
   winnerDeviceId: winnerDeviceId,

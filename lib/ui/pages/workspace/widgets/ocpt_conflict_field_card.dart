@@ -7,6 +7,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_card.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_work_list.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_relative_time.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
@@ -210,6 +211,19 @@ class OcptConflictDeletedCard extends StatelessWidget {
   /// The values that were edited, each as a line `Field: value`.
   final List<String> editedLines;
 
+  /// What the editor was doing inside the object, in words, or null when nobody added work in it.
+  final String? workSummary;
+
+  /// Where the first rows of that work are, one place each.
+  final List<String> workPlaces;
+
+  /// How many rows of that work [workPlaces] leaves out.
+  final int workMoreCount;
+
+  /// What the card says besides, one sentence each: why the object cannot be restored, where what
+  /// was added went.
+  final List<String> notes;
+
   /// Called to bring the object back with the edits, or null to withhold the action.
   final VoidCallback? onRestoreRequested;
 
@@ -226,6 +240,10 @@ class OcptConflictDeletedCard extends StatelessWidget {
     required this.deviceLabel,
     required this.sentence,
     required this.editedLines,
+    this.workSummary,
+    this.workPlaces = const [],
+    this.workMoreCount = 0,
+    this.notes = const [],
     this.placeLabel,
     this.onRestoreRequested,
     this.onLeaveDeletedRequested,
@@ -268,6 +286,23 @@ class OcptConflictDeletedCard extends StatelessWidget {
                 when: formatRelativeTime(context, head.detectedAt),
                 text: editedLines.join('\n'),
                 isKept: false,
+              ),
+            ],
+            if (workSummary != null) ...[
+              const SizedBox(height: 8),
+              OcptConflictWorkList(
+                summary: workSummary!,
+                places: workPlaces,
+                moreCount: workMoreCount,
+              ),
+            ],
+            for (final note in notes) ...[
+              const SizedBox(height: 8),
+              Text(
+                note,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
             if (onRestoreRequested != null ||

@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_texts.dart';
@@ -332,6 +333,150 @@ void main() {
     expect(find.textContaining('cette personne'), findsOneWidget);
     expect(find.textContaining('ce plan'), findsOneWidget);
     expect(find.textContaining('cet élément'), findsOneWidget);
+  });
+
+  testWidgets('the work done inside a deleted object is told in words, and opens on its places', (
+    tester,
+  ) async {
+    await pumpCard(
+      tester,
+      testConflictsState(
+        fieldRows: [
+          testFieldRow(
+            id: 'del-1',
+            table: 'people',
+            rowId: 'p1',
+            kind: OcptSyncConflictKind.editVersusDelete,
+            loserDeviceId: 'device-julie',
+            editedValues: const {'phone': '0612'},
+            workRows: const ['shots/shot-1', 'shots/shot-2', 'sets/set-1'],
+          ),
+        ],
+      ),
+    );
+    final tr = trOf(tester);
+
+    expect(find.text('Julie was adding or changing 1 set and 2 shots in it.'), findsOneWidget);
+    expect(find.textContaining('Shot 12/1'), findsNothing);
+
+    await tester.tap(find.text(tr.conflictWorkShowWhere));
+    await tester.pump();
+
+    expect(find.textContaining('Shot 12/1'), findsOneWidget);
+    await tester.tap(find.text(tr.conflictWorkHideWhere));
+    await tester.pump();
+    expect(find.textContaining('Shot 12/1'), findsNothing);
+    // What the work lists is never shown as an edited value.
+    expect(find.textContaining('@work'), findsNothing);
+    expect(find.textContaining('Phone: 0612'), findsOneWidget);
+  });
+
+  testWidgets('the work of this person inside what another deleted is told as theirs', (
+    tester,
+  ) async {
+    await pumpCard(
+      tester,
+      testConflictsState(
+        fieldRows: [
+          testFieldRow(
+            id: 'del-1',
+            table: 'people',
+            rowId: 'p1',
+            kind: OcptSyncConflictKind.editVersusDelete,
+            loserDeviceId: 'device-own',
+            workRows: const ['shots/shot-1'],
+          ),
+        ],
+      ),
+      locale: const Locale('fr'),
+    );
+
+    expect(find.text('Vous y ajoutiez ou modifiiez 1 plan.'), findsOneWidget);
+  });
+
+  testWidgets('a deleted scene offers only Leave deleted, and says where its shots went', (
+    tester,
+  ) async {
+    final bloc = await pumpCard(
+      tester,
+      testConflictsState(
+        fieldRows: [
+          testFieldRow(
+            id: 'del-1',
+            table: 'scenes',
+            rowId: 'scene-1',
+            kind: OcptSyncConflictKind.editVersusDelete,
+            mode: OcptWorkspaceMode.screenplay,
+            loserDeviceId: 'device-julie',
+            workRows: const ['shots/shot-1', 'shots/shot-2'],
+          ),
+        ],
+      ),
+    );
+    final tr = trOf(tester);
+
+    expect(find.text(tr.conflictActionRestore), findsNothing);
+    expect(find.text(tr.conflictDeletedSceneNote), findsOneWidget);
+    expect(
+      find.text(tr.conflictDeletedSceneShotsNote(tr.shotListOrphanSequenceTitle, 'Shot list')),
+      findsOneWidget,
+    );
+    expect(find.text('Julie was adding or changing 2 shots in it.'), findsOneWidget);
+
+    await tester.tap(find.text(tr.conflictActionLeaveDeleted));
+    expect(
+      bloc.events.whereType<OcptConflictsResolveFieldRequestedEvent>().single.choice,
+      OcptConflictChoice.leaveDeleted,
+    );
+  });
+
+  testWidgets('a deleted scene with work other than shots says nothing of the shots', (
+    tester,
+  ) async {
+    await pumpCard(
+      tester,
+      testConflictsState(
+        fieldRows: [
+          testFieldRow(
+            id: 'del-1',
+            table: 'scenes',
+            rowId: 'scene-1',
+            kind: OcptSyncConflictKind.editVersusDelete,
+            mode: OcptWorkspaceMode.screenplay,
+            workRows: const ['breakdown_tags/t-1'],
+          ),
+        ],
+      ),
+    );
+    final tr = trOf(tester);
+
+    expect(find.text(tr.conflictDeletedSceneNote), findsOneWidget);
+    expect(find.textContaining(tr.shotListOrphanSequenceTitle), findsNothing);
+  });
+
+  testWidgets('a read-only preview keeps the work readable and withholds Leave deleted', (
+    tester,
+  ) async {
+    await pumpCard(
+      tester,
+      testConflictsState(
+        isReadOnly: true,
+        fieldRows: [
+          testFieldRow(
+            id: 'del-1',
+            table: 'people',
+            rowId: 'p1',
+            kind: OcptSyncConflictKind.editVersusDelete,
+            workRows: const ['shots/shot-1'],
+          ),
+        ],
+      ),
+    );
+    final tr = trOf(tester);
+
+    expect(find.textContaining('adding or changing 1 shot'), findsOneWidget);
+    expect(find.text(tr.conflictActionLeaveDeleted), findsNothing);
+    expect(find.text(tr.conflictActionRestore), findsNothing);
   });
 
   testWidgets('the versions of a value are set in the ordinary text style', (tester) async {

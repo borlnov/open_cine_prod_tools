@@ -17,6 +17,14 @@ void main() {
     expect(ocptWorkRowsOf(text), ['people/a', 'shots/b']);
   });
 
+  test('the work is counted by table, in the order of the names, whatever the rows', () {
+    expect(ocptWorkCountsByTable(['shots/b', 'sets/a', 'shots/c', 'broken']), {
+      'sets': 1,
+      'shots': 2,
+    });
+    expect(ocptWorkCountsByTable(const []), isEmpty);
+  });
+
   test('a value that is no text lists no row', () {
     expect(ocptWorkRowsOf(null), isEmpty);
     expect(ocptWorkRowsOf(''), isEmpty);

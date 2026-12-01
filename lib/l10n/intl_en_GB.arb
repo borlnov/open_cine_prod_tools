@@ -19645,5 +19645,97 @@
     "context": "Notice",
     "type": "text",
     "placeholders": {}
+  },
+  "conflictWorkItems": "{kind, select, scenes{{count, plural, one{1 scene} other{{count} scenes}}} shots{{count, plural, one{1 shot} other{{count} shots}}} shot_characters{{count, plural, one{1 shot character} other{{count} shot characters}}} shot_coverages{{count, plural, one{1 scenario coverage} other{{count} scenario coverages}}} person_positions{{count, plural, one{1 position} other{{count} positions}}} person_skills{{count, plural, one{1 skill} other{{count} skills}}} person_unavailabilities{{count, plural, one{1 unavailability} other{{count} unavailabilities}}} location_availabilities{{count, plural, one{1 availability} other{{count} availabilities}}} sets{{count, plural, one{1 set} other{{count} sets}}} scene_sets{{count, plural, one{1 scene set} other{{count} scene sets}}} scene_elements{{count, plural, one{1 scene element} other{{count} scene elements}}} role_elements{{count, plural, one{1 role element} other{{count} role elements}}} role_episodes{{count, plural, one{1 role episode} other{{count} role episodes}}} role_candidates{{count, plural, one{1 candidate} other{{count} candidates}}} breakdown_tags{{count, plural, one{1 breakdown tag} other{{count} breakdown tags}}} scene_breakdowns{{count, plural, one{1 scene breakdown} other{{count} scene breakdowns}}} shooting_slots{{count, plural, one{1 slot} other{{count} slots}}} shooting_slot_crew{{count, plural, one{1 crew member} other{{count} crew members}}} shooting_slot_cast{{count, plural, one{1 cast member} other{{count} cast members}}} shooting_day_blocks{{count, plural, one{1 block} other{{count} blocks}}} shooting_slot_guests{{count, plural, one{1 guest} other{{count} guests}}} shooting_block_candidates{{count, plural, one{1 block candidate} other{{count} block candidates}}} shooting_day_events{{count, plural, one{1 event} other{{count} events}}} budget_lines{{count, plural, one{1 quote line} other{{count} quote lines}}} budget_commitments{{count, plural, one{1 commitment} other{{count} commitments}}} budget_entries{{count, plural, one{1 cash entry} other{{count} cash entries}}} storyboard_panels{{count, plural, one{1 storyboard panel} other{{count} storyboard panels}}} storyboard_annotations{{count, plural, one{1 annotation} other{{count} annotations}}} floor_plan_sets{{count, plural, one{1 floor plan} other{{count} floor plans}}} floor_plan_symbols{{count, plural, one{1 floor plan symbol} other{{count} floor plan symbols}}} floor_plan_arrows{{count, plural, one{1 floor plan arrow} other{{count} floor plan arrows}}} other{{count, plural, one{1 item} other{{count} items}}}}",
+  "@conflictWorkItems": {
+    "description": "A number of rows of one kind another person added or changed inside a deleted object",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictWorkAnd": "and",
+  "@conflictWorkAnd": {
+    "description": "Joins the last two kinds in the list of work done inside a deleted object",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictWorkSummary": "{who} was adding or changing {list} in it.",
+  "@conflictWorkSummary": {
+    "description": "What another person was doing inside an object that was deleted meanwhile",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictWorkSummaryYou": "You were adding or changing {list} in it.",
+  "@conflictWorkSummaryYou": {
+    "description": "What this person was doing inside an object that another deleted meanwhile",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictWorkShowWhere": "Show where",
+  "@conflictWorkShowWhere": {
+    "description": "Opens the list of the places of the work done inside a deleted object",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictWorkHideWhere": "Hide",
+  "@conflictWorkHideWhere": {
+    "description": "Closes the list of the places of the work done inside a deleted object",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictWorkMore": "…and {count} more",
+  "@conflictWorkMore": {
+    "description": "How many places the list of work done inside a deleted object leaves out",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictDeletedSceneNote": "A scene cannot be brought back: its heading is no longer in the screenplay text.",
+  "@conflictDeletedSceneNote": {
+    "description": "Why a deleted scene offers no Restore",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictDeletedSceneShotsNote": "The shots added to it are listed under “{group}” in {mode}.",
+  "@conflictDeletedSceneShotsNote": {
+    "description": "Where the shots added to a deleted scene went",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
   }
 }
