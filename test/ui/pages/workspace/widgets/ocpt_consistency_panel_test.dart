@@ -11,7 +11,6 @@ import 'package:open_cine_prod_tools/models/ocpt_conflict_go_to_request.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_consistency_alert.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
-import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_conflict_value_labels.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/consistency/consistency_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/consistency/consistency_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency_card.dart';
@@ -19,6 +18,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_state.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_conflict_value_labels.dart';
 
 import 'ocpt_consistency_test_doubles.dart';
 
