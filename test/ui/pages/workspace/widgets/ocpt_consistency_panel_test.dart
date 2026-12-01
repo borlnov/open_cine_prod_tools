@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/models/ocpt_conflict_go_to_request.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_consistency_alert.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_conflict_value_labels.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/consistency/consistency_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/consistency/consistency_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency_card.dart';
@@ -95,9 +96,21 @@ void main() {
     await pumpPanel(tester, testConsistencyState(), mode: OcptWorkspaceMode.budget);
     final tr = trOf(tester);
 
+    final labels = ocptFieldValueLabelsOf(tr, 'en_GB');
+
     expect(find.text(tr.consistencySummary(1)), findsOneWidget);
     expect(find.text(tr.consistencyDuplicatePersonTitle(2)), findsNothing);
-    expect(find.text(tr.consistencyContradictionEntry('120.00', '80.50')), findsOneWidget);
+    // The amounts are the ones of the conflicts: in the project's currency.
+    expect(
+      find.text(
+        tr.consistencyContradictionEntry(
+          labels.formatMoney(12000, 'USD'),
+          labels.formatMoney(8050, 'USD'),
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(labels.formatMoney(12000, 'USD'), contains(r'$'));
   });
 
   testWidgets('a contradiction is one sentence naming the values, with a way to view it', (
@@ -110,10 +123,38 @@ void main() {
     );
     final tr = trOf(tester);
 
-    expect(find.text(tr.consistencyContradictionEntry('120.00', '80.50')), findsOneWidget);
+    final labels = ocptFieldValueLabelsOf(tr, 'en_GB');
+    expect(
+      find.text(
+        tr.consistencyContradictionEntry(
+          labels.formatMoney(12000, 'USD'),
+          labels.formatMoney(8050, 'USD'),
+        ),
+      ),
+      findsOneWidget,
+    );
     expect(find.text(tr.consistencyActionView), findsOneWidget);
     expect(find.text(tr.consistencyActionDismiss), findsNothing);
     expect(find.text(tr.consistencyActionMerge), findsNothing);
+  });
+
+  testWidgets('a period that ends first says both dates the way the conflicts show a date', (
+    tester,
+  ) async {
+    await pumpPanel(tester, testConsistencyState(alerts: [testWindowAlert]));
+    final tr = trOf(tester);
+    final labels = ocptFieldValueLabelsOf(tr, 'en_GB');
+
+    expect(
+      find.textContaining(
+        tr.consistencyContradictionWindow(
+          '',
+          labels.formatDate(DateTime.fromMillisecondsSinceEpoch(1773100800 * 1000)),
+          labels.formatDate(DateTime.fromMillisecondsSinceEpoch(1772409600 * 1000)),
+        ),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('roles can be merged, and the card only asks', (tester) async {
@@ -224,7 +265,7 @@ void main() {
       await pumpPanel(tester, testConsistencyState(), locale: locale);
       final tr = trOf(tester);
 
-      expect(find.text(tr.consistencySummary(2)), findsOneWidget, reason: '$locale');
+      expect(find.text(tr.consistencySummary(3)), findsOneWidget, reason: '$locale');
       expect(find.text(tr.consistencyDuplicateRoleTitle(2)), findsOneWidget, reason: '$locale');
       expect(find.text(tr.consistencyActionDismiss), findsWidgets, reason: '$locale');
       expect(tester.takeException(), isNull);

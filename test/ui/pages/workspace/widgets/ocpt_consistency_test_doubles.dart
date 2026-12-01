@@ -65,6 +65,11 @@ final testEntryAlert = testAlert(OcptConsistencyRule.entryDebitAndCredit, [
   ('budget_entries', 'e-1'),
 ]);
 
+/// The unavailability that ends before it starts.
+final testWindowAlert = testAlert(OcptConsistencyRule.windowEndsBeforeStart, [
+  ('person_unavailabilities', 'u-1'),
+]);
+
 /// Build the state of a project holding [alerts], this device being `device-own`.
 OcptConsistencyState testConsistencyState({
   List<OcptConsistencyAlert>? alerts,
@@ -75,15 +80,22 @@ OcptConsistencyState testConsistencyState({
   report: OcptConsistencyReport(
     fingerprint: 'fp',
     isPaired: isPaired,
-    alerts: alerts ?? [testDuplicatePeople, testDuplicateRoles, testEntryAlert],
+    currencyCode: 'USD',
+    alerts: alerts ?? [testDuplicatePeople, testDuplicateRoles, testEntryAlert, testWindowAlert],
     places: {
       'people/p-a': testPlace('people', 'p-a', 'Anne Dupont'),
       'people/p-b': testPlace('people', 'p-b', 'Anne Dupont'),
       'roles/r-a': testPlace('roles', 'r-a', 'Le Boucher'),
       'roles/r-b': testPlace('roles', 'r-b', 'Le Boucher'),
       'budget_entries/e-1': testPlace('budget_entries', 'e-1', 'Location camion'),
+      'person_unavailabilities/u-1': testPlace('person_unavailabilities', 'u-1', 'Anne Dupont'),
     },
     details: const {
+      // 2026-03-10 and 2026-03-02, as seconds since the epoch.
+      'person_unavailabilities/u-1': OcptConsistencyRowDetail(
+        creatorDeviceId: '',
+        fields: {'start': '1773100800', 'end': '1772409600'},
+      ),
       'people/p-a': OcptConsistencyRowDetail(
         creatorDeviceId: 'device-own',
         fields: {'firstName': 'Anne', 'lastName': 'Dupont', 'email': '', 'phone': '0612345678'},

@@ -19582,13 +19582,19 @@
       }
     }
   },
-  "consistencyContradictionWindow": "{object}: the end is before the start.",
+  "consistencyContradictionWindow": "{object}: it ends on {end}, before it starts on {start}.",
   "@consistencyContradictionWindow": {
     "description": "Sentence of an alert about a period that ends before it starts",
     "context": "Alert card",
     "type": "text",
     "placeholders": {
       "object": {
+        "type": "String"
+      },
+      "start": {
+        "type": "String"
+      },
+      "end": {
         "type": "String"
       }
     }

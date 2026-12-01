@@ -2,15 +2,16 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:intl/intl.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_conflict_go_to_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_consistency_alert.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_device_label.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_format.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_object_place.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/consistency/consistency_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_texts.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_mode_switcher.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_conflict_value_labels.dart';
 
 /// What the cards of consistency alerts say, read from one state of the alerts: the words of the
 /// headlines, of the places the rows stand in, of who created them and of the values that tell
@@ -25,8 +26,12 @@ class OcptConsistencyTexts {
   /// The locale amounts are formatted for.
   final String localeName;
 
+  /// The words and the formatting the values are shown with, those of the conflicts' values.
+  final OcptFieldValueLabels _labels;
+
   /// Class constructor
-  const OcptConsistencyTexts({required this.tr, required this.state, required this.localeName});
+  OcptConsistencyTexts({required this.tr, required this.state, required this.localeName})
+    : _labels = ocptFieldValueLabelsOf(tr, localeName);
 
   /// Get the headline of the duplicate [alert]: how many objects seem to be the same one.
   String titleOf(OcptConsistencyAlert alert) {
@@ -50,10 +55,14 @@ class OcptConsistencyTexts {
 
     return switch (alert.rule) {
       OcptConsistencyRule.entryDebitAndCredit => tr.consistencyContradictionEntry(
-        _amount(fields?['debit']),
-        _amount(fields?['credit']),
+        _value(row, 'debitCents', fields?['debit']),
+        _value(row, 'creditCents', fields?['credit']),
       ),
-      OcptConsistencyRule.windowEndsBeforeStart => tr.consistencyContradictionWindow(where),
+      OcptConsistencyRule.windowEndsBeforeStart => tr.consistencyContradictionWindow(
+        where,
+        _value(row, row?.$1 == 'budget_allowances' ? 'date' : 'startDate', fields?['start']),
+        _value(row, 'endDate', fields?['end']),
+      ),
       OcptConsistencyRule.commitmentLineInOtherPoste => tr.consistencyContradictionCommitment(
         where,
       ),
@@ -123,9 +132,14 @@ class OcptConsistencyTexts {
     );
   }
 
-  /// Get the amount [cents] (an integer, in the smallest unit) with its decimals.
-  String _amount(String? cents) => NumberFormat.decimalPatternDigits(
-    locale: localeName,
-    decimalDigits: 2,
-  ).format((int.tryParse(cents ?? '') ?? 0) / 100);
+  /// Get the raw [value] of the column [dartColumnName] of the table of [row], as the conflicts
+  /// show a value of that column: an amount in the project's currency, a date in the locale's way.
+  String _value(OcptRowKey? row, String dartColumnName, String? value) => ocptFormatFieldValue(
+    tableName: row?.$1 ?? '',
+    dartColumnName: dartColumnName,
+    value: value == null ? null : (int.tryParse(value) ?? value),
+    labels: _labels,
+    referenceName: (tableName, rowId) => null,
+    currencyCode: state.report?.currencyCode ?? 'EUR',
+  );
 }

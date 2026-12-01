@@ -137,6 +137,7 @@ void main() {
 
       final read = await report(all[0]);
       expect(read.isPaired, isTrue);
+    expect(read.currencyCode, 'EUR');
       expect(read.details['people/p-a']?.creatorDeviceId, 'device-a');
       expect(read.details['people/p-b']?.creatorDeviceId, 'device-b');
       expect(read.details['people/p-a']?.fields['email'], 'anne@example.org');

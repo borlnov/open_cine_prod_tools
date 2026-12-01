@@ -44,6 +44,9 @@ class OcptConsistencyReport extends Equatable {
   /// the rules compared.
   final Map<String, OcptConsistencyRowDetail> details;
 
+  /// The ISO 4217 code of the currency the project counts in.
+  final String currencyCode;
+
   /// Whether the project is paired with a relay: a project that is not has no alert, and no
   /// screen offers any.
   final bool isPaired;
@@ -61,6 +64,7 @@ class OcptConsistencyReport extends Equatable {
     required this.places,
     this.details = const {},
     this.isPaired = true,
+    this.currencyCode = 'EUR',
   });
 
   /// Get the alerts shown in [mode].
@@ -71,5 +75,5 @@ class OcptConsistencyReport extends Equatable {
 
   /// Get what tells two reports apart.
   @override
-  List<Object?> get props => [fingerprint, alerts, details, isPaired];
+  List<Object?> get props => [fingerprint, alerts, details, isPaired, currencyCode];
 }

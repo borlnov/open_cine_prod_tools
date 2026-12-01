@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_s
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_consistency_snapshot_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_object_place_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_project_info_table.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_consistency_alert.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_consistency_alerts.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_consistency_report.dart';
@@ -81,8 +82,11 @@ class OcptConsistencyService extends AbsOcptService {
     ];
     final keys = <OcptRowKey>{for (final alert in alerts) ...alert.rows};
 
+    final info = await database.select(database.ocptProjectInfoTable).getSingleOrNull();
+
     return OcptConsistencyReport(
       fingerprint: fingerprint,
+      currencyCode: info?.currencyCode ?? ocptDefaultCurrencyCode,
       alerts: alerts,
       places: await OcptObjectPlaceOps.load(database: database, keys: keys),
       details: {

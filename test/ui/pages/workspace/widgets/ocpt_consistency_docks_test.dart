@@ -137,10 +137,10 @@ void main() {
       testConsistencyState(),
     );
 
-    // Two alerts are about resources (the people and the roles), one about the budget.
+    // Three alerts are about resources (the people, the roles and a period), one about the budget.
     final badge = find.descendant(
       of: find.byType(OcptRightDockTabLabel).first,
-      matching: find.text('2'),
+      matching: find.text('3'),
     );
     expect(badge, findsOneWidget);
     final decoration =

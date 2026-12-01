@@ -2615,7 +2615,7 @@
   "consistencyActionDismiss": "Ce n'est pas un doublon",
   "consistencyDismissHint": "« Ce n'est pas un doublon » vaut pour tous ceux qui travaillent sur ce projet.",
   "consistencyContradictionEntry": "Une écriture de caisse porte à la fois un débit ({debit}) et un crédit ({credit}) ; elle ne devrait en avoir qu'un.",
-  "consistencyContradictionWindow": "{object} : la fin est avant le début.",
+  "consistencyContradictionWindow": "{object} : se termine le {end}, avant son début le {start}.",
   "consistencyContradictionCommitment": "{object} : la ligne de budget visée dépend d'un autre poste.",
   "consistencyMergeTitle": "Fusionner ces rôles ?",
   "consistencyMergeMessage": "Les {count} rôles nommés « {name} » n'en feront plus qu'un. Ce qui est rattaché aux autres (distribution, plans, dépouillement, planning) passe au premier, et les autres sont supprimés.",
