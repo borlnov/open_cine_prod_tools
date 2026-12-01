@@ -466,9 +466,11 @@ tables and the version codec pin on purpose.
   pages, `cashFlow`, `logistics`, `sharing`. **No title, no subtitle, no breadcrumb** — the band
   used to open on the current view's own name and one-line description, repeating what the active
   chip already says, and carries nothing today but the controls themselves (`OcptBudgetHeader`'s own
-  class doc comment). The right dock offers exactly three tabs (`OcptBudgetRightDockTab`):
-  `Inspector`, the polymorphic detail panel described below; the shared `Versions` tab every mode
-  carries; and `Help`.
+  class doc comment). The right dock offers these tabs (`OcptBudgetRightDockTab`):
+  `Inspector`, the polymorphic detail panel described below; `Alerts`, offered only while the
+  project is shared, with the contradictions a merge left in the cash journal and the commitments
+  and the duplicates of the budget's own tables (`OcptConsistencyPanel`, see
+  [`sync.md`](sync.md)); the shared `Versions` and `Conflicts` tabs every mode carries; and `Help`.
 
 ## The blocs
 

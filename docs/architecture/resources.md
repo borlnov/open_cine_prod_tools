@@ -11,8 +11,11 @@ their sets, the elements catalogue, and the two documents the mode prints.
 
 - Resources mode (`lib/ui/pages/workspace/modes/resources/`): who shoots the film, where, and with
   what. Four tabs in the left dock — people, roles, locations, elements — the selected record's
-  editable sheet in the centre, and the shared `Versions` tab as the right dock's only tab (the
-  sheet *is* the inspector). Its four services are `OcptPeopleService`, `OcptRoleIndexService`,
+  editable sheet in the centre, and the shared `Versions` and `Conflicts` tabs as the right dock's
+  only ones (the sheet *is* the inspector), with an `Alerts` tab before them while the project is
+  shared: the people, locations, sets, elements and roles two devices added twice, and a merge for
+  the roles, which the page confirms (`OcptConsistencyPanel`, see [`sync.md`](sync.md)). Its four
+  services are `OcptPeopleService`, `OcptRoleIndexService`,
   `OcptLocationsService` and `OcptElementsService`, owned by `OcptProjectsManager` beside the shot
   list's own, and `OcptResourcesBloc` joins their four reads into one `OcptResourcesSnapshot` the
   way `OcptShotListBloc` builds its own.

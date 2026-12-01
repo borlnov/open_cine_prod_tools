@@ -414,6 +414,12 @@ seven documents a production runs on.
 
 ## The alerts
 
+The `Alerts` tab also ends with a **`Consistency` section** (`OcptConsistencySection`, handed to
+`OcptScheduleAlertsPanel` as its `footer` only while the project is shared): the duplicates and
+contradictions a merge left, which belong to the other modes' tables and are described in
+[`sync.md`](sync.md). It adds nothing to the counts, the summary or the day badges below, which
+are the schedule's own.
+
 - **`lib/models/rules/ocpt_schedule_alerts.dart`** (pure, no Flutter, no drift,
   no `Tr`) is what the mode says about a plan before the plan breaks: a sealed `OcptScheduleAlert`
   per kind, each carrying **ids and figures alone** — resolving a name and writing the sentence is

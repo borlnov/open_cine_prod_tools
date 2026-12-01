@@ -668,6 +668,29 @@ the tree close it, and so does the card being decided. The raw source tints the 
 list puts a dot on the scene and the inspector a group at its top. When a merge changes the line
 under the caret, a short notice says who wrote the change (`ocptChangedAroundLine`).
 
+**Work inside a deleted object.** The card of an edit that met a delete tells what the editor was
+doing inside the object in words (`OcptConflictWorkList`): the rows of `OcptFieldConflict.workRows`
+counted by kind (`ocptWorkCountsByTable`, `conflictWorkItems`: « Léa y ajoutait ou modifiait 2 plans
+et 1 décor »), opening on the places of the first twenty (`ocptWorkPlacesShown`, whose places the
+bloc reads with the cards; the rest is counted). `editedValues` never holds the `@work` key: the
+model strips it where the rows are read, so no card, announcement key or restore sees it. A scene
+(`ocptCanRestoreDeletedRow`) offers only `Leave deleted` and says its heading left the text and,
+when shots are among the work, that they are listed under the shot list's orphaned shots.
+
+**Alerts** are the other display of ADR 0038, separate from the conflicts. `OcptConsistencyBloc`
+(workspace-level, `lib/ui/pages/workspace/consistency/`) holds the `OcptConsistencyReport` of
+`OcptConsistencyService.load`: the alerts, the places of their rows, and per row who created it and
+the values the rules compared (`OcptConsistencyRowDetail`, read from the snapshot, never stored),
+and whether the project is paired. It reads again after a sync that applied a table the rules read
+(`sync_devices` forces it, a name arriving changing no fingerprint), after a local save while the
+project is shared (debounced) and when a session starts or stops, and each read answers `null`
+when the fingerprint did not move. A duplicate card says what it is (« 2 personnes semblent être la
+même »), lists its rows with their place, who added them and what tells them apart, a `View` each
+(`ocptGoToObject`, shared with the conflicts panel), `Not a duplicate` (`dismiss`, which says it
+applies to everyone) and, for roles, `Merge` (`mergeRoles`, through the page's confirmation). A
+contradiction is one sentence and a `View`. The `Alerts` tabs are in
+[`foundations.md`](foundations.md).
+
 ### Presence
 
 `OcptPresenceService` rides the same transport a paired project already syncs over. It heartbeats

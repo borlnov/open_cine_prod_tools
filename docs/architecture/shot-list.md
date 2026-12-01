@@ -408,7 +408,11 @@ panel frame and its row in the board dock and the floor plan tab and card carry 
 `OcptConflictRowMark`; the sequence and the shot count what they contain
 (`OcptConflictsState.openWithin`, a roll-up worked out once per state), a deleted panel marks the
 shot that held it and nothing else. The shot inspector opens with `OcptConflictInspectorGroup` for
-the shot and what it contains; the card of a deleted object stays in the `Conflicts` tab. The
+the shot and what it contains; the card of a deleted object stays in the `Conflicts` tab. The right
+dock has an `Alerts` tab while
+the project is shared (`OcptShotListRightDockTab.alerts`); no rule reads a shot list table today, so
+it reads "Nothing to check". A deleted scene's card lists the shots written under it and says they
+are in the orphaned shots group of the sequence tree. The
 framing, camera move, sound, notes and location notes fields, and a panel's comment, tint their
 label and border while a conflict is open about them. `OcptShotListConflictHost` makes a decision
 wait for what the mode holds unsaved (`flushAllPendingWrites`) and honours

@@ -155,6 +155,23 @@ the persistence, the project versions, the sync-ready data model and the read-on
     that shows an object a conflict can be about mounts `OcptConflictRowMark` on its rows and
     `OcptConflictInspectorGroup` at the top of the content its inspector or sheet scrolls, both read
     from the state by `openFor(table, rowId[, column])`.
+    **The `Alerts` dock tab is the same case.** The shot list, breakdown, resources and budget docks
+    gain an `alerts` value in their `…RightDockTab` enum (before `versions`, as in the schedule),
+    hosting `OcptConsistencyPanel`; the schedule keeps its own `Alerts` tab and gets an
+    `OcptConsistencySection` below its own alerts, which change in nothing (a `footer` of
+    `OcptScheduleAlertsPanel`). Their bloc, `OcptConsistencyBloc`
+    (`lib/ui/pages/workspace/consistency/`), is provided by the workspace page beside the
+    conflicts bloc for the same reason: one list of alerts, filtered by mode when read
+    (`alertsOf(mode)`). It reads `OcptConsistencyService.load` with the fingerprint of the last
+    report, so a sync, a save or the project opening costs one aggregate query and no computation
+    unless a row the rules read moved (`alone`/`paired` is part of the fingerprint, so a sharing
+    session starting reads again); nothing is read while a person types. The tab is **offered only
+    while the project is paired** (`isShared`), and a tab remembered from a shared project falls
+    back to `versions`. Its count is neutral (`OcptRightDockTabLabel.neutralBadgeCount`): never the
+    conflict amber, never added to a conflict count, with no dot on the mode switcher and no
+    notice. A merge of roles is asked of the page (`OcptConsistencyMergeConfirmation`,
+    `ocptConfirmConsistencyMerge`, an `OcptConfirmDialog`) and a read-only preview withholds both
+    actions. The widgets mount without the bloc (`OcptConsistencyBuilder`) and then show nothing.
   - **The epochs.** `MixinOcptModeState` makes the mode's state carry `reloadEpoch`, moved by every
     emit that replaces data a view can read, and `selectionEpoch`, moved by every emit that
     changes the selection **even to the same row** (selecting the shown sequence again must still
