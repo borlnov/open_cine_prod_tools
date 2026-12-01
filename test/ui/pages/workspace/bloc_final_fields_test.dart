@@ -65,6 +65,14 @@ const _allowed = <String, String>{
       "notice is never repeated",
   "conflicts_bloc.dart:_knownProjectPath":
       "mirrors the project the last read was about, set by a read a stream listener asks for",
+  "consistency_bloc.dart:_isActing":
+      "marks the action in flight, which a state emitted later would report too late",
+  "consistency_bloc.dart:_hadSession":
+      "mirrors whether a sync session ran at the last status a stream listener was told of",
+  "consistency_bloc.dart:_isReloadForced":
+      "set by a stream listener, outside any handler, for the debounced read to honour",
+  "consistency_bloc.dart:_reloadTimer":
+      "the debounce of a read a save or a sync asked for, outside any handler",
   "mixin_ocpt_mode_bloc.dart:_isClosing": "set by close, which no handler runs in",
   "mixin_ocpt_mode_bloc.dart:_flushers": "a registry of callbacks, which a state cannot compare",
   "mixin_ocpt_mode_bloc.dart:_awaited": "a registry of completers, which a state cannot compare",
