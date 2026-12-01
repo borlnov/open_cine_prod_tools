@@ -30,6 +30,9 @@ import 'package:open_cine_prod_tools/types/ocpt_quiet_tick_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_screenplay_merge_outcome.dart';
 import 'package:sqlite3/sqlite3.dart' show SqliteException;
 
+/// The Dart name of the column that holds the id of a row.
+const _idColumn = 'id';
+
 /// Thrown inside [OcptMergeService.applyChangeset]'s transaction when the changeset names a table
 /// or a column this replica does not know, or when the merge of a screenplay's text fails, so the
 /// transaction rolls back what the changeset had already applied; caught by the same method, which
@@ -610,15 +613,42 @@ class OcptMergeService extends AbsOcptService {
       allLocalStamps: localStamps,
     );
 
+    // The floors of a row are the creator's whose `id` stamp wins: two creations whose ids met
+    // apart, the loser's floors never leave its device, so the floors cannot be settled by the
+    // devices alone, or the replicas would keep different ones for ever.
+    final incomingId = genericIncoming.where((stamp) => stamp.columnName == _idColumn).firstOrNull;
+    final localId = localStamps[_idColumn];
+    var idWinnerDevice = localId?.deviceId;
+    if (incomingId != null &&
+        ocptIncomingStampWins(
+          incomingVersion: incomingId.version,
+          incomingDeviceId: incomingId.deviceId,
+          localVersion: localId?.version,
+          localDeviceId: localId?.deviceId,
+        )) {
+      idWinnerDevice = incomingId.deviceId;
+    }
+
+    bool wins(OcptFieldStamp stamp) {
+      final local = localStamps[stamp.columnName];
+      if (stamp.version == ocptFloorStampVersion &&
+          local != null &&
+          local.version == ocptFloorStampVersion &&
+          idWinnerDevice != null) {
+        return stamp.deviceId == idWinnerDevice && local.deviceId != idWinnerDevice;
+      }
+
+      return ocptIncomingStampWins(
+        incomingVersion: stamp.version,
+        incomingDeviceId: stamp.deviceId,
+        localVersion: local?.version,
+        localDeviceId: local?.deviceId,
+      );
+    }
+
     final genericWinners = [
       for (final stamp in genericIncoming)
-        if (ocptIncomingStampWins(
-          incomingVersion: stamp.version,
-          incomingDeviceId: stamp.deviceId,
-          localVersion: localStamps[stamp.columnName]?.version,
-          localDeviceId: localStamps[stamp.columnName]?.deviceId,
-        ))
-          stamp,
+        if (wins(stamp)) stamp,
     ];
 
     if (genericWinners.isNotEmpty) {

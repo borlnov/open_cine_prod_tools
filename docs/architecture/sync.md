@@ -490,9 +490,11 @@ person wrote.**
   known by `OcptKnowledgeOps`, never detected, never a reason for a card. Role of the text: every
   column but its id is a floor, so a rename, a casting, notes or a deletion made elsewhere are
   never reverted by a replica that mints the role later with a higher clock. Two floors of one
-  column settle by their devices, like two equal versions. Rows of an older build keep the stamps
-  they have, and a restore writes real stamps, since it is a person's choice. Two replicas that
-  retain different candidates leave two retained candidacies and one cast: the merge tells it in
+  column settle by the creator whose `id` stamp wins the row (the loser's floors may never leave
+  its device, so the devices alone could leave each replica its own). Rows of an older build keep
+  the stamps they have, and a restore writes real stamps, since it is a person's choice. Two
+  replicas that retain different candidates leave two retained candidacies and one cast: the
+  merge tells it in
   the journal on the cast of the role (`OcptCastDisagreementOps`) and a person decides.
 - **Roles of the text.** `OcptRoleIndexReconcileOps` creates a role under
   `ocptDeterministicScreenplayRoleId(name)` and its episode link under the id of the pair: a

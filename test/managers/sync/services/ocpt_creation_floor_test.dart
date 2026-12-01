@@ -377,6 +377,49 @@ void main() {
     }
   });
 
+  for (final variant in variants) {
+    test(
+      'the floors of a row follow the winner of its id, and the dumps are equal '
+      '(${variant.typedIsAhead ? 'A ahead' : 'B ahead'}, ${variant.reversed ? 'B first' : 'A first'})',
+      () async {
+        final all = await shared();
+        // A holds one more role, not shared yet, so that each mint computes another sort key.
+        await all[0].insertRow(
+          all[0].database.ocptRolesTable,
+          'role-extra',
+          OcptRolesTableCompanion.insert(
+            id: 'role-extra',
+            name: 'EXTRA',
+            kind: OcptRoleKind.silent,
+            sortKey: const Value('z'),
+          ),
+        );
+        await raiseClock(variant.typedIsAhead ? all[0] : all[1]);
+        for (final replica in all) {
+          await replica.save(_text);
+        }
+        // One reads the other's mint before it has pushed its own: its id stamp may lose there.
+        final first = variant.reversed ? all[1] : all[0];
+        final second = variant.reversed ? all[0] : all[1];
+        await first.sync(relay);
+        final pulled = await second.changesetService.pullAndApply(
+          database: second.database,
+          storage: relay,
+          relayId: 'relay-1',
+        );
+        expect(pulled.status.isSuccess, isTrue);
+        await settle(all, reversed: variant.reversed);
+
+        final roleId = ocptDeterministicScreenplayRoleId('ANNE');
+        final keys = {for (final replica in all) await replica.read('roles', roleId, 'sort_key')};
+        expect(keys, hasLength(1));
+        final sent = await relayChangesetCount(relay);
+        await settle(all);
+        expect(await relayChangesetCount(relay), sent);
+      },
+    );
+  }
+
   test('a deleted role of the text is not brought back by a mint of a replica far ahead', () async {
     final all = await shared();
     final roleId = ocptDeterministicScreenplayRoleId('ANNE');
