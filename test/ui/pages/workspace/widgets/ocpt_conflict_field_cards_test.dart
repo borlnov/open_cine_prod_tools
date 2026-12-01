@@ -383,7 +383,6 @@ void main() {
             table: 'people',
             rowId: 'p1',
             kind: OcptSyncConflictKind.editVersusDelete,
-            loserDeviceId: 'device-own',
             workRows: const ['shots/shot-1'],
           ),
         ],
