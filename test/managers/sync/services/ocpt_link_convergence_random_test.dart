@@ -51,7 +51,8 @@ void main() {
               .customSelect(
                 "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' "
                 "AND name NOT IN ('row_field_versions', 'sync_device_knowledge', "
-                "'sync_quiet_ticks', 'screenplay_snapshots', 'screenplay_text_checkpoints', "
+                "'sync_quiet_ticks', 'fold_typists', 'screenplay_snapshots', "
+                "'screenplay_text_checkpoints', "
                 "'screenplay_sync_heads', "
                 "'sync_parked_changesets', 'sync_relay_cursors', 'project_versions', "
                 "'local_erasures', 'sync_pairings') ORDER BY name",
