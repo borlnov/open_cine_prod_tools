@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/rules/ocpt_consistency_alert.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_consistency_alerts.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_consistency_report.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_object_place.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 
@@ -58,7 +59,12 @@ class OcptConsistencyService extends AbsOcptService {
       return null;
     }
     if (!await OcptConsistencySnapshotOps.isPaired(database)) {
-      return OcptConsistencyReport(fingerprint: fingerprint, alerts: const [], places: const {});
+      return OcptConsistencyReport(
+        fingerprint: fingerprint,
+        alerts: const [],
+        places: const {},
+        isPaired: false,
+      );
     }
 
     final dismissed = {
@@ -68,10 +74,9 @@ class OcptConsistencyService extends AbsOcptService {
               .get())
         row.read<String>('alert_key'),
     };
+    final snapshot = await OcptConsistencySnapshotOps.load(database);
     final alerts = [
-      for (final alert in ocptComputeConsistencyAlerts(
-        await OcptConsistencySnapshotOps.load(database),
-      ))
+      for (final alert in ocptComputeConsistencyAlerts(snapshot))
         if (!dismissed.contains(alert.key)) alert,
     ];
     final keys = <OcptRowKey>{for (final alert in alerts) ...alert.rows};
@@ -80,6 +85,14 @@ class OcptConsistencyService extends AbsOcptService {
       fingerprint: fingerprint,
       alerts: alerts,
       places: await OcptObjectPlaceOps.load(database: database, keys: keys),
+      details: {
+        for (final row in snapshot.allRows)
+          if (keys.contains(row.row))
+            ocptPlaceKey(row.row.$1, row.row.$2): OcptConsistencyRowDetail(
+              creatorDeviceId: row.creatorDeviceId,
+              fields: row.fields,
+            ),
+      },
     );
   });
 

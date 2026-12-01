@@ -127,6 +127,23 @@ void main() {
     expect((await report(all[0])).countsByMode.keys, isNotEmpty);
   });
 
+  test(
+    'a report tells who created each row and the values compared, and that it is paired',
+    () async {
+      final all = await shared();
+      await addPerson(all[0], 'p-a', email: 'anne@example.org');
+      await addPerson(all[1], 'p-b');
+      await settle(all);
+
+      final read = await report(all[0]);
+      expect(read.isPaired, isTrue);
+      expect(read.details['people/p-a']?.creatorDeviceId, 'device-a');
+      expect(read.details['people/p-b']?.creatorDeviceId, 'device-b');
+      expect(read.details['people/p-a']?.fields['email'], 'anne@example.org');
+      expect(read.details['people/p-b']?.fields['lastName'], 'Dupont');
+    },
+  );
+
   test('a project that is not paired has no alert', () async {
     final all = await shared(isPaired: false);
     await addPerson(all[0], 'p-a');
@@ -134,6 +151,7 @@ void main() {
     await settle(all);
 
     expect((await report(all[0])).alerts, isEmpty);
+    expect((await report(all[0])).isPaired, isFalse);
   });
 
   test('a person made twice by one device is no alert', () async {

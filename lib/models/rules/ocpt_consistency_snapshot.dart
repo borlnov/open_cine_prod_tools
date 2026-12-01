@@ -39,6 +39,18 @@ class OcptConsistencySnapshot {
   /// The live commitments that name a line (`posteId`, `linePosteId`, `lineId`).
   final List<OcptAlertRow> commitments;
 
+  /// Get every row of the snapshot, whatever it was read for.
+  Iterable<OcptAlertRow> get allRows => [
+    ...people,
+    ...locations,
+    ...sets,
+    ...elements,
+    ...roles,
+    ...entries,
+    ...windows,
+    ...commitments,
+  ];
+
   /// Class constructor
   const OcptConsistencySnapshot({
     this.people = const [],
