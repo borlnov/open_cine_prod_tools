@@ -276,15 +276,16 @@ class OcptConsistencyBloc extends BlocForMixin<OcptConsistencyState>
     _isActing = true;
     try {
       for (final mergedRoleId in event.mergedRoleIds) {
+        if (isFailure) {
+          continue;
+        }
+
         final merged = await service.mergeRoles(
           database: project.database,
           keptRoleId: event.keptRoleId,
           mergedRoleId: mergedRoleId,
         );
-        if (merged.isError) {
-          isFailure = true;
-          break;
-        }
+        isFailure = merged.isError;
         isDone = isDone || merged.value == OcptConflictResolveOutcome.resolved;
       }
       if (isDone) {
@@ -320,32 +321,24 @@ class OcptConsistencyBloc extends BlocForMixin<OcptConsistencyState>
         database: project.fileDatabase,
         knownFingerprint: known,
       );
-      if (read.isError) {
-        return;
-      }
-
-      final report = read.value;
-      if (report == null) {
-        if (state.isReadOnly != project.isReadOnly) {
-          emit(state.copyWith(isReadOnly: project.isReadOnly));
+      final report = read.isError ? null : read.value;
+      if (!read.isError && report == null && state.isReadOnly != project.isReadOnly) {
+        emit(state.copyWith(isReadOnly: project.isReadOnly));
+      } else if (report != null) {
+        final names = await syncManager.deviceService.loadNames(database: project.fileDatabase);
+        final ownDeviceId = state.ownDeviceId.isNotEmpty
+            ? state.ownDeviceId
+            : (await _propertiesManager?.loadOrCreateDeviceId()) ?? '';
+        if (!names.isError) {
+          emit(
+            state.copyWithRead(
+              report: report,
+              deviceNames: names.value ?? const {},
+              ownDeviceId: ownDeviceId,
+              isReadOnly: project.isReadOnly,
+            ),
+          );
         }
-
-        return;
-      }
-
-      final names = await syncManager.deviceService.loadNames(database: project.fileDatabase);
-      final ownDeviceId = state.ownDeviceId.isNotEmpty
-          ? state.ownDeviceId
-          : (await _propertiesManager?.loadOrCreateDeviceId()) ?? '';
-      if (!names.isError) {
-        emit(
-          state.copyWithRead(
-            report: report,
-            deviceNames: names.value ?? const {},
-            ownDeviceId: ownDeviceId,
-            isReadOnly: project.isReadOnly,
-          ),
-        );
       }
     } catch (error, stackTrace) {
       _logger.w("The alerts could not be read: ${error.runtimeType}", null, stackTrace);
