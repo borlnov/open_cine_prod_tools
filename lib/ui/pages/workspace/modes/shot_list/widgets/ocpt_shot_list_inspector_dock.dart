@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_metadata_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_panels_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency_panel.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
 
 /// The shot list's tabbed right dock, the shell's `rightPanel`: the shot inspector, the shot's
@@ -105,6 +106,7 @@ class OcptShotListInspectorDock extends StatelessWidget {
             : state.snapshot?.placementsByShotId[selectedShot.id] ?? const [],
       ),
       versionsChild: OcptShotListVersionsPanel(state: state),
+      alertsChild: const OcptConsistencyPanel(mode: OcptWorkspaceMode.shotList),
       conflictsChild: const OcptConflictsPanel(mode: OcptWorkspaceMode.shotList),
       onTabSelected: (tab) =>
           context.read<OcptShotListBloc>().add(OcptShotListRightDockTabSelectedEvent(tab: tab)),

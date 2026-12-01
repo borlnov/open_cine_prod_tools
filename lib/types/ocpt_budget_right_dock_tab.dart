@@ -13,6 +13,9 @@ enum OcptBudgetRightDockTab {
   /// figures behind it and what to do next (`docs/architecture/budget.md`).
   inspector,
 
+  /// {@macro open_cine_prod_tools.consistencyDockTab}
+  alerts,
+
   /// {@macro open_cine_prod_tools.versionsDockTab}
   versions,
 

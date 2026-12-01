@@ -412,36 +412,8 @@ class _OcptPanelRow extends StatelessWidget {
     );
   }
 
-  /// Bring the object [request] names into view: through the handler of this mode when it is the
-  /// object's own, or by switching to the mode the object is edited in.
-  void _goToObject(BuildContext context, OcptConflictGoToRequest request) {
-    final requestMode = request.mode;
-    if (requestMode == null) {
-      return;
-    }
-
-    final requestEpisodeId = request.episodeId;
-    final selectedEpisodeId = ocptSelectedEpisodeId(context);
-    final switchedEpisodeId =
-        requestEpisodeId != null &&
-            selectedEpisodeId != null &&
-            requestEpisodeId != selectedEpisodeId
-        ? requestEpisodeId
-        : null;
-    final handler = onGoToObjectRequested;
-    if (requestMode == mode && handler != null && switchedEpisodeId == null) {
-      handler(request);
-
-      return;
-    }
-
-    // An object of another episode is reached through the workspace, which selects the episode
-    // first, even from the mode that edits it.
-    ocptRequestMode(
-      context,
-      requestMode,
-      episodeId: switchedEpisodeId,
-      revealRequest: OcptObjectRevealRequest(request: request),
-    );
-  }
+  /// Bring the object [request] names into view, through the handler of this mode when it is the
+  /// object's own.
+  void _goToObject(BuildContext context, OcptConflictGoToRequest request) =>
+      ocptGoToObject(context, mode: mode, request: request, handler: onGoToObjectRequested);
 }

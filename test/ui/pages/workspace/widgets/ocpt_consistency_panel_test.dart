@@ -1,0 +1,265 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'package:act_flutter_utility/act_flutter_utility.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/ocpt_conflict_go_to_request.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_consistency_alert.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/consistency/consistency_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/consistency/consistency_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency_card.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_state.dart';
+
+import 'ocpt_consistency_test_doubles.dart';
+
+/// A workspace bloc recording the events it is sent, answering what the panel reads of it.
+class _RecordingWorkspaceBloc extends Fake implements OcptWorkspaceBloc {
+  /// The events the panel sent, oldest first.
+  final List<BlocEventForMixin> events = [];
+
+  /// The workspace, on the resources.
+  @override
+  OcptWorkspaceState get state => const OcptWorkspaceState(
+    isLoading: false,
+    mode: OcptWorkspaceMode.resources,
+    revealRequest: null,
+    episodes: [],
+    selectedEpisodeId: null,
+  );
+
+  /// Record [event] instead of handling it.
+  @override
+  void add(BlocEventForMixin event) => events.add(event);
+}
+
+/// Run the tests of the `Alerts` tab of the docks and of the schedule's `Consistency` section.
+void main() {
+  /// Mount the panel of [mode] over [state], [width] wide.
+  Future<StubConsistencyBloc> pumpPanel(
+    WidgetTester tester,
+    OcptConsistencyState state, {
+    OcptWorkspaceMode mode = OcptWorkspaceMode.resources,
+    double width = 420,
+    Locale? locale,
+    ValueChanged<OcptConflictGoToRequest>? onGoToObject,
+    OcptWorkspaceBloc? workspace,
+  }) async {
+    final bloc = StubConsistencyBloc();
+    addTearDown(bloc.close);
+    bloc.seed(state);
+    var panel = wrapWithConsistency(
+      OcptConsistencyPanel(mode: mode, onGoToObjectRequested: onGoToObject),
+      bloc: bloc,
+      width: width,
+      locale: locale,
+    );
+    if (workspace != null) {
+      panel = RepositoryProvider<OcptWorkspaceBloc>.value(value: workspace, child: panel);
+    }
+    await tester.pumpWidget(panel);
+    await tester.pump();
+
+    return bloc;
+  }
+
+  Tr trOf(WidgetTester tester) => Tr.of(tester.element(find.byType(OcptConsistencyPanel)));
+
+  testWidgets('a duplicate says what it is, who created each row, and what tells them apart', (
+    tester,
+  ) async {
+    await pumpPanel(tester, testConsistencyState(alerts: [testDuplicatePeople]));
+    final tr = trOf(tester);
+
+    expect(find.text(tr.consistencyDuplicatePersonTitle(2)), findsOneWidget);
+    expect(find.text(tr.consistencySummary(1)), findsOneWidget);
+    expect(find.textContaining('Anne Dupont'), findsNWidgets(2));
+    expect(find.text('${tr.consistencyRowAddedByYou} · 0612345678'), findsOneWidget);
+    expect(find.text('${tr.consistencyRowAddedBy('Julie')} · anne@example.org'), findsOneWidget);
+    expect(find.text(tr.consistencyActionView), findsNWidgets(2));
+    expect(find.text(tr.consistencyActionDismiss), findsOneWidget);
+    expect(find.text(tr.consistencyDismissHint), findsOneWidget);
+    // Only roles can be merged.
+    expect(find.text(tr.consistencyActionMerge), findsNothing);
+  });
+
+  testWidgets('the alerts of a mode are the ones of its own tables only', (tester) async {
+    await pumpPanel(tester, testConsistencyState(), mode: OcptWorkspaceMode.budget);
+    final tr = trOf(tester);
+
+    expect(find.text(tr.consistencySummary(1)), findsOneWidget);
+    expect(find.text(tr.consistencyDuplicatePersonTitle(2)), findsNothing);
+    expect(find.text(tr.consistencyContradictionEntry('120.00', '80.50')), findsOneWidget);
+  });
+
+  testWidgets('a contradiction is one sentence naming the values, with a way to view it', (
+    tester,
+  ) async {
+    await pumpPanel(
+      tester,
+      testConsistencyState(alerts: [testEntryAlert]),
+      mode: OcptWorkspaceMode.budget,
+    );
+    final tr = trOf(tester);
+
+    expect(find.text(tr.consistencyContradictionEntry('120.00', '80.50')), findsOneWidget);
+    expect(find.text(tr.consistencyActionView), findsOneWidget);
+    expect(find.text(tr.consistencyActionDismiss), findsNothing);
+    expect(find.text(tr.consistencyActionMerge), findsNothing);
+  });
+
+  testWidgets('roles can be merged, and the card only asks', (tester) async {
+    final bloc = await pumpPanel(tester, testConsistencyState(alerts: [testDuplicateRoles]));
+    final tr = trOf(tester);
+
+    await tester.tap(find.text(tr.consistencyActionMerge));
+    await tester.pump();
+
+    expect(find.text(tr.consistencyMergeTitle), findsNothing);
+    final event = bloc.events.single as OcptConsistencyMergeRequestedEvent;
+    expect(event.alert, testDuplicateRoles);
+  });
+
+  testWidgets('saying it is no duplicate sends the alert to be dismissed', (tester) async {
+    final bloc = await pumpPanel(tester, testConsistencyState(alerts: [testDuplicatePeople]));
+    final tr = trOf(tester);
+
+    await tester.tap(find.text(tr.consistencyActionDismiss));
+    await tester.pump();
+
+    final event = bloc.events.single as OcptConsistencyDismissRequestedEvent;
+    expect(event.alert, testDuplicatePeople);
+  });
+
+  testWidgets('a read-only preview keeps the cards and withholds what writes', (tester) async {
+    await pumpPanel(tester, testConsistencyState(alerts: [testDuplicateRoles], isReadOnly: true));
+    final tr = trOf(tester);
+
+    expect(find.text(tr.consistencyDuplicateRoleTitle(2)), findsOneWidget);
+    expect(find.text(tr.consistencyActionView), findsNWidgets(2));
+    expect(find.text(tr.consistencyActionMerge), findsNothing);
+    expect(find.text(tr.consistencyActionDismiss), findsNothing);
+    expect(find.text(tr.consistencyDismissHint), findsNothing);
+  });
+
+  testWidgets('a project with nothing to check says so', (tester) async {
+    await pumpPanel(tester, testConsistencyState(alerts: const []));
+
+    expect(find.text(trOf(tester).consistencyEmpty), findsOneWidget);
+    expect(find.byType(Card), findsNothing);
+  });
+
+  testWidgets('viewing a row selects it through the mode that edits it', (tester) async {
+    final requests = <OcptConflictGoToRequest>[];
+    await pumpPanel(
+      tester,
+      testConsistencyState(alerts: [testDuplicatePeople]),
+      onGoToObject: requests.add,
+    );
+    final tr = trOf(tester);
+
+    await tester.tap(find.text(tr.consistencyActionView).last);
+    await tester.pump();
+
+    expect(requests.single.tableName, 'people');
+    expect(requests.single.rowId, 'p-b');
+    expect(requests.single.mode, OcptWorkspaceMode.resources);
+  });
+
+  testWidgets('viewing a row of another mode switches to it, landing on the object', (
+    tester,
+  ) async {
+    final workspace = _RecordingWorkspaceBloc();
+    final bloc = StubConsistencyBloc()..seed(testConsistencyState(alerts: [testEntryAlert]));
+    addTearDown(bloc.close);
+    await tester.pumpWidget(
+      RepositoryProvider<OcptWorkspaceBloc>.value(
+        value: workspace,
+        child: wrapWithConsistency(
+          const OcptConsistencySection(mode: OcptWorkspaceMode.budget),
+          bloc: bloc,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(
+      find.text(Tr.of(tester.element(find.byType(OcptConsistencySection))).consistencyActionView),
+    );
+    await tester.pump();
+
+    final event = workspace.events.single as OcptWorkspaceModeSelectedEvent;
+    expect(event.mode, OcptWorkspaceMode.budget);
+    expect((event.revealRequest! as OcptObjectRevealRequest).request.rowId, 'e-1');
+  });
+
+  testWidgets('many alerts are built lazily', (tester) async {
+    final many = [
+      for (var i = 0; i < 200; i++)
+        testAlert(OcptConsistencyRule.duplicatePerson, [('people', 'x$i'), ('people', 'y$i')]),
+    ];
+    await pumpPanel(tester, testConsistencyState(alerts: many));
+
+    expect(find.byType(OcptConsistencyDuplicateCard).evaluate().length, lessThan(30));
+  });
+
+  testWidgets('the cards fit a narrow dock and a phone width', (tester) async {
+    for (final width in [260.0, 360.0]) {
+      await pumpPanel(tester, testConsistencyState(alerts: [testDuplicateRoles]), width: width);
+
+      expect(tester.takeException(), isNull, reason: 'width $width');
+    }
+  });
+
+  testWidgets('both languages read the same cards', (tester) async {
+    for (final locale in const [Locale('en', 'GB'), Locale('fr')]) {
+      await pumpPanel(tester, testConsistencyState(), locale: locale);
+      final tr = trOf(tester);
+
+      expect(find.text(tr.consistencySummary(2)), findsOneWidget, reason: '$locale');
+      expect(find.text(tr.consistencyDuplicateRoleTitle(2)), findsOneWidget, reason: '$locale');
+      expect(find.text(tr.consistencyActionDismiss), findsWidgets, reason: '$locale');
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('the schedule section draws nothing while the project is not shared', (tester) async {
+    final bloc = StubConsistencyBloc()..seed(testConsistencyState(isPaired: false));
+    addTearDown(bloc.close);
+    await tester.pumpWidget(
+      wrapWithConsistency(
+        const OcptConsistencySection(mode: OcptWorkspaceMode.schedule),
+        bloc: bloc,
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(Text), findsNothing);
+  });
+
+  testWidgets('the schedule section says it holds nothing when the shoot has no alert', (
+    tester,
+  ) async {
+    final bloc = StubConsistencyBloc()..seed(testConsistencyState());
+    addTearDown(bloc.close);
+    await tester.pumpWidget(
+      wrapWithConsistency(
+        const OcptConsistencySection(mode: OcptWorkspaceMode.schedule),
+        bloc: bloc,
+      ),
+    );
+    await tester.pump();
+    final tr = Tr.of(tester.element(find.byType(OcptConsistencySection)));
+
+    expect(find.text(tr.consistencySectionTitle), findsOneWidget);
+    expect(find.text(tr.consistencyEmpty), findsOneWidget);
+  });
+}

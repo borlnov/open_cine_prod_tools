@@ -19434,5 +19434,216 @@
         "type": "int"
       }
     }
+  },
+  "consistencyDockTabLabel": "Alerts",
+  "@consistencyDockTabLabel": {
+    "description": "Label of the Alerts tab of the right dock of the modes that show consistency alerts",
+    "context": "Tab row of the right dock",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencySectionTitle": "Consistency",
+  "@consistencySectionTitle": {
+    "description": "Title of the section of consistency alerts below the schedule's own alerts",
+    "context": "Schedule Alerts dock tab",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencyEmpty": "Nothing to check: this project has no duplicate and no contradiction.",
+  "@consistencyEmpty": {
+    "description": "Empty state of the consistency alerts",
+    "context": "Alerts panel body",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencySummary": "{count, plural, one{1 thing to check} other{{count} things to check}}",
+  "@consistencySummary": {
+    "description": "Heading of the list of consistency alerts",
+    "context": "Alerts panel",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "consistencyDuplicatePersonTitle": "{count} people seem to be the same person",
+  "@consistencyDuplicatePersonTitle": {
+    "description": "Headline of an alert about people added twice",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "consistencyDuplicateLocationTitle": "{count} locations seem to be the same place",
+  "@consistencyDuplicateLocationTitle": {
+    "description": "Headline of an alert about locations added twice",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "consistencyDuplicateSetTitle": "{count} sets seem to be the same set",
+  "@consistencyDuplicateSetTitle": {
+    "description": "Headline of an alert about sets added twice",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "consistencyDuplicateElementTitle": "{count} elements seem to be the same element",
+  "@consistencyDuplicateElementTitle": {
+    "description": "Headline of an alert about elements added twice",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "consistencyDuplicateRoleTitle": "{count} roles seem to be the same role",
+  "@consistencyDuplicateRoleTitle": {
+    "description": "Headline of an alert about roles added twice",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "consistencyRowAddedBy": "Added by {who}",
+  "@consistencyRowAddedBy": {
+    "description": "Who created one of the rows of a duplicate alert",
+    "context": "Alert card row",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "consistencyRowAddedByYou": "Added by you",
+  "@consistencyRowAddedByYou": {
+    "description": "This device created one of the rows of a duplicate alert",
+    "context": "Alert card row",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencyActionView": "View",
+  "@consistencyActionView": {
+    "description": "Action bringing a row of an alert into view",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencyActionMerge": "Merge",
+  "@consistencyActionMerge": {
+    "description": "Action merging the duplicate roles of an alert into one",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencyActionDismiss": "Not a duplicate",
+  "@consistencyActionDismiss": {
+    "description": "Action saying the rows of an alert are different objects",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencyDismissHint": "“Not a duplicate” applies to everyone working on this project.",
+  "@consistencyDismissHint": {
+    "description": "Says who a dismissal applies to",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencyContradictionEntry": "A cash entry has both a debit ({debit}) and a credit ({credit}); it should have only one.",
+  "@consistencyContradictionEntry": {
+    "description": "Sentence of an alert about a cash entry with two sides",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {
+      "debit": {
+        "type": "String"
+      },
+      "credit": {
+        "type": "String"
+      }
+    }
+  },
+  "consistencyContradictionWindow": "{object}: the end is before the start.",
+  "@consistencyContradictionWindow": {
+    "description": "Sentence of an alert about a period that ends before it starts",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {
+      "object": {
+        "type": "String"
+      }
+    }
+  },
+  "consistencyContradictionCommitment": "{object}: the budget line it names belongs to another poste.",
+  "@consistencyContradictionCommitment": {
+    "description": "Sentence of an alert about a commitment on a line of another poste",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {
+      "object": {
+        "type": "String"
+      }
+    }
+  },
+  "consistencyMergeTitle": "Merge these roles?",
+  "@consistencyMergeTitle": {
+    "description": "Title of the dialog confirming the merge of duplicate roles",
+    "context": "Dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencyMergeMessage": "The {count} roles named “{name}” become one. What is attached to the others (casting, shots, breakdown, schedule) moves to the first, and the others are deleted.",
+  "@consistencyMergeMessage": {
+    "description": "Message of the dialog confirming the merge of duplicate roles",
+    "context": "Dialog",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "consistencyMergeConfirm": "Merge",
+  "@consistencyMergeConfirm": {
+    "description": "Confirm button of the merge of duplicate roles",
+    "context": "Dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencyNoticeFailed": "The alert could not be updated.",
+  "@consistencyNoticeFailed": {
+    "description": "Notice when writing an action on an alert failed",
+    "context": "Notice",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencyNoticeNothingToMerge": "These roles can no longer be merged: they have changed.",
+  "@consistencyNoticeNothingToMerge": {
+    "description": "Notice when the roles of an alert changed before they were merged",
+    "context": "Notice",
+    "type": "text",
+    "placeholders": {}
   }
 }

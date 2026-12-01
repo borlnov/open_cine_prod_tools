@@ -21,6 +21,11 @@ class OcptRightDockTabLabel extends StatelessWidget {
   /// How many items wait on this tab, shown as a small count beside the label, or zero for none.
   final int badgeCount;
 
+  /// How many items a tab that is no cause for alarm holds, shown as a small neutral count beside
+  /// the label (the consistency alerts, which are never counted with the conflicts), or zero for
+  /// none. Ignored while [badgeCount] shows.
+  final int neutralBadgeCount;
+
   /// Class constructor
   const OcptRightDockTabLabel({
     super.key,
@@ -28,6 +33,7 @@ class OcptRightDockTabLabel extends StatelessWidget {
     required this.isActive,
     required this.onTap,
     this.badgeCount = 0,
+    this.neutralBadgeCount = 0,
   });
 
   /// Build the right dock tab label as an [InkWell].
@@ -57,6 +63,23 @@ class OcptRightDockTabLabel extends StatelessWidget {
                 ),
               ],
             ),
+            if (badgeCount <= 0 && neutralBadgeCount > 0) ...[
+              const SizedBox(width: 4),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusLarge),
+                ),
+                child: Text(
+                  '$neutralBadgeCount',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
             if (badgeCount > 0) ...[
               const SizedBox(width: 4),
               Container(

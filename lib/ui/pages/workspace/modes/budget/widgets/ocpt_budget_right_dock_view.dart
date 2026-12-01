@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_help.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_right_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_project_version_create_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_project_versions_panel.dart';
 
@@ -91,6 +92,7 @@ class OcptBudgetRightDockView extends StatelessWidget {
         onRevenueDeletionRequested: onRevenueDeletionRequested,
       ),
       versionsChild: _OcptBudgetVersions(state: state),
+      alertsChild: const OcptConsistencyPanel(mode: OcptWorkspaceMode.budget),
       conflictsChild: const OcptConflictsPanel(mode: OcptWorkspaceMode.budget),
       // Never withheld under a preview, since it writes nothing (`OcptBudgetHelp`'s own doc
       // comment).

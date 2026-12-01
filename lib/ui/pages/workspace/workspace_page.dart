@@ -11,6 +11,8 @@ import 'package:open_cine_prod_tools/ui/pages/editor/editor_page.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/consistency/consistency_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/consistency/consistency_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/breakdown_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_mode.dart';
@@ -19,6 +21,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_lis
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_confirmation.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_notice_message.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency_confirmation.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_mode_switcher.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
@@ -44,6 +47,7 @@ class OcptWorkspacePage extends StatelessWidget {
     providers: [
       BlocProvider(create: (context) => OcptWorkspaceBloc()),
       BlocProvider(create: (context) => OcptConflictsBloc()),
+      BlocProvider(create: (context) => OcptConsistencyBloc()),
     ],
     child: const _WorkspaceView(),
   );
@@ -68,6 +72,16 @@ class _WorkspaceView extends StatelessWidget {
         listenWhen: (previous, current) =>
             previous.confirmationEpoch != current.confirmationEpoch && current.confirmation != null,
         listener: ocptConfirmConflictDecision,
+      ),
+      BlocListener<OcptConsistencyBloc, OcptConsistencyState>(
+        listenWhen: (previous, current) =>
+            previous.confirmationEpoch != current.confirmationEpoch && current.confirmation != null,
+        listener: ocptConfirmConsistencyMerge,
+      ),
+      BlocListener<OcptConsistencyBloc, OcptConsistencyState>(
+        listenWhen: (previous, current) =>
+            previous.noticeEpoch != current.noticeEpoch && current.notice != null,
+        listener: ocptShowConsistencyNotice,
       ),
     ],
     child: Scaffold(

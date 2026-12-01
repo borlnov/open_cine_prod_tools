@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resource
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_right_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_project_versions_panel.dart';
 
 /// The resources mode's right dock, the shell's `rightPanel`: an [OcptResourcesRightDock] hosting
@@ -38,6 +39,7 @@ class OcptResourcesRightDockView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => OcptResourcesRightDock(
     activeTab: state.rightDockTab ?? OcptResourcesRightDockTab.versions,
+    alertsChild: const OcptConsistencyPanel(mode: OcptWorkspaceMode.resources),
     conflictsChild: const OcptConflictsPanel(mode: OcptWorkspaceMode.resources),
     onTabSelected: (tab) =>
         context.read<OcptResourcesBloc>().add(OcptResourcesRightDockTabSelectedEvent(tab: tab)),

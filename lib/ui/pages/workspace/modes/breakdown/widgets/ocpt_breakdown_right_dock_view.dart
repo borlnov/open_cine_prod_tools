@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/breakdow
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_inspector_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_right_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_project_versions_panel.dart';
 
 /// The breakdown mode's right dock, the shell's `rightPanel`: an [OcptBreakdownRightDock] hosting
@@ -52,6 +53,7 @@ class OcptBreakdownRightDockView extends StatelessWidget {
       state: state,
       onTagRemovalRequested: onTagRemovalRequested,
     ),
+    alertsChild: const OcptConsistencyPanel(mode: OcptWorkspaceMode.breakdown),
     conflictsChild: const OcptConflictsPanel(mode: OcptWorkspaceMode.breakdown),
     versionsChild: OcptProjectVersionsPanel(
       versions: state.projectVersions,

@@ -75,13 +75,6 @@ class OcptConsistencyState extends BlocStateForMixin<OcptConsistencyState> {
   /// time a tab of alerts is offered.
   bool get isShared => report?.isPaired ?? false;
 
-  /// Get the alerts shown in [mode], none while the project is not shared.
-  List<OcptConsistencyAlert> alertsOf(OcptWorkspaceMode mode) =>
-      isShared ? report!.alertsOf(mode) : const [];
-
-  /// Get how many alerts [mode] shows.
-  int countOf(OcptWorkspaceMode mode) => alertsOf(mode).length;
-
   /// Class constructor
   const OcptConsistencyState({
     required this.report,
@@ -104,6 +97,13 @@ class OcptConsistencyState extends BlocStateForMixin<OcptConsistencyState> {
       confirmationEpoch = 0,
       notice = null,
       noticeEpoch = 0;
+
+  /// Get the alerts shown in [mode], none while the project is not shared.
+  List<OcptConsistencyAlert> alertsOf(OcptWorkspaceMode mode) =>
+      isShared ? report!.alertsOf(mode) : const [];
+
+  /// Get how many alerts [mode] shows.
+  int countOf(OcptWorkspaceMode mode) => alertsOf(mode).length;
 
   /// {@macro act_flutter_utility.BlocStateForMixin.copyWith}
   @override

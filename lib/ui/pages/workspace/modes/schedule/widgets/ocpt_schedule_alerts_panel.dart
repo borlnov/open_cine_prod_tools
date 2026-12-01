@@ -79,9 +79,14 @@ class OcptScheduleAlertsPanel extends StatelessWidget {
   /// that day and opening the day view.
   final ValueChanged<String> onDayOpenRequested;
 
+  /// What is shown below the cards (or below the sentence saying there is none): the consistency
+  /// section, which leaves the schedule's own counts and day badges as they are. Null for nothing.
+  final Widget? footer;
+
   /// Class constructor
   const OcptScheduleAlertsPanel({
     super.key,
+    this.footer,
     required this.alerts,
     required this.personById,
     required this.roleById,
@@ -99,17 +104,24 @@ class OcptScheduleAlertsPanel extends StatelessWidget {
     final theme = Theme.of(context);
     final tr = Tr.of(context);
 
+    final footer = this.footer;
     if (alerts.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            tr.scheduleAlertsEmptyHint,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-          ),
+      final hint = Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(
+          tr.scheduleAlertsEmptyHint,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
       );
+
+      return footer == null
+          ? Center(child: hint)
+          : ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: 2,
+              itemBuilder: (context, index) => index == 0 ? hint : footer,
+            );
     }
 
     final hardCount = alerts
@@ -118,8 +130,12 @@ class OcptScheduleAlertsPanel extends StatelessWidget {
 
     return ListView.builder(
       padding: const EdgeInsets.all(16),
-      itemCount: alerts.length + 1,
+      itemCount: alerts.length + 1 + (footer == null ? 0 : 1),
       itemBuilder: (context, index) {
+        if (footer != null && index == alerts.length + 1) {
+          return footer;
+        }
+
         if (index == 0) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),

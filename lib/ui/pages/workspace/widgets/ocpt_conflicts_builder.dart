@@ -4,6 +4,7 @@
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/models/ocpt_conflict_go_to_request.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_bloc.dart';
@@ -68,6 +69,41 @@ void ocptRequestMode(
   } on ProviderNotFoundException {
     // No workspace above: a mode mounted alone has nowhere to switch to.
   }
+}
+
+/// Bring the object [request] names into view from the dock of [mode]: through [handler] when the
+/// object is edited in [mode] and [handler] is given, or by switching to the mode the object is
+/// edited in, which selects it once it is loaded. An object of another episode is reached through
+/// the workspace, which selects the episode first, even from the mode that edits it.
+void ocptGoToObject(
+  BuildContext context, {
+  required OcptWorkspaceMode mode,
+  required OcptConflictGoToRequest request,
+  ValueChanged<OcptConflictGoToRequest>? handler,
+}) {
+  final requestMode = request.mode;
+  if (requestMode == null) {
+    return;
+  }
+
+  final requestEpisodeId = request.episodeId;
+  final selectedEpisodeId = ocptSelectedEpisodeId(context);
+  final switchedEpisodeId =
+      requestEpisodeId != null && selectedEpisodeId != null && requestEpisodeId != selectedEpisodeId
+      ? requestEpisodeId
+      : null;
+  if (requestMode == mode && handler != null && switchedEpisodeId == null) {
+    handler(request);
+
+    return;
+  }
+
+  ocptRequestMode(
+    context,
+    requestMode,
+    episodeId: switchedEpisodeId,
+    revealRequest: OcptObjectRevealRequest(request: request),
+  );
 }
 
 /// Get the id of the episode the workspace above [context] shows, or null when there is none.

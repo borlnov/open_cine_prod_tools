@@ -5,7 +5,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_right_dock_tab.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency_builder.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_right_dock_frame.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_right_dock_tab_label.dart';
 
@@ -31,6 +33,10 @@ class OcptShotListRightDock extends StatelessWidget {
   /// hosts: a version covers the whole project, not the shot list alone.
   final Widget versionsChild;
 
+  /// The built consistency alerts panel, shown when [activeTab] is
+  /// [OcptShotListRightDockTab.alerts] and the project is shared.
+  final Widget alertsChild;
+
   /// The built conflicts panel, shown when [activeTab] is [OcptShotListRightDockTab.conflicts]. The
   /// very same widget every other mode's dock hosts.
   final Widget conflictsChild;
@@ -48,6 +54,7 @@ class OcptShotListRightDock extends StatelessWidget {
     required this.inspectorChild,
     required this.metadataChild,
     required this.versionsChild,
+    required this.alertsChild,
     required this.conflictsChild,
     required this.onTabSelected,
     required this.onClose,
@@ -59,29 +66,45 @@ class OcptShotListRightDock extends StatelessWidget {
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
 
-    return OcptConflictsBuilder(
-      builder: (context, conflicts) => OcptRightDockFrame(
-        tabs: [
-          for (final tab in OcptShotListRightDockTab.values)
-            OcptRightDockTabLabel(
-              label: switch (tab) {
-                OcptShotListRightDockTab.inspector => tr.shotListRightDockInspectorTabLabel,
-                OcptShotListRightDockTab.metadata => tr.shotListRightDockMetadataTabLabel,
-                OcptShotListRightDockTab.versions => tr.shotListRightDockVersionsTabLabel,
-                OcptShotListRightDockTab.conflicts => tr.conflictsDockTabLabel,
-              },
-              isActive: activeTab == tab,
-              onTap: () => onTabSelected(tab),
-              badgeCount: tab == OcptShotListRightDockTab.conflicts ? conflicts.openCount : 0,
-            ),
-        ],
-        closeTooltip: tr.shotListRightDockCloseTooltip,
-        onClose: onClose,
-        body: switch (activeTab) {
-          OcptShotListRightDockTab.inspector => inspectorChild,
-          OcptShotListRightDockTab.metadata => metadataChild,
-          OcptShotListRightDockTab.versions => versionsChild,
-          OcptShotListRightDockTab.conflicts => conflictsChild,
+    return OcptConsistencyBuilder(
+      builder: (context, consistency) => OcptConflictsBuilder(
+        builder: (context, conflicts) {
+          // The alerts tab exists only while the project is shared.
+          final tabs = [
+            for (final tab in OcptShotListRightDockTab.values)
+              if (tab != OcptShotListRightDockTab.alerts || consistency.isShared) tab,
+          ];
+          final shownTab = tabs.contains(activeTab) ? activeTab : OcptShotListRightDockTab.versions;
+
+          return OcptRightDockFrame(
+            tabs: [
+              for (final tab in tabs)
+                OcptRightDockTabLabel(
+                  label: switch (tab) {
+                    OcptShotListRightDockTab.inspector => tr.shotListRightDockInspectorTabLabel,
+                    OcptShotListRightDockTab.metadata => tr.shotListRightDockMetadataTabLabel,
+                    OcptShotListRightDockTab.alerts => tr.consistencyDockTabLabel,
+                    OcptShotListRightDockTab.versions => tr.shotListRightDockVersionsTabLabel,
+                    OcptShotListRightDockTab.conflicts => tr.conflictsDockTabLabel,
+                  },
+                  isActive: shownTab == tab,
+                  onTap: () => onTabSelected(tab),
+                  badgeCount: tab == OcptShotListRightDockTab.conflicts ? conflicts.openCount : 0,
+                  neutralBadgeCount: tab == OcptShotListRightDockTab.alerts
+                      ? consistency.countOf(OcptWorkspaceMode.shotList)
+                      : 0,
+                ),
+            ],
+            closeTooltip: tr.shotListRightDockCloseTooltip,
+            onClose: onClose,
+            body: switch (shownTab) {
+              OcptShotListRightDockTab.inspector => inspectorChild,
+              OcptShotListRightDockTab.metadata => metadataChild,
+              OcptShotListRightDockTab.alerts => alertsChild,
+              OcptShotListRightDockTab.versions => versionsChild,
+              OcptShotListRightDockTab.conflicts => conflictsChild,
+            },
+          );
         },
       ),
     );
