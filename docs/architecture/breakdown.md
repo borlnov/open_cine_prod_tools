@@ -110,8 +110,8 @@ progress per scene, and the two documents it prints.
   and no set, so there is no sheet to land on — the user is going there to create one.
   The left dock is the scene list (status, a colour bar per category present, counts) over the
   category legend, whose entries toggle their category's highlighting; the right dock is
-  `Inspector` + the shared `Versions` and `Conflicts` tabs (and `Alerts` while the project is
-  shared, which no rule fills for this mode today), the inspector showing the selected target's
+  `Inspector` + the shared `Versions` and `Conflicts` tabs (and `Alerts` once a rule can raise
+  alerts for the mode, which none does today), the inspector showing the selected target's
   sheet or —
   with nothing selected — the selected scene's own breakdown sheet. `lib/constants/
   ocpt_breakdown_palette.dart` maps a colour **per category** rather than per rank (unlike a shot's

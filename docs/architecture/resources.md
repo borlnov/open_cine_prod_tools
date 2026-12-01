@@ -13,7 +13,8 @@ their sets, the elements catalogue, and the two documents the mode prints.
   what. Four tabs in the left dock — people, roles, locations, elements — the selected record's
   editable sheet in the centre, and the shared `Versions` and `Conflicts` tabs as the right dock's
   only ones (the sheet *is* the inspector), with an `Alerts` tab before them while the project is
-  shared: the people, locations, sets, elements and roles two devices added twice, and a merge for
+  shared (the resources and the budget are the modes the rules are about): the people, locations,
+  sets, elements and roles two devices added twice, and a merge for
   the roles, which the page confirms (`OcptConsistencyPanel`, see [`sync.md`](sync.md)). Its four
   services are `OcptPeopleService`, `OcptRoleIndexService`,
   `OcptLocationsService` and `OcptElementsService`, owned by `OcptProjectsManager` beside the shot

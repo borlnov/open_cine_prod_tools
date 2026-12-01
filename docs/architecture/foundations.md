@@ -166,7 +166,11 @@ the persistence, the project versions, the sync-ready data model and the read-on
     report, so a sync, a save or the project opening costs one aggregate query and no computation
     unless a row the rules read moved (`alone`/`paired` is part of the fingerprint, so a sharing
     session starting reads again); nothing is read while a person types. The tab is **offered only
-    while the project is paired** (`isShared`), and a tab remembered from a shared project falls
+    while the project is paired and some rule can raise an alert in the mode**
+    (`ocptModeHasConsistencyAlerts`, a pure function over `ocptConsistencyRuleTables`, an
+    exhaustive switch on the rules, and `ocpt_conflict_mode.dart`: today the resources and the
+    budget; a new rule brings its mode's tab by itself, and the other docks and the schedule's
+    footer draw nothing), and a tab remembered from a shared project falls
     back to `versions`. Its count is neutral (`OcptRightDockTabLabel.neutralBadgeCount`): never the
     conflict amber, never added to a conflict count, with no dot on the mode switcher and no
     notice. A merge of roles is asked of the page (`OcptConsistencyMergeConfirmation`,

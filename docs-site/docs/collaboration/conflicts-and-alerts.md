@@ -114,13 +114,11 @@ else: a thing the application notices in the project once the changes have merge
 want to look at. Alerts are never conflicts, are never counted with them, and never come with a dot
 or a notice of their own.
 
-In a shared project, the **Alerts** tab appears in the right dock of the shot list, the breakdown,
-the resources and the budget, beside Versions, with a small grey count. In the schedule, they sit
-in a **Consistency** section at the bottom of the existing **Alerts** tab, which keeps its own
-alerts and its own counts. A project that is not shared has no such tab. The tab shows the alerts
-of the mode you are in: today they concern the people, locations, sets, elements and roles of the
-resources and the cash entries and commitments of the budget, so the tab of the other modes
-reads "Nothing to check".
+In a shared project, the **Alerts** tab appears in the right dock of the modes the alerts are
+about — today the **resources** and the **budget** — beside Versions, with a small grey count. A
+mode no alert can concern, and a project that is not shared, has no such tab. The tab shows the
+alerts of the mode you are in: the people, locations, sets, elements, roles and periods of the
+resources, and the cash entries, commitments and allowances of the budget.
 
 There are two kinds.
 
