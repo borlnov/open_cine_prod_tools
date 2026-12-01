@@ -50,6 +50,7 @@ const sidebars: SidebarsConfig = {
       label: 'Collaboration & sync',
       items: [
         'collaboration/how-collaboration-works',
+        'collaboration/conflicts-and-alerts',
         'collaboration/sharing-a-project',
         'collaboration/joining-a-project',
         'collaboration/on-set-server',
