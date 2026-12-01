@@ -226,7 +226,8 @@ void main() {
 
   test('a scene cut from the text tells the work added to it, and cannot be restored', () async {
     final all = await shared(2);
-    await all[0].deleteRow('scenes', 'scene-1');
+    // The scene leaves the text through a save, as it does in the editor.
+    await all[0].save('Only an action.\n');
     await all[1].insertRow(
       all[1].database.ocptSceneElementsTable,
       'link-1',

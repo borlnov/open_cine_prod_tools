@@ -266,12 +266,14 @@ class OcptConcurrencyDetector {
 
     final writerKnows = changeset.knowledge?[ownDeviceId] ?? OcptVersionCoverage.empty;
     for (final stamp in fresh) {
-      if (_incomingKind(stamp) != null) {
-        continue;
-      }
+      final kind = _incomingKind(stamp);
       if (stamp.columnName == _isDeletedField && _isTrue(stamp.value)) {
-        _freshDeletes[(tableName, rowId)] = stamp;
-      } else {
+        // A deletion a save of the text wrote (a scene cut) is a person's: work added under it
+        // apart is told. Only the engine's and a restore's are quiet.
+        if (kind == null || kind == OcptQuietTickKind.derived) {
+          _freshDeletes[(tableName, rowId)] = stamp;
+        }
+      } else if (kind == null) {
         _workRows.putIfAbsent((tableName, rowId), () => []).add(stamp);
       }
     }
@@ -347,7 +349,7 @@ class OcptConcurrencyDetector {
     final isDeletedHere = _isTrue(current?[sqlNames[_isDeletedField]]);
     if (deleted != null &&
         _isTrue(deleted.value) &&
-        !_isEngineWrite(tableName, _incomingKind(deleted))) {
+        !_isEngineDeletion(tableName, _incomingKind(deleted))) {
       final edits = <String, OcptRowFieldVersionRow>{};
       for (final entry in localStamps.entries) {
         if (entry.key != _isDeletedField &&
@@ -373,7 +375,7 @@ class OcptConcurrencyDetector {
     } else if (isMine(localDelete) &&
         isDeletedHere &&
         !writerKnows.contains(localDelete!.version) &&
-        !_isEngineWrite(tableName, await _ownKind(localDelete.version))) {
+        !_isEngineDeletion(tableName, await _ownKind(localDelete.version))) {
       final edits = [
         for (final stamp in fresh)
           if (stamp.columnName != _isDeletedField &&
@@ -627,7 +629,7 @@ class OcptConcurrencyDetector {
           continue;
         }
         final kind = await _ownKind(deletion.version);
-        if (_isEngineWrite(top.$1, kind)) {
+        if (kind == OcptQuietTickKind.engine) {
           continue;
         }
 
@@ -869,6 +871,11 @@ class OcptConcurrencyDetector {
 
     return isSame;
   }
+
+  /// Tell whether a deletion of [kind] of a row of [tableName] is the engine's: a deletion a save of
+  /// the text wrote is a person's, which work added apart under it is told on.
+  static bool _isEngineDeletion(String tableName, OcptQuietTickKind? kind) =>
+      kind == OcptQuietTickKind.engine && !ocptFoldMergedTables.contains(tableName);
 
   /// Tell whether a write of [kind] to a row of [tableName] is one the engine or a text save made
   /// for itself, and no person's own writing of a row.

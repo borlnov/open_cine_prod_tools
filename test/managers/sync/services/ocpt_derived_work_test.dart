@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/types/ocpt_breakdown_target_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
@@ -116,4 +117,104 @@ void main() {
 
     expect(await a.conflictsOf(OcptSyncConflictKind.editVersusDelete), hasLength(1));
   });
+
+  /// Two replicas holding a text of two scenes, with a tag and an element in the garden.
+  Future<(List<OcptSyncReplica>, String)> twoScenes() async {
+    final a = await OcptSyncReplica.first('device-a');
+    replicas.add(a);
+    await a.save('$_house\n\nFirst.\n\nINT. GARDEN - DAY\n\nSecond line, with a door.\n');
+    await a.insertRow(
+      a.database.ocptElementsTable,
+      'el-1',
+      OcptElementsTableCompanion.insert(
+        id: 'el-1',
+        category: OcptElementCategory.prop,
+        name: 'Door',
+        sourceKind: OcptElementSourceKind.owned,
+      ),
+    );
+    await a.sync(relay);
+    final b = await a.copyTo('device-b', File('${tempDir.path}/b.ocpt'));
+    replicas.add(b);
+    await b.sync(relay);
+    final garden = (await a.liveSceneIds())['INT. GARDEN - DAY']!;
+
+    return ([a, b], garden);
+  }
+
+  Future<void> addLink(OcptSyncReplica replica, String scene) => replica.insertRow(
+    replica.database.ocptSceneElementsTable,
+    'link-1',
+    OcptSceneElementsTableCompanion.insert(
+      id: 'link-1',
+      sceneId: scene,
+      elementId: 'el-1',
+      notes: const Value('the door squeaks'),
+    ),
+  );
+
+  for (final (name, cutterFirst, pullOnly) in const [
+    ('cutter pushes first', true, false),
+    ('worker pushes first', false, false),
+    ('only the cutter pulls', true, true),
+  ]) {
+    test('work added under a scene a save cut is one card ($name)', () async {
+      final (all, garden) = await twoScenes();
+      await all[0].save('$_house\n\nFirst.\n');
+      await addLink(all[1], garden);
+      if (pullOnly) {
+        await all[1].sync(relay);
+        await all[0].sync(relay);
+        expect(await all[0].conflictsOf(OcptSyncConflictKind.editVersusDelete), hasLength(1));
+
+        return;
+      }
+      for (final replica in cutterFirst ? all : all.reversed.toList()) {
+        await replica.sync(relay);
+      }
+      await settle(all);
+
+      for (final replica in all) {
+        final cards = await replica.conflictsOf(OcptSyncConflictKind.editVersusDelete);
+        expect(cards, hasLength(1), reason: replica.deviceId);
+        expect(cards.single.targetTableName, 'scenes');
+        expect(cards.single.rowId, garden);
+      }
+    });
+  }
+
+  test(
+    'typing inside a scene a peer cut, with a tag, raises no card but the text conflict',
+    () async {
+      final (all, garden) = await twoScenes();
+      await all[0].insertRow(
+        all[0].database.ocptBreakdownTagsTable,
+        'tag-1',
+        OcptBreakdownTagsTableCompanion.insert(
+          id: 'tag-1',
+          sceneId: garden,
+          targetKind: OcptBreakdownTargetKind.element,
+          elementId: const Value('el-1'),
+          startOffset: 0,
+          endOffset: 4,
+          taggedText: 'door',
+        ),
+      );
+      await settle(all);
+
+      await all[0].save('$_house\n\nFirst.\n');
+      await all[1].save(
+        '$_house\n\nFirst.\n\nINT. GARDEN - DAY\n\nA new line.\nSecond line, with a door.\n',
+      );
+      await settle(all);
+
+      for (final replica in all) {
+        expect(
+          await replica.conflictsOf(OcptSyncConflictKind.editVersusDelete),
+          isEmpty,
+          reason: replica.deviceId,
+        );
+      }
+    },
+  );
 }
