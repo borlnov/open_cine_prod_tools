@@ -594,4 +594,40 @@ void main() {
       expect(() => storage.sendPresence('a presence payload'), returnsNormally);
     });
   });
+
+  group('connection timeout', () {
+    test("is ten seconds, instead of the operating system's", () {
+      expect(OcptRelayRemoteStorage.connectionTimeout, const Duration(seconds: 10));
+    });
+
+    test('is what the default HTTP client is built with', () {
+      final client = OcptRelayRemoteStorage.buildDefaultHttpClient();
+      addTearDown(client.close);
+
+      expect(client.connectionTimeout, OcptRelayRemoteStorage.connectionTimeout);
+    });
+
+    test(
+      'a transport with no injected client answers unreachable on a refused connection',
+      () async {
+        // A port nothing listens on answers a refusal at once: this only checks that the default
+        // client is wired and its failures keep being mapped, since no unroutable address can be
+        // relied on to hang the same way on every machine.
+        final probe = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+        final port = probe.port;
+        await probe.close();
+        final storage = OcptRelayRemoteStorage(
+          logger: const SilentLogger(),
+          relayBaseUri: Uri.parse('http://127.0.0.1:$port/'),
+          projectId: projectId,
+          token: token,
+        );
+        addTearDown(storage.dispose);
+
+        final result = await storage.readSince(OcptSequenceNumber.zero);
+
+        expect(result.status, OcptRemoteStorageStatus.unreachable);
+      },
+    );
+  });
 }

@@ -4,10 +4,12 @@
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
+import 'dart:io';
 
 import 'package:act_dart_result/act_dart_result.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
@@ -49,6 +51,12 @@ typedef OcptWebSocketConnector = WebSocketChannel Function(Uri uri);
 /// [OcptSyncError] and answered as [OcptRemoteStorageStatus.rejected], except the snapshot route's
 /// `404`, which [fetchLatestSnapshot] maps to `null` per its own contract.
 class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage {
+  /// How long a connection to the relay may take to be established before it is given up on: the
+  /// operating system alone waits minutes for a host that does not answer (more than two on
+  /// Linux), which leaves a person looking at a spinner for as long. Applies to the HTTP requests
+  /// and to the `events` WebSocket alike.
+  static const connectionTimeout = Duration(seconds: 10);
+
   /// The name of the HTTP header carrying the bearer token.
   static const _authorizationHeader = 'Authorization';
 
@@ -195,7 +203,7 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     OcptWebSocketConnector? webSocketConnector,
     this.reconnectDelay = const Duration(seconds: 2),
   }) : _socketWanted = false,
-       _httpClient = httpClient ?? http.Client(),
+       _httpClient = httpClient ?? IOClient(buildDefaultHttpClient()),
        _ownsHttpClient = httpClient == null,
        // A bearer header on a WebSocket handshake is only possible because the default connector
        // below is `IOWebSocketChannel` (`dart:io`), which forwards arbitrary headers to
@@ -204,8 +212,11 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
        // is the only place this transport runs.
        _webSocketConnector =
            webSocketConnector ??
-           ((uri) =>
-               IOWebSocketChannel.connect(uri, headers: {_authorizationHeader: 'Bearer $token'}));
+           ((uri) => IOWebSocketChannel.connect(
+             uri,
+             headers: {_authorizationHeader: 'Bearer $token'},
+             connectTimeout: connectionTimeout,
+           ));
 
   /// Post [envelope] to the relay's changesets route, creating the project with the enrolment
   /// secret
@@ -474,6 +485,12 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
 
     return OcptSyncError.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
   }
+
+  /// Build the [HttpClient] a transport with no injected [http.Client] talks through: the
+  /// platform's own, which gives up connecting after [connectionTimeout] instead of the operating
+  /// system's.
+  @visibleForTesting
+  static HttpClient buildDefaultHttpClient() => HttpClient()..connectionTimeout = connectionTimeout;
 
   /// Release every resource this transport holds: tears down the `events` WebSocket and its
   /// pending reconnect timer exactly as unsubscribing from [newWorkStream] and [presenceStream]
