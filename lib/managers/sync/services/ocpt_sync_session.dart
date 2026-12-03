@@ -152,6 +152,9 @@ class OcptSyncSession extends AbsOcptService {
   /// How many of this session's own runs are in flight: what they write is not a local edit.
   int _runsInFlight;
 
+  /// Whether [database] was written while one of this session's own runs was in flight.
+  bool _wroteDuringRun;
+
   /// Whether the session is started.
   bool _isRunning;
 
@@ -203,6 +206,7 @@ class OcptSyncSession extends AbsOcptService {
        _isStatusClosed = false,
        _appliedChanges = StreamController<OcptAppliedChanges>.broadcast(),
        _runsInFlight = 0,
+       _wroteDuringRun = false,
        _isRunning = false,
        _wasOffline = false;
 
@@ -291,10 +295,21 @@ class OcptSyncSession extends AbsOcptService {
   /// The push goes out [localEditPushDelay] after the last write, and [localEditPushMaxWait] after
   /// the first one at the latest.
   void _onLocalWrite() {
-    if (!_isRunning || _runsInFlight > 0) {
+    if (!_isRunning) {
+      return;
+    }
+    if (_runsInFlight > 0) {
+      // The run's own writes and a save landing meanwhile look alike: the end of the run tells
+      // them apart (see [_asOwnRun]).
+      _wroteDuringRun = true;
       return;
     }
 
+    _scheduleLocalPush();
+  }
+
+  /// Start, or push back, the timers that push the local edits.
+  void _scheduleLocalPush() {
     _localEditDelayTimer?.cancel();
     _localEditDelayTimer = Timer(localEditPushDelay, _pushLocalEdits);
     _localEditMaxWaitTimer ??= Timer(localEditPushMaxWait, _pushLocalEdits);
@@ -318,6 +333,10 @@ class OcptSyncSession extends AbsOcptService {
 
   /// Run [body] as one of this session's own runs: the writes it makes to [database] schedule no
   /// push, including those the table updates report a turn of the event loop after it settled.
+  ///
+  /// A local edit saved while the run was in flight cannot be told from the run's own writes when
+  /// it lands, so once the last run settles, a write seen meanwhile schedules a push when this
+  /// replica still holds edits the relay has not been sent.
   Future<void> _asOwnRun(Future<void> Function() body) async {
     _runsInFlight++;
     try {
@@ -325,6 +344,16 @@ class OcptSyncSession extends AbsOcptService {
     } finally {
       await Future<void>.delayed(Duration.zero);
       _runsInFlight--;
+    }
+
+    if (_runsInFlight > 0 || !_wroteDuringRun) {
+      return;
+    }
+
+    _wroteDuringRun = false;
+    final pending = await _pendingEditCountOrNull();
+    if (_isRunning && _runsInFlight == 0 && (pending ?? 0) > 0) {
+      _scheduleLocalPush();
     }
   }
 

@@ -452,6 +452,25 @@ void main() {
       expect(changesetService.syncOnceCalls, 2);
     });
 
+    test('a local edit saved during a run is pushed once the run settles', () async {
+      await startSession();
+      var hasWritten = false;
+      changesetService.onSyncOnce = () async {
+        if (!hasWritten) {
+          hasWritten = true;
+          await writeStamp('typed-meanwhile');
+        }
+      };
+      changesetService.unpushedEditCount = 1;
+
+      await session.syncNow();
+      expect(changesetService.syncOnceCalls, 2);
+
+      await _waitUntil(() => changesetService.syncOnceCalls == 3);
+      await Future<void>.delayed(delay * 3);
+      expect(changesetService.syncOnceCalls, 3);
+    });
+
     test('nothing fires once the session stopped', () async {
       await startSession();
 
