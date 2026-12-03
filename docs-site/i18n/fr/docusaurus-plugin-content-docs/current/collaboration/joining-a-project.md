@@ -65,11 +65,59 @@ nouveau joindre le relais — voir
 [Comment fonctionne la collaboration](how-collaboration-works.md) pour ce que cela signifie au
 quotidien.
 
-## Si vous ne pouvez pas joindre le relais
+## Un projet déjà présent sur votre appareil
 
-Rejoindre a besoin d'une connexion fonctionnelle au relais au moment où vous rejoignez, puisqu'il
-faut télécharger le projet. Si le relais est inaccessible — pas de réseau en plateau, une adresse
-qui a changé — l'opération s'arrête sur le même message « Impossible de rejoindre ce projet ».
-Attendez d'avoir une connexion, ou demandez à la personne qui héberge de vous fournir une
-invitation à jour si le relais lui-même a changé de place (voir
-[Le relais de plateau](on-set-server.md)).
+Si le projet est déjà sur votre appareil, rejoindre ne crée pas une seconde copie : le panneau de
+progression devient « Ce projet est déjà sur cet appareil », avec deux choix.
+
+- **Ouvrir** ouvre la copie que vous avez déjà et la relie à l'invitation que vous venez
+  d'utiliser, pour qu'elle continue de se synchroniser à partir de là.
+- **Remplacer par une copie neuve** supprime la copie de votre appareil et télécharge à nouveau
+  le projet. Une confirmation indique d'abord ce que cela coûte : tout ce que cette copie contient
+  et que le relais n'a jamais reçu est perdu. Ne l'utilisez que si la copie est abîmée, ou si
+  vous êtes sûr que tout ce qu'elle contient a déjà été synchronisé.
+
+**Fermer** laisse tout en l'état. Un autre projet qui porte simplement le même nom ne gêne pas :
+le nouveau est placé dans un dossier numéroté à côté (`Nom (2)`).
+
+## Si la connexion coupe, ou si le téléphone se verrouille
+
+Un téléchargement qui n'atteint pas le relais est relancé tout seul, jusqu'à trois fois de plus
+(après 2, 5 et 10 secondes), et aussitôt que l'application revient au premier plan après un
+verrouillage du téléphone ou un passage en arrière-plan. Le panneau reste sur « Récupération du
+projet… » et ajoute « Nouvelle tentative… » en dessous. Une connexion qui ne reçoit aucune
+réponse est abandonnée au bout de dix secondes au lieu de rester suspendue. **Annuler** arrête
+les nouvelles tentatives.
+
+## Si la récupération échoue
+
+Quand elle échoue vraiment, le panneau reste à l'écran au lieu de disparaître : il dit ce qui s'est
+passé et quoi faire, et propose **Fermer** ou **Réessayer** (qui rejoint à nouveau la même
+invitation).
+
+- **Impossible de joindre le projet** — l'appareil qui partage le projet n'a pas répondu, même
+  après plusieurs tentatives. Vérifiez qu'il est allumé et sur le même réseau que vous, et que son
+  pare-feu autorise l'application (sur l'ordinateur qui partage, autorisez Open Cine Prod Tools
+  sur les réseaux privés). Si le relais a changé de place, demandez une invitation à jour (voir
+  [Le relais de plateau](on-set-server.md)).
+- **Invitation refusée** — le lien a expiré ou a été révoqué. Demandez-en un nouveau.
+- **Rien à récupérer pour l'instant** — le projet n'a pas été publié sur le relais. Demandez à la
+  personne qui le partage de l'ouvrir une fois sur son appareil, puis réessayez.
+- **Le projet n'a pas pu être lu** — la copie reçue est abîmée ou incomplète. Réessayez ; si cela
+  se répète, demandez à la personne qui partage de le publier à nouveau.
+- **Le projet n'a pas pu être ouvert** — il a été téléchargé mais ne peut pas être ouvert sur cet
+  appareil. Réessayez, et vérifiez que l'application est à jour.
+- **Stockage sécurisé indisponible** — voir ci-dessous.
+
+Un texte collé ou scanné qui n'est pas du tout une invitation est signalé par un court message en
+bas de l'écran.
+
+## Linux sans trousseau de clés
+
+La clé d'accès du projet est conservée dans le stockage sécurisé du système. Sous Linux, c'est un
+service de secrets comme gnome-keyring, qu'un bureau minimal, une distribution WSL ou une session
+lancée sans lui n'exécute pas. L'application démarre et fonctionne sans, mais le partage, la
+récupération et la synchronisation ne le peuvent pas : les écrans Partager et Rejoindre affichent
+« Le stockage sécurisé est indisponible » à la place de leurs formulaires. Lancez un trousseau
+(installer `gnome-keyring` et rouvrir la session est le plus courant ; le paquet `.deb` le
+recommande), puis rouvrez l'écran.

@@ -86,7 +86,14 @@ one-service-per-responsibility split `OcptExportManager` set:
   `applySnapshot` verifies the digest and unpacks the bytes into a fresh project.
 - **`OcptPairingService`** — reads and writes a project's pairing: the relay base URL in the local
   `sync_pairings` table, the project token through `OcptSecretsManager` (secure storage), never in
-  the `.ocpt`.
+  the `.ocpt`. The secure storage may not exist (a Linux session with no Secret Service makes
+  libsecret answer with a message that is not UTF-8, so ACT's first-start `deleteAll` threw and the
+  app never started): `OcptSecretsManager.initLifeCycle` settles it and `isAvailable` says so, a
+  read answers "nothing stored" (the project then reads as not paired), a deletion is a no-op, and a
+  write raises `OcptSecretsUnavailableException`, which `joinFromRelay` turns into
+  `OcptSyncFlowStatus.secureStorageUnavailable` before it downloads anything. The Share and Join
+  screens read `OcptSyncManager.isSecureStorageAvailable` and show
+  `OcptSecureStorageUnavailableCard` in place of their forms; every other screen works.
 
 **Writes target the working copy, never a preview.** The database-touching services write through
 `OcptOpenProjectModel.fileDatabase`, not its `database` slot: a changeset arriving while the user
@@ -121,7 +128,11 @@ implementations, both converting the exceptions of their third-party layer (`pac
   peer's opaque presence payload) to `presenceStream` — while `sendPresence` writes this replica's
   own frames back up it; a drop reconnects with a small backoff and emits nothing meanwhile (the
   engine falls back to polling `readSince`). The bearer token rides the socket's request headers —
-  which works because the client is `dart:io`'s `IOWebSocketChannel`.
+  which works because the client is `dart:io`'s `IOWebSocketChannel`. Without an injected client, a
+  connection that gets no answer is given up on after `OcptRelayRemoteStorage.connectionTimeout`
+  (ten seconds), for the HTTP client (`IOClient` over an `HttpClient` with that
+  `connectionTimeout`) and the socket alike, instead of the operating system's own wait, which is
+  over two minutes on Linux.
 
 ### The text of a screenplay
 
@@ -964,7 +975,24 @@ Sync is invisible when it works; the visible surface is deliberately small.
   save location on desktop, the app documents directory on mobile), saves the pairing and opens the
   project; an empty relay (`OcptSyncFlowStatus.emptyRelay`), a refusal, an unreachable relay or a
   snapshot that cannot be trusted (`OcptSyncFlowStatus.snapshotFailed`: a digest mismatch, an
-  unreadable package, no pairing row) each end in the screen's one join error.
+  unreadable package, no pairing row) each end in an `OcptJoinFailure` the status overlay words.
+  The overlay never closes on a failure: it names the cause and what to do, and offers `Close` and
+  `Try again` (the same invite). Only `unreachable` is retried by the bloc itself, after 2, 5 and
+  10 seconds (`OcptJoiningBloc.defaultRetryDelays`) and at once when the app returns to the
+  foreground after having been in the background (`AppLifeCycleManager`, ACT's), with the
+  downloading step staying shown as "Trying again…"; a refusal, an empty relay or an unreadable
+  snapshot would answer the same, so they are not. A text that is not an invite at all keeps the
+  short notice, and a scan its red frame.
+
+  The snapshot is unpacked with `numberIfTaken`: a folder already holding the project's name is no
+  refusal, the project lands in the first free numbered one (`Name (2)`). When the taken folder holds
+  the very same project (the relay-side project id of its `.ocpt`'s `sync_pairings` row, read
+  read-only, equals the snapshot's), the fresh copy is dropped and `joinFromRelay` answers
+  `OcptSyncFlowStatus.alreadyHere` with the existing file: a device never holds two copies of one
+  project. The overlay then offers `Open` (`OcptSyncManager.pairExistingProject` saves the invite's
+  pairing into the existing file, then the project opens) and `Replace with a fresh copy`, whose
+  `OcptConfirmDialog` the page opens before `OcptProjectsManager.deleteProjectFolder` removes the
+  folder and the join runs again.
   `OcptRelayInvite.parse` and `OcptRelayEnrolment.parse` read a pasted or scanned string the same
   way, answering a status and a value rather than
   throwing.
