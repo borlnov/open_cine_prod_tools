@@ -84,6 +84,7 @@ class OcptSharingBloc extends BlocForMixin<OcptSharingState>
         projectName: _projectsManager.currentProject!.name,
         invite: invite,
         isDeviceNameMissing: await _propertiesManager.loadDeviceName() == null,
+        isSecureStorageAvailable: _syncManager.isSecureStorageAvailable,
       ),
     );
   }

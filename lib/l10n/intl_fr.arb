@@ -2631,5 +2631,8 @@
   "conflictWorkHideWhere": "Masquer",
   "conflictWorkMore": "… et {count} autres",
   "conflictDeletedSceneNote": "Une séquence ne peut pas être restaurée : son titre n'est plus dans le texte du scénario.",
-  "conflictDeletedSceneShotsNote": "Les plans ajoutés sont rangés sous « {group} », dans {mode}."
+  "conflictDeletedSceneShotsNote": "Les plans ajoutés sont rangés sous « {group} », dans {mode}.",
+  "secureStorageUnavailableTitle": "Le stockage sécurisé est indisponible",
+  "secureStorageUnavailableMessage": "Partager un projet, en rejoindre un et le synchroniser rangent leurs clés d'accès dans le stockage sécurisé du système, qui ne répond pas sur cet appareil. Rien de tout cela ne peut fonctionner tant qu'il n'est pas disponible.",
+  "secureStorageUnavailableWorkaround": "Sous Linux, lancez un trousseau de clés comme gnome-keyring, puis rouvrez cet écran."
 }

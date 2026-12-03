@@ -266,6 +266,43 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets("a card replaces the forms when the secure storage is unavailable", (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final bloc = _TestableJoiningBloc(
+      syncManager: OcptSyncManager(
+        changesetService: const OcptChangesetService(
+          logger: SilentLogger(),
+          mergeService: OcptMergeService(logger: SilentLogger()),
+        ),
+      ),
+      projectsManager: _TestProjectsManager(propertiesManager: propertiesManager),
+      routerManager: OcptRouterManager(),
+    );
+    addTearDown(bloc.close);
+
+    await tester.pumpWidget(
+      _wrapWithLocalization(
+        BlocProvider<OcptJoiningBloc>.value(value: bloc, child: const OcptJoiningView()),
+      ),
+    );
+    await tester.pump();
+    final tr = Tr.of(tester.element(find.byType(OcptJoiningView)));
+    expect(find.text(tr.secureStorageUnavailableTitle), findsNothing);
+    expect(find.byType(OcptJoiningManualView), findsOneWidget);
+
+    bloc.pushTestState(bloc.state.copyWithSecureStorage(isAvailable: false));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text(tr.secureStorageUnavailableTitle), findsOneWidget);
+    expect(find.text(tr.secureStorageUnavailableMessage), findsOneWidget);
+    expect(find.text(tr.secureStorageUnavailableWorkaround), findsOneWidget);
+    expect(find.byType(OcptJoiningManualView), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets("the blocking overlay shows while joining and Annuler cancels it", (tester) async {
     await tester.binding.setSurfaceSize(const Size(1200, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));

@@ -24,6 +24,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_name_prompt
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_readout_chip.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_secure_storage_unavailable_card.dart';
 
 /// The Partager screen's own segments — the [SegmentedButton] at the top of its body.
 enum _OcptSharingSegment {
@@ -86,7 +87,9 @@ class OcptSharingView extends StatelessWidget {
             const SizedBox(width: 16),
           ],
         ),
-        body: showHosting
+        body: !state.isSecureStorageAvailable
+            ? const _OcptSharingSecureStorageBody()
+            : showHosting
             ? _OcptSharingSegmentedBody(
                 isDeviceNameMissing: state.isDeviceNameMissing,
                 remoteBody: _OcptSharingRemoteBody(view: this, state: state),
@@ -160,6 +163,18 @@ class OcptSharingView extends StatelessWidget {
 
     bloc.add(const OcptSharingUnpairConfirmedEvent());
   }
+}
+
+/// The body shown instead of the sharing forms when the system's secure storage is unavailable.
+class _OcptSharingSecureStorageBody extends StatelessWidget {
+  /// Class constructor
+  const _OcptSharingSecureStorageBody();
+
+  /// Build the sharing secure storage body as a centered [OcptSecureStorageUnavailableCard].
+  @override
+  Widget build(BuildContext context) => const Center(
+    child: Padding(padding: EdgeInsets.all(24), child: OcptSecureStorageUnavailableCard()),
+  );
 }
 
 /// The remote-relay segment's own content: the ① Configure / ② Invite switch.

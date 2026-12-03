@@ -19750,5 +19750,17 @@
         "type": "String"
       }
     }
+  },
+  "secureStorageUnavailableTitle": "Secure storage is unavailable",
+  "@secureStorageUnavailableTitle": {
+    "description": "Title of the card replacing the Share and Join forms when the system's secure storage cannot be reached"
+  },
+  "secureStorageUnavailableMessage": "Sharing a project, joining one and syncing keep their access keys in the system's secure storage, which does not answer on this device. They cannot work until it does.",
+  "@secureStorageUnavailableMessage": {
+    "description": "Explanation under the secure storage unavailable card's title"
+  },
+  "secureStorageUnavailableWorkaround": "On Linux, start a keyring such as gnome-keyring, then reopen this screen.",
+  "@secureStorageUnavailableWorkaround": {
+    "description": "One-sentence workaround shown on the secure storage unavailable card"
   }
 }

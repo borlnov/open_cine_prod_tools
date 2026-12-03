@@ -133,6 +133,16 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
   Future<void> dispose() => _newWorkController.close();
 }
 
+/// A secrets manager whose secure storage never answers.
+class _UnavailableSecretsManager extends OcptSecretsManager {
+  /// Report the storage as unavailable.
+  @override
+  bool get isAvailable => false;
+
+  /// Class constructor
+  _UnavailableSecretsManager({required super.propertiesGetter, required super.confGetter});
+}
+
 /// Run the tests of the sync manager snapshot.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -264,6 +274,36 @@ void main() {
 
       expect(result.status, OcptSyncFlowStatus.emptyRelay);
       expect(result.value, isNull);
+    });
+
+    test('answers the secure storage failure before downloading anything', () async {
+      final manager = OcptSyncManager(
+        changesetService: const OcptChangesetService(
+          logger: SilentLogger(),
+          mergeService: OcptMergeService(logger: SilentLogger()),
+        ),
+      );
+      final storage = _FakeRemoteStorage();
+      addTearDown(storage.dispose);
+      final parentDirectory = Directory(p.join(workspace.path, 'joined'))..createSync();
+      final unavailable = _UnavailableSecretsManager(
+        propertiesGetter: () => pairingService.secretsManager.propertiesGetter(),
+        confGetter: () => pairingService.secretsManager.confGetter(),
+      );
+
+      final result = await manager.joinFromRelay(
+        storage: storage,
+        parentDirectoryPath: parentDirectory.path,
+        pairingService: OcptPairingService(
+          logger: const SilentLogger(),
+          secretsManager: unavailable,
+        ),
+        relayBaseUri: Uri.parse('https://relay.example.org/'),
+        token: 'token-1',
+      );
+
+      expect(result.status, OcptSyncFlowStatus.secureStorageUnavailable);
+      expect(parentDirectory.listSync(), isEmpty);
     });
 
     test('answers the transport failure when the relay cannot be asked', () async {

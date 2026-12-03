@@ -45,6 +45,10 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
   /// Whether no name is stored for this device yet, which the page asks for before it joins.
   final bool isDeviceNameMissing;
 
+  /// Whether the system's secure storage can keep the joined project's token: when false, the page
+  /// shows a card saying joining cannot work on this device instead of its forms.
+  final bool isSecureStorageAvailable;
+
   /// Class constructor
   const OcptJoiningState({
     required this.isJoining,
@@ -53,6 +57,7 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     required this.joinSucceeded,
     required this.isCancelled,
     this.isDeviceNameMissing = false,
+    this.isSecureStorageAvailable = true,
   });
 
   /// The initial state, shown before the user has submitted anything.
@@ -62,7 +67,8 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
       joinStep = null,
       joinSucceeded = false,
       isCancelled = false,
-      isDeviceNameMissing = false;
+      isDeviceNameMissing = false,
+      isSecureStorageAvailable = true;
 
   /// {@macro act_flutter_utility.BlocStateForMixin.copyWith}
   ///
@@ -79,6 +85,7 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     bool? joinSucceeded,
     bool? isCancelled,
     bool? isDeviceNameMissing,
+    bool? isSecureStorageAvailable,
   }) => OcptJoiningState(
     isJoining: isJoining ?? this.isJoining,
     joinFailed: joinFailed ?? this.joinFailed,
@@ -86,7 +93,12 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     joinSucceeded: joinSucceeded ?? this.joinSucceeded,
     isCancelled: isCancelled ?? this.isCancelled,
     isDeviceNameMissing: isDeviceNameMissing ?? this.isDeviceNameMissing,
+    isSecureStorageAvailable: isSecureStorageAvailable ?? this.isSecureStorageAvailable,
   );
+
+  /// Copy this state knowing whether the secure storage can keep a project's token.
+  OcptJoiningState copyWithSecureStorage({required bool isAvailable}) =>
+      copyWith(isSecureStorageAvailable: isAvailable);
 
   /// Copy this state knowing whether no name is stored for this device yet.
   OcptJoiningState copyWithDeviceNameMissing({required bool isMissing}) =>
@@ -138,5 +150,6 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     joinSucceeded,
     isCancelled,
     isDeviceNameMissing,
+    isSecureStorageAvailable,
   ];
 }

@@ -126,6 +126,13 @@ class _FakeSyncManager extends OcptSyncManager {
   /// The parent directory path of the last [joinFromRelay] call, or null if it never was.
   String? lastParentDirectoryPath;
 
+  /// Whether [isSecureStorageAvailable] answers true.
+  bool secureStorageAvailable = true;
+
+  /// Answer with [secureStorageAvailable], whatever the real secrets manager says.
+  @override
+  bool get isSecureStorageAvailable => secureStorageAvailable;
+
   /// Class constructor
   _FakeSyncManager({
     required OcptPairingService pairingService,
@@ -138,6 +145,10 @@ class _FakeSyncManager extends OcptSyncManager {
            mergeService: OcptMergeService(logger: SilentLogger()),
          ),
        );
+
+  /// Answer that no name is stored, without a properties manager registered.
+  @override
+  Future<String?> loadDeviceName() async => null;
 
   /// Count the call, remember the parent directory, wait for the hook, then fail with the canned
   /// failure or answer with the joined path.
@@ -391,6 +402,24 @@ void main() {
       expect(projectsManager.currentProject?.path, joinedProjectPath);
     },
   );
+
+  test("the page's start reports whether the secure storage is available", () async {
+    final manager = _FakeSyncManager(
+      pairingService: pairingService,
+      joinResultPath: joinedProjectPath,
+    );
+    final bloc = buildBloc(manager: manager, routerManager: _RecordingRouterManager());
+
+    bloc.add(const OcptJoiningStartedEvent());
+    await pumpEventQueue();
+    expect(bloc.state.isSecureStorageAvailable, isTrue);
+
+    manager.secureStorageAvailable = false;
+    final otherBloc = buildBloc(manager: manager, routerManager: _RecordingRouterManager());
+    otherBloc.add(const OcptJoiningStartedEvent());
+    await pumpEventQueue();
+    expect(otherBloc.state.isSecureStorageAvailable, isFalse);
+  });
 
   for (final failure in [
     OcptSyncFlowStatus.emptyRelay,

@@ -117,6 +117,13 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
 /// a real relay connection over the network — `sharing_bloc_test.dart`'s own
 /// `_FakeTransportSyncManager`.
 class _FakeTransportSyncManager extends OcptSyncManager {
+  /// Whether [isSecureStorageAvailable] answers true.
+  bool secureStorageAvailable = true;
+
+  /// Answer with [secureStorageAvailable], whatever the real secrets manager says.
+  @override
+  bool get isSecureStorageAvailable => secureStorageAvailable;
+
   /// Class constructor
   _FakeTransportSyncManager({required OcptPairingService super.pairingService})
     : super(
@@ -257,6 +264,23 @@ void main() {
     expect(find.text(tr.sharingStepConfigureChip), findsOneWidget);
     expect(find.text(tr.sharingStatusUnpairedChip), findsOneWidget);
     expect(find.text(tr.sharingPairAction), findsOneWidget);
+  });
+
+  testWidgets("shows a card instead of the forms when the secure storage is unavailable", (
+    tester,
+  ) async {
+    await pumpView(
+      tester,
+      _FakeTransportSyncManager(pairingService: pairingService)..secureStorageAvailable = false,
+    );
+
+    final tr = Tr.of(tester.element(find.byType(OcptSharingView)));
+    expect(find.text(tr.secureStorageUnavailableTitle), findsOneWidget);
+    expect(find.text(tr.secureStorageUnavailableMessage), findsOneWidget);
+    expect(find.text(tr.secureStorageUnavailableWorkaround), findsOneWidget);
+    expect(find.byType(OcptSharingConfigureView), findsNothing);
+    expect(find.byType(OcptSharingInviteView), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets("renders ② Invite without overflow for a paired project", (tester) async {

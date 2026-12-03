@@ -14,6 +14,7 @@ import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_secrets_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_secrets_unavailable_exception.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_pending_edits_registry.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
@@ -193,6 +194,10 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// instead — built over a fake secure-storage channel, exactly as
   /// `ocpt_sync_manager_snapshot_test.dart` already does for [joinFromRelay].
   OcptPairingService get pairingService => _pairingService ??= _buildPairingService();
+
+  /// Tell whether the system's secure storage answered the last time it was asked, which sharing,
+  /// joining and syncing all need to keep a project's token.
+  bool get isSecureStorageAvailable => pairingService.secretsManager.isAvailable;
 
   /// Get this project's current sync session, or null when none is running — see
   /// [startSyncSession].
@@ -626,6 +631,11 @@ class OcptSyncManager extends AbsWithLifeCycle {
     required Uri relayBaseUri,
     required String token,
   }) async {
+    if (!pairingService.secretsManager.isAvailable) {
+      // Downloading a whole project to find out it cannot be paired would be a waste.
+      return const ResultWithStatus(status: OcptSyncFlowStatus.secureStorageUnavailable);
+    }
+
     final fetch = await storage.fetchLatestSnapshot();
     if (!fetch.status.isSuccess) {
       return ResultWithStatus(status: _flowStatusOf(fetch.status), extraInfo: fetch.extraInfo);
@@ -662,6 +672,8 @@ class OcptSyncManager extends AbsWithLifeCycle {
         relayBaseUri: relayBaseUri,
         token: token,
       );
+    } on OcptSecretsUnavailableException {
+      return const ResultWithStatus(status: OcptSyncFlowStatus.secureStorageUnavailable);
     } finally {
       await database.close();
     }

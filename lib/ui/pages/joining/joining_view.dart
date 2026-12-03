@@ -21,6 +21,7 @@ import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_statu
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_name_prompt_dialog.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_readout_chip.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_secure_storage_unavailable_card.dart';
 
 /// The maximum width of the page's own column, matching the Partager screen's own ①/② forms.
 const _maxContentWidth = 560.0;
@@ -98,27 +99,29 @@ class _OcptJoiningViewState extends State<OcptJoiningView> {
                 constraints: const BoxConstraints(maxWidth: _maxContentWidth),
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(tr.joiningIntro, style: theme.textTheme.bodyMedium),
-                      const SizedBox(height: 18),
-                      _OcptJoiningSegmentedControl(
-                        selectedTab: _selectedTab,
-                        onSelected: (tab) => setState(() => _selectedTab = tab),
-                      ),
-                      const SizedBox(height: 18),
-                      _OcptJoiningSelectedTab(
-                        selectedTab: _selectedTab,
-                        isJoining: state.isJoining,
-                        scanStatus: _scanStatus,
-                        onManualJoinRequested: _onManualJoinRequested,
-                        onScanned: _onScanned,
-                      ),
-                      const SizedBox(height: 16),
-                      const _OcptJoiningNote(),
-                    ],
-                  ),
+                  child: !state.isSecureStorageAvailable
+                      ? const OcptSecureStorageUnavailableCard()
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(tr.joiningIntro, style: theme.textTheme.bodyMedium),
+                            const SizedBox(height: 18),
+                            _OcptJoiningSegmentedControl(
+                              selectedTab: _selectedTab,
+                              onSelected: (tab) => setState(() => _selectedTab = tab),
+                            ),
+                            const SizedBox(height: 18),
+                            _OcptJoiningSelectedTab(
+                              selectedTab: _selectedTab,
+                              isJoining: state.isJoining,
+                              scanStatus: _scanStatus,
+                              onManualJoinRequested: _onManualJoinRequested,
+                              onScanned: _onScanned,
+                            ),
+                            const SizedBox(height: 16),
+                            const _OcptJoiningNote(),
+                          ],
+                        ),
                 ),
               ),
             ),
