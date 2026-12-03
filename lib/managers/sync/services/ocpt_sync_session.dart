@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_dart_value_keeper/act_dart_value_keeper.dart';
+import 'package:drift/drift.dart' show TableUpdate, TableUpdateQuery;
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_diagnostics_manager.dart';
@@ -25,10 +26,18 @@ import 'package:open_cine_prod_tools/types/ocpt_sync_session_status.dart';
 
 /// How often [OcptSyncSession] runs [OcptChangesetService.syncOnce] on its own timer, with no
 /// [OcptRemoteStorage.newWorkStream] ping and no [OcptSyncSession.syncNow] call from the user — the
-/// long-interval fallback that gets this replica's own edits to the relay even on a day nobody
-/// else's write ever pings it, now that the `newWorkStream` ping itself is the real driver of an
+/// long-interval fallback that gets this replica's own edits to the relay should the watch on its
+/// own writes miss one, now that a local write and the `newWorkStream` ping are what drive an
 /// ordinary sync rather than this timer.
 const ocptDefaultSyncPushInterval = Duration(seconds: 60);
+
+/// How long [OcptSyncSession] waits after the last local write before it pushes, so that a burst of
+/// typing goes out once it pauses rather than once per keystroke.
+const ocptDefaultLocalEditPushDelay = Duration(seconds: 2);
+
+/// The longest [OcptSyncSession] holds a local write back from the relay while writes keep coming,
+/// so that continuous typing still goes out every few seconds.
+const ocptDefaultLocalEditPushMaxWait = Duration(seconds: 5);
 
 /// Keep one project's replica converging against one relay for as long as it runs — the driver
 /// `OcptSyncManager.startSyncSession` hands back so a paired project keeps itself in sync for as
@@ -41,9 +50,13 @@ const ocptDefaultSyncPushInterval = Duration(seconds: 60);
 /// again every time [storage]'s [OcptRemoteStorage.newWorkStream] pings, since that is another
 /// replica saying it just pushed something (though that path runs
 /// [OcptChangesetService.pullAndApply] alone — there is nothing of this replica's own left to push
-/// that the ping itself would know about); and on its own timer, every [pushInterval], so this
-/// replica's own edits reach the relay without waiting for someone else's ping. [syncNow] runs a
-/// fourth, on demand — what the status indicator's tap calls.
+/// that the ping itself would know about); shortly after this replica itself writes to [database]
+/// — [localEditPushDelay] after the last write of a burst, and no later than
+/// [localEditPushMaxWait] after its first — so a local edit reaches the relay within seconds; and
+/// on its own timer, every [pushInterval], the fallback that gets this replica's own edits to the
+/// relay whatever happened to the watch on [database]. [syncNow] runs a fifth, on demand — what the
+/// status indicator's tap calls. What a run itself writes into [database] while it applies another
+/// replica's changes never schedules a push.
 ///
 /// [database] is always the project's **writable** file (`OcptOpenProjectModel.fileDatabase`),
 /// never a read-only preview: an incoming merge must land on the working copy even while the user
@@ -89,8 +102,14 @@ class OcptSyncSession extends AbsOcptService {
   /// instance, already wired to a real screenplay merge service and device id getter.
   final OcptChangesetService changesetService;
 
-  /// How often this session runs [OcptChangesetService.syncOnce] on its own timer.
+  /// How often this session runs [OcptChangesetService.syncOnce] on its own timer, as a fallback.
   final Duration pushInterval;
+
+  /// How long after the last local write this session pushes.
+  final Duration localEditPushDelay;
+
+  /// How long after the first write of a burst this session pushes at the latest.
+  final Duration localEditPushMaxWait;
 
   /// The service writing this replica's name into the project, or null for a session that does
   /// not name its device.
@@ -120,6 +139,18 @@ class OcptSyncSession extends AbsOcptService {
 
   /// The timer of the periodic sync, or null while the session is stopped.
   Timer? _pushTimer;
+
+  /// The subscription to the writes made to [database], or null while the session is stopped.
+  StreamSubscription<Set<TableUpdate>>? _localWritesSubscription;
+
+  /// The timer that pushes once the writes have paused, or null when none is waiting.
+  Timer? _localEditDelayTimer;
+
+  /// The timer that pushes at the latest when writes keep coming, or null when none is waiting.
+  Timer? _localEditMaxWaitTimer;
+
+  /// How many of this session's own runs are in flight: what they write is not a local edit.
+  int _runsInFlight;
 
   /// Whether the session is started.
   bool _isRunning;
@@ -160,6 +191,8 @@ class OcptSyncSession extends AbsOcptService {
     required this.storage,
     required this.changesetService,
     this.pushInterval = ocptDefaultSyncPushInterval,
+    this.localEditPushDelay = ocptDefaultLocalEditPushDelay,
+    this.localEditPushMaxWait = ocptDefaultLocalEditPushMaxWait,
     this.deviceService,
     this.deviceName,
     this.beforeApply,
@@ -169,6 +202,7 @@ class OcptSyncSession extends AbsOcptService {
        ),
        _isStatusClosed = false,
        _appliedChanges = StreamController<OcptAppliedChanges>.broadcast(),
+       _runsInFlight = 0,
        _isRunning = false,
        _wasOffline = false;
 
@@ -192,6 +226,14 @@ class OcptSyncSession extends AbsOcptService {
 
     _newWorkSubscription = storage.newWorkStream.listen((_) => unawaited(_runPullOnly()));
     _pushTimer = Timer.periodic(pushInterval, (_) => unawaited(_runSyncOnce()));
+    _localWritesSubscription = database
+        .tableUpdates(
+          TableUpdateQuery.onAllTables([
+            database.ocptRowFieldVersionsTable,
+            database.ocptScreenplayRevisionsTable,
+          ]),
+        )
+        .listen((_) => _onLocalWrite());
 
     return OcptSyncSessionStatus.ok;
   }
@@ -205,6 +247,9 @@ class OcptSyncSession extends AbsOcptService {
     _newWorkSubscription = null;
     _pushTimer?.cancel();
     _pushTimer = null;
+    await _localWritesSubscription?.cancel();
+    _localWritesSubscription = null;
+    _cancelLocalEditTimers();
     if (!_isStatusClosed) {
       _isStatusClosed = true;
       await _status.disposeLifeCycle();
@@ -237,6 +282,49 @@ class OcptSyncSession extends AbsOcptService {
         null,
         stackTrace,
       );
+    }
+  }
+
+  /// Schedule a push for a write made to [database], unless one of this session's own runs is in
+  /// flight, whose writes are not local edits.
+  ///
+  /// The push goes out [localEditPushDelay] after the last write, and [localEditPushMaxWait] after
+  /// the first one at the latest.
+  void _onLocalWrite() {
+    if (!_isRunning || _runsInFlight > 0) {
+      return;
+    }
+
+    _localEditDelayTimer?.cancel();
+    _localEditDelayTimer = Timer(localEditPushDelay, _pushLocalEdits);
+    _localEditMaxWaitTimer ??= Timer(localEditPushMaxWait, _pushLocalEdits);
+  }
+
+  /// Push the local edits now, ending the burst that was waiting.
+  void _pushLocalEdits() {
+    _cancelLocalEditTimers();
+    if (_isRunning) {
+      unawaited(_runSyncOnce());
+    }
+  }
+
+  /// Cancel the timers waiting to push local edits.
+  void _cancelLocalEditTimers() {
+    _localEditDelayTimer?.cancel();
+    _localEditDelayTimer = null;
+    _localEditMaxWaitTimer?.cancel();
+    _localEditMaxWaitTimer = null;
+  }
+
+  /// Run [body] as one of this session's own runs: the writes it makes to [database] schedule no
+  /// push, including those the table updates report a turn of the event loop after it settled.
+  Future<void> _asOwnRun(Future<void> Function() body) async {
+    _runsInFlight++;
+    try {
+      await body();
+    } finally {
+      await Future<void>.delayed(Duration.zero);
+      _runsInFlight--;
     }
   }
 
@@ -293,8 +381,12 @@ class OcptSyncSession extends AbsOcptService {
 
   /// React to a [OcptRemoteStorage.newWorkStream] ping: only [OcptChangesetService.pullAndApply]
   /// runs, since a ping means another replica pushed something, not that this one has anything new
-  /// of its own to push — [pushInterval]'s own timer is what pushes this replica's own edits.
-  Future<void> _runPullOnly() async {
+  /// of its own to push — the watch on [database] and [pushInterval]'s own timer are what push this
+  /// replica's own edits.
+  Future<void> _runPullOnly() => _asOwnRun(_pullOnly);
+
+  /// Pull and apply once, then settle the status on the result.
+  Future<void> _pullOnly() async {
     _setStatus(const OcptSyncStatusSyncing());
     try {
       final result = await changesetService.pullAndApply(
@@ -310,7 +402,11 @@ class OcptSyncSession extends AbsOcptService {
   }
 
   /// Run one sync through the changeset service and settle the status on its result.
-  Future<void> _runSyncOnce({bool retriesEveryParked = false}) async {
+  Future<void> _runSyncOnce({bool retriesEveryParked = false}) =>
+      _asOwnRun(() => _syncOnce(retriesEveryParked: retriesEveryParked));
+
+  /// Push then pull once, then settle the status on the result.
+  Future<void> _syncOnce({required bool retriesEveryParked}) async {
     _setStatus(const OcptSyncStatusSyncing());
     try {
       final result = await changesetService.syncOnce(

@@ -207,18 +207,21 @@ leaves of the history it integrated and the text they merge into.
 ### The sync session and its status
 
 `OcptSyncSession` drives a paired project: an initial `syncOnce`, a `pullAndApply` on every
-`newWorkStream` ping, and a `syncOnce` on a periodic timer so this replica's own edits reach the
-relay without waiting for someone else's; `syncNow()` is the manual trigger. With the ping now the
-real driver, that timer is a long-interval fallback (sixty seconds), not the primary path it was
-before live push. It is started and stopped explicitly — the workspace starts it when it opens a
-paired project and stops it on close. It exposes `OcptSyncStatus` (a sealed value: in sync, syncing,
-offline with a pending count, or an error): the relay rejecting a request (`rejected`) is an error,
-anything else — a refused connection, a dropped socket (`unreachable`), the project database failing
-under a run — is offline, and a later success recovers to in sync; a transport failure never throws
-out of the session. `start()` answers an `OcptSyncSessionStatus` (`alreadyRunning` rather than a
-`StateError`), and so does `OcptSyncManager.syncNow` (`notRunning` when no session runs). The
-`relayId` keying `sync_relay_cursors` is the relay's base URL, stable per relay so the same project
-behind two relays keeps two independent delivery cursors.
+`newWorkStream` ping, and a `syncOnce` shortly after this replica's own writes: the session watches
+`row_field_versions` and `screenplay_revisions` through drift's table updates (the two tables every
+local synchronised edit stamps) and pushes two seconds after the last write of a burst, five at the
+latest after its first (`ocptDefaultLocalEditPushDelay`, `ocptDefaultLocalEditPushMaxWait`). What
+the session's own runs write — a pull applying another replica's changes stamps rows too — never
+schedules a push. A periodic `syncOnce` stays as a long-interval fallback (sixty seconds), and
+`syncNow()` is the manual trigger. It is started and stopped explicitly — the workspace starts it
+when it opens a paired project and stops it on close. It exposes `OcptSyncStatus` (a sealed value:
+in sync, syncing, offline with a pending count, or an error): the relay rejecting a request
+(`rejected`) is an error, anything else — a refused connection, a dropped socket (`unreachable`),
+the project database failing under a run — is offline, and a later success recovers to in sync; a
+transport failure never throws out of the session. `start()` answers an `OcptSyncSessionStatus`
+(`alreadyRunning` rather than a `StateError`), and so does `OcptSyncManager.syncNow` (`notRunning`
+when no session runs). The `relayId` keying `sync_relay_cursors` is the relay's base URL, stable per
+relay so the same project behind two relays keeps two independent delivery cursors.
 
 ### What a pending edit does to a changeset
 

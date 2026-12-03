@@ -108,6 +108,9 @@ class _FakeChangesetService extends OcptChangesetService {
   /// The outcomes the next pulls answer with, one per call.
   final List<Object> pullAndApplyOutcomes = [];
 
+  /// What a sync does besides counting itself, such as writing into the database.
+  Future<void> Function()? onSyncOnce;
+
   /// Class constructor
   _FakeChangesetService()
     : super(
@@ -126,6 +129,7 @@ class _FakeChangesetService extends OcptChangesetService {
     Future<void> Function()? beforeApply,
   }) async {
     syncOnceCalls++;
+    await onSyncOnce?.call();
 
     return _resolve(syncOnceOutcomes);
   }
@@ -371,6 +375,93 @@ void main() {
 
     await _waitUntil(() => changesetService.syncOnceCalls >= 2);
   }, timeout: const Timeout(Duration(seconds: 5)));
+
+  group('a local write schedules a push', () {
+    const delay = Duration(milliseconds: 60);
+    const maxWait = Duration(milliseconds: 200);
+
+    /// Build and start a session with short local edit delays.
+    Future<void> startSession() async {
+      session = OcptSyncSession(
+        logger: const SilentLogger(),
+        projectId: projectId,
+        database: database,
+        deviceId: deviceId,
+        relayId: relayId,
+        storage: storage,
+        changesetService: changesetService,
+        pushInterval: const Duration(hours: 1),
+        localEditPushDelay: delay,
+        localEditPushMaxWait: maxWait,
+      );
+      await session.start();
+      expect(changesetService.syncOnceCalls, 1);
+    }
+
+    /// Write a stamp the way a local edit does.
+    Future<void> writeStamp(String rowId) => database
+        .into(database.ocptRowFieldVersionsTable)
+        .insert(
+          OcptRowFieldVersionsTableCompanion.insert(
+            targetTableName: 'people',
+            rowId: rowId,
+            columnName: 'notes',
+            version: 1,
+            deviceId: deviceId,
+          ),
+        );
+
+    test('exactly one push goes out after the delay', () async {
+      await startSession();
+
+      await writeStamp('p1');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(changesetService.syncOnceCalls, 1);
+
+      await _waitUntil(() => changesetService.syncOnceCalls == 2);
+      await Future<void>.delayed(delay * 3);
+      expect(changesetService.syncOnceCalls, 2);
+    });
+
+    test('a burst is coalesced and capped by the maximum wait', () async {
+      await startSession();
+
+      final started = DateTime.now();
+      var count = 0;
+      while (changesetService.syncOnceCalls == 1 &&
+          DateTime.now().difference(started) < const Duration(seconds: 2)) {
+        await writeStamp('p${count++}');
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+      }
+
+      expect(changesetService.syncOnceCalls, 2);
+      expect(count, greaterThan(3));
+      expect(
+        DateTime.now().difference(started),
+        lessThan(maxWait + const Duration(milliseconds: 150)),
+      );
+    });
+
+    test('what the session own run writes schedules no push', () async {
+      await startSession();
+      changesetService.onSyncOnce = () => writeStamp('from-pull');
+
+      await session.syncNow();
+      await Future<void>.delayed(delay * 4);
+
+      expect(changesetService.syncOnceCalls, 2);
+    });
+
+    test('nothing fires once the session stopped', () async {
+      await startSession();
+
+      await writeStamp('p1');
+      await session.stop();
+      await Future<void>.delayed(delay * 4);
+
+      expect(changesetService.syncOnceCalls, 1);
+    });
+  });
 
   test('syncNow runs a syncOnce on demand', () async {
     await session.start();
