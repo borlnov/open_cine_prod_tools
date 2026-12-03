@@ -98,7 +98,7 @@ void main() {
     );
   });
 
-  testWidgets('falls back to the presence label of a device nobody named', (tester) async {
+  testWidgets('falls back to the unnamed label of a device nobody named', (tester) async {
     await pumpPanel(
       tester,
       testConflictsState(
@@ -112,7 +112,7 @@ void main() {
       find.text(
         tr.conflictVersionAuthorship(
           tr.conflictKeptLabel,
-          'a3f',
+          '${tr.deviceUnnamedLabel} · a3f',
           tr.homeRelativeTimeMinutesAgo(12),
         ),
       ),

@@ -94,7 +94,13 @@ class OcptConsistencyTexts {
 
     return creator == state.ownDeviceId
         ? tr.consistencyRowAddedByYou
-        : tr.consistencyRowAddedBy(ocptDeviceLabel(deviceId: creator, names: state.deviceNames));
+        : tr.consistencyRowAddedBy(
+            ocptDeviceLabel(
+              deviceId: creator,
+              names: state.deviceNames,
+              unnamedLabel: tr.deviceUnnamedLabel,
+            ),
+          );
   }
 
   /// Get the values that tell the row [row] of the duplicate [rule] from the others, or null when

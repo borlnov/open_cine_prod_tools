@@ -18119,6 +18119,13 @@
       }
     }
   },
+  "deviceUnnamedLabel": "Unnamed device",
+  "@deviceUnnamedLabel": {
+    "description": "How a device nobody named is called, followed by a short identifier of it such as 'Unnamed device · a3f'",
+    "context": "Sync",
+    "type": "text",
+    "placeholders": {}
+  },
   "conflictPassageChangedNoticeAnonymous": "Someone just changed this passage",
   "@conflictPassageChangedNoticeAnonymous": {
     "description": "Notice in the screenplay when a silent merge changed the passage under the caret by an unnamed device",

@@ -131,7 +131,7 @@ void main() {
     expect(find.text(tr.conflictActionEdit), findsNothing);
   });
 
-  testWidgets('a device nobody named is told by its presence label', (tester) async {
+  testWidgets('a device nobody named is told by its unnamed label', (tester) async {
     await pumpCard(
       tester,
       testConflictsState(
@@ -143,7 +143,11 @@ void main() {
     final tr = trOf(tester);
     expect(
       find.text(
-        tr.conflictVersionAuthorship(tr.conflictKeptLabel, 'a3f', tr.homeRelativeTimeMinutesAgo(3)),
+        tr.conflictVersionAuthorship(
+          tr.conflictKeptLabel,
+          '${tr.deviceUnnamedLabel} · a3f',
+          tr.homeRelativeTimeMinutesAgo(3),
+        ),
       ),
       findsOneWidget,
     );

@@ -15,11 +15,15 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_ed
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 
 /// Get how the device [deviceId] is shown in the conflicts of [state]: "You" for this one, the name
-/// its person gave it, or its presence label.
+/// its person gave it, or its neutral label.
 String ocptConflictDeviceLabel(Tr tr, OcptConflictsState state, String deviceId) =>
     deviceId == state.ownDeviceId
     ? tr.conflictYouLabel
-    : ocptDeviceLabel(deviceId: deviceId, names: state.deviceNames);
+    : ocptDeviceLabel(
+        deviceId: deviceId,
+        names: state.deviceNames,
+        unnamedLabel: tr.deviceUnnamedLabel,
+      );
 
 /// Get where the conflict [group] is, as the card's header says it.
 String ocptConflictLocationLabel(Tr tr, OcptConflictGroup group) {

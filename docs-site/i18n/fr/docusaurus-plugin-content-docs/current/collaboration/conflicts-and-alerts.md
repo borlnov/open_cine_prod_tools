@@ -114,7 +114,9 @@ demande « Comment vous présenter aux autres ? » — votre nom, ou celui de l'
 ou « Tablette régie ». **Plus tard** passe cette étape, et elle redemande la fois suivante. Vous
 pouvez changer le nom à tout moment dans les réglages de l'application, sous **Nom pour la
 synchro**. Un appareil sans nom se reconnaît à son système et à un court identifiant, comme « Linux
-· a3f ». Sur votre propre appareil, une carte dit « Vous ».
+· a3f », ou apparaît comme « Appareil sans nom · a3f » quand son système est inconnu. Deux appareils
+qui portent le même nom l'affichent chacun suivi de leur court identifiant. Sur votre propre
+appareil, une carte dit « Vous ».
 
 ## Les alertes
 

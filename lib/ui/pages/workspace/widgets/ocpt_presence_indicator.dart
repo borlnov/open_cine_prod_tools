@@ -200,7 +200,7 @@ class _OcptPresenceAvatarTooltip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
-    final label = _participantLabel(frame, names);
+    final label = _participantLabel(tr, frame, names);
     final modeLabel = _modeLabelFor(tr, frame.modeKey);
 
     return Tooltip(
@@ -286,7 +286,7 @@ class _OcptPresenceAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final fill = ocptPresenceColor(frame.deviceId);
-    final initial = ocptDeviceInitial(_participantLabel(frame, names));
+    final initial = ocptDeviceInitial(_participantLabel(Tr.of(context), frame, names));
 
     return Container(
       width: diameter,
@@ -398,7 +398,7 @@ class _OcptPresencePopoverRow extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        _participantLabel(frame, names),
+                        _participantLabel(Tr.of(context), frame, names),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium,
@@ -462,8 +462,13 @@ class _OcptPresenceSelfBadge extends StatelessWidget {
 /// none, its neutral label — its platform, capitalised, then a short, stable slice of its
 /// `deviceId`, e.g. `Windows · a3f` (`docs/adr/0009` §6). The presence frame itself carries no
 /// name: the name comes from the project's `sync_devices` table.
-String _participantLabel(OcptPresenceFrame frame, Map<String, String> names) =>
-    ocptDeviceLabel(deviceId: frame.deviceId, names: names, platform: frame.platform);
+String _participantLabel(Tr tr, OcptPresenceFrame frame, Map<String, String> names) =>
+    ocptDeviceLabel(
+      deviceId: frame.deviceId,
+      names: names,
+      platform: frame.platform,
+      unnamedLabel: tr.deviceUnnamedLabel,
+    );
 
 /// Get [modeKey]'s own label from [ocptWorkspaceModeLabel], or null when [modeKey] is null or names
 /// no

@@ -106,7 +106,9 @@ first time you share a project or join one, the application asks "How should oth
 your own name, or the device's, such as "Julie" or "Control tablet". **Later** skips it, and it
 asks again next time. You can change the name at any moment in the application's settings, under
 **Name for syncing**. A device with no name is shown by its system and a short identifier, such as
-"Linux · a3f". On your own device a card says "You".
+"Linux · a3f", or as "Unnamed device · a3f" where its system is not known. Two devices that went by
+the same name each show it followed by their short identifier. On your own device a card says
+"You".
 
 ## Alerts
 

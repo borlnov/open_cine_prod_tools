@@ -107,7 +107,7 @@ void main() {
     );
   });
 
-  test('a device nobody named is told by its presence label', () async {
+  test('a device nobody named is told by its unnamed label', () async {
     const notice = OcptConflictsNotice(
       count: 1,
       otherDeviceId: 'device-without-name-a3f',
@@ -116,7 +116,10 @@ void main() {
       columnName: 'notes',
     );
 
-    expect(await message(notice, const Locale('en', 'GB')), startsWith('a3f changed'));
+    expect(
+      await message(notice, const Locale('en', 'GB')),
+      startsWith('Unnamed device · a3f changed'),
+    );
   });
 
   test('a passage notice and a batch keep their words', () async {

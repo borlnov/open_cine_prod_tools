@@ -2431,6 +2431,7 @@
   "conflictsNewNoticeOne": "{who} a modifié le même passage que vous en même temps",
   "conflictsNewNoticeMany": "{count} nouveaux conflits",
   "conflictPassageChangedNotice": "{who} vient de modifier ce passage",
+  "deviceUnnamedLabel": "Appareil sans nom",
   "conflictPassageChangedNoticeAnonymous": "Quelqu'un vient de modifier ce passage",
   "conflictSceneDotTooltip": "Conflit dans cette séquence",
   "conflictInspectorGroupTitle": "{count, plural, one{{count} passage en conflit dans cette séquence} other{{count} passages en conflit dans cette séquence}}",
