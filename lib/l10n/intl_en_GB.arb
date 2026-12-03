@@ -19766,5 +19766,69 @@
   "joiningRetrying": "Trying again…",
   "@joiningRetrying": {
     "description": "Subtitle of the blocking modal's busy state while a download that failed for lack of a network is tried again"
+  },
+  "joiningFailureUnreachableTitle": "Couldn't reach the project",
+  "@joiningFailureUnreachableTitle": {
+    "description": "Title of the join failure overlay when the relay did not answer"
+  },
+  "joiningFailureUnreachableMessage": "The device sharing this project did not answer, even after trying again. Check that it is switched on and on the same network, and that its firewall lets the application through.",
+  "@joiningFailureUnreachableMessage": {
+    "description": "Cause and advice of the join failure overlay when the relay did not answer"
+  },
+  "joiningFailureRejectedTitle": "Invitation refused",
+  "@joiningFailureRejectedTitle": {
+    "description": "Title of the join failure overlay when the relay refused the invite"
+  },
+  "joiningFailureRejectedMessage": "This invitation is no longer valid: the link may have expired or been revoked. Ask for a new one.",
+  "@joiningFailureRejectedMessage": {
+    "description": "Cause and advice of the join failure overlay when the relay refused the invite"
+  },
+  "joiningFailureEmptyRelayTitle": "Nothing to retrieve yet",
+  "@joiningFailureEmptyRelayTitle": {
+    "description": "Title of the join failure overlay when the relay holds no snapshot yet"
+  },
+  "joiningFailureEmptyRelayMessage": "The project has not been published yet. Ask the person sharing it to open it once on their device, then try again.",
+  "@joiningFailureEmptyRelayMessage": {
+    "description": "Cause and advice of the join failure overlay when the relay holds no snapshot yet"
+  },
+  "joiningFailureSnapshotTitle": "The project could not be read",
+  "@joiningFailureSnapshotTitle": {
+    "description": "Title of the join failure overlay when the snapshot received cannot be trusted"
+  },
+  "joiningFailureSnapshotMessage": "The copy received is damaged or incomplete. Try again; if it keeps failing, ask the person sharing the project to publish it again.",
+  "@joiningFailureSnapshotMessage": {
+    "description": "Cause and advice of the join failure overlay when the snapshot received cannot be trusted"
+  },
+  "joiningFailureOpenTitle": "The project could not be opened",
+  "@joiningFailureOpenTitle": {
+    "description": "Title of the join failure overlay when the retrieved project cannot be opened"
+  },
+  "joiningFailureOpenMessage": "The project was retrieved but cannot be opened on this device. Try again, and check that the application is up to date.",
+  "@joiningFailureOpenMessage": {
+    "description": "Cause and advice of the join failure overlay when the retrieved project cannot be opened"
+  },
+  "joiningFailureSecureStorageTitle": "Secure storage unavailable",
+  "@joiningFailureSecureStorageTitle": {
+    "description": "Title of the join failure overlay when the secure storage cannot keep the project's token"
+  },
+  "joiningFailureSecureStorageMessage": "The system's secure storage does not answer, so the project's access key cannot be kept. On Linux, start a keyring such as gnome-keyring, then try again.",
+  "@joiningFailureSecureStorageMessage": {
+    "description": "Cause and advice of the join failure overlay when the secure storage cannot keep the project's token"
+  },
+  "joiningFailureUnexpectedTitle": "Joining failed",
+  "@joiningFailureUnexpectedTitle": {
+    "description": "Title of the join failure overlay for a failure with no more precise cause"
+  },
+  "joiningFailureUnexpectedMessage": "Something unexpected stopped the join. Try again.",
+  "@joiningFailureUnexpectedMessage": {
+    "description": "Cause and advice of the join failure overlay for a failure with no more precise cause"
+  },
+  "joiningFailureCloseAction": "Close",
+  "@joiningFailureCloseAction": {
+    "description": "Button closing the join failure overlay"
+  },
+  "joiningFailureRetryAction": "Try again",
+  "@joiningFailureRetryAction": {
+    "description": "Button running the join that failed again, on the join failure overlay"
   }
 }

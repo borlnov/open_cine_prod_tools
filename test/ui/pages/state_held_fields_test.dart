@@ -5,6 +5,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_notice.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_target.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_relay_invite.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/joining_state.dart';
@@ -28,12 +29,17 @@ void main() {
   group("OcptJoiningState", () {
     test("a cancelled join differs from an idle one, and a new join clears the flag", () {
       const started = OcptJoiningState.init();
-      final cancelled = started.copyWithJoinStarted().copyToCancelled();
+      final invite = OcptRelayInvite(
+        relayBaseUri: Uri.parse("https://relay.example.org/"),
+        projectId: "project-abc",
+        token: "token-1",
+      );
+      final cancelled = started.copyWithJoinStarted(invite).copyToCancelled();
 
       expect(cancelled.isCancelled, isTrue);
       expect(cancelled.isJoining, isFalse);
-      expect(cancelled, isNot(started.copyWithJoinStarted().copyToIdle()));
-      expect(cancelled.copyWithJoinStarted().isCancelled, isFalse);
+      expect(cancelled, isNot(started.copyWithJoinStarted(invite).copyToIdle()));
+      expect(cancelled.copyWithJoinStarted(invite).isCancelled, isFalse);
     });
   });
 

@@ -2635,5 +2635,21 @@
   "secureStorageUnavailableTitle": "Le stockage sécurisé est indisponible",
   "secureStorageUnavailableMessage": "Partager un projet, en rejoindre un et le synchroniser rangent leurs clés d'accès dans le stockage sécurisé du système, qui ne répond pas sur cet appareil. Rien de tout cela ne peut fonctionner tant qu'il n'est pas disponible.",
   "secureStorageUnavailableWorkaround": "Sous Linux, lancez un trousseau de clés comme gnome-keyring, puis rouvrez cet écran.",
-  "joiningRetrying": "Nouvelle tentative…"
+  "joiningRetrying": "Nouvelle tentative…",
+  "joiningFailureUnreachableTitle": "Impossible de joindre le projet",
+  "joiningFailureUnreachableMessage": "L'appareil qui partage ce projet n'a pas répondu, même après plusieurs tentatives. Vérifiez qu'il est allumé et sur le même réseau, et que son pare-feu autorise l'application.",
+  "joiningFailureRejectedTitle": "Invitation refusée",
+  "joiningFailureRejectedMessage": "Cette invitation n'est plus valide : le lien a peut-être expiré ou été révoqué. Demandez-en une nouvelle.",
+  "joiningFailureEmptyRelayTitle": "Rien à récupérer pour l'instant",
+  "joiningFailureEmptyRelayMessage": "Le projet n'a pas encore été publié. Demandez à la personne qui le partage de l'ouvrir une fois sur son appareil, puis réessayez.",
+  "joiningFailureSnapshotTitle": "Le projet n'a pas pu être lu",
+  "joiningFailureSnapshotMessage": "La copie reçue est abîmée ou incomplète. Réessayez ; si cela se répète, demandez à la personne qui partage le projet de le publier à nouveau.",
+  "joiningFailureOpenTitle": "Le projet n'a pas pu être ouvert",
+  "joiningFailureOpenMessage": "Le projet a été récupéré mais ne peut pas être ouvert sur cet appareil. Réessayez, et vérifiez que l'application est à jour.",
+  "joiningFailureSecureStorageTitle": "Stockage sécurisé indisponible",
+  "joiningFailureSecureStorageMessage": "Le stockage sécurisé du système ne répond pas, la clé d'accès du projet ne peut donc pas être conservée. Sous Linux, lancez un trousseau de clés comme gnome-keyring, puis réessayez.",
+  "joiningFailureUnexpectedTitle": "Échec de la récupération",
+  "joiningFailureUnexpectedMessage": "Un problème inattendu a interrompu la récupération. Réessayez.",
+  "joiningFailureCloseAction": "Fermer",
+  "joiningFailureRetryAction": "Réessayer"
 }

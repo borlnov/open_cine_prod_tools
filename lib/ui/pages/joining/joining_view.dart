@@ -125,8 +125,9 @@ class _OcptJoiningViewState extends State<OcptJoiningView> {
                 ),
               ),
             ),
-            if (state.isJoining || state.joinSucceeded)
+            if (state.isJoining || state.joinSucceeded || state.joinFailure != null)
               OcptJoiningStatusOverlay(
+                failure: state.joinFailure,
                 step: state.joinStep,
                 succeeded: state.joinSucceeded,
                 isRetrying: state.isRetrying,
@@ -134,6 +135,13 @@ class _OcptJoiningViewState extends State<OcptJoiningView> {
                     context.read<OcptJoiningBloc>().add(const OcptJoiningCancelledEvent()),
                 onOpenRequested: () =>
                     context.read<OcptJoiningBloc>().add(const OcptJoiningOpenRequestedEvent()),
+                onCloseRequested: () =>
+                    context.read<OcptJoiningBloc>().add(const OcptJoiningFailureClosedEvent()),
+                onRetryRequested: () => context.read<OcptJoiningBloc>().add(
+                  OcptJoiningRetryRequestedEvent(
+                    destinationConfirmButtonText: tr.joiningDestinationConfirmAction,
+                  ),
+                ),
               ),
           ],
         ),
@@ -200,10 +208,15 @@ class _OcptJoiningViewState extends State<OcptJoiningView> {
   /// Show [OcptJoiningState.joinFailed]'s own snack bar, then dispatch the event that clears
   /// it, so a later rebuild doesn't show it again — `OcptSharingView`'s own `_onPairingFailed`.
   ///
+  /// A failed join has [OcptJoiningState.joinFailure], which the overlay words and keeps on
+  /// screen: the notice is left to a text that is not an invite at all.
+  ///
   /// Also flashes the scanner frame red when the failed attempt came from a scan
   /// ([_lastSubmissionFromScanner]) — a manual-entry failure leaves it untouched.
   void _onJoinFailed(BuildContext context, OcptJoiningState state) {
-    ocptShowNotice(context, Tr.of(context).joiningErrorMessage, isError: true);
+    if (state.joinFailure == null) {
+      ocptShowNotice(context, Tr.of(context).joiningErrorMessage, isError: true);
+    }
     context.read<OcptJoiningBloc>().add(const OcptJoiningErrorDismissedEvent());
 
     if (_lastSubmissionFromScanner) {

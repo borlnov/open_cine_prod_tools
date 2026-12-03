@@ -26,6 +26,7 @@ import 'package:open_cine_prod_tools/types/ocpt_diagnostics_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_diagnostics_level.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
+import 'package:open_cine_prod_tools/ui/pages/joining/join_failure.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/join_step.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/joining_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/joining_state.dart';
@@ -45,11 +46,13 @@ import 'package:open_cine_prod_tools/ui/pages/joining/joining_state.dart';
 /// at all on mobile), fetches the relay's latest snapshot and materialises it there
 /// ([OcptSyncManager.joinFromRelay], reported as [OcptJoinStep.downloading]), and opens the
 /// freshly written project ([OcptProjectsManager.openProject], reported as
-/// [OcptJoinStep.opening]). Any failure along that path — a malformed submission, an unreachable
-/// relay, a corrupted snapshot, a project that fails to open — is surfaced as
-/// [OcptJoiningState.joinFailed] rather than propagated: exactly `OcptSharingBloc.pairingFailed`'s
-/// own reasoning, this bloc has no `Tr` to word a specific message with, and the page reads the
-/// flag to show its own, generic, localized one.
+/// [OcptJoinStep.opening]). A download that cannot reach the relay is tried again
+/// ([defaultRetryDelays]). Any failure along that path — an unreachable relay, a refused invite, an
+/// empty relay, a corrupted snapshot, a project that fails to open, no secure storage — is surfaced
+/// as an [OcptJoinFailure] in [OcptJoiningState.joinFailure] rather than propagated: this bloc has
+/// no `Tr` to word it with, so the page's overlay words the reason and offers to close it or to try
+/// the same invite again. A pasted or scanned text that is not an invite at all only sets
+/// [OcptJoiningState.joinFailed], which the page tells with a short notice.
 ///
 /// A successful join only sets [OcptJoiningState.joinSucceeded] — it does **not** navigate to the
 /// workspace on its own. The page shows a success state for the user to confirm, and only
@@ -133,6 +136,8 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
     on<OcptJoiningManualSubmittedEvent>(_onManualSubmitted);
     on<OcptJoiningInviteScannedEvent>(_onInviteScanned);
     on<OcptJoiningErrorDismissedEvent>(_onErrorDismissed);
+    on<OcptJoiningFailureClosedEvent>(_onFailureClosed);
+    on<OcptJoiningRetryRequestedEvent>(_onRetryRequested);
     on<OcptJoiningOpenRequestedEvent>(_onOpenRequested);
     on<OcptJoiningCancelledEvent>(_onCancelled);
     on<OcptJoiningStartedEvent>(_onStarted);
@@ -243,7 +248,7 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
     String destinationConfirmButtonText,
     Emitter<OcptJoiningState> emitter,
   ) async {
-    emitter(state.copyWithJoinStarted());
+    emitter(state.copyWithJoinStarted(invite));
     OcptDiagnosticsManager.log(
       category: OcptDiagnosticsCategory.join,
       message: 'connecting: project=${invite.projectId} relay=${invite.relayBaseUri}',
@@ -264,7 +269,7 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
           message: 'failed: project=${invite.projectId} $error',
           logMessage: 'failed: project=${invite.projectId} ${error.runtimeType}',
         );
-        emitter(state.copyWithJoinFailed());
+        emitter(state.copyWithJoinFailed(OcptJoinFailure.unexpected));
       }
     } finally {
       await _stopWatchingLifeCycle();
@@ -317,7 +322,7 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
         message: 'failed: project=${invite.projectId} ${joined.extraInfo ?? joined.status}',
         logMessage: 'failed: project=${invite.projectId} ${joined.status.name}',
       );
-      emitter(state.copyWithJoinFailed());
+      emitter(state.copyWithJoinFailed(_failureOf(joined.status)));
       return;
     }
 
@@ -336,7 +341,7 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
         level: OcptDiagnosticsLevel.error,
         message: 'failed to open joined project: project=${invite.projectId}',
       );
-      emitter(state.copyWithJoinFailed());
+      emitter(state.copyWithJoinFailed(OcptJoinFailure.openFailed));
       return;
     }
 
@@ -476,6 +481,16 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
     }
   }
 
+  /// Get the reason a join answering [status] failed for.
+  OcptJoinFailure _failureOf(OcptSyncFlowStatus status) => switch (status) {
+    OcptSyncFlowStatus.unreachable => OcptJoinFailure.unreachable,
+    OcptSyncFlowStatus.rejected => OcptJoinFailure.rejected,
+    OcptSyncFlowStatus.emptyRelay => OcptJoinFailure.emptyRelay,
+    OcptSyncFlowStatus.snapshotFailed => OcptJoinFailure.snapshotUnreadable,
+    OcptSyncFlowStatus.secureStorageUnavailable => OcptJoinFailure.secureStorageUnavailable,
+    OcptSyncFlowStatus.ok || OcptSyncFlowStatus.notPaired => OcptJoinFailure.unexpected,
+  };
+
   /// Tell where the joined project's `.ocpt` lands: the folder picked in the native folder-picker
   /// dialog
   /// on desktop (mirroring `OcptHomeBloc`'s own save-file dialog, suggested inside
@@ -506,6 +521,27 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
     Emitter<OcptJoiningState> emitter,
   ) async {
     emitter(state.copyWithFailureDismissed());
+  }
+
+  /// Forget the failure the overlay shows, on its "Fermer".
+  Future<void> _onFailureClosed(
+    OcptJoiningFailureClosedEvent event,
+    Emitter<OcptJoiningState> emitter,
+  ) async {
+    emitter(state.copyWithFailureClosed());
+  }
+
+  /// Join the invite that just failed again, on the overlay's "Réessayer".
+  Future<void> _onRetryRequested(
+    OcptJoiningRetryRequestedEvent event,
+    Emitter<OcptJoiningState> emitter,
+  ) async {
+    final invite = state.invite;
+    if (invite == null || state.isJoining) {
+      return;
+    }
+
+    await _join(invite, event.destinationConfirmButtonText, emitter);
   }
 
   /// Push the workspace on the user's explicit "Ouvrir", once [OcptJoiningState.joinSucceeded] is

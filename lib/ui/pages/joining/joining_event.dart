@@ -106,3 +106,25 @@ class OcptJoiningStartedEvent extends OcptJoiningEvent {
   /// Class constructor
   const OcptJoiningStartedEvent();
 }
+
+/// Report that the failure overlay's own "Fermer" button was pressed: the failure and the invite
+/// kept for trying again are forgotten.
+class OcptJoiningFailureClosedEvent extends OcptJoiningEvent {
+  /// Class constructor
+  const OcptJoiningFailureClosedEvent();
+}
+
+/// Report that the failure overlay's own "Réessayer" button was pressed: the invite that just
+/// failed is joined again.
+class OcptJoiningRetryRequestedEvent extends OcptJoiningEvent {
+  /// The label of the native folder picker's own confirm button — see
+  /// [OcptJoiningManualSubmittedEvent.destinationConfirmButtonText].
+  final String destinationConfirmButtonText;
+
+  /// Class constructor
+  const OcptJoiningRetryRequestedEvent({required this.destinationConfirmButtonText});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, destinationConfirmButtonText];
+}

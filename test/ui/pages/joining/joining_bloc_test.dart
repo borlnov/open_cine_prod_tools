@@ -29,6 +29,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_invite.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
+import 'package:open_cine_prod_tools/ui/pages/joining/join_failure.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/join_step.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/joining_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/joining_event.dart';
@@ -453,10 +454,12 @@ void main() {
     expect(otherBloc.state.isSecureStorageAvailable, isFalse);
   });
 
-  for (final failure in [
-    OcptSyncFlowStatus.emptyRelay,
-    OcptSyncFlowStatus.rejected,
-    OcptSyncFlowStatus.unreachable,
+  for (final (failure, reason) in [
+    (OcptSyncFlowStatus.emptyRelay, OcptJoinFailure.emptyRelay),
+    (OcptSyncFlowStatus.rejected, OcptJoinFailure.rejected),
+    (OcptSyncFlowStatus.unreachable, OcptJoinFailure.unreachable),
+    (OcptSyncFlowStatus.snapshotFailed, OcptJoinFailure.snapshotUnreadable),
+    (OcptSyncFlowStatus.secureStorageUnavailable, OcptJoinFailure.secureStorageUnavailable),
   ]) {
     test("a join the relay answers with ${failure.name} surfaces the join error", () async {
       final manager = _FakeSyncManager(
@@ -476,10 +479,97 @@ void main() {
       expect(manager.joinCallCount, 1);
       expect(bloc.state.isJoining, isFalse);
       expect(bloc.state.joinFailed, isTrue);
+      expect(bloc.state.joinFailure, reason);
       expect(bloc.state.joinSucceeded, isFalse);
       expect(projectsManager.currentProject, isNull);
     });
   }
+
+  group("a failed join", () {
+    /// Submit [validInviteLink] to [bloc] as a manual entry, and wait for the answer.
+    Future<void> submitAndWait(OcptJoiningBloc bloc) async {
+      bloc.add(
+        OcptJoiningManualSubmittedEvent(
+          inviteLinkText: validInviteLink,
+          destinationConfirmButtonText: "Join here",
+        ),
+      );
+      await pumpEventQueue();
+    }
+
+    test("keeps the invite and is joined again on request", () async {
+      final manager = _FakeSyncManager(
+        pairingService: pairingService,
+        joinResultPath: joinedProjectPath,
+      )..answers.add(OcptSyncFlowStatus.rejected);
+      final bloc = buildBloc(manager: manager, routerManager: _RecordingRouterManager());
+
+      await submitAndWait(bloc);
+      expect(bloc.state.joinFailure, OcptJoinFailure.rejected);
+      expect(bloc.state.invite?.projectId, "project-abc");
+
+      bloc.add(const OcptJoiningRetryRequestedEvent(destinationConfirmButtonText: "Join here"));
+      await bloc.stream.firstWhere((state) => state.joinSucceeded);
+
+      expect(manager.joinCallCount, 2);
+      expect(bloc.state.joinFailure, isNull);
+      expect(projectsManager.currentProject?.path, joinedProjectPath);
+    });
+
+    test("says the project could not be opened when the retrieved file cannot be", () async {
+      final manager = _FakeSyncManager(
+        pairingService: pairingService,
+        joinResultPath: p.join(tempDir.path, "missing.ocpt"),
+      );
+      final bloc = buildBloc(manager: manager, routerManager: _RecordingRouterManager());
+
+      await submitAndWait(bloc);
+
+      expect(bloc.state.joinFailure, OcptJoinFailure.openFailed);
+      expect(bloc.state.joinSucceeded, isFalse);
+    });
+
+    test("is forgotten, with its invite, when the failure is closed", () async {
+      final manager = _FakeSyncManager(
+        pairingService: pairingService,
+        joinResultPath: joinedProjectPath,
+      )..failWith = OcptSyncFlowStatus.emptyRelay;
+      final bloc = buildBloc(manager: manager, routerManager: _RecordingRouterManager());
+
+      await submitAndWait(bloc);
+      expect(bloc.state.joinFailure, isNotNull);
+
+      bloc.add(const OcptJoiningFailureClosedEvent());
+      await pumpEventQueue();
+
+      expect(bloc.state.joinFailure, isNull);
+      expect(bloc.state.joinFailed, isFalse);
+      expect(bloc.state.invite, isNull);
+
+      bloc.add(const OcptJoiningRetryRequestedEvent(destinationConfirmButtonText: "Join here"));
+      await pumpEventQueue();
+      expect(manager.joinCallCount, 1);
+    });
+
+    test("is not a join failure when the text is not an invite at all", () async {
+      final manager = _FakeSyncManager(
+        pairingService: pairingService,
+        joinResultPath: joinedProjectPath,
+      );
+      final bloc = buildBloc(manager: manager, routerManager: _RecordingRouterManager());
+
+      bloc.add(
+        const OcptJoiningManualSubmittedEvent(
+          inviteLinkText: "nonsense",
+          destinationConfirmButtonText: "Join here",
+        ),
+      );
+      await pumpEventQueue();
+
+      expect(bloc.state.joinFailed, isTrue);
+      expect(bloc.state.joinFailure, isNull);
+    });
+  });
 
   group("a download that cannot reach the relay", () {
     /// Submit [validInviteLink] to [bloc] as a manual entry.

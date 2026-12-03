@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:act_flutter_utility/act_flutter_utility.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_relay_invite.dart';
+import 'package:open_cine_prod_tools/ui/pages/joining/join_failure.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/join_step.dart';
 
 /// The state of `OcptJoiningBloc`.
@@ -54,6 +56,15 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
   /// downloading one.
   final bool isRetrying;
 
+  /// Why the last join attempt failed, shown by the overlay until it is closed or tried again, or
+  /// null when none did — and for a pasted or scanned text that is not an invite at all, which
+  /// sets [joinFailed] only and is told with a short notice instead.
+  final OcptJoinFailure? joinFailure;
+
+  /// The invite the join in flight, or the one that just failed, was started from, kept for
+  /// "Try again" to run it again; null when no join was started.
+  final OcptRelayInvite? invite;
+
   /// Class constructor
   const OcptJoiningState({
     required this.isJoining,
@@ -64,6 +75,8 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     this.isDeviceNameMissing = false,
     this.isSecureStorageAvailable = true,
     this.isRetrying = false,
+    this.joinFailure,
+    this.invite,
   });
 
   /// The initial state, shown before the user has submitted anything.
@@ -75,7 +88,9 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
       isCancelled = false,
       isDeviceNameMissing = false,
       isSecureStorageAvailable = true,
-      isRetrying = false;
+      isRetrying = false,
+      joinFailure = null,
+      invite = null;
 
   /// {@macro act_flutter_utility.BlocStateForMixin.copyWith}
   ///
@@ -94,6 +109,10 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     bool? isDeviceNameMissing,
     bool? isSecureStorageAvailable,
     bool? isRetrying,
+    OcptJoinFailure? joinFailure,
+    bool forceJoinFailureValue = false,
+    OcptRelayInvite? invite,
+    bool forceInviteValue = false,
   }) => OcptJoiningState(
     isJoining: isJoining ?? this.isJoining,
     joinFailed: joinFailed ?? this.joinFailed,
@@ -103,6 +122,8 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     isDeviceNameMissing: isDeviceNameMissing ?? this.isDeviceNameMissing,
     isSecureStorageAvailable: isSecureStorageAvailable ?? this.isSecureStorageAvailable,
     isRetrying: isRetrying ?? this.isRetrying,
+    joinFailure: joinFailure ?? (forceJoinFailureValue ? null : this.joinFailure),
+    invite: invite ?? (forceInviteValue ? null : this.invite),
   );
 
   /// Copy this state knowing whether the secure storage can keep a project's token.
@@ -116,13 +137,15 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
   /// Copy this state with the scanned code flagged as not being a valid invite.
   OcptJoiningState copyWithInviteRejected() => copyWith(joinFailed: true);
 
-  /// Copy this state with a join started, at its first step.
-  OcptJoiningState copyWithJoinStarted() => copyWith(
+  /// Copy this state with a join of [invite] started, at its first step.
+  OcptJoiningState copyWithJoinStarted(OcptRelayInvite invite) => copyWith(
     isJoining: true,
     joinFailed: false,
     joinSucceeded: false,
     isCancelled: false,
     joinStep: OcptJoinStep.connecting,
+    invite: invite,
+    forceJoinFailureValue: true,
   );
 
   /// Copy this state back to idle: no join under way and no step shown.
@@ -144,16 +167,26 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
   /// Copy this state with the join at its opening step.
   OcptJoiningState copyWithOpening() => copyWith(joinStep: OcptJoinStep.opening);
 
-  /// Copy this state with the join ended on a failure.
-  OcptJoiningState copyWithJoinFailed() =>
-      copyWith(isJoining: false, joinFailed: true, forceJoinStepValue: true, isRetrying: false);
+  /// Copy this state with the join ended on a failure, for the reason [failure].
+  OcptJoiningState copyWithJoinFailed(OcptJoinFailure failure) => copyWith(
+    isJoining: false,
+    joinFailed: true,
+    forceJoinStepValue: true,
+    isRetrying: false,
+    joinFailure: failure,
+  );
 
   /// Copy this state with the join ended on a success.
   OcptJoiningState copyWithJoinSucceeded() =>
       copyWith(isJoining: false, joinSucceeded: true, forceJoinStepValue: true);
 
-  /// Copy this state with the failure dismissed.
+  /// Copy this state with the failure flag dismissed, once the page has had its say about it.
   OcptJoiningState copyWithFailureDismissed() => copyWith(joinFailed: false);
+
+  /// Copy this state with the failure closed: the overlay goes, and so does the invite kept to try
+  /// again.
+  OcptJoiningState copyWithFailureClosed() =>
+      copyWith(joinFailed: false, forceJoinFailureValue: true, forceInviteValue: true);
 
   /// {@macro act_flutter_utility.BlocStateForMixin.props}
   @override
@@ -167,5 +200,7 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     isDeviceNameMissing,
     isSecureStorageAvailable,
     isRetrying,
+    joinFailure,
+    invite,
   ];
 }
