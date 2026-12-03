@@ -129,6 +129,7 @@ class _OcptJoiningViewState extends State<OcptJoiningView> {
               OcptJoiningStatusOverlay(
                 step: state.joinStep,
                 succeeded: state.joinSucceeded,
+                isRetrying: state.isRetrying,
                 onCancelRequested: () =>
                     context.read<OcptJoiningBloc>().add(const OcptJoiningCancelledEvent()),
                 onOpenRequested: () =>

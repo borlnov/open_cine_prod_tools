@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:act_app_life_cycle_manager/act_app_life_cycle_manager.dart';
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:act_intl/act_intl.dart';
@@ -45,6 +46,7 @@ class OcptGlobalManager extends AbsUiGlobalManager {
     registerManagerAsync<OcptLegacyAppDataManager>(const OcptLegacyAppDataManagerBuilder());
     registerManagerAsync<OcptConfigManager>(const OcptConfigManagerBuilder());
     registerManagerAsync<PlatformManager>(const PlatformBuilder());
+    registerManagerAsync<AppLifeCycleManager>(AppLifeCycleBuilder());
     registerManagerAsync<LoggerManager>(ExtDefaultLoggerBuilder<OcptConfigManager>());
     registerManagerAsync<UiFatalErrorManager>(
       UiFatalErrorBuilder((error) => OcptFatalErrorPage(error: error)),

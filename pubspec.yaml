@@ -128,6 +128,10 @@ dependencies:
   # transitive dependency now that the app calls it itself
   web_socket_channel: ^3.0.3
 
+  # Tells when the app leaves and returns to the foreground, for a join to try again on return
+  act_app_life_cycle_manager:
+    path: actlibs/flutter/act_app_life_cycle_manager
+
   act_config_manager:
     path: actlibs/flutter/act_config_manager
 

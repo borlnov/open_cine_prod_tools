@@ -5,11 +5,13 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:act_app_life_cycle_manager/act_app_life_cycle_manager.dart';
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:act_platform_manager/act_platform_manager.dart';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_save_location_service.dart';
@@ -119,6 +121,10 @@ class _FakeSyncManager extends OcptSyncManager {
   /// Optionally awaited before [joinFromRelay] returns.
   final Future<void> Function()? whileJoining;
 
+  /// The answers [joinFromRelay] gives in turn, one per call, before it falls back on [failWith]
+  /// or on the joined path: `ok` stands for the joined path.
+  final List<OcptSyncFlowStatus> answers = [];
+
   /// How many times [joinFromRelay] was actually called — zero means a submission never got past
   /// this bloc's own validation.
   int joinCallCount = 0;
@@ -163,6 +169,14 @@ class _FakeSyncManager extends OcptSyncManager {
     joinCallCount++;
     lastParentDirectoryPath = parentDirectoryPath;
     await whileJoining?.call();
+    if (answers.isNotEmpty) {
+      final answer = answers.removeAt(0);
+      if (answer.isSuccess) {
+        return ResultWithStatus(status: answer, value: joinResultPath);
+      }
+
+      return ResultWithStatus(status: answer);
+    }
     final failure = failWith;
     if (failure != null) {
       return ResultWithStatus(status: failure);
@@ -230,6 +244,20 @@ class _FakeExportManager extends OcptExportManager {
         fileSelectorManager: const FileSelectorManager(),
         platformManager: _StubPlatformManager(isMobile: isMobile),
       );
+}
+
+/// An app life cycle manager whose states a test pushes through [emit], with no widgets binding
+/// underneath it.
+class _FakeAppLifeCycleManager extends AppLifeCycleManager {
+  /// The controller [lifeCycleStream] comes from.
+  final StreamController<AppLifecycleState?> _controller = StreamController.broadcast();
+
+  /// Answer with the stream the test drives.
+  @override
+  Stream<AppLifecycleState?> get lifeCycleStream => _controller.stream;
+
+  /// Tell the listeners the app is now in [state].
+  void emit(AppLifecycleState state) => _controller.add(state);
 }
 
 /// A router manager whose [push]/[replace] only record the route they were called with — this
@@ -343,12 +371,16 @@ void main() {
     required _FakeSyncManager manager,
     required _RecordingRouterManager routerManager,
     OcptExportManager? exportManager,
+    AppLifeCycleManager? lifeCycleManager,
+    List<Duration> retryDelays = const [],
   }) {
     final bloc = OcptJoiningBloc(
       syncManager: manager,
       projectsManager: projectsManager,
       routerManager: routerManager,
       exportManager: exportManager ?? _FakeExportManager(),
+      appLifeCycleManager: lifeCycleManager,
+      retryDelays: retryDelays,
     );
     addTearDown(bloc.close);
     return bloc;
@@ -448,6 +480,180 @@ void main() {
       expect(projectsManager.currentProject, isNull);
     });
   }
+
+  group("a download that cannot reach the relay", () {
+    /// Submit [validInviteLink] to [bloc] as a manual entry.
+    void submit(OcptJoiningBloc bloc) => bloc.add(
+      OcptJoiningManualSubmittedEvent(
+        inviteLinkText: validInviteLink,
+        destinationConfirmButtonText: "Join here",
+      ),
+    );
+
+    test("is tried again after each delay, then fails once the last attempt did", () async {
+      final manager = _FakeSyncManager(
+        pairingService: pairingService,
+        joinResultPath: joinedProjectPath,
+      )..failWith = OcptSyncFlowStatus.unreachable;
+      final bloc = buildBloc(
+        manager: manager,
+        routerManager: _RecordingRouterManager(),
+        retryDelays: const [Duration(milliseconds: 1), Duration(milliseconds: 1), Duration.zero],
+      );
+
+      submit(bloc);
+      await bloc.stream.firstWhere((state) => state.joinFailed);
+
+      expect(manager.joinCallCount, 4);
+      expect(bloc.state.isRetrying, isFalse);
+      expect(bloc.state.isJoining, isFalse);
+    });
+
+    test("succeeds as soon as an attempt does", () async {
+      final manager = _FakeSyncManager(
+        pairingService: pairingService,
+        joinResultPath: joinedProjectPath,
+      )..answers.addAll([OcptSyncFlowStatus.unreachable, OcptSyncFlowStatus.ok]);
+      final bloc = buildBloc(
+        manager: manager,
+        routerManager: _RecordingRouterManager(),
+        retryDelays: const [Duration(milliseconds: 1), Duration(milliseconds: 1)],
+      );
+
+      submit(bloc);
+      await bloc.stream.firstWhere((state) => state.joinSucceeded);
+
+      expect(manager.joinCallCount, 2);
+      expect(bloc.state.joinFailed, isFalse);
+      expect(bloc.state.isRetrying, isFalse);
+    });
+
+    test("keeps the downloading step, flagged as trying again, while it waits", () async {
+      final manager = _FakeSyncManager(
+        pairingService: pairingService,
+        joinResultPath: joinedProjectPath,
+      )..answers.addAll([OcptSyncFlowStatus.unreachable, OcptSyncFlowStatus.ok]);
+      final bloc = buildBloc(
+        manager: manager,
+        routerManager: _RecordingRouterManager(),
+        retryDelays: const [Duration(milliseconds: 30)],
+      );
+      final seen = <(OcptJoinStep?, bool)>[];
+      final subscription = bloc.stream.listen(
+        (state) => seen.add((state.joinStep, state.isRetrying)),
+      );
+      addTearDown(subscription.cancel);
+
+      submit(bloc);
+      await bloc.stream.firstWhere((state) => state.joinSucceeded);
+
+      expect(seen, contains((OcptJoinStep.downloading, true)));
+      expect(seen.where((entry) => entry.$1 == OcptJoinStep.connecting && entry.$2), isEmpty);
+    });
+
+    for (final status in [
+      OcptSyncFlowStatus.rejected,
+      OcptSyncFlowStatus.emptyRelay,
+      OcptSyncFlowStatus.snapshotFailed,
+    ]) {
+      test("is not tried again for ${status.name}", () async {
+        final manager = _FakeSyncManager(
+          pairingService: pairingService,
+          joinResultPath: joinedProjectPath,
+        )..failWith = status;
+        final bloc = buildBloc(
+          manager: manager,
+          routerManager: _RecordingRouterManager(),
+          retryDelays: const [Duration.zero, Duration.zero, Duration.zero],
+        );
+
+        submit(bloc);
+        await bloc.stream.firstWhere((state) => state.joinFailed);
+        await pumpEventQueue();
+
+        expect(manager.joinCallCount, 1);
+      });
+    }
+
+    test("is tried again at once when the app returns to the foreground", () async {
+      final lifeCycle = _FakeAppLifeCycleManager();
+      final manager = _FakeSyncManager(
+        pairingService: pairingService,
+        joinResultPath: joinedProjectPath,
+      )..answers.addAll([OcptSyncFlowStatus.unreachable, OcptSyncFlowStatus.ok]);
+      final bloc = buildBloc(
+        manager: manager,
+        routerManager: _RecordingRouterManager(),
+        lifeCycleManager: lifeCycle,
+        retryDelays: const [Duration(hours: 1)],
+      );
+
+      submit(bloc);
+      await pumpEventQueue();
+      expect(manager.joinCallCount, 1);
+      expect(bloc.state.isRetrying, isTrue);
+
+      lifeCycle.emit(AppLifecycleState.paused);
+      await pumpEventQueue();
+      expect(manager.joinCallCount, 1);
+
+      lifeCycle.emit(AppLifecycleState.resumed);
+      await bloc.stream.firstWhere((state) => state.joinSucceeded);
+
+      expect(manager.joinCallCount, 2);
+    });
+
+    test("is tried again at once when the app was away while it failed", () async {
+      final lifeCycle = _FakeAppLifeCycleManager();
+      final manager = _FakeSyncManager(
+        pairingService: pairingService,
+        joinResultPath: joinedProjectPath,
+        whileJoining: () async {
+          if (lifeCycle._controller.hasListener) {
+            lifeCycle.emit(AppLifecycleState.paused);
+            await pumpEventQueue();
+            lifeCycle.emit(AppLifecycleState.resumed);
+            await pumpEventQueue();
+          }
+        },
+      )..answers.addAll([OcptSyncFlowStatus.unreachable, OcptSyncFlowStatus.ok]);
+      final bloc = buildBloc(
+        manager: manager,
+        routerManager: _RecordingRouterManager(),
+        lifeCycleManager: lifeCycle,
+        retryDelays: const [Duration(hours: 1)],
+      );
+
+      submit(bloc);
+      await bloc.stream.firstWhere((state) => state.joinSucceeded);
+
+      expect(manager.joinCallCount, 2);
+    });
+
+    test("stops being tried again when the user cancels", () async {
+      final manager = _FakeSyncManager(
+        pairingService: pairingService,
+        joinResultPath: joinedProjectPath,
+      )..failWith = OcptSyncFlowStatus.unreachable;
+      final bloc = buildBloc(
+        manager: manager,
+        routerManager: _RecordingRouterManager(),
+        retryDelays: const [Duration(hours: 1)],
+      );
+
+      submit(bloc);
+      await pumpEventQueue();
+      expect(bloc.state.isRetrying, isTrue);
+
+      bloc.add(const OcptJoiningCancelledEvent());
+      await pumpEventQueue();
+
+      expect(manager.joinCallCount, 1);
+      expect(bloc.state.isJoining, isFalse);
+      expect(bloc.state.isRetrying, isFalse);
+      expect(bloc.state.joinFailed, isFalse);
+    });
+  });
 
   test("a valid scanned invite joins the project just like a manual submission", () async {
     final manager = _FakeSyncManager(

@@ -49,6 +49,11 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
   /// shows a card saying joining cannot work on this device instead of its forms.
   final bool isSecureStorageAvailable;
 
+  /// Whether the download failed for lack of a network and is about to be tried again: the busy
+  /// overlay then says so under the downloading step. Only ever true while [joinStep] is the
+  /// downloading one.
+  final bool isRetrying;
+
   /// Class constructor
   const OcptJoiningState({
     required this.isJoining,
@@ -58,6 +63,7 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     required this.isCancelled,
     this.isDeviceNameMissing = false,
     this.isSecureStorageAvailable = true,
+    this.isRetrying = false,
   });
 
   /// The initial state, shown before the user has submitted anything.
@@ -68,7 +74,8 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
       joinSucceeded = false,
       isCancelled = false,
       isDeviceNameMissing = false,
-      isSecureStorageAvailable = true;
+      isSecureStorageAvailable = true,
+      isRetrying = false;
 
   /// {@macro act_flutter_utility.BlocStateForMixin.copyWith}
   ///
@@ -86,6 +93,7 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     bool? isCancelled,
     bool? isDeviceNameMissing,
     bool? isSecureStorageAvailable,
+    bool? isRetrying,
   }) => OcptJoiningState(
     isJoining: isJoining ?? this.isJoining,
     joinFailed: joinFailed ?? this.joinFailed,
@@ -94,6 +102,7 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     isCancelled: isCancelled ?? this.isCancelled,
     isDeviceNameMissing: isDeviceNameMissing ?? this.isDeviceNameMissing,
     isSecureStorageAvailable: isSecureStorageAvailable ?? this.isSecureStorageAvailable,
+    isRetrying: isRetrying ?? this.isRetrying,
   );
 
   /// Copy this state knowing whether the secure storage can keep a project's token.
@@ -117,21 +126,27 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
   );
 
   /// Copy this state back to idle: no join under way and no step shown.
-  OcptJoiningState copyToIdle() => copyWith(isJoining: false, forceJoinStepValue: true);
+  OcptJoiningState copyToIdle() =>
+      copyWith(isJoining: false, forceJoinStepValue: true, isRetrying: false);
 
   /// Copy this state back to idle with the join in flight marked as cancelled by the user.
   OcptJoiningState copyToCancelled() =>
-      copyWith(isJoining: false, forceJoinStepValue: true, isCancelled: true);
+      copyWith(isJoining: false, forceJoinStepValue: true, isCancelled: true, isRetrying: false);
 
   /// Copy this state with the join at its downloading step.
-  OcptJoiningState copyWithDownloading() => copyWith(joinStep: OcptJoinStep.downloading);
+  OcptJoiningState copyWithDownloading() =>
+      copyWith(joinStep: OcptJoinStep.downloading, isRetrying: false);
+
+  /// Copy this state with the download waiting to be tried again.
+  OcptJoiningState copyWithRetrying() =>
+      copyWith(joinStep: OcptJoinStep.downloading, isRetrying: true);
 
   /// Copy this state with the join at its opening step.
   OcptJoiningState copyWithOpening() => copyWith(joinStep: OcptJoinStep.opening);
 
   /// Copy this state with the join ended on a failure.
   OcptJoiningState copyWithJoinFailed() =>
-      copyWith(isJoining: false, joinFailed: true, forceJoinStepValue: true);
+      copyWith(isJoining: false, joinFailed: true, forceJoinStepValue: true, isRetrying: false);
 
   /// Copy this state with the join ended on a success.
   OcptJoiningState copyWithJoinSucceeded() =>
@@ -151,5 +166,6 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     isCancelled,
     isDeviceNameMissing,
     isSecureStorageAvailable,
+    isRetrying,
   ];
 }

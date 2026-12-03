@@ -19762,5 +19762,9 @@
   "secureStorageUnavailableWorkaround": "On Linux, start a keyring such as gnome-keyring, then reopen this screen.",
   "@secureStorageUnavailableWorkaround": {
     "description": "One-sentence workaround shown on the secure storage unavailable card"
+  },
+  "joiningRetrying": "Trying again…",
+  "@joiningRetrying": {
+    "description": "Subtitle of the blocking modal's busy state while a download that failed for lack of a network is tried again"
   }
 }

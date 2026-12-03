@@ -2,10 +2,14 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
+import 'package:act_app_life_cycle_manager/act_app_life_cycle_manager.dart';
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:act_logger_manager/act_logger_manager.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
@@ -15,6 +19,7 @@ import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dar
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_project_pairing.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_relay_remote_storage.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_uri_query.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_invite.dart';
 import 'package:open_cine_prod_tools/types/ocpt_diagnostics_category.dart';
@@ -52,6 +57,14 @@ import 'package:open_cine_prod_tools/ui/pages/joining/joining_state.dart';
 /// Rejoindre screen is replaced rather than left underneath it: pushing on top of it (as this bloc
 /// used to) meant the workspace's own Home/back returned to Rejoindre instead of the real home.
 class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
+  /// How long a download that failed for lack of a network waits before it is tried again, one
+  /// entry per new attempt: three more tries, then the failure is shown.
+  static const defaultRetryDelays = [
+    Duration(seconds: 2),
+    Duration(seconds: 5),
+    Duration(seconds: 10),
+  ];
+
   /// The logger category linked to this BLoC.
   static const _loggerCategory = "joining_bloc";
 
@@ -74,12 +87,38 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
   /// reason.
   final OcptExportManager _exportManager;
 
+  /// The waits between a failed download and the next attempt, see [defaultRetryDelays].
+  final Iterable<Duration> _retryDelays;
+
+  /// The manager telling when the app leaves and returns to the foreground, or null to resolve the
+  /// registered one when a join starts (and to do without when there is none).
+  final AppLifeCycleManager? _appLifeCycleManager;
+
+  /// The subscription to the app's life cycle, open for as long as a join runs, and cancelled by
+  /// `_stopWatchingLifeCycle` when it ends.
+  // ignore: cancel_subscriptions
+  StreamSubscription<AppLifecycleState?>? _lifeCycleSubscription;
+
+  /// The completer a download waiting to be tried again awaits, or null while none waits.
+  Completer<void>? _retryWaiter;
+
+  /// Whether the app is in the background right now.
+  bool _isBackgrounded = false;
+
+  /// Whether the app went to the background since the last attempt was waited on: a download that
+  /// then fails did so because of it, and is tried again as soon as the app is back.
+  bool _wasBackgrounded = false;
+
   /// Class constructor
+  ///
+  /// [_retryDelays] and [_appLifeCycleManager] are the seams a test drives the retries through.
   OcptJoiningBloc({
     OcptSyncManager? syncManager,
     OcptProjectsManager? projectsManager,
     OcptRouterManager? routerManager,
     OcptExportManager? exportManager,
+    this._appLifeCycleManager,
+    this._retryDelays = defaultRetryDelays,
   }) : _logger = buildOcptLogsHelper(_loggerCategory),
        _syncManager = syncManager ?? globalGetIt().get<OcptSyncManager>(),
        _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
@@ -212,6 +251,7 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
       logMessage: 'connecting: project=${invite.projectId}',
     );
 
+    _startWatchingLifeCycle();
     try {
       await _runJoin(invite, destinationConfirmButtonText, emitter);
     } catch (error, stackTrace) {
@@ -226,6 +266,8 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
         );
         emitter(state.copyWithJoinFailed());
       }
+    } finally {
+      await _stopWatchingLifeCycle();
     }
   }
 
@@ -251,17 +293,11 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
     final storage = _syncManager.openRelayRemoteStorage(pairing, invite.projectId);
     final ResultWithStatus<OcptSyncFlowStatus, String> joined;
     try {
-      emitter(state.copyWithDownloading());
-      OcptDiagnosticsManager.log(
-        category: OcptDiagnosticsCategory.join,
-        message: 'downloading: project=${invite.projectId}',
-      );
-      joined = await _syncManager.joinFromRelay(
+      joined = await _downloadWithRetries(
+        invite: invite,
         storage: storage,
         parentDirectoryPath: parentDirectoryPath,
-        pairingService: _syncManager.pairingService,
-        relayBaseUri: invite.relayBaseUri,
-        token: invite.token,
+        emitter: emitter,
       );
     } finally {
       if (storage is OcptRelayRemoteStorage) {
@@ -313,6 +349,131 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
       message: 'succeeded: project=${invite.projectId}',
     );
     emitter(state.copyWithJoinSucceeded());
+  }
+
+  /// Fetch the relay's snapshot and materialise it, trying again when the relay cannot be reached.
+  ///
+  /// Only [OcptSyncFlowStatus.unreachable] is tried again — a refusal, an empty relay or a snapshot
+  /// that cannot be trusted would answer the same the next time — up to once per entry of
+  /// [_retryDelays], each after its delay, or as soon as the app is back in the foreground when it
+  /// was in the background (a locked phone cuts the network). The downloading step stays shown
+  /// throughout, flagged as trying again. Stops at once when the user cancels.
+  Future<ResultWithStatus<OcptSyncFlowStatus, String>> _downloadWithRetries({
+    required OcptRelayInvite invite,
+    required OcptRemoteStorage storage,
+    required String parentDirectoryPath,
+    required Emitter<OcptJoiningState> emitter,
+  }) async {
+    var attempt = 0;
+    while (true) {
+      emitter(state.copyWithDownloading());
+      OcptDiagnosticsManager.log(
+        category: OcptDiagnosticsCategory.join,
+        message: 'downloading: project=${invite.projectId} attempt=${attempt + 1}',
+      );
+      final joined = await _syncManager.joinFromRelay(
+        storage: storage,
+        parentDirectoryPath: parentDirectoryPath,
+        pairingService: _syncManager.pairingService,
+        relayBaseUri: invite.relayBaseUri,
+        token: invite.token,
+      );
+      if (state.isCancelled ||
+          joined.status != OcptSyncFlowStatus.unreachable ||
+          attempt >= _retryDelays.length) {
+        return joined;
+      }
+
+      OcptDiagnosticsManager.log(
+        category: OcptDiagnosticsCategory.join,
+        level: OcptDiagnosticsLevel.warning,
+        message: 'relay unreachable, trying again: project=${invite.projectId}',
+      );
+      emitter(state.copyWithRetrying());
+      await _waitBeforeRetry(_retryDelays.elementAt(attempt));
+      if (state.isCancelled) {
+        return joined;
+      }
+      attempt++;
+    }
+  }
+
+  /// Wait [delay] before the next attempt, or less: the wait ends as soon as the app returns to the
+  /// foreground after having been in the background, and when the user cancels.
+  ///
+  /// The delay itself does not end the wait while the app is in the background, since an attempt
+  /// started there would fail again for the very same reason.
+  Future<void> _waitBeforeRetry(Duration delay) async {
+    if (_wasBackgrounded && !_isBackgrounded) {
+      _wasBackgrounded = false;
+      return;
+    }
+
+    final waiter = Completer<void>();
+    _retryWaiter = waiter;
+    final timer = Timer(delay, () {
+      if (!_isBackgrounded) {
+        _endRetryWait();
+      }
+    });
+    try {
+      await waiter.future;
+    } finally {
+      timer.cancel();
+      _retryWaiter = null;
+    }
+  }
+
+  /// End the wait of the download waiting to be tried again, if there is one.
+  void _endRetryWait() {
+    final waiter = _retryWaiter;
+    if (waiter != null && !waiter.isCompleted) {
+      waiter.complete();
+    }
+  }
+
+  /// Start listening to the app's life cycle for the length of a join.
+  void _startWatchingLifeCycle() {
+    _isBackgrounded = false;
+    _wasBackgrounded = false;
+
+    final manager = _appLifeCycleManager ?? _registeredLifeCycleManager();
+    _lifeCycleSubscription = manager?.lifeCycleStream.listen(_onLifeCycleChanged);
+  }
+
+  /// Get the registered [AppLifeCycleManager], or null when there is none, as in a test that
+  /// registers no manager at all.
+  AppLifeCycleManager? _registeredLifeCycleManager() {
+    if (AbsGlobalManager.instance == null || !globalGetIt().isRegistered<AppLifeCycleManager>()) {
+      return null;
+    }
+
+    return globalGetIt().get<AppLifeCycleManager>();
+  }
+
+  /// Stop listening to the app's life cycle.
+  Future<void> _stopWatchingLifeCycle() async {
+    final subscription = _lifeCycleSubscription;
+    _lifeCycleSubscription = null;
+    await subscription?.cancel();
+  }
+
+  /// Note the app going to the background or coming back, ending the wait of a download that was
+  /// held for the app's return.
+  void _onLifeCycleChanged(AppLifecycleState? lifeCycleState) {
+    switch (lifeCycleState) {
+      case AppLifecycleState.paused || AppLifecycleState.hidden || AppLifecycleState.detached:
+        _isBackgrounded = true;
+        _wasBackgrounded = true;
+      case AppLifecycleState.resumed:
+        _isBackgrounded = false;
+        if (_retryWaiter != null) {
+          _wasBackgrounded = false;
+          _endRetryWait();
+        }
+      case AppLifecycleState.inactive || null:
+        break;
+    }
   }
 
   /// Tell where the joined project's `.ocpt` lands: the folder picked in the native folder-picker
@@ -367,6 +528,7 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
   ) async {
     OcptDiagnosticsManager.log(category: OcptDiagnosticsCategory.join, message: 'cancelled');
     emitter(state.copyToCancelled());
+    _endRetryWait();
   }
 
   /// Read whether no name is stored for this device, for the page to ask before a join.

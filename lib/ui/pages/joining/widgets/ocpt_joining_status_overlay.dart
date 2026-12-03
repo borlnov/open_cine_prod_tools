@@ -32,6 +32,10 @@ class OcptJoiningStatusOverlay extends StatelessWidget {
   /// `isJoining` — but is handled defensively rather than assumed away.
   final OcptJoinStep? step;
 
+  /// Whether the download is being tried again after a network failure, which the busy state says
+  /// under [step]'s label.
+  final bool isRetrying;
+
   /// Whether the join succeeded: switches the overlay from the busy state to the success one.
   final bool succeeded;
 
@@ -45,6 +49,7 @@ class OcptJoiningStatusOverlay extends StatelessWidget {
   const OcptJoiningStatusOverlay({
     required this.step,
     required this.succeeded,
+    this.isRetrying = false,
     required this.onCancelRequested,
     required this.onOpenRequested,
     super.key,
@@ -69,6 +74,7 @@ class OcptJoiningStatusOverlay extends StatelessWidget {
                     ? _OcptJoiningSuccessContent(onOpenRequested: onOpenRequested)
                     : _OcptJoiningBusyContent(
                         stepLabel: _stepLabel(tr),
+                        retryingLabel: isRetrying ? tr.joiningRetrying : null,
                         onCancelRequested: onCancelRequested,
                       ),
               ),
@@ -94,11 +100,18 @@ class _OcptJoiningBusyContent extends StatelessWidget {
   /// The current step's label.
   final String stepLabel;
 
+  /// The "Trying again…" subtitle, or null when the step is on its first attempt.
+  final String? retryingLabel;
+
   /// Called when "Annuler" is pressed.
   final VoidCallback onCancelRequested;
 
   /// Class constructor
-  const _OcptJoiningBusyContent({required this.stepLabel, required this.onCancelRequested});
+  const _OcptJoiningBusyContent({
+    required this.stepLabel,
+    required this.retryingLabel,
+    required this.onCancelRequested,
+  });
 
   /// Build the joining busy content as a [Column].
   @override
@@ -112,6 +125,14 @@ class _OcptJoiningBusyContent extends StatelessWidget {
         const SizedBox(width: 32, height: 32, child: CircularProgressIndicator(strokeWidth: 3)),
         const SizedBox(height: 16),
         Text(stepLabel, style: theme.textTheme.titleSmall, textAlign: TextAlign.center),
+        if (retryingLabel != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            retryingLabel!,
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            textAlign: TextAlign.center,
+          ),
+        ],
         const SizedBox(height: 20),
         OutlinedButton(onPressed: onCancelRequested, child: Text(tr.joiningCancelAction)),
       ],

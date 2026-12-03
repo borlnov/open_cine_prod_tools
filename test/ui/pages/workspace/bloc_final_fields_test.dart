@@ -33,6 +33,8 @@ final _collectionType = RegExp(r"^(List|Map|Set|Queue|LinkedHashMap)\b");
 /// (a stream listener, `close`, an overridden `add`, a widget leaving the tree), or marks a write
 /// or a closing that is in flight, which a state emitted later would report too late.
 const _allowed = <String, String>{
+  "joining_bloc.dart:_isBackgrounded": "set by the app life cycle stream listener",
+  "joining_bloc.dart:_wasBackgrounded": "set by the app life cycle stream listener",
   "editor_bloc.dart:_undeliveredText":
       "set from the overridden add, before the event reaches its handler",
   "editor_bloc.dart:_isDisposing": "set by disposeLifeCycle, outside any handler",

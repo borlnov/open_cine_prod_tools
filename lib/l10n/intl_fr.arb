@@ -2634,5 +2634,6 @@
   "conflictDeletedSceneShotsNote": "Les plans ajoutés sont rangés sous « {group} », dans {mode}.",
   "secureStorageUnavailableTitle": "Le stockage sécurisé est indisponible",
   "secureStorageUnavailableMessage": "Partager un projet, en rejoindre un et le synchroniser rangent leurs clés d'accès dans le stockage sécurisé du système, qui ne répond pas sur cet appareil. Rien de tout cela ne peut fonctionner tant qu'il n'est pas disponible.",
-  "secureStorageUnavailableWorkaround": "Sous Linux, lancez un trousseau de clés comme gnome-keyring, puis rouvrez cet écran."
+  "secureStorageUnavailableWorkaround": "Sous Linux, lancez un trousseau de clés comme gnome-keyring, puis rouvrez cet écran.",
+  "joiningRetrying": "Nouvelle tentative…"
 }

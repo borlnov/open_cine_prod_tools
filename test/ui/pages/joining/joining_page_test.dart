@@ -303,6 +303,44 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets("the overlay says it is trying again while the download is retried", (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final bloc = _TestableJoiningBloc(
+      syncManager: OcptSyncManager(
+        changesetService: const OcptChangesetService(
+          logger: SilentLogger(),
+          mergeService: OcptMergeService(logger: SilentLogger()),
+        ),
+      ),
+      projectsManager: _TestProjectsManager(propertiesManager: propertiesManager),
+      routerManager: OcptRouterManager(),
+    );
+    addTearDown(bloc.close);
+
+    await tester.pumpWidget(
+      _wrapWithLocalization(
+        BlocProvider<OcptJoiningBloc>.value(value: bloc, child: const OcptJoiningView()),
+      ),
+    );
+    await tester.pump();
+    final tr = Tr.of(tester.element(find.byType(OcptJoiningView)));
+
+    bloc.pushTestState(bloc.state.copyWithJoinStarted().copyWithDownloading());
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(tr.joiningRetrying), findsNothing);
+
+    bloc.pushTestState(bloc.state.copyWithRetrying());
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text(tr.joiningStepDownloading), findsOneWidget);
+    expect(find.text(tr.joiningRetrying), findsOneWidget);
+    expect(find.text(tr.joiningCancelAction), findsOneWidget);
+  });
+
   testWidgets("the blocking overlay shows while joining and Annuler cancels it", (tester) async {
     await tester.binding.setSurfaceSize(const Size(1200, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
