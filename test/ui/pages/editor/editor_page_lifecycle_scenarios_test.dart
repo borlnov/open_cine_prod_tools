@@ -3,9 +3,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
+import 'package:open_cine_prod_tools/types/ocpt_editor_reload_cause.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/editor_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/editor_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_styled_screenplay_editor.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_find_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_right_dock.dart';
@@ -209,6 +214,33 @@ void main() {
       await harness.storedText(screenplayId: secondId),
       "INT. ATTIC - DAY\n\nDust and cobwebs.\n",
     );
+  });
+
+  testWidgets("the passage notice follows a stored text reload only, never the typing after it", (
+    tester,
+  ) async {
+    await harness.mount(tester);
+    final tr = harness.trOf(tester);
+    final bloc = tester.element(find.byType(OcptEditorSourceField)).read<OcptEditorBloc>();
+    final notice = find.text(tr.conflictPassageChangedNoticeAnonymous);
+
+    await harness.seedScreenplay(scenarioSampleText.replaceFirst("INT. KITCHEN", "INT. LOUNGE"));
+    bloc.add(const OcptEditorStoredTextChangedEvent());
+    await tester.pumpAndSettle();
+    expect(bloc.state.reloadCause, OcptEditorReloadCause.storedText);
+    expect(notice, findsOneWidget);
+
+    ScaffoldMessenger.of(tester.element(find.byType(Scaffold).first)).clearSnackBars();
+    await tester.pumpAndSettle();
+    expect(notice, findsNothing);
+
+    // Typing that reaches the bloc without going through the raw field, as the styled editor's.
+    bloc.add(OcptEditorTextChangedEvent(text: "Typed ${bloc.state.text}"));
+    await tester.pumpAndSettle();
+    bloc.add(OcptEditorTextChangedEvent(text: "Again ${bloc.state.text}"));
+    await tester.pumpAndSettle();
+    expect(bloc.state.reloadCause, OcptEditorReloadCause.storedText);
+    expect(notice, findsNothing);
   });
 
   testWidgets("a failing save raises the error once, keeps the text dirty, and the next save "

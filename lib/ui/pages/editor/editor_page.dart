@@ -190,6 +190,10 @@ class _EditorViewState extends State<_EditorView> {
   /// The count of this replica's decisions the editor has reloaded for.
   int _seenDecisionEpoch = 0;
 
+  /// The last reload epoch of the bloc this page has handled, so that a cause the state keeps
+  /// after its reload is never read as a new reload.
+  int _handledReloadEpoch = 0;
+
   /// The live source of truth for the two dock fractions while dragging a divider: notifies the
   /// dock layout on every drag update without emitting a bloc state per frame (see the
   /// controller's own doc comment). Initialized with the defaults; synced to the bloc's persisted
@@ -878,6 +882,11 @@ class _EditorViewState extends State<_EditorView> {
       rightFraction: state.rightDockFraction,
     );
 
+    final isStoredTextReload =
+        state.reloadEpoch != _handledReloadEpoch &&
+        state.reloadCause == OcptEditorReloadCause.storedText;
+    _handledReloadEpoch = state.reloadEpoch;
+
     if (!state.isLoading && state.text != _lastReportedText) {
       _isApplyingProgrammaticChange = true;
       try {
@@ -888,10 +897,10 @@ class _EditorViewState extends State<_EditorView> {
           previous: previousSelection,
           previousText: previousText,
           text: state.text,
-          isStoredText: state.reloadCause == OcptEditorReloadCause.storedText,
+          isStoredText: isStoredTextReload,
         );
         _lastReportedText = state.text;
-        if (state.reloadCause == OcptEditorReloadCause.storedText &&
+        if (isStoredTextReload &&
             ocptChangedAroundLine(
               before: previousText,
               after: state.text,
