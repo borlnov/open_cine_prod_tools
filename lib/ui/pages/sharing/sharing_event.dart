@@ -50,3 +50,10 @@ class OcptSharingPairingErrorDismissedEvent extends OcptSharingEvent {
   /// Class constructor
   const OcptSharingPairingErrorDismissedEvent();
 }
+
+/// Report that the page stored a name for this device through another path than pairing (starting
+/// to host), so the bloc stops reporting the name as missing.
+class OcptSharingDeviceNameStoredEvent extends OcptSharingEvent {
+  /// Class constructor
+  const OcptSharingDeviceNameStoredEvent();
+}

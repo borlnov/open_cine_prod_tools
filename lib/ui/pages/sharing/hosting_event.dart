@@ -48,12 +48,16 @@ class OcptHostingStartStopRequestedEvent extends OcptHostingEvent {
   /// Whether hosting should start (true) or stop (false).
   final bool start;
 
+  /// The name the person gave this device when the page asked for it before starting, or null when
+  /// they had already given one, chose `Later` or are stopping.
+  final String? deviceName;
+
   /// Class constructor
-  const OcptHostingStartStopRequestedEvent({required this.start});
+  const OcptHostingStartStopRequestedEvent({required this.start, this.deviceName});
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, start];
+  List<Object?> get props => [...super.props, start, deviceName];
 }
 
 /// Report that the "Réhéberger ce projet au démarrage" checkbox was toggled to [value].

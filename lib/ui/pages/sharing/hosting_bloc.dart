@@ -203,6 +203,10 @@ class OcptHostingBloc extends BlocForMixin<OcptHostingState>
     Emitter<OcptHostingState> emitter,
   ) async {
     if (event.start) {
+      final deviceName = event.deviceName;
+      if (deviceName != null) {
+        await _syncManager.setDeviceName(deviceName);
+      }
       final project = _project;
       await _hostManager.startHosting(
         database: project.fileDatabase,

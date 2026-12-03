@@ -66,6 +66,7 @@ class OcptSharingBloc extends BlocForMixin<OcptSharingState>
     on<OcptSharingPairRequestedEvent>(_onPairRequested);
     on<OcptSharingUnpairConfirmedEvent>(_onUnpairConfirmed);
     on<OcptSharingPairingErrorDismissedEvent>(_onPairingErrorDismissed);
+    on<OcptSharingDeviceNameStoredEvent>(_onDeviceNameStored);
   }
 
   /// {@macro act_flutter_utility.MixinAsyncInitBloc.initAsyncBloc}
@@ -181,5 +182,13 @@ class OcptSharingBloc extends BlocForMixin<OcptSharingState>
     Emitter<OcptSharingState> emitter,
   ) {
     emitter(state.copyWithFailureDismissed());
+  }
+
+  /// Report the name of this device as known, the page having stored it.
+  void _onDeviceNameStored(
+    OcptSharingDeviceNameStoredEvent event,
+    Emitter<OcptSharingState> emitter,
+  ) {
+    emitter(state.copyWithDeviceNameKnown());
   }
 }

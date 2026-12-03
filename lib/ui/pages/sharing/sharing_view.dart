@@ -88,6 +88,7 @@ class OcptSharingView extends StatelessWidget {
         ),
         body: showHosting
             ? _OcptSharingSegmentedBody(
+                isDeviceNameMissing: state.isDeviceNameMissing,
                 remoteBody: _OcptSharingRemoteBody(view: this, state: state),
               )
             : _OcptSharingRemoteBody(view: this, state: state),
@@ -226,8 +227,11 @@ class _OcptSharingSegmentedBody extends StatefulWidget {
   /// every time the segment selection itself changes.
   final Widget remoteBody;
 
+  /// Whether no name is stored for this device yet, which starting to host asks for.
+  final bool isDeviceNameMissing;
+
   /// Class constructor
-  const _OcptSharingSegmentedBody({required this.remoteBody});
+  const _OcptSharingSegmentedBody({required this.remoteBody, required this.isDeviceNameMissing});
 
   /// Create the [_OcptSharingSegmentedBodyState] holding the state of the sharing segmented body.
   @override
@@ -268,9 +272,7 @@ class _OcptSharingSegmentedBodyState extends State<_OcptSharingSegmentedBody> {
                   ? const Center(child: CircularProgressIndicator())
                   : OcptHostingPanel(
                       state: state,
-                      onStartStopRequested: (start) => context.read<OcptHostingBloc>().add(
-                        OcptHostingStartStopRequestedEvent(start: start),
-                      ),
+                      onStartStopRequested: (start) => unawaited(_requestStartStop(context, start)),
                       onAutoRestartChanged: (value) => context.read<OcptHostingBloc>().add(
                         OcptHostingAutoRestartChangedEvent(value: value),
                       ),
@@ -294,5 +296,23 @@ class _OcptSharingSegmentedBodyState extends State<_OcptSharingSegmentedBody> {
         ),
       ],
     );
+  }
+
+  /// Ask for the name of this device when hosting is to start and none is stored (`Later` leaves
+  /// it for the next time), then ask the hosting bloc to start or stop hosting.
+  Future<void> _requestStartStop(BuildContext context, bool start) async {
+    final hostingBloc = context.read<OcptHostingBloc>();
+    final sharingBloc = context.read<OcptSharingBloc>();
+    final deviceName = start && widget.isDeviceNameMissing
+        ? await OcptNamePromptDialog.show(context)
+        : null;
+    if (!context.mounted || hostingBloc.isClosed) {
+      return;
+    }
+
+    if (deviceName != null && !sharingBloc.isClosed) {
+      sharingBloc.add(const OcptSharingDeviceNameStoredEvent());
+    }
+    hostingBloc.add(OcptHostingStartStopRequestedEvent(start: start, deviceName: deviceName));
   }
 }
