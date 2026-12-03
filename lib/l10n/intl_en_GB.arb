@@ -19830,5 +19830,29 @@
   "joiningFailureRetryAction": "Try again",
   "@joiningFailureRetryAction": {
     "description": "Button running the join that failed again, on the join failure overlay"
+  },
+  "joiningAlreadyHereTitle": "This project is already on this device",
+  "@joiningAlreadyHereTitle": {
+    "description": "Title of the join overlay when the project joined is already on this device"
+  },
+  "joiningAlreadyHereMessage": "Open the copy you already have, or replace it with a fresh copy retrieved from the relay.",
+  "@joiningAlreadyHereMessage": {
+    "description": "Explanation of the join overlay when the project joined is already on this device"
+  },
+  "joiningAlreadyHereReplaceAction": "Replace with a fresh copy",
+  "@joiningAlreadyHereReplaceAction": {
+    "description": "Button deleting the copy of a project already on this device and retrieving it again"
+  },
+  "joiningReplaceConfirmTitle": "Replace this copy?",
+  "@joiningReplaceConfirmTitle": {
+    "description": "Title of the dialog confirming that the copy of a project on this device is deleted for a fresh one"
+  },
+  "joiningReplaceConfirmMessage": "The copy of this project on this device will be deleted, and whatever it holds that the relay never received will be lost. A fresh copy is then retrieved.",
+  "@joiningReplaceConfirmMessage": {
+    "description": "Message of the dialog confirming that the copy of a project on this device is deleted for a fresh one"
+  },
+  "joiningReplaceConfirmAction": "Delete and replace",
+  "@joiningReplaceConfirmAction": {
+    "description": "Confirm button of the dialog confirming that the copy of a project on this device is replaced"
   }
 }

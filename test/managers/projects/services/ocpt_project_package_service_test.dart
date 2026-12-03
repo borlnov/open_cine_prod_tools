@@ -701,6 +701,54 @@ void main() {
       },
     );
 
+    test(
+      "unpacks into the first free numbered folder when asked to, naming the one taken",
+      () async {
+        await export();
+
+        final clashingFolder = Directory(p.join(importsParent.path, "Les Vagues"))
+          ..createSync(recursive: true);
+        File(p.join(clashingFolder.path, "already-here.txt")).writeAsStringSync("another project");
+        Directory(p.join(importsParent.path, "Les Vagues (2)")).createSync();
+
+        final imported = await service.readPackage(
+          packageFilePath: packagePath,
+          parentDirectoryPath: importsParent.path,
+          numberIfTaken: true,
+        );
+
+        expect(imported.status, OcptProjectPackageStatus.ok);
+        final report = imported.value!;
+        expect(
+          report.projectFilePath,
+          p.join(importsParent.path, "Les Vagues (3)", "Les Vagues (3).ocpt"),
+        );
+        expect(File(report.projectFilePath).existsSync(), isTrue);
+        expect(report.takenProjectFilePath, p.join(clashingFolder.path, "Les Vagues.ocpt"));
+        expect(
+          File(p.join(clashingFolder.path, "already-here.txt")).readAsStringSync(),
+          "another project",
+        );
+      },
+    );
+
+    test("names no taken folder when the destination is free, even when asked to number", () async {
+      await export();
+
+      final imported = await service.readPackage(
+        packageFilePath: packagePath,
+        parentDirectoryPath: importsParent.path,
+        numberIfTaken: true,
+      );
+
+      expect(imported.status, OcptProjectPackageStatus.ok);
+      expect(imported.value!.takenProjectFilePath, isNull);
+      expect(
+        imported.value!.projectFilePath,
+        p.join(importsParent.path, "Les Vagues", "Les Vagues.ocpt"),
+      );
+    });
+
     test("refuses a packageFormat newer than this build's with unsupportedPackageFormat, writing "
         "nothing", () async {
       await export();

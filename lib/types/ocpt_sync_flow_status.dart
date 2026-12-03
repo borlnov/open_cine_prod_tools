@@ -31,7 +31,10 @@ enum OcptSyncFlowStatus with MixinResultStatus {
   snapshotFailed(isSuccess: false, canBeRetried: false),
 
   /// The system's secure storage cannot hold the project token, so the pairing cannot be kept.
-  secureStorageUnavailable(isSuccess: false, canBeRetried: false);
+  secureStorageUnavailable(isSuccess: false, canBeRetried: false),
+
+  /// The project joined is already on this device: the answer's value is the project file it is in.
+  alreadyHere(isSuccess: false, canBeRetried: false);
 
   /// {@macro act_dart_result.MixinResultStatus.isSuccess}
   @override

@@ -136,6 +136,13 @@ class _FakeSyncManager extends OcptSyncManager {
   /// Whether [isSecureStorageAvailable] answers true.
   bool secureStorageAvailable = true;
 
+  /// The project file [joinFromRelay] answers with when it answers that the project is already
+  /// here.
+  String? existingProjectPath;
+
+  /// The project files [pairExistingProject] was asked to pair.
+  final List<String> pairedExistingPaths = [];
+
   /// Answer with [secureStorageAvailable], whatever the real secrets manager says.
   @override
   bool get isSecureStorageAvailable => secureStorageAvailable;
@@ -152,6 +159,19 @@ class _FakeSyncManager extends OcptSyncManager {
            mergeService: OcptMergeService(logger: SilentLogger()),
          ),
        );
+
+  /// Record the project file paired, and answer that it went well.
+  @override
+  Future<StatusWithExtraInfo<OcptSyncFlowStatus>> pairExistingProject({
+    required String projectFilePath,
+    required OcptPairingService pairingService,
+    required Uri relayBaseUri,
+    required String token,
+  }) async {
+    pairedExistingPaths.add(projectFilePath);
+
+    return const StatusWithExtraInfo(status: OcptSyncFlowStatus.ok);
+  }
 
   /// Answer that no name is stored, without a properties manager registered.
   @override
@@ -174,6 +194,9 @@ class _FakeSyncManager extends OcptSyncManager {
       final answer = answers.removeAt(0);
       if (answer.isSuccess) {
         return ResultWithStatus(status: answer, value: joinResultPath);
+      }
+      if (answer == OcptSyncFlowStatus.alreadyHere) {
+        return ResultWithStatus(status: answer, value: existingProjectPath);
       }
 
       return ResultWithStatus(status: answer);
@@ -742,6 +765,94 @@ void main() {
       expect(bloc.state.isJoining, isFalse);
       expect(bloc.state.isRetrying, isFalse);
       expect(bloc.state.joinFailed, isFalse);
+    });
+  });
+
+  group("a project already on this device", () {
+    /// Submit [validInviteLink] to [bloc] as a manual entry, and wait for the answer.
+    Future<void> submitAndWait(OcptJoiningBloc bloc) async {
+      bloc.add(
+        OcptJoiningManualSubmittedEvent(
+          inviteLinkText: validInviteLink,
+          destinationConfirmButtonText: "Join here",
+        ),
+      );
+      await pumpEventQueue();
+    }
+
+    test("stops the join to ask, with no failure", () async {
+      final manager =
+          _FakeSyncManager(pairingService: pairingService, joinResultPath: joinedProjectPath)
+            ..existingProjectPath = joinedProjectPath
+            ..answers.add(OcptSyncFlowStatus.alreadyHere);
+      final bloc = buildBloc(manager: manager, routerManager: _RecordingRouterManager());
+
+      await submitAndWait(bloc);
+
+      expect(bloc.state.existingProjectPath, joinedProjectPath);
+      expect(bloc.state.isJoining, isFalse);
+      expect(bloc.state.joinFailed, isFalse);
+      expect(bloc.state.joinFailure, isNull);
+      expect(manager.joinCallCount, 1);
+    });
+
+    test("is paired with the invite and opened, straight into the workspace", () async {
+      final manager =
+          _FakeSyncManager(pairingService: pairingService, joinResultPath: joinedProjectPath)
+            ..existingProjectPath = joinedProjectPath
+            ..answers.add(OcptSyncFlowStatus.alreadyHere);
+      final routerManager = _RecordingRouterManager();
+      final bloc = buildBloc(manager: manager, routerManager: routerManager);
+      await submitAndWait(bloc);
+
+      bloc.add(const OcptJoiningOpenExistingRequestedEvent());
+      await pumpEventQueue();
+
+      expect(manager.pairedExistingPaths, [joinedProjectPath]);
+      expect(projectsManager.currentProject?.path, joinedProjectPath);
+      expect(routerManager.replacedRoute, OcptRoute.workspace);
+      expect(bloc.state.existingProjectPath, isNull);
+      expect(bloc.state.isJoining, isFalse);
+      expect(manager.joinCallCount, 1);
+    });
+
+    test("is deleted and joined again once the replacement is confirmed", () async {
+      final existingFolder = Directory(p.join(tempDir.path, "Shared Movie"))..createSync();
+      final existingPath = p.join(existingFolder.path, "Shared Movie.ocpt");
+      File(existingPath).writeAsStringSync("the copy on this device");
+      final manager =
+          _FakeSyncManager(pairingService: pairingService, joinResultPath: joinedProjectPath)
+            ..existingProjectPath = existingPath
+            ..answers.addAll([OcptSyncFlowStatus.alreadyHere, OcptSyncFlowStatus.ok]);
+      final bloc = buildBloc(manager: manager, routerManager: _RecordingRouterManager());
+      await submitAndWait(bloc);
+      expect(existingFolder.existsSync(), isTrue);
+
+      bloc.add(const OcptJoiningReplaceConfirmedEvent(destinationConfirmButtonText: "Join here"));
+      await bloc.stream.firstWhere((state) => state.joinSucceeded);
+
+      expect(existingFolder.existsSync(), isFalse);
+      expect(manager.joinCallCount, 2);
+      expect(bloc.state.existingProjectPath, isNull);
+    });
+
+    test("is left alone when the question is closed", () async {
+      final existingFolder = Directory(p.join(tempDir.path, "Shared Movie"))..createSync();
+      final existingPath = p.join(existingFolder.path, "Shared Movie.ocpt");
+      File(existingPath).writeAsStringSync("the copy on this device");
+      final manager =
+          _FakeSyncManager(pairingService: pairingService, joinResultPath: joinedProjectPath)
+            ..existingProjectPath = existingPath
+            ..answers.add(OcptSyncFlowStatus.alreadyHere);
+      final bloc = buildBloc(manager: manager, routerManager: _RecordingRouterManager());
+      await submitAndWait(bloc);
+
+      bloc.add(const OcptJoiningFailureClosedEvent());
+      await pumpEventQueue();
+
+      expect(bloc.state.existingProjectPath, isNull);
+      expect(existingFolder.existsSync(), isTrue);
+      expect(manager.pairedExistingPaths, isEmpty);
     });
   });
 

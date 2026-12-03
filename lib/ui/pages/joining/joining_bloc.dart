@@ -138,6 +138,8 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
     on<OcptJoiningErrorDismissedEvent>(_onErrorDismissed);
     on<OcptJoiningFailureClosedEvent>(_onFailureClosed);
     on<OcptJoiningRetryRequestedEvent>(_onRetryRequested);
+    on<OcptJoiningOpenExistingRequestedEvent>(_onOpenExistingRequested);
+    on<OcptJoiningReplaceConfirmedEvent>(_onReplaceConfirmed);
     on<OcptJoiningOpenRequestedEvent>(_onOpenRequested);
     on<OcptJoiningCancelledEvent>(_onCancelled);
     on<OcptJoiningStartedEvent>(_onStarted);
@@ -313,6 +315,14 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
       return;
     }
     final projectFilePath = joined.value;
+    if (joined.status == OcptSyncFlowStatus.alreadyHere && projectFilePath != null) {
+      OcptDiagnosticsManager.log(
+        category: OcptDiagnosticsCategory.join,
+        message: 'already on this device: project=${invite.projectId}',
+      );
+      emitter(state.copyWithAlreadyHere(projectFilePath));
+      return;
+    }
     if (!joined.status.isSuccess || projectFilePath == null) {
       // The relay's answer can name its address, so only the status is logged.
       _logger.e('Joining a project failed: ${joined.status.name}');
@@ -488,7 +498,9 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
     OcptSyncFlowStatus.emptyRelay => OcptJoinFailure.emptyRelay,
     OcptSyncFlowStatus.snapshotFailed => OcptJoinFailure.snapshotUnreadable,
     OcptSyncFlowStatus.secureStorageUnavailable => OcptJoinFailure.secureStorageUnavailable,
-    OcptSyncFlowStatus.ok || OcptSyncFlowStatus.notPaired => OcptJoinFailure.unexpected,
+    OcptSyncFlowStatus.ok ||
+    OcptSyncFlowStatus.notPaired ||
+    OcptSyncFlowStatus.alreadyHere => OcptJoinFailure.unexpected,
   };
 
   /// Tell where the joined project's `.ocpt` lands: the folder picked in the native folder-picker
@@ -538,6 +550,77 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
   ) async {
     final invite = state.invite;
     if (invite == null || state.isJoining) {
+      return;
+    }
+
+    await _join(invite, event.destinationConfirmButtonText, emitter);
+  }
+
+  /// Open the copy of the project already on this device, on the overlay's "Ouvrir": the invite's
+  /// pairing is saved into it first, exactly as a fresh join saves it, so the project syncs from
+  /// there on.
+  Future<void> _onOpenExistingRequested(
+    OcptJoiningOpenExistingRequestedEvent event,
+    Emitter<OcptJoiningState> emitter,
+  ) async {
+    final existingProjectPath = state.existingProjectPath;
+    final invite = state.invite;
+    if (existingProjectPath == null || invite == null) {
+      return;
+    }
+
+    emitter(state.copyWithExistingProjectOpening());
+    try {
+      final paired = await _syncManager.pairExistingProject(
+        projectFilePath: existingProjectPath,
+        pairingService: _syncManager.pairingService,
+        relayBaseUri: invite.relayBaseUri,
+        token: invite.token,
+      );
+      if (state.isCancelled) {
+        return;
+      }
+      if (!paired.status.isSuccess) {
+        _logger.e('Pairing the project already here failed: ${paired.status.name}');
+        emitter(state.copyWithJoinFailed(_failureOf(paired.status)));
+        return;
+      }
+
+      final opened = await _projectsManager.openProject(filePath: existingProjectPath);
+      if (state.isCancelled) {
+        return;
+      }
+      if (!opened.status.isSuccess) {
+        emitter(state.copyWithJoinFailed(OcptJoinFailure.openFailed));
+        return;
+      }
+    } catch (error, stackTrace) {
+      _logger.e('Opening the project already here failed: ${error.runtimeType}', null, stackTrace);
+      emitter(state.copyWithJoinFailed(OcptJoinFailure.unexpected));
+      return;
+    }
+
+    emitter(state.copyWithFailureClosed().copyToIdle());
+    await _routerManager.replace(OcptRoute.workspace);
+  }
+
+  /// Delete the copy of the project already on this device and join it again, once the page has
+  /// had the person confirm it: what that copy holds and the relay never received is lost.
+  Future<void> _onReplaceConfirmed(
+    OcptJoiningReplaceConfirmedEvent event,
+    Emitter<OcptJoiningState> emitter,
+  ) async {
+    final existingProjectPath = state.existingProjectPath;
+    final invite = state.invite;
+    if (existingProjectPath == null || invite == null) {
+      return;
+    }
+
+    try {
+      await _projectsManager.deleteProjectFolder(existingProjectPath);
+    } catch (error, stackTrace) {
+      _logger.e('Deleting the project already here failed: ${error.runtimeType}', null, stackTrace);
+      emitter(state.copyWithJoinFailed(OcptJoinFailure.unexpected));
       return;
     }
 

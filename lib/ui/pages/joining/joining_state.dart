@@ -65,6 +65,10 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
   /// "Try again" to run it again; null when no join was started.
   final OcptRelayInvite? invite;
 
+  /// The project file already on this device that the project being joined is a copy of, set when
+  /// the join stopped to ask whether to open it or to replace it; null otherwise.
+  final String? existingProjectPath;
+
   /// Class constructor
   const OcptJoiningState({
     required this.isJoining,
@@ -77,6 +81,7 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     this.isRetrying = false,
     this.joinFailure,
     this.invite,
+    this.existingProjectPath,
   });
 
   /// The initial state, shown before the user has submitted anything.
@@ -90,7 +95,8 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
       isSecureStorageAvailable = true,
       isRetrying = false,
       joinFailure = null,
-      invite = null;
+      invite = null,
+      existingProjectPath = null;
 
   /// {@macro act_flutter_utility.BlocStateForMixin.copyWith}
   ///
@@ -113,6 +119,8 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     bool forceJoinFailureValue = false,
     OcptRelayInvite? invite,
     bool forceInviteValue = false,
+    String? existingProjectPath,
+    bool forceExistingProjectPathValue = false,
   }) => OcptJoiningState(
     isJoining: isJoining ?? this.isJoining,
     joinFailed: joinFailed ?? this.joinFailed,
@@ -124,6 +132,8 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     isRetrying: isRetrying ?? this.isRetrying,
     joinFailure: joinFailure ?? (forceJoinFailureValue ? null : this.joinFailure),
     invite: invite ?? (forceInviteValue ? null : this.invite),
+    existingProjectPath:
+        existingProjectPath ?? (forceExistingProjectPathValue ? null : this.existingProjectPath),
   );
 
   /// Copy this state knowing whether the secure storage can keep a project's token.
@@ -146,6 +156,7 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     joinStep: OcptJoinStep.connecting,
     invite: invite,
     forceJoinFailureValue: true,
+    forceExistingProjectPathValue: true,
   );
 
   /// Copy this state back to idle: no join under way and no step shown.
@@ -180,13 +191,35 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
   OcptJoiningState copyWithJoinSucceeded() =>
       copyWith(isJoining: false, joinSucceeded: true, forceJoinStepValue: true);
 
+  /// Copy this state with the join stopped because the project is already on this device, in the
+  /// project file [existingProjectPath].
+  OcptJoiningState copyWithAlreadyHere(String existingProjectPath) => copyWith(
+    isJoining: false,
+    forceJoinStepValue: true,
+    isRetrying: false,
+    existingProjectPath: existingProjectPath,
+  );
+
+  /// Copy this state with the join of the project already here started again, from its opening
+  /// step: what the overlay asked about is answered.
+  OcptJoiningState copyWithExistingProjectOpening() => copyWith(
+    isJoining: true,
+    joinStep: OcptJoinStep.opening,
+    forceExistingProjectPathValue: true,
+    isCancelled: false,
+  );
+
   /// Copy this state with the failure flag dismissed, once the page has had its say about it.
   OcptJoiningState copyWithFailureDismissed() => copyWith(joinFailed: false);
 
-  /// Copy this state with the failure closed: the overlay goes, and so does the invite kept to try
-  /// again.
-  OcptJoiningState copyWithFailureClosed() =>
-      copyWith(joinFailed: false, forceJoinFailureValue: true, forceInviteValue: true);
+  /// Copy this state with the failure, or the question about a project already here, closed: the
+  /// overlay goes, and so does the invite kept to try again.
+  OcptJoiningState copyWithFailureClosed() => copyWith(
+    joinFailed: false,
+    forceJoinFailureValue: true,
+    forceInviteValue: true,
+    forceExistingProjectPathValue: true,
+  );
 
   /// {@macro act_flutter_utility.BlocStateForMixin.props}
   @override
@@ -202,5 +235,6 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     isRetrying,
     joinFailure,
     invite,
+    existingProjectPath,
   ];
 }

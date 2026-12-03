@@ -40,6 +40,8 @@ import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_session_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqlite3/sqlite3.dart';
 import 'package:uuid/uuid.dart';
 
 /// Build the [OcptSyncManager] instance registered by the global manager.
@@ -651,6 +653,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
       bytes: bytes,
       parentDirectoryPath: parentDirectoryPath,
       descriptor: descriptor,
+      numberIfTaken: true,
     );
     final projectFilePath = applied.value;
     if (!applied.status.isSuccess || projectFilePath == null) {
@@ -666,6 +669,21 @@ class OcptSyncManager extends AbsWithLifeCycle {
         return const ResultWithStatus(status: OcptSyncFlowStatus.snapshotFailed);
       }
       projectId = snapshottedProjectId;
+
+      final takenProjectFilePath = applied.extraInfo;
+      if (takenProjectFilePath is String &&
+          _readPairedProjectIdOfFile(takenProjectFilePath) == projectId) {
+        // The same project is already here, and two copies of one project must not live on one
+        // device: the copy just unpacked is dropped, whose folder this very call created.
+        await database.close();
+        await _deleteQuietly(Directory(p.dirname(projectFilePath)));
+        _logger.i("A joined project was already on this device: $projectId");
+
+        return ResultWithStatus(
+          status: OcptSyncFlowStatus.alreadyHere,
+          value: takenProjectFilePath,
+        );
+      }
       await pairingService.savePairing(
         database: database,
         projectId: projectId,
@@ -681,6 +699,40 @@ class OcptSyncManager extends AbsWithLifeCycle {
     _logger.i("A project was joined from a relay: $projectId");
 
     return ResultWithStatus(status: OcptSyncFlowStatus.ok, value: projectFilePath);
+  }
+
+  /// Pair the project already on this device at [projectFilePath] with the relay [relayBaseUri],
+  /// saving [token] for it exactly as [joinFromRelay] does for a project it just materialised.
+  ///
+  /// Answers [OcptSyncFlowStatus.snapshotFailed] when the file carries no pairing row of its own to
+  /// take the project id from, and [OcptSyncFlowStatus.secureStorageUnavailable] when the token
+  /// cannot be kept.
+  Future<StatusWithExtraInfo<OcptSyncFlowStatus>> pairExistingProject({
+    required String projectFilePath,
+    required OcptPairingService pairingService,
+    required Uri relayBaseUri,
+    required String token,
+  }) async {
+    final database = OcptProjectDatabase(File(projectFilePath));
+    try {
+      final projectId = await _readSnapshottedProjectId(database);
+      if (projectId == null) {
+        return const StatusWithExtraInfo(status: OcptSyncFlowStatus.snapshotFailed);
+      }
+
+      await pairingService.savePairing(
+        database: database,
+        projectId: projectId,
+        relayBaseUri: relayBaseUri,
+        token: token,
+      );
+    } on OcptSecretsUnavailableException {
+      return const StatusWithExtraInfo(status: OcptSyncFlowStatus.secureStorageUnavailable);
+    } finally {
+      await database.close();
+    }
+
+    return const StatusWithExtraInfo(status: OcptSyncFlowStatus.ok);
   }
 
   /// Start keeping [projectId] in sync against [storage], replacing whatever session was running
@@ -912,6 +964,43 @@ class OcptSyncManager extends AbsWithLifeCycle {
   Future<String?> _readSnapshottedProjectId(OcptProjectDatabase database) async {
     final row = await database.select(database.ocptSyncPairingsTable).getSingleOrNull();
     return row?.projectId;
+  }
+
+  /// Get the relay-side project id of the project file at [path], or null when it cannot be read: a
+  /// file that is missing, not a project, or paired with nothing.
+  ///
+  /// Read straight out of the file, read-only, rather than through the project database: the file
+  /// is somebody's project already, and looking at it must not migrate it.
+  String? _readPairedProjectIdOfFile(String path) {
+    if (!File(path).existsSync()) {
+      return null;
+    }
+
+    try {
+      final database = sqlite3.open(path, mode: OpenMode.readOnly);
+      try {
+        final rows = database.select('SELECT project_id FROM sync_pairings LIMIT 2');
+
+        return rows.length == 1 ? rows.first['project_id'] as String? : null;
+      } finally {
+        database.dispose();
+      }
+    } catch (error) {
+      _logger.w("A project file's pairing can't be read: ${error.runtimeType}");
+
+      return null;
+    }
+  }
+
+  /// Delete [directory] and what it holds, reporting a failure without raising it.
+  Future<void> _deleteQuietly(Directory directory) async {
+    try {
+      if (directory.existsSync()) {
+        await directory.delete(recursive: true);
+      }
+    } catch (error) {
+      _logger.w("A folder can't be deleted: ${error.runtimeType}");
+    }
   }
 
   /// Get the stable id [changesetService] keys a pairing's own delivery cursor by

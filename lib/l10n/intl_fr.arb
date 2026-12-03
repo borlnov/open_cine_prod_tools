@@ -2651,5 +2651,11 @@
   "joiningFailureUnexpectedTitle": "Échec de la récupération",
   "joiningFailureUnexpectedMessage": "Un problème inattendu a interrompu la récupération. Réessayez.",
   "joiningFailureCloseAction": "Fermer",
-  "joiningFailureRetryAction": "Réessayer"
+  "joiningFailureRetryAction": "Réessayer",
+  "joiningAlreadyHereTitle": "Ce projet est déjà sur cet appareil",
+  "joiningAlreadyHereMessage": "Ouvrez la copie que vous avez déjà, ou remplacez-la par une copie neuve récupérée depuis le relais.",
+  "joiningAlreadyHereReplaceAction": "Remplacer par une copie neuve",
+  "joiningReplaceConfirmTitle": "Remplacer cette copie ?",
+  "joiningReplaceConfirmMessage": "La copie de ce projet présente sur cet appareil sera supprimée, et tout ce qu'elle contient que le relais n'a jamais reçu sera perdu. Une copie neuve est ensuite récupérée.",
+  "joiningReplaceConfirmAction": "Supprimer et remplacer"
 }

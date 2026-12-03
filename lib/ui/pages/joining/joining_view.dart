@@ -20,6 +20,7 @@ import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_scann
 import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_status_overlay.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_name_prompt_dialog.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_readout_chip.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_secure_storage_unavailable_card.dart';
 
@@ -125,9 +126,17 @@ class _OcptJoiningViewState extends State<OcptJoiningView> {
                 ),
               ),
             ),
-            if (state.isJoining || state.joinSucceeded || state.joinFailure != null)
+            if (state.isJoining ||
+                state.joinSucceeded ||
+                state.joinFailure != null ||
+                state.existingProjectPath != null)
               OcptJoiningStatusOverlay(
                 failure: state.joinFailure,
+                isAlreadyHere: state.existingProjectPath != null,
+                onOpenExistingRequested: () => context.read<OcptJoiningBloc>().add(
+                  const OcptJoiningOpenExistingRequestedEvent(),
+                ),
+                onReplaceRequested: () => unawaited(_onReplaceRequested(context)),
                 step: state.joinStep,
                 succeeded: state.joinSucceeded,
                 isRetrying: state.isRetrying,
@@ -148,6 +157,31 @@ class _OcptJoiningViewState extends State<OcptJoiningView> {
       );
     },
   );
+
+  /// Ask whether the copy of the project already on this device is really to be deleted, then
+  /// dispatch the confirmed event if the person agreed: what the copy holds that the relay never
+  /// received is lost with it.
+  Future<void> _onReplaceRequested(BuildContext context) async {
+    final bloc = context.read<OcptJoiningBloc>();
+    final tr = Tr.of(context);
+
+    final confirmed = await OcptConfirmDialog.show(
+      context,
+      title: tr.joiningReplaceConfirmTitle,
+      message: tr.joiningReplaceConfirmMessage,
+      cancelLabel: tr.joiningCancelAction,
+      confirmLabel: tr.joiningReplaceConfirmAction,
+    );
+    if (confirmed != true || bloc.isClosed) {
+      return;
+    }
+
+    bloc.add(
+      OcptJoiningReplaceConfirmedEvent(
+        destinationConfirmButtonText: tr.joiningDestinationConfirmAction,
+      ),
+    );
+  }
 
   /// Ask the bloc to join from the invite link typed on the manual tab.
   void _onManualJoinRequested(String inviteLinkText) {

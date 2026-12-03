@@ -433,6 +433,28 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     );
   }
 
+  /// Delete the project at [projectFilePath] from this device: the folder its `.ocpt` sits in — a
+  /// joined or imported project always has one of its own, holding its files — and its place in the
+  /// recent projects.
+  ///
+  /// A folder already gone is a normal state, not an error. The project is closed first when it is
+  /// the open one. Raises what `dart:io` raises, like this manager's other directory methods.
+  Future<void> deleteProjectFolder(String projectFilePath) async {
+    if (currentProject?.path == projectFilePath) {
+      final closed = await closeCurrentProject();
+      if (!closed.status.isSuccess) {
+        throw StateError("The project to delete cannot be closed first");
+      }
+    }
+
+    final directory = Directory(p.dirname(projectFilePath));
+    if (directory.existsSync()) {
+      await directory.delete(recursive: true);
+    }
+
+    await _propertiesManager.removeRecentProject(projectFilePath);
+  }
+
   /// Get the folder a native save-file or folder-picker dialog opens in when creating, importing,
   /// joining or moving a project on desktop: [OcptPropertiesManager.lastProjectsDirectory]'s own
   /// folder, when it is still there, or [getDefaultProjectsDirectory] the very first time, or again

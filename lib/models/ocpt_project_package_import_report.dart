@@ -32,12 +32,18 @@ class OcptProjectPackageImportReport extends Equatable {
   /// package was written.
   final List<OcptSkippedAsset> skippedAssets;
 
+  /// The project file the folder this import would have used held, when that folder was already
+  /// taken and the import went to a numbered one beside it; null otherwise. The file is not
+  /// necessarily there: a folder left by an interrupted import holds none.
+  final String? takenProjectFilePath;
+
   /// Class constructor
   const OcptProjectPackageImportReport({
     required this.projectFilePath,
     required this.projectName,
     required this.importedAssetCount,
     required this.skippedAssets,
+    this.takenProjectFilePath,
   });
 
   /// Get a string representation of the object, useful for debugging and logging.
@@ -49,5 +55,11 @@ class OcptProjectPackageImportReport extends Equatable {
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [projectFilePath, projectName, importedAssetCount, skippedAssets];
+  List<Object?> get props => [
+    projectFilePath,
+    projectName,
+    importedAssetCount,
+    skippedAssets,
+    takenProjectFilePath,
+  ];
 }

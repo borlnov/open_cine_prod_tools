@@ -128,3 +128,25 @@ class OcptJoiningRetryRequestedEvent extends OcptJoiningEvent {
   @override
   List<Object?> get props => [...super.props, destinationConfirmButtonText];
 }
+
+/// Report that the overlay's own "Ouvrir" button was pressed for a project already on this device:
+/// the copy there is paired with the invite's relay and opened.
+class OcptJoiningOpenExistingRequestedEvent extends OcptJoiningEvent {
+  /// Class constructor
+  const OcptJoiningOpenExistingRequestedEvent();
+}
+
+/// Report that the dialog confirming the replacement of a project already on this device was
+/// agreed to: the copy there is deleted and the project retrieved again.
+class OcptJoiningReplaceConfirmedEvent extends OcptJoiningEvent {
+  /// The label of the native folder picker's own confirm button — see
+  /// [OcptJoiningManualSubmittedEvent.destinationConfirmButtonText].
+  final String destinationConfirmButtonText;
+
+  /// Class constructor
+  const OcptJoiningReplaceConfirmedEvent({required this.destinationConfirmButtonText});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, destinationConfirmButtonText];
+}

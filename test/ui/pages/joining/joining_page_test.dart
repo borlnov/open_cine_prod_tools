@@ -37,12 +37,19 @@ import 'package:open_cine_prod_tools/ui/pages/joining/joining_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_manual_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_scanner_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_status_overlay.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+/// The navigator [_wrapWithLocalization] mounts, so [_RecordingRouterManager.pop] can close a
+/// dialog opened through `showDialog` exactly as the real `GoRouter.pop` would.
+final _navigatorKey = GlobalKey<NavigatorState>();
 
 /// Wraps [child] with the app theme and the localization delegates so `Tr.of` lookups resolve in
 /// tests, exactly as `sharing_page_test.dart` already does.
 Widget _wrapWithLocalization(Widget child) => MaterialApp(
+  navigatorKey: _navigatorKey,
   theme: ocpt_theme.ocptTheme.lightThemeData,
   localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
   supportedLocales: Tr.delegate.supportedLocales,
@@ -119,8 +126,19 @@ OcptExportManager _joiningExportManager() => OcptExportManager(
 /// asking `path_provider`, which never answers under a plain `flutter test` run: the join a test
 /// submits resolves its folder through it before reaching [_FailFastSyncManager].
 class _TestProjectsManager extends OcptProjectsManager {
+  /// The project files [deleteProjectFolder] was asked to delete, in order.
+  final List<String> deletedPaths = [];
+
   /// Class constructor
   _TestProjectsManager({super.propertiesManager}) : super(appLanguageCode: () => "en");
+
+  /// Record the path, and delete its folder without the project open or the recent projects the
+  /// real one looks at, which a manager never initialised has none of.
+  @override
+  Future<void> deleteProjectFolder(String projectFilePath) async {
+    deletedPaths.add(projectFilePath);
+    Directory(p.dirname(projectFilePath)).deleteSync(recursive: true);
+  }
 
   /// Answer with the system temporary directory.
   @override
@@ -156,6 +174,15 @@ class _TestableJoiningBloc extends OcptJoiningBloc {
 class _RecordingRouterManager extends OcptRouterManager {
   /// The last route [replace] was called with, or null if it never was.
   OcptRoute? replacedRoute;
+
+  /// Pop the route of the test's own navigator, when it can pop, so a dialog genuinely closes.
+  @override
+  void pop<Y extends Object?>([Y? result]) {
+    final navigator = _navigatorKey.currentState;
+    if (navigator != null && navigator.canPop()) {
+      navigator.pop(result);
+    }
+  }
 
   /// Record the route replaced, and answer with nothing.
   @override
@@ -199,7 +226,7 @@ void main() {
     if (managers.isRegistered<OcptRouterManager>()) {
       await managers.unregister<OcptRouterManager>();
     }
-    managers.registerSingleton<OcptRouterManager>(OcptRouterManager());
+    managers.registerSingleton<OcptRouterManager>(_RecordingRouterManager());
 
     // `OcptJoiningView` reads this directly (not through the bloc) to pick its default tab and to
     // gate the real camera scanner off desktop — registered here as a plain desktop instance,
@@ -478,6 +505,81 @@ void main() {
 
       expect(manager.joinCallCount, 1);
       expect(bloc.state.joinFailure, OcptJoinFailure.unreachable);
+    });
+  });
+
+  group("the already-here overlay", () {
+    testWidgets("asks through the confirm dialog before deleting the copy on Replace", (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(1200, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final folder = Directory.systemTemp.createTempSync("ocpt_joining_already_here_");
+      addTearDown(() async {
+        if (folder.existsSync()) {
+          await folder.delete(recursive: true);
+        }
+      });
+      final existingPath = "${folder.path}/Shared.ocpt";
+      File(existingPath).writeAsStringSync("the copy on this device");
+
+      final manager = _FailFastSyncManager();
+      final projectsManager = _TestProjectsManager(propertiesManager: propertiesManager);
+      final bloc = _TestableJoiningBloc(
+        syncManager: manager,
+        projectsManager: projectsManager,
+        routerManager: OcptRouterManager(),
+      );
+      addTearDown(bloc.close);
+      await tester.pumpWidget(
+        _wrapWithLocalization(
+          BlocProvider<OcptJoiningBloc>.value(value: bloc, child: const OcptJoiningView()),
+        ),
+      );
+      await tester.pump();
+      final tr = Tr.of(tester.element(find.byType(OcptJoiningView)));
+
+      bloc.pushTestState(bloc.state.copyWithJoinStarted(_invite).copyWithAlreadyHere(existingPath));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text(tr.joiningAlreadyHereTitle), findsOneWidget);
+      expect(find.text(tr.joiningAlreadyHereMessage), findsOneWidget);
+      expect(find.text(tr.joiningOpenAction), findsOneWidget);
+      expect(find.text(tr.joiningAlreadyHereReplaceAction), findsOneWidget);
+      expect(find.text(tr.joiningFailureCloseAction), findsOneWidget);
+
+      await tester.tap(find.text(tr.joiningAlreadyHereReplaceAction));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(OcptConfirmDialog), findsOneWidget);
+      expect(find.text(tr.joiningReplaceConfirmTitle), findsOneWidget);
+      expect(find.text(tr.joiningReplaceConfirmMessage), findsOneWidget);
+      expect(projectsManager.deletedPaths, isEmpty);
+      expect(Directory(folder.path).existsSync(), isTrue);
+
+      await tester.tap(find.text(tr.joiningCancelAction));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(OcptConfirmDialog), findsNothing);
+      expect(projectsManager.deletedPaths, isEmpty);
+      expect(File(existingPath).existsSync(), isTrue);
+      expect(bloc.state.existingProjectPath, existingPath);
+
+      await tester.tap(find.text(tr.joiningAlreadyHereReplaceAction));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(tr.joiningReplaceConfirmAction));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      // The deletion is real file I/O, which only a real event loop turn lets finish.
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(projectsManager.deletedPaths, [existingPath]);
+      expect(folder.existsSync(), isFalse);
+      expect(manager.joinCallCount, 1);
     });
   });
 

@@ -214,9 +214,16 @@ class OcptProjectPackageService extends AbsOcptService {
   /// deleted before this returns [OcptProjectPackageStatus.ioError]: a half-unpacked folder looks
   /// like a project and is not one, and leaving it behind would be a worse failure than the one
   /// that caused it.
+  ///
+  /// With [numberIfTaken], a destination folder already there is no refusal: the project is
+  /// unpacked into the first free numbered folder beside it instead (`Name (2)`, `Name (3)`…, the
+  /// numbering `ocptFreeFilePath` gives a file), and the report's
+  /// [OcptProjectPackageImportReport.takenProjectFilePath] names the project file the taken folder
+  /// would have held, so a caller can tell whether it already holds this very project.
   Future<ResultWithStatus<OcptProjectPackageStatus, OcptProjectPackageImportReport>> readPackage({
     required String packageFilePath,
     required String parentDirectoryPath,
+    bool numberIfTaken = false,
   }) async {
     Archive? archive;
     try {
@@ -239,6 +246,7 @@ class OcptProjectPackageService extends AbsOcptService {
         archive: archive,
         packageFilePath: packageFilePath,
         parentDirectoryPath: parentDirectoryPath,
+        numberIfTaken: numberIfTaken,
       );
     } finally {
       // Decoding a zip does not read it: every entry keeps the `.ocptz` open so its bytes can be
@@ -288,6 +296,7 @@ class OcptProjectPackageService extends AbsOcptService {
     required Archive archive,
     required String packageFilePath,
     required String parentDirectoryPath,
+    required bool numberIfTaken,
   }) async {
     final entriesByName = {
       for (final entry in archive.files)
@@ -324,15 +333,30 @@ class OcptProjectPackageService extends AbsOcptService {
       return const ResultWithStatus(status: OcptProjectPackageStatus.unsupportedPackageFormat);
     }
 
-    final folderName = ocptSafeFileNameOf(
+    final baseFolderName = ocptSafeFileNameOf(
       manifest.projectName,
       fallback: _fallbackImportedProjectFolderName,
     );
-    final destinationDirectory = Directory(p.join(parentDirectoryPath, folderName));
-    if (destinationDirectory.existsSync()) {
-      logger.w("The import of a package is refused: its destination folder already exists");
-      return const ResultWithStatus(status: OcptProjectPackageStatus.destinationExists);
+    var folderName = baseFolderName;
+    String? takenProjectFilePath;
+    if (Directory(p.join(parentDirectoryPath, baseFolderName)).existsSync()) {
+      if (!numberIfTaken) {
+        logger.w("The import of a package is refused: its destination folder already exists");
+        return const ResultWithStatus(status: OcptProjectPackageStatus.destinationExists);
+      }
+
+      takenProjectFilePath = p.join(
+        parentDirectoryPath,
+        baseFolderName,
+        "$baseFolderName.$ocptProjectFileExtension",
+      );
+      var attempt = 2;
+      while (Directory(p.join(parentDirectoryPath, "$baseFolderName ($attempt)")).existsSync()) {
+        attempt++;
+      }
+      folderName = "$baseFolderName ($attempt)";
     }
+    final destinationDirectory = Directory(p.join(parentDirectoryPath, folderName));
 
     ResultWithStatus<OcptProjectPackageStatus, OcptProjectPackageImportReport> result;
     try {
@@ -368,6 +392,7 @@ class OcptProjectPackageService extends AbsOcptService {
             projectName: manifest.projectName,
             importedAssetCount: manifest.assets.length,
             skippedAssets: manifest.skippedAssets,
+            takenProjectFilePath: takenProjectFilePath,
           ),
         );
       }
