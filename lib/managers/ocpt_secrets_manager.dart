@@ -108,14 +108,16 @@ class OcptSecretsManager extends AbstractSecretsManager {
   /// Read the secret stored under [key], or null when none is or the secure storage cannot be
   /// reached.
   Future<String?> _load(String key) async {
+    String? value;
     try {
-      final value = await SecretItem<String>(key).load();
+      value = await SecretItem<String>(key).load();
       _isAvailable = true;
-      return value;
     } catch (error) {
       _noteFailure('reading', error);
-      return null;
+      value = null;
     }
+
+    return value;
   }
 
   /// Write [value] under [key], raising [OcptSecretsUnavailableException] when the secure storage

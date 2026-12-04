@@ -21,7 +21,7 @@ import 'package:uuid/uuid.dart';
 ///
 /// It reads the currently open project's own relay pairing on entry — a project holds at most one
 /// `sync_pairings` row of its own, so it is found with no id in hand yet by selecting that table's
-/// single row, exactly as `OcptSyncManager._readSnapshottedProjectId` already does for the very
+/// single row, exactly as `OcptSyncJoinOps.readSnapshottedProjectId` already does for the very
 /// same reason. Pairing it through [OcptSyncManager.pairProjectToRelay] and unpairing it through
 /// [OcptSyncManager.unpairProject] are the only two writes this bloc ever makes.
 class OcptSharingBloc extends BlocForMixin<OcptSharingState>

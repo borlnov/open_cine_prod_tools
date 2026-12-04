@@ -1,0 +1,194 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'dart:io';
+
+import 'package:act_dart_result/act_dart_result.dart';
+import 'package:act_logger_manager/act_logger_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_secrets_unavailable_exception.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_pairing_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_snapshot_service.dart';
+import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqlite3/sqlite3.dart';
+
+/// Join a project shared through a relay: materialise the snapshot a relay holds, or pair a project
+/// already on this device, and keep the relay pairing of the outcome.
+///
+/// `OcptSyncManager` exposes these as `joinFromRelay` and `pairExistingProject`, whose doc comments
+/// hold the reasoning; this class holds the work and borrows the manager's own logger.
+abstract final class OcptSyncJoinOps {
+  /// Fetch [storage]'s latest snapshot and materialise it as a new project under
+  /// [parentDirectoryPath], pairing it with the relay [relayBaseUri] before handing back the
+  /// `.ocpt` path it landed at, or the path of the same project already on this device.
+  static Future<ResultWithStatus<OcptSyncFlowStatus, String>> joinFromRelay({
+    required OcptRemoteStorage storage,
+    required OcptSnapshotService snapshotService,
+    required String parentDirectoryPath,
+    required OcptPairingService pairingService,
+    required Uri relayBaseUri,
+    required String token,
+    required LogsHelper logger,
+  }) async {
+    if (!pairingService.secretsManager.isAvailable) {
+      // Downloading a whole project to find out it cannot be paired would be a waste.
+      return const ResultWithStatus(status: OcptSyncFlowStatus.secureStorageUnavailable);
+    }
+
+    final fetch = await storage.fetchLatestSnapshot();
+    if (!fetch.status.isSuccess) {
+      return ResultWithStatus(status: flowStatusOf(fetch.status), extraInfo: fetch.extraInfo);
+    }
+    final fetched = fetch.value;
+    if (fetched == null) {
+      // Ask whoever shared the project to open it once so a first snapshot can be published.
+      return const ResultWithStatus(status: OcptSyncFlowStatus.emptyRelay);
+    }
+    final (descriptor, bytes) = fetched;
+
+    final applied = await snapshotService.applySnapshot(
+      bytes: bytes,
+      parentDirectoryPath: parentDirectoryPath,
+      descriptor: descriptor,
+      numberIfTaken: true,
+    );
+    final projectFilePath = applied.value;
+    if (!applied.status.isSuccess || projectFilePath == null) {
+      return const ResultWithStatus(status: OcptSyncFlowStatus.snapshotFailed);
+    }
+
+    final database = OcptProjectDatabase(File(projectFilePath));
+    var status = OcptSyncFlowStatus.ok;
+    String? resultPath = projectFilePath;
+    String? projectId;
+    try {
+      projectId = await readSnapshottedProjectId(database);
+      final takenProjectFilePath = applied.extraInfo;
+      if (projectId == null) {
+        logger.e("A joined snapshot carries no relay pairing of its own");
+        status = OcptSyncFlowStatus.snapshotFailed;
+        resultPath = null;
+      } else if (takenProjectFilePath is String &&
+          _readPairedProjectIdOfFile(takenProjectFilePath, logger) == projectId) {
+        // The same project is already here, and two copies of one project must not live on one
+        // device: the copy just unpacked is dropped, whose folder this very call created.
+        await database.close();
+        await _deleteQuietly(Directory(p.dirname(projectFilePath)), logger);
+        logger.i("A joined project was already on this device: $projectId");
+        status = OcptSyncFlowStatus.alreadyHere;
+        resultPath = takenProjectFilePath;
+      } else {
+        await pairingService.savePairing(
+          database: database,
+          projectId: projectId,
+          relayBaseUri: relayBaseUri,
+          token: token,
+        );
+      }
+    } on OcptSecretsUnavailableException {
+      status = OcptSyncFlowStatus.secureStorageUnavailable;
+      resultPath = null;
+    } finally {
+      await database.close();
+    }
+
+    if (status == OcptSyncFlowStatus.ok) {
+      logger.i("A project was joined from a relay: $projectId");
+    }
+
+    return ResultWithStatus(status: status, value: resultPath);
+  }
+
+  /// Pair the project already on this device at [projectFilePath] with the relay [relayBaseUri],
+  /// saving [token] for it exactly as [joinFromRelay] does for a project it just materialised.
+  static Future<StatusWithExtraInfo<OcptSyncFlowStatus>> pairExistingProject({
+    required String projectFilePath,
+    required OcptPairingService pairingService,
+    required Uri relayBaseUri,
+    required String token,
+  }) async {
+    final database = OcptProjectDatabase(File(projectFilePath));
+    var status = OcptSyncFlowStatus.ok;
+    try {
+      final projectId = await readSnapshottedProjectId(database);
+      if (projectId == null) {
+        status = OcptSyncFlowStatus.snapshotFailed;
+      } else {
+        await pairingService.savePairing(
+          database: database,
+          projectId: projectId,
+          relayBaseUri: relayBaseUri,
+          token: token,
+        );
+      }
+    } on OcptSecretsUnavailableException {
+      status = OcptSyncFlowStatus.secureStorageUnavailable;
+    } finally {
+      await database.close();
+    }
+
+    return StatusWithExtraInfo(status: status);
+  }
+
+  /// Get the [OcptSyncFlowStatus] a failed [OcptRemoteStorageStatus] stands for.
+  static OcptSyncFlowStatus flowStatusOf(OcptRemoteStorageStatus status) => switch (status) {
+    OcptRemoteStorageStatus.ok => OcptSyncFlowStatus.ok,
+    OcptRemoteStorageStatus.rejected => OcptSyncFlowStatus.rejected,
+    OcptRemoteStorageStatus.unreachable => OcptSyncFlowStatus.unreachable,
+  };
+
+  /// Get the relay-side project id a freshly materialised snapshot already carries in its own
+  /// `sync_pairings` row.
+  ///
+  /// Read directly off the table rather than through [OcptPairingService.loadPairing]: that method
+  /// also requires the project's token to already sit in secure storage, which a joiner's fresh
+  /// install never has yet — the whole reason a join is the one saving that pairing, not reading an
+  /// existing one.
+  ///
+  /// Returns null when the snapshot carries no such row: it cannot be identified on the relay it
+  /// was fetched from, and a snapshot from the network is not trusted to have one.
+  static Future<String?> readSnapshottedProjectId(OcptProjectDatabase database) async {
+    final row = await database.select(database.ocptSyncPairingsTable).getSingleOrNull();
+    return row?.projectId;
+  }
+
+  /// Get the relay-side project id of the project file at [path], or null when it cannot be read: a
+  /// file that is missing, not a project, or paired with nothing.
+  ///
+  /// Read straight out of the file, read-only, rather than through the project database: the file
+  /// is somebody's project already, and looking at it must not migrate it.
+  static String? _readPairedProjectIdOfFile(String path, LogsHelper logger) {
+    String? projectId;
+    if (File(path).existsSync()) {
+      try {
+        final database = sqlite3.open(path, mode: OpenMode.readOnly);
+        try {
+          final rows = database.select('SELECT project_id FROM sync_pairings LIMIT 2');
+          projectId = rows.length == 1 ? rows.first['project_id'] as String? : null;
+        } finally {
+          database.dispose();
+        }
+      } catch (error) {
+        logger.w("A project file's pairing can't be read: ${error.runtimeType}");
+        projectId = null;
+      }
+    }
+
+    return projectId;
+  }
+
+  /// Delete [directory] and what it holds, reporting a failure without raising it.
+  static Future<void> _deleteQuietly(Directory directory, LogsHelper logger) async {
+    try {
+      if (directory.existsSync()) {
+        await directory.delete(recursive: true);
+      }
+    } catch (error) {
+      logger.w("A folder can't be deleted: ${error.runtimeType}");
+    }
+  }
+}

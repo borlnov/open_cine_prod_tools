@@ -11,6 +11,7 @@ import 'package:act_global_manager/act_global_manager.dart';
 import 'package:act_logger_manager/act_logger_manager.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:meta/meta.dart' show useResult;
 import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_diagnostics_manager.dart';
@@ -373,6 +374,7 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
   /// [_retryDelays], each after its delay, or as soon as the app is back in the foreground when it
   /// was in the background (a locked phone cuts the network). The downloading step stays shown
   /// throughout, flagged as trying again. Stops at once when the user cancels.
+  @useResult
   Future<ResultWithStatus<OcptSyncFlowStatus, String>> _downloadWithRetries({
     required OcptRelayInvite invite,
     required OcptRemoteStorage storage,
@@ -570,6 +572,8 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
     }
 
     emitter(state.copyWithExistingProjectOpening());
+    OcptJoinFailure? failure;
+    var isAbandoned = false;
     try {
       final paired = await _syncManager.pairExistingProject(
         projectFilePath: existingProjectPath,
@@ -578,25 +582,27 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
         token: invite.token,
       );
       if (state.isCancelled) {
-        return;
-      }
-      if (!paired.status.isSuccess) {
+        isAbandoned = true;
+      } else if (!paired.status.isSuccess) {
         _logger.e('Pairing the project already here failed: ${paired.status.name}');
-        emitter(state.copyWithJoinFailed(_failureOf(paired.status)));
-        return;
-      }
-
-      final opened = await _projectsManager.openProject(filePath: existingProjectPath);
-      if (state.isCancelled) {
-        return;
-      }
-      if (!opened.status.isSuccess) {
-        emitter(state.copyWithJoinFailed(OcptJoinFailure.openFailed));
-        return;
+        failure = _failureOf(paired.status);
+      } else {
+        final opened = await _projectsManager.openProject(filePath: existingProjectPath);
+        if (state.isCancelled) {
+          isAbandoned = true;
+        } else if (!opened.status.isSuccess) {
+          failure = OcptJoinFailure.openFailed;
+        }
       }
     } catch (error, stackTrace) {
       _logger.e('Opening the project already here failed: ${error.runtimeType}', null, stackTrace);
-      emitter(state.copyWithJoinFailed(OcptJoinFailure.unexpected));
+      failure = OcptJoinFailure.unexpected;
+    }
+    if (isAbandoned) {
+      return;
+    }
+    if (failure != null) {
+      emitter(state.copyWithJoinFailed(failure));
       return;
     }
 
@@ -616,10 +622,14 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
       return;
     }
 
+    var isDeleted = true;
     try {
       await _projectsManager.deleteProjectCopy(existingProjectPath);
     } catch (error, stackTrace) {
       _logger.e('Deleting the project already here failed: ${error.runtimeType}', null, stackTrace);
+      isDeleted = false;
+    }
+    if (!isDeleted) {
       emitter(state.copyWithJoinFailed(OcptJoinFailure.unexpected));
       return;
     }

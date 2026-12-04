@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:async';
-import 'dart:io';
 
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_dart_value_keeper/act_dart_value_keeper.dart';
@@ -14,9 +13,9 @@ import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_secrets_manager.dart';
-import 'package:open_cine_prod_tools/managers/ocpt_secrets_unavailable_exception.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_pending_edits_registry.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_join_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_conflict_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_consistency_service.dart';
@@ -36,12 +35,9 @@ import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_presence_roster.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_invite.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
-import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_session_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
-import 'package:path/path.dart' as p;
-import 'package:sqlite3/sqlite3.dart';
 import 'package:uuid/uuid.dart';
 
 /// Build the [OcptSyncManager] instance registered by the global manager.
@@ -410,7 +406,10 @@ class OcptSyncManager extends AbsWithLifeCycle {
       deviceId: deviceId,
     );
     if (!pushed.status.isSuccess) {
-      return ResultWithStatus(status: _flowStatusOf(pushed.status), extraInfo: pushed.extraInfo);
+      return ResultWithStatus(
+        status: OcptSyncJoinOps.flowStatusOf(pushed.status),
+        extraInfo: pushed.extraInfo,
+      );
     }
 
     final sequenceUpTo = await changesetService.appliedSequence(
@@ -525,7 +524,10 @@ class OcptSyncManager extends AbsWithLifeCycle {
       deviceId: deviceId,
     );
     if (!pushed.status.isSuccess) {
-      return StatusWithExtraInfo(status: _flowStatusOf(pushed.status), extraInfo: pushed.extraInfo);
+      return StatusWithExtraInfo(
+        status: OcptSyncJoinOps.flowStatusOf(pushed.status),
+        extraInfo: pushed.extraInfo,
+      );
     }
 
     final sequenceUpTo = await changesetService.appliedSequence(
@@ -592,7 +594,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
     final uploaded = await storage.uploadSnapshot(descriptor, bytes);
     if (!uploaded.status.isSuccess) {
       return StatusWithExtraInfo(
-        status: _flowStatusOf(uploaded.status),
+        status: OcptSyncJoinOps.flowStatusOf(uploaded.status),
         extraInfo: uploaded.extraInfo,
       );
     }
@@ -632,74 +634,15 @@ class OcptSyncManager extends AbsWithLifeCycle {
     required OcptPairingService pairingService,
     required Uri relayBaseUri,
     required String token,
-  }) async {
-    if (!pairingService.secretsManager.isAvailable) {
-      // Downloading a whole project to find out it cannot be paired would be a waste.
-      return const ResultWithStatus(status: OcptSyncFlowStatus.secureStorageUnavailable);
-    }
-
-    final fetch = await storage.fetchLatestSnapshot();
-    if (!fetch.status.isSuccess) {
-      return ResultWithStatus(status: _flowStatusOf(fetch.status), extraInfo: fetch.extraInfo);
-    }
-    final fetched = fetch.value;
-    if (fetched == null) {
-      // Ask whoever shared the project to open it once so a first snapshot can be published.
-      return const ResultWithStatus(status: OcptSyncFlowStatus.emptyRelay);
-    }
-    final (descriptor, bytes) = fetched;
-
-    final applied = await snapshotService.applySnapshot(
-      bytes: bytes,
-      parentDirectoryPath: parentDirectoryPath,
-      descriptor: descriptor,
-      numberIfTaken: true,
-    );
-    final projectFilePath = applied.value;
-    if (!applied.status.isSuccess || projectFilePath == null) {
-      return const ResultWithStatus(status: OcptSyncFlowStatus.snapshotFailed);
-    }
-
-    final database = OcptProjectDatabase(File(projectFilePath));
-    final String projectId;
-    try {
-      final snapshottedProjectId = await _readSnapshottedProjectId(database);
-      if (snapshottedProjectId == null) {
-        _logger.e("A joined snapshot carries no relay pairing of its own");
-        return const ResultWithStatus(status: OcptSyncFlowStatus.snapshotFailed);
-      }
-      projectId = snapshottedProjectId;
-
-      final takenProjectFilePath = applied.extraInfo;
-      if (takenProjectFilePath is String &&
-          _readPairedProjectIdOfFile(takenProjectFilePath) == projectId) {
-        // The same project is already here, and two copies of one project must not live on one
-        // device: the copy just unpacked is dropped, whose folder this very call created.
-        await database.close();
-        await _deleteQuietly(Directory(p.dirname(projectFilePath)));
-        _logger.i("A joined project was already on this device: $projectId");
-
-        return ResultWithStatus(
-          status: OcptSyncFlowStatus.alreadyHere,
-          value: takenProjectFilePath,
-        );
-      }
-      await pairingService.savePairing(
-        database: database,
-        projectId: projectId,
-        relayBaseUri: relayBaseUri,
-        token: token,
-      );
-    } on OcptSecretsUnavailableException {
-      return const ResultWithStatus(status: OcptSyncFlowStatus.secureStorageUnavailable);
-    } finally {
-      await database.close();
-    }
-
-    _logger.i("A project was joined from a relay: $projectId");
-
-    return ResultWithStatus(status: OcptSyncFlowStatus.ok, value: projectFilePath);
-  }
+  }) => OcptSyncJoinOps.joinFromRelay(
+    storage: storage,
+    snapshotService: snapshotService,
+    parentDirectoryPath: parentDirectoryPath,
+    pairingService: pairingService,
+    relayBaseUri: relayBaseUri,
+    token: token,
+    logger: _logger,
+  );
 
   /// Pair the project already on this device at [projectFilePath] with the relay [relayBaseUri],
   /// saving [token] for it exactly as [joinFromRelay] does for a project it just materialised.
@@ -712,28 +655,12 @@ class OcptSyncManager extends AbsWithLifeCycle {
     required OcptPairingService pairingService,
     required Uri relayBaseUri,
     required String token,
-  }) async {
-    final database = OcptProjectDatabase(File(projectFilePath));
-    try {
-      final projectId = await _readSnapshottedProjectId(database);
-      if (projectId == null) {
-        return const StatusWithExtraInfo(status: OcptSyncFlowStatus.snapshotFailed);
-      }
-
-      await pairingService.savePairing(
-        database: database,
-        projectId: projectId,
-        relayBaseUri: relayBaseUri,
-        token: token,
-      );
-    } on OcptSecretsUnavailableException {
-      return const StatusWithExtraInfo(status: OcptSyncFlowStatus.secureStorageUnavailable);
-    } finally {
-      await database.close();
-    }
-
-    return const StatusWithExtraInfo(status: OcptSyncFlowStatus.ok);
-  }
+  }) => OcptSyncJoinOps.pairExistingProject(
+    projectFilePath: projectFilePath,
+    pairingService: pairingService,
+    relayBaseUri: relayBaseUri,
+    token: token,
+  );
 
   /// Start keeping [projectId] in sync against [storage], replacing whatever session was running
   /// before ([stopSyncSession] runs first, so calling this twice in a row is always safe).
@@ -866,10 +793,10 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// between re-pointing an already-paired project at its own hosted relay and pairing a
   /// never-paired one afresh.
   ///
-  /// Read straight off the table, exactly as [_readSnapshottedProjectId] is, rather than through
-  /// [OcptPairingService.loadPairing]: that also requires the project's token to already sit in
-  /// secure storage and returns no project id of its own, where here only the id is wanted,
-  /// whether or not the token half is present.
+  /// Read straight off the table, exactly as `OcptSyncJoinOps.readSnapshottedProjectId` is,
+  /// rather than through [OcptPairingService.loadPairing]: that also requires the project's token
+  /// to already sit in secure storage and returns no project id of its own, where here only the id
+  /// is wanted, whether or not the token half is present.
   Future<String?> loadPairedProjectId(OcptProjectDatabase database) async {
     final row = await database.select(database.ocptSyncPairingsTable).getSingleOrNull();
 
@@ -942,65 +869,6 @@ class OcptSyncManager extends AbsWithLifeCycle {
     );
     unawaited(service.initLifeCycle());
     return service;
-  }
-
-  /// Get the [OcptSyncFlowStatus] a failed [OcptRemoteStorageStatus] stands for.
-  OcptSyncFlowStatus _flowStatusOf(OcptRemoteStorageStatus status) => switch (status) {
-    OcptRemoteStorageStatus.ok => OcptSyncFlowStatus.ok,
-    OcptRemoteStorageStatus.rejected => OcptSyncFlowStatus.rejected,
-    OcptRemoteStorageStatus.unreachable => OcptSyncFlowStatus.unreachable,
-  };
-
-  /// Get the relay-side project id a freshly materialised snapshot already carries in its own
-  /// `sync_pairings` row — see [joinFromRelay]'s own doc comment for why that row is there at all.
-  ///
-  /// Read directly off the table rather than through [OcptPairingService.loadPairing]: that method
-  /// also requires the project's token to already sit in secure storage, which a joiner's fresh
-  /// install never has yet — the whole reason [joinFromRelay] is the one saving that pairing, not
-  /// reading an existing one.
-  ///
-  /// Returns null when the snapshot carries no such row: it cannot be identified on the relay it
-  /// was fetched from, and a snapshot from the network is not trusted to have one.
-  Future<String?> _readSnapshottedProjectId(OcptProjectDatabase database) async {
-    final row = await database.select(database.ocptSyncPairingsTable).getSingleOrNull();
-    return row?.projectId;
-  }
-
-  /// Get the relay-side project id of the project file at [path], or null when it cannot be read: a
-  /// file that is missing, not a project, or paired with nothing.
-  ///
-  /// Read straight out of the file, read-only, rather than through the project database: the file
-  /// is somebody's project already, and looking at it must not migrate it.
-  String? _readPairedProjectIdOfFile(String path) {
-    if (!File(path).existsSync()) {
-      return null;
-    }
-
-    try {
-      final database = sqlite3.open(path, mode: OpenMode.readOnly);
-      try {
-        final rows = database.select('SELECT project_id FROM sync_pairings LIMIT 2');
-
-        return rows.length == 1 ? rows.first['project_id'] as String? : null;
-      } finally {
-        database.dispose();
-      }
-    } catch (error) {
-      _logger.w("A project file's pairing can't be read: ${error.runtimeType}");
-
-      return null;
-    }
-  }
-
-  /// Delete [directory] and what it holds, reporting a failure without raising it.
-  Future<void> _deleteQuietly(Directory directory) async {
-    try {
-      if (directory.existsSync()) {
-        await directory.delete(recursive: true);
-      }
-    } catch (error) {
-      _logger.w("A folder can't be deleted: ${error.runtimeType}");
-    }
   }
 
   /// Get the stable id [changesetService] keys a pairing's own delivery cursor by
