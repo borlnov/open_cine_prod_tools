@@ -126,7 +126,7 @@ OcptExportManager _joiningExportManager() => OcptExportManager(
 /// asking `path_provider`, which never answers under a plain `flutter test` run: the join a test
 /// submits resolves its folder through it before reaching [_FailFastSyncManager].
 class _TestProjectsManager extends OcptProjectsManager {
-  /// The project files [deleteProjectFolder] was asked to delete, in order.
+  /// The project files [deleteProjectCopy] was asked to delete, in order.
   final List<String> deletedPaths = [];
 
   /// Class constructor
@@ -135,7 +135,7 @@ class _TestProjectsManager extends OcptProjectsManager {
   /// Record the path, and delete its folder without the project open or the recent projects the
   /// real one looks at, which a manager never initialised has none of.
   @override
-  Future<void> deleteProjectFolder(String projectFilePath) async {
+  Future<void> deleteProjectCopy(String projectFilePath) async {
     deletedPaths.add(projectFilePath);
     Directory(p.dirname(projectFilePath)).deleteSync(recursive: true);
   }

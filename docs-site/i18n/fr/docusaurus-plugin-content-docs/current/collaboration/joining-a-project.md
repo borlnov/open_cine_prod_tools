@@ -75,7 +75,8 @@ progression devient « Ce projet est déjà sur cet appareil », avec deux choix
 - **Remplacer par une copie neuve** supprime la copie de votre appareil et télécharge à nouveau
   le projet. Une confirmation indique d'abord ce que cela coûte : tout ce que cette copie contient
   et que le relais n'a jamais reçu est perdu. Ne l'utilisez que si la copie est abîmée, ou si
-  vous êtes sûr que tout ce qu'elle contient a déjà été synchronisé.
+  vous êtes sûr que tout ce qu'elle contient a déjà été synchronisé. Sur un ordinateur, seul le
+  fichier du projet est supprimé : les autres fichiers rangés dans son dossier restent en place.
 
 **Fermer** laisse tout en l'état. Un autre projet qui porte simplement le même nom ne gêne pas :
 le nouveau est placé dans un dossier numéroté à côté (`Nom (2)`).

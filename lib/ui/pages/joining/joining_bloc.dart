@@ -617,7 +617,7 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
     }
 
     try {
-      await _projectsManager.deleteProjectFolder(existingProjectPath);
+      await _projectsManager.deleteProjectCopy(existingProjectPath);
     } catch (error, stackTrace) {
       _logger.e('Deleting the project already here failed: ${error.runtimeType}', null, stackTrace);
       emitter(state.copyWithJoinFailed(OcptJoinFailure.unexpected));

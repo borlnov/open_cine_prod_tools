@@ -67,7 +67,8 @@ becomes "This project is already on this device", with two choices.
 - **Replace with a fresh copy** deletes the copy on your device and downloads the project again.
   A confirmation first says what this costs: whatever that copy holds that the relay never
   received is lost. Choose it only when the copy is broken, or when you are sure everything in it
-  has already been synced.
+  has already been synced. On a computer, only the project file is deleted: other files you keep
+  in its folder stay where they are.
 
 **Close** leaves everything as it was. A different project that merely has the same name is not in
 the way: the new one is placed in a folder numbered beside it (`Name (2)`).

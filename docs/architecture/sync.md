@@ -991,8 +991,10 @@ Sync is invisible when it works; the visible surface is deliberately small.
   `OcptSyncFlowStatus.alreadyHere` with the existing file: a device never holds two copies of one
   project. The overlay then offers `Open` (`OcptSyncManager.pairExistingProject` saves the invite's
   pairing into the existing file, then the project opens) and `Replace with a fresh copy`, whose
-  `OcptConfirmDialog` the page opens before `OcptProjectsManager.deleteProjectFolder` removes the
-  folder and the join runs again.
+  `OcptConfirmDialog` the page opens before `OcptProjectsManager.deleteProjectCopy` removes the
+  existing copy and the join runs again: its whole folder on a phone, where the app's own documents
+  directory holds it, but only the `.ocpt` and its SQLite files on a desktop, where the person chose
+  that folder and may keep their own files in it (the folder goes too once empty).
   `OcptRelayInvite.parse` and `OcptRelayEnrolment.parse` read a pasted or scanned string the same
   way, answering a status and a value rather than
   throwing.

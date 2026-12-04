@@ -4,6 +4,7 @@
 
 import 'dart:io';
 
+import 'package:act_platform_manager/act_platform_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
@@ -13,11 +14,22 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
-/// Run the tests of [OcptProjectsManager.deleteProjectFolder].
+/// Run the tests of [OcptProjectsManager.deleteProjectCopy].
 void main() {
   late OcptPropertiesManager propertiesManager;
   late Directory tempDir;
   late OcptProjectsManager manager;
+
+  /// Build and start the manager under test, standing for a phone when [isMobile].
+  Future<void> startManager({required bool isMobile}) async {
+    await manager.disposeLifeCycle();
+    manager = OcptProjectsManager(
+      propertiesManager: propertiesManager,
+      appLanguageCode: () => "en",
+      platformManager: _StubPlatformManager(isMobile: isMobile),
+    );
+    await manager.initLifeCycle();
+  }
 
   setUpAll(() async {
     OcptGlobalManager.instance;
@@ -32,6 +44,7 @@ void main() {
     manager = OcptProjectsManager(
       propertiesManager: propertiesManager,
       appLanguageCode: () => "en",
+      platformManager: _StubPlatformManager(isMobile: false),
     );
     await manager.initLifeCycle();
   });
@@ -41,26 +54,61 @@ void main() {
     await tempDir.delete(recursive: true);
   });
 
-  test("deletes the project's folder and forgets it among the recent projects", () async {
+  test(
+    "on a phone, deletes the project's folder and forgets it among the recent projects",
+    () async {
+      await startManager(isMobile: true);
+      final folder = Directory(p.join(tempDir.path, "Les Vagues"))..createSync();
+      final path = p.join(folder.path, "Les Vagues.ocpt");
+      File(path).writeAsStringSync("project");
+      File(p.join(folder.path, "photo.jpg")).writeAsStringSync("photo");
+      await propertiesManager.addRecentProject(
+        OcptRecentProjectModel(path: path, name: "Les Vagues", lastOpenedAt: DateTime.now()),
+      );
+
+      await manager.deleteProjectCopy(path);
+
+      expect(folder.existsSync(), isFalse);
+      expect(await propertiesManager.recentProjects.load(), isEmpty);
+      expect(tempDir.existsSync(), isTrue);
+    },
+  );
+
+  test("on a desktop, deletes the project files and keeps the person's own", () async {
     final folder = Directory(p.join(tempDir.path, "Les Vagues"))..createSync();
     final path = p.join(folder.path, "Les Vagues.ocpt");
     File(path).writeAsStringSync("project");
-    File(p.join(folder.path, "photo.jpg")).writeAsStringSync("photo");
+    File("$path-wal").writeAsStringSync("wal");
+    File("$path-shm").writeAsStringSync("shm");
+    final photo = File(p.join(folder.path, "photo.jpg"))..writeAsStringSync("photo");
     await propertiesManager.addRecentProject(
       OcptRecentProjectModel(path: path, name: "Les Vagues", lastOpenedAt: DateTime.now()),
     );
 
-    await manager.deleteProjectFolder(path);
+    await manager.deleteProjectCopy(path);
+
+    expect(File(path).existsSync(), isFalse);
+    expect(File("$path-wal").existsSync(), isFalse);
+    expect(File("$path-shm").existsSync(), isFalse);
+    expect(photo.existsSync(), isTrue);
+    expect(await propertiesManager.recentProjects.load(), isEmpty);
+  });
+
+  test("on a desktop, a folder left empty goes too", () async {
+    final folder = Directory(p.join(tempDir.path, "Seul"))..createSync();
+    final path = p.join(folder.path, "Seul.ocpt");
+    File(path).writeAsStringSync("project");
+
+    await manager.deleteProjectCopy(path);
 
     expect(folder.existsSync(), isFalse);
-    expect(await propertiesManager.recentProjects.load(), isEmpty);
     expect(tempDir.existsSync(), isTrue);
   });
 
   test("a folder already gone is a normal state", () async {
     final path = p.join(tempDir.path, "gone", "gone.ocpt");
 
-    await manager.deleteProjectFolder(path);
+    await manager.deleteProjectCopy(path);
 
     expect(tempDir.existsSync(), isTrue);
   });
@@ -71,9 +119,19 @@ void main() {
     await manager.createProject(name: "Open One", filePath: path);
     expect(manager.currentProject?.path, path);
 
-    await manager.deleteProjectFolder(path);
+    await manager.deleteProjectCopy(path);
 
     expect(manager.currentProject, isNull);
     expect(folder.existsSync(), isFalse);
   });
+}
+
+/// A [PlatformManager] whose [isMobile] is stubbed, so both sides of the deletion can be exercised.
+class _StubPlatformManager extends PlatformManager {
+  /// Whether this double stands for a mobile platform.
+  @override
+  final bool isMobile;
+
+  /// Class constructor
+  _StubPlatformManager({required this.isMobile});
 }
