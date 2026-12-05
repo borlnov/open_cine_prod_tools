@@ -328,6 +328,15 @@ void main() {
       expect(find.byTooltip(tr.homeSharingHostedOnlineTooltip), findsOneWidget);
     });
 
+    testWidgets('the hosted dot wears a white ring', (tester) async {
+      await tester.pumpWidget(
+        _buildCard(path, sharing: OcptProjectSharing.hosted, isRelayOnline: true),
+      );
+
+      final decoration = tester.widget<Container>(dot).decoration! as BoxDecoration;
+      expect(decoration.border, Border.all(color: Colors.white, width: 1.5));
+    });
+
     testWidgets('a hosted project draws a grey dot while its relay is stopped', (tester) async {
       await tester.pumpWidget(_buildCard(path, sharing: OcptProjectSharing.hosted));
 

@@ -315,8 +315,9 @@ class _OcptProjectCardCompatibilityBadge extends StatelessWidget {
 /// Tinted off [color] (the card's own `onPosterTint`) exactly like [_OcptProjectCardEpisodeBadge],
 /// whose top-left corner it mirrors. The dot takes the theme's status colours rather than the
 /// tint: the calm green the sync status indicator shows once in sync while the relay runs, and the
-/// neutral `outline` while it is stopped, so a status reads the same on every card. Wrapped in a
-/// [Tooltip] wording the full sentence.
+/// neutral `outline` while it is stopped, so a status reads the same on every card. A white ring
+/// sets it apart from the poster, whose tint may be the very same green. Wrapped in a [Tooltip]
+/// wording the full sentence.
 class _OcptProjectCardSharingBadge extends StatelessWidget {
   /// How the project is shared: [OcptProjectSharing.hosted] or [OcptProjectSharing.synced].
   final OcptProjectSharing sharing;
@@ -378,9 +379,13 @@ class _OcptProjectCardSharingBadge extends StatelessWidget {
               const SizedBox(width: 4),
               Container(
                 key: const ValueKey('sharing-badge-dot'),
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: dotColor),
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: dotColor,
+                  border: Border.all(color: Colors.white, width: 1.5),
+                ),
               ),
             ],
           ],
