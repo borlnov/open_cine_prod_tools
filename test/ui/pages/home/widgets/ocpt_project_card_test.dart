@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recent_project_model.dart';
+import 'package:open_cine_prod_tools/models/ocpt_specific_colors.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_file_verdict.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_sharing.dart';
 import 'package:open_cine_prod_tools/ui/pages/home/home_recent_project_entry.dart';
@@ -320,7 +321,10 @@ void main() {
       final tr = Tr.of(tester.element(find.byType(OcptProjectCard)));
       expect(find.text(tr.homeSharingHostedLabel), findsOneWidget);
       expect(find.byIcon(Icons.dns_outlined), findsOneWidget);
-      expect(dotColor(tester), const Color(0xFF2ECC71));
+      expect(
+        dotColor(tester),
+        ocpt_theme.ocptTheme.lightThemeData!.extension<OcptSpecificColors>()!.shotStatusShot,
+      );
       expect(find.byTooltip(tr.homeSharingHostedOnlineTooltip), findsOneWidget);
     });
 
@@ -328,7 +332,7 @@ void main() {
       await tester.pumpWidget(_buildCard(path, sharing: OcptProjectSharing.hosted));
 
       final tr = Tr.of(tester.element(find.byType(OcptProjectCard)));
-      expect(dotColor(tester), const Color(0xFF9E9E9E));
+      expect(dotColor(tester), ocpt_theme.ocptTheme.lightThemeData!.colorScheme.outline);
       expect(find.byTooltip(tr.homeSharingHostedOfflineTooltip), findsOneWidget);
     });
 

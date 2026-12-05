@@ -313,16 +313,11 @@ class _OcptProjectCardCompatibilityBadge extends StatelessWidget {
 /// or `Synced`, and for a hosted project a dot saying whether its relay is running.
 ///
 /// Tinted off [color] (the card's own `onPosterTint`) exactly like [_OcptProjectCardEpisodeBadge],
-/// whose top-left corner it mirrors. The dot is a fixed green or grey: a status colour carries
-/// its meaning whatever the poster tint, and the pill behind it keeps it legible. Wrapped in a
+/// whose top-left corner it mirrors. The dot takes the theme's status colours rather than the
+/// tint: the calm green the sync status indicator shows once in sync while the relay runs, and the
+/// neutral `outline` while it is stopped, so a status reads the same on every card. Wrapped in a
 /// [Tooltip] wording the full sentence.
 class _OcptProjectCardSharingBadge extends StatelessWidget {
-  /// The green of the dot while the relay runs.
-  static const _onlineColor = Color(0xFF2ECC71);
-
-  /// The grey of the dot while the relay is stopped.
-  static const _offlineColor = Color(0xFF9E9E9E);
-
   /// How the project is shared: [OcptProjectSharing.hosted] or [OcptProjectSharing.synced].
   final OcptProjectSharing sharing;
 
@@ -343,7 +338,11 @@ class _OcptProjectCardSharingBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
+    final theme = Theme.of(context);
     final isHosted = sharing == OcptProjectSharing.hosted;
+    final dotColor = isRelayOnline
+        ? theme.extension<OcptSpecificColors>()?.shotStatusShot ?? theme.colorScheme.primary
+        : theme.colorScheme.outline;
     final label = isHosted ? tr.homeSharingHostedLabel : tr.homeSharingSyncedLabel;
     final tooltip = !isHosted
         ? tr.homeSharingSyncedTooltip
@@ -367,8 +366,10 @@ class _OcptProjectCardSharingBadge extends StatelessWidget {
             Flexible(
               child: Text(
                 label,
-                style: Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(color: color, fontWeight: FontWeight.w600),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w600,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -379,10 +380,7 @@ class _OcptProjectCardSharingBadge extends StatelessWidget {
                 key: const ValueKey('sharing-badge-dot'),
                 width: 7,
                 height: 7,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isRelayOnline ? _onlineColor : _offlineColor,
-                ),
+                decoration: BoxDecoration(shape: BoxShape.circle, color: dotColor),
               ),
             ],
           ],
