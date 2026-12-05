@@ -318,7 +318,7 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
   ///
   /// See [currentSchemaVersion]'s own doc comment for the overwrite-vs-create rule these two
   /// constants drive together.
-  static const lastStableSchemaVersion = 5;
+  static const lastStableSchemaVersion = 6;
 
   /// The category this class logs under.
   static const _loggerCategory = "project_database";
@@ -352,7 +352,7 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
   /// shipped before schema version 1, so that version itself carries no pre-stable migration
   /// history — no real `.ocpt` file is ever found below it. Each stable release then froze the next
   /// number in turn: 0.1.0 froze [lastStableSchemaVersion] at 1, 0.2.0 froze it at 2, 0.2.1 froze
-  /// it at 3, 0.3.0 froze it at 4, and 0.3.1 froze it at 5, and version 6 is the cycle now open.
+  /// it at 3, 0.3.0 froze it at 4, 0.3.1 froze it at 5, and 0.6.0 froze it at 6.
   /// Every `onUpgrade` step below follows the additive-only guidance
   /// `docs/adr/0007-schema-migration-policy.md` gives, except v3's,
   /// called out where it runs, and v5's, which rewrites stamps and no table.

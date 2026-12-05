@@ -662,7 +662,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   devcontainer carries no Android SDK, so the Android build is **CI-verified only**; the local
   verification gate stays `flutter build linux --debug`.
 
-- Persistence: drift schema v6, the cycle now open (v5 frozen by 0.3.1, ADR 0029). `onCreate`
+- Persistence: drift schema v6, frozen by 0.6.0 (ADR 0029). `onCreate`
   creates the whole
   schema at once — `project_info`, `screenplays`, `screenplay_snapshots`, `scenes`, the three shot
   list tables, the five storyboard and floor plan tables (`storyboard_panels`,
@@ -696,7 +696,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   above, fully additive, the shot list's storyboard and floor plans (`shot-list.md`); the 0.3.1
   release froze v5 — `ocpt_migration_v5.dart`, which reshapes no table and renames the `labelText`
   stamps of `storyboard_annotations` in `row_field_versions` to `text` (see [`sync.md`](sync.md)).
-  The open cycle's step is v6 — `ocpt_migration_v6.dart`, which creates `sync_parked_changesets`,
+  The 0.6.0 release froze v6 — `ocpt_migration_v6.dart`, which creates `sync_parked_changesets`,
   `screenplay_sync_heads`, `screenplay_text_checkpoints`, `screenplay_revisions`,
   `sync_conflicts`, `sync_conflict_decisions`, `sync_devices`, `person_erasures` (the fact that a
   person was erased), `scene_folds` (which scene was folded into which) and `dismissed_alerts` (the
@@ -708,9 +708,9 @@ the persistence, the project versions, the sync-ready data model and the read-on
   local now (`scenes` becoming synchronised needs no step: its rows are stamped by the first
   session, which has the device id a migration lacks, nor does the first revision of a text, made by
   the first push, see [`sync.md`](sync.md)).
-  Two constants govern this: `currentSchemaVersion` (6) and `lastStableSchemaVersion` (5, frozen at
-  0.3.1). While `current == lastStable + 1` a cycle is open and the pending step is rewritten in
-  place — the state today; while `current == lastStable` the top step is frozen, so the next
+  Two constants govern this: `currentSchemaVersion` (6) and `lastStableSchemaVersion` (6, frozen at
+  0.6.0). While `current == lastStable + 1` a cycle is open and the pending step is rewritten in
+  place; while `current == lastStable` the top step is frozen — the state today — so the next
   schema change creates a new one.
   Freezing sets `lastStableSchemaVersion` to `currentSchemaVersion` at release (`docs/RELEASING.md`),
   which a fail-closed CI guard on a stable tag enforces — a forgotten freeze blocks the release,
@@ -719,7 +719,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   number per merge. The migration test is the harness pinning each frozen stable's upgrade path
   (a verbatim DDL fixture for the schema each prior stable shipped, proving `onCreate` == every
   stable upgrade path), so a table declared and forgotten fails there rather than on a user's
-  file; it holds the v1, v2 and v3 fixtures.
+  file; it holds the v1, v2, v3 and v4 fixtures.
   Generated code, drift's `.g.dart` included, sits under `lib/generated/`, which is git-ignored
   (ADR 0033); CI regenerates it with build_runner.
 

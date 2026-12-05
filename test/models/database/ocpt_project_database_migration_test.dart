@@ -22,7 +22,9 @@ import 'ocpt_project_database_ddl_fixtures.dart';
 // transport add, plus `budget_lines.in_kind_resource_id`; the 0.2.1 release froze v3 —
 // `shot_characters` reshaped from `{shotId, characterName}` to `{shotId, roleId}`; the 0.3.0
 // release froze v4 — the five storyboard and floor plan tables; the 0.3.1 release froze v5 — no
-// table reshaped, the `labelText` stamps of `storyboard_annotations` renamed to `text`.
+// table reshaped, the `labelText` stamps of `storyboard_annotations` renamed to `text`; the 0.6.0
+// release froze v6 — the sync history, conflict and device tables, two indexes on
+// `row_field_versions`, and the stamps of what is now local to a replica dropped.
 //
 // ADR 0029 ties a verbatim DDL fixture to each frozen release, one for the schema the *previous*
 // stable shipped — the shape a real file from that release was left with, migrated forward and
@@ -31,10 +33,10 @@ import 'ocpt_project_database_ddl_fixtures.dart';
 // the v3 fixture (a real 0.2.1 file), added while v4 was still open, so that cycle's upgrade path
 // was exercised before 0.3.0 froze it; [v4Ddl] is the v4 fixture (a real 0.3.0 file), added while
 // v5 was still open, for the same reason, and v5 reshaped no table, so it is also the shape a real
-// 0.3.1 file holds. Each is a hand-held copy of the real `CREATE TABLE`
-// statements, never built through drift, so the test proves `onCreate` still reproduces migrating
-// that real file forward rather than merely rewriting the same "undo the last upgrade" trick the
-// schema's own `onUpgrade` doc comment already describes.
+// 0.3.1, 0.4.0, 0.5.0 or 0.5.1 file holds, the one 0.6.0 migrates forward. Each is a hand-held
+// copy of the real `CREATE TABLE` statements, never built through drift, so the test proves
+// `onCreate` still reproduces migrating that real file forward rather than merely rewriting the
+// same "undo the last upgrade" trick the schema's own `onUpgrade` doc comment already describes.
 
 /// Run the tests of the project database migration.
 void main() {
@@ -363,7 +365,7 @@ void main() {
   );
 
   test(
-    'onCreate reproduces exactly what migrating the verbatim v4 fixture forward to v5 produces',
+    'onCreate reproduces exactly what migrating the verbatim v4 fixture forward to v6 produces',
     () async {
       final tempDir = await Directory.systemTemp.createTemp('ocpt_migration_v4_fixture_test_');
       addTearDown(() => tempDir.delete(recursive: true));
@@ -393,7 +395,8 @@ void main() {
       final freshShape = _schemaShape(await _tableSqlByName(fresh));
 
       // Compared clause by clause, table by table, as with the earlier fixtures: the v4 to v5 step
-      // reshapes no table, so the file must already hold what `onCreate` builds.
+      // reshapes no table and the v5 to v6 step only creates tables and indexes, whose shape must
+      // match what `onCreate` builds for them.
       expect(migratedShape, freshShape);
 
       final stamp = await migrated
