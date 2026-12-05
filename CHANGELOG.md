@@ -6,6 +6,50 @@ SPDX-License-Identifier: Apache-2.0
 
 # Changelog
 
+## 0.6.0
+
+Sharing a project settles edits made at the same time on several devices.
+
+- Merging: changes made on several devices without seeing each other's are
+  merged when they meet. Different fields of one record both stay; a short
+  value (a name, a date, an amount, a status) keeps the latest edit and lists
+  the one it replaced, so it can be taken back. Two people rewriting the
+  screenplay merge passage by passage, from the history of its revisions, and
+  only a passage both rewrote is a conflict.
+- Conflicts: a longer text both changed, a passage both rewrote and a record
+  one deleted while another edited it are kept whole, never dropped. Every
+  mode has a Conflicts tab beside Versions, a dot marks the modes that have
+  one, the sync panel counts them, and a notice says when someone else changed
+  what you were editing. Each conflict is a card naming where it is, which
+  version stayed and which was set aside, and who wrote each. Keep, Take the
+  other or Edit… settles it, and Go to the object scrolls to the record, in
+  any mode or episode. In the styled editor, a conflicting passage is marked
+  in the text and settled from a popover.
+- Alerts: in a shared project, an Alerts tab in the resources and the budget
+  lists what edits made apart can leave behind: two people, locations, sets,
+  elements or roles that seem to be the same (two roles can be merged into
+  one, and Not a duplicate dismisses the alert for everyone), and records that
+  contradict themselves, such as a period that ends before it starts.
+- Devices: each device sharing a project goes by a name, asked for the first
+  time it shares or joins a project and changed in the settings, and the
+  cards and notices say who did what by that name.
+- Sync: edits are sent about two seconds after they are saved, and the sync
+  panel lists the changes still waiting to be sent. A device that cannot reach
+  the relay gives up after ten seconds instead of hanging.
+- Joining: a download that cannot reach the relay is tried again by itself,
+  and a failed join stays on screen saying why (the project out of reach, the
+  invitation refused, a damaged copy) with a Try again button. Joining a
+  project already on this device offers to open it or to replace it with a
+  fresh copy. On Linux, the app starts even without a keyring.
+- Home: the card of a shared project shows whether this device hosts it or
+  syncs with it, with a dot that is green while the relay answers.
+- Schedule: the shot rows of a day show each shot's framing and the first
+  image of its storyboard.
+- Project files move to format 6: opening an earlier project upgrades it
+  after a confirmation, keeping a copy of the original, and 0.5.1 and earlier
+  can no longer open the upgraded file. Every device sharing a project should
+  move to 0.6.0.
+
 ## 0.5.1
 
 Fixes for lost projects on Windows, the director line and failed exports.
