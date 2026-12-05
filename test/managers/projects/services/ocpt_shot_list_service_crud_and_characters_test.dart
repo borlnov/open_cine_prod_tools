@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_index_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_scene_index_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_service.dart';
@@ -126,9 +127,12 @@ void main() {
   /// Reconciles the scene index from [source] and returns the resulting scene rows, ordered by
   /// position.
   Future<List<OcptSceneRow>> reconcile(String source) async {
-    await sceneIndexService
-        .reconcile(database: database, screenplayId: screenplayId, document: parse(source))
-        .okOrFail;
+    await sceneIndexService.reconcile(
+      database: database,
+      screenplayId: screenplayId,
+      document: parse(source),
+      stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+    );
     return (database.select(database.ocptScenesTable)
           ..where((row) => row.isDeleted.equals(false))
           ..orderBy([(row) => OrderingTerm.asc(row.position)]))

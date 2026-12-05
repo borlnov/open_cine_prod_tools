@@ -532,7 +532,7 @@ void main() {
             OcptPersonPosition(id: "pos1", personId: "p1", positionId: "director", customLabel: ""),
           ],
         ),
-        onPositionUpdated: (id, {required positionId, required customLabel}) {
+        onPositionUpdated: (id, {required positionId, required customLabel, required bases}) {
           updatedId = id;
           updatedPositionId = positionId;
           updatedCustomLabel = customLabel;

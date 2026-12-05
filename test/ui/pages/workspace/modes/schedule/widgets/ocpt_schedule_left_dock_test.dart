@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_schedule_alerts.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
@@ -17,6 +18,8 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/o
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_episode_band.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_left_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_shot_row.dart';
+
+import '../../../widgets/ocpt_reveal_test_doubles.dart';
 
 /// Wraps [child] with the localization delegates so [Tr.of] lookups resolve, inside a sized box
 /// standing in for the `OcptWorkspaceDock` the panel fills in the app.
@@ -489,4 +492,55 @@ void main() {
       expect(episodeThreeBandY, lessThan(episodeThreeSectionY));
     },
   );
+
+  group("reveal", () {
+    final days = [
+      for (var index = 0; index < 500; index++) _buildDay(id: "day-$index", dayNumber: index + 1),
+    ];
+
+    Future<void> Function(OcptObjectRevealRequest?) mounter(WidgetTester tester) =>
+        (request) async => tester.pumpWidget(
+          wrapInRevealHost(
+            request,
+            OcptScheduleLeftDock(
+              days: days,
+              selectedDayId: null,
+              blockCountByDayId: const {},
+              firstLocationByDayId: const {},
+              alertsOfDay: (dayId) => const [],
+              onDaySelected: (_) {},
+              onDayCreated: (_) {},
+              onDayDateChangeRequested: (_, _) {},
+              onDayDuplicationRequested: (_, _) {},
+              onDayDeletionRequested: (_) {},
+              unplacedGroups: const [],
+              episodes: const [],
+              storyboardThumbnailPathByShotId: const {},
+              selectedShotId: null,
+              onShotSelected: (_) {},
+            ),
+            width: 320,
+            height: 700,
+          ),
+        );
+
+    testWidgets("brings the 400th of 500 days into view, once", (tester) async {
+      await expectRevealsFarRow(
+        tester,
+        pump: mounter(tester),
+        tableName: "shooting_days",
+        rowId: "day-399",
+        rowFinder: () => find.text("D400"),
+      );
+    });
+
+    testWidgets("leaves a day in view where it is", (tester) async {
+      await expectKeepsVisibleRow(
+        tester,
+        pump: mounter(tester),
+        tableName: "shooting_days",
+        rowId: "day-1",
+      );
+    });
+  });
 }

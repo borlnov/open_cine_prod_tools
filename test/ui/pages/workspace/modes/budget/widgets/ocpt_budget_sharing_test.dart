@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_share.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_covered_total.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_repayment_line.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_share_split.dart';
@@ -15,7 +16,10 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_budget_shares.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_sharing_pot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_sharing.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_object_reveal_host.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
+
+import '../../../widgets/ocpt_reveal_test_doubles.dart';
 
 /// Wraps [child] with the localization delegates so [Tr.of] lookups resolve, inside a wide, tall
 /// enough band that both columns lay out side by side with no scroll needed to find a cell.
@@ -110,6 +114,7 @@ void main() {
     void Function(String shareId, {required bool moveUp})? onShareReorderRequested,
     ValueChanged<String>? onShareDeletionRequested,
     ValueChanged<OcptBudgetRepaymentLine>? onRepaymentRequested,
+    OcptObjectRevealRequest? revealRequest,
   }) async {
     final pot =
         sharingPot ??
@@ -126,21 +131,26 @@ void main() {
 
     await tester.pumpWidget(
       _wrap(
-        OcptBudgetSharing(
-          shares: shares,
-          sharingPot: pot,
-          repaymentLines: repaymentLines,
-          shareSplits: splits,
-          people: people,
-          currencyCode: "EUR",
-          selectedShareId: selectedShareId,
-          isReadOnly: isReadOnly,
-          onShareSelected: onShareSelected ?? (_) {},
-          onShareEditRequested: onShareEditRequested ?? (_) {},
-          onSharePayoutRequested: onSharePayoutRequested ?? (_) {},
-          onShareReorderRequested: onShareReorderRequested ?? (_, {required moveUp}) {},
-          onShareDeletionRequested: onShareDeletionRequested ?? (_) {},
-          onRepaymentRequested: onRepaymentRequested,
+        OcptObjectRevealHost(
+          request: revealRequest,
+          isReady: true,
+          onReveal: (_) {},
+          child: OcptBudgetSharing(
+            shares: shares,
+            sharingPot: pot,
+            repaymentLines: repaymentLines,
+            shareSplits: splits,
+            people: people,
+            currencyCode: "EUR",
+            selectedShareId: selectedShareId,
+            isReadOnly: isReadOnly,
+            onShareSelected: onShareSelected ?? (_) {},
+            onShareEditRequested: onShareEditRequested ?? (_) {},
+            onSharePayoutRequested: onSharePayoutRequested ?? (_) {},
+            onShareReorderRequested: onShareReorderRequested ?? (_, {required moveUp}) {},
+            onShareDeletionRequested: onShareDeletionRequested ?? (_) {},
+            onRepaymentRequested: onRepaymentRequested,
+          ),
         ),
       ),
     );
@@ -374,5 +384,25 @@ void main() {
 
     // No menu at all: every one of its own entries would be withheld.
     expect(find.byIcon(Icons.more_vert), findsNothing);
+  });
+
+  group("reveal", () {
+    final shares = [
+      for (var index = 0; index < 150; index++)
+        _share(id: "s$index", label: "Share$index", sharePermille: 5),
+    ];
+
+    testWidgets("brings a share far down the distribution into view, once", (tester) async {
+      Future<void> pump(OcptObjectRevealRequest? request) =>
+          pumpView(tester, shares: shares, revealRequest: request);
+      await expectRevealsFarRow(
+        tester,
+        pump: pump,
+        tableName: "budget_shares",
+        rowId: "s140",
+        rowFinder: () => find.text("Share140"),
+        isLazy: false,
+      );
+    });
   });
 }

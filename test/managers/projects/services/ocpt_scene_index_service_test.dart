@@ -6,10 +6,9 @@ import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fountain_kit/fountain_kit.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_scene_index_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
-
-import '../../../ocpt_result_expectations.dart';
 
 /// Parses [source] with the real Fountain parser, so reconciliation is tested against realistic
 /// documents rather than hand-built ones.
@@ -53,11 +52,10 @@ void main() {
   )..orderBy([(row) => OrderingTerm.asc(row.position)])).get();
 
   test('reconciling an empty index inserts one row per scene heading, in order', () async {
-    await service
-        .reconcile(
-          database: database,
-          screenplayId: screenplayId,
-          document: _parse('''
+    await service.reconcile(
+      database: database,
+      screenplayId: screenplayId,
+      document: _parse('''
 INT. HOUSE - DAY
 
 Action.
@@ -66,8 +64,8 @@ EXT. STREET - NIGHT
 
 Action.
 '''),
-        )
-        .okOrFail;
+      stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+    );
 
     final scenes = await readScenes();
 
@@ -80,11 +78,10 @@ Action.
   });
 
   test("inserting a scene above existing ones keeps the existing scenes' ids stable", () async {
-    await service
-        .reconcile(
-          database: database,
-          screenplayId: screenplayId,
-          document: _parse('''
+    await service.reconcile(
+      database: database,
+      screenplayId: screenplayId,
+      document: _parse('''
 INT. HOUSE - DAY
 
 Action.
@@ -93,18 +90,17 @@ EXT. STREET - NIGHT
 
 Action.
 '''),
-        )
-        .okOrFail;
+      stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+    );
 
     final before = await readScenes();
     final houseId = before.firstWhere((row) => row.heading == "INT. HOUSE - DAY").id;
     final streetId = before.firstWhere((row) => row.heading == "EXT. STREET - NIGHT").id;
 
-    await service
-        .reconcile(
-          database: database,
-          screenplayId: screenplayId,
-          document: _parse('''
+    await service.reconcile(
+      database: database,
+      screenplayId: screenplayId,
+      document: _parse('''
 INT. GARAGE - DAY
 
 Action.
@@ -117,8 +113,8 @@ EXT. STREET - NIGHT
 
 Action.
 '''),
-        )
-        .okOrFail;
+      stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+    );
 
     final after = await readScenes();
 
@@ -135,11 +131,10 @@ Action.
   test(
     'renaming a scene heading that carries an explicit number: the id follows the number',
     () async {
-      await service
-          .reconcile(
-            database: database,
-            screenplayId: screenplayId,
-            document: _parse('''
+      await service.reconcile(
+        database: database,
+        screenplayId: screenplayId,
+        document: _parse('''
 INT. HOUSE - DAY #1#
 
 Action.
@@ -148,17 +143,16 @@ EXT. STREET - NIGHT #2#
 
 Action.
 '''),
-          )
-          .okOrFail;
+        stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+      );
 
       final before = await readScenes();
       final houseId = before.firstWhere((row) => row.sceneNumber == "1").id;
 
-      await service
-          .reconcile(
-            database: database,
-            screenplayId: screenplayId,
-            document: _parse('''
+      await service.reconcile(
+        database: database,
+        screenplayId: screenplayId,
+        document: _parse('''
 INT. HOUSE - MORNING #1#
 
 Action.
@@ -167,8 +161,8 @@ EXT. STREET - NIGHT #2#
 
 Action.
 '''),
-          )
-          .okOrFail;
+        stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+      );
 
       final after = await readScenes();
       final renamed = after.firstWhere((row) => row.sceneNumber == "1");
@@ -181,11 +175,10 @@ Action.
   test(
     'renumbering a scene whose heading text is unchanged: the id follows the heading text',
     () async {
-      await service
-          .reconcile(
-            database: database,
-            screenplayId: screenplayId,
-            document: _parse('''
+      await service.reconcile(
+        database: database,
+        screenplayId: screenplayId,
+        document: _parse('''
 INT. HOUSE - DAY #1#
 
 Action.
@@ -194,17 +187,16 @@ EXT. STREET - NIGHT #2#
 
 Action.
 '''),
-          )
-          .okOrFail;
+        stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+      );
 
       final before = await readScenes();
       final houseId = before.firstWhere((row) => row.heading == "INT. HOUSE - DAY").id;
 
-      await service
-          .reconcile(
-            database: database,
-            screenplayId: screenplayId,
-            document: _parse('''
+      await service.reconcile(
+        database: database,
+        screenplayId: screenplayId,
+        document: _parse('''
 INT. HOUSE - DAY #1A#
 
 Action.
@@ -213,8 +205,8 @@ EXT. STREET - NIGHT #2#
 
 Action.
 '''),
-          )
-          .okOrFail;
+        stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+      );
 
       final after = await readScenes();
       final renumbered = after.firstWhere((row) => row.heading == "INT. HOUSE - DAY");
@@ -225,11 +217,10 @@ Action.
   );
 
   test("reordering scenes keeps every scene's id, only their position changes", () async {
-    await service
-        .reconcile(
-          database: database,
-          screenplayId: screenplayId,
-          document: _parse('''
+    await service.reconcile(
+      database: database,
+      screenplayId: screenplayId,
+      document: _parse('''
 INT. HOUSE - DAY
 
 Action.
@@ -238,18 +229,17 @@ EXT. STREET - NIGHT
 
 Action.
 '''),
-        )
-        .okOrFail;
+      stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+    );
 
     final before = await readScenes();
     final houseId = before.firstWhere((row) => row.heading == "INT. HOUSE - DAY").id;
     final streetId = before.firstWhere((row) => row.heading == "EXT. STREET - NIGHT").id;
 
-    await service
-        .reconcile(
-          database: database,
-          screenplayId: screenplayId,
-          document: _parse('''
+    await service.reconcile(
+      database: database,
+      screenplayId: screenplayId,
+      document: _parse('''
 EXT. STREET - NIGHT
 
 Action.
@@ -258,8 +248,8 @@ INT. HOUSE - DAY
 
 Action.
 '''),
-        )
-        .okOrFail;
+      stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+    );
 
     final after = await readScenes();
 
@@ -271,11 +261,10 @@ Action.
   });
 
   test('deleting a scene removes only its row', () async {
-    await service
-        .reconcile(
-          database: database,
-          screenplayId: screenplayId,
-          document: _parse('''
+    await service.reconcile(
+      database: database,
+      screenplayId: screenplayId,
+      document: _parse('''
 INT. HOUSE - DAY
 
 Action.
@@ -284,23 +273,22 @@ EXT. STREET - NIGHT
 
 Action.
 '''),
-        )
-        .okOrFail;
+      stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+    );
 
     final before = await readScenes();
     final houseId = before.firstWhere((row) => row.heading == "INT. HOUSE - DAY").id;
 
-    await service
-        .reconcile(
-          database: database,
-          screenplayId: screenplayId,
-          document: _parse('''
+    await service.reconcile(
+      database: database,
+      screenplayId: screenplayId,
+      document: _parse('''
 INT. HOUSE - DAY
 
 Action.
 '''),
-        )
-        .okOrFail;
+      stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+    );
 
     final after = await readScenes();
 
@@ -320,11 +308,10 @@ Action.
   test(
     'a plain rename (no scene number) at the same position keeps the id, by relative order',
     () async {
-      await service
-          .reconcile(
-            database: database,
-            screenplayId: screenplayId,
-            document: _parse('''
+      await service.reconcile(
+        database: database,
+        screenplayId: screenplayId,
+        document: _parse('''
 INT. HOUSE - DAY
 
 Action.
@@ -333,18 +320,17 @@ EXT. STREET - NIGHT
 
 Action.
 '''),
-          )
-          .okOrFail;
+        stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+      );
 
       final before = await readScenes();
       final houseId = before.firstWhere((row) => row.heading == "INT. HOUSE - DAY").id;
       final streetId = before.firstWhere((row) => row.heading == "EXT. STREET - NIGHT").id;
 
-      await service
-          .reconcile(
-            database: database,
-            screenplayId: screenplayId,
-            document: _parse('''
+      await service.reconcile(
+        database: database,
+        screenplayId: screenplayId,
+        document: _parse('''
 INT. CABIN - DAY
 
 Action.
@@ -353,8 +339,8 @@ EXT. STREET - NIGHT
 
 Action.
 '''),
-          )
-          .okOrFail;
+        stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+      );
 
       final after = await readScenes();
 
@@ -380,9 +366,12 @@ Action.
 ''';
       final document = _parse(source);
 
-      await service
-          .reconcile(database: database, screenplayId: screenplayId, document: document)
-          .okOrFail;
+      await service.reconcile(
+        database: database,
+        screenplayId: screenplayId,
+        document: document,
+        stamps: await OcptRowStampService.seed(database: database, deviceId: 'device-test'),
+      );
 
       final scenes = await readScenes();
       final headings = document.scenes;

@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shooting_day_block.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day_event.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_slot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_slot_cast_member.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_shooting_day_timelines.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_candidate_status.dart';
@@ -23,6 +24,9 @@ import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_slot_anchor_edge.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_day_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_slot_card.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_object_reveal_host.dart';
+
+import '../../../widgets/ocpt_reveal_test_doubles.dart';
 
 /// Wraps [child] with the localization delegates so [Tr.of] lookups resolve, inside a sized box
 /// standing in for the workspace shell's own centre area.
@@ -173,69 +177,75 @@ Future<void> _pumpDayView(
   List<OcptRole> roles = const [],
   Map<String, OcptRoleCandidate> roleCandidateById = const {},
   void Function(String blockId, String roleCandidateId)? onBlockCandidateAdded,
+  OcptObjectRevealRequest? revealRequest,
 }) async {
   await tester.pumpWidget(
     _wrapInApp(
-      OcptScheduleDayView(
-        day: _buildDay(),
-        slots: slots,
-        blocks: blocks,
-        timeline: timeline,
-        dayArrivalMinute: null,
-        sunTimes: null,
-        alerts: const [],
-        locationById: const {},
-        setById: const {},
-        locations: const [],
-        personById: const {},
-        roleById: {for (final role in roles) role.id: role},
-        people: const [],
-        roles: roles,
-        shotOf: (_) => null,
-        selectedBlockId: null,
-        sequences: const [],
-        slotLabelValueOf: (_) => "",
-        slotNotesValueOf: (_) => "",
-        onSlotAdded: null,
-        onSlotLabelChanged: null,
-        onSlotNotesChanged: null,
-        onSlotPlaceChanged: null,
-        onSlotAnchorChanged: null,
-        onSlotMoved: null,
-        onSlotDeletionRequested: null,
-        onSlotCrewMemberAdded: null,
-        onSlotCrewMemberPositionChanged: null,
-        onSlotCrewMemberRemoved: null,
-        onSlotCastRoleAdded: null,
-        onSlotCastRoleRemoved: null,
-        onSlotGuestAdded: null,
-        onSlotGuestRemoved: null,
-        slotGuestReasonValueOf: (_) => "",
-        onSlotGuestReasonChanged: null,
-        slotGuestNotesValueOf: (_) => "",
-        onSlotGuestNotesChanged: null,
-        onBlockSelected: (_) {},
-        onBlockReordered: null,
-        onBlockDurationChanged: null,
-        onBlockAnchorChanged: null,
-        onShotStatusChanged: null,
-        onBlockSequenceChanged: null,
-        onBlockCandidateAdded: onBlockCandidateAdded,
-        onBlockCandidateRemoved: null,
-        onBlockDeletionRequested: null,
-        onBlockAdded: null,
-        onShotBlockRequested: null,
-        onBlockMovedToSlot: null,
-        onAlertsOpenRequested: null,
-        events: events,
-        eventLabelValueOf: (_) => "Fireworks",
-        eventNotesValueOf: (_) => "",
-        onEventAdded: onEventAdded,
-        onEventMinuteChanged: onEventAdded == null ? null : (_, _) {},
-        onEventLabelChanged: onEventAdded == null ? null : (_, _) {},
-        onEventNotesChanged: onEventAdded == null ? null : (_, _) {},
-        onEventDeletionRequested: onEventAdded == null ? null : (_) {},
-        roleCandidateById: roleCandidateById,
+      OcptObjectRevealHost(
+        request: revealRequest,
+        isReady: true,
+        onReveal: (_) {},
+        child: OcptScheduleDayView(
+          day: _buildDay(),
+          slots: slots,
+          blocks: blocks,
+          timeline: timeline,
+          dayArrivalMinute: null,
+          sunTimes: null,
+          alerts: const [],
+          locationById: const {},
+          setById: const {},
+          locations: const [],
+          personById: const {},
+          roleById: {for (final role in roles) role.id: role},
+          people: const [],
+          roles: roles,
+          shotOf: (_) => null,
+          selectedBlockId: null,
+          sequences: const [],
+          slotLabelValueOf: (_) => "",
+          slotNotesValueOf: (_) => "",
+          onSlotAdded: null,
+          onSlotLabelChanged: null,
+          onSlotNotesChanged: null,
+          onSlotPlaceChanged: null,
+          onSlotAnchorChanged: null,
+          onSlotMoved: null,
+          onSlotDeletionRequested: null,
+          onSlotCrewMemberAdded: null,
+          onSlotCrewMemberPositionChanged: null,
+          onSlotCrewMemberRemoved: null,
+          onSlotCastRoleAdded: null,
+          onSlotCastRoleRemoved: null,
+          onSlotGuestAdded: null,
+          onSlotGuestRemoved: null,
+          slotGuestReasonValueOf: (_) => "",
+          onSlotGuestReasonChanged: null,
+          slotGuestNotesValueOf: (_) => "",
+          onSlotGuestNotesChanged: null,
+          onBlockSelected: (_) {},
+          onBlockReordered: null,
+          onBlockDurationChanged: null,
+          onBlockAnchorChanged: null,
+          onShotStatusChanged: null,
+          onBlockSequenceChanged: null,
+          onBlockCandidateAdded: onBlockCandidateAdded,
+          onBlockCandidateRemoved: null,
+          onBlockDeletionRequested: null,
+          onBlockAdded: null,
+          onShotBlockRequested: null,
+          onBlockMovedToSlot: null,
+          onAlertsOpenRequested: null,
+          events: events,
+          eventLabelValueOf: (_) => "Fireworks",
+          eventNotesValueOf: (_) => "",
+          onEventAdded: onEventAdded,
+          onEventMinuteChanged: onEventAdded == null ? null : (_, _) {},
+          onEventLabelChanged: onEventAdded == null ? null : (_, _) {},
+          onEventNotesChanged: onEventAdded == null ? null : (_, _) {},
+          onEventDeletionRequested: onEventAdded == null ? null : (_) {},
+          roleCandidateById: roleCandidateById,
+        ),
       ),
     ),
   );
@@ -320,5 +330,38 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(pickedCandidacyId, "candidacy-1");
+  });
+
+  group("reveal", () {
+    final slots = [for (var index = 0; index < 500; index++) _buildSlot(id: "slot-$index")];
+    Finder slotCard(String id) =>
+        find.byWidgetPredicate((widget) => widget is OcptScheduleSlotCard && widget.slot.id == id);
+
+    testWidgets("brings the 400th of 500 slots into view, once", (tester) async {
+      await _pumpDayView(tester, slots: slots);
+      expect(slotCard("slot-399"), findsNothing);
+
+      final request = revealRequestFor("shooting_slots", "slot-399");
+      await _pumpDayView(tester, slots: slots, revealRequest: request);
+      expect(isRevealedInView(tester, slotCard("slot-399")), isTrue);
+
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 150));
+      await tester.pumpAndSettle();
+      final moved = revealOffsetOf(tester);
+      await _pumpDayView(tester, slots: slots, revealRequest: request);
+      expect(revealOffsetOf(tester), moved);
+      await tester.pump(OcptObjectRevealHost.ticketLifetime);
+    });
+
+    testWidgets("leaves a slot in view where it is", (tester) async {
+      await _pumpDayView(tester, slots: slots);
+      await _pumpDayView(
+        tester,
+        slots: slots,
+        revealRequest: revealRequestFor("shooting_slots", "slot-0"),
+      );
+      expect(revealOffsetOf(tester), 0);
+      await tester.pump(OcptObjectRevealHost.ticketLifetime);
+    });
   });
 }

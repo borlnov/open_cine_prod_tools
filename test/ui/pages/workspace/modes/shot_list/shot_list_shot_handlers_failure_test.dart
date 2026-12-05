@@ -322,7 +322,7 @@ void main() {
 
       final status = await inspector.flushPendingWrites();
 
-      expect(status, OcptPendingWritesStatus.ok);
+      expect(status, OcptPendingWritesStatus.failed);
       expect(inspector.state.hasWriteError, isTrue);
       expect(mode.state.reloadEpoch, held, reason: "the mode read again");
       final sizes = await shotSizes();

@@ -610,50 +610,25 @@ void main() {
           .write(OcptScreenplaysTableCompanion(sortKey: Value(ocptFractionalKeyBetween())));
     });
 
-    test('saveScreenplayText stamps fountainText and updatedAt of the screenplay row', () async {
-      await service
-          .saveScreenplayText(
-            database: database,
-            screenplayId: screenplayId,
-            fountainText: "INT. HOUSE - DAY\n\nAction.\n",
-            snapshotReason: OcptSnapshotReason.manual,
-          )
-          .okOrFail;
+    test(
+      'saveScreenplayText stamps updatedAt of the screenplay row, never its working text',
+      () async {
+        await service
+            .saveScreenplayText(
+              database: database,
+              screenplayId: screenplayId,
+              fountainText: "INT. HOUSE - DAY\n\nAction.\n",
+              snapshotReason: OcptSnapshotReason.manual,
+            )
+            .okOrFail;
 
-      final stamps = await readStamps();
-      expect(stamps["screenplays/$screenplayId/fountainText"]!.version, 1);
-      expect(stamps["screenplays/$screenplayId/updatedAt"]!.version, 1);
-    });
+        final stamps = await readStamps();
+        expect(stamps["screenplays/$screenplayId/updatedAt"]!.version, 1);
+        expect(stamps.containsKey("screenplays/$screenplayId/fountainText"), isFalse);
+      },
+    );
 
-    test('saveScreenplayText stamps every column of the pre-save snapshot it inserts', () async {
-      await service
-          .saveScreenplayText(
-            database: database,
-            screenplayId: screenplayId,
-            fountainText: "first version",
-            snapshotReason: OcptSnapshotReason.manual,
-          )
-          .okOrFail;
-
-      final snapshotId = (await readSnapshots()).single.id;
-      final stamps = await readStamps();
-      final row = await (database.select(
-        database.ocptScreenplaySnapshotsTable,
-      )..where((table) => table.id.equals(snapshotId))).getSingle();
-      final ownStamps = {
-        for (final entry in stamps.entries)
-          if (entry.key.startsWith("screenplay_snapshots/$snapshotId/")) entry.key: entry.value,
-      };
-
-      expect(ownStamps.keys, hasLength(row.toJson().length));
-      for (final column in row.toJson().keys) {
-        final stamp = ownStamps["screenplay_snapshots/$snapshotId/$column"];
-        expect(stamp, isNotNull, reason: "$column should be stamped");
-        expect(stamp!.version, 1);
-      }
-    });
-
-    test('a pruned snapshot has its isDeleted and fountainText columns stamped', () async {
+    test('the snapshots are local to the replica: nothing stamps them', () async {
       for (var i = 0; i < 35; i++) {
         await service
             .saveScreenplayText(
@@ -664,26 +639,13 @@ void main() {
             )
             .okOrFail;
       }
-
-      final pruned = (await readSnapshotsIncludingTombstones()).where((row) => row.isDeleted).first;
-
-      final stamps = await readStamps();
-      expect(stamps["screenplay_snapshots/${pruned.id}/isDeleted"], isNotNull);
-      expect(stamps["screenplay_snapshots/${pruned.id}/fountainText"], isNotNull);
-    });
-
-    test('snapshotOnProjectOpen stamps every column of the snapshot it takes', () async {
       await service.snapshotOnProjectOpen(database: database, screenplayId: screenplayId).okOrFail;
 
-      final snapshotId = (await readSnapshots()).single.id;
-      final stamps = await readStamps();
-      final ownKeys = stamps.keys
-          .where((key) => key.startsWith("screenplay_snapshots/$snapshotId/"))
-          .toSet();
-      final row = await (database.select(
-        database.ocptScreenplaySnapshotsTable,
-      )..where((table) => table.id.equals(snapshotId))).getSingle();
-      expect(ownKeys, hasLength(row.toJson().length));
+      expect((await readSnapshotsIncludingTombstones()).where((row) => row.isDeleted), isNotEmpty);
+      expect(
+        (await readStamps()).keys.where((key) => key.startsWith("screenplay_snapshots/")),
+        isEmpty,
+      );
     });
 
     test('createEpisode stamps every column of the new episode', () async {
@@ -698,8 +660,10 @@ void main() {
           if (entry.key.startsWith("screenplays/$id/")) entry.key: entry.value,
       };
 
-      expect(ownStamps.keys, hasLength(row.toJson().length));
-      for (final column in row.toJson().keys) {
+      // Every column but the working text, which is local to the replica.
+      final stampedColumns = row.toJson().keys.where((column) => column != "fountainText");
+      expect(ownStamps.keys, hasLength(stampedColumns.length));
+      for (final column in stampedColumns) {
         final stamp = ownStamps["screenplays/$id/$column"];
         expect(stamp, isNotNull, reason: "$column should be stamped");
         expect(stamp!.version, 1);
@@ -739,24 +703,35 @@ void main() {
       expect(ownKeys, {"screenplays/$secondId/sortKey"});
     });
 
-    test('deleteEpisode stamps isDeleted on the screenplay and its snapshots', () async {
-      final otherScreenplayId = (await service
-          .createEpisode(database: database, title: "Episode 2")
-          .maybeValueOrFail)!;
-      await service.snapshotOnProjectOpen(database: database, screenplayId: screenplayId).okOrFail;
-      final snapshotId = (await readSnapshots()).single.id;
-      await database.delete(database.ocptRowFieldVersionsTable).go();
+    test(
+      'deleteEpisode stamps isDeleted on the screenplay, and tombstones its snapshots unstamped',
+      () async {
+        final otherScreenplayId = (await service
+            .createEpisode(database: database, title: "Episode 2")
+            .maybeValueOrFail)!;
+        await service
+            .snapshotOnProjectOpen(database: database, screenplayId: screenplayId)
+            .okOrFail;
+        final snapshotId = (await readSnapshots()).single.id;
+        await database.delete(database.ocptRowFieldVersionsTable).go();
 
-      final deleted = await service
-          .deleteEpisode(database: database, screenplayId: screenplayId)
-          .valueOrFail;
-      expect(deleted, isTrue);
+        final deleted = await service
+            .deleteEpisode(database: database, screenplayId: screenplayId)
+            .valueOrFail;
+        expect(deleted, isTrue);
 
-      final stamps = await readStamps();
-      expect(stamps["screenplays/$screenplayId/isDeleted"]!.version, 1);
-      expect(stamps["screenplay_snapshots/$snapshotId/isDeleted"]!.version, 1);
-      // The surviving episode is left alone.
-      expect(stamps.containsKey("screenplays/$otherScreenplayId/isDeleted"), isFalse);
-    });
+        final stamps = await readStamps();
+        expect(stamps["screenplays/$screenplayId/isDeleted"]!.version, 1);
+        expect(stamps.containsKey("screenplay_snapshots/$snapshotId/isDeleted"), isFalse);
+        expect(
+          (await readSnapshotsIncludingTombstones())
+              .singleWhere((row) => row.id == snapshotId)
+              .isDeleted,
+          isTrue,
+        );
+        // The surviving episode is left alone.
+        expect(stamps.containsKey("screenplays/$otherScreenplayId/isDeleted"), isFalse);
+      },
+    );
   });
 }

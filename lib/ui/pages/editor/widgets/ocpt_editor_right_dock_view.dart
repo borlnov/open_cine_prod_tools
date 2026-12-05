@@ -7,17 +7,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_right_dock_tab.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_statistics_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_statistics_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_conflict_passage_offset.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_inspector_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_metadata_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_preview.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_right_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_versions_panel_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_zoom_area.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 
 /// The tabbed right dock (formatted preview, raw mode only; the Fountain syntax guide, the scene
 /// inspector, the read-only metadata panel and the project versions, all four in both modes), the
@@ -83,10 +88,23 @@ class OcptEditorRightDockView extends StatelessWidget {
       isPreviewTabAvailable: isPreviewTabAvailable,
       previewChild: previewChild,
       inspectorChild: BlocBuilder<OcptEditorStatisticsBloc, OcptEditorStatisticsState>(
-        builder: (context, statistics) => OcptEditorInspectorPanel(
-          scene: currentSceneIndex == null ? null : state.scenes[currentSceneIndex],
-          sceneOrdinal: currentSceneIndex == null ? null : currentSceneIndex + 1,
-          statistics: statistics.sceneStatistics,
+        builder: (context, statistics) => OcptConflictsBuilder(
+          builder: (context, conflicts) => OcptEditorInspectorPanel(
+            scene: currentSceneIndex == null ? null : state.scenes[currentSceneIndex],
+            sceneOrdinal: currentSceneIndex == null ? null : currentSceneIndex + 1,
+            statistics: statistics.sceneStatistics,
+            conflictCount: currentSceneIndex == null
+                ? 0
+                : conflicts
+                      .openGroupsOfScreenplay(
+                        context.read<OcptWorkspaceBloc>().state.selectedEpisodeId,
+                      )
+                      .where((group) => group.sceneNumber == currentSceneIndex + 1)
+                      .length,
+            onConflictsRequested: () => context.read<OcptEditorBloc>().add(
+              const OcptEditorRightDockTabSelectedEvent(tab: OcptEditorRightDockTab.conflicts),
+            ),
+          ),
         ),
       ),
       metadataChild: BlocBuilder<OcptEditorStatisticsBloc, OcptEditorStatisticsState>(
@@ -97,6 +115,16 @@ class OcptEditorRightDockView extends StatelessWidget {
         ),
       ),
       versionsChild: OcptEditorVersionsPanelView(state: state),
+      conflictsChild: Builder(
+        builder: (context) => OcptConflictsPanel(
+          mode: OcptWorkspaceMode.screenplay,
+          onGoToRequested: (group) => context.read<OcptEditorBloc>().add(
+            OcptEditorSceneJumpRequestedEvent(
+              charOffset: ocptConflictPassageOffset(text: state.text, group: group),
+            ),
+          ),
+        ),
+      ),
       onTabSelected: (tab) =>
           context.read<OcptEditorBloc>().add(OcptEditorRightDockTabSelectedEvent(tab: tab)),
       onClose: () => context.read<OcptEditorBloc>().add(const OcptEditorRightDockClosedEvent()),

@@ -30,15 +30,21 @@ project.
 
 Two people can safely edit **different fields of the same record** at the same time — the director
 adjusting a shot's framing while the assistant director sets its shooting day, say — and both
-changes survive; neither one overwrites the other. Two edits to the very *same* field are
-resolved automatically, without asking you to choose, so sharing never blocks your work waiting
-for a decision.
+changes survive; neither one overwrites the other.
 
-The one exception is the screenplay text itself: two people typing in the same passage at the same
-time are merged line by line, the way a version-control tool would. On the rare occasion the two
-edits genuinely clash on the same lines, the application does not guess: it leaves your own text
-as you wrote it rather than silently overwriting it, and there is no screen yet to settle the
-clash — so it is worth agreeing between you who edits a given passage.
+When two people change the **same** field before either has seen the other's change, what happens
+depends on what the field holds. A short value — a name, a date, an amount, a status — goes to the
+latest edit, and the value it replaced is kept in a discreet list you can read and take back. A
+longer text — notes, a description, a shot's framing — is never lost in silence: both versions are
+kept and the application asks you to choose. So does a record that one person deleted while another
+was editing it, and a passage of the screenplay that two people rewrote at once. Sharing still never
+blocks your work waiting for that choice; the question simply waits in the **Conflicts** tab until
+somebody answers it. [Conflicts, alerts and names](conflicts-and-alerts.md) explains each case and
+how to settle it.
+
+The screenplay text is merged line by line, the way a version-control tool would: two people typing
+in different passages never clash at all, and what a colleague writes elsewhere in the text appears
+in your editor without moving your cursor.
 
 ## The sync status indicator
 
@@ -65,22 +71,29 @@ panel is there, but its actions are withheld.
 
 A cluster of small round avatars in the top toolbar, just before **Export**, shows every device
 that currently has the project open, yours included — never people who merely have a copy of it
-somewhere, only the ones open right now. Each avatar carries the initial of the device's system
-(for instance L for Linux, W for Windows); with more than three, the rest fold into a "+2" disc.
-Hover an avatar to see its name and mode, or click the cluster to open the "On this project"
-list, with the number online and, for each device, its name — the system and the last three
-characters of its identifier, such as "Linux · a3f" — and **which mode** it is working in
-(Screenplay, Schedule, Budget…), which is often enough on its own to know whether it is safe to,
-say, re-order the schedule.
+somewhere, only the ones open right now. Each avatar carries the initial of the device's name or,
+when it has none, of its system (for instance L for Linux, W for Windows); with more than three,
+the rest fold into a "+2" disc. Hover an avatar to see its name and mode, or click the cluster to
+open the "On this project" list, with the number online and, for each device, its name — or, when
+it has none, the system and the last three characters of its identifier, such as "Linux · a3f" —
+and **which mode** it is working in (Screenplay, Schedule, Budget…), which is often enough on its
+own to know whether it is safe to, say, re-order the schedule.
 
-There are no accounts and no names to type in: each device is told apart by its own colour,
-consistent for that device, and by that short identifier. Yourself is always listed first,
-ringed in the accent colour and tagged "You". Presence is entirely live — it says nothing about
-who *has* edited, only who is *currently* on the project — and disappears with the sync indicator
-on an unshared project.
+There are no accounts. The first time you share a project or join one, the application asks for
+**a name for syncing** — your own, or the device's, such as "Julie" or "Control tablet". You can
+skip it with **Later** (it asks again next time) and change it at any time in the application's
+settings. With a name, the avatar carries its initial and the list shows it; without one, a device
+is told apart by its own colour, by the initial of its system and by a short identifier such as
+"Linux · a3f". Yourself is always listed first, ringed in the accent colour and tagged "You".
+Presence is entirely live — it says nothing about who *has* edited, only who is *currently* on the
+project — and disappears with the sync indicator on an unshared project.
+
+The same name is what the Conflicts tab and the alerts use to say who did what.
 
 ## Where to go next
 
+- [Conflicts, alerts and names](conflicts-and-alerts.md) for what happens when two people touch
+  the same thing.
 - [Sharing a project](sharing-a-project.md) to invite the rest of the crew.
 - [Joining a project](joining-a-project.md) for the device on the receiving end.
 - [The on-set server](on-set-server.md) for a shoot with its own local relay.

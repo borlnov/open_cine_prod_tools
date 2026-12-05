@@ -28,7 +28,13 @@ enum OcptSyncFlowStatus with MixinResultStatus {
 
   /// A snapshot could not be built, or the one fetched could not be trusted or materialised: its
   /// digest does not match, its package is unreadable or it carries no relay pairing.
-  snapshotFailed(isSuccess: false, canBeRetried: false);
+  snapshotFailed(isSuccess: false, canBeRetried: false),
+
+  /// The system's secure storage cannot hold the project token, so the pairing cannot be kept.
+  secureStorageUnavailable(isSuccess: false, canBeRetried: false),
+
+  /// The project joined is already on this device: the answer's value is the project file it is in.
+  alreadyHere(isSuccess: false, canBeRetried: false);
 
   /// {@macro act_dart_result.MixinResultStatus.isSuccess}
   @override

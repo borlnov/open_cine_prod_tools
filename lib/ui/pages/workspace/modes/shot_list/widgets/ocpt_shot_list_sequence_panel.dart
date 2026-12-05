@@ -7,6 +7,10 @@ import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_anchor.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
@@ -105,15 +109,19 @@ class OcptShotListSequencePanel extends StatelessWidget {
                     ),
                   ),
                 )
-              : ListView.builder(
-                  itemCount: sequences.length,
-                  itemBuilder: (context, index) => _SequenceEntry(
-                    sequence: sequences[index],
-                    isSelected: sequences[index].id == selectedSequenceId,
-                    selectedShotId: selectedShotId,
-                    onSelected: () => onSequenceSelected(sequences[index].id),
-                    onShotSelected: onShotSelected,
-                    onOrphanedShotDeleted: onOrphanedShotDeleted,
+              : OcptRevealScrollTarget(
+                  indexOf: _sequenceIndexOf,
+                  builder: (context, controller) => ListView.builder(
+                    controller: controller,
+                    itemCount: sequences.length,
+                    itemBuilder: (context, index) => _SequenceEntry(
+                      sequence: sequences[index],
+                      isSelected: sequences[index].id == selectedSequenceId,
+                      selectedShotId: selectedShotId,
+                      onSelected: () => onSequenceSelected(sequences[index].id),
+                      onShotSelected: onShotSelected,
+                      onOrphanedShotDeleted: onOrphanedShotDeleted,
+                    ),
                   ),
                 ),
         ),
@@ -124,6 +132,17 @@ class OcptShotListSequencePanel extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  /// Get the index of the entry of the sequence a `scenes` row names, or null for any other row: a
+  /// shot is found by its own anchor once its sequence is expanded.
+  int? _sequenceIndexOf(String tableName, String rowId) {
+    if (tableName != 'scenes') {
+      return null;
+    }
+    final index = sequences.indexWhere((sequence) => sequence.id == rowId);
+
+    return index < 0 ? null : index;
   }
 }
 
@@ -227,6 +246,12 @@ class _SequenceEntry extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (sequence is OcptSceneShotSequence)
+                    OcptConflictRowMark(
+                      tableName: 'scenes',
+                      rowId: sequence.id,
+                      mode: OcptWorkspaceMode.shotList,
+                    ),
                 ],
               ),
             ),
@@ -246,13 +271,17 @@ class _SequenceEntry extends StatelessWidget {
                 shot.orphanedHeading !=
                     (index == 0 ? null : sequence.shots[index - 1].orphanedHeading))
               _OrphanedHeadingEntry(heading: shot.orphanedHeading),
-            _ShotEntry(
-              shot: shot,
-              isSelected: shot.id == selectedShotId,
-              onTap: () => onShotSelected(shot.id),
-              onDelete: sequence is OcptOrphanShotSequence && onOrphanedShotDeleted != null
-                  ? () => onOrphanedShotDeleted(shot.id)
-                  : null,
+            OcptRevealAnchor(
+              tableName: 'shots',
+              rowId: shot.id,
+              child: _ShotEntry(
+                shot: shot,
+                isSelected: shot.id == selectedShotId,
+                onTap: () => onShotSelected(shot.id),
+                onDelete: sequence is OcptOrphanShotSequence && onOrphanedShotDeleted != null
+                    ? () => onOrphanedShotDeleted(shot.id)
+                    : null,
+              ),
             ),
           ],
       ],
@@ -371,6 +400,11 @@ class _ShotEntry extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: ocptShotStatusColor(context, shot.status),
                 ),
+              ),
+              OcptConflictRowMark(
+                tableName: 'shots',
+                rowId: shot.id,
+                mode: OcptWorkspaceMode.shotList,
               ),
               if (onDelete != null)
                 Padding(

@@ -394,6 +394,7 @@ class _OcptBudgetDetailLineFields extends StatelessWidget {
           label: tr.budgetLineNotesFieldLabel,
           storedValue: line.notes,
           multiline: true,
+          conflict: const ('budget_lines', 'notes'),
         ),
       ],
     );

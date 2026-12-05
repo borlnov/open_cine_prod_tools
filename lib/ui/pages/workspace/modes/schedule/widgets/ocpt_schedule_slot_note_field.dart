@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_tint.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_text_controller_sync.dart';
 
 /// A slot card's own note field, drawn as a body-sized field that grows with what is typed into it:
 /// [value] is the field's current authoritative value, and the internal controller is only reset to
@@ -18,12 +20,21 @@ class OcptScheduleSlotNoteField extends StatefulWidget {
   /// Called with the field's raw text on every keystroke.
   final ValueChanged<String> onChanged;
 
+  /// The SQL name of the table of the row the field is the `notes` column of, or null for a field
+  /// no conflict can be about: with [conflictRowId], what tints the field while one is open.
+  final String? conflictTableName;
+
+  /// The id of the row the field is a column of.
+  final String? conflictRowId;
+
   /// Class constructor
   const OcptScheduleSlotNoteField({
     super.key,
     required this.value,
     required this.hintText,
     required this.onChanged,
+    this.conflictTableName,
+    this.conflictRowId,
   });
 
   /// Create the [_OcptScheduleSlotNoteFieldState] holding the state of the schedule slot note
@@ -41,20 +52,32 @@ class _OcptScheduleSlotNoteFieldState extends State<OcptScheduleSlotNoteField> {
   @override
   void didUpdateWidget(covariant OcptScheduleSlotNoteField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.value != _controller.text) {
-      _controller.text = widget.value;
-    }
+    ocptShowExternalText(_controller, widget.value);
   }
 
   /// Build the schedule slot note field as a [TextField].
   @override
-  Widget build(BuildContext context) => TextField(
-    controller: _controller,
-    onChanged: widget.onChanged,
-    maxLines: null,
-    style: Theme.of(context).textTheme.bodySmall,
-    decoration: InputDecoration(isDense: true, hintText: widget.hintText),
-  );
+  Widget build(BuildContext context) {
+    final field = TextField(
+      controller: _controller,
+      onChanged: widget.onChanged,
+      maxLines: null,
+      style: Theme.of(context).textTheme.bodySmall,
+      decoration: InputDecoration(isDense: true, hintText: widget.hintText),
+    );
+    final tableName = widget.conflictTableName;
+    final rowId = widget.conflictRowId;
+    if (tableName == null || rowId == null) {
+      return field;
+    }
+
+    return OcptConflictFieldTint(
+      tableName: tableName,
+      rowId: rowId,
+      columnName: 'notes',
+      child: field,
+    );
+  }
 
   /// Dispose [_controller].
   @override

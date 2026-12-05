@@ -20,12 +20,20 @@ class OcptSharingPairRequestedEvent extends OcptSharingEvent {
   /// The instance-wide enrolment secret the user typed.
   final String enrolmentSecret;
 
+  /// The name the person gave this device when the page asked for it first, or null when they had
+  /// already given one or chose `Later`.
+  final String? deviceName;
+
   /// Class constructor
-  const OcptSharingPairRequestedEvent({required this.relayBaseUri, required this.enrolmentSecret});
+  const OcptSharingPairRequestedEvent({
+    required this.relayBaseUri,
+    required this.enrolmentSecret,
+    this.deviceName,
+  });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, relayBaseUri, enrolmentSecret];
+  List<Object?> get props => [...super.props, relayBaseUri, enrolmentSecret, deviceName];
 }
 
 /// Report that the user confirmed, through `OcptConfirmDialog` (opened by the page, never by the
@@ -41,4 +49,11 @@ class OcptSharingUnpairConfirmedEvent extends OcptSharingEvent {
 class OcptSharingPairingErrorDismissedEvent extends OcptSharingEvent {
   /// Class constructor
   const OcptSharingPairingErrorDismissedEvent();
+}
+
+/// Report that the page stored a name for this device through another path than pairing (starting
+/// to host), so the bloc stops reporting the name as missing.
+class OcptSharingDeviceNameStoredEvent extends OcptSharingEvent {
+  /// Class constructor
+  const OcptSharingDeviceNameStoredEvent();
 }

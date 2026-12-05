@@ -133,6 +133,16 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
   Future<void> dispose() => _newWorkController.close();
 }
 
+/// A secrets manager whose secure storage never answers.
+class _UnavailableSecretsManager extends OcptSecretsManager {
+  /// Report the storage as unavailable.
+  @override
+  bool get isAvailable => false;
+
+  /// Class constructor
+  _UnavailableSecretsManager({required super.propertiesGetter, required super.confGetter});
+}
+
 /// Run the tests of the sync manager snapshot.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -264,6 +274,36 @@ void main() {
 
       expect(result.status, OcptSyncFlowStatus.emptyRelay);
       expect(result.value, isNull);
+    });
+
+    test('answers the secure storage failure before downloading anything', () async {
+      final manager = OcptSyncManager(
+        changesetService: const OcptChangesetService(
+          logger: SilentLogger(),
+          mergeService: OcptMergeService(logger: SilentLogger()),
+        ),
+      );
+      final storage = _FakeRemoteStorage();
+      addTearDown(storage.dispose);
+      final parentDirectory = Directory(p.join(workspace.path, 'joined'))..createSync();
+      final unavailable = _UnavailableSecretsManager(
+        propertiesGetter: () => pairingService.secretsManager.propertiesGetter(),
+        confGetter: () => pairingService.secretsManager.confGetter(),
+      );
+
+      final result = await manager.joinFromRelay(
+        storage: storage,
+        parentDirectoryPath: parentDirectory.path,
+        pairingService: OcptPairingService(
+          logger: const SilentLogger(),
+          secretsManager: unavailable,
+        ),
+        relayBaseUri: Uri.parse('https://relay.example.org/'),
+        token: 'token-1',
+      );
+
+      expect(result.status, OcptSyncFlowStatus.secureStorageUnavailable);
+      expect(parentDirectory.listSync(), isEmpty);
     });
 
     test('answers the transport failure when the relay cannot be asked', () async {
@@ -415,6 +455,111 @@ void main() {
       expect(pairing, isNotNull);
       expect(pairing!.relayBaseUri, relayBaseUri);
       expect(pairing.token, 'token-1');
+    });
+
+    test(
+      'answers the project already here, dropping the fresh copy, for the same project',
+      () async {
+        final manager = OcptSyncManager(
+          changesetService: const OcptChangesetService(
+            logger: SilentLogger(),
+            mergeService: OcptMergeService(logger: SilentLogger()),
+          ),
+        );
+        final storage = _FakeRemoteStorage();
+        addTearDown(storage.dispose);
+        await manager.publishSnapshot(
+          storage: storage,
+          projectFilePath: projectPath,
+          projectName: 'Les Vagues',
+          appVersion: '0.1.0',
+          sequenceUpTo: const OcptSequenceNumber(1),
+        );
+        final parentDirectory = Directory(p.join(workspace.path, 'joined'))..createSync();
+        final first = await manager.joinFromRelay(
+          storage: storage,
+          parentDirectoryPath: parentDirectory.path,
+          pairingService: pairingService,
+          relayBaseUri: Uri.parse('https://relay.example.org/'),
+          token: 'token-1',
+        );
+        expect(first.status, OcptSyncFlowStatus.ok);
+
+        final second = await manager.joinFromRelay(
+          storage: storage,
+          parentDirectoryPath: parentDirectory.path,
+          pairingService: pairingService,
+          relayBaseUri: Uri.parse('https://relay.example.org/'),
+          token: 'token-2',
+        );
+
+        expect(second.status, OcptSyncFlowStatus.alreadyHere);
+        expect(second.value, first.value);
+        expect(parentDirectory.listSync().map((entry) => p.basename(entry.path)).toList(), [
+          'Les Vagues',
+        ]);
+        final token = await pairingService.secretsManager.loadProjectToken('project-abc');
+        expect(token, 'token-1');
+      },
+    );
+
+    test('lands in a numbered folder when another project holds the name', () async {
+      final manager = OcptSyncManager(
+        changesetService: const OcptChangesetService(
+          logger: SilentLogger(),
+          mergeService: OcptMergeService(logger: SilentLogger()),
+        ),
+      );
+      final storage = _FakeRemoteStorage();
+      addTearDown(storage.dispose);
+      await manager.publishSnapshot(
+        storage: storage,
+        projectFilePath: projectPath,
+        projectName: 'Les Vagues',
+        appVersion: '0.1.0',
+        sequenceUpTo: const OcptSequenceNumber(1),
+      );
+      final parentDirectory = Directory(p.join(workspace.path, 'joined'))..createSync();
+      final leftover = Directory(p.join(parentDirectory.path, 'Les Vagues'))..createSync();
+      File(p.join(leftover.path, 'notes.txt')).writeAsStringSync('not a project');
+
+      final joined = await manager.joinFromRelay(
+        storage: storage,
+        parentDirectoryPath: parentDirectory.path,
+        pairingService: pairingService,
+        relayBaseUri: Uri.parse('https://relay.example.org/'),
+        token: 'token-1',
+      );
+
+      expect(joined.status, OcptSyncFlowStatus.ok);
+      expect(joined.value, p.join(parentDirectory.path, 'Les Vagues (2)', 'Les Vagues (2).ocpt'));
+      expect(File(p.join(leftover.path, 'notes.txt')).existsSync(), isTrue);
+    });
+
+    test('pairs a project already on the device with the invite it is joined from', () async {
+      final manager = OcptSyncManager(
+        changesetService: const OcptChangesetService(
+          logger: SilentLogger(),
+          mergeService: OcptMergeService(logger: SilentLogger()),
+        ),
+      );
+      final relayBaseUri = Uri.parse('https://relay.example.org/');
+
+      final paired = await manager.pairExistingProject(
+        projectFilePath: projectPath,
+        pairingService: pairingService,
+        relayBaseUri: relayBaseUri,
+        token: 'token-9',
+      );
+
+      expect(paired.status, OcptSyncFlowStatus.ok);
+      final database = OcptProjectDatabase(File(projectPath));
+      addTearDown(database.close);
+      final pairing = await pairingService.loadPairing(
+        database: database,
+        projectId: 'project-abc',
+      );
+      expect(pairing?.token, 'token-9');
     });
   });
 }

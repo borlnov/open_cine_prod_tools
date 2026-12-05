@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_project_info_table.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_version_payload.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_key.dart';
+import 'package:open_cine_prod_tools/types/ocpt_quiet_tick_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 
 /// How `OcptProjectVersionsService` writes a payload into a database: a restore over the working
@@ -26,13 +27,14 @@ abstract final class OcptProjectVersionsRestoreOps {
   /// {@macro open_cine_prod_tools.OcptProjectVersionsService.restoreIsAnEdit}
   ///
   /// The tables are walked in dependency order — a screenplay before its scenes, a scene before the
-  /// shots pointing at it — and `scenes` is the one that carries no stamp at all: ADR 0010 keeps it
-  /// out of the merge entirely, since it is derived from the screenplay text and recomputed
-  /// locally. Its rows still go back **verbatim, ids included**, which is what stops the restored
-  /// `shots.sceneId` and `shot_coverages.sceneId` references from dangling; and a scene the payload
-  /// doesn't carry is tombstoned rather than deleted, for the reason `OcptScenesTable.isDeleted`
-  /// gives — the tombstoned shots and coverages still left over from the working copy reference it,
-  /// and `PRAGMA foreign_keys` is on.
+  /// shots pointing at it. `scenes` is stamped like any synchronised table, for its identity
+  /// columns only: `charStart` and `charEnd` are local to each replica
+  /// (`ocptSynchronisedLocalColumns`), written back but never stamped. Its rows go back **verbatim,
+  /// ids included**, which is what stops the restored `shots.sceneId` and `shot_coverages.sceneId`
+  /// references from dangling; and a scene the payload doesn't carry is tombstoned rather than
+  /// deleted, for the reason `OcptScenesTable.isDeleted` gives — the tombstoned shots and
+  /// coverages still left over from the working copy reference it, and `PRAGMA foreign_keys` is
+  /// on.
   ///
   /// `budget_mileage_rates` is restored **before** the twelve resources tables below, for the one
   /// reason it has to be: `people.mileageRateId` may name one of its rows, and a row the payload
@@ -140,7 +142,6 @@ abstract final class OcptProjectVersionsRestoreOps {
       database: database,
       payload: payload,
       screenplayService: screenplayService,
-      stamps: stamps,
     );
 
     await restoreTable(
@@ -158,7 +159,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       payloadRows: payload.scenes,
       rowIdOf: (row) => row.id,
       tombstonedOf: (row) => row.copyWith(isDeleted: true),
-      stamps: null,
+      stamps: stamps,
     );
 
     await restoreTable(
@@ -573,7 +574,23 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
+    final hasWritten = stamps.hasStamps;
     await stamps.flush(database);
+
+    // What a restore writes is no one's edit: a replica that edited meanwhile finds it told in the
+    // journal, never as a conflict to decide. Every write shares the tick that tells them apart.
+    // A restore that wrote nothing marks nothing, or the next edit would inherit its tick.
+    if (hasWritten) {
+      await database
+          .into(database.ocptSyncQuietTicksTable)
+          .insertOnConflictUpdate(
+            OcptSyncQuietTicksTableCompanion.insert(
+              deviceId: deviceId,
+              version: stamps.version,
+              kind: OcptQuietTickKind.restore.name,
+            ),
+          );
+    }
   }
 
   /// Write [payload] into [database], an empty [OcptProjectDatabase.memory] opened for a preview,
@@ -722,15 +739,10 @@ abstract final class OcptProjectVersionsRestoreOps {
   /// and it has to happen before a single character of `screenplays.fountainText` changes. Only the
   /// screenplays whose text actually differs are snapshotted: a restore that changes nothing must
   /// not push thirty real snapshots out of the rolling window for nothing.
-  ///
-  /// [stamps] is [applyPayload]'s own instance, already seeded and floor-raised: passed straight
-  /// through to `OcptScreenplayService.snapshotBeforeRestore`, which stamps the snapshot it takes
-  /// into it rather than seeding one of its own.
   static Future<void> snapshotScreenplaysAboutToChange({
     required OcptProjectDatabase database,
     required OcptProjectVersionPayload payload,
     required OcptScreenplayService screenplayService,
-    required OcptRowStampService stamps,
   }) async {
     final currentRows = {
       for (final row in await database.select(database.ocptScreenplaysTable).get()) row.id: row,
@@ -748,7 +760,6 @@ abstract final class OcptProjectVersionsRestoreOps {
       await screenplayService.snapshotBeforeRestore(
         database: database,
         screenplayId: screenplay.id,
-        stamps: stamps,
       );
     }
   }

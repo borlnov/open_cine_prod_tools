@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart'
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_tool.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_panel_size.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_shot_row.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
 
 /// The shot list's board centre view: the selected sequence's shots, each as an
 /// `OcptStoryboardShotRow` — the row *is* the shot, and selecting it sets `selectedShotId`.
@@ -127,40 +128,56 @@ class OcptStoryboardBoard extends StatelessWidget {
       );
     }
 
-    return ListView.separated(
-      padding: const EdgeInsets.all(4),
-      itemCount: shots.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final shot = shots[index];
-        final isSelectedShot = shot.id == selectedShotId;
-        return OcptStoryboardShotRow(
-          key: ValueKey(shot.id),
-          shot: shot,
-          attachedRoles: [
-            for (final role in roles)
-              if (shot.characterRoleIds.contains(role.id)) role,
-          ],
-          panels: panelsByShotId[shot.id] ?? const [],
-          panelSize: panelSize,
-          isSelected: isSelectedShot,
-          selectedPanelId: selectedPanelId,
-          isReadOnly: isReadOnly,
-          onTap: () => onShotSelected(shot.id),
-          onPanelSelected: onPanelSelected,
-          onImportRequested: onImportRequested == null ? null : () => onImportRequested!(shot.id),
-          onReplaceRequested: onReplaceRequested,
-          onDeleteRequested: onDeleteRequested,
-          onPanelReordered: onPanelReordered == null
-              ? null
-              : (panelId, newPosition) => onPanelReordered!(shot.id, panelId, newPosition),
-          activeAnnotationTool: isSelectedShot ? activeAnnotationTool : null,
-          selectedAnnotationId: isSelectedShot ? selectedAnnotationId : null,
-          onAnnotationDrawn: onAnnotationDrawn,
-          onLabelPlaced: onLabelPlaced,
-          onAnnotationSelected: onAnnotationSelected,
-        );
-      },
+    return OcptRevealScrollTarget(
+      indexOf: _shotIndexOf,
+      builder: (context, controller) => ListView.separated(
+        controller: controller,
+        padding: const EdgeInsets.all(4),
+        itemCount: shots.length,
+        separatorBuilder: (context, index) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          final shot = shots[index];
+          final isSelectedShot = shot.id == selectedShotId;
+          return OcptStoryboardShotRow(
+            key: ValueKey(shot.id),
+            shot: shot,
+            attachedRoles: [
+              for (final role in roles)
+                if (shot.characterRoleIds.contains(role.id)) role,
+            ],
+            panels: panelsByShotId[shot.id] ?? const [],
+            panelSize: panelSize,
+            isSelected: isSelectedShot,
+            selectedPanelId: selectedPanelId,
+            isReadOnly: isReadOnly,
+            onTap: () => onShotSelected(shot.id),
+            onPanelSelected: onPanelSelected,
+            onImportRequested: onImportRequested == null ? null : () => onImportRequested!(shot.id),
+            onReplaceRequested: onReplaceRequested,
+            onDeleteRequested: onDeleteRequested,
+            onPanelReordered: onPanelReordered == null
+                ? null
+                : (panelId, newPosition) => onPanelReordered!(shot.id, panelId, newPosition),
+            activeAnnotationTool: isSelectedShot ? activeAnnotationTool : null,
+            selectedAnnotationId: isSelectedShot ? selectedAnnotationId : null,
+            onAnnotationDrawn: onAnnotationDrawn,
+            onLabelPlaced: onLabelPlaced,
+            onAnnotationSelected: onAnnotationSelected,
+          );
+        },
+      ),
     );
+  }
+
+  /// Get the index of the row of the shot a `shots` row names, or null for any other row: a panel
+  /// is found through the shot that holds it.
+  int? _shotIndexOf(String tableName, String rowId) {
+    if (tableName != 'shots') {
+      return null;
+    }
+    final index = shots.indexWhere((shot) => shot.id == rowId);
+
+    // The list is separated: its children alternate a shot and a separator.
+    return index < 0 ? null : index * 2;
   }
 }

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:equatable/equatable.dart';
+import 'package:open_cine_prod_tools/models/ocpt_conflict_go_to_request.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_tab.dart';
 
 /// What a mode being switched to should land on, handed over by the mode asking for the switch.
@@ -89,4 +90,49 @@ final class OcptShotListRevealRequest extends OcptWorkspaceRevealRequest {
   /// List the fields that decide equality.
   @override
   List<Object?> get props => [...super.props, sceneId, setId];
+}
+
+/// Ask the screenplay mode to move the caret to the passage of the conflict card that holds the
+/// row [conflictId], once its text is loaded: the conflicts tab's `Go to the passage` on a card of
+/// another episode or of another mode, which has to switch to the screenplay (and to the card's
+/// episode) before there is a passage to go to.
+///
+/// [conflictId] is the id of any row of the card, which the mode finds among the conflicts it
+/// reads; an id that names no card any more (decided and gone since) opens the mode on its own
+/// default, as a dangling record id does for [OcptResourcesRevealRequest].
+final class OcptScreenplayRevealRequest extends OcptWorkspaceRevealRequest {
+  /// The id of a row of the card whose passage to go to.
+  final String conflictId;
+
+  /// Class constructor
+  const OcptScreenplayRevealRequest({required this.conflictId});
+
+  /// Get a string representation of the object, useful for debugging and logging.
+  @override
+  String toString() => "OcptScreenplayRevealRequest(conflictId: $conflictId)";
+
+  /// List the fields that decide equality.
+  @override
+  List<Object?> get props => [...super.props, conflictId];
+}
+
+/// Ask the mode that edits an object to select it, and the field of it a conflict is about, once
+/// it is loaded: the conflicts tab's `Go to the object` on a card of another mode.
+///
+/// A mode that does not select objects by this request yet ignores it, and opens on its own
+/// default, as for any request it does not know.
+final class OcptObjectRevealRequest extends OcptWorkspaceRevealRequest {
+  /// The object, and the field of it, to bring into view.
+  final OcptConflictGoToRequest request;
+
+  /// Class constructor
+  const OcptObjectRevealRequest({required this.request});
+
+  /// Get a string representation of the object, useful for debugging and logging.
+  @override
+  String toString() => "OcptObjectRevealRequest(request: $request)";
+
+  /// List the fields that decide equality.
+  @override
+  List<Object?> get props => [...super.props, request];
 }

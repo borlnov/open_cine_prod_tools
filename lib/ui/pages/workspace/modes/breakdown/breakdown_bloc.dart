@@ -25,6 +25,7 @@ import 'package:open_cine_prod_tools/models/ocpt_breakdown_tag.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_breakdown_legend.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_scene_display_number.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_centre_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_right_dock_tab.dart';
@@ -238,14 +239,23 @@ class OcptBreakdownBloc extends BlocForMixin<OcptBreakdownState>
 
   /// {@macro open_cine_prod_tools.MixinOcptModeBloc.flushAllPendingWritesIn}
   ///
-  /// Always true, for the reason [flushPendingProjectWrites] gives: a typed edit that cannot be
-  /// written is logged and dropped, and the action goes ahead on the value the database holds.
+  /// False when a view could not write what it held, which stops a decision about a conflict: the
+  /// edit stays typed in its field.
   @protected
   @override
   Future<bool> flushAllPendingWritesIn(Emitter<OcptBreakdownState> emitter) async {
-    await runPendingWritesFlushers();
-    return true;
+    final run = await runPendingWritesFlushers();
+    return !run.hasFailed;
   }
+
+  /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesForAppliedChanges}
+  ///
+  /// In this mode: every scope, since whatever another replica's changes touched may be on screen
+  /// and a read of the shared data is cheap.
+  @protected
+  @override
+  Set<OcptBreakdownReloadScope> reloadScopesForAppliedChanges(OcptAppliedChanges changes) =>
+      OcptBreakdownReloadScope.values.toSet();
 
   /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesIn}
   ///

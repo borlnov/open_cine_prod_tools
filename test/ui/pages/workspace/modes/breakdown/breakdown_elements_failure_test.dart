@@ -202,7 +202,7 @@ void main() {
       OcptElementField.quantity,
       OcptElementField.notes,
     ]) {
-      test("a refused flush of $field forgets the edit, reads nothing and goes on", () async {
+      test("a refused flush of $field keeps the edit, reads nothing and goes on", () async {
         final held = mode.state;
         inspector.add(
           OcptBreakdownElementFieldChangedEvent(
@@ -216,8 +216,8 @@ void main() {
 
         final status = await inspector.flushPendingWrites();
 
-        expect(status, OcptPendingWritesStatus.ok);
-        expect(inspector.state.pendingElementFieldEdits, isEmpty);
+        expect(status, OcptPendingWritesStatus.failed);
+        expect(inspector.state.pendingElementFieldEdits, isNotEmpty);
         expect(mode.state.reloadEpoch, held.reloadEpoch);
       });
     }
@@ -314,7 +314,7 @@ void main() {
 
       final status = await inspector.flushPendingWrites();
 
-      expect(status, OcptPendingWritesStatus.ok);
+      expect(status, OcptPendingWritesStatus.failed);
       expect(await nameOf(elementId), "Desk lamp");
       expect(await nameOf(otherId), "Chair", reason: "the element after the refused one");
       expect(await notedScenes(), 0, reason: "the scene note after the refused element");
@@ -335,7 +335,7 @@ void main() {
 
       final status = await inspector.flushPendingWrites();
 
-      expect(status, OcptPendingWritesStatus.ok);
+      expect(status, OcptPendingWritesStatus.failed);
       final names = await project.database
           .customSelect("SELECT name FROM sets WHERE id = '$setId'")
           .get();
@@ -354,7 +354,7 @@ void main() {
 
       final status = await inspector.flushPendingWrites();
 
-      expect(status, OcptPendingWritesStatus.ok);
+      expect(status, OcptPendingWritesStatus.failed);
       expect(await notedScenes(), 0, reason: "the scene note after the refused one");
     });
 
@@ -832,7 +832,7 @@ void main() {
       });
     }
 
-    test("a refused set rename stops the renames after it and forgets the names", () async {
+    test("a refused set rename stops the renames after it and keeps the names", () async {
       inspector.add(OcptBreakdownSetNameChangedEvent(setId: linkedSetId, rawValue: "Scullery"));
       inspector.add(OcptBreakdownSetNameChangedEvent(setId: freeSetId, rawValue: "Lobby"));
       await settle();
@@ -843,8 +843,8 @@ void main() {
 
       final status = await inspector.flushPendingWrites();
 
-      expect(status, OcptPendingWritesStatus.ok);
-      expect(inspector.state.pendingSetNameEdits, isEmpty);
+      expect(status, OcptPendingWritesStatus.failed);
+      expect(inspector.state.pendingSetNameEdits, isNotEmpty);
       final names = await setNames();
       expect(names[linkedSetId], "Kitchen");
       expect(names[freeSetId], "Hall", reason: "the rename after the refused one");

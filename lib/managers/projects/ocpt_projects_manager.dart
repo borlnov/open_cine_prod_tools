@@ -127,6 +127,10 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// created/saved without the user picking a different location.
   static const _defaultProjectsDirectoryName = "OpenCineProdTools";
 
+  /// The suffixes of a project's own file and of those SQLite keeps beside it while it is open or
+  /// after a crash: the write-ahead log, its shared memory and the rollback journal.
+  static const _sqliteFileSuffixes = ["", "-wal", "-shm", "-journal"];
+
   /// The app version stamped into newly created and migrated projects' `project_info` (see
   /// [createProject] and `_gateOnFileFormat`).
   ///
@@ -431,6 +435,45 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
       extension: projectFileExtension,
       exists: (path) => File(path).existsSync(),
     );
+  }
+
+  /// Delete the copy of the project at [projectFilePath] from this device, and its place in the
+  /// recent projects.
+  ///
+  /// On a phone or a tablet the folder its `.ocpt` sits in goes with it: it lies in the app's own
+  /// documents directory, where a join or an import created it for the project alone. On a desktop
+  /// the person chose that folder and may keep their own files in it, so only the project file and
+  /// the files SQLite keeps beside it are deleted, and the folder only when nothing is left in it.
+  ///
+  /// A file or folder already gone is a normal state, not an error. The project is closed first
+  /// when it is the open one. Raises what `dart:io` raises, like this manager's other directory
+  /// methods.
+  Future<void> deleteProjectCopy(String projectFilePath) async {
+    if (currentProject?.path == projectFilePath) {
+      final closed = await closeCurrentProject();
+      if (!closed.status.isSuccess) {
+        throw StateError("The project to delete cannot be closed first");
+      }
+    }
+
+    final directory = Directory(p.dirname(projectFilePath));
+    if (_platformManager.isMobile) {
+      if (directory.existsSync()) {
+        await directory.delete(recursive: true);
+      }
+    } else {
+      for (final suffix in _sqliteFileSuffixes) {
+        final file = File("$projectFilePath$suffix");
+        if (file.existsSync()) {
+          await file.delete();
+        }
+      }
+      if (directory.existsSync() && directory.listSync().isEmpty) {
+        await directory.delete();
+      }
+    }
+
+    await _propertiesManager.removeRecentProject(projectFilePath);
   }
 
   /// Get the folder a native save-file or folder-picker dialog opens in when creating, importing,

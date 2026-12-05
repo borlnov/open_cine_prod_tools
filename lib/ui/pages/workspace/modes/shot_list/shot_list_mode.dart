@@ -21,6 +21,7 @@ import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart
 import 'package:open_cine_prod_tools/types/ocpt_project_version_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_export_document.dart';
+import 'package:open_cine_prod_tools/types/ocpt_shot_list_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_package_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_bloc.dart';
@@ -37,6 +38,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_copy_blocking_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_scenario_coverage_export_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_centre.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_conflict_host.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_inspector_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_read_only_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_sequence_body.dart';
@@ -44,6 +46,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_status_bar_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_view_effects.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_export_dialog.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock_layout_controller.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_export_dialog.dart';
@@ -78,8 +81,11 @@ class OcptShotListMode extends StatelessWidget {
   /// `OcptResourcesMode.revealRequest` reaches `OcptResourcesBloc`.
   final OcptShotListRevealRequest? revealRequest;
 
+  /// The object a conflict is about, to bring into view, or null.
+  final OcptObjectRevealRequest? objectRevealRequest;
+
   /// Create the shot list mode.
-  const OcptShotListMode({super.key, this.revealRequest});
+  const OcptShotListMode({super.key, this.revealRequest, this.objectRevealRequest});
 
   /// Build the shot list mode as a [MultiBlocProvider].
   @override
@@ -122,7 +128,10 @@ class OcptShotListMode extends StatelessWidget {
             OcptShotListFloorPlanPlacementsBloc(modeBloc: context.read<OcptShotListBloc>()),
       ),
     ],
-    child: _ShotListView(hasRevealRequest: revealRequest != null),
+    child: OcptShotListConflictHost(
+      request: objectRevealRequest,
+      child: _ShotListView(hasRevealRequest: revealRequest != null),
+    ),
   );
 }
 
@@ -162,11 +171,8 @@ class _ShotListViewState extends State<_ShotListView> {
     super.initState();
 
     if (widget.hasRevealRequest) {
-      // The bloc already has the request — it was handed it at construction, above — so all that
-      // is left is telling the workspace it has been taken into account, exactly as
-      // `_ResourcesViewState.initState` does for `OcptResourcesRevealRequest`. Dispatched here
-      // rather than during the build that reads it, since emitting a state while the tree is being
-      // built is not allowed.
+      // The bloc was handed the request at construction: tell the workspace it was taken, here
+      // rather than during a build, where emitting a state is not allowed.
       context.read<OcptWorkspaceBloc>().add(const OcptWorkspaceRevealRequestConsumedEvent());
     }
   }
@@ -201,97 +207,105 @@ class _ShotListViewState extends State<_ShotListView> {
           builder: (context, constraints) {
             final isCompact = ocptIsCompactWidth(constraints.maxWidth);
 
-            return OcptWorkspaceShell(
-              title: state.title,
-              isDirty: false,
-              isReadOnly: state.isPreviewingVersion,
-              onBack: () =>
-                  context.read<OcptShotListBloc>().add(const OcptShotListBackRequestedEvent()),
-              episodes: workspaceState.episodes,
-              selectedEpisodeId: workspaceState.selectedEpisodeId,
-              onEpisodeSelected: (episodeId) => context.read<OcptWorkspaceBloc>().add(
-                OcptWorkspaceEpisodeSelectedEvent(episodeId: episodeId),
+            return OcptConflictsTabRequestListener(
+              onRequested: () => context.read<OcptShotListBloc>().add(
+                const OcptShotListRightDockTabSelectedEvent(
+                  tab: OcptShotListRightDockTab.conflicts,
+                ),
               ),
-              modeLabel: Tr.of(context).workspaceModeLabelShotList,
-              onExportRequested: (anchor) => unawaited(_requestExport(context, state, anchor)),
-              // The mode's `⋮` overflow menu: resetting the panel layout, alone — the exports are
-              // the toolbar's own `Export` button and its panel (see [_requestExport]). A `⋮`
-              // holding one entry is thin, but honest: moving it somewhere else is a separate
-              // question.
-              overflowEntries: [
-                PopupMenuItem<void>(
-                  onTap: () => context.read<OcptShotListBloc>().add(
-                    const OcptShotListDockLayoutResetEvent(),
+              child: OcptWorkspaceShell(
+                title: state.title,
+                isDirty: false,
+                isReadOnly: state.isPreviewingVersion,
+                onBack: () =>
+                    context.read<OcptShotListBloc>().add(const OcptShotListBackRequestedEvent()),
+                episodes: workspaceState.episodes,
+                selectedEpisodeId: workspaceState.selectedEpisodeId,
+                onEpisodeSelected: (episodeId) => context.read<OcptWorkspaceBloc>().add(
+                  OcptWorkspaceEpisodeSelectedEvent(episodeId: episodeId),
+                ),
+                modeLabel: Tr.of(context).workspaceModeLabelShotList,
+                onExportRequested: (anchor) => unawaited(_requestExport(context, state, anchor)),
+                // The `⋮` overflow menu holds the panel layout reset alone: the exports are the
+                // toolbar's own `Export` button (see [_requestExport]).
+                overflowEntries: [
+                  PopupMenuItem<void>(
+                    onTap: () => context.read<OcptShotListBloc>().add(
+                      const OcptShotListDockLayoutResetEvent(),
+                    ),
+                    child: Text(Tr.of(context).shotListResetPanelLayoutAction),
                   ),
-                  child: Text(Tr.of(context).shotListResetPanelLayoutAction),
+                ],
+                isLeftDockOpen: state.isSequencePanelVisible,
+                onToggleLeftDock: () => context.read<OcptShotListBloc>().add(
+                  const OcptShotListSequencePanelToggledEvent(),
                 ),
-              ],
-              isLeftDockOpen: state.isSequencePanelVisible,
-              onToggleLeftDock: () => context.read<OcptShotListBloc>().add(
-                const OcptShotListSequencePanelToggledEvent(),
-              ),
-              isRightDockOpen: state.rightDockTab != null,
-              onToggleRightDock: () =>
-                  context.read<OcptShotListBloc>().add(const OcptShotListRightDockToggledEvent()),
-              onProjectSettingsRequested: state.isPreviewingVersion
-                  ? null
-                  : () => _requestProjectSettings(context),
-              banner: state.previewedVersion == null
-                  ? null
-                  : OcptShotListReadOnlyBanner(previewedVersion: state.previewedVersion!),
-              leftPanel: !state.isSequencePanelVisible
-                  ? null
-                  : OcptShotListSequenceDock(
-                      state: state,
-                      onOrphanedShotDeleteRequested: (shotId) =>
-                          unawaited(_handleOrphanedShotDeletion(context, state, shotId)),
-                    ),
-              rightPanel: state.rightDockTab == null
-                  ? null
-                  : OcptShotListInspectorDock(
-                      state: state,
-                      isCompact: isCompact,
-                      onPanelDeleteRequested: (panelId) =>
-                          unawaited(_handlePanelDeleteRequested(context, panelId)),
-                      onAnnotationDeleteRequested: (annotationId) =>
-                          unawaited(_handleAnnotationDeleteRequested(context, annotationId)),
-                      onSymbolDeleteRequested: (symbolId) =>
-                          unawaited(_handleSymbolDeleteRequested(context, state, symbolId)),
-                      onArrowDeleteRequested: (arrowId) =>
-                          unawaited(_handleArrowDeleteRequested(context, arrowId)),
-                      onShotDeleteRequested: (shot) =>
-                          unawaited(_handleDeleteRequested(context, shot)),
-                    ),
-              centre: OcptShotListCentre(
-                state: state,
-                isCompact: isCompact,
-                onRoleDeleteRequested: (roleId) =>
-                    unawaited(_handleRoleDeleteRequested(context, state, roleId)),
-                onRoleMergeRequested: (sourceRoleId, targetRoleId) => unawaited(
-                  _handleRoleMergeRequested(context, state, sourceRoleId, targetRoleId),
-                ),
-                child: OcptShotListSequenceBody(
+                isRightDockOpen: state.rightDockTab != null,
+                onToggleRightDock: () =>
+                    context.read<OcptShotListBloc>().add(const OcptShotListRightDockToggledEvent()),
+                onProjectSettingsRequested: state.isPreviewingVersion
+                    ? null
+                    : () => _requestProjectSettings(context),
+                banner: state.previewedVersion == null
+                    ? null
+                    : OcptShotListReadOnlyBanner(previewedVersion: state.previewedVersion!),
+                leftPanel: !state.isSequencePanelVisible
+                    ? null
+                    : OcptShotListSequenceDock(
+                        state: state,
+                        onOrphanedShotDeleteRequested: (shotId) =>
+                            unawaited(_handleOrphanedShotDeletion(context, state, shotId)),
+                      ),
+                rightPanel: state.rightDockTab == null
+                    ? null
+                    : OcptShotListInspectorDock(
+                        state: state,
+                        isCompact: isCompact,
+                        onPanelDeleteRequested: (panelId) =>
+                            unawaited(_handlePanelDeleteRequested(context, panelId)),
+                        onAnnotationDeleteRequested: (annotationId) =>
+                            unawaited(_handleAnnotationDeleteRequested(context, annotationId)),
+                        onSymbolDeleteRequested: (symbolId) =>
+                            unawaited(_handleSymbolDeleteRequested(context, state, symbolId)),
+                        onArrowDeleteRequested: (arrowId) =>
+                            unawaited(_handleArrowDeleteRequested(context, arrowId)),
+                        onShotDeleteRequested: (shot) =>
+                            unawaited(_handleDeleteRequested(context, shot)),
+                      ),
+                centre: OcptShotListCentre(
                   state: state,
                   isCompact: isCompact,
-                  onPanelDeleteRequested: (panelId) =>
-                      unawaited(_handlePanelDeleteRequested(context, panelId)),
-                  onSymbolDeleteRequested: (symbolId) =>
-                      unawaited(_handleSymbolDeleteRequested(context, state, symbolId)),
-                  onArrowDeleteRequested: (arrowId) =>
-                      unawaited(_handleArrowDeleteRequested(context, arrowId)),
-                  onUnderlayClearRequested: (setId) =>
-                      unawaited(_handleUnderlayClearRequested(context, setId)),
-                  onCopyBlockingRequested: (setId) =>
-                      unawaited(_handleCopyBlockingRequested(context, state, setId)),
-                  onSetDeleteRequested: (setId) =>
-                      unawaited(_handleSetDeleteRequested(context, state, setId)),
-                  onXlsxExportRequested: (anchor) => _requestXlsxExport(context, state, anchor),
+                  onRoleDeleteRequested: (roleId) =>
+                      unawaited(_handleRoleDeleteRequested(context, state, roleId)),
+                  onRoleMergeRequested: (sourceRoleId, targetRoleId) => unawaited(
+                    _handleRoleMergeRequested(context, state, sourceRoleId, targetRoleId),
+                  ),
+                  child: OcptShotListSequenceBody(
+                    state: state,
+                    isCompact: isCompact,
+                    onPanelDeleteRequested: (panelId) =>
+                        unawaited(_handlePanelDeleteRequested(context, panelId)),
+                    onSymbolDeleteRequested: (symbolId) =>
+                        unawaited(_handleSymbolDeleteRequested(context, state, symbolId)),
+                    onArrowDeleteRequested: (arrowId) =>
+                        unawaited(_handleArrowDeleteRequested(context, arrowId)),
+                    onUnderlayClearRequested: (setId) =>
+                        unawaited(_handleUnderlayClearRequested(context, setId)),
+                    onCopyBlockingRequested: (setId) =>
+                        unawaited(_handleCopyBlockingRequested(context, state, setId)),
+                    onSetDeleteRequested: (setId) =>
+                        unawaited(_handleSetDeleteRequested(context, state, setId)),
+                    onXlsxExportRequested: (anchor) => _requestXlsxExport(context, state, anchor),
+                  ),
                 ),
-              ),
-              statusBar: OcptShotListStatusBarView(state: state, isCompact: isCompact),
-              dockLayoutController: _dockLayoutController,
-              onDockFractionsChanged: (fractions) => context.read<OcptShotListBloc>().add(
-                OcptShotListDockFractionsChangedEvent(left: fractions.left, right: fractions.right),
+                statusBar: OcptShotListStatusBarView(state: state, isCompact: isCompact),
+                dockLayoutController: _dockLayoutController,
+                onDockFractionsChanged: (fractions) => context.read<OcptShotListBloc>().add(
+                  OcptShotListDockFractionsChangedEvent(
+                    left: fractions.left,
+                    right: fractions.right,
+                  ),
+                ),
               ),
             );
           },

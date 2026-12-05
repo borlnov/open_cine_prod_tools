@@ -150,7 +150,13 @@ void main() {
     void Function(OcptElementTrackingFlag flag, {required bool value})? onTrackingFlagChanged,
     ValueChanged<String?>? onOwnerChanged,
     ValueChanged<String>? onSceneAssigned,
-    void Function(String id, {required String quantity, required String notes})? onLinkUpdated,
+    void Function(
+      String id, {
+      String? quantity,
+      String? notes,
+      required Map<String, Object?> bases,
+    })?
+    onLinkUpdated,
     ValueChanged<String>? onLinkRemoved,
     VoidCallback? onPhotoPickRequested,
     VoidCallback? onDeleteRequested,
@@ -179,7 +185,7 @@ void main() {
           onBringerChanged: (personId) {},
           onTrackingFlagChanged: onTrackingFlagChanged ?? (flag, {required value}) {},
           onSceneAssigned: onSceneAssigned ?? (sceneId) {},
-          onLinkUpdated: onLinkUpdated ?? (id, {required quantity, required notes}) {},
+          onLinkUpdated: onLinkUpdated ?? (id, {quantity, notes, required bases}) {},
           onLinkRemoved: onLinkRemoved ?? (id) {},
           onDeleteRequested: onDeleteRequested ?? () {},
           onPersonSheetOpenRequested: (personId) {},

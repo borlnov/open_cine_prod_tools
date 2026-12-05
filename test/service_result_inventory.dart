@@ -27,6 +27,11 @@ const permanentServiceExceptions = <String, String>{
   'OcptMergeService.applyChangeset':
       "Answers the merge's own status, which tells a refused changeset from an applied one; a "
       'failure of the database itself still raises, for the sync session to settle.',
+  'OcptScreenplayService.snapshotBeforeRestore':
+      "Runs inside the restore's own transaction, which rolls back on what it raises.",
+  'OcptMergeService.sealScreenplayTexts':
+      "Hands on the answer of the screenplay merge service, which answers through the boundary, or "
+      'an answer of its own when none is configured.',
   'catch:OcptMergeService.applyChangeset':
       'Catches its own refusal, thrown inside the transaction to roll it back, and answers it.',
   'catch:OcptBreakdownService.createElementAndTag':
@@ -81,9 +86,12 @@ const serviceStampParticipants = <String>{
   'OcptRoleCandidatesService.tombstoneCandidatesOfRole',
   'OcptRoleIndexService.reconcile',
   'OcptRoleIndexService.tombstoneEpisodeLinks',
+  'OcptSceneIndexService.reconcile',
+  'OcptSceneIndexService.tombstoneScenesOfScreenplay',
   'OcptScheduleService.tombstoneShotBlocks',
+  'OcptScreenplayService.reconcileDerivedData',
+  'OcptScreenplayService.followFoldsAndDetach',
   'OcptScreenplayService.reconcileScreenplayText',
-  'OcptScreenplayService.snapshotBeforeRestore',
   'OcptShotCoverageService.refreshStaleness',
   'OcptShotListService.detachShotsFromDeletedScenes',
   'OcptShotListService.tombstoneShotsOfScreenplay',

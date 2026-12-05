@@ -5,6 +5,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_right_dock_tab.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency_builder.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_right_dock_frame.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_right_dock_tab_label.dart';
 
@@ -32,6 +35,14 @@ class OcptBudgetRightDock extends StatelessWidget {
   /// The built help panel, shown when [activeTab] is [OcptBudgetRightDockTab.help].
   final Widget helpChild;
 
+  /// The built consistency alerts panel, shown when [activeTab] is
+  /// [OcptBudgetRightDockTab.alerts] and the project is shared.
+  final Widget alertsChild;
+
+  /// The built conflicts panel, shown when [activeTab] is [OcptBudgetRightDockTab.conflicts]. The
+  /// very same widget every other mode's dock hosts.
+  final Widget conflictsChild;
+
   /// Called with a tab when its label in the tab row is clicked.
   final ValueChanged<OcptBudgetRightDockTab> onTabSelected;
 
@@ -45,6 +56,8 @@ class OcptBudgetRightDock extends StatelessWidget {
     required this.availableTabs,
     required this.inspectorChild,
     required this.versionsChild,
+    required this.alertsChild,
+    required this.conflictsChild,
     required this.helpChild,
     required this.onTabSelected,
     required this.onClose,
@@ -56,26 +69,49 @@ class OcptBudgetRightDock extends StatelessWidget {
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
 
-    return OcptRightDockFrame(
-      tabs: [
-        for (final tab in availableTabs)
-          OcptRightDockTabLabel(
-            label: switch (tab) {
-              OcptBudgetRightDockTab.inspector => tr.budgetRightDockInspectorTabLabel,
-              OcptBudgetRightDockTab.versions => tr.budgetRightDockVersionsTabLabel,
-              OcptBudgetRightDockTab.help => tr.budgetRightDockHelpTabLabel,
+    return OcptConsistencyBuilder(
+      builder: (context, consistency) => OcptConflictsBuilder(
+        builder: (context, conflicts) {
+          // The alerts tab exists only while the project is shared.
+          final tabs = [
+            for (final tab in availableTabs)
+              if (tab != OcptBudgetRightDockTab.alerts ||
+                  consistency.hasTabIn(OcptWorkspaceMode.budget))
+                tab,
+          ];
+          final shownTab = tabs.contains(activeTab) ? activeTab : OcptBudgetRightDockTab.help;
+
+          return OcptRightDockFrame(
+            tabs: [
+              for (final tab in tabs)
+                OcptRightDockTabLabel(
+                  label: switch (tab) {
+                    OcptBudgetRightDockTab.inspector => tr.budgetRightDockInspectorTabLabel,
+                    OcptBudgetRightDockTab.alerts => tr.consistencyDockTabLabel,
+                    OcptBudgetRightDockTab.versions => tr.budgetRightDockVersionsTabLabel,
+                    OcptBudgetRightDockTab.conflicts => tr.conflictsDockTabLabel,
+                    OcptBudgetRightDockTab.help => tr.budgetRightDockHelpTabLabel,
+                  },
+                  isActive: shownTab == tab,
+                  onTap: () => onTabSelected(tab),
+                  badgeCount: tab == OcptBudgetRightDockTab.conflicts ? conflicts.openCount : 0,
+                  neutralBadgeCount: tab == OcptBudgetRightDockTab.alerts
+                      ? consistency.countOf(OcptWorkspaceMode.budget)
+                      : 0,
+                ),
+            ],
+            closeTooltip: tr.budgetRightDockCloseTooltip,
+            onClose: onClose,
+            body: switch (shownTab) {
+              OcptBudgetRightDockTab.inspector => inspectorChild,
+              OcptBudgetRightDockTab.alerts => alertsChild,
+              OcptBudgetRightDockTab.versions => versionsChild,
+              OcptBudgetRightDockTab.conflicts => conflictsChild,
+              OcptBudgetRightDockTab.help => helpChild,
             },
-            isActive: activeTab == tab,
-            onTap: () => onTabSelected(tab),
-          ),
-      ],
-      closeTooltip: tr.budgetRightDockCloseTooltip,
-      onClose: onClose,
-      body: switch (activeTab) {
-        OcptBudgetRightDockTab.inspector => inspectorChild,
-        OcptBudgetRightDockTab.versions => versionsChild,
-        OcptBudgetRightDockTab.help => helpChild,
-      },
+          );
+        },
+      ),
     );
   }
 }

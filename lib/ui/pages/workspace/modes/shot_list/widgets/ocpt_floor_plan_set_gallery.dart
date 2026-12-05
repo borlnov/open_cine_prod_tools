@@ -11,7 +11,9 @@ import 'package:open_cine_prod_tools/models/ocpt_floor_plan_symbol.dart';
 import 'package:open_cine_prod_tools/models/ocpt_location.dart';
 import 'package:open_cine_prod_tools/models/ocpt_set.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_floor_plan_fit.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_canvas_painter.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 
 /// The width, in logical pixels, a gallery card's own thumbnail is drawn at.
 const double _thumbnailWidth = 220;
@@ -188,6 +190,11 @@ class _OcptFloorPlanSetGalleryCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                ),
+                OcptConflictRowMark(
+                  tableName: 'floor_plan_sets',
+                  rowId: set.id,
+                  mode: OcptWorkspaceMode.shotList,
                 ),
                 if (isSuggested)
                   Tooltip(

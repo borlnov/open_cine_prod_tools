@@ -8,7 +8,10 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_element.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_resources_search.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_list_message.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
 
 /// The minimum width of a row's code badge, so a column of them lines up whatever they hold.
@@ -105,26 +108,37 @@ class OcptElementsList extends StatelessWidget {
         ],
     ];
 
-    return ListView.builder(
-      itemCount: items.length,
-      itemBuilder: (context, index) => switch (items[index]) {
-        final OcptElementCategory category => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: Text(
-            ocptElementCategoryLabel(tr, category).toUpperCase(),
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              letterSpacing: 0.6,
+    return OcptRevealScrollTarget(
+      indexOf: (tableName, rowId) {
+        if (tableName != 'elements') {
+          return null;
+        }
+        final index = items.indexWhere((item) => item is OcptElement && item.id == rowId);
+
+        return index < 0 ? null : index;
+      },
+      builder: (context, controller) => ListView.builder(
+        controller: controller,
+        itemCount: items.length,
+        itemBuilder: (context, index) => switch (items[index]) {
+          final OcptElementCategory category => Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Text(
+              ocptElementCategoryLabel(tr, category).toUpperCase(),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                letterSpacing: 0.6,
+              ),
             ),
           ),
-        ),
-        final OcptElement element => _OcptElementEntry(
-          element: element,
-          isSelected: element.id == selectedElementId,
-          onTap: () => onElementSelected(element.id),
-        ),
-        _ => const SizedBox.shrink(),
-      },
+          final OcptElement element => _OcptElementEntry(
+            element: element,
+            isSelected: element.id == selectedElementId,
+            onTap: () => onElementSelected(element.id),
+          ),
+          _ => const SizedBox.shrink(),
+        },
+      ),
     );
   }
 
@@ -219,6 +233,11 @@ class _OcptElementEntry extends StatelessWidget {
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: ocptElementTrackingColor(context, element),
                 ),
+              ),
+              OcptConflictRowMark(
+                tableName: 'elements',
+                rowId: element.id,
+                mode: OcptWorkspaceMode.resources,
               ),
             ],
           ),

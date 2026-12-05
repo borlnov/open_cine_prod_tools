@@ -115,13 +115,15 @@ class OcptResourcesPersonSheetView extends StatelessWidget {
             customLabel: "",
           ),
         ),
-        onPositionUpdated: (id, {required positionId, required customLabel}) => peopleBloc.add(
-          OcptResourcesPositionUpdatedEvent(
-            id: id,
-            positionId: positionId,
-            customLabel: customLabel,
-          ),
-        ),
+        onPositionUpdated: (id, {required positionId, required customLabel, required bases}) =>
+            peopleBloc.add(
+              OcptResourcesPositionUpdatedEvent(
+                id: id,
+                positionId: positionId,
+                customLabel: customLabel,
+                bases: bases,
+              ),
+            ),
         onPositionRemoved: (id) => peopleBloc.add(OcptResourcesPositionRemovedEvent(id: id)),
         onSkillAdded: (label) =>
             peopleBloc.add(OcptResourcesSkillAddedEvent(personId: selectedPerson.id, label: label)),
@@ -153,6 +155,7 @@ class OcptResourcesPersonSheetView extends StatelessWidget {
               required startMinute,
               required endMinute,
               required reason,
+              required bases,
             }) => peopleBloc.add(
               OcptResourcesUnavailabilityUpdatedEvent(
                 id: id,
@@ -162,6 +165,7 @@ class OcptResourcesPersonSheetView extends StatelessWidget {
                 startMinute: startMinute,
                 endMinute: endMinute,
                 reason: reason,
+                bases: bases,
               ),
             ),
         onUnavailabilityRemoved: (id) =>

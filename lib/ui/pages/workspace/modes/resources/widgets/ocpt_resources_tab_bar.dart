@@ -5,8 +5,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_resources_conflict_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_tab.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
 /// The four-tab segmented control at the top of the resources mode's left dock: a rounded strip
 /// over `surfaceContainerLowest`, each tab sharing the strip's width equally, the active one
@@ -37,17 +40,27 @@ class OcptResourcesTabBar extends StatelessWidget {
           color: theme.colorScheme.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusMedium),
         ),
-        child: Row(
-          children: [
-            for (final tab in OcptResourcesTab.values)
-              Expanded(
-                child: _OcptResourcesTabEntry(
-                  label: ocptResourcesTabLabel(Tr.of(context), tab),
-                  isActive: tab == activeTab,
-                  onTap: () => onTabSelected(tab),
-                ),
-              ),
-          ],
+        child: OcptConflictsBuilder(
+          builder: (context, state) {
+            final tabsInConflict = ocptResourcesTabsInConflict(
+              state.openFieldCards,
+              state.fieldContext.places,
+            );
+
+            return Row(
+              children: [
+                for (final tab in OcptResourcesTab.values)
+                  Expanded(
+                    child: _OcptResourcesTabEntry(
+                      label: ocptResourcesTabLabel(Tr.of(context), tab),
+                      isActive: tab == activeTab,
+                      hasConflict: tabsInConflict.contains(tab),
+                      onTap: () => onTabSelected(tab),
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -62,11 +75,19 @@ class _OcptResourcesTabEntry extends StatelessWidget {
   /// Whether this is the currently active tab.
   final bool isActive;
 
+  /// Whether an object of this tab has an open conflict, which a dot after the label tells.
+  final bool hasConflict;
+
   /// Called when this entry is tapped.
   final VoidCallback onTap;
 
   /// Class constructor
-  const _OcptResourcesTabEntry({required this.label, required this.isActive, required this.onTap});
+  const _OcptResourcesTabEntry({
+    required this.label,
+    required this.isActive,
+    required this.hasConflict,
+    required this.onTap,
+  });
 
   /// Build the resources tab entry as an [InkWell].
   @override
@@ -86,15 +107,40 @@ class _OcptResourcesTabEntry extends StatelessWidget {
               : Colors.transparent,
           borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusSmall),
         ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: color,
-            fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
-          ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            // The dot sits over the corner of the tab, so that it never takes room from the label.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: color,
+                  fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
+                ),
+              ),
+            ),
+            if (hasConflict)
+              Positioned(
+                top: 0,
+                right: 3,
+                child: Tooltip(
+                  message: Tr.of(context).conflictTabMarkTooltip,
+                  child: Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: ocptWarningColor(context),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

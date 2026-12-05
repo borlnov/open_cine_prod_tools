@@ -7,18 +7,50 @@ import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erasure_scrub.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_knowledge_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_key.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_version.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_synchronised_tables.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_changeset.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_stamp.dart';
-import 'package:open_cine_prod_tools/models/sync/ocpt_screenplay_merge_conflict.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_merge_failure.dart';
+import 'package:open_cine_prod_tools/types/ocpt_merge_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:uuid/uuid.dart';
+
+/// How an attempt to apply one received changeset went: applied (with what it touched), parked for
+/// a reason, or failed on the database.
+class _OcptApplyAttempt {
+  /// What the changeset touched, when it was applied.
+  final OcptAppliedChanges changes;
+
+  /// Why it has to be parked, or null.
+  final OcptParkedChangesetReason? parkedReason;
+
+  /// What failed on the database, or null.
+  final Object? failure;
+
+  /// Create the attempt that applied, touching [changes].
+  const _OcptApplyAttempt.applied(this.changes) : parkedReason = null, failure = null;
+
+  /// Create the attempt that has to park the changeset, for [parkedReason].
+  const _OcptApplyAttempt.parked(OcptParkedChangesetReason this.parkedReason)
+    : changes = OcptAppliedChanges.none,
+      failure = null;
+
+  /// Create the attempt that failed on the database, with [failure] as detail.
+  const _OcptApplyAttempt.failed(this.failure)
+    : changes = OcptAppliedChanges.none,
+      parkedReason = null;
+}
 
 /// Turn a replica's own un-pushed local edits into a changeset and append it to a relay
 /// ([pushLocalEdits]), and apply every changeset a relay holds that this replica hasn't seen yet
@@ -30,6 +62,9 @@ import 'package:uuid/uuid.dart';
 /// the same identifier `sync_relay_cursors.relayId` keys a replica's own delivery state by, since a
 /// device can be paired with more than one relay over its lifetime.
 class OcptChangesetService extends AbsOcptService {
+  /// The databases whose knowledge of the other devices this service has seeded.
+  static final _isSeeded = Expando<bool>('knowledgeSeeded');
+
   /// The per-column merge every incoming changeset is applied through.
   final OcptMergeService mergeService;
 
@@ -76,14 +111,26 @@ class OcptChangesetService extends AbsOcptService {
     required String relayId,
     required String deviceId,
   }) async {
-    final highWaterMark = await _outboxHighWaterMark(database: database, relayId: relayId);
+    // The edits of a text are recorded in the history first, so they leave with the rest.
+    final sealed = await mergeService.sealScreenplayTexts(fileDatabase: database);
+    if (!sealed.status.isSuccess) {
+      return StatusWithExtraInfo(
+        status: OcptRemoteStorageStatus.unreachable,
+        extraInfo: OcptSyncMergeFailure(
+          error: sealed.extraInfo ?? StateError("The sealing of the screenplay texts failed"),
+          stackTrace: StackTrace.current,
+        ),
+      );
+    }
 
-    final stamps =
-        await (database.select(database.ocptRowFieldVersionsTable)..where(
-              (table) =>
-                  table.deviceId.equals(deviceId) & table.version.isBiggerThanValue(highWaterMark),
-            ))
-            .get();
+    await _seedKnowledge(database, deviceId);
+
+    final highWaterMark = await _outboxHighWaterMark(database: database, relayId: relayId);
+    final stamps = await _unpushedStamps(
+      database: database,
+      deviceId: deviceId,
+      highWaterMark: highWaterMark,
+    );
 
     if (stamps.isEmpty) {
       return const StatusWithExtraInfo(status: OcptRemoteStorageStatus.ok);
@@ -96,6 +143,23 @@ class OcptChangesetService extends AbsOcptService {
     final grouped = <(String tableName, String rowId), List<OcptRowFieldVersionRow>>{};
     for (final stamp in stamps) {
       grouped.putIfAbsent((stamp.targetTableName, stamp.rowId), () => []).add(stamp);
+    }
+
+    // The floor stamps (`ocptFloorStampVersion`) of the rows that leave: what a creation says of
+    // its columns nobody typed in, which the other replicas create the row with.
+    final floors =
+        await (database.select(database.ocptRowFieldVersionsTable)..where(
+              (table) =>
+                  table.deviceId.equals(deviceId) & table.version.equals(ocptFloorStampVersion),
+            ))
+            .get();
+    for (final floor in floors) {
+      final row = grouped[(floor.targetTableName, floor.rowId)];
+      if (row != null &&
+          !ocptLocalTombstonedTables.contains(floor.targetTableName) &&
+          !ocptIsLocalColumn(floor.targetTableName, floor.columnName)) {
+        row.add(floor);
+      }
     }
 
     final fieldStamps = <OcptFieldStamp>[];
@@ -155,7 +219,20 @@ class OcptChangesetService extends AbsOcptService {
         originDeviceId: deviceId,
         lamport: maxVersion,
         createdAt: DateTime.now(),
-        payload: OcptChangeset(fieldStamps: fieldStamps).encode(),
+        payload: OcptChangeset(
+          fieldStamps: fieldStamps,
+          knowledge: {
+            for (final entry in (await OcptKnowledgeOps.load(database)).entries)
+              if (!entry.value.isEmpty && entry.key != deviceId) entry.key: entry.value,
+          },
+          sinceVersion: highWaterMark,
+          quietTicks: await OcptKnowledgeOps.loadQuietTicksBetween(
+            database: database,
+            deviceId: deviceId,
+            from: highWaterMark,
+            to: maxVersion,
+          ),
+        ).encode(),
       ),
     );
     if (!appended.status.isSuccess) {
@@ -183,19 +260,41 @@ class OcptChangesetService extends AbsOcptService {
   /// this one call, not one per changeset. When [storage] has nothing new, this does nothing: no
   /// merge runs and [relayId]'s cursor is left untouched.
   ///
-  /// Returns every [OcptScreenplayMergeConflict] raised while applying any of those changesets, in
-  /// the order they were applied — empty when nothing conflicted, which is the ordinary case — or
-  /// the status of a [storage] that could not be read, with nothing applied. A changeset the merge
-  /// refuses answers `unreachable` with the merge's own detail and the cursor is not advanced, so
-  /// the next pull reads the batch again; the changesets applied before it stay applied. A failure
-  /// of the database itself is not answered but raised, for the caller to settle.
+  /// **A changeset never blocks the others.** One the merge cannot apply — a row naming one this
+  /// replica does not hold yet, a table or a column it does not know, a payload it cannot read — is
+  /// parked in `sync_parked_changesets` and the cursor moves past it. Every parked changeset is
+  /// tried again at the start of each pull and after each changeset applied, so one waiting for a
+  /// row that arrives later (through this relay or another) applies as soon as it can. Once a
+  /// changeset of a device is parked, the later ones of that device are parked behind it; the other
+  /// devices' are not held back. Parking is safe because the resolution of a column is
+  /// commutative: the order changesets apply in does not change the result.
+  ///
+  /// Returns what applying any of those changesets touched ([OcptAppliedChanges], empty when
+  /// nothing was applied) or the status of a [storage] that could not be read, with nothing
+  /// applied. [beforeApply] runs once, before the first changeset the pull applies (parked ones
+  /// replayed included), and is awaited: it writes what the person is typing, so that the stamp of
+  /// that edit exists before the peer's write meets it. It is not run again for the others of the
+  /// pull: a backlog would write, and have the mode read its data again, once per changeset, and
+  /// what is typed meanwhile is told by the bases of its save. A failure of the
+  /// project database while applying one answers `unreachable` with its detail and the cursor is
+  /// not advanced, so the next pull reads the batch again; the changesets applied before it stay
+  /// applied.
   @useResult
-  Future<ResultWithStatus<OcptRemoteStorageStatus, List<OcptScreenplayMergeConflict>>>
-  pullAndApply({
+  Future<ResultWithStatus<OcptRemoteStorageStatus, OcptAppliedChanges>> pullAndApply({
     required OcptProjectDatabase database,
     required OcptRemoteStorage storage,
     required String relayId,
+    bool retriesEveryParked = false,
+    Future<void> Function()? beforeApply,
   }) async {
+    final hook = _oncePerPull(beforeApply);
+    await _seedKnowledge(database, null);
+    var changes = await _replayParked(
+      database: database,
+      retriesEveryParked: retriesEveryParked,
+      beforeApply: hook,
+    );
+
     final cursor = await _lastAppliedSequence(database: database, relayId: relayId);
     final read = await storage.readSince(cursor);
     final stored = read.value;
@@ -203,30 +302,53 @@ class OcptChangesetService extends AbsOcptService {
       return ResultWithStatus(status: read.status, extraInfo: read.extraInfo);
     }
     if (stored.isEmpty) {
-      return const ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: []);
+      return ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: changes);
     }
 
     var highestSequence = cursor;
-    final conflicts = <OcptScreenplayMergeConflict>[];
     for (final entry in stored) {
-      final applied = await mergeService.applyChangeset(
-        fileDatabase: database,
-        changeset: OcptChangeset.decode(entry.envelope.payload),
-      );
-      final appliedConflicts = applied.value;
-      if (applied.isError || appliedConflicts == null) {
-        // The cursor stays where it was, so the next pull reads this changeset again.
-        return ResultWithStatus(
-          status: OcptRemoteStorageStatus.unreachable,
-          extraInfo: applied.extraInfo,
-        );
+      if (await _isParked(database: database, relayId: relayId, sequence: entry.sequenceNumber)) {
+        // Read again after a failure of the database kept the cursor back: already parked, and
+        // with the reason it was parked for.
+        if (entry.sequenceNumber > highestSequence) {
+          highestSequence = entry.sequenceNumber;
+        }
+        continue;
       }
 
-      conflicts.addAll(appliedConflicts);
+      final isBehindParked = await _hasParkedChangesetOf(
+        database: database,
+        relayId: relayId,
+        originDeviceId: entry.envelope.originDeviceId,
+      );
+      final attempt = isBehindParked
+          ? const _OcptApplyAttempt.parked(OcptParkedChangesetReason.missingDependency)
+          : await _tryApply(
+              database,
+              entry.envelope.payload,
+              entry.sequenceNumber,
+              beforeApply: hook,
+            );
+      final failure = attempt.failure;
+      if (failure != null) {
+        // The cursor stays where it was, so the next pull reads this changeset again.
+        return ResultWithStatus(status: OcptRemoteStorageStatus.unreachable, extraInfo: failure);
+      }
+
+      final reason = attempt.parkedReason;
+      if (reason != null) {
+        await _park(database: database, relayId: relayId, entry: entry, reason: reason);
+      } else {
+        changes = changes.merge(attempt.changes);
+      }
+
       if (entry.sequenceNumber > highestSequence) {
         highestSequence = entry.sequenceNumber;
       }
     }
+
+    // What a changeset of this batch was waiting for may have come with the rest of it.
+    changes = changes.merge(await _replayParked(database: database, beforeApply: hook));
 
     await _advanceLastAppliedSequence(
       database: database,
@@ -234,19 +356,118 @@ class OcptChangesetService extends AbsOcptService {
       sequence: highestSequence,
     );
 
-    return ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: conflicts);
+    return ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: changes);
   }
+
+  /// Summarise the changesets this replica holds parked, whatever relay carried them: how many, and
+  /// the reason most of them wait for (null when none does) — what the sync status panel shows.
+  Future<({int count, OcptParkedChangesetReason? dominantReason})> parkedSummary({
+    required OcptProjectDatabase database,
+  }) async {
+    final rows = await database.select(database.ocptSyncParkedChangesetsTable).get();
+
+    final counts = <OcptParkedChangesetReason, int>{};
+    for (final row in rows) {
+      counts[row.reason] = (counts[row.reason] ?? 0) + 1;
+    }
+
+    OcptParkedChangesetReason? dominant;
+    for (final reason in OcptParkedChangesetReason.values) {
+      if ((counts[reason] ?? 0) > (counts[dominant] ?? 0)) {
+        dominant = reason;
+      }
+    }
+
+    return (count: rows.length, dominantReason: dominant);
+  }
+
+  /// Bring the erasures of [database] up to date, as [deviceId]: write the fact
+  /// (`person_erasures`, stamped, pushed with the next changeset) of every erasure this replica
+  /// recorded only locally (`local_erasures`, a project erased from before facts existed), record
+  /// in `local_erasures` every erasure the facts name and this replica lacks (a project joined
+  /// from a snapshot), and scrub what the facts say is erased. Does nothing once everything
+  /// agrees. An old local erasure of a person who is **live and not blank** (a version restore
+  /// brought them back under a build that did not know the facts) is no erasure any more: it is
+  /// forgotten rather than turned into a fact that would erase them.
+  Future<void> syncErasureFacts({
+    required OcptProjectDatabase database,
+    required String deviceId,
+  }) => database.transaction(() async {
+    await _forgetRestoredErasures(database);
+    final missing = await database
+        .customSelect(
+          'SELECT l.person_id AS id, l.erased_at AS at FROM local_erasures l '
+          'WHERE l.person_id NOT IN (SELECT person_id FROM person_erasures)',
+        )
+        .get();
+    if (missing.isNotEmpty) {
+      final stamps = await OcptRowStampService.seed(database: database, deviceId: deviceId);
+      for (final row in missing) {
+        final id = row.read<String>('id');
+        await OcptRowStampService.writeAndStamp(
+          database: database,
+          table: database.ocptPersonErasuresTable,
+          rowId: id,
+          current: null,
+          next: OcptPersonErasureRow(
+            personId: id,
+            erasedAt: (await (database.select(
+              database.ocptLocalErasuresTable,
+            )..where((table) => table.personId.equals(id))).getSingle()).erasedAt.toUtc(),
+            isDeleted: false,
+          ),
+          stamps: stamps,
+        );
+      }
+      await stamps.flush(database);
+    }
+
+    if ((await OcptErasureScrub.erasedIdsOf(database)).isNotEmpty) {
+      await OcptErasureScrub.scrub(database: database, ownDeviceId: deviceId);
+    }
+  });
+
+  /// Tell whether [database] holds a `scenes` row no stamp names: a project shared before `scenes`
+  /// was synchronised, whose rows were never pushed (see [stampUnstampedScenes]).
+  Future<bool> hasUnstampedScenes({required OcptProjectDatabase database}) async =>
+      (await _unstampedScenes(database: database)).isNotEmpty;
+
+  /// Stamp, as written by [deviceId], every `scenes` row of [database] that no stamp names yet.
+  ///
+  /// The upgrade step of a project that was shared before `scenes` was synchronised: its rows were
+  /// never stamped, so none of them was ever pushed, and each replica holds scene ids of its own.
+  /// Once stamped they leave with the next push, and the duplicates the replicas minted for the
+  /// same scene are folded together by the derivation that follows their arrival. A stamp needs
+  /// the device id, which a schema migration does not have, hence a step of the session. Does
+  /// nothing once every row is stamped.
+  Future<void> stampUnstampedScenes({
+    required OcptProjectDatabase database,
+    required String deviceId,
+  }) => database.transaction(() async {
+    final unstamped = await _unstampedScenes(database: database);
+    if (unstamped.isEmpty) {
+      return;
+    }
+
+    final stamps = await OcptRowStampService.seed(database: database, deviceId: deviceId);
+    for (final row in unstamped) {
+      stamps.stampExistingRow(table: database.ocptScenesTable, rowId: row.id, row: row);
+    }
+    await stamps.flush(database);
+  });
 
   /// Run [pushLocalEdits] followed by [pullAndApply], against the very same [relayId]: what a
   /// replica
   /// runs to both publish what it changed and absorb what everyone else did, in one call. Returns
   /// whatever [pullAndApply] returns — [pushLocalEdits] never merges anything inbound, so it never
   /// raises a conflict of its own.
-  Future<ResultWithStatus<OcptRemoteStorageStatus, List<OcptScreenplayMergeConflict>>> syncOnce({
+  Future<ResultWithStatus<OcptRemoteStorageStatus, OcptAppliedChanges>> syncOnce({
     required OcptProjectDatabase database,
     required OcptRemoteStorage storage,
     required String relayId,
     required String deviceId,
+    bool retriesEveryParked = false,
+    Future<void> Function()? beforeApply,
   }) async {
     final pushed = await pushLocalEdits(
       database: database,
@@ -258,7 +479,13 @@ class OcptChangesetService extends AbsOcptService {
       return ResultWithStatus(status: pushed.status, extraInfo: pushed.extraInfo);
     }
 
-    return pullAndApply(database: database, storage: storage, relayId: relayId);
+    return pullAndApply(
+      database: database,
+      storage: storage,
+      relayId: relayId,
+      retriesEveryParked: retriesEveryParked,
+      beforeApply: beforeApply,
+    );
   }
 
   /// Count how many of [deviceId]'s own `row_field_versions` stamps against [database] have not
@@ -277,7 +504,96 @@ class OcptChangesetService extends AbsOcptService {
     required String deviceId,
   }) async {
     final highWaterMark = await _outboxHighWaterMark(database: database, relayId: relayId);
+    final stamps = await _unpushedStamps(
+      database: database,
+      deviceId: deviceId,
+      highWaterMark: highWaterMark,
+    );
 
+    return stamps.length;
+  }
+
+  /// Get the position of [relayId]'s changeset log this replica's file already reflects, as an
+  /// [OcptSequenceNumber] — its `lastAppliedSequence`, [OcptSequenceNumber.zero] when this replica
+  /// has pulled nothing from [relayId] yet.
+  ///
+  /// What a snapshot published in the same breath as a push declares as its own
+  /// [OcptSnapshotDescriptor.sequenceUpTo]: the relay drops every changeset at or below that
+  /// number once it holds the snapshot, so it has to be a position **in the relay's log** that the
+  /// snapshot really covers. A changeset parked for [relayId] is not in the file, so the position
+  /// stops short of the lowest one. `outboxHighWaterMark` is not one — it is a Lamport version of
+  /// this device's own stamps, a number of another nature — and a relay already holding another
+  /// replica's changesets would lose those this file never applied. A changeset this replica has
+  /// just pushed sits above that position and stays on the relay, where a joiner applies it again,
+  /// harmlessly, since applying one is idempotent. Behaviourally inert on its own, exactly like
+  /// [countUnpushedEdits]: nothing about calling this changes [relayId]'s cursor or anything else
+  /// in [database].
+  Future<OcptSequenceNumber> appliedSequence({
+    required OcptProjectDatabase database,
+    required String relayId,
+  }) async {
+    final applied = await _lastAppliedSequence(database: database, relayId: relayId);
+    final lowestParked =
+        await (database.select(database.ocptSyncParkedChangesetsTable)
+              ..where((table) => table.relayId.equals(relayId))
+              ..orderBy([(table) => OrderingTerm.asc(table.sequence)])
+              ..limit(1))
+            .getSingleOrNull();
+
+    // A changeset this replica holds parked is not in its file: it must stay on the relay.
+    return lowestParked == null || lowestParked.sequence > applied.value
+        ? applied
+        : OcptSequenceNumber(lowestParked.sequence - 1);
+  }
+
+  /// Forget the `local_erasures` of the people who have no fact and whose row is live and not
+  /// blank.
+  Future<void> _forgetRestoredErasures(OcptProjectDatabase database) async {
+    final stale = await database
+        .customSelect(
+          'SELECT l.person_id AS id FROM local_erasures l '
+          'WHERE l.person_id NOT IN (SELECT person_id FROM person_erasures)',
+        )
+        .get();
+    for (final entry in stale) {
+      final id = entry.read<String>('id');
+      final row = await (database.select(
+        database.ocptPeopleTable,
+      )..where((table) => table.id.equals(id))).getSingleOrNull();
+      final isBlank =
+          row == null ||
+          row.copyWithCompanion(OcptErasureScrub.personErasureCompanion) ==
+              row.copyWith(isDeleted: true);
+      if (!isBlank && !row.isDeleted) {
+        await (database.delete(
+          database.ocptLocalErasuresTable,
+        )..where((table) => table.personId.equals(id))).go();
+      }
+    }
+  }
+
+  /// Seed what [database] knows of the other devices' writes from the stamps it holds, for the
+  /// devices it has no record of (a project brought up to date, a copy of another replica's file),
+  /// and forget the quiet ticks nobody can still need. Once per open project: the writes of a
+  /// device applied since are recorded as they are applied. Does nothing when the merge service
+  /// has no device id to tell its own writes by.
+  Future<void> _seedKnowledge(OcptProjectDatabase database, String? knownDeviceId) async {
+    final ownDeviceId = knownDeviceId ?? await mergeService.deviceId?.call();
+    if (ownDeviceId != null && _isSeeded[database] != true) {
+      await OcptKnowledgeOps.seed(database: database, ownDeviceId: ownDeviceId);
+      await OcptKnowledgeOps.pruneQuietTicks(database: database, ownDeviceId: ownDeviceId);
+      _isSeeded[database] = true;
+    }
+  }
+
+  /// Get the stamps [deviceId] wrote at a version above [highWaterMark] that a changeset carries:
+  /// not the ones of a column that is local to each replica, nor of a table kept local, which an
+  /// earlier build, or the restore of an old version, may have left behind.
+  Future<List<OcptRowFieldVersionRow>> _unpushedStamps({
+    required OcptProjectDatabase database,
+    required String deviceId,
+    required int highWaterMark,
+  }) async {
     final stamps =
         await (database.select(database.ocptRowFieldVersionsTable)..where(
               (table) =>
@@ -285,24 +601,220 @@ class OcptChangesetService extends AbsOcptService {
             ))
             .get();
 
-    return stamps.length;
+    return [
+      for (final stamp in stamps)
+        if (!ocptLocalTombstonedTables.contains(stamp.targetTableName) &&
+            !ocptIsLocalColumn(stamp.targetTableName, stamp.columnName))
+          stamp,
+    ];
   }
 
-  /// Get [relayId]'s current `outboxHighWaterMark` against [database], as [pushLocalEdits] itself
-  /// would
-  /// read it, wrapped as an [OcptSequenceNumber] — [OcptSequenceNumber.zero] when this replica has
-  /// appended nothing to [relayId] yet.
-  ///
-  /// A read-only counterpart to [_outboxHighWaterMark], for a caller outside this service that
-  /// needs the position a just-published changeset log stands at right now — the create-and-share
-  /// orchestration reads this immediately after [pushLocalEdits] to know what a snapshot it
-  /// publishes in the same breath should declare as its own [OcptSnapshotDescriptor.sequenceUpTo].
-  /// Behaviourally inert on its own, exactly like [countUnpushedEdits]: nothing about calling this
-  /// changes [relayId]'s cursor or anything else in [database].
-  Future<OcptSequenceNumber> highestAppendedSequence({
+  /// Get every `scenes` row of [database] that no `row_field_versions` stamp names.
+  Future<List<OcptSceneRow>> _unstampedScenes({required OcptProjectDatabase database}) async {
+    final scenes = await database.select(database.ocptScenesTable).get();
+    if (scenes.isEmpty) {
+      return const [];
+    }
+
+    final stamped =
+        (await (database.select(database.ocptRowFieldVersionsTable)..where(
+                  (table) => table.targetTableName.equals(database.ocptScenesTable.actualTableName),
+                ))
+                .get())
+            .map((row) => row.rowId)
+            .toSet();
+
+    return scenes.where((row) => !stamped.contains(row.id)).toList();
+  }
+
+  /// Get [beforeApply] as a hook that runs it the first time it is asked, and never again: what
+  /// one pull flushes before applying its changesets.
+  Future<void> Function()? _oncePerPull(Future<void> Function()? beforeApply) {
+    if (beforeApply == null) {
+      return null;
+    }
+
+    var isDone = false;
+
+    return () async {
+      if (isDone) {
+        return;
+      }
+      isDone = true;
+      await beforeApply();
+    };
+  }
+
+  /// Decode and apply the changeset [payload], and say how it went: applied, parked for a reason,
+  /// or failed on the database.
+  Future<_OcptApplyAttempt> _tryApply(
+    OcptProjectDatabase database,
+    Uint8List payload,
+    OcptSequenceNumber sequence, {
+    Future<void> Function()? beforeApply,
+  }) async {
+    OcptChangeset? changeset;
+    try {
+      changeset = OcptChangeset.decode(payload);
+    } catch (_) {
+      logger.w("The changeset at sequence ${sequence.value} cannot be read: it is parked");
+    }
+
+    if (changeset == null) {
+      return const _OcptApplyAttempt.parked(OcptParkedChangesetReason.unreadable);
+    }
+
+    // A changeset of an older format applies like any other: the text it stamps as a column is a
+    // local column here and is dropped, and a snapshot row it carries is ignored. The text itself
+    // reaches the others once its sender updates and seals its own.
+    final isOlder = changeset.format < OcptChangeset.currentFormat;
+    // What this replica's person is typing is written first, so that its stamp exists and knows
+    // what it replaces when the changeset meets it.
+    await beforeApply?.call();
+    final applied = await mergeService.applyChangeset(fileDatabase: database, changeset: changeset);
+
+    return switch (applied.status) {
+      OcptMergeStatus.ok => _OcptApplyAttempt.applied(applied.value ?? OcptAppliedChanges.none),
+      OcptMergeStatus.unknownTable || OcptMergeStatus.unknownColumn => _OcptApplyAttempt.parked(
+        isOlder ? OcptParkedChangesetReason.olderPeer : OcptParkedChangesetReason.newerPeer,
+      ),
+      OcptMergeStatus.missingDependency => _OcptApplyAttempt.parked(
+        isOlder ? OcptParkedChangesetReason.olderPeer : OcptParkedChangesetReason.missingDependency,
+      ),
+      OcptMergeStatus.databaseError => _OcptApplyAttempt.failed(applied.extraInfo),
+    };
+  }
+
+  /// Keep [entry] aside in `sync_parked_changesets`, for [reason].
+  Future<void> _park({
     required OcptProjectDatabase database,
     required String relayId,
-  }) async => OcptSequenceNumber(await _outboxHighWaterMark(database: database, relayId: relayId));
+    required OcptStoredChangeset entry,
+    required OcptParkedChangesetReason reason,
+  }) async {
+    logger.w("The changeset at sequence ${entry.sequenceNumber.value} is parked: ${reason.name}");
+
+    // What concerns an erased person's own rows does not stay in it.
+    final stripped = await OcptErasureScrub.stripPayload(
+      database: database,
+      payload: entry.envelope.payload,
+    );
+
+    await database
+        .into(database.ocptSyncParkedChangesetsTable)
+        .insertOnConflictUpdate(
+          OcptSyncParkedChangesetsTableCompanion.insert(
+            relayId: relayId,
+            sequence: entry.sequenceNumber.value,
+            changesetId: entry.envelope.changesetId,
+            originDeviceId: entry.envelope.originDeviceId,
+            payload: stripped ?? entry.envelope.payload,
+            reason: reason,
+            parkedAt: DateTime.now(),
+          ),
+        );
+  }
+
+  /// Tell whether the changeset at [sequence] of [relayId] is already parked.
+  Future<bool> _isParked({
+    required OcptProjectDatabase database,
+    required String relayId,
+    required OcptSequenceNumber sequence,
+  }) async {
+    final rows =
+        await (database.select(database.ocptSyncParkedChangesetsTable)
+              ..where(
+                (table) => table.relayId.equals(relayId) & table.sequence.equals(sequence.value),
+              )
+              ..limit(1))
+            .get();
+
+    return rows.isNotEmpty;
+  }
+
+  /// Tell whether a changeset written by [originDeviceId] is parked from [relayId]: whatever that
+  /// device sent after it, through the same relay, has to wait behind it, so its edits still apply
+  /// in the order it made them. Another relay's order says nothing about this one's.
+  Future<bool> _hasParkedChangesetOf({
+    required OcptProjectDatabase database,
+    required String relayId,
+    required String originDeviceId,
+  }) async {
+    final rows =
+        await (database.select(database.ocptSyncParkedChangesetsTable)
+              ..where(
+                (table) =>
+                    table.relayId.equals(relayId) & table.originDeviceId.equals(originDeviceId),
+              )
+              ..limit(1))
+            .get();
+
+    return rows.isNotEmpty;
+  }
+
+  /// Try again every parked changeset, whichever relay carried it — what one is waiting for may
+  /// arrive through another — in the order they were parked, until a whole pass applies none, and
+  /// answer what they touched.
+  ///
+  /// A parked changeset that still cannot be applied stays parked, and holds back the later ones of
+  /// its own device on its own relay for this pass; the other devices' changesets are not held
+  /// back.
+  ///
+  /// Only the changesets waiting for another one (`missingDependency`) are tried, since what they
+  /// wait for can arrive at any time; the others — an unknown table or column, an older or newer
+  /// peer, an unreadable payload — only change with a new build, so [retriesEveryParked], set once
+  /// per session, tries them too. One that is not tried still holds back its device.
+  Future<OcptAppliedChanges> _replayParked({
+    required OcptProjectDatabase database,
+    bool retriesEveryParked = false,
+    Future<void> Function()? beforeApply,
+  }) async {
+    var changes = OcptAppliedChanges.none;
+
+    var progressed = true;
+    while (progressed) {
+      progressed = false;
+
+      final parked =
+          await (database.select(database.ocptSyncParkedChangesetsTable)..orderBy([
+                (table) => OrderingTerm.asc(table.parkedAt),
+                (table) => OrderingTerm.asc(table.sequence),
+              ]))
+              .get();
+      final blockedDevices = <String>{};
+
+      for (final row in parked) {
+        if (blockedDevices.contains('${row.relayId}|${row.originDeviceId}')) {
+          continue;
+        }
+
+        if (!retriesEveryParked && row.reason != OcptParkedChangesetReason.missingDependency) {
+          blockedDevices.add('${row.relayId}|${row.originDeviceId}');
+          continue;
+        }
+
+        final attempt = await _tryApply(
+          database,
+          row.payload,
+          OcptSequenceNumber(row.sequence),
+          beforeApply: beforeApply,
+        );
+        if (attempt.parkedReason != null || attempt.failure != null) {
+          blockedDevices.add('${row.relayId}|${row.originDeviceId}');
+          continue;
+        }
+
+        await (database.delete(database.ocptSyncParkedChangesetsTable)..where(
+              (table) => table.relayId.equals(row.relayId) & table.sequence.equals(row.sequence),
+            ))
+            .go();
+        changes = changes.merge(attempt.changes);
+        progressed = true;
+      }
+    }
+
+    return changes;
+  }
 
   /// Get [relayId]'s current `lastAppliedSequence` against [database], or [OcptSequenceNumber.zero]
   /// when this replica has never pulled anything from it yet.

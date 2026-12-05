@@ -16,6 +16,12 @@ enum OcptShotListRightDockTab {
   /// The read-only metadata of the shot list as a whole.
   metadata,
 
+  /// {@macro open_cine_prod_tools.consistencyDockTab}
+  alerts,
+
   /// {@macro open_cine_prod_tools.versionsDockTab}
   versions,
+
+  /// {@macro open_cine_prod_tools.conflictsDockTab}
+  conflicts,
 }

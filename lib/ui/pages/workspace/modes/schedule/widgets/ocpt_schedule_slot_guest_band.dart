@@ -285,6 +285,8 @@ class _GuestTextLine extends StatelessWidget {
       value: value,
       hintText: hintText,
       onChanged: onChanged,
+      conflictTableName: keySuffix == 'notes' ? 'shooting_slot_guests' : null,
+      conflictRowId: guestId,
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erasure_scrub.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_asset_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_detail_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
@@ -35,59 +36,6 @@ import 'package:uuid/uuid.dart';
 /// **[deletePerson] is an erasure, not a plain tombstone**. See its own doc comment for exactly
 /// which columns are blanked.
 class OcptPeopleService extends AbsOcptService {
-  /// The write [deletePerson] uses to blank a person's personal columns.
-  ///
-  /// **Every column of `people` is blanked, except the four that are not personal data**: `id`
-  /// (an opaque identifier, needed for the tombstone to mean anything), `sortKey` (list ordering,
-  /// carries no information about the person), `isDeleted` (the tombstone itself, set to true
-  /// rather than blanked) and `colorIndex` (an arbitrary palette index, not personal data). Every
-  /// other column — name, contact details, address, birth date, transport/accommodation/travel
-  /// notes, diet, allergies, measurements, sizes, HMC notes, image rights status/date/asset, free
-  /// notes — held
-  /// something about the person and is reset to its table default (empty string, `null`, or
-  /// [OcptImageRightsStatus.notApplicable] for the one enum column) in this single write.
-  /// `maxDailyPresenceMinutes` is blanked with them: it is personal data of the same nature as
-  /// `minorNotes`, the two constraints being thought about together on the sheet.
-  /// `commuteKmMilli`/`mileageRateId` are blanked for the same reason: a one-way commute distance
-  /// says roughly where somebody lives, which is exactly the kind of fact this erasure exists to
-  /// take out of the file.
-  static const _erasureCompanion = OcptPeopleTableCompanion(
-    isDeleted: Value(true),
-    firstName: Value(''),
-    lastName: Value(''),
-    email: Value(''),
-    phone: Value(''),
-    addressLine1: Value(''),
-    addressLine2: Value(''),
-    postalCode: Value(''),
-    city: Value(''),
-    region: Value(''),
-    country: Value(''),
-    birthDate: Value(null),
-    minorNotes: Value(''),
-    maxDailyPresenceMinutes: Value(null),
-    isTransportAutonomous: Value(null),
-    accommodationNotes: Value(''),
-    travelNotes: Value(''),
-    dietaryNotes: Value(''),
-    allergies: Value(''),
-    measurementHeight: Value(''),
-    measurementChest: Value(''),
-    measurementWaist: Value(''),
-    measurementHips: Value(''),
-    sizeTop: Value(''),
-    sizeBottom: Value(''),
-    sizeShoes: Value(''),
-    hmcNotes: Value(''),
-    imageRightsStatus: Value(OcptImageRightsStatus.notApplicable),
-    imageRightsDate: Value(null),
-    imageRightsAssetId: Value(null),
-    photoAssetId: Value(null),
-    notes: Value(''),
-    commuteKmMilli: Value(null),
-    mileageRateId: Value(null),
-  );
-
   /// The service minting and tombstoning the `assets` rows a person owns — their photo and their
   /// signed image rights release. Held rather than reached for, exactly as
   /// `OcptLocationsService` holds its own.
@@ -373,9 +321,10 @@ class OcptPeopleService extends AbsOcptService {
 
   /// Erase person [personId] from [database]:
   /// tombstones the row and blanks its personal columns in the same write — see
-  /// [_erasureCompanion] for exactly which ones — then records the erasure in `local_erasures`, the
-  /// local, never-synchronised table that lets a later version restore refuse to resurrect this
-  /// person (the restore side is `OcptProjectVersionsService`'s; this only writes the row).
+  /// [OcptErasureScrub.personErasureCompanion] for exactly which ones — then records the erasure in
+  /// `local_erasures`, the local, never-synchronised table that lets a later version restore refuse
+  /// to resurrect this person (the restore side is `OcptProjectVersionsService`'s; this only writes
+  /// the row), and the `person_erasures` fact that tells every other replica to do the same.
   ///
   /// Does nothing if [personId] doesn't exist or is already erased: an erasure only ever happens
   /// once, so a second call is a no-op rather than a second `local_erasures` row or a second write
@@ -433,7 +382,7 @@ class OcptPeopleService extends AbsOcptService {
         table: database.ocptPeopleTable,
         rowId: personId,
         current: row,
-        next: row.copyWithCompanion(_erasureCompanion),
+        next: row.copyWithCompanion(OcptErasureScrub.personErasureCompanion),
         stamps: stamps,
       );
 
@@ -506,6 +455,26 @@ class OcptPeopleService extends AbsOcptService {
           .insertOnConflictUpdate(
             OcptLocalErasuresTableCompanion.insert(personId: personId, erasedAt: DateTime.now()),
           );
+
+      // The fact of the erasure travels with it, and tells every replica to do the same.
+      final erasedAt = DateTime.now().toUtc();
+      await OcptRowStampService.writeAndStamp(
+        database: database,
+        table: database.ocptPersonErasuresTable,
+        rowId: personId,
+        current: null,
+        next: OcptPersonErasureRow(personId: personId, erasedAt: erasedAt, isDeleted: false),
+        stamps: stamps,
+      );
+
+      // What the merges set aside about them, and the changesets waiting parked, go in the same
+      // transaction, with no need to wait for another replica's changeset.
+      await OcptErasureScrub.scrubConflicts(
+        database: database,
+        stamps: stamps,
+        erasedIds: [personId],
+      );
+      await OcptErasureScrub.stripParked(database: database, erasedIds: {personId});
 
       await stamps.flush(database);
     });

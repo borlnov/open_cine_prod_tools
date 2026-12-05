@@ -245,10 +245,16 @@ void main() {
     database.ocptLocationsTable,
   )..where((table) => table.id.equals(id))).getSingle();
 
-  /// Every live scene's heading of [screenplayId] in [database], in source order — `scenes` is
-  /// derived and recomputed independently on each replica (never synchronised, ADR 0010), so this
-  /// compares structure rather than row identity, exactly as
-  /// `ocpt_screenplay_merge_convergence_test.dart`'s own `sceneHeadingsOf` does.
+  /// Every scene row of [database], tombstones included, as its identity columns, ordered by id.
+  Future<List<(String, int, String, bool)>> sceneIdentityRows(OcptProjectDatabase database) async {
+    final scenes = await (database.select(
+      database.ocptScenesTable,
+    )..orderBy([(table) => OrderingTerm.asc(table.id)])).get();
+
+    return [for (final scene in scenes) (scene.id, scene.position, scene.heading, scene.isDeleted)];
+  }
+
+  /// Every live scene's heading of [screenplayId] in [database], in source order.
   Future<List<String>> sceneHeadingsOf(OcptProjectDatabase database) async {
     final scenes =
         await (database.select(database.ocptScenesTable)
@@ -377,12 +383,16 @@ void main() {
 
       // Bring B online: a single pullAndApply catches up on everything appended since the
       // baseline, in one call.
-      final conflicts = (await deviceB.changesetService.pullAndApply(
+      final _ = await deviceB.changesetService.pullAndApply(
         database: replicaB,
         storage: storage,
         relayId: relayId,
-      )).value!;
-      expect(conflicts, isEmpty, reason: "B made no edit of its own, so this merges cleanly");
+      );
+      expect(
+        await replicaB.select(replicaB.ocptSyncConflictsTable).get(),
+        isEmpty,
+        reason: "B made no edit of its own, so this merges cleanly",
+      );
 
       // The screenplay text converges to A's restored text through the three-way merge — B's own
       // side of that merge is unchanged since the baseline, so this is the clean case.
@@ -402,27 +412,33 @@ void main() {
       expect((await locationRow(replicaB, backlot)).isDeleted, isTrue);
       expect(await liveLocationNames(replicaB), ['Office', 'Studio']);
 
-      // scenes is derived and recomputed independently on each replica, never merged nor
-      // synchronised — both must still show the very same live scene headings.
+      // The scenes converge row for row — ids and tombstones included, since a shot or a block
+      // names its scene by id — and show the very same live headings.
       const expectedHeadings = ['INT. HOUSE - DAY', 'EXT. STREET - NIGHT'];
       expect(await sceneHeadingsOf(replicaA), expectedHeadings);
       expect(await sceneHeadingsOf(replicaB), expectedHeadings);
+      expect(await sceneIdentityRows(replicaB), await sceneIdentityRows(replicaA));
 
-      // And `scenes` is never named by any changeset this whole scenario appended — the restore's
-      // own bulk rewrite of that table included (`OcptProjectVersionsService._applyPayload` stamps
-      // every table it restores except `scenes`).
+      // The restore's own bulk rewrite of `scenes` is stamped like any other table's, for the
+      // identity columns alone: no changeset ever names a scene's local geometry.
       final everyAppendedChangeset = (await storage.readSince(OcptSequenceNumber.zero)).value!;
       expect(
         everyAppendedChangeset,
         hasLength(2),
         reason: "the baseline push, and the restore's own",
       );
+      final sceneColumns = <String>{};
       for (final entry in everyAppendedChangeset) {
         final changeset = OcptChangeset.decode(entry.envelope.payload);
         for (final stamp in changeset.fieldStamps) {
-          expect(stamp.tableName, isNot('scenes'));
+          if (stamp.tableName == 'scenes') {
+            sceneColumns.add(stamp.columnName);
+          }
         }
       }
+      expect(sceneColumns, isNotEmpty);
+      expect(sceneColumns, isNot(contains('charStart')));
+      expect(sceneColumns, isNot(contains('charEnd')));
     },
   );
 }

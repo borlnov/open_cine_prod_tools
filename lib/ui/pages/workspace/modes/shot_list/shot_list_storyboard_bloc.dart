@@ -15,6 +15,8 @@ import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dar
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_pending_edit_key.dart';
+import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_pending_edits.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_pending_writes_status.dart';
@@ -199,15 +201,11 @@ class OcptShotListStoryboardBloc
     final written = await _writeAllPendingEdits(project: project, pending: pending);
     if (written.isError) {
       emitter(
-        state.copyToFlushFailed(
-          pendingFieldEdits: ocptPendingEditsAfterWrite(
-            current: state.pendingFieldEdits,
-            written: pending,
-          ),
-        ),
+        // What was typed stays pending: a refused write loses nothing.
+        state.copyToFlushFailed(pendingFieldEdits: state.pendingFieldEdits),
       );
 
-      return OcptPendingWritesStatus.ok;
+      return OcptPendingWritesStatus.failed;
     }
 
     await modeBloc.reload({OcptShotListReloadScope.storyboard});
@@ -330,10 +328,19 @@ class OcptShotListStoryboardBloc
       return;
     }
 
-    final replaced = await _storyboardService.replacePanelImage(
-      database: project.database,
-      panelId: event.panelId,
-      path: path,
+    final shown = modeBloc.state.storyboardSnapshot?.panelsByShotId.values
+        .expand((panels) => panels)
+        .firstWhereOrNull((panel) => panel.id == event.panelId);
+    final replaced = await ocptRunWithEditBases(
+      {
+        if (shown != null)
+          ('storyboard_panels', event.panelId): {'imageAssetId': shown.imageAssetId},
+      },
+      () => _storyboardService.replacePanelImage(
+        database: project.database,
+        panelId: event.panelId,
+        path: path,
+      ),
     );
     if (replaced.isError) {
       emitter(state.copyToWriteFailed());
@@ -398,11 +405,15 @@ class OcptShotListStoryboardBloc
     OcptShotListPanelCommentChangedEvent event,
     Emitter<OcptShotListStoryboardState> emitter,
   ) async {
-    _recordPendingEdit(
-      emitter: emitter,
-      key: OcptShotListPanelCommentEditKey(panelId: event.panelId),
-      rawValue: event.rawValue,
+    final key = OcptShotListPanelCommentEditKey(panelId: event.panelId);
+    rememberEditBase(
+      key,
+      table: 'storyboard_panels',
+      rowId: event.panelId,
+      column: 'comment',
+      stored: () => _storedPanels().firstWhereOrNull((panel) => panel.id == event.panelId)?.comment,
     );
+    _recordPendingEdit(emitter: emitter, key: key, rawValue: event.rawValue);
   }
 
   /// Delete panel `event.panelId` for good, dispatched once the inspector's Panels group's own
@@ -554,11 +565,18 @@ class OcptShotListStoryboardBloc
     OcptShotListAnnotationTextChangedEvent event,
     Emitter<OcptShotListStoryboardState> emitter,
   ) async {
-    _recordPendingEdit(
-      emitter: emitter,
-      key: OcptShotListAnnotationTextEditKey(annotationId: event.annotationId),
-      rawValue: event.rawValue,
+    final key = OcptShotListAnnotationTextEditKey(annotationId: event.annotationId);
+    rememberEditBase(
+      key,
+      table: 'storyboard_annotations',
+      rowId: event.annotationId,
+      column: 'text',
+      stored: () => _storedPanels()
+          .expand((panel) => panel.annotations)
+          .firstWhereOrNull((annotation) => annotation.id == event.annotationId)
+          ?.text,
     );
+    _recordPendingEdit(emitter: emitter, key: key, rawValue: event.rawValue);
   }
 
   /// Delete mark `event.annotationId` for good, dispatched once the annotation section's own
@@ -606,6 +624,11 @@ class OcptShotListStoryboardBloc
     emitter(state.copyWithWriteErrorDismissed());
   }
 
+  /// Get every panel the mode's storyboard holds, whichever shot it belongs to.
+  Iterable<OcptStoryboardPanel> _storedPanels() =>
+      modeBloc.state.storyboardSnapshot?.panelsByShotId.values.expand((panels) => panels) ??
+      const [];
+
   /// Record [rawValue] as the pending edit of [key], visible immediately, and (re)starts the
   /// field-edit debounce that eventually writes it — the body [_onPanelCommentChanged] and
   /// [_onAnnotationTextChanged] share, since both ride the very same debounce.
@@ -647,35 +670,25 @@ class OcptShotListStoryboardBloc
   Future<OcptDatabaseOutcome> _writeAllPendingEdits({
     required OcptOpenProjectModel project,
     required Map<OcptShotListPendingEditKey, String> pending,
-  }) async {
-    for (final entry in pending.entries) {
-      switch (entry.key) {
-        case OcptShotListPanelCommentEditKey(:final panelId):
-          final commentWritten = await _storyboardService.updatePanelComment(
-            database: project.database,
-            panelId: panelId,
-            comment: entry.value,
-          );
-          if (commentWritten.isError) {
-            return commentWritten;
-          }
-        case OcptShotListAnnotationTextEditKey(:final annotationId):
-          final textWritten = await _storyboardService.updateAnnotation(
-            database: project.database,
-            annotationId: annotationId,
-            text: Value(entry.value),
-          );
-          if (textWritten.isError) {
-            return textWritten;
-          }
-        case OcptShotListShotFieldEditKey() ||
-            OcptShotListSetNameEditKey() ||
-            OcptShotListSymbolLabelEditKey():
-          // The other kinds of edit are the mode's own and are never recorded here.
-          break;
-      }
-    }
-
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
-  }
+  }) => writeEachEdit<OcptShotListPendingEditKey, String>(
+    pending,
+    (key, value) async => switch (key) {
+      OcptShotListPanelCommentEditKey(:final panelId) =>
+        await _storyboardService.updatePanelComment(
+          database: project.database,
+          panelId: panelId,
+          comment: value,
+        ),
+      OcptShotListAnnotationTextEditKey(:final annotationId) =>
+        await _storyboardService.updateAnnotation(
+          database: project.database,
+          annotationId: annotationId,
+          text: Value(value),
+        ),
+      // The other kinds of edit are the mode's own and are never recorded here.
+      OcptShotListShotFieldEditKey() ||
+      OcptShotListSetNameEditKey() ||
+      OcptShotListSymbolLabelEditKey() => null,
+    },
+  );
 }

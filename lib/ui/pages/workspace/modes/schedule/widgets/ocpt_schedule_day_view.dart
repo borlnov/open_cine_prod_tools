@@ -28,6 +28,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/o
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_day_events_list.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_slot_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_timetable.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
 
 /// The day view: the mode's real working surface — the day's own summary band, then one
@@ -386,24 +387,35 @@ class OcptScheduleDayView extends StatelessWidget {
       const SizedBox(height: 24),
     ];
 
-    return ListView.builder(
-      itemCount: leading.length + slots.length + trailing.length,
-      itemBuilder: (context, index) {
-        if (index < leading.length) {
-          return leading[index];
+    return OcptRevealScrollTarget(
+      indexOf: (tableName, rowId) {
+        if (tableName != 'shooting_slots') {
+          return null;
         }
+        final slotIndex = slots.indexWhere((slot) => slot.id == rowId);
 
-        final slotIndex = index - leading.length;
-        if (slotIndex >= slots.length) {
-          return trailing[slotIndex - slots.length];
-        }
-
-        return _OcptScheduleDaySlotEntry(
-          view: this,
-          index: slotIndex,
-          anchorSourceBySlotId: anchorSourceBySlotId,
-        );
+        return slotIndex < 0 ? null : leading.length + slotIndex;
       },
+      builder: (context, controller) => ListView.builder(
+        controller: controller,
+        itemCount: leading.length + slots.length + trailing.length,
+        itemBuilder: (context, index) {
+          if (index < leading.length) {
+            return leading[index];
+          }
+
+          final slotIndex = index - leading.length;
+          if (slotIndex >= slots.length) {
+            return trailing[slotIndex - slots.length];
+          }
+
+          return _OcptScheduleDaySlotEntry(
+            view: this,
+            index: slotIndex,
+            anchorSourceBySlotId: anchorSourceBySlotId,
+          );
+        },
+      ),
     );
   }
 }

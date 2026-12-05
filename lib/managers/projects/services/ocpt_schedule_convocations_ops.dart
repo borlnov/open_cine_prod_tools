@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:drift/drift.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_free_row_id.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_rows.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -209,9 +210,11 @@ abstract final class OcptScheduleConvocationsOps {
     }
 
     return database.transaction(() async {
-      final existingRows = await (database.select(
-        database.ocptShootingSlotCastTable,
-      )..where((table) => table.slotId.equals(slotId) & table.roleId.equals(roleId))).get();
+      final existingRows =
+          await (database.select(database.ocptShootingSlotCastTable)
+                ..where((table) => table.slotId.equals(slotId) & table.roleId.equals(roleId))
+                ..orderBy([(table) => OrderingTerm.asc(table.id)]))
+              .get();
 
       OcptShootingSlotCastRow? tombstoned;
       for (final row in existingRows) {
@@ -240,7 +243,11 @@ abstract final class OcptScheduleConvocationsOps {
         database: database,
         slotId: slotId,
       );
-      final id = const Uuid().v4();
+      final id = await OcptFreeRowId.link(
+        database: database,
+        tableName: 'shooting_slot_cast',
+        parentIds: [slotId, roleId],
+      );
 
       await OcptRowStampService.writeAndStamp(
         database: database,
@@ -257,6 +264,7 @@ abstract final class OcptScheduleConvocationsOps {
           notes: notes,
           isDeleted: false,
         ),
+        floorColumns: {'sortKey', if (notes.isEmpty) 'notes'},
         stamps: stamps,
       );
       await stamps.flush(database);
@@ -327,15 +335,28 @@ abstract final class OcptScheduleConvocationsOps {
         return;
       }
 
+      // An older build may have left twins of the pair (same ids, another row id): the link goes
+      // with all of them, or the pair would stay linked.
+      final twins =
+          await (database.select(database.ocptShootingSlotCastTable)..where(
+                (table) =>
+                    table.slotId.equals(current.slotId) &
+                    table.roleId.equals(current.roleId) &
+                    table.isDeleted.not() &
+                    table.id.equals(castRoleId).not(),
+              ))
+              .get();
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptShootingSlotCastTable,
-        rowId: castRoleId,
-        current: current,
-        next: current.copyWith(isDeleted: true),
-        stamps: stamps,
-      );
+      for (final row in [current, ...twins]) {
+        await OcptRowStampService.writeAndStamp(
+          database: database,
+          table: database.ocptShootingSlotCastTable,
+          rowId: row.id,
+          current: row,
+          next: row.copyWith(isDeleted: true),
+          stamps: stamps,
+        );
+      }
       await stamps.flush(database);
     });
   }
@@ -533,10 +554,12 @@ abstract final class OcptScheduleConvocationsOps {
       }
 
       final existingRows =
-          await (database.select(database.ocptShootingBlockCandidatesTable)..where(
-                (table) =>
-                    table.blockId.equals(blockId) & table.roleCandidateId.equals(roleCandidateId),
-              ))
+          await (database.select(database.ocptShootingBlockCandidatesTable)
+                ..where(
+                  (table) =>
+                      table.blockId.equals(blockId) & table.roleCandidateId.equals(roleCandidateId),
+                )
+                ..orderBy([(table) => OrderingTerm.asc(table.id)]))
               .get();
 
       OcptShootingBlockCandidateRow? tombstoned;
@@ -566,7 +589,11 @@ abstract final class OcptScheduleConvocationsOps {
         database: database,
         blockId: blockId,
       );
-      final id = const Uuid().v4();
+      final id = await OcptFreeRowId.link(
+        database: database,
+        tableName: 'shooting_block_candidates',
+        parentIds: [blockId, roleCandidateId],
+      );
 
       await OcptRowStampService.writeAndStamp(
         database: database,
@@ -583,6 +610,7 @@ abstract final class OcptScheduleConvocationsOps {
           notes: notes,
           isDeleted: false,
         ),
+        floorColumns: {'sortKey', if (notes.isEmpty) 'notes'},
         stamps: stamps,
       );
       await stamps.flush(database);
@@ -722,15 +750,28 @@ abstract final class OcptScheduleConvocationsOps {
         return;
       }
 
+      // An older build may have left twins of the pair (same ids, another row id): the link goes
+      // with all of them, or the pair would stay linked.
+      final twins =
+          await (database.select(database.ocptShootingBlockCandidatesTable)..where(
+                (table) =>
+                    table.blockId.equals(current.blockId) &
+                    table.roleCandidateId.equals(current.roleCandidateId) &
+                    table.isDeleted.not() &
+                    table.id.equals(blockCandidateId).not(),
+              ))
+              .get();
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptShootingBlockCandidatesTable,
-        rowId: blockCandidateId,
-        current: current,
-        next: current.copyWith(isDeleted: true),
-        stamps: stamps,
-      );
+      for (final row in [current, ...twins]) {
+        await OcptRowStampService.writeAndStamp(
+          database: database,
+          table: database.ocptShootingBlockCandidatesTable,
+          rowId: row.id,
+          current: row,
+          next: row.copyWith(isDeleted: true),
+          stamps: stamps,
+        );
+      }
       await stamps.flush(database);
     });
   }

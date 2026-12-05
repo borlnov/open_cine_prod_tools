@@ -39,6 +39,10 @@ inputs:
     description: "Runtime dependencies of the Debian package"
     required: false
     default: "libgtk-3-0"
+  recommends:
+    description: "Recommended (optional) packages of the Debian package; no Recommends line when empty"
+    required: false
+    default: ""
   architecture:
     description: "Target architecture for the Debian package (e.g. 'amd64')"
     required: false
@@ -72,6 +76,7 @@ runs:
         DESCRIPTION_SHORT="${{ inputs.description-short }}"
         DESCRIPTION_LONG="${{ inputs.description-long }}"
         DEPENDENCIES="${{ inputs.dependencies }}"
+        RECOMMENDS="${{ inputs.recommends }}"
         EXECUTABLE_NAME="${{ inputs.executable-name }}"
         FLUTTER_BUILD_DIR="${{ inputs.app-build-directory }}"
         APP_NAME="${{ inputs.app-name }}"
@@ -149,6 +154,10 @@ runs:
         sed -i "s/{{VERSION}}/${VERSION}/g" "${DEB_DIR}/DEBIAN/control.tmp"
         sed -i "s/{{ARCHITECTURE}}/${ARCHITECTURE}/g" "${DEB_DIR}/DEBIAN/control.tmp"
         sed -i "s/{{DEPENDENCIES}}/${DEPENDENCIES}/g" "${DEB_DIR}/DEBIAN/control.tmp"
+        if [ -n "${RECOMMENDS}" ]; then
+            # The line goes right after Depends, and is simply absent when nothing is recommended.
+            sed -i "/^Depends:/a Recommends: ${RECOMMENDS}" "${DEB_DIR}/DEBIAN/control.tmp"
+        fi
         sed -i "s/{{MAINTAINER}}/${MAINTAINER}/g" "${DEB_DIR}/DEBIAN/control.tmp"
         sed -i "s/{{DESCRIPTION_SHORT}}/${DESCRIPTION_SHORT}/g" "${DEB_DIR}/DEBIAN/control.tmp"
         # Handle DESCRIPTION_LONG with proper Debian control file formatting

@@ -32,16 +32,22 @@ faites entre-temps. Les deux côtés se retrouvent avec le même projet.
 Deux personnes peuvent modifier sans risque **des champs différents d'une même fiche** en même
 temps — le réalisateur ajustant le cadre d'un plan pendant que l'assistant réalisateur fixe son
 jour de tournage, par exemple — et les deux changements survivent ; ni l'un ni l'autre n'écrase
-l'autre. Deux modifications sur le tout **même** champ sont résolues automatiquement, sans vous
-demander de trancher, si bien que le partage ne bloque jamais votre travail en attendant une
-décision.
+l'autre.
 
-La seule exception est le texte du scénario lui-même : deux personnes tapant dans le même passage
-au même moment voient leurs modifications fusionnées ligne à ligne, comme le ferait un outil de
-gestion de versions. Dans le cas rare où les deux modifications se heurtent réellement sur les mêmes
-lignes, l'application ne devine pas : elle laisse votre texte tel que vous l'avez écrit au lieu de
-l'écraser en silence, et aucun écran ne permet encore de régler le heurt — mieux vaut donc
-convenir entre vous de qui modifie tel passage.
+Quand deux personnes modifient le **même** champ avant d'avoir vu le changement de l'autre, ce qui
+se passe dépend de ce que le champ contient. Une valeur courte — un nom, une date, un montant, un
+statut — revient à la dernière modification, et la valeur remplacée est gardée dans une liste
+discrète que vous pouvez consulter et reprendre. Un texte plus long — notes, description, cadre
+d'un plan — n'est jamais perdu en silence : les deux versions sont gardées et l'application vous
+demande de choisir. Il en va de même pour une fiche supprimée par quelqu'un pendant qu'un autre la
+modifiait, et pour un passage du scénario que deux personnes ont réécrit en même temps. Le partage
+ne bloque toujours pas votre travail en attendant ce choix : la question attend simplement dans
+l'onglet **Conflits** que quelqu'un y réponde. [Conflits, alertes et noms](conflicts-and-alerts.md)
+détaille chaque cas et la façon de le régler.
+
+Le texte du scénario est fusionné ligne à ligne, comme le ferait un outil de gestion de versions :
+deux personnes qui tapent dans des passages différents ne se heurtent jamais, et ce qu'un collègue
+écrit ailleurs dans le texte apparaît dans votre éditeur sans déplacer votre curseur.
 
 ## L'indicateur d'état de synchronisation
 
@@ -73,22 +79,30 @@ retirées.
 Une grappe de petits avatars ronds dans la barre d'outils supérieure, juste avant **Exporter**,
 montre chaque appareil ayant actuellement le projet ouvert, le vôtre compris — jamais les
 personnes qui en possèdent simplement une copie quelque part, seulement celles qui l'ont ouvert à
-l'instant. Chaque avatar porte l'initiale du système de l'appareil (par exemple L pour Linux, W
-pour Windows) ; au-delà de trois, les autres se replient dans une pastille « +2 ». Survolez un
-avatar pour voir son nom et son mode, ou cliquez sur la grappe pour ouvrir la liste « Sur ce
-projet », avec le nombre de connectés et, pour chaque appareil, son nom — le système et les trois
-derniers caractères de son identifiant, comme « Linux · a3f » — et **le mode** dans lequel il
-travaille (Scénario, Planning, Budget…), ce qui suffit souvent à lui seul à savoir s'il est
-prudent, par exemple, de réordonner le planning.
+l'instant. Chaque avatar porte l'initiale du nom de l'appareil ou, à défaut, de son système
+(par exemple L pour Linux, W pour Windows) ; au-delà de trois, les autres se replient dans une
+pastille « +2 ». Survolez un avatar pour voir son nom et son mode, ou cliquez sur la grappe pour
+ouvrir la liste « Sur ce projet », avec le nombre de connectés et, pour chaque appareil, son nom —
+ou, à défaut, le système et les trois derniers caractères de son identifiant, comme « Linux · a3f »
+— et **le mode** dans lequel il travaille (Scénario, Planning, Budget…), ce qui suffit souvent à
+lui seul à savoir s'il est prudent, par exemple, de réordonner le planning.
 
-Il n'y a ni comptes ni noms à saisir : chaque appareil se distingue par sa propre couleur,
-constante pour cet appareil, et par ce court identifiant. Le vôtre est toujours listé en premier,
-cerclé de la couleur d'accent et marqué « Vous ». La présence est entièrement en direct — elle ne
-dit rien de qui *a* modifié quelque chose, seulement de qui est *actuellement* sur le projet — et
-disparaît avec l'indicateur de synchronisation sur un projet non partagé.
+Il n'y a pas de comptes. La première fois que vous partagez un projet ou que vous en rejoignez un,
+l'application demande **un nom pour la synchro** — le vôtre, ou celui de l'appareil, comme « Julie »
+ou « Tablette régie ». **Plus tard** permet de passer (elle redemande la fois suivante), et vous
+pouvez le changer à tout moment dans les réglages de l'application. Avec un nom, l'avatar en porte
+l'initiale et la liste l'affiche ; sans nom, un appareil se distingue par sa propre couleur, par
+l'initiale de son système et par un court identifiant comme « Linux · a3f ». Le vôtre est toujours
+listé en premier, cerclé de la couleur d'accent et marqué « Vous ». La présence est entièrement en
+direct — elle ne dit rien de qui *a* modifié quelque chose, seulement de qui est *actuellement* sur
+le projet — et disparaît avec l'indicateur de synchronisation sur un projet non partagé.
+
+Ce même nom sert à l'onglet Conflits et aux alertes pour dire qui a fait quoi.
 
 ## Pour la suite
 
+- [Conflits, alertes et noms](conflicts-and-alerts.md) pour ce qui se passe quand deux personnes
+  touchent à la même chose.
 - [Partager un projet](sharing-a-project.md) pour inviter le reste de l'équipe.
 - [Rejoindre un projet](joining-a-project.md) pour l'appareil qui reçoit l'invitation.
 - [Le relais de plateau](on-set-server.md) pour un tournage avec son propre relais local.

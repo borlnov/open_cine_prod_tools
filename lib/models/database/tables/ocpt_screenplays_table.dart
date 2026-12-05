@@ -21,7 +21,12 @@ class OcptScreenplaysTable extends Table {
   /// Get the display title of the screenplay.
   TextColumn get title => text()();
 
-  /// Get the full Fountain source text of the screenplay.
+  /// Get the full Fountain source text of the screenplay: the working text of this replica.
+  ///
+  /// **This column is local to each replica** (`ocptSynchronisedLocalColumns`): it is never stamped
+  /// nor pushed. What replicas exchange of a text is its revisions
+  /// (`OcptScreenplayRevisionsTable`), which a receiving replica merges into the text it holds
+  /// (`docs/adr/0036-scene-identity-is-synchronised.md`).
   TextColumn get fountainText => text().withDefault(const Constant(''))();
 
   /// Get the date and time at which [fountainText] was last saved.

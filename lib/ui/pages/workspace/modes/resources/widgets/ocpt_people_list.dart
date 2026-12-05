@@ -7,8 +7,11 @@ import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_resources_search.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_avatar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_list_message.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
 
 /// Get the subset of [people] matching [query], through [ocptResourcesSearchMatches] against every
@@ -82,12 +85,23 @@ class OcptPeopleList extends StatelessWidget {
       return OcptResourcesListMessage(message: tr.resourcesSearchNoMatchHint(searchQuery));
     }
 
-    return ListView.builder(
-      itemCount: filtered.length,
-      itemBuilder: (context, index) => _OcptPersonEntry(
-        person: filtered[index],
-        isSelected: filtered[index].id == selectedPersonId,
-        onTap: () => onPersonSelected(filtered[index].id),
+    return OcptRevealScrollTarget(
+      indexOf: (tableName, rowId) {
+        if (tableName != 'people') {
+          return null;
+        }
+        final index = filtered.indexWhere((person) => person.id == rowId);
+
+        return index < 0 ? null : index;
+      },
+      builder: (context, controller) => ListView.builder(
+        controller: controller,
+        itemCount: filtered.length,
+        itemBuilder: (context, index) => _OcptPersonEntry(
+          person: filtered[index],
+          isSelected: filtered[index].id == selectedPersonId,
+          onTap: () => onPersonSelected(filtered[index].id),
+        ),
       ),
     );
   }
@@ -155,6 +169,11 @@ class _OcptPersonEntry extends StatelessWidget {
                     ],
                   ],
                 ),
+              ),
+              OcptConflictRowMark(
+                tableName: 'people',
+                rowId: person.id,
+                mode: OcptWorkspaceMode.resources,
               ),
             ],
           ),

@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/types/ocpt_day_part_slot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_person_editable_field.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_sheet_hmc_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_sheet_image_rights_card.dart';
@@ -20,6 +21,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_sheet_unavailabilities_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_delete_action.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_notes_card.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_inspector_group.dart';
 
 /// The resources mode's centre, once a person is selected: the whole person sheet, a single
 /// scrolling column edited in place — the header (photo slot, name, minor badge, contact grid),
@@ -95,7 +97,12 @@ class OcptPersonSheet extends StatelessWidget {
 
   /// Called with a position's id and its two current fields once a local edit is ready to be
   /// written.
-  final void Function(String id, {required String positionId, required String customLabel})
+  final void Function(
+    String id, {
+    required String positionId,
+    required String customLabel,
+    required Map<String, Object?> bases,
+  })
   onPositionUpdated;
 
   /// Called with a position's id when its row's remove button is clicked.
@@ -129,6 +136,7 @@ class OcptPersonSheet extends StatelessWidget {
     required int? startMinute,
     required int? endMinute,
     required String reason,
+    required Map<String, Object?> bases,
   })
   onUnavailabilityUpdated;
 
@@ -178,6 +186,11 @@ class OcptPersonSheet extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          OcptConflictInspectorGroup(
+            tableName: 'people',
+            rowId: person.id,
+            mode: OcptWorkspaceMode.resources,
+          ),
           OcptPersonSheetHeader(
             person: person,
             fieldValueOf: fieldValueOf,
@@ -235,6 +248,8 @@ class OcptPersonSheet extends StatelessWidget {
             ownerId: person.id,
             value: fieldValueOf(OcptPersonField.notes),
             onChanged: isReadOnly ? null : (value) => onFieldChanged(OcptPersonField.notes, value),
+            conflictTableName: 'people',
+            conflictColumnName: OcptPersonField.notes.name,
           ),
           if (!isReadOnly) ...[
             const SizedBox(height: 20),

@@ -50,7 +50,7 @@ void main() {
               ),
             ],
           ),
-          onPositionUpdated: (id, {required positionId, required customLabel}) {
+          onPositionUpdated: (id, {required positionId, required customLabel, required bases}) {
             updatedPositionId = positionId;
             updatedCustomLabel = customLabel;
           },
@@ -232,6 +232,7 @@ void main() {
                 required startMinute,
                 required endMinute,
                 required reason,
+                required bases,
               }) {
                 reportedSlot = slot;
                 reportedStartMinute = startMinute;

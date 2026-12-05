@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:act_flutter_utility/act_flutter_utility.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_relay_invite.dart';
+import 'package:open_cine_prod_tools/ui/pages/joining/join_failure.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/join_step.dart';
 
 /// The state of `OcptJoiningBloc`.
@@ -42,6 +44,31 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
   /// which is an acceptable cost for how rarely a cancel lands mid-write.
   final bool isCancelled;
 
+  /// Whether no name is stored for this device yet, which the page asks for before it joins.
+  final bool isDeviceNameMissing;
+
+  /// Whether the system's secure storage can keep the joined project's token: when false, the page
+  /// shows a card saying joining cannot work on this device instead of its forms.
+  final bool isSecureStorageAvailable;
+
+  /// Whether the download failed for lack of a network and is about to be tried again: the busy
+  /// overlay then says so under the downloading step. Only ever true while [joinStep] is the
+  /// downloading one.
+  final bool isRetrying;
+
+  /// Why the last join attempt failed, shown by the overlay until it is closed or tried again, or
+  /// null when none did — and for a pasted or scanned text that is not an invite at all, which
+  /// sets [joinFailed] only and is told with a short notice instead.
+  final OcptJoinFailure? joinFailure;
+
+  /// The invite the join in flight, or the one that just failed, was started from, kept for
+  /// "Try again" to run it again; null when no join was started.
+  final OcptRelayInvite? invite;
+
+  /// The project file already on this device that the project being joined is a copy of, set when
+  /// the join stopped to ask whether to open it or to replace it; null otherwise.
+  final String? existingProjectPath;
+
   /// Class constructor
   const OcptJoiningState({
     required this.isJoining,
@@ -49,6 +76,12 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     required this.joinStep,
     required this.joinSucceeded,
     required this.isCancelled,
+    this.isDeviceNameMissing = false,
+    this.isSecureStorageAvailable = true,
+    this.isRetrying = false,
+    this.joinFailure,
+    this.invite,
+    this.existingProjectPath,
   });
 
   /// The initial state, shown before the user has submitted anything.
@@ -57,7 +90,13 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
       joinFailed = false,
       joinStep = null,
       joinSucceeded = false,
-      isCancelled = false;
+      isCancelled = false,
+      isDeviceNameMissing = false,
+      isSecureStorageAvailable = true,
+      isRetrying = false,
+      joinFailure = null,
+      invite = null,
+      existingProjectPath = null;
 
   /// {@macro act_flutter_utility.BlocStateForMixin.copyWith}
   ///
@@ -73,49 +112,114 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     bool forceJoinStepValue = false,
     bool? joinSucceeded,
     bool? isCancelled,
+    bool? isDeviceNameMissing,
+    bool? isSecureStorageAvailable,
+    bool? isRetrying,
+    OcptJoinFailure? joinFailure,
+    bool forceJoinFailureValue = false,
+    OcptRelayInvite? invite,
+    bool forceInviteValue = false,
+    String? existingProjectPath,
+    bool forceExistingProjectPathValue = false,
   }) => OcptJoiningState(
     isJoining: isJoining ?? this.isJoining,
     joinFailed: joinFailed ?? this.joinFailed,
     joinStep: joinStep ?? (forceJoinStepValue ? null : this.joinStep),
     joinSucceeded: joinSucceeded ?? this.joinSucceeded,
     isCancelled: isCancelled ?? this.isCancelled,
+    isDeviceNameMissing: isDeviceNameMissing ?? this.isDeviceNameMissing,
+    isSecureStorageAvailable: isSecureStorageAvailable ?? this.isSecureStorageAvailable,
+    isRetrying: isRetrying ?? this.isRetrying,
+    joinFailure: joinFailure ?? (forceJoinFailureValue ? null : this.joinFailure),
+    invite: invite ?? (forceInviteValue ? null : this.invite),
+    existingProjectPath:
+        existingProjectPath ?? (forceExistingProjectPathValue ? null : this.existingProjectPath),
   );
+
+  /// Copy this state knowing whether the secure storage can keep a project's token.
+  OcptJoiningState copyWithSecureStorage({required bool isAvailable}) =>
+      copyWith(isSecureStorageAvailable: isAvailable);
+
+  /// Copy this state knowing whether no name is stored for this device yet.
+  OcptJoiningState copyWithDeviceNameMissing({required bool isMissing}) =>
+      copyWith(isDeviceNameMissing: isMissing);
 
   /// Copy this state with the scanned code flagged as not being a valid invite.
   OcptJoiningState copyWithInviteRejected() => copyWith(joinFailed: true);
 
-  /// Copy this state with a join started, at its first step.
-  OcptJoiningState copyWithJoinStarted() => copyWith(
+  /// Copy this state with a join of [invite] started, at its first step.
+  OcptJoiningState copyWithJoinStarted(OcptRelayInvite invite) => copyWith(
     isJoining: true,
     joinFailed: false,
     joinSucceeded: false,
     isCancelled: false,
     joinStep: OcptJoinStep.connecting,
+    invite: invite,
+    forceJoinFailureValue: true,
+    forceExistingProjectPathValue: true,
   );
 
   /// Copy this state back to idle: no join under way and no step shown.
-  OcptJoiningState copyToIdle() => copyWith(isJoining: false, forceJoinStepValue: true);
+  OcptJoiningState copyToIdle() =>
+      copyWith(isJoining: false, forceJoinStepValue: true, isRetrying: false);
 
   /// Copy this state back to idle with the join in flight marked as cancelled by the user.
   OcptJoiningState copyToCancelled() =>
-      copyWith(isJoining: false, forceJoinStepValue: true, isCancelled: true);
+      copyWith(isJoining: false, forceJoinStepValue: true, isCancelled: true, isRetrying: false);
 
   /// Copy this state with the join at its downloading step.
-  OcptJoiningState copyWithDownloading() => copyWith(joinStep: OcptJoinStep.downloading);
+  OcptJoiningState copyWithDownloading() =>
+      copyWith(joinStep: OcptJoinStep.downloading, isRetrying: false);
+
+  /// Copy this state with the download waiting to be tried again.
+  OcptJoiningState copyWithRetrying() =>
+      copyWith(joinStep: OcptJoinStep.downloading, isRetrying: true);
 
   /// Copy this state with the join at its opening step.
   OcptJoiningState copyWithOpening() => copyWith(joinStep: OcptJoinStep.opening);
 
-  /// Copy this state with the join ended on a failure.
-  OcptJoiningState copyWithJoinFailed() =>
-      copyWith(isJoining: false, joinFailed: true, forceJoinStepValue: true);
+  /// Copy this state with the join ended on a failure, for the reason [failure].
+  OcptJoiningState copyWithJoinFailed(OcptJoinFailure failure) => copyWith(
+    isJoining: false,
+    joinFailed: true,
+    forceJoinStepValue: true,
+    isRetrying: false,
+    joinFailure: failure,
+  );
 
   /// Copy this state with the join ended on a success.
   OcptJoiningState copyWithJoinSucceeded() =>
       copyWith(isJoining: false, joinSucceeded: true, forceJoinStepValue: true);
 
-  /// Copy this state with the failure dismissed.
+  /// Copy this state with the join stopped because the project is already on this device, in the
+  /// project file [existingProjectPath].
+  OcptJoiningState copyWithAlreadyHere(String existingProjectPath) => copyWith(
+    isJoining: false,
+    forceJoinStepValue: true,
+    isRetrying: false,
+    existingProjectPath: existingProjectPath,
+  );
+
+  /// Copy this state with the join of the project already here started again, from its opening
+  /// step: what the overlay asked about is answered.
+  OcptJoiningState copyWithExistingProjectOpening() => copyWith(
+    isJoining: true,
+    joinStep: OcptJoinStep.opening,
+    forceExistingProjectPathValue: true,
+    isCancelled: false,
+  );
+
+  /// Copy this state with the failure flag dismissed, once the page has had its say about it.
   OcptJoiningState copyWithFailureDismissed() => copyWith(joinFailed: false);
+
+  /// Copy this state with the failure, or the question about a project already here, closed: the
+  /// overlay goes, and so does the invite kept to try again.
+  OcptJoiningState copyWithFailureClosed() => copyWith(
+    joinFailed: false,
+    forceJoinFailureValue: true,
+    forceInviteValue: true,
+    forceExistingProjectPathValue: true,
+  );
 
   /// {@macro act_flutter_utility.BlocStateForMixin.props}
   @override
@@ -126,5 +230,11 @@ class OcptJoiningState extends BlocStateForMixin<OcptJoiningState> {
     joinStep,
     joinSucceeded,
     isCancelled,
+    isDeviceNameMissing,
+    isSecureStorageAvailable,
+    isRetrying,
+    joinFailure,
+    invite,
+    existingProjectPath,
   ];
 }

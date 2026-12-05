@@ -13,6 +13,9 @@ enum OcptBudgetRightDockTab {
   /// figures behind it and what to do next (`docs/architecture/budget.md`).
   inspector,
 
+  /// {@macro open_cine_prod_tools.consistencyDockTab}
+  alerts,
+
   /// {@macro open_cine_prod_tools.versionsDockTab}
   versions,
 
@@ -21,4 +24,7 @@ enum OcptBudgetRightDockTab {
   /// (`docs/architecture/budget.md`). It writes nothing, so it is never withheld under a version
   /// preview.
   help,
+
+  /// {@macro open_cine_prod_tools.conflictsDockTab}
+  conflicts,
 }

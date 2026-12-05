@@ -15,8 +15,10 @@ const abortInGuardBodyMethods = <String, String>{
 };
 
 /// The helpers declared in another file that take a closure answering a result, and so may be
-/// handed one that returns a converted call. None yet.
-const helpersTakingAResult = <String>{};
+/// handed one that returns a converted call: `AbsOcptViewBloc.withEditBases` and
+/// `ocptRunWithEditBases`, which run the closure with the bases of a save and answer what it
+/// answers.
+const helpersTakingAResult = <String>{"withEditBases", "ocptRunWithEditBases"};
 
 /// The receivers that reach a participant of the same name as a converted method of another
 /// service, so that a call on them is not a call of the converted one.

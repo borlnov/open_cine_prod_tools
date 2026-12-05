@@ -14,11 +14,15 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_relay_host_manager.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_imported_fountain_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recent_project_model.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_relay_host_state.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_file_verdict.dart';
+import 'package:open_cine_prod_tools/types/ocpt_project_sharing.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
 import 'package:open_cine_prod_tools/types/ocpt_screenplay_import_status.dart';
@@ -99,12 +103,18 @@ void main() {
     OcptExportManager? exportManager,
     FileSelectorManager? fileSelectorManager,
     OcptRouterManager? routerManager,
+    OcptRelayHostManager? relayHostManager,
   }) => OcptHomeBloc(
     propertiesManager: propertiesManager,
     projectsManager: projectsManager,
     routerManager: routerManager ?? RecordingRouterManager(),
     fileSelectorManager: fileSelectorManager ?? const FileSelectorManager(),
     exportManager: exportManager ?? FakeExportManager(),
+    syncManager: OcptSyncManager(
+      projectsManager: projectsManager,
+      propertiesManager: propertiesManager,
+    ),
+    relayHostManager: relayHostManager ?? FakeRelayHostManager(),
   );
 
   /// Waits for the first state of [bloc] matching [predicate] (the current one included).
@@ -203,6 +213,11 @@ void main() {
           sourceFileName: "draft.fountain",
         ),
       ),
+      syncManager: OcptSyncManager(
+        projectsManager: projectsManager,
+        propertiesManager: propertiesManager,
+      ),
+      relayHostManager: FakeRelayHostManager(),
     );
 
     bloc.add(
@@ -700,6 +715,88 @@ void main() {
       },
       skip: olderFileFlowSkip,
     );
+  });
+
+  group("how a project card says its project is shared", () {
+    /// Create a project at `<tempDir>/<name>.ocpt`, close it and write one pairing row into it.
+    Future<String> pairedProject(String name, {required String relayBaseUrl}) async {
+      final path = p.join(tempDir.path, "$name.ocpt");
+      await projectsManager.createProject(name: name, filePath: path);
+      await projectsManager.closeCurrentProject().okOrFail;
+      sqlite3.open(path)
+        ..execute("INSERT INTO sync_pairings (project_id, relay_base_url) VALUES (?, ?)", [
+          "relay-$name",
+          relayBaseUrl,
+        ])
+        ..dispose();
+
+      return path;
+    }
+
+    test("each entry carries how its file is shared", () async {
+      final plainPath = p.join(tempDir.path, "plain.ocpt");
+      await projectsManager.createProject(name: "Plain", filePath: plainPath);
+      await projectsManager.closeCurrentProject().okOrFail;
+      final syncedPath = await pairedProject("synced", relayBaseUrl: "https://relay.example.org/");
+      final hostedPath = await pairedProject("hosted", relayBaseUrl: "http://localhost:4000");
+      File(p.setExtension(hostedPath, ".relay.sqlite")).writeAsStringSync("");
+
+      final bloc = buildBloc();
+      final state = await waitForState(bloc, (state) => state.recentProjects.length == 3);
+
+      OcptHomeRecentProjectEntry entryFor(String path) =>
+          state.recentProjects.singleWhere((entry) => entry.project.path == path);
+
+      expect(entryFor(plainPath).sharing, OcptProjectSharing.none);
+      expect(entryFor(plainPath).relayProjectId, isNull);
+      expect(entryFor(syncedPath).sharing, OcptProjectSharing.synced);
+      expect(entryFor(syncedPath).relayProjectId, "relay-synced");
+      expect(entryFor(hostedPath).sharing, OcptProjectSharing.hosted);
+      expect(entryFor(hostedPath).relayProjectId, "relay-hosted");
+
+      await bloc.close();
+    });
+
+    test("the online project follows the host manager's stream", () async {
+      await pairedProject("hosted", relayBaseUrl: "http://localhost:4000");
+      final hostManager = FakeRelayHostManager();
+      final bloc = buildBloc(relayHostManager: hostManager);
+      await waitForState(bloc, (state) => state.recentProjects.isNotEmpty);
+      expect(bloc.state.onlineHostedProjectId, isNull);
+
+      hostManager.emit(
+        OcptRelayHostOnline(
+          lanBaseUri: Uri.parse("http://192.168.1.2:4000"),
+          enrolmentSecret: "secret",
+        ),
+        hostedProjectId: "relay-hosted",
+      );
+      await waitForState(bloc, (state) => state.onlineHostedProjectId == "relay-hosted");
+
+      hostManager.emit(const OcptRelayHostStopped());
+      await waitForState(bloc, (state) => state.onlineHostedProjectId == null);
+
+      await bloc.close();
+    });
+
+    test("a relay already online when the list loads is carried by the first state", () async {
+      await pairedProject("hosted", relayBaseUrl: "http://localhost:4000");
+      final hostManager = FakeRelayHostManager()
+        ..emit(
+          OcptRelayHostOnline(
+            lanBaseUri: Uri.parse("http://192.168.1.2:4000"),
+            enrolmentSecret: "secret",
+          ),
+          hostedProjectId: "relay-hosted",
+        );
+
+      final bloc = buildBloc(relayHostManager: hostManager);
+      final state = await waitForState(bloc, (state) => state.recentProjects.isNotEmpty);
+
+      expect(state.onlineHostedProjectId, "relay-hosted");
+
+      await bloc.close();
+    });
   });
 
   group("a project card's Partager / Synchroniser…", () {

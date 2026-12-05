@@ -28,11 +28,15 @@ import 'package:open_cine_prod_tools/models/ocpt_role_candidate.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_scene_display_number.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_schedule_edit_bases.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_first_weekday.dart';
 import 'package:open_cine_prod_tools/types/ocpt_schedule_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_schedule_right_dock_tab.dart';
+import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_mode_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_project_package_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_project_versions_bloc.dart';
@@ -244,6 +248,15 @@ class OcptScheduleBloc extends BlocForMixin<OcptScheduleState>
   @override
   Future<bool> flushAllPendingWritesIn(Emitter<OcptScheduleState> emitter) =>
       _flushAllPendingWrites(emitter);
+
+  /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesForAppliedChanges}
+  ///
+  /// In this mode: every scope, since whatever another replica's changes touched may be on screen
+  /// and a read of the shared data is cheap.
+  @protected
+  @override
+  Set<OcptScheduleReloadScope> reloadScopesForAppliedChanges(OcptAppliedChanges changes) =>
+      OcptScheduleReloadScope.values.toSet();
 
   /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesIn}
   ///
@@ -546,23 +559,13 @@ class OcptScheduleBloc extends BlocForMixin<OcptScheduleState>
   /// across the whole project rather than one screenplay (`docs/adr/0019`): a shooting day belongs
   /// to no episode, and regularly places shots of more than one.
   ///
-  /// This bloc reads the project's live episodes through [_projectsManager]'s own
-  /// `screenplayService` (never through [_shotListService], which `OcptScreenplayService` already
-  /// depends on) and resolves each episode's own number with `ocptEpisodePrefixNumberOf`, null on a
-  /// single-episode project, so every shot list's own scene numbers are prefixed exactly as
-  /// `OcptShotListBloc`'s own single-episode read prefixes its one.
-  ///
-  /// Returns the episodes alongside their shot lists rather than the shot lists alone: every caller
-  /// (the initial load and [reloadScopesIn]) puts both into
-  /// [OcptScheduleState.episodes]/[OcptScheduleState.shotListSnapshots] in one write, and a second
-  /// read of [_projectsManager]'s own `screenplayService` right after this one returned would risk
-  /// disagreeing with it if an episode was renamed or reordered in between.
-  ///
-  /// Each episode's storyboard is read right after its shot list, and only the first panel's image
-  /// of every shot is kept, in the third member: it is what a shot row draws as its thumbnail.
-  ///
-  /// Answers the failure of the episodes, of the first shot list or of the first storyboard that
-  /// could not be read, in place of the episodes and their shot lists.
+  /// The episodes are read through [_projectsManager]'s own `screenplayService` (never through
+  /// [_shotListService], which `OcptScreenplayService` already depends on), each with its own
+  /// number from `ocptEpisodePrefixNumberOf` (null on a single-episode project), and answered
+  /// alongside their shot lists: a second read right after could disagree with this one if an
+  /// episode was renamed or reordered in between. Each episode's storyboard is read right after its
+  /// shot list, and only the first panel's image of every shot is kept: it is what a shot row draws
+  /// as its thumbnail. Answers the first failure met in place of the episodes and their shot lists.
   @useResult
   Future<OcptDatabaseResult<OcptScheduleShotListsRead>> _loadShotLists(
     OcptOpenProjectModel project,
@@ -834,38 +837,35 @@ class OcptScheduleBloc extends BlocForMixin<OcptScheduleState>
   Future<void> _onDayDateChanged(
     OcptScheduleDayDateChangedEvent event,
     Emitter<OcptScheduleState> emitter,
-  ) async {
-    final project = _projectsManager.currentProject;
-    if (project == null) {
-      return;
-    }
-
-    final updated = await _scheduleService.updateDay(
-      database: project.database,
-      dayId: event.dayId,
-      date: Value(event.date),
-    );
-    if (updated.isError) {
-      return;
-    }
-
-    final _ = await _applyScheduleSnapshot(emitter);
-  }
+  ) => _updateDay(emitter, event.dayId, date: Value(event.date));
 
   /// Write a new status onto the selected day.
   Future<void> _onDayStatusChanged(
     OcptScheduleDayStatusChangedEvent event,
     Emitter<OcptScheduleState> emitter,
-  ) async {
+  ) => _updateDay(emitter, event.dayId, status: Value(event.status));
+
+  /// Write the date or the status of day [dayId], as a pick of what the mode shows, then read the
+  /// schedule again.
+  Future<void> _updateDay(
+    Emitter<OcptScheduleState> emitter,
+    String dayId, {
+    Value<DateTime> date = const Value.absent(),
+    Value<OcptShootingDayStatus> status = const Value.absent(),
+  }) async {
     final project = _projectsManager.currentProject;
     if (project == null) {
       return;
     }
 
-    final updated = await _scheduleService.updateDay(
-      database: project.database,
-      dayId: event.dayId,
-      status: Value(event.status),
+    final updated = await ocptRunWithEditBases(
+      ocptDayBases(state.daysById[dayId]),
+      () => _scheduleService.updateDay(
+        database: project.database,
+        dayId: dayId,
+        date: date,
+        status: status,
+      ),
     );
     if (updated.isError) {
       return;

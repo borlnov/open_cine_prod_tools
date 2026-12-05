@@ -7,10 +7,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_entry.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_selection.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_cash_journal.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_empty_mode.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
 
+import '../../../widgets/ocpt_reveal_test_doubles.dart';
 import 'ocpt_budget_cash_journal_test_doubles.dart';
 
 /// Run the tests of the budget cash journal table and balance.
@@ -672,6 +674,64 @@ void main() {
           .widgetList<ColoredBox>(find.byType(ColoredBox))
           .where((box) => box.color != Colors.transparent);
       expect(coloredBoxes, isNotEmpty);
+    });
+  });
+
+  group("reveal", () {
+    final entries = [
+      for (var index = 0; index < 1000; index++)
+        testEntry(
+          id: "e$index",
+          date: DateTime(2026).add(Duration(days: index)),
+          label: "Entry$index",
+          debitCents: 1000,
+          sortKey: "a${index.toString().padLeft(4, "0")}",
+        ),
+    ];
+
+    Future<void> Function(OcptObjectRevealRequest?) mounter(WidgetTester tester) =>
+        (request) async => tester.pumpWidget(
+          wrapInRevealHost(
+            request,
+            OcptBudgetCashJournal(
+              shareableCents: 0,
+              onOpenSharing: null,
+              entries: entries,
+              accounts: const [],
+              receiptsByEntryId: const {},
+              commitments: const [],
+              onCommitmentSelected: (_) {},
+              selection: null,
+              isSimplified: false,
+              defaultVatRateBasisPoints: null,
+              currencyCode: "EUR",
+              isReadOnly: false,
+              onEntrySelected: (_) {},
+              onEntryEditRequested: (_) {},
+              onEntryDeletionRequested: (_) {},
+            ),
+            width: 1400,
+            height: 700,
+          ),
+        );
+
+    testWidgets("brings the 400th of 1000 journal entries into view, once", (tester) async {
+      await expectRevealsFarRow(
+        tester,
+        pump: mounter(tester),
+        tableName: "budget_entries",
+        rowId: "e399",
+        rowFinder: () => find.text("Entry399"),
+      );
+    });
+
+    testWidgets("leaves an entry in view where it is", (tester) async {
+      await expectKeepsVisibleRow(
+        tester,
+        pump: mounter(tester),
+        tableName: "budget_entries",
+        rowId: "e1",
+      );
     });
   });
 }

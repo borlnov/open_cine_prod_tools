@@ -12,11 +12,13 @@ import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_export_entry.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_export_pick.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_day_convocation.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_version_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
 import 'package:open_cine_prod_tools/types/ocpt_schedule_export_document.dart';
+import 'package:open_cine_prod_tools/types/ocpt_schedule_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_package_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_bloc.dart';
@@ -26,6 +28,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_call_sheets_export_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_centre.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_conflict_host.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_day_out_of_days_export_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_day_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_left_dock_view.dart';
@@ -42,6 +45,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/o
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_strip_agenda.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_view_effects.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_week_grid.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock_layout_controller.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_export_dialog.dart';
@@ -73,8 +77,11 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 /// selector**: the mode reads every episode of the project at once, so it withholds the shell's
 /// own `onEpisodeSelected` outright.
 class OcptScheduleMode extends StatelessWidget {
+  /// The object a conflict is about, to bring into view, or null.
+  final OcptObjectRevealRequest? objectRevealRequest;
+
   /// Create the schedule mode.
-  const OcptScheduleMode({super.key});
+  const OcptScheduleMode({super.key, this.objectRevealRequest});
 
   /// Build the schedule mode as a [MultiBlocProvider].
   @override
@@ -93,7 +100,10 @@ class OcptScheduleMode extends StatelessWidget {
         create: (context) => OcptScheduleDayBloc(modeBloc: context.read<OcptScheduleBloc>()),
       ),
     ],
-    child: const OcptScheduleViewEffects(child: _ScheduleView()),
+    child: OcptScheduleConflictHost(
+      request: objectRevealRequest,
+      child: const OcptScheduleViewEffects(child: _ScheduleView()),
+    ),
   );
 }
 
@@ -140,66 +150,72 @@ class _ScheduleViewState extends State<_ScheduleView> {
         return const Center(child: CircularProgressIndicator());
       }
 
-      return OcptWorkspaceShell(
-        title: state.title,
-        isDirty: false,
-        isReadOnly: state.isPreviewingVersion,
-        onBack: () => context.read<OcptScheduleBloc>().add(const OcptScheduleBackRequestedEvent()),
-        // No episode selector here, left at its default null: the schedule reads every episode of
-        // the project at once, so a selector would either do nothing or lie about what the day
-        // view and the agenda show.
-        modeLabel: Tr.of(context).workspaceModeLabelSchedule,
-        onExportRequested: (anchor) => unawaited(_requestExport(context, state, anchor)),
-        // The mode's `⋮` overflow menu: resetting the panel layout, alone — the exports are the
-        // toolbar's own `Export` button and its panel (see [_requestExport]). A `⋮` holding one
-        // entry is thin, but honest: moving it somewhere else is a separate question.
-        overflowEntries: [
-          PopupMenuItem<void>(
-            onTap: () =>
-                context.read<OcptScheduleBloc>().add(const OcptScheduleDockLayoutResetEvent()),
-            child: Text(Tr.of(context).scheduleResetPanelLayoutAction),
-          ),
-        ],
-        isLeftDockOpen: state.isListPanelVisible,
-        onToggleLeftDock: () =>
-            context.read<OcptScheduleBloc>().add(const OcptScheduleLeftPanelToggledEvent()),
-        isRightDockOpen: state.rightDockTab != null,
-        onToggleRightDock: () =>
-            context.read<OcptScheduleBloc>().add(const OcptScheduleRightDockToggledEvent()),
-        onProjectSettingsRequested: state.isPreviewingVersion
-            ? null
-            : () => unawaited(_requestProjectSettings(context)),
-        banner: state.previewedVersion == null
-            ? null
-            : OcptScheduleReadOnlyBanner(previewedVersion: state.previewedVersion!),
-        leftPanel: state.isListPanelVisible
-            ? OcptScheduleLeftDockView(
-                state: state,
-                onDayDeletionRequested: (dayId) =>
-                    unawaited(_handleDayDeletionRequested(context, dayId)),
-              )
-            : null,
-        rightPanel: state.rightDockTab == null
-            ? null
-            : OcptScheduleRightDockView(
-                state: state,
-                onEventDeletionRequested: (eventId) =>
-                    unawaited(_handleDayEventDeletionRequested(context, eventId)),
-              ),
-        centre: OcptScheduleCentre(
-          state: state,
-          onSlotDeletionRequested: (slotId) =>
-              unawaited(_handleSlotDeletionRequested(context, slotId)),
-          onBlockDeletionRequested: (blockId) =>
-              unawaited(_handleBlockDeletionRequested(context, blockId)),
-          onEventDeletionRequested: (eventId) =>
-              unawaited(_handleDayEventDeletionRequested(context, eventId)),
-          onShotBlockRequested: (slotId) => unawaited(_handleShotBlockRequested(context, slotId)),
+      return OcptConflictsTabRequestListener(
+        onRequested: () => context.read<OcptScheduleBloc>().add(
+          const OcptScheduleRightDockTabSelectedEvent(tab: OcptScheduleRightDockTab.conflicts),
         ),
-        statusBar: OcptScheduleStatusBarView(state: state),
-        dockLayoutController: _dockLayoutController,
-        onDockFractionsChanged: (fractions) => context.read<OcptScheduleBloc>().add(
-          OcptScheduleDockFractionsChangedEvent(left: fractions.left, right: fractions.right),
+        child: OcptWorkspaceShell(
+          title: state.title,
+          isDirty: false,
+          isReadOnly: state.isPreviewingVersion,
+          onBack: () =>
+              context.read<OcptScheduleBloc>().add(const OcptScheduleBackRequestedEvent()),
+          // No episode selector here, left at its default null: the schedule reads every episode of
+          // the project at once, so a selector would either do nothing or lie about what the day
+          // view and the agenda show.
+          modeLabel: Tr.of(context).workspaceModeLabelSchedule,
+          onExportRequested: (anchor) => unawaited(_requestExport(context, state, anchor)),
+          // The mode's `⋮` overflow menu: resetting the panel layout, alone — the exports are the
+          // toolbar's own `Export` button and its panel (see [_requestExport]). A `⋮` holding one
+          // entry is thin, but honest: moving it somewhere else is a separate question.
+          overflowEntries: [
+            PopupMenuItem<void>(
+              onTap: () =>
+                  context.read<OcptScheduleBloc>().add(const OcptScheduleDockLayoutResetEvent()),
+              child: Text(Tr.of(context).scheduleResetPanelLayoutAction),
+            ),
+          ],
+          isLeftDockOpen: state.isListPanelVisible,
+          onToggleLeftDock: () =>
+              context.read<OcptScheduleBloc>().add(const OcptScheduleLeftPanelToggledEvent()),
+          isRightDockOpen: state.rightDockTab != null,
+          onToggleRightDock: () =>
+              context.read<OcptScheduleBloc>().add(const OcptScheduleRightDockToggledEvent()),
+          onProjectSettingsRequested: state.isPreviewingVersion
+              ? null
+              : () => unawaited(_requestProjectSettings(context)),
+          banner: state.previewedVersion == null
+              ? null
+              : OcptScheduleReadOnlyBanner(previewedVersion: state.previewedVersion!),
+          leftPanel: state.isListPanelVisible
+              ? OcptScheduleLeftDockView(
+                  state: state,
+                  onDayDeletionRequested: (dayId) =>
+                      unawaited(_handleDayDeletionRequested(context, dayId)),
+                )
+              : null,
+          rightPanel: state.rightDockTab == null
+              ? null
+              : OcptScheduleRightDockView(
+                  state: state,
+                  onEventDeletionRequested: (eventId) =>
+                      unawaited(_handleDayEventDeletionRequested(context, eventId)),
+                ),
+          centre: OcptScheduleCentre(
+            state: state,
+            onSlotDeletionRequested: (slotId) =>
+                unawaited(_handleSlotDeletionRequested(context, slotId)),
+            onBlockDeletionRequested: (blockId) =>
+                unawaited(_handleBlockDeletionRequested(context, blockId)),
+            onEventDeletionRequested: (eventId) =>
+                unawaited(_handleDayEventDeletionRequested(context, eventId)),
+            onShotBlockRequested: (slotId) => unawaited(_handleShotBlockRequested(context, slotId)),
+          ),
+          statusBar: OcptScheduleStatusBarView(state: state),
+          dockLayoutController: _dockLayoutController,
+          onDockFractionsChanged: (fractions) => context.read<OcptScheduleBloc>().add(
+            OcptScheduleDockFractionsChangedEvent(left: fractions.left, right: fractions.right),
+          ),
         ),
       );
     },

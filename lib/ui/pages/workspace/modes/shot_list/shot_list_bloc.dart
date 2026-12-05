@@ -33,6 +33,7 @@ import 'package:open_cine_prod_tools/models/ocpt_storyboard_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_screenplay_characters_of.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_shot_list_selection.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_centre_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_column.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_reload_scope.dart';
@@ -227,19 +228,27 @@ class OcptShotListBloc extends BlocForMixin<OcptShotListState>
   /// `hasWriteError`) and carries on, so a preview, a restore or an export goes ahead and finds the
   /// value the database still holds.
   Future<bool> flushPendingProjectWrites(Emitter<OcptShotListState> emitter) async {
-    await _flushAllPendingWrites(emitter);
+    final _ = await _flushAllPendingWrites(emitter);
     return true;
   }
 
   /// {@macro open_cine_prod_tools.MixinOcptModeBloc.flushAllPendingWritesIn}
   ///
-  /// Always true, for the reason [flushPendingProjectWrites] gives.
+  /// False when a view could not write what it held, which stops a decision about a conflict: the
+  /// edit stays typed and the view shows its write error.
   @protected
   @override
-  Future<bool> flushAllPendingWritesIn(Emitter<OcptShotListState> emitter) async {
-    await _flushAllPendingWrites(emitter);
-    return true;
-  }
+  Future<bool> flushAllPendingWritesIn(Emitter<OcptShotListState> emitter) =>
+      _flushAllPendingWrites(emitter);
+
+  /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesForAppliedChanges}
+  ///
+  /// In this mode: every scope, since whatever another replica's changes touched may be on screen
+  /// and a read of the shared data is cheap.
+  @protected
+  @override
+  Set<OcptShotListReloadScope> reloadScopesForAppliedChanges(OcptAppliedChanges changes) =>
+      OcptShotListReloadScope.values.toSet();
 
   /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesIn}
   ///
@@ -779,12 +788,17 @@ class OcptShotListBloc extends BlocForMixin<OcptShotListState>
   /// workspace, or that is about to read the database (an export, a preview): a pending edit is
   /// never silently dropped by one of them. A view that wrote something leaves the working copy
   /// changed, so the `Versions` tab's working-copy card is refreshed if it is the one showing.
-  Future<void> _flushAllPendingWrites(Emitter<OcptShotListState> emitter) async {
-    final haveViewsWritten = (await runPendingWritesFlushers()).hasWritten;
+  ///
+  /// Answers whether every view could write what it held: a view that could not keeps its typed
+  /// edit and shows its own write error.
+  Future<bool> _flushAllPendingWrites(Emitter<OcptShotListState> emitter) async {
+    final run = await runPendingWritesFlushers();
 
-    if (haveViewsWritten && state.rightDockTab == OcptShotListRightDockTab.versions) {
+    if (run.hasWritten && state.rightDockTab == OcptShotListRightDockTab.versions) {
       addUnlessClosing(const OcptProjectWorkingCopyRefreshRequestedEvent());
     }
+
+    return !run.hasFailed;
   }
 
   /// Delete shot `event.shotId`, reselecting the sequence's own next first shot when it was the

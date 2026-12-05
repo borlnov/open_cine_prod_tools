@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:open_cine_prod_tools/models/ocpt_budget_revenue_form_fields.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_share_form_fields.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/events/budget_base_event.dart';
@@ -19,8 +21,12 @@ class OcptBudgetRevenueCreationConfirmedEvent extends OcptBudgetSharingEvent {
   /// Every field the dialog collected.
   final OcptBudgetRevenueFormFields fields;
 
+  /// Completed with whether the creation answered ok, once the handler is done: what lets a dialog
+  /// stay open on what was typed when it did not. Null when nobody waits for the answer.
+  final Completer<bool>? saved;
+
   /// Class constructor
-  const OcptBudgetRevenueCreationConfirmedEvent({required this.fields});
+  const OcptBudgetRevenueCreationConfirmedEvent({required this.fields, this.saved});
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
@@ -36,12 +42,25 @@ class OcptBudgetRevenueUpdateConfirmedEvent extends OcptBudgetSharingEvent {
   /// Every field the dialog collected.
   final OcptBudgetRevenueFormFields fields;
 
+  /// The columns the dialog started from, by Dart column name: what lets a save change only what
+  /// its person changed.
+  final Map<String, Object?> bases;
+
+  /// Completed with whether the write answered ok, once the handler is done: what lets the dialog
+  /// stay open on what was typed when it did not. Null when nobody waits for the answer.
+  final Completer<bool>? saved;
+
   /// Class constructor
-  const OcptBudgetRevenueUpdateConfirmedEvent({required this.revenueId, required this.fields});
+  const OcptBudgetRevenueUpdateConfirmedEvent({
+    required this.revenueId,
+    required this.fields,
+    this.bases = const {},
+    this.saved,
+  });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, revenueId, fields];
+  List<Object?> get props => [...super.props, bases, revenueId, fields];
 }
 
 /// Move revenue [revenueId] to [newPosition] (0-based) within the sharing view's own flat order,
@@ -81,8 +100,12 @@ class OcptBudgetShareCreationConfirmedEvent extends OcptBudgetSharingEvent {
   /// Every field the dialog collected.
   final OcptBudgetShareFormFields fields;
 
+  /// Completed with whether the creation answered ok, once the handler is done: what lets a dialog
+  /// stay open on what was typed when it did not. Null when nobody waits for the answer.
+  final Completer<bool>? saved;
+
   /// Class constructor
-  const OcptBudgetShareCreationConfirmedEvent({required this.fields});
+  const OcptBudgetShareCreationConfirmedEvent({required this.fields, this.saved});
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
@@ -98,12 +121,25 @@ class OcptBudgetShareUpdateConfirmedEvent extends OcptBudgetSharingEvent {
   /// Every field the dialog collected.
   final OcptBudgetShareFormFields fields;
 
+  /// The columns the dialog started from, by Dart column name: what lets a save change only what
+  /// its person changed.
+  final Map<String, Object?> bases;
+
+  /// Completed with whether the write answered ok, once the handler is done: what lets the dialog
+  /// stay open on what was typed when it did not. Null when nobody waits for the answer.
+  final Completer<bool>? saved;
+
   /// Class constructor
-  const OcptBudgetShareUpdateConfirmedEvent({required this.shareId, required this.fields});
+  const OcptBudgetShareUpdateConfirmedEvent({
+    required this.shareId,
+    required this.fields,
+    this.bases = const {},
+    this.saved,
+  });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, shareId, fields];
+  List<Object?> get props => [...super.props, bases, shareId, fields];
 }
 
 /// Move share [shareId] to [newPosition] (0-based) within the sharing view's own flat order,

@@ -14,8 +14,10 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_day_minute.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_shooting_timeline_entry.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_dragged_block.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_minute_field.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
 
@@ -325,6 +327,11 @@ class OcptScheduleTimetableRow extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [rowBody, const SizedBox(height: 6), candidateStrip],
                       ),
+              ),
+              OcptConflictRowMark(
+                tableName: 'shooting_day_blocks',
+                rowId: block.id,
+                mode: OcptWorkspaceMode.schedule,
               ),
             ],
           ),

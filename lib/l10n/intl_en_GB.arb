@@ -1320,6 +1320,41 @@
     "type": "text",
     "placeholders": {}
   },
+  "homeSharingHostedLabel": "Hosted",
+  "@homeSharingHostedLabel": {
+    "description": "Word on the badge of a project this computer is the relay for",
+    "context": "Shown at the bottom-right of a recent project card whose project is hosted on this machine",
+    "type": "text",
+    "placeholders": {}
+  },
+  "homeSharingSyncedLabel": "Synced",
+  "@homeSharingSyncedLabel": {
+    "description": "Word on the badge of a project synced through a relay hosted elsewhere",
+    "context": "Shown at the bottom-right of a recent project card whose project is paired with a relay this device does not host",
+    "type": "text",
+    "placeholders": {}
+  },
+  "homeSharingHostedOnlineTooltip": "Hosted on this computer — the relay is running",
+  "@homeSharingHostedOnlineTooltip": {
+    "description": "Tooltip of the hosted badge while the relay runs",
+    "context": "Displayed on hover/long-press over the badge, its dot green",
+    "type": "text",
+    "placeholders": {}
+  },
+  "homeSharingHostedOfflineTooltip": "Hosted on this computer — the relay is stopped",
+  "@homeSharingHostedOfflineTooltip": {
+    "description": "Tooltip of the hosted badge while the relay is stopped",
+    "context": "Displayed on hover/long-press over the badge, its dot grey",
+    "type": "text",
+    "placeholders": {}
+  },
+  "homeSharingSyncedTooltip": "Synced through a relay",
+  "@homeSharingSyncedTooltip": {
+    "description": "Tooltip of the synced badge",
+    "context": "Displayed on hover/long-press over the badge of a project paired with a relay hosted elsewhere",
+    "type": "text",
+    "placeholders": {}
+  },
   "homeProjectEpisodeCount": "{count, plural, one{{count} episode} other{{count} episodes}}",
   "@homeProjectEpisodeCount": {
     "description": "Number of live episodes a project holds",
@@ -14133,6 +14168,13 @@
     "type": "text",
     "placeholders": {}
   },
+  "budgetDialogSaveFailed": "The change could not be saved. What you typed is kept, try again.",
+  "@budgetDialogSaveFailed": {
+    "description": "Notice shown when a budget dialog's save failed, the dialog staying open",
+    "context": "Displayed over a budget dialog whose write was refused or failed",
+    "type": "text",
+    "placeholders": {}
+  },
   "budgetEntryDialogBackAction": "Back",
   "@budgetEntryDialogBackAction": {
     "description": "Action of the entry dialog's own step 2 returning to step 1, its own nature left selected",
@@ -17497,6 +17539,33 @@
       }
     }
   },
+  "workspaceSyncParkedTitle": "{count, plural, one{{count} change waiting} other{{count} changes waiting}}",
+  "@workspaceSyncParkedTitle": {
+    "description": "Title of the sync panel's block about the changes received from another device that could not be applied yet, and label of the status bar's sync indicator when that is all there is to say",
+    "context": "Displayed in the workspace status bar and in the sync panel it opens",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workspaceSyncParkedNewerPeer": "A device uses a newer version of the app. Update this one to apply its changes.",
+  "@workspaceSyncParkedNewerPeer": {
+    "description": "Detail of the sync panel's waiting-changes block when most of them come from a device running a newer version of the app"
+  },
+  "workspaceSyncParkedOlderPeer": "A device uses an older version of the app. Its changes will apply once it is updated; nothing else is blocked.",
+  "@workspaceSyncParkedOlderPeer": {
+    "description": "Detail of the sync panel's waiting-changes block when most of them come from a device running an older version of the app"
+  },
+  "workspaceSyncParkedMissingDependency": "Some changes are waiting for others that have not arrived yet.",
+  "@workspaceSyncParkedMissingDependency": {
+    "description": "Detail of the sync panel's waiting-changes block when most of them wait for another change that has not arrived"
+  },
+  "workspaceSyncParkedUnreadable": "Some changes could not be read.",
+  "@workspaceSyncParkedUnreadable": {
+    "description": "Detail of the sync panel's waiting-changes block when most of them could not be read at all"
+  },
   "workspaceSyncActionSyncNow": "Sync now",
   "@workspaceSyncActionSyncNow": {
     "description": "Action of the sync panel that runs a sync right away"
@@ -17681,5 +17750,2144 @@
     "context": "Displayed at the end of the schedule inspector's editable block duration field",
     "type": "text",
     "placeholders": {}
+  },
+  "conflictsDockTabLabel": "Conflicts",
+  "@conflictsDockTabLabel": {
+    "description": "Label of the Conflicts tab of every mode right dock",
+    "context": "Tab row of the right dock",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictsDockCloseTooltip": "Close the conflicts panel",
+  "@conflictsDockCloseTooltip": {
+    "description": "Tooltip of the conflicts panel",
+    "context": "Dock close button",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictsScopeThisMode": "This mode ({count})",
+  "@conflictsScopeThisMode": {
+    "description": "Scope toggle of the conflicts panel: the conflicts of the active mode",
+    "context": "Segmented toggle",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictsScopeAllModes": "All modes ({count})",
+  "@conflictsScopeAllModes": {
+    "description": "Scope toggle of the conflicts panel: the conflicts of every mode",
+    "context": "Segmented toggle",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictsEmpty": "No open conflict.",
+  "@conflictsEmpty": {
+    "description": "Empty state of the conflicts panel",
+    "context": "Panel body",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictsLocationScreenplayPassage": "Screenplay › Scene {number} › Passage",
+  "@conflictsLocationScreenplayPassage": {
+    "description": "Where a conflict about a passage of the screenplay is",
+    "context": "Card header",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictsLocationScreenplayPassageNoScene": "Screenplay › Passage",
+  "@conflictsLocationScreenplayPassageNoScene": {
+    "description": "Where a conflict about a passage before any scene heading is",
+    "context": "Card header",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictsLocationScreenplayWholeText": "Screenplay › Whole text",
+  "@conflictsLocationScreenplayWholeText": {
+    "description": "Where a conflict about a whole screenplay text is",
+    "context": "Card header",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKeptLabel": "Kept",
+  "@conflictKeptLabel": {
+    "description": "Label of the version that stayed in a conflict card",
+    "context": "Card version header",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKeptInTextLabel": "Kept (in the text)",
+  "@conflictKeptInTextLabel": {
+    "description": "Label of the version that stayed in the text, in the popover",
+    "context": "Popover version header",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictLostLabel": "Lost",
+  "@conflictLostLabel": {
+    "description": "Label of the version that was set aside in a conflict card",
+    "context": "Card version header",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictVersionAuthorship": "{label} · {who} · {when}",
+  "@conflictVersionAuthorship": {
+    "description": "Header of a version of a conflict: the label, who wrote it and when",
+    "context": "Card version header",
+    "type": "text",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "who": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictYouLabel": "You",
+  "@conflictYouLabel": {
+    "description": "How the person is named in a conflict card when it is their own edit",
+    "context": "Card version header",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictActionKeep": "Keep",
+  "@conflictActionKeep": {
+    "description": "Action keeping the version in the text",
+    "context": "Conflict card action",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictActionTakeOther": "Take the other",
+  "@conflictActionTakeOther": {
+    "description": "Action putting the version that was set aside in the text",
+    "context": "Conflict card action",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictActionEdit": "Edit…",
+  "@conflictActionEdit": {
+    "description": "Action opening the editor that composes the result by hand",
+    "context": "Conflict card action",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictActionGoTo": "Go to the passage",
+  "@conflictActionGoTo": {
+    "description": "Action scrolling to the conflicting passage",
+    "context": "Conflict card action",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictPopoverTitle": "Conflict on this passage",
+  "@conflictPopoverTitle": {
+    "description": "Title of the popover opened from the margin bar of a conflicting passage",
+    "context": "Popover title",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFullTextNote": "The two texts have no common ancestor. Choose the one to keep.",
+  "@conflictFullTextNote": {
+    "description": "Note on the card of a whole-text conflict",
+    "context": "Card body",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictPassageGoneNote": "The passage that stayed has changed since: the other version can no longer be put back.",
+  "@conflictPassageGoneNote": {
+    "description": "Note on the card when the kept passage cannot be found any more",
+    "context": "Card body",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictReopenedNote": "Decided differently by {names}",
+  "@conflictReopenedNote": {
+    "description": "History line of a conflict reopened because two people decided differently",
+    "context": "Card body",
+    "type": "text",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictResolvedSection": "Resolved ({count}) · kept 30 days",
+  "@conflictResolvedSection": {
+    "description": "Heading of the collapsed section of resolved conflicts",
+    "context": "Conflicts panel",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictResolvedKeep": "{who} kept the version in the text",
+  "@conflictResolvedKeep": {
+    "description": "Resolved conflict history line",
+    "context": "Resolved card",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictResolvedKeepField": "{who} kept the version in place",
+  "@conflictResolvedKeepField": {
+    "description": "Resolved conflict history line about a field or an object",
+    "context": "Conflict",
+    "type": "text",
+    "placeholders": {
+        "who": {
+            "type": "String"
+        }
+    }
+  },
+  "conflictResolvedTakeOther": "{who} took the other version",
+  "@conflictResolvedTakeOther": {
+    "description": "Resolved conflict history line",
+    "context": "Resolved card",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictResolvedEdit": "{who} wrote the result by hand",
+  "@conflictResolvedEdit": {
+    "description": "Resolved conflict history line",
+    "context": "Resolved card",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictResolvedWhen": "{line} · {when}",
+  "@conflictResolvedWhen": {
+    "description": "Resolved conflict history line with its date",
+    "context": "Resolved card",
+    "type": "text",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictDiscardedVersion": "Discarded version",
+  "@conflictDiscardedVersion": {
+    "description": "Label of the version a decision discarded, in a resolved card",
+    "context": "Resolved card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictResultVersion": "Result",
+  "@conflictResultVersion": {
+    "description": "Label of the version a decision wrote by hand, in a resolved card",
+    "context": "Resolved card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictResolveFailed": "The conflict could not be resolved.",
+  "@conflictResolveFailed": {
+    "description": "Notice when writing a decision failed",
+    "context": "Notice",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictResolvePassageGone": "The passage has changed since: the other version could not be put back.",
+  "@conflictResolvePassageGone": {
+    "description": "Notice when taking the other version found no passage",
+    "context": "Notice",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictResolvedWithoutPlacing": "The result was recorded, but the passage has changed: the text was left as it is.",
+  "@conflictResolvedWithoutPlacing": {
+    "description": "Notice when a result composed by hand could not be placed",
+    "context": "Notice",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictEditTitle": "Resolve the conflict",
+  "@conflictEditTitle": {
+    "description": "Title of the dialog composing a conflict result by hand",
+    "context": "Edit dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictEditCopyToResult": "Copy into the result",
+  "@conflictEditCopyToResult": {
+    "description": "Button copying a version into the result field",
+    "context": "Edit dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictEditResultLabel": "Result",
+  "@conflictEditResultLabel": {
+    "description": "Label of the result field of the edit dialog",
+    "context": "Edit dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictEditResultHint": "The result replaces the current value for everyone. Both versions stay readable for 30 days under “Resolved”.",
+  "@conflictEditResultHint": {
+    "description": "Hint under the result field of the edit dialog",
+    "context": "Edit dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictEditCancel": "Cancel",
+  "@conflictEditCancel": {
+    "description": "Cancel button of the edit dialog",
+    "context": "Edit dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictEditSave": "Save and close",
+  "@conflictEditSave": {
+    "description": "Save button of the edit dialog",
+    "context": "Edit dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictEditResolvedByPeer": "{who} resolved this conflict while you were editing. Saving now is an ordinary later edit.",
+  "@conflictEditResolvedByPeer": {
+    "description": "Message of the edit dialog when somebody else resolved the conflict meanwhile",
+    "context": "Edit dialog",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsSyncPanelLine": "{count, plural, one{{count} open conflict} other{{count} open conflicts}}",
+  "@conflictsSyncPanelLine": {
+    "description": "Line of the sync panel counting the open conflicts",
+    "context": "Sync panel",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictsSyncPanelView": "View",
+  "@conflictsSyncPanelView": {
+    "description": "Button of the sync panel opening the conflicts tab",
+    "context": "Sync panel",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictsSyncBadge": "{count, plural, one{{count} conflict} other{{count} conflicts}}",
+  "@conflictsSyncBadge": {
+    "description": "Count of open conflicts next to the sync status in the status bar",
+    "context": "Status bar",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictsModeDotTooltip": "{count, plural, one{{count} open conflict} other{{count} open conflicts}}",
+  "@conflictsModeDotTooltip": {
+    "description": "Tooltip of the dot on a mode of the mode switcher that has open conflicts",
+    "context": "Mode switcher",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictsNewNoticeOne": "{who} changed the same passage as you at the same time",
+  "@conflictsNewNoticeOne": {
+    "description": "Notice when a conflict about this device edits arrives",
+    "context": "Notice",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsNewNoticeMany": "{count} new conflicts",
+  "@conflictsNewNoticeMany": {
+    "description": "Notice when several conflicts arrive at once",
+    "context": "Notice",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictPassageChangedNotice": "{who} just changed this passage",
+  "@conflictPassageChangedNotice": {
+    "description": "Notice in the screenplay when a silent merge changed the passage under the caret",
+    "context": "Editor notice",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceUnnamedLabel": "Unnamed device",
+  "@deviceUnnamedLabel": {
+    "description": "How a device nobody named is called, followed by a short identifier of it such as 'Unnamed device · a3f'",
+    "context": "Sync",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictPassageChangedNoticeAnonymous": "Someone just changed this passage",
+  "@conflictPassageChangedNoticeAnonymous": {
+    "description": "Notice in the screenplay when a silent merge changed the passage under the caret by an unnamed device",
+    "context": "Editor notice",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictSceneDotTooltip": "Conflict in this scene",
+  "@conflictSceneDotTooltip": {
+    "description": "Tooltip of the dot on a scene of the scene list that holds a conflict",
+    "context": "Scene list",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictInspectorGroupTitle": "{count, plural, one{{count} conflicting passage in this scene} other{{count} conflicting passages in this scene}}",
+  "@conflictInspectorGroupTitle": {
+    "description": "Title of the group at the top of the scene inspector",
+    "context": "Scene inspector",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictMarginBarTooltip": "Conflict on this passage",
+  "@conflictMarginBarTooltip": {
+    "description": "Tooltip of the accent bar along a conflicting passage",
+    "context": "Editor margin",
+    "type": "text",
+    "placeholders": {}
+  },
+  "namePromptTitle": "Your name for syncing",
+  "@namePromptTitle": {
+    "description": "Title of the dialog asking for the name of this device",
+    "context": "Name prompt",
+    "type": "text",
+    "placeholders": {}
+  },
+  "namePromptHeading": "How should others see you?",
+  "@namePromptHeading": {
+    "description": "Heading of the name prompt",
+    "context": "Name prompt",
+    "type": "text",
+    "placeholders": {}
+  },
+  "namePromptBody": "This name goes with your changes. It lets the others know who did what when two people touch the same place.",
+  "@namePromptBody": {
+    "description": "Body of the name prompt",
+    "context": "Name prompt",
+    "type": "text",
+    "placeholders": {}
+  },
+  "namePromptFieldLabel": "Your name or the device's name",
+  "@namePromptFieldLabel": {
+    "description": "Label of the name field",
+    "context": "Name prompt",
+    "type": "text",
+    "placeholders": {}
+  },
+  "namePromptFieldHint": "For example “Julie” or “Control tablet”. You can change it later in the settings.",
+  "@namePromptFieldHint": {
+    "description": "Hint of the name field",
+    "context": "Name prompt",
+    "type": "text",
+    "placeholders": {}
+  },
+  "namePromptLater": "Later",
+  "@namePromptLater": {
+    "description": "Button dismissing the name prompt without a name",
+    "context": "Name prompt",
+    "type": "text",
+    "placeholders": {}
+  },
+  "namePromptContinue": "Continue",
+  "@namePromptContinue": {
+    "description": "Button saving the name",
+    "context": "Name prompt",
+    "type": "text",
+    "placeholders": {}
+  },
+  "settingsDeviceNameLabel": "Name for syncing",
+  "@settingsDeviceNameLabel": {
+    "description": "Label of the device name field of the app settings",
+    "context": "App settings",
+    "type": "text",
+    "placeholders": {}
+  },
+  "settingsDeviceNameHint": "Shown to the people you share projects with, beside your changes.",
+  "@settingsDeviceNameHint": {
+    "description": "Hint of the device name field of the app settings",
+    "context": "App settings",
+    "type": "text",
+    "placeholders": {}
+  },
+  "settingsSyncSectionTitle": "Synchronisation",
+  "@settingsSyncSectionTitle": {
+    "description": "Title of the settings section about sharing projects",
+    "context": "App settings",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictTakeOtherWholeTitle": "Replace the whole text?",
+  "@conflictTakeOtherWholeTitle": {
+    "description": "Title of the confirmation before the other whole text replaces the screenplay",
+    "context": "Confirm dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictTakeOtherWholeMessage": "Everything written since replaces the text with the other version. A safety copy of the current text is kept in the snapshots.",
+  "@conflictTakeOtherWholeMessage": {
+    "description": "Message of the confirmation before the other whole text replaces the screenplay",
+    "context": "Confirm dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictTakeOtherWholeConfirm": "Replace the text",
+  "@conflictTakeOtherWholeConfirm": {
+    "description": "Confirm button before the other whole text replaces the screenplay",
+    "context": "Confirm dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictVersionNeutralLabel": "Version",
+  "@conflictVersionNeutralLabel": {
+    "description": "Label of a version of a reopened conflict when none of them is found in the text",
+    "context": "Card version header",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictActionTakeVersion": "Take this version",
+  "@conflictActionTakeVersion": {
+    "description": "Action putting one candidate of a reopened conflict in the text",
+    "context": "Conflict card action",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictChangedNotice": "This conflict changed meanwhile: it is shown again as it stands.",
+  "@conflictChangedNotice": {
+    "description": "Notice when a decision was refused because the conflict changed",
+    "context": "Notice",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldTitle": "Title",
+  "@conflictFieldTitle": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldNumber": "Number",
+  "@conflictFieldNumber": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldLocationScoutingNotes": "Location scouting notes",
+  "@conflictFieldLocationScoutingNotes": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldSetDifficulty": "Set difficulty",
+  "@conflictFieldSetDifficulty": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldCameraDifficulty": "Camera difficulty",
+  "@conflictFieldCameraDifficulty": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldActingDifficulty": "Acting difficulty",
+  "@conflictFieldActingDifficulty": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldSoundDifficulty": "Sound difficulty",
+  "@conflictFieldSoundDifficulty": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldNotesOnTheMinor": "Notes on the minor",
+  "@conflictFieldNotesOnTheMinor": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldAddress": "Address",
+  "@conflictFieldAddress": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldAddressLine2": "Address (line 2)",
+  "@conflictFieldAddressLine2": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldImageRightsDate": "Image rights date",
+  "@conflictFieldImageRightsDate": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldImageRightsDocument": "Image rights document",
+  "@conflictFieldImageRightsDocument": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldPhoto": "Photo",
+  "@conflictFieldPhoto": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldStartDate": "Start date",
+  "@conflictFieldStartDate": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldEndDate": "End date",
+  "@conflictFieldEndDate": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldTimeSlot": "Time slot",
+  "@conflictFieldTimeSlot": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldStartTime": "Start time",
+  "@conflictFieldStartTime": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldEndTime": "End time",
+  "@conflictFieldEndTime": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldName": "Name",
+  "@conflictFieldName": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldType": "Type",
+  "@conflictFieldType": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldDaysOfTheWeek": "Days of the week",
+  "@conflictFieldDaysOfTheWeek": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldLocation": "Location",
+  "@conflictFieldLocation": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldOwnerOrganisation": "Owner (organisation)",
+  "@conflictFieldOwnerOrganisation": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldStatus": "Status",
+  "@conflictFieldStatus": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldFile": "File",
+  "@conflictFieldFile": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldLabel": "Label",
+  "@conflictFieldLabel": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldTaggedText": "Tagged text",
+  "@conflictFieldTaggedText": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldDate": "Date",
+  "@conflictFieldDate": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldSet": "Set",
+  "@conflictFieldSet": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldAnchoredOn": "Anchored on",
+  "@conflictFieldAnchoredOn": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldAnchorTime": "Anchor time",
+  "@conflictFieldAnchorTime": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldAnchorSlot": "Anchor slot",
+  "@conflictFieldAnchorSlot": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldPerson": "Person",
+  "@conflictFieldPerson": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldReason": "Reason",
+  "@conflictFieldReason": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldPoste": "Poste",
+  "@conflictFieldPoste": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldTaxIncluded": "Tax included",
+  "@conflictFieldTaxIncluded": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldInKindContribution": "In-kind contribution",
+  "@conflictFieldInKindContribution": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldRevenue": "Revenue",
+  "@conflictFieldRevenue": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldDueDate": "Due date",
+  "@conflictFieldDueDate": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldAmount": "Amount",
+  "@conflictFieldAmount": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldQuoteLine": "Quote line",
+  "@conflictFieldQuoteLine": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldRatePerKm": "Rate per km",
+  "@conflictFieldRatePerKm": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldNotes": "Notes",
+  "@conflictFieldNotes": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldFamily": "Family",
+  "@conflictFieldFamily": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldReimbursable": "Reimbursable",
+  "@conflictFieldReimbursable": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldQuantity": "Quantity",
+  "@conflictFieldQuantity": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldUnitAmount": "Unit amount",
+  "@conflictFieldUnitAmount": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldComment": "Comment",
+  "@conflictFieldComment": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldText": "Text",
+  "@conflictFieldText": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindEpisode": "Episode",
+  "@conflictKindEpisode": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindRevision": "Revision",
+  "@conflictKindRevision": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindConflict": "Conflict",
+  "@conflictKindConflict": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindDecision": "Decision",
+  "@conflictKindDecision": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindErasure": "Erasure",
+  "@conflictKindErasure": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindSceneFold": "Scene merge",
+  "@conflictKindSceneFold": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindDismissedAlert": "Dismissed alert",
+  "@conflictKindDismissedAlert": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindDevice": "Device",
+  "@conflictKindDevice": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindScene": "Scene",
+  "@conflictKindScene": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindShot": "Shot",
+  "@conflictKindShot": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindShotCharacter": "Shot character",
+  "@conflictKindShotCharacter": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindScenarioCoverage": "Scenario coverage",
+  "@conflictKindScenarioCoverage": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindPerson": "Person",
+  "@conflictKindPerson": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindPosition": "Position",
+  "@conflictKindPosition": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindSkill": "Skill",
+  "@conflictKindSkill": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindUnavailability": "Unavailability",
+  "@conflictKindUnavailability": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindRole": "Role",
+  "@conflictKindRole": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindRoleEpisode": "Role episode",
+  "@conflictKindRoleEpisode": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindLocation": "Location",
+  "@conflictKindLocation": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindAvailability": "Availability",
+  "@conflictKindAvailability": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindSet": "Set",
+  "@conflictKindSet": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindSceneSet": "Scene set",
+  "@conflictKindSceneSet": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindElement": "Element",
+  "@conflictKindElement": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindSceneElement": "Scene element",
+  "@conflictKindSceneElement": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindRoleElement": "Role element",
+  "@conflictKindRoleElement": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindCandidate": "Candidate",
+  "@conflictKindCandidate": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindDocument": "Document",
+  "@conflictKindDocument": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindBreakdownTag": "Breakdown tag",
+  "@conflictKindBreakdownTag": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindSceneBreakdown": "Scene breakdown",
+  "@conflictKindSceneBreakdown": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindShootingDay": "Shooting day",
+  "@conflictKindShootingDay": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindSlot": "Slot",
+  "@conflictKindSlot": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindCrewMember": "Crew member",
+  "@conflictKindCrewMember": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindCastMember": "Cast member",
+  "@conflictKindCastMember": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindBlock": "Block",
+  "@conflictKindBlock": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindGuest": "Guest",
+  "@conflictKindGuest": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindBlockCandidate": "Block candidate",
+  "@conflictKindBlockCandidate": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindEvent": "Event",
+  "@conflictKindEvent": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindDictionaryWord": "Dictionary word",
+  "@conflictKindDictionaryWord": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictTabMarkTooltip": "A conflict is waiting in this tab",
+  "@conflictTabMarkTooltip": {
+    "description": "Tooltip of the dot on a tab that holds an object with an open conflict",
+    "context": "Resources tabs",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindObject": "object",
+  "@conflictKindObject": {
+    "description": "The word for an object the conflict card cannot name more precisely, in a sentence",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindPoste": "Poste",
+  "@conflictKindPoste": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindQuoteLine": "Quote line",
+  "@conflictKindQuoteLine": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindCashEntry": "Cash entry",
+  "@conflictKindCashEntry": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindCommitment": "Commitment",
+  "@conflictKindCommitment": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindMileageRate": "Mileage rate",
+  "@conflictKindMileageRate": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindResource": "Resource",
+  "@conflictKindResource": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindRevenue": "Revenue",
+  "@conflictKindRevenue": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindShare": "Share",
+  "@conflictKindShare": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindDefrayal": "Defrayal",
+  "@conflictKindDefrayal": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindStoryboardPanel": "Storyboard panel",
+  "@conflictKindStoryboardPanel": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindAnnotation": "Annotation",
+  "@conflictKindAnnotation": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindFloorPlan": "Floor plan",
+  "@conflictKindFloorPlan": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindFloorPlanSymbol": "Floor plan symbol",
+  "@conflictKindFloorPlanSymbol": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindFloorPlanArrow": "Floor plan arrow",
+  "@conflictKindFloorPlanArrow": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueDeletedSuffix": "{grammar, select, other{(deleted)}}",
+  "@conflictValueDeletedSuffix": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "grammar": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictValueUnknownReference": "{grammar, select, other{(unknown)}}",
+  "@conflictValueUnknownReference": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "grammar": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictValueEveryDay": "Every day",
+  "@conflictValueEveryDay": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueResourcePending": "Pending",
+  "@conflictValueResourcePending": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueResourceAgreed": "Agreed",
+  "@conflictValueResourceAgreed": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueResourceConfirmed": "Confirmed",
+  "@conflictValueResourceConfirmed": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueAssetKindPersonPhoto": "Person photo",
+  "@conflictValueAssetKindPersonPhoto": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueAssetKindLocationPhoto": "Location photo",
+  "@conflictValueAssetKindLocationPhoto": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueAssetKindElementPhoto": "Element photo",
+  "@conflictValueAssetKindElementPhoto": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueAssetKindDocument": "Document",
+  "@conflictValueAssetKindDocument": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueAssetKindReceipt": "Receipt",
+  "@conflictValueAssetKindReceipt": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueAssetKindStoryboardPanelImage": "Storyboard image",
+  "@conflictValueAssetKindStoryboardPanelImage": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueAssetKindFloorPlanUnderlay": "Floor plan underlay",
+  "@conflictValueAssetKindFloorPlanUnderlay": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueAnchorEdgeStart": "Start of the slot",
+  "@conflictValueAnchorEdgeStart": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictValueAnchorEdgeEnd": "End of the slot",
+  "@conflictValueAnchorEdgeEnd": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictPlaceScene": "Sc. {number}",
+  "@conflictPlaceScene": {
+    "description": "Names a scene in the place of a conflict",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictPlaceDay": "Day {number}",
+  "@conflictPlaceDay": {
+    "description": "Names a shooting day in the place of a conflict",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictPlacePanel": "Panel {number}",
+  "@conflictPlacePanel": {
+    "description": "Names a storyboard panel in the place of a conflict",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictPlaceBlock": "Block {time}",
+  "@conflictPlaceBlock": {
+    "description": "Names a schedule block by its time in the place of a conflict",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictDeletedByOther": "{grammar, select, other{{who} deleted this {kind} while you were editing it.}}",
+  "@conflictDeletedByOther": {
+    "description": "Body of the card of an edit that met a delete, when the other person deleted",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      },
+      "grammar": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictDeletedByYou": "{grammar, select, other{You deleted this {kind} while {who} was editing it.}}",
+  "@conflictDeletedByYou": {
+    "description": "Body of the card of an edit that met a delete, when this device deleted",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      },
+      "grammar": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictDeletedByOthers": "{grammar, select, other{{deleter} deleted this {kind} while {editor} was editing it.}}",
+  "@conflictDeletedByOthers": {
+    "description": "Body of the card of an edit that met a delete, between two others",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "deleter": {
+        "type": "String"
+      },
+      "editor": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      },
+      "grammar": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictEditsLabel": "Edits",
+  "@conflictEditsLabel": {
+    "description": "Label of the values somebody edited in the card of an edit that met a delete",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldValueLine": "{field}: {value}",
+  "@conflictFieldValueLine": {
+    "description": "A field and its value in a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictActionRestore": "Restore",
+  "@conflictActionRestore": {
+    "description": "Action bringing a deleted object back",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictActionLeaveDeleted": "Leave deleted",
+  "@conflictActionLeaveDeleted": {
+    "description": "Action leaving an object deleted",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictActionGoToObject": "Go to the object",
+  "@conflictActionGoToObject": {
+    "description": "Action selecting the conflicting object in its mode",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictActionTakeBack": "Take back",
+  "@conflictActionTakeBack": {
+    "description": "Action putting back a value that was overwritten automatically",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictResolvedRestore": "{who} restored the object",
+  "@conflictResolvedRestore": {
+    "description": "Resolved conflict history line",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictResolvedLeaveDeleted": "{who} left it deleted",
+  "@conflictResolvedLeaveDeleted": {
+    "description": "Resolved conflict history line",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictJournalSection": "Overwritten automatically ({count})",
+  "@conflictJournalSection": {
+    "description": "Heading of the collapsed section of values overwritten automatically",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictJournalEntryLine": "{winner} ({who}) replaced {loser}",
+  "@conflictJournalEntryLine": {
+    "description": "A value overwritten automatically",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "winner": {
+        "type": "String"
+      },
+      "who": {
+        "type": "String"
+      },
+      "loser": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictJournalGroupTitle": "{object} · {count} fields",
+  "@conflictJournalGroupTitle": {
+    "description": "An object whose several fields were overwritten at once",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "object": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictsNewNoticeField": "{who} changed {field} of {object} at the same time as you",
+  "@conflictsNewNoticeField": {
+    "description": "Notice when a conflict about a field of an object this device edited arrives",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "field": {
+        "type": "String"
+      },
+      "object": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsNewNoticeDeleted": "{who} deleted {object} while you were editing it",
+  "@conflictsNewNoticeDeleted": {
+    "description": "Notice when somebody deleted an object this device edited",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "object": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictsNewNoticeReopened": "{who} decided {object} differently: the conflict is open again",
+  "@conflictsNewNoticeReopened": {
+    "description": "Notice when a decided conflict was reopened by another device's decision",
+    "context": "Conflict",
+    "type": "text",
+    "placeholders": {
+        "who": {
+            "type": "String"
+        },
+        "object": {
+            "type": "String"
+        }
+    }
+  },
+  "conflictsNewNoticeDeletedByYou": "You deleted {object} while {who} was editing it",
+  "@conflictsNewNoticeDeletedByYou": {
+    "description": "Notice when this device deleted an object another device edited",
+    "context": "Conflict",
+    "type": "text",
+    "placeholders": {
+        "who": {
+            "type": "String"
+        },
+        "object": {
+            "type": "String"
+        }
+    }
+  },
+  "conflictRestoreParentDeleted": "This cannot be restored: something it belongs to is still deleted.",
+  "@conflictRestoreParentDeleted": {
+    "description": "Notice when a restore was refused",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictReferenceDeleted": "That value points to something that was deleted: it was not applied.",
+  "@conflictReferenceDeleted": {
+    "description": "Notice when a value was refused because it names a deleted object",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictResolveRowDeleted": "This object was deleted meanwhile: the value was not put back.",
+  "@conflictResolveRowDeleted": {
+    "description": "Notice when a value could not be put back on a deleted object",
+    "context": "Conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictResolveNothing": "There is nothing left to decide for this conflict.",
+  "@conflictResolveNothing": {
+    "description": "Notice when a decision found nothing to decide",
+    "context": "Conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictResolveReadOnly": "This project is a read-only preview: the conflict was not decided.",
+  "@conflictResolveReadOnly": {
+    "description": "Notice when a decision was refused by a read-only preview",
+    "context": "Conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictInspectorGroupObjectTitle": "{count, plural, one{{count} conflict on this object} other{{count} conflicts on this object}}",
+  "@conflictInspectorGroupObjectTitle": {
+    "description": "Title of the group at the top of an inspector",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictInspectorGroupContainedTitle": "{count, plural, one{{count} conflict on this object or what it holds} other{{count} conflicts on this object or what it holds}}",
+  "@conflictInspectorGroupContainedTitle": {
+    "description": "Title of the group at the top of an inspector when it also holds conflicts about what the object contains",
+    "context": "Conflict",
+    "type": "text",
+    "placeholders": {
+        "count": {
+            "type": "int"
+        }
+    }
+  },
+  "conflictRowMarkTooltip": "{count, plural, one{{count} open conflict} other{{count} open conflicts}}",
+  "@conflictRowMarkTooltip": {
+    "description": "Tooltip of the dot on a row that holds a conflict",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "consistencyDockTabLabel": "Alerts",
+  "@consistencyDockTabLabel": {
+    "description": "Label of the Alerts tab of the right dock of the modes that show consistency alerts",
+    "context": "Tab row of the right dock",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencySectionTitle": "Consistency",
+  "@consistencySectionTitle": {
+    "description": "Title of the section of consistency alerts below the schedule's own alerts",
+    "context": "Schedule Alerts dock tab",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencyEmpty": "Nothing to check: this project has no duplicate and no contradiction.",
+  "@consistencyEmpty": {
+    "description": "Empty state of the consistency alerts",
+    "context": "Alerts panel body",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencySummary": "{count, plural, one{1 thing to check} other{{count} things to check}}",
+  "@consistencySummary": {
+    "description": "Heading of the list of consistency alerts",
+    "context": "Alerts panel",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "consistencyDuplicatePersonTitle": "{count} people seem to be the same person",
+  "@consistencyDuplicatePersonTitle": {
+    "description": "Headline of an alert about people added twice",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "consistencyDuplicateLocationTitle": "{count} locations seem to be the same place",
+  "@consistencyDuplicateLocationTitle": {
+    "description": "Headline of an alert about locations added twice",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "consistencyDuplicateSetTitle": "{count} sets seem to be the same set",
+  "@consistencyDuplicateSetTitle": {
+    "description": "Headline of an alert about sets added twice",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "consistencyDuplicateElementTitle": "{count} elements seem to be the same element",
+  "@consistencyDuplicateElementTitle": {
+    "description": "Headline of an alert about elements added twice",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "consistencyDuplicateRoleTitle": "{count} roles seem to be the same role",
+  "@consistencyDuplicateRoleTitle": {
+    "description": "Headline of an alert about roles added twice",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "consistencyRowAddedBy": "Added by {who}",
+  "@consistencyRowAddedBy": {
+    "description": "Who created one of the rows of a duplicate alert",
+    "context": "Alert card row",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "consistencyRowAddedByYou": "Added by you",
+  "@consistencyRowAddedByYou": {
+    "description": "This device created one of the rows of a duplicate alert",
+    "context": "Alert card row",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencyActionView": "View",
+  "@consistencyActionView": {
+    "description": "Action bringing a row of an alert into view",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencyActionMerge": "Merge",
+  "@consistencyActionMerge": {
+    "description": "Action merging the duplicate roles of an alert into one",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencyActionDismiss": "Not a duplicate",
+  "@consistencyActionDismiss": {
+    "description": "Action saying the rows of an alert are different objects",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencyDismissHint": "“Not a duplicate” applies to everyone working on this project.",
+  "@consistencyDismissHint": {
+    "description": "Says who a dismissal applies to",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencyContradictionEntry": "A cash entry has both a debit ({debit}) and a credit ({credit}); it should have only one.",
+  "@consistencyContradictionEntry": {
+    "description": "Sentence of an alert about a cash entry with two sides",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {
+      "debit": {
+        "type": "String"
+      },
+      "credit": {
+        "type": "String"
+      }
+    }
+  },
+  "consistencyContradictionWindow": "{object}: it ends on {end}, before it starts on {start}.",
+  "@consistencyContradictionWindow": {
+    "description": "Sentence of an alert about a period that ends before it starts",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {
+      "object": {
+        "type": "String"
+      },
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "consistencyContradictionCommitment": "{object}: the budget line it names belongs to another poste.",
+  "@consistencyContradictionCommitment": {
+    "description": "Sentence of an alert about a commitment on a line of another poste",
+    "context": "Alert card",
+    "type": "text",
+    "placeholders": {
+      "object": {
+        "type": "String"
+      }
+    }
+  },
+  "consistencyMergeTitle": "Merge these roles?",
+  "@consistencyMergeTitle": {
+    "description": "Title of the dialog confirming the merge of duplicate roles",
+    "context": "Dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencyMergeMessage": "The {count} roles named “{name}” become one. What is attached to the others (casting, shots, breakdown, schedule) moves to the first, and the others are deleted.",
+  "@consistencyMergeMessage": {
+    "description": "Message of the dialog confirming the merge of duplicate roles",
+    "context": "Dialog",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "consistencyMergeConfirm": "Merge",
+  "@consistencyMergeConfirm": {
+    "description": "Confirm button of the merge of duplicate roles",
+    "context": "Dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencyNoticeFailed": "The alert could not be updated.",
+  "@consistencyNoticeFailed": {
+    "description": "Notice when writing an action on an alert failed",
+    "context": "Notice",
+    "type": "text",
+    "placeholders": {}
+  },
+  "consistencyNoticeNothingToMerge": "These roles can no longer be merged: they have changed.",
+  "@consistencyNoticeNothingToMerge": {
+    "description": "Notice when the roles of an alert changed before they were merged",
+    "context": "Notice",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictWorkItems": "{kind, select, scenes{{count, plural, one{1 scene} other{{count} scenes}}} shots{{count, plural, one{1 shot} other{{count} shots}}} shot_characters{{count, plural, one{1 shot character} other{{count} shot characters}}} shot_coverages{{count, plural, one{1 scenario coverage} other{{count} scenario coverages}}} person_positions{{count, plural, one{1 position} other{{count} positions}}} person_skills{{count, plural, one{1 skill} other{{count} skills}}} person_unavailabilities{{count, plural, one{1 unavailability} other{{count} unavailabilities}}} location_availabilities{{count, plural, one{1 availability} other{{count} availabilities}}} sets{{count, plural, one{1 set} other{{count} sets}}} scene_sets{{count, plural, one{1 scene set} other{{count} scene sets}}} scene_elements{{count, plural, one{1 scene element} other{{count} scene elements}}} role_elements{{count, plural, one{1 role element} other{{count} role elements}}} role_episodes{{count, plural, one{1 role episode} other{{count} role episodes}}} role_candidates{{count, plural, one{1 candidate} other{{count} candidates}}} breakdown_tags{{count, plural, one{1 breakdown tag} other{{count} breakdown tags}}} scene_breakdowns{{count, plural, one{1 scene breakdown} other{{count} scene breakdowns}}} shooting_slots{{count, plural, one{1 slot} other{{count} slots}}} shooting_slot_crew{{count, plural, one{1 crew member} other{{count} crew members}}} shooting_slot_cast{{count, plural, one{1 cast member} other{{count} cast members}}} shooting_day_blocks{{count, plural, one{1 block} other{{count} blocks}}} shooting_slot_guests{{count, plural, one{1 guest} other{{count} guests}}} shooting_block_candidates{{count, plural, one{1 block candidate} other{{count} block candidates}}} shooting_day_events{{count, plural, one{1 event} other{{count} events}}} budget_lines{{count, plural, one{1 quote line} other{{count} quote lines}}} budget_commitments{{count, plural, one{1 commitment} other{{count} commitments}}} budget_entries{{count, plural, one{1 cash entry} other{{count} cash entries}}} storyboard_panels{{count, plural, one{1 storyboard panel} other{{count} storyboard panels}}} storyboard_annotations{{count, plural, one{1 annotation} other{{count} annotations}}} floor_plan_sets{{count, plural, one{1 floor plan} other{{count} floor plans}}} floor_plan_symbols{{count, plural, one{1 floor plan symbol} other{{count} floor plan symbols}}} floor_plan_arrows{{count, plural, one{1 floor plan arrow} other{{count} floor plan arrows}}} other{{count, plural, one{1 item} other{{count} items}}}}",
+  "@conflictWorkItems": {
+    "description": "A number of rows of one kind another person added or changed inside a deleted object",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictWorkAnd": "and",
+  "@conflictWorkAnd": {
+    "description": "Joins the last two kinds in the list of work done inside a deleted object",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictWorkSummary": "{who} was adding or changing {list} in it.",
+  "@conflictWorkSummary": {
+    "description": "What another person was doing inside an object that was deleted meanwhile",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictWorkSummaryYou": "You were adding or changing {list} in it.",
+  "@conflictWorkSummaryYou": {
+    "description": "What this person was doing inside an object that another deleted meanwhile",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictWorkShowWhere": "Show where",
+  "@conflictWorkShowWhere": {
+    "description": "Opens the list of the places of the work done inside a deleted object",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictWorkHideWhere": "Hide",
+  "@conflictWorkHideWhere": {
+    "description": "Closes the list of the places of the work done inside a deleted object",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictWorkMore": "…and {count} more",
+  "@conflictWorkMore": {
+    "description": "How many places the list of work done inside a deleted object leaves out",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictDeletedSceneNote": "A scene cannot be brought back: its heading is no longer in the screenplay text.",
+  "@conflictDeletedSceneNote": {
+    "description": "Why a deleted scene offers no Restore",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictDeletedSceneShotsNote": "The shots added to it are listed under “{group}” in {mode}.",
+  "@conflictDeletedSceneShotsNote": {
+    "description": "Where the shots added to a deleted scene went",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "secureStorageUnavailableTitle": "Secure storage is unavailable",
+  "@secureStorageUnavailableTitle": {
+    "description": "Title of the card replacing the Share and Join forms when the system's secure storage cannot be reached"
+  },
+  "secureStorageUnavailableMessage": "Sharing a project, joining one and syncing keep their access keys in the system's secure storage, which does not answer on this device. They cannot work until it does.",
+  "@secureStorageUnavailableMessage": {
+    "description": "Explanation under the secure storage unavailable card's title"
+  },
+  "secureStorageUnavailableWorkaround": "On Linux, start a keyring such as gnome-keyring, then reopen this screen.",
+  "@secureStorageUnavailableWorkaround": {
+    "description": "One-sentence workaround shown on the secure storage unavailable card"
+  },
+  "joiningRetrying": "Trying again…",
+  "@joiningRetrying": {
+    "description": "Subtitle of the blocking modal's busy state while a download that failed for lack of a network is tried again"
+  },
+  "joiningFailureUnreachableTitle": "Couldn't reach the project",
+  "@joiningFailureUnreachableTitle": {
+    "description": "Title of the join failure overlay when the relay did not answer"
+  },
+  "joiningFailureUnreachableMessage": "The device sharing this project did not answer, even after trying again. Check that it is switched on and on the same network, and that its firewall lets the application through.",
+  "@joiningFailureUnreachableMessage": {
+    "description": "Cause and advice of the join failure overlay when the relay did not answer"
+  },
+  "joiningFailureRejectedTitle": "Invitation refused",
+  "@joiningFailureRejectedTitle": {
+    "description": "Title of the join failure overlay when the relay refused the invite"
+  },
+  "joiningFailureRejectedMessage": "This invitation is no longer valid: the link may have expired or been revoked. Ask for a new one.",
+  "@joiningFailureRejectedMessage": {
+    "description": "Cause and advice of the join failure overlay when the relay refused the invite"
+  },
+  "joiningFailureEmptyRelayTitle": "Nothing to retrieve yet",
+  "@joiningFailureEmptyRelayTitle": {
+    "description": "Title of the join failure overlay when the relay holds no snapshot yet"
+  },
+  "joiningFailureEmptyRelayMessage": "The project has not been published yet. Ask the person sharing it to open it once on their device, then try again.",
+  "@joiningFailureEmptyRelayMessage": {
+    "description": "Cause and advice of the join failure overlay when the relay holds no snapshot yet"
+  },
+  "joiningFailureSnapshotTitle": "The project could not be read",
+  "@joiningFailureSnapshotTitle": {
+    "description": "Title of the join failure overlay when the snapshot received cannot be trusted"
+  },
+  "joiningFailureSnapshotMessage": "The copy received is damaged or incomplete. Try again; if it keeps failing, ask the person sharing the project to publish it again.",
+  "@joiningFailureSnapshotMessage": {
+    "description": "Cause and advice of the join failure overlay when the snapshot received cannot be trusted"
+  },
+  "joiningFailureOpenTitle": "The project could not be opened",
+  "@joiningFailureOpenTitle": {
+    "description": "Title of the join failure overlay when the retrieved project cannot be opened"
+  },
+  "joiningFailureOpenMessage": "The project was retrieved but cannot be opened on this device. Try again, and check that the application is up to date.",
+  "@joiningFailureOpenMessage": {
+    "description": "Cause and advice of the join failure overlay when the retrieved project cannot be opened"
+  },
+  "joiningFailureSecureStorageTitle": "Secure storage unavailable",
+  "@joiningFailureSecureStorageTitle": {
+    "description": "Title of the join failure overlay when the secure storage cannot keep the project's token"
+  },
+  "joiningFailureSecureStorageMessage": "The system's secure storage does not answer, so the project's access key cannot be kept. On Linux, start a keyring such as gnome-keyring, then try again.",
+  "@joiningFailureSecureStorageMessage": {
+    "description": "Cause and advice of the join failure overlay when the secure storage cannot keep the project's token"
+  },
+  "joiningFailureUnexpectedTitle": "Joining failed",
+  "@joiningFailureUnexpectedTitle": {
+    "description": "Title of the join failure overlay for a failure with no more precise cause"
+  },
+  "joiningFailureUnexpectedMessage": "Something unexpected stopped the join. Try again.",
+  "@joiningFailureUnexpectedMessage": {
+    "description": "Cause and advice of the join failure overlay for a failure with no more precise cause"
+  },
+  "joiningFailureCloseAction": "Close",
+  "@joiningFailureCloseAction": {
+    "description": "Button closing the join failure overlay"
+  },
+  "joiningFailureRetryAction": "Try again",
+  "@joiningFailureRetryAction": {
+    "description": "Button running the join that failed again, on the join failure overlay"
+  },
+  "joiningAlreadyHereTitle": "This project is already on this device",
+  "@joiningAlreadyHereTitle": {
+    "description": "Title of the join overlay when the project joined is already on this device"
+  },
+  "joiningAlreadyHereMessage": "Open the copy you already have, or replace it with a fresh copy retrieved from the relay.",
+  "@joiningAlreadyHereMessage": {
+    "description": "Explanation of the join overlay when the project joined is already on this device"
+  },
+  "joiningAlreadyHereReplaceAction": "Replace with a fresh copy",
+  "@joiningAlreadyHereReplaceAction": {
+    "description": "Button deleting the copy of a project already on this device and retrieving it again"
+  },
+  "joiningReplaceConfirmTitle": "Replace this copy?",
+  "@joiningReplaceConfirmTitle": {
+    "description": "Title of the dialog confirming that the copy of a project on this device is deleted for a fresh one"
+  },
+  "joiningReplaceConfirmMessage": "The copy of this project on this device will be deleted, and whatever it holds that the relay never received will be lost. A fresh copy is then retrieved.",
+  "@joiningReplaceConfirmMessage": {
+    "description": "Message of the dialog confirming that the copy of a project on this device is deleted for a fresh one"
+  },
+  "joiningReplaceConfirmAction": "Delete and replace",
+  "@joiningReplaceConfirmAction": {
+    "description": "Confirm button of the dialog confirming that the copy of a project on this device is replaced"
   }
 }

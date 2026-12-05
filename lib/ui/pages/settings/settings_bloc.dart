@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/types/ocpt_first_weekday.dart';
 import 'package:open_cine_prod_tools/ui/pages/settings/settings_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/settings/settings_state.dart';
@@ -70,6 +71,7 @@ class OcptSettingsBloc extends BlocForMixin<OcptSettingsState>
   void registerMixinEvents() {
     super.registerMixinEvents();
     on<OcptSettingsFirstWeekdayChangedEvent>(_onFirstWeekdayChanged);
+    on<OcptSettingsDeviceNameChangedEvent>(_onDeviceNameChanged);
   }
 
   /// {@macro act_flutter_utility.MixinAsyncInitBloc.initAsyncBloc}
@@ -81,7 +83,12 @@ class OcptSettingsBloc extends BlocForMixin<OcptSettingsState>
     await super.initAsyncBloc(emit: emit);
 
     final firstWeekday = await _propertiesManager.firstWeekday.load() ?? OcptFirstWeekday.monday;
-    emit(state.copyWithFirstWeekday(firstWeekday: firstWeekday));
+    final deviceName = await _propertiesManager.loadDeviceName() ?? '';
+    emit(
+      state
+          .copyWithFirstWeekday(firstWeekday: firstWeekday)
+          .copyWithDeviceName(deviceName: deviceName),
+    );
   }
 
   /// Store the day a week starts on, then show it.
@@ -94,5 +101,24 @@ class OcptSettingsBloc extends BlocForMixin<OcptSettingsState>
   ) async {
     await _propertiesManager.firstWeekday.store(event.firstWeekday);
     emitter(state.copyWithFirstWeekday(firstWeekday: event.firstWeekday));
+  }
+
+  /// Store the name of this device, and write it into the project the running sync session keeps
+  /// in sync, when there is one.
+  Future<void> _onDeviceNameChanged(
+    OcptSettingsDeviceNameChangedEvent event,
+    Emitter<OcptSettingsState> emitter,
+  ) async {
+    final managers = AbsGlobalManager.instance?.managers;
+    final syncManager = managers != null && managers.isRegistered<OcptSyncManager>()
+        ? managers.get<OcptSyncManager>()
+        : null;
+    if (syncManager == null) {
+      await _propertiesManager.storeDeviceName(event.name);
+    } else {
+      await syncManager.setDeviceName(event.name);
+    }
+
+    emitter(state.copyWithDeviceName(deviceName: event.name.trim()));
   }
 }

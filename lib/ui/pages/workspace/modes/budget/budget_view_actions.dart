@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/models/ocpt_budget_resource.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_revenue.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_share.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_budget_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_totals.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_tools_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_view.dart';
@@ -22,6 +23,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_bloc
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_cash_journal_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_financing_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_saved_run.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_sharing_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_allowance_dialog.dart';
@@ -42,7 +44,7 @@ Future<void> ocptBudgetEditEntry(
   OcptBudgetEntry entry,
 ) async {
   final journalBloc = context.read<OcptBudgetCashJournalBloc>();
-  final result = await OcptBudgetEntryDialog.show(
+  await OcptBudgetEntryDialog.show(
     context,
     existing: entry,
     existingReceipt: state.receiptsByEntryId[entry.id],
@@ -54,12 +56,16 @@ Future<void> ocptBudgetEditEntry(
     currencyCode: state.currencyCode,
     defaultVatRateBasisPoints: state.defaultVatRateBasisPoints,
     isSimplified: state.isSimplified,
+    onSave: (fields) => ocptBudgetAwaitWrite(
+      journalBloc,
+      (saved) => OcptBudgetEntryUpdateConfirmedEvent(
+        entryId: entry.id,
+        fields: fields,
+        bases: ocptBudgetEntryBases(entry),
+        saved: saved,
+      ),
+    ),
   );
-  if (result == null) {
-    return;
-  }
-
-  journalBloc.add(OcptBudgetEntryUpdateConfirmedEvent(entryId: entry.id, fields: result));
 }
 
 /// Open the commitment dialog pre-filled with [commitment], then dispatch the update if the
@@ -70,20 +76,22 @@ Future<void> ocptBudgetEditCommitment(
   OcptBudgetCommitment commitment,
 ) async {
   final journalBloc = context.read<OcptBudgetCashJournalBloc>();
-  final fields = await OcptBudgetCommitmentDialog.show(
+  await OcptBudgetCommitmentDialog.show(
     context,
     existing: commitment,
     accounts: state.accounts,
     currencyCode: state.currencyCode,
     defaultVatRateBasisPoints: state.defaultVatRateBasisPoints,
     isSimplified: state.isSimplified,
-  );
-  if (fields == null) {
-    return;
-  }
-
-  journalBloc.add(
-    OcptBudgetCommitmentUpdateConfirmedEvent(commitmentId: commitment.id, fields: fields),
+    onSave: (fields) => ocptBudgetAwaitWrite(
+      journalBloc,
+      (saved) => OcptBudgetCommitmentUpdateConfirmedEvent(
+        commitmentId: commitment.id,
+        fields: fields,
+        bases: ocptBudgetCommitmentBases(commitment),
+        saved: saved,
+      ),
+    ),
   );
 }
 
@@ -100,7 +108,7 @@ Future<void> ocptBudgetEditResource(
   OcptBudgetResource resource,
 ) async {
   final financingBloc = context.read<OcptBudgetFinancingBloc>();
-  final fields = await OcptBudgetResourceDialog.show(
+  await OcptBudgetResourceDialog.show(
     context,
     existing: resource,
     groupKind: resource.groupKind,
@@ -109,13 +117,15 @@ Future<void> ocptBudgetEditResource(
     accounts: state.accounts,
     initialAccountId: ocptBudgetInKindCounterpartLineOf(state.accounts, resource.id)?.accountId,
     isSimplified: state.isSimplified,
-  );
-  if (fields == null) {
-    return;
-  }
-
-  financingBloc.add(
-    OcptBudgetResourceUpdateConfirmedEvent(resourceId: resource.id, fields: fields),
+    onSave: (fields) => ocptBudgetAwaitWrite(
+      financingBloc,
+      (saved) => OcptBudgetResourceUpdateConfirmedEvent(
+        resourceId: resource.id,
+        fields: fields,
+        bases: ocptBudgetResourceBases(resource),
+        saved: saved,
+      ),
+    ),
   );
 }
 
@@ -127,21 +137,23 @@ Future<void> ocptBudgetEditAllowance(
   OcptBudgetAllowance? existing,
 ) async {
   final financingBloc = context.read<OcptBudgetFinancingBloc>();
-  final fields = await OcptBudgetAllowanceDialog.show(
+  await OcptBudgetAllowanceDialog.show(
     context,
     existing: existing,
     people: state.people,
     mileageRates: state.mileageRates,
     currencyCode: state.currencyCode,
-  );
-  if (fields == null) {
-    return;
-  }
-
-  financingBloc.add(
-    existing == null
-        ? OcptBudgetAllowanceCreationConfirmedEvent(fields: fields)
-        : OcptBudgetAllowanceUpdateConfirmedEvent(allowanceId: existing.id, fields: fields),
+    onSave: (fields) => ocptBudgetAwaitWrite(
+      financingBloc,
+      (saved) => existing == null
+          ? OcptBudgetAllowanceCreationConfirmedEvent(fields: fields, saved: saved)
+          : OcptBudgetAllowanceUpdateConfirmedEvent(
+              allowanceId: existing.id,
+              fields: fields,
+              bases: ocptBudgetAllowanceBases(existing),
+              saved: saved,
+            ),
+    ),
   );
 }
 
@@ -153,16 +165,20 @@ Future<void> ocptBudgetEditRevenue(
   OcptBudgetRevenue revenue,
 ) async {
   final sharingBloc = context.read<OcptBudgetSharingBloc>();
-  final fields = await OcptBudgetRevenueDialog.show(
+  await OcptBudgetRevenueDialog.show(
     context,
     existing: revenue,
     currencyCode: state.currencyCode,
+    onSave: (fields) => ocptBudgetAwaitWrite(
+      sharingBloc,
+      (saved) => OcptBudgetRevenueUpdateConfirmedEvent(
+        revenueId: revenue.id,
+        fields: fields,
+        bases: ocptBudgetRevenueBases(revenue),
+        saved: saved,
+      ),
+    ),
   );
-  if (fields == null) {
-    return;
-  }
-
-  sharingBloc.add(OcptBudgetRevenueUpdateConfirmedEvent(revenueId: revenue.id, fields: fields));
 }
 
 /// Open the share dialog pre-filled with [share], then dispatch the update if the user
@@ -173,12 +189,20 @@ Future<void> ocptBudgetEditShare(
   OcptBudgetShare share,
 ) async {
   final sharingBloc = context.read<OcptBudgetSharingBloc>();
-  final fields = await OcptBudgetShareDialog.show(context, existing: share, people: state.people);
-  if (fields == null) {
-    return;
-  }
-
-  sharingBloc.add(OcptBudgetShareUpdateConfirmedEvent(shareId: share.id, fields: fields));
+  await OcptBudgetShareDialog.show(
+    context,
+    existing: share,
+    people: state.people,
+    onSave: (fields) => ocptBudgetAwaitWrite(
+      sharingBloc,
+      (saved) => OcptBudgetShareUpdateConfirmedEvent(
+        shareId: share.id,
+        fields: fields,
+        bases: ocptBudgetShareBases(share),
+        saved: saved,
+      ),
+    ),
+  );
 }
 
 /// Open the resources mode's own elements tab — `OcptBudgetFeedCard`'s own breakdown row,

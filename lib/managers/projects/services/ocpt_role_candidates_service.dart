@@ -5,15 +5,16 @@
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_free_row_id.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/ocpt_role_candidate.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_first_row_per_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_candidate_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_candidate_status_lead.dart';
-import 'package:uuid/uuid.dart';
 
 /// CRUD over `role_candidates`: the people seen for a part, what was thought of each of them, and
 /// which one was retained.
@@ -114,9 +115,11 @@ class OcptRoleCandidatesService extends AbsOcptService {
     }
 
     return database.transaction(() async {
-      final existingCandidacies = await (database.select(
-        database.ocptRoleCandidatesTable,
-      )..where((table) => table.roleId.equals(roleId) & table.personId.equals(personId))).get();
+      final existingCandidacies =
+          await (database.select(database.ocptRoleCandidatesTable)
+                ..where((table) => table.roleId.equals(roleId) & table.personId.equals(personId))
+                ..orderBy([(table) => OrderingTerm.asc(table.id)]))
+              .get();
 
       OcptRoleCandidateRow? droppedCandidacy;
       for (final candidacy in existingCandidacies) {
@@ -144,7 +147,11 @@ class OcptRoleCandidatesService extends AbsOcptService {
       }
 
       final existing = await _liveCandidateRows(database: database, roleId: roleId);
-      final id = const Uuid().v4();
+      final id = await OcptFreeRowId.link(
+        database: database,
+        tableName: 'role_candidates',
+        parentIds: [roleId, personId],
+      );
       await OcptRowStampService.writeAndStamp(
         database: database,
         table: database.ocptRoleCandidatesTable,
@@ -161,6 +168,7 @@ class OcptRoleCandidatesService extends AbsOcptService {
           ),
           isDeleted: false,
         ),
+        floorColumns: const {'status', 'notes', 'sortKey', 'auditionedOn'},
         stamps: stamps,
       );
       await stamps.flush(database);
@@ -363,17 +371,29 @@ class OcptRoleCandidatesService extends AbsOcptService {
         return;
       }
 
+      // An older build may have left twins of the pair: the candidacy goes with all of them.
+      final twins =
+          await (database.select(database.ocptRoleCandidatesTable)..where(
+                (table) =>
+                    table.roleId.equals(candidacy.roleId) &
+                    table.personId.equals(candidacy.personId) &
+                    table.isDeleted.not() &
+                    table.id.equals(candidateId).not(),
+              ))
+              .get();
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptRoleCandidatesTable,
-        rowId: candidateId,
-        current: candidacy,
-        next: candidacy.copyWith(isDeleted: true),
-        stamps: stamps,
-      );
+      for (final row in [candidacy, ...twins]) {
+        await OcptRowStampService.writeAndStamp(
+          database: database,
+          table: database.ocptRoleCandidatesTable,
+          rowId: row.id,
+          current: row,
+          next: row.copyWith(isDeleted: true),
+          stamps: stamps,
+        );
+      }
 
-      if (candidacy.status == OcptRoleCandidateStatus.retained) {
+      if ([candidacy, ...twins].any((row) => row.status == OcptRoleCandidateStatus.retained)) {
         await _writeRoleCasting(
           database: database,
           roleId: candidacy.roleId,
@@ -603,7 +623,7 @@ class OcptRoleCandidatesService extends AbsOcptService {
   Future<List<OcptRoleCandidateRow>> _liveCandidateRows({
     required OcptProjectDatabase database,
     String? roleId,
-  }) {
+  }) async {
     final query = database.select(database.ocptRoleCandidatesTable)
       ..where(
         (table) => roleId == null
@@ -612,6 +632,10 @@ class OcptRoleCandidatesService extends AbsOcptService {
       )
       ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]);
 
-    return query.get();
+    return ocptFirstRowPerKey(
+      await query.get(),
+      key: (row) => '${row.roleId}/${row.personId}',
+      id: (row) => row.id,
+    );
   }
 }

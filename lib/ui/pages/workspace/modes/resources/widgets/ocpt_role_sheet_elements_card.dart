@@ -12,7 +12,10 @@ import 'package:open_cine_prod_tools/models/ocpt_element.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_target_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_card.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_tint.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_flusher_scope.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_text_controller_sync.dart';
 
 /// How long a row waits after the last keystroke before reporting what was typed into it.
 const Duration _localFieldDebounce = Duration(milliseconds: 600);
@@ -50,7 +53,7 @@ class OcptRoleSheetElementsCard extends StatelessWidget {
 
   /// Called with a link's id and its note once a local edit is ready to be written, or null while
   /// the sheet may not be written to.
-  final void Function(String id, String notes)? onLinkUpdated;
+  final void Function(String id, String notes, Map<String, Object?> bases)? onLinkUpdated;
 
   /// Called with a link's id when its remove control is clicked, or null while it may not be used.
   final ValueChanged<String>? onLinkRemoved;
@@ -102,11 +105,12 @@ class OcptRoleSheetElementsCard extends StatelessWidget {
               for (final (element, linkId) in rows) ...[
                 _OcptRoleElementRow(
                   key: ValueKey(linkId),
+                  linkId: linkId,
                   element: element,
                   notes: _notesOf(element, linkId),
                   onUpdated: onLinkUpdated == null
                       ? null
-                      : (notes) => onLinkUpdated!(linkId, notes),
+                      : (notes, bases) => onLinkUpdated!(linkId, notes, bases),
                   onRemoved: onLinkRemoved == null ? null : () => onLinkRemoved!(linkId),
                 ),
                 const SizedBox(height: 8),
@@ -140,15 +144,18 @@ class OcptRoleSheetElementsCard extends StatelessWidget {
 /// One row of [OcptRoleSheetElementsCard]: the element, this role's own note about it, and the
 /// control unlinking it.
 class _OcptRoleElementRow extends StatefulWidget {
+  /// The id of the link between the role and the element, the row the notes are a column of.
+  final String linkId;
+
   /// The element this row shows.
   final OcptElement element;
 
   /// The note the link carries.
   final String notes;
 
-  /// Called with the row's note once a local edit is ready to be written, or null while the sheet
-  /// may not be written to.
-  final ValueChanged<String>? onUpdated;
+  /// Called with the row's note, and the columns it started from by Dart column name, once a local
+  /// edit is ready to be written, or null while the sheet may not be written to.
+  final void Function(String notes, Map<String, Object?> bases)? onUpdated;
 
   /// Called when the row's remove control is clicked, or null while it may not be used.
   final VoidCallback? onRemoved;
@@ -156,6 +163,7 @@ class _OcptRoleElementRow extends StatefulWidget {
   /// Class constructor
   const _OcptRoleElementRow({
     super.key,
+    required this.linkId,
     required this.element,
     required this.notes,
     required this.onUpdated,
@@ -188,11 +196,33 @@ class _OcptRoleElementRowState extends State<_OcptRoleElementRow> {
   /// Whether a local edit is waiting to be flushed.
   bool _isDirty = false;
 
-  /// Register [_flushOnFocusLost] as a listener of [_focusNode].
+  /// The note the edit started from: what the row showed before the person typed.
+  late String _baseNotes;
+
+  /// Unregister the handover of the pending edit to the conflicts' flush, or null when none.
+  VoidCallback? _unregisterHandover;
+
+  /// Register [_flushOnFocusLost] as a listener of [_focusNode], and the handover of a pending
+  /// edit.
   @override
   void initState() {
     super.initState();
+    _baseNotes = widget.notes;
     _focusNode.addListener(_flushOnFocusLost);
+    _unregisterHandover = ocptRegisterEditHandover(context, _flushIfDirty);
+  }
+
+  /// Show the note's new value when it changed elsewhere (a decision about a conflict, a change
+  /// another device sent) and the person has not edited it.
+  @override
+  void didUpdateWidget(covariant _OcptRoleElementRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.notes != oldWidget.notes && _notesController.text == oldWidget.notes) {
+      ocptShowExternalText(_notesController, widget.notes);
+    }
+    if (!_isDirty) {
+      _baseNotes = widget.notes;
+    }
   }
 
   /// Build the role element row as a [Focus].
@@ -244,12 +274,17 @@ class _OcptRoleElementRowState extends State<_OcptRoleElementRow> {
               ),
             ),
             const SizedBox(height: 4),
-            TextField(
-              controller: _notesController,
-              readOnly: isReadOnly,
-              onChanged: isReadOnly ? null : _onFieldChanged,
-              style: theme.textTheme.bodySmall,
-              decoration: const InputDecoration(isDense: true),
+            OcptConflictFieldTint(
+              tableName: 'role_elements',
+              rowId: widget.linkId,
+              columnName: 'notes',
+              child: TextField(
+                controller: _notesController,
+                readOnly: isReadOnly,
+                onChanged: isReadOnly ? null : _onFieldChanged,
+                style: theme.textTheme.bodySmall,
+                decoration: const InputDecoration(isDense: true),
+              ),
             ),
           ],
         ),
@@ -278,12 +313,13 @@ class _OcptRoleElementRowState extends State<_OcptRoleElementRow> {
       return;
     }
     _isDirty = false;
-    widget.onUpdated?.call(_notesController.text);
+    widget.onUpdated?.call(_notesController.text, {'notes': _baseNotes});
   }
 
   /// Flush the pending edit, cancel [_debounce], then dispose [_focusNode] and [_notesController].
   @override
   void dispose() {
+    _unregisterHandover?.call();
     _flushIfDirty();
     _debounce?.cancel();
     _focusNode.dispose();

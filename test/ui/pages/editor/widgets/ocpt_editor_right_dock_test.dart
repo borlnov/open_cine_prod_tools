@@ -31,6 +31,7 @@ Widget _dock({
   inspectorChild: const Text('inspector body'),
   metadataChild: const Text('metadata body'),
   versionsChild: const Text('versions body'),
+  conflictsChild: const Text('conflicts body'),
   onTabSelected: selected.add,
   onClose: () => closed.add(null),
 );

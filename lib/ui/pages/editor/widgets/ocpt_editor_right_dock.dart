@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_syntax_guide_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_right_dock_frame.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_right_dock_tab_label.dart';
 
@@ -44,6 +45,10 @@ class OcptEditorRightDock extends StatelessWidget {
   /// version covers the whole project, not the screenplay alone.
   final Widget versionsChild;
 
+  /// The built conflicts panel, shown when [activeTab] is [OcptEditorRightDockTab.conflicts]. The
+  /// very same widget every other mode's dock hosts.
+  final Widget conflictsChild;
+
   /// Called with a tab when its label in the tab row is clicked.
   final ValueChanged<OcptEditorRightDockTab> onTabSelected;
 
@@ -59,6 +64,7 @@ class OcptEditorRightDock extends StatelessWidget {
     required this.inspectorChild,
     required this.metadataChild,
     required this.versionsChild,
+    required this.conflictsChild,
     required this.onTabSelected,
     required this.onClose,
   });
@@ -69,44 +75,53 @@ class OcptEditorRightDock extends StatelessWidget {
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
 
-    return OcptRightDockFrame(
-      tabs: [
-        if (isPreviewTabAvailable)
+    return OcptConflictsBuilder(
+      builder: (context, conflicts) => OcptRightDockFrame(
+        tabs: [
+          if (isPreviewTabAvailable)
+            OcptRightDockTabLabel(
+              label: tr.editorRightDockPreviewTabLabel,
+              isActive: activeTab == OcptEditorRightDockTab.preview,
+              onTap: () => onTabSelected(OcptEditorRightDockTab.preview),
+            ),
           OcptRightDockTabLabel(
-            label: tr.editorRightDockPreviewTabLabel,
-            isActive: activeTab == OcptEditorRightDockTab.preview,
-            onTap: () => onTabSelected(OcptEditorRightDockTab.preview),
+            label: tr.editorRightDockSyntaxTabLabel,
+            isActive: activeTab == OcptEditorRightDockTab.syntax,
+            onTap: () => onTabSelected(OcptEditorRightDockTab.syntax),
           ),
-        OcptRightDockTabLabel(
-          label: tr.editorRightDockSyntaxTabLabel,
-          isActive: activeTab == OcptEditorRightDockTab.syntax,
-          onTap: () => onTabSelected(OcptEditorRightDockTab.syntax),
-        ),
-        OcptRightDockTabLabel(
-          label: tr.editorRightDockInspectorTabLabel,
-          isActive: activeTab == OcptEditorRightDockTab.inspector,
-          onTap: () => onTabSelected(OcptEditorRightDockTab.inspector),
-        ),
-        OcptRightDockTabLabel(
-          label: tr.editorRightDockMetadataTabLabel,
-          isActive: activeTab == OcptEditorRightDockTab.metadata,
-          onTap: () => onTabSelected(OcptEditorRightDockTab.metadata),
-        ),
-        OcptRightDockTabLabel(
-          label: tr.editorRightDockVersionsTabLabel,
-          isActive: activeTab == OcptEditorRightDockTab.versions,
-          onTap: () => onTabSelected(OcptEditorRightDockTab.versions),
-        ),
-      ],
-      closeTooltip: tr.editorRightDockCloseTooltip,
-      onClose: onClose,
-      body: switch (activeTab) {
-        OcptEditorRightDockTab.preview => previewChild ?? const SizedBox.shrink(),
-        OcptEditorRightDockTab.syntax => const OcptEditorSyntaxGuidePanel(),
-        OcptEditorRightDockTab.inspector => inspectorChild,
-        OcptEditorRightDockTab.metadata => metadataChild,
-        OcptEditorRightDockTab.versions => versionsChild,
-      },
+          OcptRightDockTabLabel(
+            label: tr.editorRightDockInspectorTabLabel,
+            isActive: activeTab == OcptEditorRightDockTab.inspector,
+            onTap: () => onTabSelected(OcptEditorRightDockTab.inspector),
+          ),
+          OcptRightDockTabLabel(
+            label: tr.editorRightDockMetadataTabLabel,
+            isActive: activeTab == OcptEditorRightDockTab.metadata,
+            onTap: () => onTabSelected(OcptEditorRightDockTab.metadata),
+          ),
+          OcptRightDockTabLabel(
+            label: tr.editorRightDockVersionsTabLabel,
+            isActive: activeTab == OcptEditorRightDockTab.versions,
+            onTap: () => onTabSelected(OcptEditorRightDockTab.versions),
+          ),
+          OcptRightDockTabLabel(
+            label: tr.conflictsDockTabLabel,
+            isActive: activeTab == OcptEditorRightDockTab.conflicts,
+            onTap: () => onTabSelected(OcptEditorRightDockTab.conflicts),
+            badgeCount: conflicts.openCount,
+          ),
+        ],
+        closeTooltip: tr.editorRightDockCloseTooltip,
+        onClose: onClose,
+        body: switch (activeTab) {
+          OcptEditorRightDockTab.preview => previewChild ?? const SizedBox.shrink(),
+          OcptEditorRightDockTab.syntax => const OcptEditorSyntaxGuidePanel(),
+          OcptEditorRightDockTab.inspector => inspectorChild,
+          OcptEditorRightDockTab.metadata => metadataChild,
+          OcptEditorRightDockTab.versions => versionsChild,
+          OcptEditorRightDockTab.conflicts => conflictsChild,
+        },
+      ),
     );
   }
 }

@@ -22,6 +22,8 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_script_block.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_selected_target_ref.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_tag_popover.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_anchor.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_empty_mode.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_script_word_items.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_dual_dialogue_pair.dart';
@@ -274,52 +276,62 @@ class _OcptBreakdownScriptViewState extends State<OcptBreakdownScriptView> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final sheetWidth = isPhone ? constraints.maxWidth : previewLayout.pageWidth;
-              return SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: Center(
-                  child: Material(
-                    color: Colors.white,
-                    elevation: 2,
-                    borderRadius: BorderRadius.circular(3),
-                    clipBehavior: Clip.antiAlias,
-                    child: SizedBox(
-                      width: sheetWidth,
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                          top: isPhone ? _ocptCompactSheetVerticalPadding : previewLayout.marginTop,
-                          bottom: isPhone
-                              ? _ocptCompactSheetVerticalPadding
-                              : previewLayout.marginBottom,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            for (final scene in widget.scenes)
-                              _OcptBreakdownSceneSheet(
-                                scene: scene,
-                                sceneText: _sceneTextOf(scene),
-                                targetById: widget.targetById,
-                                previewLayout: previewLayout,
-                                layoutScale: layoutScale,
-                                allowSideBySide: !isPhone,
-                                isSelected: scene.id == widget.selectedSceneId,
-                                onHeadingTapped: () => widget.onSceneSelected(scene.id),
-                                hiddenLegendKeys: widget.hiddenLegendKeys,
-                                selectedTargetRef: widget.selectedTargetRef,
-                                onTargetSelected: widget.onTargetSelected,
-                                onWordClicked: widget.onWordClicked,
-                                pendingTagAnchor: widget.pendingTagAnchor,
-                                pendingTagRange: widget.pendingTagRange,
-                                candidates: widget.candidates,
-                                onPopoverCancelled: widget.onPopoverCancelled,
-                                onPopoverTargetLinked: widget.onPopoverTargetLinked,
-                                onPopoverElementCreationRequested:
-                                    widget.onPopoverElementCreationRequested,
-                                locations: widget.locations,
-                                onPopoverSetCreationRequested: widget.onPopoverSetCreationRequested,
-                                onOpenInResourcesRequested: widget.onOpenInResourcesRequested,
-                              ),
-                          ],
+              return OcptRevealScrollTarget(
+                builder: (context, controller) => SingleChildScrollView(
+                  controller: controller,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Center(
+                    child: Material(
+                      color: Colors.white,
+                      elevation: 2,
+                      borderRadius: BorderRadius.circular(3),
+                      clipBehavior: Clip.antiAlias,
+                      child: SizedBox(
+                        width: sheetWidth,
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            top: isPhone
+                                ? _ocptCompactSheetVerticalPadding
+                                : previewLayout.marginTop,
+                            bottom: isPhone
+                                ? _ocptCompactSheetVerticalPadding
+                                : previewLayout.marginBottom,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (final scene in widget.scenes)
+                                OcptRevealAnchor(
+                                  tableName: 'scenes',
+                                  rowId: scene.id,
+                                  child: _OcptBreakdownSceneSheet(
+                                    scene: scene,
+                                    sceneText: _sceneTextOf(scene),
+                                    targetById: widget.targetById,
+                                    previewLayout: previewLayout,
+                                    layoutScale: layoutScale,
+                                    allowSideBySide: !isPhone,
+                                    isSelected: scene.id == widget.selectedSceneId,
+                                    onHeadingTapped: () => widget.onSceneSelected(scene.id),
+                                    hiddenLegendKeys: widget.hiddenLegendKeys,
+                                    selectedTargetRef: widget.selectedTargetRef,
+                                    onTargetSelected: widget.onTargetSelected,
+                                    onWordClicked: widget.onWordClicked,
+                                    pendingTagAnchor: widget.pendingTagAnchor,
+                                    pendingTagRange: widget.pendingTagRange,
+                                    candidates: widget.candidates,
+                                    onPopoverCancelled: widget.onPopoverCancelled,
+                                    onPopoverTargetLinked: widget.onPopoverTargetLinked,
+                                    onPopoverElementCreationRequested:
+                                        widget.onPopoverElementCreationRequested,
+                                    locations: widget.locations,
+                                    onPopoverSetCreationRequested:
+                                        widget.onPopoverSetCreationRequested,
+                                    onOpenInResourcesRequested: widget.onOpenInResourcesRequested,
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -568,6 +580,7 @@ class _OcptBreakdownSheetBlock extends StatelessWidget {
         layoutScale: sheet.layoutScale,
         isSelected: sheet.isSelected,
         targetCount: ocptBreakdownSceneTargetsOf(sheet.scene, sheet.targetById).length,
+        sceneId: sheet.scene.id,
         onTap: sheet.onHeadingTapped,
         isFollowedByBlankLine: isFollowedByBlankLine,
       );

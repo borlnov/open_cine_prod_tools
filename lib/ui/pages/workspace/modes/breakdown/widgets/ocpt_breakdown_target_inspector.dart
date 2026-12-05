@@ -19,6 +19,7 @@ import 'package:open_cine_prod_tools/types/ocpt_element_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_choice_chip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_person_picker.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_field.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_inspector_group.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_breakdown_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_section_title.dart';
@@ -208,6 +209,7 @@ class OcptBreakdownTargetInspector extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (element != null) OcptConflictInspectorGroup(tableName: 'elements', rowId: element.id),
         InkWell(
           onTap: onBackToSceneRequested,
           mouseCursor: ocpt_theme.ocptClickableCursor,
@@ -515,6 +517,8 @@ class _Details extends StatelessWidget {
           onChanged: onFieldChanged == null
               ? null
               : (value) => onFieldChanged(OcptElementField.notes, value),
+          conflictTableName: 'elements',
+          conflictColumnName: 'notes',
         ),
         const SizedBox(height: 10),
         OcptResourcesPersonPicker(

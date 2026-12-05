@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/models/ocpt_budget_commitment.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_entry.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_selection.dart';
 import 'package:open_cine_prod_tools/models/ocpt_money.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_covered_total.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_commitment_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_tax_basis.dart';
@@ -17,6 +18,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_feed_card.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
 
+import '../../../widgets/ocpt_reveal_test_doubles.dart';
 import 'ocpt_budget_cost_tracking_test_doubles.dart';
 
 /// A commitment of [amountCents] (10.00 € by default), tax-inclusive, against [accountId], naming
@@ -774,6 +776,46 @@ void main() {
       expect(breakdownRequested, isTrue);
       expect(scheduleRequested, isTrue);
       expect(cateringRequested, isTrue);
+    });
+  });
+
+  group("reveal", () {
+    final accounts = [
+      for (var index = 0; index < 200; index++)
+        OcptBudgetAccount(
+          id: "poste-$index",
+          code: "$index",
+          label: "Poste$index",
+          simpleLabel: null,
+          estimateToCompleteCents: null,
+          sortKey: "a${index.toString().padLeft(4, "0")}",
+          lines: const [],
+        ),
+    ];
+
+    Future<void> Function(OcptObjectRevealRequest?) mounter(WidgetTester tester) =>
+        (request) async => tester.pumpWidget(
+          wrapInRevealHost(request, buildTable(accounts: accounts), width: 1400, height: 600),
+        );
+
+    testTestWidgets("brings the 150th of 200 postes into view, once", (tester) async {
+      await expectRevealsFarRow(
+        tester,
+        pump: mounter(tester),
+        tableName: "budget_postes",
+        rowId: "poste-149",
+        rowFinder: () => find.text("Poste149"),
+        isLazy: false,
+      );
+    });
+
+    testTestWidgets("leaves a poste in view where it is", (tester) async {
+      await expectKeepsVisibleRow(
+        tester,
+        pump: mounter(tester),
+        tableName: "budget_postes",
+        rowId: "poste-1",
+      );
     });
   });
 }

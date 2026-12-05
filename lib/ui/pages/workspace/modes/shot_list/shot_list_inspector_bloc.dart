@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_script_word.dart';
 import 'package:open_cine_prod_tools/models/ocpt_script_word_layout.dart';
+import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_pending_edit_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_pending_edits.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -216,14 +217,10 @@ class OcptShotListInspectorBloc
     final written = await _writeAllPendingFields(project: project, pending: pending);
     if (written.isError) {
       emitter(
-        state.copyToFlushFailed(
-          pendingFieldEdits: ocptPendingEditsAfterWrite(
-            current: state.pendingFieldEdits,
-            written: pending,
-          ),
-        ),
+        // What was typed stays pending: a refused write loses nothing.
+        state.copyToFlushFailed(pendingFieldEdits: state.pendingFieldEdits),
       );
-      return OcptPendingWritesStatus.ok;
+      return OcptPendingWritesStatus.failed;
     }
 
     await modeBloc.reload({OcptShotListReloadScope.snapshot, OcptShotListReloadScope.suggestions});
@@ -282,8 +279,21 @@ class OcptShotListInspectorBloc
     OcptShotListShotFieldChangedEvent event,
     Emitter<OcptShotListInspectorState> emitter,
   ) async {
+    final key = OcptShotListShotFieldEditKey(shotId: event.shotId, field: event.field);
+    // The value the field showed when the edit began, which the save compares with the stored one:
+    // another device may have written it since. A duration is typed as text but stored as a number,
+    // which is what its base is.
+    rememberEditBase(
+      key,
+      table: 'shots',
+      rowId: event.shotId,
+      column: event.field == OcptShotListEditableField.estimatedDuration
+          ? 'estimatedDurationMs'
+          : event.field.name,
+      stored: () => _storedValue(modeBloc.state.snapshot?.shotsById[event.shotId], event.field),
+    );
     final pending = Map<OcptShotListPendingEditKey, String>.of(state.pendingFieldEdits)
-      ..[OcptShotListShotFieldEditKey(shotId: event.shotId, field: event.field)] = event.rawValue;
+      ..[key] = event.rawValue;
     emitter(state.copyWithTypedFieldEdits(pendingFieldEdits: pending));
 
     restartDebounce(_fieldEditDebounce, const OcptShotListInspectorFieldEditFlushRequestedEvent());
@@ -320,47 +330,42 @@ class OcptShotListInspectorBloc
   Future<OcptDatabaseOutcome> _writeAllPendingFields({
     required OcptOpenProjectModel project,
     required Map<OcptShotListPendingEditKey, String> pending,
-  }) async {
-    for (final entry in pending.entries) {
-      switch (entry.key) {
-        case OcptShotListShotFieldEditKey(:final shotId, :final field):
-          final written = await _writeField(
+  }) => writeEachEdit<OcptShotListPendingEditKey, String>(pending, (key, value) async {
+    switch (key) {
+      case OcptShotListShotFieldEditKey(:final shotId, :final field):
+        final written = await _writeField(
+          database: project.database,
+          shotId: shotId,
+          field: field,
+          rawValue: value,
+        );
+        if (written.isError) {
+          return written;
+        }
+
+        if (field == OcptShotListEditableField.shotSize &&
+            !pending.containsKey(
+              OcptShotListShotFieldEditKey(
+                shotId: shotId,
+                field: OcptShotListEditableField.abbreviation,
+              ),
+            )) {
+          return _deduceAbbreviationIfEmpty(
             database: project.database,
             shotId: shotId,
-            field: field,
-            rawValue: entry.value,
+            shotSize: value,
           );
-          if (written.isError) {
-            return written;
-          }
+        }
 
-          if (field == OcptShotListEditableField.shotSize &&
-              !pending.containsKey(
-                OcptShotListShotFieldEditKey(
-                  shotId: shotId,
-                  field: OcptShotListEditableField.abbreviation,
-                ),
-              )) {
-            final deduced = await _deduceAbbreviationIfEmpty(
-              database: project.database,
-              shotId: shotId,
-              shotSize: entry.value,
-            );
-            if (deduced.isError) {
-              return deduced;
-            }
-          }
-        case OcptShotListPanelCommentEditKey() ||
-            OcptShotListAnnotationTextEditKey() ||
-            OcptShotListSetNameEditKey() ||
-            OcptShotListSymbolLabelEditKey():
-          // The other kinds of edit are the other views' own and are never recorded here.
-          break;
-      }
+        return written;
+      case OcptShotListPanelCommentEditKey() ||
+          OcptShotListAnnotationTextEditKey() ||
+          OcptShotListSetNameEditKey() ||
+          OcptShotListSymbolLabelEditKey():
+        // The other kinds of edit are the other views' own and are never recorded here.
+        return null;
     }
-
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
-  }
+  });
 
   /// Write onto shot [shotId] the abbreviation [ocptDeduceShotAbbreviation] reads out of the
   /// [shotSize] just committed, unless the shot already carries one.
@@ -800,4 +805,20 @@ class OcptShotListInspectorBloc
   ) async {
     emitter(state.copyWithWriteErrorDismissed());
   }
+
+  /// Get the value [shot] holds for [field] (the duration in milliseconds, or null when it has
+  /// none), or null for a shot the data no longer has.
+  static Object? _storedValue(OcptShot? shot, OcptShotListEditableField field) => switch (field) {
+    _ when shot == null => null,
+    OcptShotListEditableField.shotSize => shot.shotSize,
+    OcptShotListEditableField.abbreviation => shot.abbreviation,
+    OcptShotListEditableField.framing => shot.framing,
+    OcptShotListEditableField.cameraMove => shot.cameraMove,
+    OcptShotListEditableField.lens => shot.lens,
+    OcptShotListEditableField.recordingFormat => shot.recordingFormat,
+    OcptShotListEditableField.estimatedDuration => shot.estimatedDurationMs,
+    OcptShotListEditableField.sound => shot.sound,
+    OcptShotListEditableField.notes => shot.notes,
+    OcptShotListEditableField.locationNotes => shot.locationNotes,
+  };
 }

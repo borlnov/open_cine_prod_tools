@@ -18,10 +18,12 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.d
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_sync_session.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
-import 'package:open_cine_prod_tools/models/sync/ocpt_screenplay_merge_conflict.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_merge_failure.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_sync_parked.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_transport_failure.dart';
+import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_session_status.dart';
 
@@ -78,9 +80,10 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
 }
 
 /// An [OcptChangesetService] whose `syncOnce`/`pullAndApply`/`countUnpushedEdits` never touch a
-/// real database or transport: each call counts itself and pops its own queued outcome (a list of
-/// conflicts to return, an [OcptSyncError] the relay refused with, an exception the transport hit,
-/// or a [_DatabaseFailure] to throw), defaulting to "succeeded with no conflicts" once
+/// real database or transport: each call counts itself and pops its own queued outcome (an
+/// [OcptAppliedChanges] to return, an [OcptSyncError] the relay refused with, an exception the
+/// transport hit,
+/// or a [_DatabaseFailure] to throw), defaulting to "succeeded applying nothing" once
 /// its queue runs dry. This is what lets this file test [OcptSyncSession]'s own scheduling and
 /// status logic without a real merge to drive.
 class _FakeChangesetService extends OcptChangesetService {
@@ -105,6 +108,9 @@ class _FakeChangesetService extends OcptChangesetService {
   /// The outcomes the next pulls answer with, one per call.
   final List<Object> pullAndApplyOutcomes = [];
 
+  /// What a sync does besides counting itself, such as writing into the database.
+  Future<void> Function()? onSyncOnce;
+
   /// Class constructor
   _FakeChangesetService()
     : super(
@@ -114,24 +120,28 @@ class _FakeChangesetService extends OcptChangesetService {
 
   /// Count the sync and answer with the next outcome.
   @override
-  Future<ResultWithStatus<OcptRemoteStorageStatus, List<OcptScreenplayMergeConflict>>> syncOnce({
+  Future<ResultWithStatus<OcptRemoteStorageStatus, OcptAppliedChanges>> syncOnce({
     required OcptProjectDatabase database,
     required OcptRemoteStorage storage,
     required String relayId,
     required String deviceId,
+    bool retriesEveryParked = false,
+    Future<void> Function()? beforeApply,
   }) async {
     syncOnceCalls++;
+    await onSyncOnce?.call();
 
     return _resolve(syncOnceOutcomes);
   }
 
   /// Count the pull and answer with the next outcome.
   @override
-  Future<ResultWithStatus<OcptRemoteStorageStatus, List<OcptScreenplayMergeConflict>>>
-  pullAndApply({
+  Future<ResultWithStatus<OcptRemoteStorageStatus, OcptAppliedChanges>> pullAndApply({
     required OcptProjectDatabase database,
     required OcptRemoteStorage storage,
     required String relayId,
+    bool retriesEveryParked = false,
+    Future<void> Function()? beforeApply,
   }) async {
     pullAndApplyCalls++;
 
@@ -155,15 +165,18 @@ class _FakeChangesetService extends OcptChangesetService {
 
   /// Answer with the next of [outcomes], throwing it when it is an error and repeating a success
   /// when none is left.
-  Future<ResultWithStatus<OcptRemoteStorageStatus, List<OcptScreenplayMergeConflict>>> _resolve(
+  Future<ResultWithStatus<OcptRemoteStorageStatus, OcptAppliedChanges>> _resolve(
     List<Object> outcomes,
   ) async {
     if (outcomes.isEmpty) {
-      return const ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: []);
+      return const ResultWithStatus(
+        status: OcptRemoteStorageStatus.ok,
+        value: OcptAppliedChanges.none,
+      );
     }
 
     final outcome = outcomes.removeAt(0);
-    if (outcome is List<OcptScreenplayMergeConflict>) {
+    if (outcome is OcptAppliedChanges) {
       return ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: outcome);
     }
     if (outcome is OcptSyncError) {
@@ -246,6 +259,87 @@ void main() {
     await database.close();
   });
 
+  group('the scene upgrade of a project shared before scenes were synchronised', () {
+    Future<void> insertUnstampedScene() async {
+      await database
+          .into(database.ocptScreenplaysTable)
+          .insert(
+            OcptScreenplaysTableCompanion.insert(
+              id: 'screenplay-1',
+              title: 'Draft',
+              updatedAt: DateTime.utc(2026),
+            ),
+          );
+      await database
+          .into(database.ocptScenesTable)
+          .insert(
+            OcptScenesTableCompanion.insert(
+              id: 'scene-1',
+              screenplayId: 'screenplay-1',
+              position: 0,
+              heading: 'INT. HOUSE - DAY',
+              charStart: 0,
+              charEnd: 1,
+            ),
+          );
+    }
+
+    Future<int> sceneStampCount() async =>
+        (await database.select(database.ocptRowFieldVersionsTable).get())
+            .where((row) => row.targetTableName == 'scenes')
+            .length;
+
+    test('pulls, then stamps the scenes, announcing what the pull applied', () async {
+      await insertUnstampedScene();
+      const applied = OcptAppliedChanges(tableNames: {'scenes'}, screenplayIds: {'screenplay-1'});
+      changesetService.pullAndApplyOutcomes.add(applied);
+      final announced = <OcptAppliedChanges>[];
+      session.appliedChangesStream.listen(announced.add);
+
+      await session.start();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(changesetService.pullAndApplyCalls, 1);
+      expect(await sceneStampCount(), greaterThan(0));
+      expect(announced, [applied]);
+    });
+
+    test('stamps nothing when the pull did not succeed, so it runs again next start', () async {
+      await insertUnstampedScene();
+      changesetService.pullAndApplyOutcomes.add(OcptRemoteStorageStatus.unreachable);
+
+      await session.start();
+
+      expect(changesetService.pullAndApplyCalls, 1);
+      expect(await sceneStampCount(), 0);
+    });
+  });
+
+  test('the status reports the changesets parked, with the reason most of them wait for', () async {
+    await database
+        .into(database.ocptSyncParkedChangesetsTable)
+        .insert(
+          OcptSyncParkedChangesetsTableCompanion.insert(
+            relayId: relayId,
+            sequence: 1,
+            changesetId: 'changeset-1',
+            originDeviceId: 'device-2',
+            payload: Uint8List(0),
+            reason: OcptParkedChangesetReason.newerPeer,
+            parkedAt: DateTime.utc(2026),
+          ),
+        );
+
+    await session.start();
+
+    expect(
+      session.status,
+      const OcptSyncStatusInSync(
+        parked: OcptSyncParked(count: 1, dominantReason: OcptParkedChangesetReason.newerPeer),
+      ),
+    );
+  });
+
   test('start runs an initial syncOnce and settles before returning', () async {
     await session.start();
 
@@ -281,6 +375,112 @@ void main() {
 
     await _waitUntil(() => changesetService.syncOnceCalls >= 2);
   }, timeout: const Timeout(Duration(seconds: 5)));
+
+  group('a local write schedules a push', () {
+    const delay = Duration(milliseconds: 60);
+    const maxWait = Duration(milliseconds: 200);
+
+    /// Build and start a session with short local edit delays.
+    Future<void> startSession() async {
+      session = OcptSyncSession(
+        logger: const SilentLogger(),
+        projectId: projectId,
+        database: database,
+        deviceId: deviceId,
+        relayId: relayId,
+        storage: storage,
+        changesetService: changesetService,
+        pushInterval: const Duration(hours: 1),
+        localEditPushDelay: delay,
+        localEditPushMaxWait: maxWait,
+      );
+      await session.start();
+      expect(changesetService.syncOnceCalls, 1);
+    }
+
+    /// Write a stamp the way a local edit does.
+    Future<void> writeStamp(String rowId) => database
+        .into(database.ocptRowFieldVersionsTable)
+        .insert(
+          OcptRowFieldVersionsTableCompanion.insert(
+            targetTableName: 'people',
+            rowId: rowId,
+            columnName: 'notes',
+            version: 1,
+            deviceId: deviceId,
+          ),
+        );
+
+    test('exactly one push goes out after the delay', () async {
+      await startSession();
+
+      await writeStamp('p1');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(changesetService.syncOnceCalls, 1);
+
+      await _waitUntil(() => changesetService.syncOnceCalls == 2);
+      await Future<void>.delayed(delay * 3);
+      expect(changesetService.syncOnceCalls, 2);
+    });
+
+    test('a burst is coalesced and capped by the maximum wait', () async {
+      await startSession();
+
+      final started = DateTime.now();
+      var count = 0;
+      while (changesetService.syncOnceCalls == 1 &&
+          DateTime.now().difference(started) < const Duration(seconds: 2)) {
+        await writeStamp('p${count++}');
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+      }
+
+      expect(changesetService.syncOnceCalls, 2);
+      expect(count, greaterThan(3));
+      expect(
+        DateTime.now().difference(started),
+        lessThan(maxWait + const Duration(milliseconds: 150)),
+      );
+    });
+
+    test('what the session own run writes schedules no push', () async {
+      await startSession();
+      changesetService.onSyncOnce = () => writeStamp('from-pull');
+
+      await session.syncNow();
+      await Future<void>.delayed(delay * 4);
+
+      expect(changesetService.syncOnceCalls, 2);
+    });
+
+    test('a local edit saved during a run is pushed once the run settles', () async {
+      await startSession();
+      var hasWritten = false;
+      changesetService.onSyncOnce = () async {
+        if (!hasWritten) {
+          hasWritten = true;
+          await writeStamp('typed-meanwhile');
+        }
+      };
+      changesetService.unpushedEditCount = 1;
+
+      await session.syncNow();
+      expect(changesetService.syncOnceCalls, 2);
+
+      await _waitUntil(() => changesetService.syncOnceCalls == 3);
+      await Future<void>.delayed(delay * 3);
+      expect(changesetService.syncOnceCalls, 3);
+    });
+
+    test('nothing fires once the session stopped', () async {
+      await startSession();
+
+      await writeStamp('p1');
+      await session.stop();
+      await Future<void>.delayed(delay * 4);
+
+      expect(changesetService.syncOnceCalls, 1);
+    });
+  });
 
   test('syncNow runs a syncOnce on demand', () async {
     await session.start();
@@ -366,18 +566,19 @@ void main() {
     expect(session.status, const OcptSyncStatusInSync());
   });
 
-  test('screenplay merge conflicts raised by a run are collected, in order', () async {
-    const conflict = OcptScreenplayMergeConflict(
-      screenplayId: 'screenplay-1',
-      baseText: 'base',
-      localText: 'local',
-      incomingText: 'incoming',
-    );
-    changesetService.syncOnceOutcomes.add([conflict]);
+  test('what a run applied is announced, and a run that applied nothing is not', () async {
+    const applied = OcptAppliedChanges(tableNames: {'shots'}, screenplayIds: {});
+    changesetService.syncOnceOutcomes
+      ..add(applied)
+      ..add(OcptAppliedChanges.none);
+    final announced = <OcptAppliedChanges>[];
+    session.appliedChangesStream.listen(announced.add);
 
     await session.start();
+    await session.syncNow();
+    await Future<void>.delayed(Duration.zero);
 
-    expect(session.conflicts, [conflict]);
+    expect(announced, [applied]);
   });
 
   test('stopSyncSession cancels the timer and the subscription, with no leak afterwards', () async {

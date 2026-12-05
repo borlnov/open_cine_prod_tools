@@ -7,10 +7,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_sharing_service.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_selection.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_reload_scope.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_saved_run.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_sharing_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_state.dart';
 
@@ -46,11 +48,17 @@ class OcptBudgetSharingBloc
   @override
   void registerMixinEvents() {
     super.registerMixinEvents();
-    on<OcptBudgetRevenueCreationConfirmedEvent>(_onRevenueCreationConfirmed);
+    on<OcptBudgetRevenueCreationConfirmedEvent>(
+      (event, emitter) =>
+          ocptBudgetRunSaving(event.saved, () => _onRevenueCreationConfirmed(event, emitter)),
+    );
     on<OcptBudgetRevenueUpdateConfirmedEvent>(_onRevenueUpdateConfirmed);
     on<OcptBudgetRevenueReorderedEvent>(_onRevenueReordered);
     on<OcptBudgetRevenueDeletionConfirmedEvent>(_onRevenueDeletionConfirmed);
-    on<OcptBudgetShareCreationConfirmedEvent>(_onShareCreationConfirmed);
+    on<OcptBudgetShareCreationConfirmedEvent>(
+      (event, emitter) =>
+          ocptBudgetRunSaving(event.saved, () => _onShareCreationConfirmed(event, emitter)),
+    );
     on<OcptBudgetShareUpdateConfirmedEvent>(_onShareUpdateConfirmed);
     on<OcptBudgetShareReorderedEvent>(_onShareReordered);
     on<OcptBudgetShareDeletionConfirmedEvent>(_onShareDeletionConfirmed);
@@ -80,6 +88,8 @@ class OcptBudgetSharingBloc
       return;
     }
 
+    event.saved?.complete(true);
+
     if (!await modeBloc.reload({OcptBudgetReloadScope.snapshot})) {
       return;
     }
@@ -100,9 +110,25 @@ class OcptBudgetSharingBloc
     OcptBudgetRevenueUpdateConfirmedEvent event,
     Emitter<OcptBudgetSharingState> emitter,
   ) async {
+    var isSaved = false;
+    try {
+      isSaved = await ocptRunWithEditBases({
+        ('budget_revenues', event.revenueId): event.bases,
+      }, () => _writeRevenueUpdate(event, emitter));
+    } finally {
+      event.saved?.complete(isSaved);
+    }
+  }
+
+  /// Write what the dialog of the revenue collected, the columns its person changed only
+  /// (see `OcptRowStampService.writeAndStamp`'s bases).
+  Future<bool> _writeRevenueUpdate(
+    OcptBudgetRevenueUpdateConfirmedEvent event,
+    Emitter<OcptBudgetSharingState> emitter,
+  ) async {
     final project = _projectsManager.currentProject;
     if (project == null) {
-      return;
+      return false;
     }
 
     final written = await _budgetSharingService.writeRevenueFields(
@@ -111,10 +137,12 @@ class OcptBudgetSharingBloc
       fields: event.fields,
     );
     if (written.isError) {
-      return;
+      return false;
     }
 
     await modeBloc.reload({OcptBudgetReloadScope.snapshot});
+
+    return true;
   }
 
   /// Move revenue `event.revenueId` to `event.newPosition` within the sharing view's own flat
@@ -183,6 +211,8 @@ class OcptBudgetSharingBloc
       return;
     }
 
+    event.saved?.complete(true);
+
     if (!await modeBloc.reload({OcptBudgetReloadScope.snapshot})) {
       return;
     }
@@ -198,9 +228,25 @@ class OcptBudgetSharingBloc
     OcptBudgetShareUpdateConfirmedEvent event,
     Emitter<OcptBudgetSharingState> emitter,
   ) async {
+    var isSaved = false;
+    try {
+      isSaved = await ocptRunWithEditBases({
+        ('budget_shares', event.shareId): event.bases,
+      }, () => _writeShareUpdate(event, emitter));
+    } finally {
+      event.saved?.complete(isSaved);
+    }
+  }
+
+  /// Write what the dialog of the share collected, the columns its person changed only
+  /// (see `OcptRowStampService.writeAndStamp`'s bases).
+  Future<bool> _writeShareUpdate(
+    OcptBudgetShareUpdateConfirmedEvent event,
+    Emitter<OcptBudgetSharingState> emitter,
+  ) async {
     final project = _projectsManager.currentProject;
     if (project == null) {
-      return;
+      return false;
     }
 
     final written = await _budgetSharingService.writeShareFields(
@@ -209,10 +255,12 @@ class OcptBudgetSharingBloc
       fields: event.fields,
     );
     if (written.isError) {
-      return;
+      return false;
     }
 
     await modeBloc.reload({OcptBudgetReloadScope.snapshot});
+
+    return true;
   }
 
   /// Move share `event.shareId` to `event.newPosition` within the sharing view's own flat order —

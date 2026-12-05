@@ -44,22 +44,56 @@ one-service-per-responsibility split `OcptExportManager` set:
   appends it (`pushLocalEdits`), and applies every changeset a relay holds that this replica has not
   seen (`pullAndApply`); `syncOnce` is push-then-pull. Applying runs in a transaction with
   `PRAGMA defer_foreign_keys = ON`, since a changeset can violate a foreign key part way through.
+  **A changeset never blocks the others** (ADR 0036): one that cannot apply is parked in the local
+  `sync_parked_changesets` table (reasons: `missingDependency`, `newerPeer`, `olderPeer`,
+  `unreadable`), the pull cursor moves on, and every parked changeset is tried again at the start of
+  each pull and after its batch, only the ones waiting for another changeset (`missingDependency`,
+  which a foreign key or a NOT NULL failure raises) — through whichever relay what it waits for
+  arrives; the other reasons change only with a new build and are retried once per session start.
+  Those of one device on one relay keep their order; the other devices are not held back.
+  `parkedSummary` gives the count and the dominant reason, which `OcptSyncSession` puts in the
+  in-sync and offline statuses (`OcptSyncParked`): the status bar's badge counts the waiting
+  changes in its warning tone, and the panel it opens says why, by reason. The same service
+  carries the upgrade step of a project shared before scenes were synchronised:
+  `stampUnstampedScenes`, which the session runs at start, after a pull, when a scene row has no
+  stamp.
 - **`OcptMergeService`** — per-column resolution against `row_field_versions`, plus tombstone
   handling. The winner is the column's own `(counter, deviceId)` Lamport stamp, never a relay
   sequence number — so the same edits converge on the same value whichever relay carried them and in
-  whichever order they arrived.
-- **`OcptScreenplayMergeService`** — the three-way line merge for `screenplays.fountainText` against
-  the nearest common `screenplay_snapshots` row, and the only place that can surface a conflict to
-  the user. Merged text is written through `OcptScreenplayService.saveScreenplayText` like any edit,
-  so scene reconciliation reruns after a merge exactly as after typing.
+  whichever order they arrived. A changeset applies **in two phases**: every generic row first
+  (`scenes`, the rows naming them and the `screenplay_revisions` included), then, for each
+  screenplay the changeset touched, the merge of its text from its revisions and one derivation
+  (scene index, cast, coverage, breakdown), so the derivation matches the rows its author wrote
+  instead of minting its own. A stamp naming a column local to the replica
+  (`screenplays.fountainText`), and a group naming a table an older build still synchronised
+  (`screenplay_snapshots`), are ignored, not refused. It answers an `OcptAppliedChanges` — the
+  tables written and the screenplays rewritten — which the session announces. A refusal comes back
+  as a status — `unknownTable`, `unknownColumn`, `missingDependency` (a foreign key failing at
+  commit) — and leaves the file untouched.
+- **`OcptScreenplayMergeService`** — the text half of the engine, see [The text of a
+  screenplay](#the-text-of-a-screenplay): `sealAll` records the working text of every screenplay in
+  its history before each push, `mergeScreenplay` merges the leaves of the history into the text
+  the replica holds, writes what that set aside to `sync_conflicts` and writes the text through
+  `OcptScreenplayService.reconcileScreenplayText`, so scene reconciliation reruns after a merge
+  exactly as after typing.
 - **`OcptSnapshotService`** — turns the project into snapshot bytes and back by **reusing the
   portable package** (`OcptProjectPackageService`): the zip of the `.ocpt` and its assets *is* the
   opaque snapshot payload, so nothing new is serialised. `buildSnapshot` packages the project and
-  stamps a descriptor (a fresh id, the relay sequence it reflects, the byte length, a sha256 digest);
+  stamps a descriptor (a fresh id, the relay sequence it reflects — the replica's own
+  `lastAppliedSequence` of that relay, held short of the lowest changeset parked for it,
+  `OcptChangesetService.appliedSequence`, never its Lamport clock, since the relay prunes its log up
+  to that number —, the byte length, a sha256 digest);
   `applySnapshot` verifies the digest and unpacks the bytes into a fresh project.
 - **`OcptPairingService`** — reads and writes a project's pairing: the relay base URL in the local
   `sync_pairings` table, the project token through `OcptSecretsManager` (secure storage), never in
-  the `.ocpt`.
+  the `.ocpt`. The secure storage may not exist (a Linux session with no Secret Service makes
+  libsecret answer with a message that is not UTF-8, so ACT's first-start `deleteAll` threw and the
+  app never started): `OcptSecretsManager.initLifeCycle` settles it and `isAvailable` says so, a
+  read answers "nothing stored" (the project then reads as not paired), a deletion is a no-op, and a
+  write raises `OcptSecretsUnavailableException`, which `joinFromRelay` turns into
+  `OcptSyncFlowStatus.secureStorageUnavailable` before it downloads anything. The Share and Join
+  screens read `OcptSyncManager.isSecureStorageAvailable` and show
+  `OcptSecureStorageUnavailableCard` in place of their forms; every other screen works.
 
 **Writes target the working copy, never a preview.** The database-touching services write through
 `OcptOpenProjectModel.fileDatabase`, not its `database` slot: a changeset arriving while the user
@@ -94,23 +128,586 @@ implementations, both converting the exceptions of their third-party layer (`pac
   peer's opaque presence payload) to `presenceStream` — while `sendPresence` writes this replica's
   own frames back up it; a drop reconnects with a small backoff and emits nothing meanwhile (the
   engine falls back to polling `readSince`). The bearer token rides the socket's request headers —
-  which works because the client is `dart:io`'s `IOWebSocketChannel`.
+  which works because the client is `dart:io`'s `IOWebSocketChannel`. Without an injected client, a
+  connection that gets no answer is given up on after `OcptRelayRemoteStorage.connectionTimeout`
+  (ten seconds), for the HTTP client (`IOClient` over an `HttpClient` with that
+  `connectionTimeout`) and the socket alike, instead of the operating system's own wait, which is
+  over two minutes on Linux.
+
+### The text of a screenplay
+
+`screenplays.fountainText` is **local to each replica** (ADR 0036): the working text, never stamped
+nor pushed. What the replicas exchange of it is the history in `screenplay_revisions`, a synchronised
+table of **immutable** rows (`id`, `screenplayId`, `parentId`, `mergedParentIds`, `delta`,
+`textDigest`, `authorVersion`, `authorDeviceId`, `createdAt`, `isDeleted`). A revision holds a line
+delta against the text of what it was written over (`ocptComputeLineDelta`, which keeps what it
+removed so it applies backwards too), or the whole text for a root; `textDigest` checks every
+reconstruction. `screenplay_sync_heads` is the local table saying where this replica stands: the
+leaves of the history it integrated and the text they merge into.
+
+- **Sealing.** At every push (`OcptChangesetService.pushLocalEdits` first calls `sealAll`) a text that
+  differs from the head is recorded as a revision written over the head's leaves, authored by this
+  device at its stamp tick. A replica with no head records its text as a **root** whose id derives
+  from the text's digest, so two replicas that hold the same text when they start sharing make the
+  same root: that is what brings a project shared by an older build up to date, and what the
+  first push of a newly shared one does. A project nobody shares holds no revision. A text a
+  version restore wrote differs from the head and is sealed like any edit. A replica with no head
+  and no text records nothing, and adopts the revision another replica sent.
+- **Merging.** `mergeScreenplay` seals first, then takes the **leaves** of the history (the complete
+  revisions nothing descends from; one whose ancestry has not all arrived waits). One leaf is the
+  text, whether it is the replica's head or a revision that descends from it. Several are merged by
+  `ocptMergeFrontier`: in id order, each into what came before, by a three-way line merge
+  (`ocptThreeWayMerge`) against the maximal common ancestors of the two sides. **The merge is
+  written nowhere**: it is a function of the revisions, so replicas that hold the same revisions hold
+  the same text whatever order they received them in, and no replica's merge is a new fact the
+  others have to merge in turn. The next edit records it, as a revision written over all the leaves
+  (`parentId` plus `mergedParentIds`), whose delta is against their merge: that takes them off every
+  replica's frontier. (Writing a merge revision per replica was tried first and does not settle:
+  replicas that merge different subsets build different merge trees, and keep merging each
+  other's.) Reconstruction climbs from the target up its first parents to the nearest text already
+  known (the head, a checkpoint, a root, a revision written over several parents) and applies the
+  deltas forwards from there; an unreconstructible revision (digest mismatch, missing parent) leaves
+  the merge waiting.
+- **Overlaps.** The three-way merge keeps every clean region of both sides. On a passage both
+  changed differently the side whose revision has the greater `(authorVersion, authorDeviceId)`
+  stays in the text, whichever replica computes it; the other is written to `sync_conflicts`, one
+  row per passage, with an id derived from the step of the merge and the passage
+  (`ocptHunkConflictId`) so the replicas that detect it write one row. With no common ancestor (an
+  older build, a history not whole) the whole text of the later side stays and the other whole text
+  is a conflict of kind `screenplayFullText`; a blank loser is none. A replica that merged a subset
+  of the revisions before the rest arrived may have written a conflict row the final merge does not
+  repeat, so a passage can be told more than once. The author of a side is its latest **non-empty**
+  revision (`OcptRevisionGraph.authorOf`): a decision that left the text alone is sealed with a high
+  version but wrote nothing, and must not decide who keeps a passage it did not touch.
+- **`sync_conflicts`** is synchronised: `kind`, `targetTableName`/`rowId`/`columnName`,
+  `screenplayId`, `revisionId`, `stepId` (the merge step that wrote the row), the base, winning and
+  losing passages with their context and start line, the device and version of each side,
+  `detectedAt` (the creation time of the leaf merged, so every replica agrees). Nothing on the row
+  says it was decided: the decisions are rows of `sync_conflict_decisions`, and what they say is
+  derived.
+  `OcptSyncSession` keeps no list in memory any more; the rows survive the session. Both history
+  tables stay out of the version payload (see [`foundations.md`](foundations.md)).
+- **The editor.** `OcptScreenplayService.saveScreenplayText` takes the `baseText` the editor's
+  buffer was loaded from and answers the text it saved. A stored text that is no longer the base
+  changed since (another replica's text was merged in): the three are merged (the stored text on one
+  side, the buffer on the other, the buffer's version kept on an overlap and the stored one recorded
+  in `sync_conflicts` against the head) and the merged text is saved and handed back, instead of the
+  buffer overwriting it. `OcptSyncManager.appliedChanges` announces what each run applied
+  (`OcptAppliedChanges`); every production mode bloc listens through `MixinOcptModeBloc`
+  (`reloadScopesForAppliedChanges`, all of the mode's scopes) and reads its data again, and the
+  editor replaces a clean buffer with the stored text silently (`ocptMapCaretOffset` keeps the
+  caret on the same place of the raw text; the styled editor puts it back on the block its line now
+  lives in). A buffer with typing in it is left alone, its next save merges.
+- **Older builds.** A changeset of `format` 1 applies like any other: the text it stamps as a column
+  is a local column and is dropped, and its snapshot rows are ignored; it is parked (`olderPeer`)
+  only on a real failure. Its text reaches the others once its sender updates and seals its own
+  text as its root. Two replicas whose texts had already diverged get a whole-text conflict, which
+  is the truth of their state.
+- **Roots, waiting, conflicts.** A root has a fixed authorship (version 0, no device, a fixed
+  creation time) so its row is the same everywhere. A revision whose text cannot be rebuilt (a delta
+  that does not apply, a digest that does not match, a common ancestor that cannot be rebuilt) makes
+  `mergeScreenplay` answer `waiting`: the changeset that brought it is rolled back and parked as
+  `missingDependency`, shown by the sync panel and tried again after each pull. A conflict row is
+  written only when absent, so a resolution is never reopened; a superseded step can leave a
+  duplicate of the same lost passage, which the conflict view groups.
+- **Rebuilding costs a distance.** `OcptRevisionTexts` starts from the nearest text known — the
+  head, a checkpoint (`screenplay_text_checkpoints`, local, the four deepest revisions at a
+  multiple of fifty in their chain plus the leaves last integrated), a root — and applies the deltas
+  back down on the lines, checking the digest of the target and of the checkpoints it makes.
 
 ### The sync session and its status
 
 `OcptSyncSession` drives a paired project: an initial `syncOnce`, a `pullAndApply` on every
-`newWorkStream` ping, and a `syncOnce` on a periodic timer so this replica's own edits reach the
-relay without waiting for someone else's; `syncNow()` is the manual trigger. With the ping now the
-real driver, that timer is a long-interval fallback (sixty seconds), not the primary path it was
-before live push. It is started and stopped explicitly — the workspace starts it when it opens a
-paired project and stops it on close. It exposes `OcptSyncStatus` (a sealed value: in sync, syncing,
-offline with a pending count, or an error): the relay rejecting a request (`rejected`) is an error,
-anything else — a refused connection, a dropped socket (`unreachable`), the project database failing
-under a run — is offline, and a later success recovers to in sync; a transport failure never throws
-out of the session. `start()` answers an `OcptSyncSessionStatus` (`alreadyRunning` rather than a
-`StateError`), and so does `OcptSyncManager.syncNow` (`notRunning` when no session runs). The
-`relayId` keying `sync_relay_cursors` is the relay's base URL, stable per relay so the same project
-behind two relays keeps two independent delivery cursors.
+`newWorkStream` ping, and a `syncOnce` shortly after this replica's own writes: the session watches
+`row_field_versions` and `screenplay_revisions` through drift's table updates (the two tables every
+local synchronised edit stamps) and pushes two seconds after the last write of a burst, five at the
+latest after its first (`ocptDefaultLocalEditPushDelay`, `ocptDefaultLocalEditPushMaxWait`). What
+the session's own runs write — a pull applying another replica's changes stamps rows too — never
+schedules a push. A periodic `syncOnce` stays as a long-interval fallback (sixty seconds), and
+`syncNow()` is the manual trigger. It is started and stopped explicitly — the workspace starts it
+when it opens a paired project and stops it on close. It exposes `OcptSyncStatus` (a sealed value:
+in sync, syncing, offline with a pending count, or an error): the relay rejecting a request
+(`rejected`) is an error, anything else — a refused connection, a dropped socket (`unreachable`),
+the project database failing under a run — is offline, and a later success recovers to in sync; a
+transport failure never throws out of the session. `start()` answers an `OcptSyncSessionStatus`
+(`alreadyRunning` rather than a `StateError`), and so does `OcptSyncManager.syncNow` (`notRunning`
+when no session runs). The `relayId` keying `sync_relay_cursors` is the relay's base URL, stable per
+relay so the same project behind two relays keeps two independent delivery cursors.
+
+### What a pending edit does to a changeset
+
+A field the person is typing in holds its text in a debounce, in no row yet. Written after a peer's
+changeset was applied, that edit would be stamped as knowing what the peer wrote, and the peer's text
+would be replaced without a conflict. `OcptSyncManager.pendingEdits` (an `OcptPendingEditsRegistry`)
+prevents it: the conflicts bloc registers the flusher of every mode and of every row that holds an
+edit of its own (the ones `OcptConflictFlusherScope` hands over), and the session passes
+`pendingEdits.flushAll` to `OcptChangesetService` as `beforeApply`. A pull awaits it **once**, before
+the first changeset it applies (a replayed parked one included): flushing before each of a backlog's
+changesets would write, and have the mode read its data again, once per changeset while a field is
+typed in (two hundred changesets, two hundred reloads), and what is typed meanwhile is told by the
+**bases** of its save (below) instead. A flusher that failed or timed out is therefore not asked
+again in the same pull. The edit is then a stamped
+row, and the peer's write meets it as a conflict or a journal entry. The registry never throws and
+waits three seconds at most for a flusher: one that fails or is slow lets the apply go on and keeps
+its edit pending in its field. Nothing is asked when nothing is registered, and a flusher with nothing
+to write answers at once. The screenplay editor registers for the decisions only: it merges a
+received text by its base text, which is its own path.
+
+A flush waits for what it asks for. A row of a card hands its edit over through
+`ocptRegisterEditHandover` (its callback is awaited by `OcptConflictFlusherScope`), and the view
+bloc that receives the edit tracks it with `AbsOcptViewBloc.writeImmediately`: the view's flush
+awaits the writes in flight, and answers `failed` for one that failed, so a decision does not go on
+over an edit that was not written and the typed text stays in its field. Opening the `Edit` dialog
+of a conflict flushes first (`OcptConflictsBloc.flushBeforeEdit`): when that fails the dialog stays
+shut and the person is told as of a failed decision.
+
+### What a save started from
+
+The flush above only covers an edit that is pending when a changeset arrives. A save that was typed
+or loaded **before** a peer's write was applied, and reaches the database after it (a flush that
+timed out, a dialog opened on a snapshot, two windows), still carries a stamp that knows the peer's
+write and would replace it in silence. `OcptRowStampService.writeAndStamp` therefore takes the
+**bases** of a save: per Dart column, the value the edit started from, either as the `bases`
+argument or from `ocptRunWithEditBases`, which a view bloc wraps around a service call so the
+services keep their signatures (a `scene_breakdowns` row, found by its scene, reads the bases under
+the scene id). For every column the save changes:
+
+- when the new value is its base, the person did not change it: the stored value stays, nothing is
+  written and nothing is stamped (a form that rewrites every field only changes what was edited).
+  The columns of a coupled group (`ocptCoupledColumns`: a debit and a credit, a position id and its
+  free label, a slot's anchor) are written whole or not at all: when one of them is written, the
+  others are written from the person's values too, recording what they replace, so that a debit of
+  120 never sits beside the peer's credit of 50;
+- when the stored value is neither the base nor the new value, someone else wrote it since the edit
+  began, and when **another device** stamped it, `OcptReplacedValueRecorder` tells what the save
+  replaces, as `OcptConcurrencyDetector` does: an open conflict for a long text, a journal entry for
+  a short value, under the id derived from the stamp that is replaced, so two replicas that record
+  it write one row (`OcptFieldConflictOps` records what a decision replaces through the same
+  class). A person erased (or a row only they own) is never told;
+- a column whose stamp is this device's own, or that carries none, records nothing: a lone person
+  never meets a conflict with themselves (two windows, a restore, an undo), and a project nobody
+  shares has no stamp of another device.
+
+Every save asserts that its bases name keys of the row (`edit_bases_keys_test` also reads the
+source of the whole app for the literal bases and the column maps), since a key no row has is
+compared with nothing and tells nothing.
+
+The view blocs remember the base when a pending edit begins (`rememberEditBase`, the value the
+field showed, read from the mode's data) and give it back to the write (`withEditBases`), which
+forgets it once the write answered ok. A flush that wrote several keys and failed on one, or whose
+reload failed, does not write the keys that landed again (`AbsOcptViewBloc.writeEachEdit`, until the
+mode has read its data again): a second write would carry no base. A number typed as text and
+parsed before it is written (a shot's duration, a person's presence and commute, an element's cost,
+a location's coordinates, a quote line's quantity, price and rate, a poste's estimate) keeps the
+number it replaces as its base.
+The dialogs of the budget carry the columns they were opened on in the `bases` of their
+`…UpdateConfirmedEvent` (`ocpt_budget_edit_bases.dart`), and the rows of the resources mode that
+keep a text of their own (position, unavailability, availability, a role's thing, an element's
+scene link) pass the columns they started from, read when the row is built and kept while it is
+typed in (a `late` field read at the first change would read what a peer wrote already).
+
+A pick, a date or a document chosen from what the mode shows takes that as its base too: the
+resources mode's picks (an element's category, source, owner and flags, a location's permit status,
+date and contact, a role's cast and kind, a candidacy's status and audition date), its photos and
+documents (a person's, an element's, a permit, the validity of a document), a storyboard panel's
+image, the schedule's day date and status, a slot's place and anchor, a crew position, an event's
+hour and a block's duration, anchor and sequence, and the episodes and mileage rates of the project
+settings (which hold what the page read). These bases are what the mode showed, so a peer's write
+the mode has not read yet is told; one already read and shown is what the person chose over.
+What a value replaces is recorded as the raw cell value (`OcptRowStampService` reads it back from
+the companion), a date as its stored text and an enumeration as its stored name. A floor plan's
+geometry (position, size, rotation, field of view, an arrow's curve, an underlay's frame) is
+`ignored` by the policy: the last writer wins and nothing is told, by design. A coverage range, a
+role merge and the project's own settings (`project_info`, local) write or tombstone whole rows and
+never replace a value in place, and a tombstone meeting an edit is the matter of an
+edit-versus-delete card.
+
+### Resolving a conflict
+
+`OcptConflictService` (`lib/managers/sync/services/`) reads the rows and writes the decisions.
+`ocptGroupConflicts` (`lib/models/rules/`) groups the rows of one lost passage into a card
+(`OcptConflictGroup`): rows are one card when the same device and version lost the same text over
+the same base text and one side of their context is the same, whichever leaf the step that wrote
+them ended on, and **never** when they come from one merge step (the same `stepId`), however alike.
+The row standing for the card is one whose kept passage is found in the text. Cards are ordered by
+place in the script (episode, then line). A card also says whether **the passage in the text can
+still be found** (`ocptLocatePassage`): the passage is looked up by its text, and its context and
+recorded line only choose between several occurrences (a renumbered neighbouring heading or an
+adjacent edit must not hide the action); a tie is refused rather than guessed. An occurrence needs a
+non-blank line of context next to it unless it is the only one and distinctive (several non-blank
+lines, or 40 characters), so a short line its author rewrote is not mistaken for another place
+saying the same. When it cannot be found, "take the other" is withheld and Keep and Edit remain; an
+Edit then starts from the passage found between the lines around it (`ocptLocateGap`) and replaces
+it, or, when that place cannot be found either, from the first candidate and is only recorded. A
+whole-text card offers Keep and Take the other only, the latter confirmed first and after a safety
+snapshot.
+
+- **A decision is an immutable row** of `sync_conflict_decisions` (synchronised, out of the version
+  payload): the conflict, the choice, the passage it leaves in the text and the one it took out,
+  the device, the time, the revision it sealed, and the ids of every decision that stood when it
+  was made (and of those they replaced). Rows are never updated, merged or deleted: the table is a
+  grow-only set, so nothing depends on the order replicas receive them in.
+- **Where a conflict stands is derived** (`ocptConflictVerdict`, a function of the set alone): the
+  decisions no other decision replaces *stand*; none is open, standing decisions with one outcome
+  are resolved, several outcomes **reopen** the conflict, the candidates being the standing
+  outcomes with the one found in the text first. An informed decision replaces what it knew, so it
+  wins. A property test runs random causal histories over three and four replicas in every
+  delivery order.
+- **Deciding is one transaction**: the open editor's unsaved buffer is written first (the conflicts
+  bloc awaits the flushers the modes register), then the text is changed through the ordinary save
+  when the decision changes it, a revision is **always** sealed over the leaves of the history (an
+  empty delta for Keep), and the decision rows are inserted, one per conflict of the card. A later
+  stale save merges against that revision instead of recomputing the hunk under a new id.
+- **A merge between two sides that each carry a decision about the same conflict records no new
+  row** (`OcptDecidedConflicts`, read by `OcptScreenplayMergeService`): a side is the revisions
+  reachable from it minus the common ancestors of the step, each side must hold the revision of a
+  decision of that conflict, and what each side kept must be a contiguous run of the lines that
+  decision left in the text (a hunk covers the differing lines only). The decisions, standing side
+  by side, reopen the conflict; decisions both sides know hide nothing. The text keeps the usual
+  deterministic winner. The decision rows come in the changeset of the revision they sealed, before
+  the texts are merged; without them a replica would write one row more, never a different text.
+- **Nothing is purged.** A conflict decided more than thirty days ago is simply not shown. A
+  decision whose choice this build does not know is kept and ignored, the conflict showing as it
+  was. A conflict that reopens is told of again, once.
+- **The modes follow.** A local decision, like a local save, is announced on
+  `OcptSyncManager.appliedChanges`, so the editor and the other modes read their data again; the
+  conflicts bloc reads again a moment after the last announcement.
+
+### Concurrent edits of columns
+
+The per-column merge converges on the stamp that wins; what loses is kept
+([ADR 0037](../adr/0037-concurrent-edits-of-columns-are-detected.md)).
+
+- **What each replica applied.** `sync_device_knowledge` (local) holds, per device, the versions of
+  its writes this replica applied: a prefix and ranges beyond it (`OcptVersionCoverage`), grown in
+  the transaction that applies a changeset by the range that changeset covers (above its `since`
+  version, up to the highest it carries). A "highest version seen" would claim a write waiting
+  parked or on another relay. `OcptKnowledgeOps.seed` fills it for the devices of a file that has
+  no row (an upgraded project, a copy of another replica's file). Every pushed changeset carries it
+  (`knowledge`), with `since` and the quiet ticks of its range; one without them (an older build's)
+  is applied as before and raises nothing.
+- **Detecting.** `OcptConcurrencyDetector`, built by `OcptMergeService.applyChangeset` when the
+  service has a `deviceId`, looks at each row group before it is overlaid: a column where the
+  replica holds a stamp it wrote, the incoming stamp is not a replay (its version is not in the
+  coverage held before the changeset), the values differ, and the writer's `knowledge` of this
+  device does not contain the local stamp. It also reads an edit meeting a tombstone, from either
+  side. Candidates are **settled after every row of the changeset is applied** (`settle`): written
+  to `sync_conflicts` under an id derived from the table, row, column and the stamp that lost, only
+  when absent, as this replica's own stamped writes, unless both writes belong to decisions about
+  one conflict (the `write` columns of `sync_conflict_decisions`). A long text is
+  `fieldOverwritten`, a short value `fieldJournal`, an edit meeting a delete `editVersusDelete`
+  (the edited columns as JSON, the deleting stamp as the winner). The value columns hold the JSON of
+  the raw SQL cell value (`ocptEncodeFieldValue`), which is lossless for dates, numbers, enum names
+  and references.
+- **The policy** (`ocpt_conflict_policy.dart`) classifies every column of every synchronised table
+  as long text, short or ignored; `ocpt_conflict_policy_test` fails on a column nobody classified.
+  The table-to-mode mapping stays in `ocpt_conflict_mode.dart`.
+- **Quiet writes.** `sync_quiet_ticks` (local) holds the versions of the replica's own stamps that
+  were written while applying a changeset (`engine`) and the tick of a version restore (`restore`).
+  Neither is read as an edit: an engine write never raises anything, a restore is told in the
+  journal and never as a card.
+- **Deciding.** `OcptConflictService.resolveField` keeps (the decision alone), takes the other
+  value or edits (a stamped write of the column in the same transaction, the decision carrying its
+  stamp), restores or leaves deleted. Whether to write is a comparison with the value in place. A
+  restore lifts every `isDeleted` stamped by the tick of the deletion, and answers
+  `parentStillDeleted`, writing nothing, when a row it lifts belongs to one another deletion took.
+  Taking back a journal entry is taking the other value, and with it the columns coupled with it
+(`ocptCoupledColumns`) that the **same overwrite** replaced (the same loser device and version): a
+sibling that refuses rolls the whole group back with its outcome. The rows of an edit that met a
+delete are ordered by the version of the edit they tell of, never by the moment this replica
+detected them, so that a restore of a card of several edits of one text leaves the newest edit in
+place on every replica and writes no column a newer edit of the card writes. `OcptConflictService.loadFieldConflicts`
+  reads them as `OcptFieldConflict` models (typed values, devices, versions, the decisions and
+  their verdict), the journal apart, with the thirty-day rules.
+- **Erased people.** An erasure is a **fact**: `deletePerson` writes a `person_erasures` row (grow-only,
+  synchronised, out of the version payload) in its transaction, with the scrub of the conflicts and
+  decisions about the person and of the parked payloads that can be read as JSON. A person row
+  tombstoned by a version restore is no erasure. Every replica records the facts it receives in
+  `local_erasures` (`OcptErasureScrub.scrub`, run after a changeset that touches what an erasure
+  concerns, and at the session start by `OcptChangesetService.syncErasureFacts`, which also writes
+  the fact of an erasure recorded only locally), so that a restore never brings the person back,
+  and blanks again what a concurrent edit brought back: the row, the rows only they own
+  (`ocptPersonOwnedColumns`) and the roles cast with them. A conflict is about a person when its
+  row is theirs or only theirs, or a value it kept holds their id; a row that merely links them
+  keeps its conflicts, and a card of another row loses only the edited value that is their id,
+  keeping its other values and its decisions. A parked payload is **blanked, never stripped of a
+  stamp** (`ocptStripErasedFromChangeset`): the person's stamps take the values of the erasure, an
+  owned row's owned columns are emptied, a conflict's or a decision's texts are emptied, and each is
+  tombstoned, while identity, references and bookkeeping stay, so that the payload still applies and
+  the later changesets of its device are not held behind it for ever. It is blanked when it is
+  parked, and again only for a person a changeset newly says is erased; the conflicts rescanned
+  after a changeset are the ones it brought or the engine wrote for it. An old `local_erasures`
+  entry of a person who is live and not blank (a version restore brought them back under an older
+  build) is forgotten, not made a fact. No edit-versus-delete conflict is raised about them.
+- **Restoring and leaving deleted.** A restore of a deleted row lifts the tombstones of the very
+  tick of the row's own deletion, except for the history tables (every `sync_*` table,
+  `screenplay_revisions` and `person_erasures`), which a decision writes in its own tick and which
+  are never lifted nor deleted again. A conflict records whether the deletion came from a project
+  version restore (`sync_conflicts.isFromRestore`, set from the quiet tick that both replicas read
+  alike): such a tick tombstones hundreds of unrelated rows, so the card lifts only the row, the
+  rows it belongs to that fell in the tick, and the rows that belong to it (transitively) that fell
+  in it; a row that belongs to it and to another that stays deleted stays deleted. Whether it can
+  come back depends on that set alone: a row of it that belongs to a deleted row outside it
+  answers `parentStillDeleted` and nothing is written. Ownership is `ocptOwnershipReferences`, with
+  a guard test over every foreign key of the schema. The edited values the card shows are written
+  where the row does not hold them, **on a live row too**, and every non-ignored value so replaced
+  is recorded under an id derived from the stamp it replaced (the journal, or an open conflict for
+  a long text), so another card of the same row, or an older card of a row restored otherwise,
+  edited and deleted again, never overwrites in silence. Restore is refused (`referenceDeleted`)
+  when a value it writes names a deleted row; taking back or editing a reference is refused the
+  same way. Leaving a row deleted answers `changed` for a live row no standing restore brought
+  back, and puts back exactly the rows a standing restore lifted.
+- **Cost.** `row_field_versions` is indexed by `(device_id, version)` and by `version`, so the
+  highest version of a device, the engine ticks and the stamps of a range are index reads. The
+  knowledge is seeded once per open project, quiet ticks are read for the versions a candidate
+  concerns and forgotten once no stamp of theirs is current.
+
+### Who did it: `sync_devices`
+
+The name a person gives their device is stored once per app (`OcptPropertiesManager.deviceName`) and
+copied into the `sync_devices` table of every project the replica shares, by the session at its
+start and again when the name changes (`OcptSyncManager.setDeviceName`); each row is written by its
+own device alone. The first share and the first join ask for it (`OcptNamePromptDialog`, `Later`
+allowed, asked again next time); the app settings hold it too. A reader looks a device up by id
+(`ocptDeviceLabel`): the name, or the presence label (`platform · last three characters`) when there
+is none. The presence avatars use it live, the presence frame itself unchanged. The table is
+synchronised but out of the version payload: it records who a device is, not what the user edits.
+
+### What a merge may leave in a project
+
+The merge converges and tells what it set aside; it can also leave a state no service would write
+(two rows for one fact, a row inside something deleted). The rule
+([ADR 0038](../adr/0038-a-merge-prevents-meaningless-doubles-and-shows-the-rest.md)): **prevent
+the double where the row is created, show what cannot be prevented, never rewrite or move what a
+person wrote.**
+
+- **Link rows have the id of their pair** (`ocptDeterministicLinkId`, UUID v5 of the table and the
+  ids it links) in `scene_sets`, `scene_elements`, `role_elements`, `role_episodes`,
+  `role_candidates`, `shooting_slot_cast`, `shooting_block_candidates` and `scene_breakdowns` (one
+  per scene). A service looks the pair up first (a live row is answered, a tombstoned one is
+  lifted, a row of an older build under a random id is reused) and creates it under that id
+  otherwise, so two creations are one row: their notes meet in the per-column detection above, and
+  two equal ones raise nothing. Several crew rows of one person, several blocks of one shot and
+  overlapping coverage ranges are meant, and keep random ids. Project versions, the portable
+  package and project duplication keep ids as they are, so none of them re-mints a link. A pair
+  whose id a row of **another pair** holds (a row a merge of roles or a fold of scenes re-pointed
+  in place keeps the id it was minted under) is created under the next generation of its id
+  (`OcptFreeRowId`), never the taken one: the primary key would refuse it for ever.
+- **A creation says nothing of what nobody typed.** Two replicas that create one pair or one
+  role of the text write every column, and the defaults of one would beat, by a higher tick, a
+  value the other typed. So a creation stamps **at the floor** (`ocptFloorStampVersion`, 0, below
+  every tick) the columns nobody supplied (`floorColumns` of `OcptRowStampService.writeAndStamp`),
+  and only the identity of the row and what was supplied carry the tick. A floor travels with the
+  row it belongs to (the push adds the floors of the rows it sends, which `version > watermark`
+  would never select), creates the row on a replica that has none, loses to every other stamp,
+  whatever the ticks and the order the replicas meet in, and is no write: it is never counted as
+  known by `OcptKnowledgeOps`, never detected, never a reason for a card. Role of the text: every
+  column but its id is a floor, so a rename, a casting, notes or a deletion made elsewhere are
+  never reverted by a replica that mints the role later with a higher clock. Two floors of one
+  column settle by the creator whose `id` stamp wins the row (the loser's floors may never leave
+  its device, so the devices alone could leave each replica its own). Rows of an older build keep
+  the stamps they have, and a restore writes real stamps, since it is a person's choice. Two
+  replicas that retain different candidates leave two retained candidacies and one cast: the
+  merge tells it in
+  the journal on the cast of the role (`OcptCastDisagreementOps`) and a person decides.
+- **Roles of the text.** `OcptRoleIndexReconcileOps` creates a role under
+  `ocptDeterministicScreenplayRoleId(name)` and its episode link under the id of the pair: a
+  character both replicas wrote is one role. An id that already holds a row (a deleted role of the
+  name, which a cue that comes back does not resurrect, or a live role that was renamed) is passed
+  over for the next generation of the name (`generation:`), the same on every replica that holds
+  the same rows, so the new role is fresh and uncast, as it always was; a role added by hand of
+  the same name is another role, as before. The engine path
+  mints nothing the user's save would not.
+- **Old doubles are read, never repaired.** Reads that list or count a pair
+  (`ocptFirstRowPerKey`) keep the lowest id; a write goes to it; removing a scene from a set removes
+  every twin. `getSingle` is never used on a pair.
+- **Scene folds.** `scene_folds` (synchronised, grow-only, out of the version payload: a restore
+  must not forget which scene took another's place) records `sceneId → survivorId`, written by
+  `OcptSceneIndexMergeOps.mergeScene` alone. After a changeset that touched a table naming a scene
+  (`ocptSceneNamingTables`), `OcptScreenplayService.followFoldsAndDetach` re-points every
+  live row under a scene a fold tombstoned onto its survivor (chains followed, survivor live, source
+  still tombstoned, engine writes: quiet, and a second run finds nothing). A source that is live
+  again keeps what is written under it. Never by heading: a scene a person deleted or cut has no
+  fold, so two identical headings stay two scenes and deleting one moves nothing. The shots under
+  a scene cut from the text, or folded into a survivor deleted since, are detached as a save
+  detaches them, and stay listed with the heading. What a fold writes to the rows that hold what
+  people typed (`ocptFoldMergedTables`: a breakdown's notes and status, an element's quantity and
+  notes) is not quiet: a concurrent edit of such a row meeting the fold's merge or tombstone is
+  told like two people's (a conflict on the column, a card on the tombstoned row), so a note typed
+  while two scenes were folded is never lost silently. The fold records who typed what it
+  overwrites (`fold_typists`, local), and the conflict names that person, not the replica that ran
+  the fold.
+- **Work inside something deleted** extends the edit versus delete of this section. A row created
+  or changed by a device that did not know of the deletion of one of its owners
+  (`ocptOwnershipReferences`, transitively, `OcptOwnershipWalker`) is told on the **topmost deleted
+  owner**, once for each deletion and each worker device (the id of `ocptDeleteConflictId`), the
+  rows listed under the `@work` key of the card's values (`table/id`, one per line; it names no
+  column, so a restore writes nothing for it). Detected by the author of one of the two writes:
+  the replica that deleted when it receives the work, the replica that did the work when it
+  receives the deletion; both orders, three devices and the pull-only path write the same card.
+  Restore lifts the deletion by the rules above, so the work reappears; Leave deleted keeps it
+  hidden. Both sides climb the owners of a row through live rows to **every** deleted owner it
+  hangs from (`OcptOwnershipWalker.deletedOwnersAbove`: one query a table and a level, whatever
+  the number of rows a changeset deletes), and each of them is told. Work that comes to light
+  after a card was written joins it while it is open, and opens the card of the next round
+  (`ocptDeleteConflictId`'s `round`) once it was decided. Nothing is raised for a deletion that
+  leaves rows nobody touched since, for a writer that knew of the deletion, for an engine or
+  restore write, for what an ordinary save of a text derives (the tick of the save is a quiet
+  tick of the `derived` kind: the scenes, the cast links, the tags it writes are the text's
+  consequence, and the conflict of the text tells what two edits of it did) or about an erased
+  person. A link a person writes by hand still counts. **A scene** is
+  the one thing Restore cannot mean (`ocptCanRestoreDeletedRow`): its heading left the text, and a
+  live row with no heading would be deleted again by the next save, so the card offers Leave
+  deleted and the list of what was added; the shots written under it are detached and stay listed.
+- **Alerts** (`ocptComputeConsistencyAlerts`, computed from the rows by
+  `OcptConsistencyService`, never stored, only while the project is paired): duplicates that two
+  different devices created by hand (people of one name that no e-mail or phone tells apart,
+  locations of one name and town, sets of one location and name, elements of one category and
+  name, roles of one name and one origin: added by hand, or introduced by the text) and
+  contradictions only a merge produces (a cash entry
+  with a debit and a credit, a window ending before it starts, a commitment on a line of another
+  poste). Nothing on codes, day dates or the placement of a slot. A report is read again only when
+  its fingerprint (the count, the sum and the highest version of the stamps of the tables the
+  rules read) moved. **Dismissing** writes the key of the alert to `dismissed_alerts`
+  (synchronised, grow-only, out of the payload): a digest of the rule, the rows and the values
+  compared, so nothing of the project is in it in clear and the alert comes back when a row
+  changes. It also keeps a digest of each person the alert compared (`person_tags`), so that
+  erasing a person tombstones the dismissals about them on every replica
+  (`OcptErasureScrub`): a key made of what an alert compared must not outlive the person, and a
+  plain digest of a name and a row id could otherwise be tried against a guess.
+  The only other action is merging two roles of one origin through `mergeRole`.
+
+The invariants a service keeps, and what a merge does to each:
+
+| Invariant | Can a merge break it? | Decision |
+| --- | --- | --- |
+| One live row per pair (the eight link tables) | Yes: two creations apart | Id of the pair: the same row; older twins read once |
+| One role per character of the text | Yes: a new cue read apart; different deleted generations | Deterministic role id and link; two generations are an alert, merged by hand |
+| One scene per heading occurrence | Yes: two replicas mint a scene | Scene ids of the text, fold recorded as a fact |
+| A row under a live scene | Yes: written under a scene folded away | Follows the survivor through `scene_folds` |
+| A shot under a scene of the text | Yes: written under a scene cut | Detached, as a save detaches |
+| A child of a live owner | Yes: work inside a deleted owner | Edit versus delete card on the owner |
+| A line of a poste holds its commitments | Yes: two writes of the references | Alert |
+| An entry is a debit or a credit | Yes: two writes of its sides | Alert |
+| A window ends after it starts | Yes: two writes of its bounds | Alert |
+| Two hand-made objects of one name are one | Yes: two devices add it | Alert, dismissable; roles can be merged |
+| Codes, day dates, a slot's set and location | Yes, and meant to be changed freely | Nothing |
+
+### What the user sees of conflicts
+
+`OcptConflictsBloc` is provided **once, by the workspace page**, above every mode: the conflicts
+of a project are one list whichever mode shows them, so the `Conflicts` dock tab of the six modes
+(one shared `OcptConflictsPanel`), the dots on the mode switcher (`ocptConflictModeOfTable` maps a
+table to the mode where its rows are edited), the count and the line of the sync panel, and the
+notices all read the same state. (This departs from ADR 0034's view bloc, which takes the bloc of
+its mode: this one has no mode to belong to.) It reads again whenever a sync applied rows of
+`sync_conflicts`, `sync_conflict_decisions`, `sync_devices`, `screenplays`, `scenes` or any table
+the conflict policy classifies, and tells **once** of a batch of new conflicts (passages, fields and
+deleted rows together), only when one involves an edit of this device, through the app's one notice
+(`ocptShowNotice`). A conflict read during a read-only preview, or by a read that announces
+nothing, is told by the next announcing read; only what a project holds when it opens is not news.
+A card is told of by its lost passage and the decisions that stand, so a duplicate row joining it is
+not told again and a reopening is, once. A read-only preview keeps every card readable and withholds
+every action. Putting the other whole text in place of the screenplay is confirmed by the workspace
+page, not by the card: the bloc asks (`OcptConflictsConfirmation`) and the page opens the dialog
+and sends the decision again, confirmed. `Go to the passage` on a card of another episode or mode
+switches to the screenplay and the card's episode with an `OcptScreenplayRevealRequest`, which
+lands the caret on the passage once the text is loaded. The open and resolved cards are worked out
+once with the state.
+
+**Conflicts about fields and rows, in every mode.** The bloc reads them with the passages
+(`loadFieldConflicts`, then `loadFieldContext` for what a person needs to read them: where each
+object stands and the project's currency). A chain of merges can leave several rows for one column of
+one object; `ocptFieldConflictCards` makes them **one card** (`OcptFieldConflictCard`) whose `others`
+list the values still open, newest first, or, once decisions made apart disagree, the outcomes of
+those decisions; deciding a card writes one decision per open row (`resolveFieldCard`: the row whose
+value is taken writes it, the others keep what is then in place). Counts are per card: the tab badge,
+the dots of the mode switcher, the sync indicator and its panel line all read
+`openCount`/`openCountOf(mode)`, which include the passages and the field cards of every mode and
+**never the journal**; a table that no mode edits (`ocptConflictModelessTables`) counts in the total
+only and is listed under `All modes` only. A decision answers `changed`, `parentStillDeleted` or
+`referenceDeleted` without writing, and each is a notice (`ocptConflictsNoticeMessage`).
+
+The words are never in a model. `OcptObjectPlace` (`OcptObjectPlaceOps`, from the `ocptPlaceSpecOf`
+table spec) is the chain of objects an object belongs to, outermost first, named by what the rows
+hold; a deleted or missing parent is a flagged step, never an error, and the episode is left out
+when the project holds one. `ocptFieldValueSpecOf` says how a raw cell value is read
+(`OcptFieldValueKind`) and `ocptFormatFieldValue` formats it, given an `OcptFieldValueLabels` the UI
+builds from `Tr` (`ocptFieldValueLabelsOf`); a value of a shape or an enumeration name this build
+does not know is shown as it is. `ocptConflictFieldLabel` and `ocptConflictObjectKindLabel`
+(`lib/ui/widgets/helpers/ocpt_conflict_field_labels.dart`) word every long and short column and
+every table; `ocpt_conflict_field_labels_test` fails on one left out, and
+`ocptShortColumnsWithoutValueSpec` on a short column no spec reads.
+
+**The panel** is a lazy list flattened once per state: the open cards, then `Resolved (n)` (passages
+and fields, latest decision first), then `Overwritten automatically (n)`, both collapsed, the latter
+grouped by object so that a version restore that overwrote dozens of fields is one line per object.
+Taking a journal value back is `takeOther` on its row, an ordinary edit; the columns that only mean
+something together (`ocptCoupledColumns`: a debit and a credit, a position id and its custom label,
+the three columns anchoring a slot) are taken back together, and a value is never put back on an
+object that was deleted since (`rowDeleted`). A card of several rows is decided in one transaction:
+a row that cannot be decided leaves none written, and a decision shown against a value that moved
+since (`expectedInPlace`) is refused as `changed`. The conflicts bloc reads again, debounced, after
+any local save while it holds an open card or a journal entry (`OcptSyncManager.localEdits`), but
+only when what the conflicts depend on changed: a sync of a table no conflict is about, or a save
+of a value no conflict is about, first compares `OcptConflictService.loadFingerprint` (three
+aggregate queries: the conflict and decision rows, and the stamps of the rows the conflicts are
+about) with the one of the last read, and stops there when it is the same. The rows in place and the
+places of the objects are read a table at a time, and the places of the journal only once its
+section is open (`OcptConflictsJournalToggledEvent`).
+A document is placed where it shows (`reverseParents` of the place spec): a receipt under its entry,
+a panel's image under its panel and a floor plan's underlay under its set, and its conflicts belong
+to the budget or the shot list (`ocptConflictModeOfRow`, `OcptObjectPlace.mode`).
+`Go to the object` is an `OcptConflictGoToRequest` (table, row, column, card): a mode that has an `onGoToObjectRequested`
+handles it when the object is of the episode shown, any other is switched to (the episode first, when
+the object is of another one that is neither deleted nor missing) with an `OcptObjectRevealRequest`,
+which every mode honours through `OcptObjectRevealHost`. The host also hands an `OcptRevealTicket`
+to the lists below, for three seconds: an `OcptRevealScrollTarget` around a list scrolls the object
+into view, once per request. A lazy list finds the row by index (`indexOf`; a separated list counts
+its separators) and, when it is not built (the 400th of 500), moves to where the rows built say it
+should stand, again until the row is built; a list that builds everything, and a row inside another
+one (a shot under its sequence), is found by an `OcptRevealAnchor`. A row in view does not move
+the list, the nearest container the list shows stands in for an object it does not, and the user
+scrolling by hand ends the request for that list.
+
+**Seams for a mode.** `OcptConflictsState.openFor(table, rowId[, column])` is an index built once
+with the state; `OcptConflictRowMark` is the dot of a row, `OcptConflictInspectorGroup` the amber
+group a mode puts as an ordinary child of the content it scrolls with (never pinned), and both
+build nothing without an open conflict.
+
+In the screenplay, `ocptConflictSpans` finds each open passage in the text being edited. The
+styled editor draws an accent bar in the left margin through a super_editor document layer
+(`OcptConflictBarsLayerBuilder`, page simulation and fluid alike) in the page's left margin, left
+of the scene numbers and scaled with the zoom (`ocptConflictBarLeft`), a click on which (or Enter
+on the focused bar) opens the same card in a popover (`OcptConflictPopoverHost`, around the styled
+editor): under the passage when there is room, over it otherwise, beside it for a passage taller
+than either; Escape, a click outside, the system back button, a mode change and the editor leaving
+the tree close it, and so does the card being decided. The raw source tints the passage; the scene
+list puts a dot on the scene and the inspector a group at its top. When a merge changes the line
+under the caret, a short notice says who wrote the change (`ocptChangedAroundLine`).
+
+**Work inside a deleted object.** The card of an edit that met a delete tells what the editor was
+doing inside the object in words (`OcptConflictWorkList`): the rows of `OcptFieldConflict.workRows`
+counted by kind (`ocptWorkCountsByTable`, `conflictWorkItems`: « Léa y ajoutait ou modifiait 2 plans
+et 1 décor »), opening on the places of the first twenty (`ocptWorkPlacesShown`, whose places the
+bloc reads with the cards; the rest is counted). `editedValues` never holds the `@work` key: the
+model strips it where the rows are read, so no card, announcement key or restore sees it. A scene
+(`ocptCanRestoreDeletedRow`) offers only `Leave deleted` and says its heading left the text and,
+when shots are among the work, that they are listed under the shot list's orphaned shots.
+
+**Alerts** are the other display of ADR 0038, separate from the conflicts. `OcptConsistencyBloc`
+(workspace-level, `lib/ui/pages/workspace/consistency/`) holds the `OcptConsistencyReport` of
+`OcptConsistencyService.load`: the alerts, the places of their rows, and per row who created it and
+the values the rules compared (`OcptConsistencyRowDetail`, read from the snapshot, never stored),
+and whether the project is paired. It reads again after a sync that applied a table the rules read
+(`sync_devices` forces it, a name arriving changing no fingerprint), after a local save while the
+project is shared (debounced) and when a session starts or stops, and each read answers `null`
+when the fingerprint did not move. A duplicate card says what it is (« 2 personnes semblent être la
+même »), lists its rows with their place, who added them and what tells them apart, a `View` each
+(`ocptGoToObject`, shared with the conflicts panel), `Not a duplicate` (`dismiss`, which says it
+applies to everyone) and, for roles, `Merge` (`mergeRoles`, through the page's confirmation). A
+contradiction is one sentence and a `View`. The `Alerts` tabs are in
+[`foundations.md`](foundations.md).
 
 ### Presence
 
@@ -144,10 +741,36 @@ Documented as schema in [`foundations.md`](foundations.md); its sync meaning:
   unaffected, since a restore only folds the stamps in as a clock floor and never writes them
   verbatim, and the floor of the `text` column may then sit one step low in the rare case a
   version held a higher `labelText` stamp than the working copy does.
-- Two tables are **local to a replica and never synchronised** — no `is_deleted`, so the rule in
+- Some tables are **local to a replica and never synchronised** — no `is_deleted`, so the rule in
   `lib/models/rules/ocpt_synchronised_tables.dart` drops them out on its own: `sync_relay_cursors` (one
-  delivery cursor per relay) and `sync_pairings` (a project's relay base URL). `project_versions`
-  and `local_erasures` are local too, and `scenes` is derived and recomputed, never merged.
+  delivery cursor per relay), `sync_pairings` (a project's relay base URL),
+  `sync_parked_changesets` (the changesets received and not yet applied, schema v6),
+  `sync_device_knowledge` and `sync_quiet_ticks` (what a replica applied of the others' writes, and
+  which of its own versions were no person's edit, schema v6) and
+  `screenplay_sync_heads` (where this replica stands in a screenplay's history, schema v6) and
+  `screenplay_text_checkpoints` (whole texts that spare a walk through it).
+  `project_versions` and `local_erasures` are local too. `screenplay_snapshots` keeps its
+  `is_deleted` column, which pruning marks, and is local all the same
+  (`ocptLocalTombstonedTables`): the safety copies of a device's own text, which a push no longer
+  carries and a merge no longer reads.
+- **`scenes` is synchronised for its identity** (ADR 0036): `id`, `screenplayId`, `heading`,
+  `sceneNumber`, `position` and `isDeleted` are stamped and merged like any table, and the eight
+  tables naming a scene by id can therefore be applied anywhere. `charStart` and `charEnd` are
+  **local columns** (`ocptSynchronisedLocalColumns`): never stamped, never pushed, ignored when
+  received, 0 on a row received for the first time until the derivation measures it. A new scene's
+  id is deterministic (`ocptDeterministicSceneId`, UUID v5 of the screenplay, the text's digest and
+  the heading index), the engine path of the scene index (`isIncomingMerge`) matches and measures
+  but never creates nor tombstones a scene, and — on that engine path only, never on a user's save —
+  the live rows of a heading beyond the number of
+  times the text holds it are folded into the lowest id (`OcptSceneIndexMergeOps.mergeScene`),
+  their children re-pointed and what the user wrote on them merged into the survivor's.
+- **A changeset carries a `format`** (`OcptChangeset.currentFormat`, 2; absent reads as 1). A build
+  that predates synchronised scenes refuses these changesets (`unknownTable`) and goes offline; a
+  current one parks what an older peer sends and cannot be applied, as `olderPeer`.
+- **History tables out of the version payload.** `screenplay_revisions` and `sync_conflicts` are
+  synchronised yet absent from `OcptProjectVersionCodec`'s payload, `contentDigest`, `applyPayload`
+  and `hydratePreview` (ADR 0036): a restore that tombstoned them would remove what the other
+  replicas merge against.
 
 ## The relay server
 
@@ -352,7 +975,26 @@ Sync is invisible when it works; the visible surface is deliberately small.
   save location on desktop, the app documents directory on mobile), saves the pairing and opens the
   project; an empty relay (`OcptSyncFlowStatus.emptyRelay`), a refusal, an unreachable relay or a
   snapshot that cannot be trusted (`OcptSyncFlowStatus.snapshotFailed`: a digest mismatch, an
-  unreadable package, no pairing row) each end in the screen's one join error.
+  unreadable package, no pairing row) each end in an `OcptJoinFailure` the status overlay words.
+  The overlay never closes on a failure: it names the cause and what to do, and offers `Close` and
+  `Try again` (the same invite). Only `unreachable` is retried by the bloc itself, after 2, 5 and
+  10 seconds (`OcptJoiningBloc.defaultRetryDelays`) and at once when the app returns to the
+  foreground after having been in the background (`AppLifeCycleManager`, ACT's), with the
+  downloading step staying shown as "Trying again…"; a refusal, an empty relay or an unreadable
+  snapshot would answer the same, so they are not. A text that is not an invite at all keeps the
+  short notice, and a scan its red frame.
+
+  The snapshot is unpacked with `numberIfTaken`: a folder already holding the project's name is no
+  refusal, the project lands in the first free numbered one (`Name (2)`). When the taken folder holds
+  the very same project (the relay-side project id of its `.ocpt`'s `sync_pairings` row, read
+  read-only, equals the snapshot's), the fresh copy is dropped and `joinFromRelay` answers
+  `OcptSyncFlowStatus.alreadyHere` with the existing file: a device never holds two copies of one
+  project. The overlay then offers `Open` (`OcptSyncManager.pairExistingProject` saves the invite's
+  pairing into the existing file, then the project opens) and `Replace with a fresh copy`, whose
+  `OcptConfirmDialog` the page opens before `OcptProjectsManager.deleteProjectCopy` removes the
+  existing copy and the join runs again: its whole folder on a phone, where the app's own documents
+  directory holds it, but only the `.ocpt` and its SQLite files on a desktop, where the person chose
+  that folder and may keep their own files in it (the folder goes too once empty).
   `OcptRelayInvite.parse` and `OcptRelayEnrolment.parse` read a pasted or scanned string the same
   way, answering a status and a value rather than
   throwing.

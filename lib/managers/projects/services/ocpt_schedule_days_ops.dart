@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shooting_slot_cast_member.dart'
 import 'package:open_cine_prod_tools/models/ocpt_shooting_slot_crew_member.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_slot_guest.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_placement.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_first_row_per_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_shooting_day_timelines.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
@@ -60,10 +61,14 @@ abstract final class OcptScheduleDaysOps {
 
     final castRows = slotIds.isEmpty
         ? const <OcptShootingSlotCastRow>[]
-        : await (database.select(database.ocptShootingSlotCastTable)
-                ..where((table) => table.slotId.isIn(slotIds) & table.isDeleted.not())
-                ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
-              .get();
+        : ocptFirstRowPerKey(
+            await (database.select(database.ocptShootingSlotCastTable)
+                  ..where((table) => table.slotId.isIn(slotIds) & table.isDeleted.not())
+                  ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
+                .get(),
+            key: (row) => '${row.slotId}/${row.roleId}',
+            id: (row) => row.id,
+          );
 
     final guestRows = slotIds.isEmpty
         ? const <OcptShootingSlotGuestRow>[]
@@ -82,10 +87,14 @@ abstract final class OcptScheduleDaysOps {
 
     final candidateRows = blockIds.isEmpty
         ? const <OcptShootingBlockCandidateRow>[]
-        : await (database.select(database.ocptShootingBlockCandidatesTable)
-                ..where((table) => table.blockId.isIn(blockIds) & table.isDeleted.not())
-                ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
-              .get();
+        : ocptFirstRowPerKey(
+            await (database.select(database.ocptShootingBlockCandidatesTable)
+                  ..where((table) => table.blockId.isIn(blockIds) & table.isDeleted.not())
+                  ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
+                .get(),
+            key: (row) => '${row.blockId}/${row.roleCandidateId}',
+            id: (row) => row.id,
+          );
 
     final eventRows = dayIds.isEmpty
         ? const <OcptShootingDayEventRow>[]

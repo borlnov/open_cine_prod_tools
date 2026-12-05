@@ -4,8 +4,10 @@
 
 import 'package:fountain_kit/fountain_kit.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_dock_field.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
 /// A missing value's display, shared by every field of the right dock's inspector and metadata
 /// panels. A plain punctuation glyph rather than a localized string: it carries no language-
@@ -31,12 +33,21 @@ class OcptEditorInspectorPanel extends StatelessWidget {
   /// [scene]'s statistics, or null exactly when [scene] is.
   final FountainSceneStatistics? statistics;
 
+  /// How many passages of the scene are in conflict, shown as a group at the top of the inspector
+  /// when above zero.
+  final int conflictCount;
+
+  /// Called to open the `Conflicts` tab from the group, or null to offer no such action.
+  final VoidCallback? onConflictsRequested;
+
   /// Class constructor
   const OcptEditorInspectorPanel({
     super.key,
     required this.scene,
     required this.sceneOrdinal,
     required this.statistics,
+    this.conflictCount = 0,
+    this.onConflictsRequested,
   });
 
   /// Build the editor inspector panel as a [ListView].
@@ -63,6 +74,33 @@ class OcptEditorInspectorPanel extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (conflictCount > 0)
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
+            decoration: BoxDecoration(
+              border: Border.all(color: ocptWarningColor(context)),
+              borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusMedium),
+              color: ocptWarningColor(context).withValues(alpha: 0.08),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.warning_amber_rounded, size: 16, color: ocptWarningColor(context)),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    tr.conflictInspectorGroupTitle(conflictCount),
+                    style: theme.textTheme.titleSmall?.copyWith(color: ocptWarningColor(context)),
+                  ),
+                ),
+                if (onConflictsRequested != null)
+                  TextButton(
+                    onPressed: onConflictsRequested,
+                    child: Text(tr.conflictsSyncPanelView),
+                  ),
+              ],
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Text(

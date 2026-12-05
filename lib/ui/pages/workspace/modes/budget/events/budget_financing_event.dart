@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:open_cine_prod_tools/models/ocpt_budget_allowance_form_fields.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_resource_form_fields.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_provision_entry.dart';
@@ -20,8 +22,12 @@ class OcptBudgetAllowanceCreationConfirmedEvent extends OcptBudgetFinancingEvent
   /// Every field the dialog collected.
   final OcptBudgetAllowanceFormFields fields;
 
+  /// Completed with whether the creation answered ok, once the handler is done: what lets a dialog
+  /// stay open on what was typed when it did not. Null when nobody waits for the answer.
+  final Completer<bool>? saved;
+
   /// Class constructor
-  const OcptBudgetAllowanceCreationConfirmedEvent({required this.fields});
+  const OcptBudgetAllowanceCreationConfirmedEvent({required this.fields, this.saved});
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
@@ -37,12 +43,25 @@ class OcptBudgetAllowanceUpdateConfirmedEvent extends OcptBudgetFinancingEvent {
   /// Every field the dialog collected.
   final OcptBudgetAllowanceFormFields fields;
 
+  /// The columns the dialog started from, by Dart column name: what lets a save change only what
+  /// its person changed.
+  final Map<String, Object?> bases;
+
+  /// Completed with whether the write answered ok, once the handler is done: what lets the dialog
+  /// stay open on what was typed when it did not. Null when nobody waits for the answer.
+  final Completer<bool>? saved;
+
   /// Class constructor
-  const OcptBudgetAllowanceUpdateConfirmedEvent({required this.allowanceId, required this.fields});
+  const OcptBudgetAllowanceUpdateConfirmedEvent({
+    required this.allowanceId,
+    required this.fields,
+    this.bases = const {},
+    this.saved,
+  });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, allowanceId, fields];
+  List<Object?> get props => [...super.props, bases, allowanceId, fields];
 }
 
 /// Delete defrayal [allowanceId] for good, dispatched by the mode once its own `OcptConfirmDialog`
@@ -89,8 +108,12 @@ class OcptBudgetResourceCreationConfirmedEvent extends OcptBudgetFinancingEvent 
   /// Every field the dialog collected.
   final OcptBudgetResourceFormFields fields;
 
+  /// Completed with whether the creation answered ok, once the handler is done: what lets a dialog
+  /// stay open on what was typed when it did not. Null when nobody waits for the answer.
+  final Completer<bool>? saved;
+
   /// Class constructor
-  const OcptBudgetResourceCreationConfirmedEvent({required this.fields});
+  const OcptBudgetResourceCreationConfirmedEvent({required this.fields, this.saved});
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
@@ -106,12 +129,25 @@ class OcptBudgetResourceUpdateConfirmedEvent extends OcptBudgetFinancingEvent {
   /// Every field the dialog collected.
   final OcptBudgetResourceFormFields fields;
 
+  /// The columns the dialog started from, by Dart column name: what lets a save change only what
+  /// its person changed.
+  final Map<String, Object?> bases;
+
+  /// Completed with whether the write answered ok, once the handler is done: what lets the dialog
+  /// stay open on what was typed when it did not. Null when nobody waits for the answer.
+  final Completer<bool>? saved;
+
   /// Class constructor
-  const OcptBudgetResourceUpdateConfirmedEvent({required this.resourceId, required this.fields});
+  const OcptBudgetResourceUpdateConfirmedEvent({
+    required this.resourceId,
+    required this.fields,
+    this.bases = const {},
+    this.saved,
+  });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, resourceId, fields];
+  List<Object?> get props => [...super.props, bases, resourceId, fields];
 }
 
 /// Delete financing resource [resourceId] for good, dispatched by the mode once its own

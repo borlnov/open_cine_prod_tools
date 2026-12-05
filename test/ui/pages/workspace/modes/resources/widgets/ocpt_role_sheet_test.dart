@@ -182,7 +182,7 @@ Widget _buildSheet({
   void Function(String candidateId, String rawValue)? onCandidateNotesChanged,
   ValueChanged<String>? onCandidateRemoveRequested,
   ValueChanged<String>? onElementLinked,
-  void Function(String id, String notes)? onRoleElementUpdated,
+  void Function(String id, String notes, Map<String, Object?> bases)? onRoleElementUpdated,
   ValueChanged<String>? onRoleElementRemoved,
   ValueChanged<Set<String>>? onEpisodesChanged,
 }) => _wrapInApp(
@@ -217,7 +217,7 @@ Widget _buildSheet({
     onCandidateNotesChanged: onCandidateNotesChanged ?? (candidateId, rawValue) {},
     onCandidateRemoveRequested: onCandidateRemoveRequested ?? (candidateId) {},
     onElementLinked: onElementLinked ?? (elementId) {},
-    onRoleElementUpdated: onRoleElementUpdated ?? (id, notes) {},
+    onRoleElementUpdated: onRoleElementUpdated ?? (id, notes, bases) {},
     onRoleElementRemoved: onRoleElementRemoved ?? (id) {},
     onEpisodesChanged: onEpisodesChanged ?? (episodeIds) {},
   ),
@@ -748,12 +748,13 @@ void main() {
       {"ep-1", "ep-2"},
     ]);
 
-    // Episode 1 is checked: toggling it off drops it, whatever [reported] already holds.
+    // Episode 1 is checked: toggling it off drops it from the set the chips show now, which holds
+    // the first toggle although the mode has not stored it yet.
     await tester.tap(find.text("1. Le départ"));
     await tester.pumpAndSettle();
     expect(reported, [
       {"ep-1", "ep-2"},
-      <String>{},
+      {"ep-2"},
     ]);
   });
 

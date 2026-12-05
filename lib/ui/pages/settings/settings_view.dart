@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/ui/pages/settings/widgets/ocpt_settings_abo
 import 'package:open_cine_prod_tools/ui/pages/settings/widgets/ocpt_settings_appearance_section.dart';
 import 'package:open_cine_prod_tools/ui/pages/settings/widgets/ocpt_settings_calendar_section.dart';
 import 'package:open_cine_prod_tools/ui/pages/settings/widgets/ocpt_settings_language_section.dart';
+import 'package:open_cine_prod_tools/ui/pages/settings/widgets/ocpt_settings_sync_section.dart';
 
 /// The maximum width of the settings page's content, keeping the section cards readable on a
 /// wide desktop window.
@@ -63,6 +64,13 @@ class OcptSettingsView extends StatelessWidget {
                   firstWeekday: state.firstWeekday,
                   onFirstWeekdayChanged: (firstWeekday) =>
                       _onFirstWeekdayChanged(context, firstWeekday),
+                ),
+                const SizedBox(height: 16),
+                OcptSettingsSyncSection(
+                  deviceName: state.deviceName,
+                  onDeviceNameChanged: (name) => context.read<OcptSettingsBloc>().add(
+                    OcptSettingsDeviceNameChangedEvent(name: name),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 OcptSettingsAboutSection(appVersion: state.appVersion),

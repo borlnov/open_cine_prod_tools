@@ -4,9 +4,15 @@
 
 import 'package:act_life_cycle/act_life_cycle.dart';
 import 'package:drift/drift.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_replaced_value_recorder.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_coupled_columns.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_diff.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_version.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_synchronised_tables.dart';
 
 /// Resolve the device id a domain service's own writes stamp with, once per write rather than
 /// baked in at construction: `OcptPropertiesManager.loadOrCreateDeviceId` is the only
@@ -42,10 +48,10 @@ typedef OcptDeviceIdGetter = Future<String> Function();
 /// One instance covers one transaction: [seed] it once, hand it to every table write that
 /// transaction makes — [writeAndStamp] for a single row, or a caller's own loop that calls
 /// [writeAndStamp] once per row — and [flush] it exactly once, at the end, after every write has
-/// been recorded. A table no merge ever needs to see (`scenes`, derived from the screenplay text
-/// and never synchronised) simply never receives a stamp: every stamping call in this class takes
-/// the accumulator itself as an optional parameter or method, and the caller passes `null` to skip
-/// it, exactly as [OcptRowFieldVersionRow]'s own class doc names `scenes` as the one exception.
+/// been recorded. A write whose caller passes `null` for the accumulator records nothing, and so
+/// does a column the synchronised-table rule keeps local to each replica
+/// (`ocptSynchronisedLocalColumns`, `scenes.char_start` and `scenes.char_end`): the row is written
+/// whole, and only its other columns are stamped.
 class OcptRowStampService extends AbsWithLifeCycle {
   /// The device id every stamp this instance writes carries: this replica's own.
   final String deviceId;
@@ -63,6 +69,15 @@ class OcptRowStampService extends AbsWithLifeCycle {
 
   /// The stamps written so far, waiting for [flush].
   final List<OcptRowFieldVersionsTableCompanion> _pending;
+
+  /// Tell whether a stamp was handed out and waits for [flush]: whether this instance wrote
+  /// anything.
+  bool get hasStamps => _pending.isNotEmpty;
+
+  /// Get the one tick every stamp this instance writes carries, reserving it when no stamp has been
+  /// written yet: what a row records of the moment its author wrote it, such as the version of a
+  /// screenplay revision, so that it orders against the stamps of the same transaction.
+  int get version => _version ??= ocptNextRowStampVersion(_clock);
 
   /// Create a service for [deviceId] whose clock starts at [_clock], with nothing pending.
   OcptRowStampService._({required this.deviceId, required this._clock})
@@ -85,6 +100,23 @@ class OcptRowStampService extends AbsWithLifeCycle {
     }
   }
 
+  /// Stamp every column of [row] — the row [rowId] of [table], already in the database — as
+  /// written now, for a row that was written before anything stamped its table.
+  void stampExistingRow<D extends DataClass>({
+    required TableInfo<Table, D> table,
+    required String rowId,
+    required D row,
+  }) => _stampNamed(tableName: table.actualTableName, rowId: rowId, columnNames: row.toJson().keys);
+
+  /// Stamp [columnNames] (spelt as a stamp spells them) of the row [rowId] of the table
+  /// [tableName] as written, now, by [deviceId]: for a write made in raw SQL, which no
+  /// [writeAndStamp] saw.
+  void stampColumns({
+    required String tableName,
+    required String rowId,
+    required Iterable<String> columnNames,
+  }) => _stampNamed(tableName: tableName, rowId: rowId, columnNames: columnNames);
+
   /// Write every stamp handed out since this instance was seeded into [database].
   Future<void> flush(OcptProjectDatabase database) async {
     if (_pending.isEmpty) {
@@ -102,16 +134,33 @@ class OcptRowStampService extends AbsWithLifeCycle {
     required TableInfo<Table, DataClass> table,
     required String rowId,
     required Iterable<String> columnNames,
-  }) {
-    final version = _version ??= ocptNextRowStampVersion(_clock);
+    Set<String> floorColumns = const {},
+  }) => _stampNamed(
+    tableName: table.actualTableName,
+    rowId: rowId,
+    columnNames: columnNames,
+    floorColumns: floorColumns,
+  );
 
+  /// Stamp [columnNames] of the row [rowId] of the table named [tableName], as [_stamp] does.
+  void _stampNamed({
+    required String tableName,
+    required String rowId,
+    required Iterable<String> columnNames,
+    Set<String> floorColumns = const {},
+  }) {
     for (final columnName in columnNames) {
+      if (ocptIsLocalColumn(tableName, columnName)) {
+        // A column local to each replica is written, never stamped: nothing of it is pushed.
+        continue;
+      }
+
       _pending.add(
         OcptRowFieldVersionsTableCompanion.insert(
-          targetTableName: table.actualTableName,
+          targetTableName: tableName,
           rowId: rowId,
           columnName: columnName,
-          version: version,
+          version: floorColumns.contains(columnName) ? ocptFloorStampVersion : version,
           deviceId: deviceId,
         ),
       );
@@ -148,8 +197,23 @@ class OcptRowStampService extends AbsWithLifeCycle {
   /// and its own tombstoned copy as [next], and only the tombstone column (or whichever few columns
   /// that copy actually flips) ends up written and stamped.
   ///
-  /// [stamps] is `null` for a table no merge ever needs to see (`scenes`): the row is still
-  /// written, simply with nothing recorded about it in `row_field_versions`.
+  /// [stamps] is `null` for a write no merge ever needs to see: the row is still written, simply
+  /// with nothing recorded about it in `row_field_versions`.
+  ///
+  /// [floorColumns] (by Dart column name) are, for a creation only, the columns nobody typed in:
+  /// stamped at the floor (`ocptFloorStampVersion`) instead of the tick of the transaction. A
+  /// creation under a deterministic id (a link of a pair, a role of a character of the text) is
+  /// written by every replica that meets the same fact, so what it says of a default must never
+  /// beat what a person typed in the same row, whichever ticks the replicas have reached; only
+  /// the identity of the row and what was supplied compete.
+  ///
+  /// [bases] (by Dart column name) are the values the edit started from, completed by the ones
+  /// `ocptRunWithEditBases` carries for this row. A changed column whose stored value is neither
+  /// its base nor the new value was written by someone else since the edit began: when another
+  /// device stamped it, the value this write replaces is recorded (`OcptReplacedValueRecorder`),
+  /// and a column only this device ever wrote records nothing, so a lone person never meets a
+  /// conflict with themselves. The columns of a coupled group (`ocptCoupledColumns`) are written
+  /// together: when one of them is, the others are written from the person's values too.
   static Future<void> writeAndStamp<D extends DataClass>({
     required OcptProjectDatabase database,
     required TableInfo<Table, D> table,
@@ -157,10 +221,17 @@ class OcptRowStampService extends AbsWithLifeCycle {
     required D? current,
     required D next,
     required OcptRowStampService? stamps,
+    Map<String, Object?>? bases,
+    Set<String> floorColumns = const {},
   }) async {
     if (current == null) {
       await database.into(table).insert(_fullyPresentCompanion(next));
-      stamps?._stamp(table: table, rowId: rowId, columnNames: next.toJson().keys);
+      stamps?._stamp(
+        table: table,
+        rowId: rowId,
+        columnNames: next.toJson().keys,
+        floorColumns: floorColumns,
+      );
       return;
     }
 
@@ -169,8 +240,163 @@ class OcptRowStampService extends AbsWithLifeCycle {
       return;
     }
 
-    await database.into(table).insertOnConflictUpdate(_fullyPresentCompanion(next));
-    stamps?._stamp(table: table, rowId: rowId, columnNames: changedColumnNames);
+    final allBases = {...?ocptCurrentEditBases()?[(table.actualTableName, rowId)], ...?bases};
+    assert(
+      allBases.keys.every(current.toJson().containsKey),
+      'The bases of ${table.actualTableName} name a column that is no key of its row: '
+      '${allBases.keys.where((key) => !current.toJson().containsKey(key))}',
+    );
+    if (allBases.isEmpty) {
+      await database.into(table).insertOnConflictUpdate(_fullyPresentCompanion(next));
+      stamps?._stamp(table: table, rowId: rowId, columnNames: changedColumnNames);
+      return;
+    }
+
+    // A column whose new value is its base is one the person did not change: what another device
+    // wrote there stays, and is not stamped. A column this device wrote itself, or nobody stamped,
+    // is the person's own to change back, whatever the base says.
+    final nextJson = next.toJson();
+    final kept = <String>{};
+    if (stamps != null) {
+      for (final column in changedColumnNames) {
+        if (!allBases.containsKey(column) ||
+            !ocptSameFieldValue(nextJson[column], allBases[column])) {
+          continue;
+        }
+        final stamp =
+            await (database.select(database.ocptRowFieldVersionsTable)..where(
+                  (stamp) =>
+                      stamp.targetTableName.equals(table.actualTableName) &
+                      stamp.rowId.equals(rowId) &
+                      stamp.columnName.equals(column),
+                ))
+                .getSingleOrNull();
+        if (stamp != null &&
+            stamp.deviceId != stamps.deviceId &&
+            stamp.version != ocptFloorStampVersion) {
+          kept.add(column);
+        }
+      }
+    }
+    // A group of coupled columns is written whole or not at all: one of its columns written from
+    // the person's values takes the others with it, whatever a peer wrote there.
+    for (final column in changedColumnNames.where((column) => !kept.contains(column)).toList()) {
+      kept.removeAll(ocptCoupledColumnsOf(table.actualTableName, column));
+    }
+    final written = changedColumnNames.where((column) => !kept.contains(column)).toList();
+    if (written.isEmpty) {
+      return;
+    }
+
+    if (stamps != null) {
+      await _recordReplacedByStaleBases(
+        database: database,
+        tableName: table.actualTableName,
+        rowId: rowId,
+        current: current.toJson(),
+        next: nextJson,
+        currentRaw: _rawValuesOf(database, table, current),
+        nextRaw: _rawValuesOf(database, table, next),
+        changedColumnNames: written,
+        bases: allBases,
+        stamps: stamps,
+      );
+    }
+
+    Insertable<D> insertable = _fullyPresentCompanion(next);
+    if (kept.isNotEmpty) {
+      final columns = Map.of(insertable.toColumns(false));
+      final currentColumns = _fullyPresentCompanion(current).toColumns(false);
+      for (final column in table.$columns) {
+        if (kept.contains(ocptDartFieldName(column.name))) {
+          columns[column.name] = currentColumns[column.name]!;
+        }
+      }
+      insertable = RawValuesInsertable<D>(columns);
+    }
+
+    await database.into(table).insertOnConflictUpdate(insertable);
+    stamps?._stamp(table: table, rowId: rowId, columnNames: written);
+  }
+
+  /// Record what a write of [changedColumnNames] replaces although it did not start from it:
+  /// the columns [bases] names whose stored value in [current] is neither the base nor the one in
+  /// [next], and that another device stamped.
+  static Future<void> _recordReplacedByStaleBases({
+    required OcptProjectDatabase database,
+    required String tableName,
+    required String rowId,
+    required Map<String, Object?> current,
+    required Map<String, Object?> next,
+    required Map<String, Object?> currentRaw,
+    required Map<String, Object?> nextRaw,
+    required Iterable<String> changedColumnNames,
+    required Map<String, Object?> bases,
+    required OcptRowStampService stamps,
+  }) async {
+    final stale = [
+      for (final column in changedColumnNames)
+        if (bases.containsKey(column) &&
+            !ocptIsLocalColumn(tableName, column) &&
+            !ocptSameFieldValue(current[column], bases[column]) &&
+            !ocptSameFieldValue(current[column], next[column]))
+          column,
+    ];
+    if (stale.isEmpty ||
+        await OcptReplacedValueRecorder.isAboutErasedPerson(
+          database: database,
+          tableName: tableName,
+          rowId: rowId,
+          row: current,
+        )) {
+      return;
+    }
+
+    for (final column in stale) {
+      final stamp =
+          await (database.select(database.ocptRowFieldVersionsTable)..where(
+                (stamp) =>
+                    stamp.targetTableName.equals(tableName) &
+                    stamp.rowId.equals(rowId) &
+                    stamp.columnName.equals(column),
+              ))
+              .getSingleOrNull();
+      if (stamp == null ||
+          stamp.deviceId == stamps.deviceId ||
+          stamp.version == ocptFloorStampVersion) {
+        continue;
+      }
+
+      await OcptReplacedValueRecorder.record(
+        database: database,
+        stamps: stamps,
+        tableName: tableName,
+        rowId: rowId,
+        column: column,
+        replaced: currentRaw[column],
+        value: nextRaw[column],
+      );
+    }
+  }
+
+  /// Get the raw SQL cell values [row] is stored as, by Dart column name: what the conflicts record
+  /// and show, a date as the text it is stored as and an enumeration as the name its converter
+  /// stores, where `toJson` would give a number of milliseconds or the enumeration itself.
+  static Map<String, Object?> _rawValuesOf<D extends DataClass>(
+    OcptProjectDatabase database,
+    TableInfo<Table, D> table,
+    D row,
+  ) {
+    final context = GenerationContext.fromDb(database);
+    final columns = _fullyPresentCompanion(row).toColumns(false);
+
+    return {
+      for (final column in table.$columns)
+        ocptDartFieldName(column.name): switch (columns[column.name]) {
+          final Variable<Object> variable => variable.mapToSimpleValue(context),
+          _ => null,
+        },
+    };
   }
 
   /// Get [row] seen as an `UpdateCompanion` with every column marked present — even the null ones —

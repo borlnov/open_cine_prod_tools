@@ -4,9 +4,11 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_cost_tracking_metrics.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_cost_tracking_sub_label.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_twisty.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 
 /// The pinned pane's own generic sub-row: a quote line, a commitment, an entry or the muted "no
 /// entry" hint — every one but the line one step smaller and muted, indented [depth] steps, a
@@ -44,6 +46,13 @@ class OcptBudgetCostTrackingSubIdentityRow extends StatelessWidget {
   /// Builds this row's own content.
   final WidgetBuilder builder;
 
+  /// The SQL name of the table of the row's object, or null for a row of nothing a conflict can be
+  /// about: with [conflictRowId], what marks the row while one is open.
+  final String? conflictTableName;
+
+  /// The id of the row's object.
+  final String? conflictRowId;
+
   /// Class constructor
   const OcptBudgetCostTrackingSubIdentityRow({
     super.key,
@@ -57,6 +66,8 @@ class OcptBudgetCostTrackingSubIdentityRow extends StatelessWidget {
     required this.onTwistyTap,
     required this.onTap,
     required this.builder,
+    this.conflictTableName,
+    this.conflictRowId,
   });
 
   /// Build the budget cost tracking sub identity row as a [SizedBox].
@@ -64,6 +75,8 @@ class OcptBudgetCostTrackingSubIdentityRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final onTap = this.onTap;
+    final tableName = conflictTableName;
+    final rowId = conflictRowId;
 
     final content = SizedBox(
       width: accountWidth,
@@ -82,6 +95,12 @@ class OcptBudgetCostTrackingSubIdentityRow extends StatelessWidget {
                     : ocptBudgetCostTrackingRowHeight,
               ),
             Expanded(child: builder(context)),
+            if (tableName != null && rowId != null)
+              OcptConflictRowMark(
+                tableName: tableName,
+                rowId: rowId,
+                mode: OcptWorkspaceMode.budget,
+              ),
           ],
         ),
       ),

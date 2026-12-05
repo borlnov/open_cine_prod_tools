@@ -6,11 +6,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_resource.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_cents_cell.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_financing_metrics.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_financing_resource_status_pill.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_financing_row_figures.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_twisty.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 
 /// One resource row: the label with its notes underneath, the `Dossier` badge, the three money
 /// cells, then its own `⋮` menu — see `OcptBudgetFinancing`'s own class doc comment for the money
@@ -114,11 +116,24 @@ class OcptBudgetFinancingResourceRow extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                resource.label.isEmpty ? tr.budgetAccountUnnamed : resource.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall,
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      resource.label.isEmpty
+                                          ? tr.budgetAccountUnnamed
+                                          : resource.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.bodySmall,
+                                    ),
+                                  ),
+                                  OcptConflictRowMark(
+                                    tableName: 'budget_resources',
+                                    rowId: resource.id,
+                                    mode: OcptWorkspaceMode.budget,
+                                  ),
+                                ],
                               ),
                               if (resource.notes.isNotEmpty)
                                 Text(

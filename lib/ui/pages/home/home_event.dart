@@ -110,6 +110,16 @@ class OcptHomeFileCompatibilityStatedEvent extends OcptHomeEvent {
   const OcptHomeFileCompatibilityStatedEvent();
 }
 
+/// Report that the relay hosted on this computer changed state, [onlineProjectId] being the
+/// relay-side id of the project it serves now, or null when it serves none.
+class OcptHomeRelayHostChangedEvent extends OcptHomeEvent {
+  /// The relay-side id of the project served right now, or null when none is.
+  final String? onlineProjectId;
+
+  /// Class constructor
+  const OcptHomeRelayHostChangedEvent({required this.onlineProjectId});
+}
+
 /// Request removing the recent project at [path] from the recent projects list.
 class OcptHomeRemoveRecentProjectRequestedEvent extends OcptHomeEvent {
   /// The path of the recent project to remove.

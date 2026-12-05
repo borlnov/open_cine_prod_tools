@@ -13,7 +13,9 @@ import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_sync_parked.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_session_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_sync_status_indicator.dart';
@@ -210,6 +212,65 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text(tr.workspaceSyncStatusInSync), findsNothing);
     expect(tester.getSize(find.byType(OcptSyncStatusIndicator)), Size.zero);
+  });
+
+  group("changes waiting to be applied", () {
+    Future<Tr> openPanelWith(WidgetTester tester, OcptSyncStatus status) async {
+      final syncManager = _FakeSyncManager(status);
+      addTearDown(syncManager.disposeStream);
+
+      await pumpIndicator(tester, OcptSyncStatusIndicator(syncManager: syncManager));
+      final tr = Tr.of(tester.element(find.byType(OcptSyncStatusIndicator)));
+      await tester.tap(find.byType(OcptSyncStatusIndicator));
+      await tester.pump(const Duration(milliseconds: 50));
+
+      return tr;
+    }
+
+    testWidgets("the badge says how many wait, and the panel why", (tester) async {
+      final tr = await openPanelWith(
+        tester,
+        const OcptSyncStatusInSync(
+          parked: OcptSyncParked(count: 2, dominantReason: OcptParkedChangesetReason.newerPeer),
+        ),
+      );
+
+      // Once in the badge, once as the title of the panel's block.
+      expect(find.text(tr.workspaceSyncParkedTitle(2)), findsNWidgets(2));
+      expect(find.text(tr.workspaceSyncParkedNewerPeer), findsOneWidget);
+      // The panel's own header still says the state.
+      expect(find.text(tr.workspaceSyncStatusInSync), findsOneWidget);
+    });
+
+    testWidgets("each reason has its own sentence", (tester) async {
+      for (final (reason, sentence) in <(OcptParkedChangesetReason, String Function(Tr))>[
+        (OcptParkedChangesetReason.olderPeer, (tr) => tr.workspaceSyncParkedOlderPeer),
+        (
+          OcptParkedChangesetReason.missingDependency,
+          (tr) => tr.workspaceSyncParkedMissingDependency,
+        ),
+        (OcptParkedChangesetReason.unreadable, (tr) => tr.workspaceSyncParkedUnreadable),
+      ]) {
+        final tr = await openPanelWith(
+          tester,
+          OcptSyncStatusOffline(
+            pendingEditCount: 1,
+            parked: OcptSyncParked(count: 1, dominantReason: reason),
+          ),
+        );
+
+        expect(find.text(sentence(tr)), findsOneWidget, reason: reason.name);
+        expect(find.text(tr.workspaceSyncParkedTitle(1)), findsOneWidget, reason: reason.name);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
+
+    testWidgets("nothing is added while nothing waits", (tester) async {
+      final tr = await openPanelWith(tester, const OcptSyncStatusInSync());
+
+      expect(find.text(tr.workspaceSyncParkedTitle(0)), findsNothing);
+      expect(find.text(tr.workspaceSyncStatusInSync), findsWidgets);
+    });
   });
 
   testWidgets("a tap opens the panel, and Synchroniser maintenant calls syncNow", (tester) async {

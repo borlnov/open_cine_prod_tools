@@ -693,7 +693,7 @@ void main() {
   });
 
   group("row-field-version stamps", () {
-    test("addCandidate stamps every column of the new row", () async {
+    test("addCandidate stamps every column of the new row, the defaults at the floor", () async {
       await createRole("role-1");
       await createPerson("person-1");
 
@@ -712,7 +712,9 @@ void main() {
       for (final column in candidate.toJson().keys) {
         final stamp = ownStamps["role_candidates/$candidateId/$column"];
         expect(stamp, isNotNull, reason: "$column should be stamped");
-        expect(stamp!.version, 1);
+        // What nobody typed is a floor, which never beats what somebody types.
+        const floors = {"status", "notes", "sortKey", "auditionedOn"};
+        expect(stamp!.version, floors.contains(column) ? 0 : 1, reason: column);
       }
     });
 

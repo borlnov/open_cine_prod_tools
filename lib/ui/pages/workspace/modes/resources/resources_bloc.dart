@@ -24,6 +24,7 @@ import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_resources_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_scene_display_number.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_right_dock_tab.dart';
@@ -193,6 +194,7 @@ class OcptResourcesBloc extends BlocForMixin<OcptResourcesState>
     on<OcptResourcesRoleSelectedEvent>(_onRoleSelected);
     on<OcptResourcesPersonSheetOpenRequestedEvent>(_onPersonSheetOpenRequested);
     on<OcptResourcesLocationSelectedEvent>(_onLocationSelected);
+    on<OcptResourcesObjectRevealedEvent>(_onObjectRevealed);
     on<OcptResourcesOpenSetInShotListRequestedEvent>(_onOpenSetInShotListRequested);
     on<OcptResourcesShotListRevealDismissedEvent>(_onShotListRevealDismissed);
     on<OcptResourcesElementSelectedEvent>(_onElementSelected);
@@ -234,6 +236,15 @@ class OcptResourcesBloc extends BlocForMixin<OcptResourcesState>
     final run = await runPendingWritesFlushers();
     return !run.hasFailed;
   }
+
+  /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesForAppliedChanges}
+  ///
+  /// In this mode: every scope, since whatever another replica's changes touched may be on screen
+  /// and a read of the shared data is cheap.
+  @protected
+  @override
+  Set<OcptResourcesReloadScope> reloadScopesForAppliedChanges(OcptAppliedChanges changes) =>
+      OcptResourcesReloadScope.values.toSet();
 
   /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesIn}
   ///
@@ -705,6 +716,16 @@ class OcptResourcesBloc extends BlocForMixin<OcptResourcesState>
     await runPendingWritesFlushers();
 
     emitter(state.copyWithOpenedPersonSheet(personId: event.personId));
+  }
+
+  /// Open the tab and select the record `event.reveal` names, after writing what is typed.
+  Future<void> _onObjectRevealed(
+    OcptResourcesObjectRevealedEvent event,
+    Emitter<OcptResourcesState> emitter,
+  ) async {
+    await runPendingWritesFlushers();
+
+    emitter(_revealed(state, event.reveal));
   }
 
   /// Select location `event.locationId`.

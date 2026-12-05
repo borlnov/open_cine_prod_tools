@@ -47,7 +47,11 @@ abstract final class OcptRoleIndexRows {
     final episodeIdsByRoleId = <String, List<String>>{};
     for (final row in await query.get()) {
       final link = row.readTable(database.ocptRoleEpisodesTable);
-      episodeIdsByRoleId.putIfAbsent(link.roleId, () => []).add(link.screenplayId);
+      final episodeIds = episodeIdsByRoleId.putIfAbsent(link.roleId, () => []);
+      // An older build may have written two links for one pair: the episode is listed once.
+      if (!episodeIds.contains(link.screenplayId)) {
+        episodeIds.add(link.screenplayId);
+      }
     }
 
     return episodeIdsByRoleId;

@@ -92,6 +92,8 @@ class OcptPersonSheetLogisticsCard extends StatelessWidget {
             value: fieldValueOf(OcptPersonField.accommodationNotes),
             multiline: true,
             onChanged: _onFieldChangedOrNull(OcptPersonField.accommodationNotes),
+            conflictTableName: 'people',
+            conflictColumnName: OcptPersonField.accommodationNotes.name,
           ),
           const SizedBox(height: 10),
           OcptResourcesSheetField(
@@ -100,6 +102,8 @@ class OcptPersonSheetLogisticsCard extends StatelessWidget {
             value: fieldValueOf(OcptPersonField.travelNotes),
             multiline: true,
             onChanged: _onFieldChangedOrNull(OcptPersonField.travelNotes),
+            conflictTableName: 'people',
+            conflictColumnName: OcptPersonField.travelNotes.name,
           ),
           const SizedBox(height: 10),
           OcptResourcesSheetField(

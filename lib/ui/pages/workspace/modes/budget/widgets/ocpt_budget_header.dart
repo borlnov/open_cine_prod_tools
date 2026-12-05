@@ -6,10 +6,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_account.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_budget_conflict_reveal.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_tax_basis.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_tools_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_view.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
 /// The horizontal padding of every segmented switch's own segments, in logical pixels — mirrors
 /// `OcptBreakdownHeader`'s own `_ocptBreakdownSegmentPadding`.
@@ -207,6 +210,9 @@ class _OcptBudgetSwitchSegment<T> extends StatelessWidget {
   /// drawn empty, the moment there is nothing to count.
   final int? badgeCount;
 
+  /// Whether an object of this segment has an open conflict, which a dot after the label tells.
+  final bool hasConflict;
+
   /// Called with [value] when this segment is clicked and isn't already the active one.
   final ValueChanged<T> onChanged;
 
@@ -216,6 +222,7 @@ class _OcptBudgetSwitchSegment<T> extends StatelessWidget {
     required this.current,
     required this.label,
     this.badgeCount,
+    this.hasConflict = false,
     required this.onChanged,
   });
 
@@ -248,6 +255,21 @@ class _OcptBudgetSwitchSegment<T> extends StatelessWidget {
                 fontWeight: isActive ? FontWeight.w700 : FontWeight.normal,
               ),
             ),
+            if (hasConflict)
+              Padding(
+                padding: const EdgeInsets.only(left: 5),
+                child: Tooltip(
+                  message: Tr.of(context).conflictTabMarkTooltip,
+                  child: Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: ocptWarningColor(context),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+              ),
             if (badgeCount != null && badgeCount > 0) ...[
               const SizedBox(width: 6),
               Semantics(
@@ -397,34 +419,46 @@ class _OcptBudgetViewSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
 
-    return _OcptBudgetSwitchShell(
-      children: [
-        _OcptBudgetSwitchSegment(
-          value: OcptBudgetView.dashboard,
-          current: value,
-          label: tr.budgetHeaderDashboardSegmentLabel,
-          badgeCount: alertCount,
-          onChanged: onChanged,
-        ),
-        _OcptBudgetSwitchSegment(
-          value: OcptBudgetView.expenses,
-          current: value,
-          label: tr.budgetHeaderExpensesSegmentLabel,
-          onChanged: onChanged,
-        ),
-        _OcptBudgetSwitchSegment(
-          value: OcptBudgetView.resources,
-          current: value,
-          label: tr.budgetHeaderResourcesSegmentLabel,
-          onChanged: onChanged,
-        ),
-        _OcptBudgetSwitchSegment(
-          value: OcptBudgetView.tools,
-          current: value,
-          label: tr.budgetHeaderToolsSegmentLabel,
-          onChanged: onChanged,
-        ),
-      ],
+    return OcptConflictsBuilder(
+      builder: (context, state) {
+        final viewsInConflict = ocptBudgetViewsInConflict(
+          state.openFieldCards,
+          state.fieldContext.places,
+        );
+
+        return _OcptBudgetSwitchShell(
+          children: [
+            _OcptBudgetSwitchSegment(
+              value: OcptBudgetView.dashboard,
+              current: value,
+              label: tr.budgetHeaderDashboardSegmentLabel,
+              badgeCount: alertCount,
+              onChanged: onChanged,
+            ),
+            _OcptBudgetSwitchSegment(
+              value: OcptBudgetView.expenses,
+              hasConflict: viewsInConflict.contains(OcptBudgetView.expenses),
+              current: value,
+              label: tr.budgetHeaderExpensesSegmentLabel,
+              onChanged: onChanged,
+            ),
+            _OcptBudgetSwitchSegment(
+              value: OcptBudgetView.resources,
+              hasConflict: viewsInConflict.contains(OcptBudgetView.resources),
+              current: value,
+              label: tr.budgetHeaderResourcesSegmentLabel,
+              onChanged: onChanged,
+            ),
+            _OcptBudgetSwitchSegment(
+              value: OcptBudgetView.tools,
+              hasConflict: viewsInConflict.contains(OcptBudgetView.tools),
+              current: value,
+              label: tr.budgetHeaderToolsSegmentLabel,
+              onChanged: onChanged,
+            ),
+          ],
+        );
+      },
     );
   }
 }

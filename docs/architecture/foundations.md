@@ -147,6 +147,35 @@ the persistence, the project versions, the sync-ready data model and the read-on
     **It never references a sibling, and the mode bloc never references a view bloc** except as the
     `OcptPendingWritesFlusher` the view registered. If two views need to coordinate, the mode's
     state carries it (a selection cause, an epoch), never one view reading the other.
+    **One view is not a view of one mode**: the `Conflicts` dock tab is hosted by all six, and its
+    bloc (`OcptConflictsBloc`, `lib/ui/pages/workspace/conflicts/`) is provided by the workspace
+    page instead, takes no mode bloc, and is read by the tab of every mode, the mode switcher's
+    dots and the sync indicator alike (see [`sync.md`](sync.md)). Its widgets mount without it and
+    then show no conflict (`OcptConflictsBuilder`), so a mode's own widget test needs none. A mode
+    that shows an object a conflict can be about mounts `OcptConflictRowMark` on its rows and
+    `OcptConflictInspectorGroup` at the top of the content its inspector or sheet scrolls, both read
+    from the state by `openFor(table, rowId[, column])`.
+    **The `Alerts` dock tab is the same case.** The shot list, breakdown, resources and budget docks
+    gain an `alerts` value in their `…RightDockTab` enum (before `versions`, as in the schedule),
+    hosting `OcptConsistencyPanel`; the schedule keeps its own `Alerts` tab and gets an
+    `OcptConsistencySection` below its own alerts, which change in nothing (a `footer` of
+    `OcptScheduleAlertsPanel`). Their bloc, `OcptConsistencyBloc`
+    (`lib/ui/pages/workspace/consistency/`), is provided by the workspace page beside the
+    conflicts bloc for the same reason: one list of alerts, filtered by mode when read
+    (`alertsOf(mode)`). It reads `OcptConsistencyService.load` with the fingerprint of the last
+    report, so a sync, a save or the project opening costs one aggregate query and no computation
+    unless a row the rules read moved (`alone`/`paired` is part of the fingerprint, so a sharing
+    session starting reads again); nothing is read while a person types. The tab is **offered only
+    while the project is paired and some rule can raise an alert in the mode**
+    (`ocptModeHasConsistencyAlerts`, a pure function over `ocptConsistencyRuleTables`, an
+    exhaustive switch on the rules, and `ocpt_conflict_mode.dart`: today the resources and the
+    budget; a new rule brings its mode's tab by itself, and the other docks and the schedule's
+    footer draw nothing), and a tab remembered from a shared project falls
+    back to `versions`. Its count is neutral (`OcptRightDockTabLabel.neutralBadgeCount`): never the
+    conflict amber, never added to a conflict count, with no dot on the mode switcher and no
+    notice. A merge of roles is asked of the page (`OcptConsistencyMergeConfirmation`,
+    `ocptConfirmConsistencyMerge`, an `OcptConfirmDialog`) and a read-only preview withholds both
+    actions. The widgets mount without the bloc (`OcptConsistencyBuilder`) and then show nothing.
   - **The epochs.** `MixinOcptModeState` makes the mode's state carry `reloadEpoch`, moved by every
     emit that replaces data a view can read, and `selectionEpoch`, moved by every emit that
     changes the selection **even to the same row** (selecting the shown sequence again must still
@@ -174,6 +203,12 @@ the persistence, the project versions, the sync-ready data model and the read-on
     selection **after**: a plain `add` would land the view's emit before the mode started, and the
     view's reaction to the move would then clear it. Everything else the view asks of the mode
     goes through `addToMode`, which is safe on a mode that is closing.
+  - **Changes applied by the sync.** `MixinOcptModeBloc` listens, from the moment the bloc is
+    built, to `OcptSyncManager.appliedChanges` (what a sync run applied from another replica,
+    `OcptAppliedChanges`; none when no sync manager is registered), and calls
+    `onAppliedChanges`, which reloads the scopes `reloadScopesForAppliedChanges` names: every scope
+    of the five data modes. The editor has no scope; it overrides `onAppliedChanges` to read its
+    screenplay's text again and replace a clean buffer with it, silently.
   - **The serial queue.** Every read of the shared data that ends in an emit — a view's reload,
     the read half of a flush, the full load — goes through `runSerially`, one at a time: two writers
     finishing together each read, and a slower read finishing after a newer one would put older
@@ -230,6 +265,14 @@ the persistence, the project versions, the sync-ready data model and the read-on
     starts the flush, closes the view, and only then awaits the flush: awaiting the flush first is
     a sequence the widget tree never produces. The old shot list wrote twice here too; the old
     schedule did not flush at close at all.
+  - **A typed edit remembers what it started from.** `rememberEditBase` stores, when the first
+    keystroke of a pending edit arrives, the value the field showed (read from the mode's data);
+    the write goes through `withEditBases`, so that `OcptRowStampService.writeAndStamp` knows the
+    base (see "What a save started from" in `sync.md`) and tells a peer's text it replaces. A
+    write made at once (a card row, a pick) goes through `writeImmediately`, which the view's flush
+    awaits and whose failure it reports. Every shot list, breakdown, resources, schedule and
+    budget view that buffers text does both; a numeric field parsed before it is written keeps no
+    base.
   - **What flushes is each mode's own.** The shot list flushes on every selection move; the
     schedule flushes on none (a day or block selection, a centre view switch, going back) and only
     ahead of a dock tab change, a version preview, a package export and an export. The flush sites
@@ -619,7 +662,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   devcontainer carries no Android SDK, so the Android build is **CI-verified only**; the local
   verification gate stays `flutter build linux --debug`.
 
-- Persistence: drift schema v5, frozen by 0.3.1 (ADR 0029). `onCreate` creates the whole
+- Persistence: drift schema v6, the cycle now open (v5 frozen by 0.3.1, ADR 0029). `onCreate`
+  creates the whole
   schema at once — `project_info`, `screenplays`, `screenplay_snapshots`, `scenes`, the three shot
   list tables, the five storyboard and floor plan tables (`storyboard_panels`,
   `storyboard_annotations`, `floor_plan_sets`, `floor_plan_symbols`, `floor_plan_arrows`,
@@ -629,11 +673,18 @@ the persistence, the project versions, the sync-ready data model and the read-on
   (`budget_postes`, `budget_lines`, `budget_entries`, `budget_commitments`, `budget_resources`,
   `budget_mileage_rates`, `budget_revenues`, `budget_shares`, `budget_allowances`),
   `project_dictionary_words`, `row_field_versions`, `project_versions`, `sync_relay_cursors` (the
-  changeset engine's per-relay delivery state) and `sync_pairings` (a project's relay base URL) —
-  the last two both local to this replica and never synchronised (see [`sync.md`](sync.md)) — with
+  changeset engine's per-relay delivery state), `sync_pairings` (a project's relay base URL),
+  `sync_parked_changesets` (the changesets received and not yet applied) and
+  `screenplay_sync_heads` (where this replica stands in a screenplay's history) and
+  `screenplay_text_checkpoints` (whole texts that spare a walk through it) — all five local to
+  this replica and never synchronised (see [`sync.md`](sync.md)) — `screenplay_revisions` and
+  `sync_conflicts` (the history of the texts and what the merges set aside, synchronised) and
+  `sync_devices` (the name each device goes by, synchronised) and, local again,
+  `sync_device_knowledge` and `sync_quiet_ticks` — with
   `storeDateTimeAsText: true`,
   `beforeOpen` turning SQLite's `foreign_keys` pragma on, and scene reconciliation in 3 passes
-  (explicit scene number → exact heading → relative order). Schema v1 carries **no pre-stable
+  (explicit scene number → exact heading → relative order, the third pass for a user's save
+  only). Schema v1 carries **no pre-stable
   migration history**: the 34 migration steps four alpha tags accumulated — a column added,
   renamed and dropped again while a feature was designed — were pre-release workshop churn, owed to
   nobody because none reached a user's disk, and were squashed to that one fresh schema (ADR 0029).
@@ -645,9 +696,21 @@ the persistence, the project versions, the sync-ready data model and the read-on
   above, fully additive, the shot list's storyboard and floor plans (`shot-list.md`); the 0.3.1
   release froze v5 — `ocpt_migration_v5.dart`, which reshapes no table and renames the `labelText`
   stamps of `storyboard_annotations` in `row_field_versions` to `text` (see [`sync.md`](sync.md)).
-  Two constants govern this: `currentSchemaVersion` (5) and `lastStableSchemaVersion` (5, frozen at
+  The open cycle's step is v6 — `ocpt_migration_v6.dart`, which creates `sync_parked_changesets`,
+  `screenplay_sync_heads`, `screenplay_text_checkpoints`, `screenplay_revisions`,
+  `sync_conflicts`, `sync_conflict_decisions`, `sync_devices`, `person_erasures` (the fact that a
+  person was erased), `scene_folds` (which scene was folded into which) and `dismissed_alerts` (the
+  alerts somebody said are no problem), both grow-only and out of the payload (ADR 0038),
+  `sync_device_knowledge` (which writes of each device this replica applied,
+  seeded from the stamps the file holds) and `sync_quiet_ticks` (the versions of its own stamps that
+  were no person's edit), two indexes on `row_field_versions`, and drops the
+  `row_field_versions` stamps of `screenplays.fountainText` and of `screenplay_snapshots`, which are
+  local now (`scenes` becoming synchronised needs no step: its rows are stamped by the first
+  session, which has the device id a migration lacks, nor does the first revision of a text, made by
+  the first push, see [`sync.md`](sync.md)).
+  Two constants govern this: `currentSchemaVersion` (6) and `lastStableSchemaVersion` (5, frozen at
   0.3.1). While `current == lastStable + 1` a cycle is open and the pending step is rewritten in
-  place; while `current == lastStable` the top step is frozen — the state today — so the next
+  place — the state today; while `current == lastStable` the top step is frozen, so the next
   schema change creates a new one.
   Freezing sets `lastStableSchemaVersion` to `currentSchemaVersion` at release (`docs/RELEASING.md`),
   which a fail-closed CI guard on a stable tag enforces — a forgotten freeze blocks the release,
@@ -708,12 +771,15 @@ the persistence, the project versions, the sync-ready data model and the read-on
   would otherwise mint a byte-for-byte duplicate of the base's card; the promise holds either way,
   the state replaced then being exactly the base version's, still in the list. It snapshots every
   screenplay whose text it changes (`OcptSnapshotReason.restore` — the merge base a three-way
-  screenplay merge looks for), then inserts/updates/**tombstones** row by row and stamps, in
+  screenplay merge looked for, before texts were merged from their revisions; the text a restore
+  writes is sealed at the next push like any edit), then inserts/updates/**tombstones** row by row
+  and stamps, in
   `row_field_versions`, every column whose value actually changed, at a version strictly above what
   that column held and under the local `deviceId`. A hard delete would be re-inserted by an offline
   replica, and an unstamped rewrite would be undone by the next merge; a column already matching the
   payload is left unstamped, so a restore never stomps a concurrent edit that agreed with it.
-  `scenes` is the exception that carries no stamp (never merged) but still goes back verbatim, ids
+  `scenes` is stamped like any synchronised table for its identity columns (its `charStart` and
+  `charEnd` are local to each replica and never stamped, ADR 0036) and goes back verbatim, ids
   included. There is no fork operation: starting from an older state *is* restoring it, after which
   the working copy descends from it and the user names their branch when they seal it — a dedicated
   fork only ever added a card whose content duplicated the version it branched from. The margins
@@ -723,8 +789,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
 - Sync-ready data model (ADR 0010): **no service ever deletes a synchronised row** (the two local
   tables are the exceptions: `project_versions` above, and `local_erasures` below). Every
   synchronised table carries `isDeleted`, a "delete" is an update to it, and every read filters
-  tombstones back out — including `scenes`, which is never synchronised but whose rows are
-  referenced by two tables that are. Ordering is `sortKey`, a fractional index
+  tombstones back out — `scenes` included, whose identity is synchronised (ADR 0036). Ordering is
+  `sortKey`, a fractional index
   (`lib/models/rules/ocpt_fractional_key.dart`, base-62 strings, never ending on the lowest digit so
   two keys always have room for a third): `ocptFractionalKeyBetween` allocates one,
   `ocptFractionalKeySequence` backfills a whole group, `ocptFractionalKeyRekeyPlan` gives the
@@ -733,6 +799,11 @@ the persistence, the project versions, the sync-ready data model and the read-on
   and never renumbered — nothing reads it, and `OcptShot.position` is a read-time rank the loading
   service counts off, not that column. `scenes.position` is the exception: it is the scene's index
   in the screenplay, rewritten at every index and sorted on by several services.
+  A **link row** (one per pair, or one per parent: the scene's sets, elements and breakdown, the
+  role's elements, episodes and candidates, a slot's cast, a block's candidates) is created under
+  the id of its pair (`ocptDeterministicLinkId`), so two replicas that create it apart write one
+  row, and a read that lists or counts a pair keeps the lowest id of a doubled one from an older
+  build (`ocptFirstRowPerKey`); see [`sync.md`](sync.md) and ADR 0038.
   `row_field_versions` holds the per-column version stamps a merge resolves conflicts with; a
   version restore (above) and the domain services write them through `OcptRowStampService` — a
   composite primary key is rendered into `rowId` through `ocptCompositeRowStampKey`
@@ -795,6 +866,13 @@ the persistence, the project versions, the sync-ready data model and the read-on
   `shooting_block_candidates` does **not** join it: the link carries no `personId`, pointing at a
   candidacy rather than at a person, and it drops out on its own once that candidacy is tombstoned.
   A row belonging to a location or an element is nobody's personal data and is left alone by both.
+  **A fourth place keeps it in step on the merge path** (ADR 0037): the erasure writes a
+  `person_erasures` fact, and `OcptErasureScrub` (which owns `personErasureCompanion`, the blanked
+  `people` row) blanks again, from the facts alone and after a changeset that touches what an erasure
+  concerns, the row of an erased person (a concurrent edit may have brought a value back), the rows
+  only they own and the roles cast with them, and empties and tombstones the conflicts and decisions
+  about them or holding their id in a kept value. A person row tombstoned by a version restore is
+  not erased. Every replica records the facts in `local_erasures`.
   That list is a table for the same reason `project_versions` is one: parked in
   `project_info.settingsJson` it would be captured, hashed and written back by any restore, which
   would forget the erasure and resurrect the person in one transaction. `local_erasures` is
@@ -877,6 +955,21 @@ the persistence, the project versions, the sync-ready data model and the read-on
   package carries the file at whatever format it is in, and the recipient's own gate is what states
   the migration. The version *preview* and the *restore* are untouched too, hydrating an in-memory
   database from a payload the codec already version-checks.
+
+- How a recent project is shared, on its home card: the same reload that probes each file's
+  format asks `OcptSyncManager.probeProjectSharing` (`OcptSyncFileProbeOps`, which `OcptSyncJoinOps`
+  shares its read with) how it is paired, again straight out of the file, read-only, never through
+  drift. The answer is `OcptHomeRecentProjectEntry.sharing` (`OcptProjectSharing`: `none`,
+  `hosted`, `synced`) with the project's relay-side id, and a missing, unreadable or unpaired file
+  is `none`. A paired project is **hosted** when `<project>.relay.sqlite` sits beside it **and** its
+  pairing address is a loopback one (hosting pairs with `localhost` and leaves both behind when it
+  stops), and **synced** otherwise — either fact alone misreads a project once hosted here and
+  since switched to a remote relay (store left behind) or a loopback address with no store. A
+  project joined from another device and one shared through a remote relay are not told apart. The
+  card (`OcptProjectCard`) draws a pill at the bottom-right of its poster, `Hosted` or `Synced`;
+  a hosted one carries a dot that is green while `OcptHomeState.onlineHostedProjectId` — fed by
+  `OcptRelayHostManager.stateStream` through `OcptHomeRelayHostChangedEvent`, and read once at each
+  reload because that stream never replays — equals the entry's relay-side id, grey otherwise.
 
 - Where a project's file lands, and moving it: a new `.ocpt` is **never written silently**.
   `OcptProjectsManager.createProject` refuses outright with `OcptProjectStatus.fileAlreadyExists`
@@ -988,3 +1081,21 @@ the persistence, the project versions, the sync-ready data model and the read-on
   plain restore of the version being read, which asks nothing further — the banner is that question,
   and `OcptProjectsManager.restoreProjectVersion` leaves the preview on its own before writing
   anything) and the filled `Back to the current version`.
+
+## Conflicts in the modes
+
+Every mode mounts the same few seams, and none of them reads another mode. `OcptConflictRowMark`
+marks a row, with `mode` for a row that shows a container: the mark then counts what the object
+holds that the mode edits (`OcptConflictsState.openWithin`, rolled up once per state by
+`ocptConflictRollUp`, a deleted object never keyed, its nearest live container carrying the mark).
+`OcptConflictInspectorGroup` sits at the top of the content an inspector or a sheet scrolls, never
+pinned above an `Expanded`. A field of a long text tints its label and border through
+`OcptConflictFieldTint` (typing never touches it: it reads the conflicts, not the text). A mode
+wraps itself in a conflict host built from `OcptConflictFlusherScope`, which has the conflicts bloc
+write what the mode holds unsaved (and what rows keeping a local copy hand over,
+`ocptRegisterEditHandover`) before it writes a decision, and `OcptObjectRevealHost`, which hands an
+`OcptObjectRevealRequest` to the mode once loaded and consumes it; a request for another episode
+remounts the mode on that episode first. The host then holds an `OcptRevealTicket` for three
+seconds, which the lists of the mode (`OcptRevealScrollTarget`, `OcptRevealAnchor`) read to scroll
+the object into view, a row that is not built included (`sync.md`). A text field shows a value
+changed elsewhere without moving its caret (`ocptShowExternalText`).

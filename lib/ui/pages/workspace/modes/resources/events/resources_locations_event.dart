@@ -451,6 +451,10 @@ class OcptResourcesLocationAvailabilityUpdatedEvent extends OcptResourcesLocatio
   /// The new note.
   final String note;
 
+  /// The columns the row started from, by Dart column name: what lets the write change only what
+  /// its person changed.
+  final Map<String, Object?> bases;
+
   /// Class constructor
   const OcptResourcesLocationAvailabilityUpdatedEvent({
     required this.id,
@@ -462,12 +466,14 @@ class OcptResourcesLocationAvailabilityUpdatedEvent extends OcptResourcesLocatio
     required this.endMinute,
     required this.kind,
     required this.note,
+    this.bases = const {},
   });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
   List<Object?> get props => [
     ...super.props,
+    bases,
     id,
     startDate,
     endDate,

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_tab.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/events/resources_base_event.dart';
@@ -307,4 +308,19 @@ class OcptResourcesRecordDroppedEvent extends OcptResourcesWorkspaceEvent {
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
   List<Object?> get props => [...super.props, tab, recordId];
+}
+
+/// Bring the object a conflict is about into view: open the tab [reveal] names and select its
+/// record, after writing what is typed, in one state (`OcptResourcesTabSelectedEvent` would clear
+/// the selection it is asked to make). An id that names nothing live only opens the tab.
+class OcptResourcesObjectRevealedEvent extends OcptResourcesWorkspaceEvent {
+  /// The tab to open and the record to select on it.
+  final OcptResourcesRevealRequest reveal;
+
+  /// Class constructor
+  const OcptResourcesObjectRevealedEvent({required this.reveal});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, reveal];
 }

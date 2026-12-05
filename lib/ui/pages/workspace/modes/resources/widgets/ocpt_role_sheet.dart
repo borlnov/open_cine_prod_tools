@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_role_origin.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_candidate_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_delete_action.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_person_picker.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_card.dart';
@@ -23,6 +24,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_role_sheet_elements_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_role_sheet_episodes_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_role_sheet_header.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_inspector_group.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_role_alert_banner.dart';
 
 /// The separator joining the names of the other roles a cast member holds.
@@ -152,7 +154,7 @@ class OcptRoleSheet extends StatelessWidget {
   final ValueChanged<String> onElementLinked;
 
   /// Called with a link's id and its note once a things row's local edit is ready to be written.
-  final void Function(String id, String notes) onRoleElementUpdated;
+  final void Function(String id, String notes, Map<String, Object?> bases) onRoleElementUpdated;
 
   /// Called with a link's id when a things row's remove control is clicked.
   final ValueChanged<String> onRoleElementRemoved;
@@ -241,6 +243,11 @@ class OcptRoleSheet extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          OcptConflictInspectorGroup(
+            tableName: 'roles',
+            rowId: role.id,
+            mode: OcptWorkspaceMode.resources,
+          ),
           OcptRoleSheetHeader(
             role: role,
             castMember: castMember,
@@ -308,6 +315,8 @@ class OcptRoleSheet extends StatelessWidget {
               onChanged: isReadOnly
                   ? null
                   : (value) => onFieldChanged(OcptRoleField.castingNotes, value),
+              conflictTableName: 'roles',
+              conflictColumnName: OcptRoleField.castingNotes.name,
             ),
           ),
           if (!isReadOnly && _showsDeleteAction) ...[

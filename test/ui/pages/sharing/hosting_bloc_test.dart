@@ -157,6 +157,9 @@ class _FakeSyncManager extends OcptSyncManager {
   /// What [loadPairedProjectId] returns.
   String? pairedProjectId;
 
+  /// The names handed to [setDeviceName], in order.
+  final storedNames = <String>[];
+
   /// The pairing service the double hands out.
   final _FakePairingService _fakePairingService;
 
@@ -187,6 +190,10 @@ class _FakeSyncManager extends OcptSyncManager {
           mergeService: OcptMergeService(logger: SilentLogger()),
         ),
       );
+
+  /// Record [name] instead of storing it.
+  @override
+  Future<void> setDeviceName(String name) async => storedNames.add(name);
 
   /// Answer with the canned paired project id.
   @override
@@ -289,6 +296,25 @@ void main() {
       expect(bloc.state.hostOnLaunch, isTrue);
     },
   );
+
+  test("starting hosting with a device name stores it through the sync manager first", () async {
+    final hostManager = _FakeHostManager();
+    final syncManager = _FakeSyncManager();
+    final bloc = buildBloc(hostManager: hostManager, syncManager: syncManager);
+    await pumpEventQueue();
+
+    bloc.add(const OcptHostingStartStopRequestedEvent(start: true, deviceName: "Julie"));
+    await pumpEventQueue();
+
+    expect(syncManager.storedNames, ["Julie"]);
+    expect(hostManager.startHostingCallCount, 1);
+
+    bloc.add(const OcptHostingStartStopRequestedEvent(start: true));
+    await pumpEventQueue();
+
+    expect(syncManager.storedNames, ["Julie"]);
+    expect(hostManager.startHostingCallCount, 2);
+  });
 
   test("starting hosting calls the manager and follows its state stream to online", () async {
     final hostManager = _FakeHostManager();

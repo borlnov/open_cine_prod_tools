@@ -29,3 +29,14 @@ int ocptNextRowStampVersion(int? currentClock) => (currentClock ?? 0) + 1;
 /// falls under, a version already written somewhere. See `OcptRowStampService.raiseFloor`.
 int ocptMergedRowStampFloor(int? knownClock, int incomingVersion) =>
     knownClock == null || knownClock < incomingVersion ? incomingVersion : knownClock;
+
+/// The version of a **floor** stamp: what a creation says about a column nobody typed in (a
+/// default, or what the engine minted).
+///
+/// A device's ticks start at 1, so a floor is below every stamp that any person or any engine
+/// pass ever writes: it gives a column a value to be created with, on every replica, without ever
+/// outranking one that somebody wrote, whatever the ticks and the order the replicas meet in.
+/// Two floors of one column are settled by their devices, as two stamps of one version are. It
+/// is pushed with the row it belongs to (`OcptChangesetService.pushLocalEdits`) and is no write:
+/// never known, never detected, never a reason to tell anything.
+const ocptFloorStampVersion = 0;

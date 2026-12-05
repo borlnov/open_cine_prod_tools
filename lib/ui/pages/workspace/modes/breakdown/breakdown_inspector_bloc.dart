@@ -4,6 +4,7 @@
 
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:act_logger_manager/act_logger_manager.dart';
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart' show useResult;
@@ -194,10 +195,12 @@ class OcptBreakdownInspectorBloc
       setNames: pendingSetNames,
     );
     final hasWritten = !written.isError;
-
-    if (hasWritten) {
-      await modeBloc.reload({OcptBreakdownReloadScope.snapshot});
+    if (!hasWritten) {
+      // What was typed stays typed, in its field and in the next flush.
+      return OcptPendingWritesStatus.failed;
     }
+
+    await modeBloc.reload({OcptBreakdownReloadScope.snapshot});
 
     emitter(
       state.copyWithPendingEditsWritten(
@@ -219,7 +222,7 @@ class OcptBreakdownInspectorBloc
     // The other of the two moments the working-copy card needs a fresh read for (see
     // `OcptBreakdownBloc._onRightDockTabSelected`): a field edit landing while the tab showing it
     // is already open.
-    if (hasWritten && modeBloc.state.rightDockTab == OcptBreakdownRightDockTab.versions) {
+    if (modeBloc.state.rightDockTab == OcptBreakdownRightDockTab.versions) {
       addToMode(const OcptProjectWorkingCopyRefreshRequestedEvent());
     }
 
@@ -417,6 +420,15 @@ class OcptBreakdownInspectorBloc
     OcptBreakdownSceneNotesChangedEvent event,
     Emitter<OcptBreakdownInspectorState> emitter,
   ) async {
+    rememberEditBase(
+      ('sceneNotes', event.sceneId),
+      table: 'scene_breakdowns',
+      rowId: event.sceneId,
+      column: 'notes',
+      stored: () => modeBloc.state.snapshot?.scenes
+          .firstWhereOrNull((scene) => scene.id == event.sceneId)
+          ?.notes,
+    );
     final pending = Map<String, String>.of(state.pendingSceneNotesEdits)
       ..[event.sceneId] = event.rawValue;
     emitter(state.copyWithSceneNotesEditTyped(pendingSceneNotesEdits: pending));
@@ -480,6 +492,24 @@ class OcptBreakdownInspectorBloc
     OcptBreakdownElementFieldChangedEvent event,
     Emitter<OcptBreakdownInspectorState> emitter,
   ) async {
+    rememberEditBase(
+      (event.elementId, event.field),
+      table: 'elements',
+      rowId: event.elementId,
+      column: event.field.name,
+      stored: () => switch (modeBloc.state.snapshot?.elements.firstWhereOrNull(
+        (element) => element.id == event.elementId,
+      )) {
+        final element? => switch (event.field) {
+          OcptElementField.name => element.name,
+          OcptElementField.subCategory => element.subCategory,
+          OcptElementField.quantity => element.quantity,
+          OcptElementField.notes => element.notes,
+          _ => null,
+        },
+        null => null,
+      },
+    );
     final pending = Map<(String, OcptElementField), String>.of(state.pendingElementFieldEdits)
       ..[(event.elementId, event.field)] = event.rawValue;
     emitter(state.copyWithElementFieldEditTyped(pendingElementFieldEdits: pending));
@@ -494,6 +524,15 @@ class OcptBreakdownInspectorBloc
     OcptBreakdownSetNameChangedEvent event,
     Emitter<OcptBreakdownInspectorState> emitter,
   ) async {
+    rememberEditBase(
+      ('setName', event.setId),
+      table: 'sets',
+      rowId: event.setId,
+      column: 'name',
+      stored: () => modeBloc.state.snapshot?.sets
+          .firstWhereOrNull((floorPlanSet) => floorPlanSet.id == event.setId)
+          ?.name,
+    );
     final pending = Map<String, String>.of(state.pendingSetNameEdits)
       ..[event.setId] = event.rawValue;
     emitter(state.copyWithSetNameEditTyped(pendingSetNameEdits: pending));
@@ -525,82 +564,90 @@ class OcptBreakdownInspectorBloc
     required Map<String, String> sceneNotes,
     required Map<String, String> setNames,
   }) async {
-    for (final entry in elementFields.entries) {
-      final (elementId, field) = entry.key;
-      final rawValue = entry.value;
-
-      switch (field) {
-        case OcptElementField.name:
-          final nameWritten = await _elementsService.updateElement(
-            database: database,
-            elementId: elementId,
-            name: Value(rawValue),
-          );
-          if (nameWritten.isError) {
-            return nameWritten;
-          }
-        case OcptElementField.subCategory:
-          final subCategoryWritten = await _elementsService.updateElement(
-            database: database,
-            elementId: elementId,
-            subCategory: Value(rawValue),
-          );
-          if (subCategoryWritten.isError) {
-            return subCategoryWritten;
-          }
-        case OcptElementField.quantity:
-          final quantityWritten = await _elementsService.updateElement(
-            database: database,
-            elementId: elementId,
-            quantity: Value(rawValue),
-          );
-          if (quantityWritten.isError) {
-            return quantityWritten;
-          }
-        case OcptElementField.notes:
-          final notesWritten = await _elementsService.updateElement(
-            database: database,
-            elementId: elementId,
-            notes: Value(rawValue),
-          );
-          if (notesWritten.isError) {
-            return notesWritten;
-          }
-        case OcptElementField.ownerNotes ||
-            OcptElementField.storageNotes ||
-            OcptElementField.cost ||
-            OcptElementField.purposeNotes:
-          _logger.w(
-            "The breakdown mode's target inspector never edits OcptElementField.${field.name}; "
-            "ignoring the pending edit for element $elementId",
-          );
-      }
+    final elementsWritten = await writeEachEdit<(String, OcptElementField), String>(
+      elementFields,
+      (key, rawValue) => _writeElementField(database, key.$1, key.$2, rawValue),
+    );
+    if (elementsWritten.isError) {
+      return elementsWritten;
     }
 
-    for (final entry in sceneNotes.entries) {
-      final notesWritten = await _breakdownService.updateSceneBreakdown(
-        database: database,
-        sceneId: entry.key,
-        notes: Value(entry.value),
-      );
-      if (notesWritten.isError) {
-        return notesWritten;
-      }
+    final notesWritten = await writeEachEdit<(String, String), String>({
+      for (final entry in sceneNotes.entries) ('sceneNotes', entry.key): entry.value,
+    }, (key, notes) => _writeSceneNotes(database, key.$2, notes));
+    if (notesWritten.isError) {
+      return notesWritten;
     }
 
-    for (final entry in setNames.entries) {
-      final namesWritten = await _locationsService.updateSet(
-        database: database,
-        setId: entry.key,
-        name: Value(entry.value),
-      );
-      if (namesWritten.isError) {
-        return namesWritten;
-      }
-    }
-
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
+    return writeEachEdit<(String, String), String>({
+      for (final entry in setNames.entries) ('setName', entry.key): entry.value,
+    }, (key, name) => _writeSetName(database, key.$2, name));
   }
+
+  /// Write the element field edit [rawValue] of [field] onto element [elementId], or nothing for a
+  /// field this inspector never edits.
+  Future<OcptDatabaseOutcome?> _writeElementField(
+    OcptProjectDatabase database,
+    String elementId,
+    OcptElementField field,
+    String rawValue,
+  ) async => switch (field) {
+    OcptElementField.name => await _elementsService.updateElement(
+      database: database,
+      elementId: elementId,
+      name: Value(rawValue),
+    ),
+    OcptElementField.subCategory => await _elementsService.updateElement(
+      database: database,
+      elementId: elementId,
+      subCategory: Value(rawValue),
+    ),
+    OcptElementField.quantity => await _elementsService.updateElement(
+      database: database,
+      elementId: elementId,
+      quantity: Value(rawValue),
+    ),
+    OcptElementField.notes => await _elementsService.updateElement(
+      database: database,
+      elementId: elementId,
+      notes: Value(rawValue),
+    ),
+    OcptElementField.ownerNotes ||
+    OcptElementField.storageNotes ||
+    OcptElementField.cost ||
+    OcptElementField.purposeNotes => _ignoreElementField(field, elementId),
+  };
+
+  /// Log that the target inspector never edits [field] and answer that nothing was written.
+  @useResult
+  OcptDatabaseOutcome? _ignoreElementField(OcptElementField field, String elementId) {
+    _logger.w(
+      "The breakdown mode's target inspector never edits OcptElementField.${field.name}; "
+      "ignoring the pending edit for element $elementId",
+    );
+
+    return null;
+  }
+
+  /// Write [notes] onto the breakdown of scene [sceneId].
+  @useResult
+  Future<OcptDatabaseOutcome> _writeSceneNotes(
+    OcptProjectDatabase database,
+    String sceneId,
+    String notes,
+  ) async => await _breakdownService.updateSceneBreakdown(
+    database: database,
+    sceneId: sceneId,
+    notes: Value(notes),
+  );
+
+  /// Write [name] onto set [setId].
+  @useResult
+  Future<OcptDatabaseOutcome> _writeSetName(
+    OcptProjectDatabase database,
+    String setId,
+    String name,
+  ) async => await _locationsService.updateSet(database: database, setId: setId, name: Value(name));
 
   /// Write the selected element's new owner immediately — a pick, not typing — then have the mode
   /// read the snapshot again so the inspector shows the newly named person.

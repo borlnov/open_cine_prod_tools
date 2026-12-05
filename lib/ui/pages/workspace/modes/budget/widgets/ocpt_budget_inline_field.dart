@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_tint.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_text_controller_sync.dart';
 
 /// One editable field, mirroring `OcptResourcesSheetField`'s own controller idiom without depending
 /// on that mode's widget — unchanged from `OcptBudgetAccountInspector`'s own private field widget.
@@ -34,6 +36,11 @@ class OcptBudgetInlineField extends StatefulWidget {
   /// Called with the field's raw text on every keystroke, or null while it may not be written to.
   final ValueChanged<String>? onChanged;
 
+  /// The SQL name of the table, the id of the row and the column (spelt as a stamp spells it) the
+  /// field is, or null for a field no conflict can be about: what tints the field while one is
+  /// open.
+  final (String tableName, String rowId, String columnName)? conflict;
+
   /// Class constructor
   const OcptBudgetInlineField({
     super.key,
@@ -45,6 +52,7 @@ class OcptBudgetInlineField extends StatefulWidget {
     this.multiline = false,
     this.errorText,
     required this.onChanged,
+    this.conflict,
   });
 
   /// Create the [_OcptBudgetInlineFieldState] holding the state of the budget inline field.
@@ -63,9 +71,7 @@ class _OcptBudgetInlineFieldState extends State<OcptBudgetInlineField> {
   void didUpdateWidget(covariant OcptBudgetInlineField oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (widget.value != _controller.text) {
-      _controller.text = widget.value;
-    }
+    ocptShowExternalText(_controller, widget.value);
   }
 
   /// Build the budget inline field as a [Column].
@@ -73,33 +79,51 @@ class _OcptBudgetInlineFieldState extends State<OcptBudgetInlineField> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final hasError = widget.errorText != null;
+    final conflict = widget.conflict;
+    final labelStyle = theme.textTheme.labelSmall?.copyWith(
+      color: hasError ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant,
+    );
+
+    final input = TextField(
+      controller: _controller,
+      readOnly: widget.onChanged == null,
+      onChanged: widget.onChanged,
+      maxLines: widget.multiline ? null : 1,
+      minLines: widget.multiline ? 3 : 1,
+      style: theme.textTheme.bodySmall,
+      decoration: InputDecoration(
+        isDense: true,
+        hintText: widget.hintText,
+        helperText: widget.helperText,
+        helperMaxLines: 3,
+        suffixText: widget.suffixText,
+        errorText: widget.errorText,
+      ),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          widget.label.toUpperCase(),
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: hasError ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant,
+        if (conflict == null)
+          Text(widget.label.toUpperCase(), style: labelStyle)
+        else
+          OcptConflictFieldLabel(
+            tableName: conflict.$1,
+            rowId: conflict.$2,
+            columnName: conflict.$3,
+            text: widget.label.toUpperCase(),
+            style: labelStyle,
           ),
-        ),
         const SizedBox(height: 4),
-        TextField(
-          controller: _controller,
-          readOnly: widget.onChanged == null,
-          onChanged: widget.onChanged,
-          maxLines: widget.multiline ? null : 1,
-          minLines: widget.multiline ? 3 : 1,
-          style: theme.textTheme.bodySmall,
-          decoration: InputDecoration(
-            isDense: true,
-            hintText: widget.hintText,
-            helperText: widget.helperText,
-            helperMaxLines: 3,
-            suffixText: widget.suffixText,
-            errorText: widget.errorText,
+        if (conflict == null)
+          input
+        else
+          OcptConflictFieldTint(
+            tableName: conflict.$1,
+            rowId: conflict.$2,
+            columnName: conflict.$3,
+            child: input,
           ),
-        ),
       ],
     );
   }

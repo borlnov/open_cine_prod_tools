@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:act_platform_manager/act_platform_manager.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -16,8 +18,11 @@ import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_manua
 import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_scan_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_scanner_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_status_overlay.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_name_prompt_dialog.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_readout_chip.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_secure_storage_unavailable_card.dart';
 
 /// The maximum width of the page's own column, matching the Partager screen's own ①/② forms.
 const _maxContentWidth = 560.0;
@@ -64,6 +69,9 @@ class _OcptJoiningViewState extends State<OcptJoiningView> {
   /// for) came from the scanner tab rather than the manual form — see [_scanStatus].
   bool _lastSubmissionFromScanner = false;
 
+  /// Whether the name of this device is being asked for, so a second decode of a code waits.
+  bool _isAskingName = false;
+
   /// Build the joining view as a [BlocConsumer].
   @override
   Widget build(BuildContext context) => BlocConsumer<OcptJoiningBloc, OcptJoiningState>(
@@ -92,38 +100,57 @@ class _OcptJoiningViewState extends State<OcptJoiningView> {
                 constraints: const BoxConstraints(maxWidth: _maxContentWidth),
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(tr.joiningIntro, style: theme.textTheme.bodyMedium),
-                      const SizedBox(height: 18),
-                      _OcptJoiningSegmentedControl(
-                        selectedTab: _selectedTab,
-                        onSelected: (tab) => setState(() => _selectedTab = tab),
-                      ),
-                      const SizedBox(height: 18),
-                      _OcptJoiningSelectedTab(
-                        selectedTab: _selectedTab,
-                        isJoining: state.isJoining,
-                        scanStatus: _scanStatus,
-                        onManualJoinRequested: _onManualJoinRequested,
-                        onScanned: _onScanned,
-                      ),
-                      const SizedBox(height: 16),
-                      const _OcptJoiningNote(),
-                    ],
-                  ),
+                  child: !state.isSecureStorageAvailable
+                      ? const OcptSecureStorageUnavailableCard()
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(tr.joiningIntro, style: theme.textTheme.bodyMedium),
+                            const SizedBox(height: 18),
+                            _OcptJoiningSegmentedControl(
+                              selectedTab: _selectedTab,
+                              onSelected: (tab) => setState(() => _selectedTab = tab),
+                            ),
+                            const SizedBox(height: 18),
+                            _OcptJoiningSelectedTab(
+                              selectedTab: _selectedTab,
+                              isJoining: state.isJoining,
+                              scanStatus: _scanStatus,
+                              onManualJoinRequested: _onManualJoinRequested,
+                              onScanned: _onScanned,
+                            ),
+                            const SizedBox(height: 16),
+                            const _OcptJoiningNote(),
+                          ],
+                        ),
                 ),
               ),
             ),
-            if (state.isJoining || state.joinSucceeded)
+            if (state.isJoining ||
+                state.joinSucceeded ||
+                state.joinFailure != null ||
+                state.existingProjectPath != null)
               OcptJoiningStatusOverlay(
+                failure: state.joinFailure,
+                isAlreadyHere: state.existingProjectPath != null,
+                onOpenExistingRequested: () => context.read<OcptJoiningBloc>().add(
+                  const OcptJoiningOpenExistingRequestedEvent(),
+                ),
+                onReplaceRequested: () => unawaited(_onReplaceRequested(context)),
                 step: state.joinStep,
                 succeeded: state.joinSucceeded,
+                isRetrying: state.isRetrying,
                 onCancelRequested: () =>
                     context.read<OcptJoiningBloc>().add(const OcptJoiningCancelledEvent()),
                 onOpenRequested: () =>
                     context.read<OcptJoiningBloc>().add(const OcptJoiningOpenRequestedEvent()),
+                onCloseRequested: () =>
+                    context.read<OcptJoiningBloc>().add(const OcptJoiningFailureClosedEvent()),
+                onRetryRequested: () => context.read<OcptJoiningBloc>().add(
+                  OcptJoiningRetryRequestedEvent(
+                    destinationConfirmButtonText: tr.joiningDestinationConfirmAction,
+                  ),
+                ),
               ),
           ],
         ),
@@ -131,14 +158,72 @@ class _OcptJoiningViewState extends State<OcptJoiningView> {
     },
   );
 
+  /// Ask whether the copy of the project already on this device is really to be deleted, then
+  /// dispatch the confirmed event if the person agreed: what the copy holds that the relay never
+  /// received is lost with it.
+  Future<void> _onReplaceRequested(BuildContext context) async {
+    final bloc = context.read<OcptJoiningBloc>();
+    final tr = Tr.of(context);
+
+    final confirmed = await OcptConfirmDialog.show(
+      context,
+      title: tr.joiningReplaceConfirmTitle,
+      message: tr.joiningReplaceConfirmMessage,
+      cancelLabel: tr.joiningCancelAction,
+      confirmLabel: tr.joiningReplaceConfirmAction,
+    );
+    if (confirmed != true || bloc.isClosed) {
+      return;
+    }
+
+    bloc.add(
+      OcptJoiningReplaceConfirmedEvent(
+        destinationConfirmButtonText: tr.joiningDestinationConfirmAction,
+      ),
+    );
+  }
+
   /// Ask the bloc to join from the invite link typed on the manual tab.
   void _onManualJoinRequested(String inviteLinkText) {
     _lastSubmissionFromScanner = false;
-    context.read<OcptJoiningBloc>().add(
-      OcptJoiningManualSubmittedEvent(
-        inviteLinkText: inviteLinkText,
-        destinationConfirmButtonText: Tr.of(context).joiningDestinationConfirmAction,
-      ),
+    unawaited(_askNameThenJoin(inviteLinkText: inviteLinkText));
+  }
+
+  /// Ask for the name of this device when none is stored (`Later` leaves it for the next time),
+  /// then ask the bloc to join, from the invite link typed or the text a scan decoded.
+  Future<void> _askNameThenJoin({String? inviteLinkText, String? scannedText}) async {
+    if (_isAskingName) {
+      // A second decode of the same code while the name is asked for must not stack a second one.
+      return;
+    }
+
+    final bloc = context.read<OcptJoiningBloc>();
+    final confirmText = Tr.of(context).joiningDestinationConfirmAction;
+    String? deviceName;
+    if (bloc.state.isDeviceNameMissing) {
+      _isAskingName = true;
+      try {
+        deviceName = await OcptNamePromptDialog.show(context);
+      } finally {
+        _isAskingName = false;
+      }
+    }
+    if (!mounted || bloc.isClosed) {
+      return;
+    }
+
+    bloc.add(
+      scannedText != null
+          ? OcptJoiningInviteScannedEvent(
+              scannedText,
+              destinationConfirmButtonText: confirmText,
+              deviceName: deviceName,
+            )
+          : OcptJoiningManualSubmittedEvent(
+              inviteLinkText: inviteLinkText ?? '',
+              destinationConfirmButtonText: confirmText,
+              deviceName: deviceName,
+            ),
     );
   }
 
@@ -151,21 +236,21 @@ class _OcptJoiningViewState extends State<OcptJoiningView> {
       _lastSubmissionFromScanner = true;
       _scanStatus = OcptJoiningScanStatus.success;
     });
-    context.read<OcptJoiningBloc>().add(
-      OcptJoiningInviteScannedEvent(
-        scannedText,
-        destinationConfirmButtonText: Tr.of(context).joiningDestinationConfirmAction,
-      ),
-    );
+    unawaited(_askNameThenJoin(scannedText: scannedText));
   }
 
   /// Show [OcptJoiningState.joinFailed]'s own snack bar, then dispatch the event that clears
   /// it, so a later rebuild doesn't show it again — `OcptSharingView`'s own `_onPairingFailed`.
   ///
+  /// A failed join has [OcptJoiningState.joinFailure], which the overlay words and keeps on
+  /// screen: the notice is left to a text that is not an invite at all.
+  ///
   /// Also flashes the scanner frame red when the failed attempt came from a scan
   /// ([_lastSubmissionFromScanner]) — a manual-entry failure leaves it untouched.
   void _onJoinFailed(BuildContext context, OcptJoiningState state) {
-    ocptShowNotice(context, Tr.of(context).joiningErrorMessage, isError: true);
+    if (state.joinFailure == null) {
+      ocptShowNotice(context, Tr.of(context).joiningErrorMessage, isError: true);
+    }
     context.read<OcptJoiningBloc>().add(const OcptJoiningErrorDismissedEvent());
 
     if (_lastSubmissionFromScanner) {

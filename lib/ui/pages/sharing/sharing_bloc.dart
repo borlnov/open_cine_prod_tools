@@ -21,7 +21,7 @@ import 'package:uuid/uuid.dart';
 ///
 /// It reads the currently open project's own relay pairing on entry — a project holds at most one
 /// `sync_pairings` row of its own, so it is found with no id in hand yet by selecting that table's
-/// single row, exactly as `OcptSyncManager._readSnapshottedProjectId` already does for the very
+/// single row, exactly as `OcptSyncJoinOps.readSnapshottedProjectId` already does for the very
 /// same reason. Pairing it through [OcptSyncManager.pairProjectToRelay] and unpairing it through
 /// [OcptSyncManager.unpairProject] are the only two writes this bloc ever makes.
 class OcptSharingBloc extends BlocForMixin<OcptSharingState>
@@ -66,6 +66,7 @@ class OcptSharingBloc extends BlocForMixin<OcptSharingState>
     on<OcptSharingPairRequestedEvent>(_onPairRequested);
     on<OcptSharingUnpairConfirmedEvent>(_onUnpairConfirmed);
     on<OcptSharingPairingErrorDismissedEvent>(_onPairingErrorDismissed);
+    on<OcptSharingDeviceNameStoredEvent>(_onDeviceNameStored);
   }
 
   /// {@macro act_flutter_utility.MixinAsyncInitBloc.initAsyncBloc}
@@ -78,7 +79,14 @@ class OcptSharingBloc extends BlocForMixin<OcptSharingState>
     await super.initAsyncBloc(emit: emit);
 
     final invite = await _loadCurrentInvite();
-    emit(state.copyToLoaded(projectName: _projectsManager.currentProject!.name, invite: invite));
+    emit(
+      state.copyToLoaded(
+        projectName: _projectsManager.currentProject!.name,
+        invite: invite,
+        isDeviceNameMissing: await _propertiesManager.loadDeviceName() == null,
+        isSecureStorageAvailable: _syncManager.isSecureStorageAvailable,
+      ),
+    );
   }
 
   /// Get the current project's own relay invite, or null when it isn't paired — either because it
@@ -118,6 +126,12 @@ class OcptSharingBloc extends BlocForMixin<OcptSharingState>
     Emitter<OcptSharingState> emitter,
   ) async {
     emitter(state.copyWithPairing());
+
+    final deviceName = event.deviceName;
+    if (deviceName != null) {
+      await _propertiesManager.storeDeviceName(deviceName);
+      emitter(state.copyWithDeviceNameKnown());
+    }
 
     final project = _projectsManager.currentProject!;
     final deviceId = await _propertiesManager.loadOrCreateDeviceId();
@@ -169,5 +183,13 @@ class OcptSharingBloc extends BlocForMixin<OcptSharingState>
     Emitter<OcptSharingState> emitter,
   ) {
     emitter(state.copyWithFailureDismissed());
+  }
+
+  /// Report the name of this device as known, the page having stored it.
+  void _onDeviceNameStored(
+    OcptSharingDeviceNameStoredEvent event,
+    Emitter<OcptSharingState> emitter,
+  ) {
+    emitter(state.copyWithDeviceNameKnown());
   }
 }

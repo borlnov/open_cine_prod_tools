@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/models/ocpt_budget_account.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_commitment.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_commitment_form_fields.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_commitment_form_body.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_dialog_save.dart';
 
 /// The dialog that both **creates and edits** a commitment — one shape for both, mirroring
 /// `OcptBudgetEntryDialog`'s own structure exactly, [show] and all: a [Form], an `AlertDialog` with
@@ -55,9 +56,15 @@ class OcptBudgetCommitmentDialog extends StatefulWidget {
   /// name exactly as every other view of this mode does.
   final bool isSimplified;
 
+  /// Called with the fields once the form is valid, to write them: answers whether they were
+  /// written. The dialog closes only once it answered true, and otherwise stays open on what was
+  /// typed and tells the person. Null for a dialog that closes at once, returning its fields.
+  final Future<bool> Function(OcptBudgetCommitmentFormFields fields)? onSave;
+
   /// Class constructor
   const OcptBudgetCommitmentDialog({
     super.key,
+    this.onSave,
     required this.existing,
     this.prefill,
     required this.accounts,
@@ -80,9 +87,11 @@ class OcptBudgetCommitmentDialog extends StatefulWidget {
     required String currencyCode,
     required int? defaultVatRateBasisPoints,
     required bool isSimplified,
+    Future<bool> Function(OcptBudgetCommitmentFormFields fields)? onSave,
   }) => showDialog<OcptBudgetCommitmentFormFields>(
     context: context,
     builder: (context) => OcptBudgetCommitmentDialog(
+      onSave: onSave,
       existing: existing,
       prefill: prefill,
       accounts: accounts,
@@ -97,6 +106,9 @@ class OcptBudgetCommitmentDialog extends StatefulWidget {
 /// [OcptBudgetCommitmentFormBody], the last draft that body reported, and the missing-fields hint
 /// that gates `Save` independently of it — see the class doc comment for why the two are separate.
 class _OcptBudgetCommitmentDialogState extends State<OcptBudgetCommitmentDialog> {
+  /// Whether the fields are being written: the dialog waits for the answer.
+  bool _isSaving = false;
+
   /// The form [OcptBudgetCommitmentFormBody] validates against, owned here since this shell is the
   /// one that decides when to validate it.
   final _formKey = GlobalKey<FormState>();
@@ -149,7 +161,7 @@ class _OcptBudgetCommitmentDialogState extends State<OcptBudgetCommitmentDialog>
           child: Text(tr.budgetEntryDialogCancelAction),
         ),
         FilledButton(
-          onPressed: missingFieldsHint == null ? _submit : null,
+          onPressed: missingFieldsHint == null && !_isSaving ? _submit : null,
           child: Text(tr.budgetEntryDialogConfirmAction),
         ),
       ],
@@ -160,7 +172,7 @@ class _OcptBudgetCommitmentDialogState extends State<OcptBudgetCommitmentDialog>
   /// [OcptBudgetCommitmentFormBody] reported — mirrors what this dialog's own `_submit` did before
   /// it was split, `Save` already being withheld while [_missingFieldsHint] names something still
   /// missing.
-  void _submit() {
+  Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
@@ -170,6 +182,30 @@ class _OcptBudgetCommitmentDialogState extends State<OcptBudgetCommitmentDialog>
       return;
     }
 
-    globalGetIt().get<OcptRouterManager>().pop<OcptBudgetCommitmentFormFields>(draft);
+    await _save(draft);
+  }
+
+  /// Hand [draft] to the dialog's save and close once it was written, or stay open on what was
+  /// typed.
+  Future<void> _save(OcptBudgetCommitmentFormFields draft) async {
+    if (_isSaving) {
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    final isSaved = await ocptBudgetDialogSave(
+      context: context,
+      draft: draft,
+      onSave: widget.onSave,
+    );
+    if (!mounted) {
+      return;
+    }
+
+    if (isSaved) {
+      globalGetIt().get<OcptRouterManager>().pop<OcptBudgetCommitmentFormFields>(draft);
+    } else {
+      setState(() => _isSaving = false);
+    }
   }
 }

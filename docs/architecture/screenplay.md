@@ -168,7 +168,16 @@ model, the title page, the spell-checking, the docks and the syntax guide.
   `OcptStyledEditorController extends ChangeNotifier`
   (`lib/ui/pages/editor/ocpt_styled_editor_controller.dart`) bridges the toolbar's block-type
   dropdown and B/I/U toggles to the live editor without a `package:super_editor` import; it is
-  attached only while a styled editor is mounted (detached in raw mode). Debounces: parse
+  attached only while a styled editor is mounted (detached in raw mode). The editor state keeps the
+  `baseText` its buffer derives from (the text last loaded or saved) and a save hands it to
+  `OcptScreenplayService.saveScreenplayText`: when the stored text is no longer that base, another
+  replica's text was merged in meanwhile, and the service merges the buffer with it instead of
+  overwriting it — the buffer's version wins an overlap, the stored one goes to `sync_conflicts` —
+  and answers the merged text, which the editor takes silently (`ocptMapCaretOffset` keeps the
+  raw caret in place; the styled editor puts its caret back on the block its line now lives in). The
+  same replacement happens, with no save, when the sync announces changes on a clean buffer
+  (`OcptEditorStoredTextChangedEvent`); typing in the buffer postpones it to the next save. See
+  [`sync.md`](sync.md). Debounces: parse
   150 ms, autosave 2 s, styled reclassify 120 ms (flushed synchronously on `deactivate()` so a
   pending edit survives a mode toggle or back navigation). Ctrl+S saves, Ctrl+Shift+M toggles
   mode, both left unclaimed by the styled editor's `keyboardActions` and bubbling to the page.
@@ -252,6 +261,19 @@ model, the title page, the spell-checking, the docks and the syntax guide.
   is not mounted under one at all, `OcptEditorCentre` substituting the read-only preview for both
   editing modes.
 
+- **Conflicts**: a passage both replicas changed is kept as one side's version and the other is a
+  card in the `Conflicts` tab (see [`sync.md`](sync.md)). The styled editor marks the kept passage
+  with an **amber bar in the left margin**, drawn by a super_editor document layer
+  (`OcptConflictBarsLayerBuilder`, `ocpt_conflict_bars_layer.dart`) from the first node of the
+  passage to its last, so the page simulation and the fluid surface share it and no component
+  builder has to claim a node another one claims; a click on the bar opens the card in a popover
+  (`OcptConflictPopover`). `ocptConflictSpans` finds the passage in the text by its lines and its
+  context, the recorded line being a hint, and the line mapping of the document turns the offsets
+  into nodes. The raw source tints the passage instead
+  (`OcptEditorSearchTextController.updateConflictRanges`, fed by `OcptEditorRawConflictFeeder`). The
+  scene list puts a dot on a scene holding a conflict and the inspector a group at its top. When a
+  merge changes the line under the caret, `ocptChangedAroundLine` tells a short notice, naming who
+  wrote the change.
 - **Notes**: the styled editor shows a Fountain note `[[...]]` as a small speech bubble in the
   line, and its text in a card in a margin column beside the page, the way a word processor shows
   its comments. The UI says *note*, never *comment*. A boneyard stays dimmed text in the line.

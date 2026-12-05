@@ -95,6 +95,79 @@ void main() {
     expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);
   });
 
+  test('a v5 database migrates to v6, gaining the sync tables and shedding the stamps of what '
+      'is now local', () async {
+    final tempDir = Directory.systemTemp.createTempSync('ocpt_migration_v5_to_v6_test_');
+    addTearDown(() => tempDir.delete(recursive: true));
+    final filePath = p.join(tempDir.path, 'movie.ocpt');
+
+    // The 5 to 6 step creates the new tables (additive) and drops the stamps of the screenplay text
+    // and of the snapshots: a real v5 file is what `onCreate` builds minus those tables, with the
+    // stamps the older build wrote.
+    final seeded = OcptProjectDatabase(File(filePath));
+    await seeded
+        .into(seeded.ocptScreenplaysTable)
+        .insert(
+          OcptScreenplaysTableCompanion.insert(id: 's1', title: 'Draft', updatedAt: DateTime(2026)),
+        );
+    await seeded.close();
+    sqlite3.open(filePath)
+      ..execute('DROP TABLE sync_parked_changesets')
+      ..execute('DROP TABLE screenplay_revisions')
+      ..execute('DROP TABLE screenplay_sync_heads')
+      ..execute('DROP TABLE screenplay_text_checkpoints')
+      ..execute('DROP TABLE sync_conflicts')
+      ..execute('DROP TABLE sync_conflict_decisions')
+      ..execute('DROP TABLE sync_devices')
+      ..execute('DROP TABLE sync_device_knowledge')
+      ..execute('DROP TABLE sync_quiet_ticks')
+      ..execute('DROP TABLE person_erasures')
+      ..execute('DROP INDEX row_field_versions_device_version')
+      ..execute('DROP INDEX row_field_versions_version')
+      ..execute(
+        'INSERT INTO row_field_versions (table_name, row_id, column_name, version, device_id) '
+        "VALUES ('screenplays', 's1', 'fountainText', 3, 'd1'), "
+        "('screenplays', 's1', 'title', 3, 'd1'), "
+        "('screenplay_snapshots', 'snap1', 'fountainText', 3, 'd1'), "
+        "('shots', 'shot1', 'framing', 9, 'd2'), ('shots', 'shot1', 'notes', 4, 'd2')",
+      )
+      ..execute('PRAGMA user_version = 5')
+      ..dispose();
+
+    final migrated = OcptProjectDatabase(File(filePath));
+    addTearDown(migrated.close);
+
+    expect(await migrated.select(migrated.ocptScreenplaysTable).get(), hasLength(1));
+    expect(await migrated.select(migrated.ocptSyncParkedChangesetsTable).get(), isEmpty);
+    expect(await migrated.select(migrated.ocptScreenplayRevisionsTable).get(), isEmpty);
+    expect(await migrated.select(migrated.ocptScreenplaySyncHeadsTable).get(), isEmpty);
+    expect(await migrated.select(migrated.ocptSyncConflictsTable).get(), isEmpty);
+    expect(await migrated.select(migrated.ocptSyncConflictDecisionsTable).get(), isEmpty);
+    expect(await migrated.select(migrated.ocptSyncDevicesTable).get(), isEmpty);
+    final stamps = await migrated.select(migrated.ocptRowFieldVersionsTable).get();
+    expect(stamps.map((stamp) => '${stamp.targetTableName}.${stamp.columnName}').toSet(), {
+      'screenplays.title',
+      'shots.framing',
+      'shots.notes',
+    });
+    expect(await migrated.select(migrated.ocptSyncQuietTicksTable).get(), isEmpty);
+    expect(await migrated.select(migrated.ocptPersonErasuresTable).get(), isEmpty);
+    final indexes = await migrated
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'row_field_versions'",
+        )
+        .get();
+    expect(
+      indexes.map((row) => row.read<String>('name')),
+      containsAll(['row_field_versions_device_version', 'row_field_versions_version']),
+    );
+    // What the file held of each device was applied before: its highest version is known.
+    final knowledge = await migrated.select(migrated.ocptSyncDeviceKnowledgeTable).get();
+    expect({for (final row in knowledge) row.deviceId: row.prefix}, {'d1': 3, 'd2': 9});
+    final userVersion = await migrated.customSelect('PRAGMA user_version').getSingle();
+    expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);
+  });
+
   test('a v1 database migrates to v2, keeping its rows, gaining the two empty local tables and the '
       'budget_lines.in_kind_resource_id column', () async {
     final tempDir = await Directory.systemTemp.createTemp('ocpt_migration_v1_to_v2_test_');

@@ -16,7 +16,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_project_pairing
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_relay_remote_storage.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
-import 'package:open_cine_prod_tools/models/sync/ocpt_screenplay_merge_conflict.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_session_status.dart';
@@ -75,6 +75,9 @@ class _FakeChangesetService extends OcptChangesetService {
   /// How many times a sync was run.
   int syncOnceCalls = 0;
 
+  /// What each sync answers it applied.
+  OcptAppliedChanges applied = OcptAppliedChanges.none;
+
   /// Class constructor
   _FakeChangesetService()
     : super(
@@ -84,25 +87,29 @@ class _FakeChangesetService extends OcptChangesetService {
 
   /// Count the sync and answer that it went well, with no conflict.
   @override
-  Future<ResultWithStatus<OcptRemoteStorageStatus, List<OcptScreenplayMergeConflict>>> syncOnce({
+  Future<ResultWithStatus<OcptRemoteStorageStatus, OcptAppliedChanges>> syncOnce({
     required OcptProjectDatabase database,
     required OcptRemoteStorage storage,
     required String relayId,
     required String deviceId,
+    bool retriesEveryParked = false,
+    Future<void> Function()? beforeApply,
   }) async {
     syncOnceCalls++;
 
-    return const ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: []);
+    return ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: applied);
   }
 
   /// Answer that the pull went well, with no conflict.
   @override
-  Future<ResultWithStatus<OcptRemoteStorageStatus, List<OcptScreenplayMergeConflict>>>
-  pullAndApply({
+  Future<ResultWithStatus<OcptRemoteStorageStatus, OcptAppliedChanges>> pullAndApply({
     required OcptProjectDatabase database,
     required OcptRemoteStorage storage,
     required String relayId,
-  }) async => const ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: []);
+    bool retriesEveryParked = false,
+    Future<void> Function()? beforeApply,
+  }) async =>
+      const ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: OcptAppliedChanges.none);
 }
 
 /// Run the tests of [OcptSyncManager].
@@ -248,6 +255,28 @@ void main() {
         );
       },
     );
+
+    test('appliedChanges carries what the session applied, from its very first run', () async {
+      const applied = OcptAppliedChanges(tableNames: {'shots'}, screenplayIds: {'screenplay-1'});
+      changesetService.applied = applied;
+      final received = <OcptAppliedChanges>[];
+      final subscription = manager.appliedChanges.listen(received.add);
+      addTearDown(subscription.cancel);
+
+      await manager.startSyncSession(
+        projectId: 'project-1',
+        database: database,
+        deviceId: 'device-1',
+        relayId: 'relay-1',
+        storage: storage,
+      );
+      await pumpEventQueue();
+
+      expect(received, [applied]);
+
+      await manager.stopSyncSession();
+      changesetService.applied = OcptAppliedChanges.none;
+    });
 
     test('starting a session again replaces the one already running', () async {
       await manager.startSyncSession(

@@ -4,18 +4,29 @@
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_page.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/consistency/consistency_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/consistency/consistency_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/breakdown_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_confirmation.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_notice_message.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency_confirmation.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_mode_switcher.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_state.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 
 /// The workspace: whichever production mode is active fills the window, with the persistent
 /// bottom mode switcher underneath it.
@@ -32,8 +43,14 @@ class OcptWorkspacePage extends StatelessWidget {
 
   /// Build the workspace page as a [BlocProvider].
   @override
-  Widget build(BuildContext context) =>
-      BlocProvider(create: (context) => OcptWorkspaceBloc(), child: const _WorkspaceView());
+  Widget build(BuildContext context) => MultiBlocProvider(
+    providers: [
+      BlocProvider(create: (context) => OcptWorkspaceBloc()),
+      BlocProvider(create: (context) => OcptConflictsBloc()),
+      BlocProvider(create: (context) => OcptConsistencyBloc()),
+    ],
+    child: const _WorkspaceView(),
+  );
 }
 
 /// The content of [OcptWorkspacePage], separated from it so [OcptWorkspacePage] only wires the
@@ -42,28 +59,75 @@ class _WorkspaceView extends StatelessWidget {
   /// Class constructor
   const _WorkspaceView();
 
-  /// Build the workspace view as a [Scaffold].
+  /// Build the workspace view as a [Scaffold], telling the conflicts notices as they come.
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: BlocBuilder<OcptWorkspaceBloc, OcptWorkspaceState>(
-      builder: (context, state) {
-        if (state.isLoading) {
-          return const Center(child: CircularProgressIndicator());
-        }
+  Widget build(BuildContext context) => MultiBlocListener(
+    listeners: [
+      BlocListener<OcptConflictsBloc, OcptConflictsState>(
+        listenWhen: (previous, current) =>
+            previous.noticeEpoch != current.noticeEpoch && current.notice != null,
+        listener: _showConflictsNotice,
+      ),
+      BlocListener<OcptConflictsBloc, OcptConflictsState>(
+        listenWhen: (previous, current) =>
+            previous.confirmationEpoch != current.confirmationEpoch && current.confirmation != null,
+        listener: ocptConfirmConflictDecision,
+      ),
+      BlocListener<OcptConsistencyBloc, OcptConsistencyState>(
+        listenWhen: (previous, current) =>
+            previous.confirmationEpoch != current.confirmationEpoch && current.confirmation != null,
+        listener: ocptConfirmConsistencyMerge,
+      ),
+      BlocListener<OcptConsistencyBloc, OcptConsistencyState>(
+        listenWhen: (previous, current) =>
+            previous.noticeEpoch != current.noticeEpoch && current.notice != null,
+        listener: ocptShowConsistencyNotice,
+      ),
+    ],
+    child: Scaffold(
+      body: BlocBuilder<OcptWorkspaceBloc, OcptWorkspaceState>(
+        builder: (context, state) {
+          if (state.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
 
-        return Column(
-          children: [
-            Expanded(child: _WorkspaceActiveMode(state: state)),
-            OcptWorkspaceModeSwitcher(
-              activeMode: state.mode,
-              onModeSelected: (mode) =>
-                  context.read<OcptWorkspaceBloc>().add(OcptWorkspaceModeSelectedEvent(mode: mode)),
-            ),
-          ],
-        );
-      },
+          return Column(
+            children: [
+              Expanded(child: _WorkspaceActiveMode(state: state)),
+              OcptConflictsBuilder(
+                builder: (context, conflicts) => OcptWorkspaceModeSwitcher(
+                  activeMode: state.mode,
+                  openConflictCounts: {
+                    for (final mode in OcptWorkspaceMode.values) mode: conflicts.openCountOf(mode),
+                  },
+                  onModeSelected: (mode) => context.read<OcptWorkspaceBloc>().add(
+                    OcptWorkspaceModeSelectedEvent(mode: mode),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     ),
   );
+
+  /// Tell the person of the notice [state] holds, and mark it told.
+  void _showConflictsNotice(BuildContext context, OcptConflictsState state) {
+    final notice = state.notice;
+    if (notice == null) {
+      return;
+    }
+
+    final message = ocptConflictsNoticeMessage(
+      Tr.of(context),
+      state,
+      notice,
+      Localizations.localeOf(context).toString(),
+    );
+    ocptShowNotice(context, message, isError: notice.isFailure);
+    context.read<OcptConflictsBloc>().add(const OcptConflictsNoticeConsumedEvent());
+  }
 }
 
 /// The active production mode's own page.
@@ -100,12 +164,40 @@ class _WorkspaceActiveMode extends StatelessWidget {
     final key = ValueKey(state.selectedEpisodeId);
 
     return switch (state.mode) {
-      OcptWorkspaceMode.screenplay => OcptEditorPage(key: key),
-      OcptWorkspaceMode.breakdown => OcptBreakdownMode(key: key),
-      OcptWorkspaceMode.budget => OcptBudgetMode(key: key),
-      OcptWorkspaceMode.schedule => OcptScheduleMode(key: key),
+      OcptWorkspaceMode.screenplay => OcptEditorPage(
+        key: key,
+        revealRequest: switch (state.revealRequest) {
+          final OcptScreenplayRevealRequest request => request,
+          _ => null,
+        },
+      ),
+      OcptWorkspaceMode.breakdown => OcptBreakdownMode(
+        key: key,
+        objectRevealRequest: switch (state.revealRequest) {
+          final OcptObjectRevealRequest request => request,
+          _ => null,
+        },
+      ),
+      OcptWorkspaceMode.budget => OcptBudgetMode(
+        key: key,
+        objectRevealRequest: switch (state.revealRequest) {
+          final OcptObjectRevealRequest request => request,
+          _ => null,
+        },
+      ),
+      OcptWorkspaceMode.schedule => OcptScheduleMode(
+        key: key,
+        objectRevealRequest: switch (state.revealRequest) {
+          final OcptObjectRevealRequest request => request,
+          _ => null,
+        },
+      ),
       OcptWorkspaceMode.shotList => OcptShotListMode(
         key: key,
+        objectRevealRequest: switch (state.revealRequest) {
+          final OcptObjectRevealRequest request => request,
+          _ => null,
+        },
         revealRequest: switch (state.revealRequest) {
           final OcptShotListRevealRequest request => request,
           _ => null,
@@ -113,6 +205,10 @@ class _WorkspaceActiveMode extends StatelessWidget {
       ),
       OcptWorkspaceMode.resources => OcptResourcesMode(
         key: key,
+        objectRevealRequest: switch (state.revealRequest) {
+          final OcptObjectRevealRequest request => request,
+          _ => null,
+        },
         revealRequest: switch (state.revealRequest) {
           final OcptResourcesRevealRequest request => request,
           _ => null,

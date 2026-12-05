@@ -7,8 +7,10 @@ import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_placement.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_table_column.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_table_constants.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
@@ -97,14 +99,20 @@ class OcptShotListRow extends StatelessWidget {
                   padding: const EdgeInsets.only(right: ocptShotListTableColumnGap),
                   child: SizedBox(
                     width: widths[index],
-                    child: Text(
-                      columns[index].valueFor(context, shot, sequenceHeading, placements),
-                      maxLines: columns[index].wraps ? null : 1,
-                      overflow: columns[index].wraps ? TextOverflow.clip : TextOverflow.ellipsis,
-                      softWrap: columns[index].wraps,
-                      textAlign: columns[index].alignment,
-                      style: _styleFor(context, columns[index]),
-                    ),
+                    child: columns[index] == OcptShotListTableColumn.shot
+                        ? Row(
+                            children: [
+                              Flexible(
+                                child: _OcptShotListCellText(row: this, index: index),
+                              ),
+                              OcptConflictRowMark(
+                                tableName: 'shots',
+                                rowId: shot.id,
+                                mode: OcptWorkspaceMode.shotList,
+                              ),
+                            ],
+                          )
+                        : _OcptShotListCellText(row: this, index: index),
                   ),
                 ),
             ],
@@ -137,5 +145,32 @@ class OcptShotListRow extends StatelessWidget {
       ),
       _ => baseStyle,
     };
+  }
+}
+
+/// The text of one cell of an [OcptShotListRow], in the style of its column.
+class _OcptShotListCellText extends StatelessWidget {
+  /// The row the cell belongs to.
+  final OcptShotListRow row;
+
+  /// The index of the cell's column among the row's columns.
+  final int index;
+
+  /// Class constructor
+  const _OcptShotListCellText({required this.row, required this.index});
+
+  /// Build the cell text as a [Text].
+  @override
+  Widget build(BuildContext context) {
+    final column = row.columns[index];
+
+    return Text(
+      column.valueFor(context, row.shot, row.sequenceHeading, row.placements),
+      maxLines: column.wraps ? null : 1,
+      overflow: column.wraps ? TextOverflow.clip : TextOverflow.ellipsis,
+      softWrap: column.wraps,
+      textAlign: column.alignment,
+      style: row._styleFor(context, column),
+    );
   }
 }

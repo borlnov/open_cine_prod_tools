@@ -38,6 +38,8 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_cost_tracking_totals.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_cost_tracking_tree_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_feed_card.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_anchor.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_horizontal_scroll_view.dart';
 
@@ -407,56 +409,59 @@ class OcptBudgetCostTracking extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: SingleChildScrollView(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: pinnedWidth,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          OcptBudgetCostTrackingIdentityHeaderCell(
-                            isSimplified: isSimplified,
-                            accountWidth: accountWidth,
-                          ),
-                          for (final row in rows)
-                            _OcptCostTrackingIdentityRow(
-                              costTracking: this,
-                              row: row,
+              child: OcptRevealScrollTarget(
+                builder: (context, controller) => SingleChildScrollView(
+                  controller: controller,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: pinnedWidth,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            OcptBudgetCostTrackingIdentityHeaderCell(
+                              isSimplified: isSimplified,
                               accountWidth: accountWidth,
                             ),
-                          OcptBudgetCostTrackingIdentityTotalRow(
-                            isSimplified: isSimplified,
-                            accountWidth: accountWidth,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      child: OcptHorizontalScrollView(
-                        child: SizedBox(
-                          width: amountsWidth,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const OcptBudgetCostTrackingAmountsHeaderRow(),
-                              for (final row in rows)
-                                _OcptCostTrackingAmountsRow(costTracking: this, row: row),
-                              OcptBudgetCostTrackingAmountsTotalRow(
-                                total: total,
-                                paidTotal: paidTotal,
-                                finalCostCents: finalCostCents,
-                                currencyCode: currencyCode,
-                                accountCount: accounts.length,
-                                coveredAccountCount: coveredAccountCount,
+                            for (final row in rows)
+                              _OcptCostTrackingIdentityRow(
+                                costTracking: this,
+                                row: row,
+                                accountWidth: accountWidth,
                               ),
-                            ],
+                            OcptBudgetCostTrackingIdentityTotalRow(
+                              isSimplified: isSimplified,
+                              accountWidth: accountWidth,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: OcptHorizontalScrollView(
+                          child: SizedBox(
+                            width: amountsWidth,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const OcptBudgetCostTrackingAmountsHeaderRow(),
+                                for (final row in rows)
+                                  _OcptCostTrackingAmountsRow(costTracking: this, row: row),
+                                OcptBudgetCostTrackingAmountsTotalRow(
+                                  total: total,
+                                  paidTotal: paidTotal,
+                                  finalCostCents: finalCostCents,
+                                  currencyCode: currencyCode,
+                                  accountCount: accounts.length,
+                                  coveredAccountCount: coveredAccountCount,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -699,7 +704,7 @@ class _OcptCostTrackingIdentityRow extends StatelessWidget {
     final row = this.row;
     final accountWidth = this.accountWidth;
 
-    return switch (row) {
+    final identity = switch (row) {
       OcptBudgetCostTrackingAccountTreeRow() => OcptBudgetCostTrackingAccountIdentityRow(
         account: row.account,
         isSelected: costTracking._isAccountSelected(row.account.id),
@@ -720,6 +725,8 @@ class _OcptCostTrackingIdentityRow extends StatelessWidget {
         isExpanded: row.isExpanded,
         onTwistyTap: () => costTracking.onNodeExpansionToggled(row.line.id),
         onTap: () => costTracking.onLineSelected(row.line.id),
+        conflictTableName: 'budget_lines',
+        conflictRowId: row.line.id,
         builder: (context) {
           final tr = Tr.of(context);
           final label = row.line.label;
@@ -744,6 +751,8 @@ class _OcptCostTrackingIdentityRow extends StatelessWidget {
             ? () => costTracking.onNodeExpansionToggled(row.commitment.id)
             : null,
         onTap: () => costTracking.onCommitmentSelected(row.commitment.id),
+        conflictTableName: 'budget_commitments',
+        conflictRowId: row.commitment.id,
         builder: (context) {
           final tr = Tr.of(context);
           final isSettled = ocptBudgetCommitmentIsSettledOf(
@@ -798,6 +807,8 @@ class _OcptCostTrackingIdentityRow extends StatelessWidget {
         isExpanded: false,
         onTwistyTap: null,
         onTap: () => costTracking.onEntrySelected(row.entry.id),
+        conflictTableName: 'budget_entries',
+        conflictRowId: row.entry.id,
         builder: (context) => OcptBudgetCostTrackingSubLabel(
           label: row.entry.label,
           isMuted: true,
@@ -814,6 +825,18 @@ class _OcptCostTrackingIdentityRow extends StatelessWidget {
             costTracking.onNodeExpansionToggled(ocptBudgetCostTrackingOffQuoteNodeId),
       ),
     };
+    final (tableName, rowId) = switch (row) {
+      OcptBudgetCostTrackingAccountTreeRow() => ('budget_postes', row.account.id),
+      OcptBudgetCostTrackingLineTreeRow() => ('budget_lines', row.line.id),
+      OcptBudgetCostTrackingCommitmentTreeRow() => ('budget_commitments', row.commitment.id),
+      OcptBudgetCostTrackingEntryTreeRow() => ('budget_entries', row.entry.id),
+      _ => (null, null),
+    };
+    if (tableName == null || rowId == null) {
+      return identity;
+    }
+
+    return OcptRevealAnchor(tableName: tableName, rowId: rowId, child: identity);
   }
 }
 

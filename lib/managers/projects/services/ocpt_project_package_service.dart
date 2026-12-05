@@ -15,9 +15,11 @@ import 'package:open_cine_prod_tools/models/ocpt_project_package_import_report.d
 import 'package:open_cine_prod_tools/models/ocpt_project_package_manifest.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
 import 'package:open_cine_prod_tools/models/ocpt_skipped_asset.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_erased_conflict_values.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_erased_person_scrub.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_safe_file_name.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
@@ -212,9 +214,16 @@ class OcptProjectPackageService extends AbsOcptService {
   /// deleted before this returns [OcptProjectPackageStatus.ioError]: a half-unpacked folder looks
   /// like a project and is not one, and leaving it behind would be a worse failure than the one
   /// that caused it.
+  ///
+  /// With [numberIfTaken], a destination folder already there is no refusal: the project is
+  /// unpacked into the first free numbered folder beside it instead (`Name (2)`, `Name (3)`…, the
+  /// numbering `ocptFreeFilePath` gives a file), and the report's
+  /// [OcptProjectPackageImportReport.takenProjectFilePath] names the project file the taken folder
+  /// would have held, so a caller can tell whether it already holds this very project.
   Future<ResultWithStatus<OcptProjectPackageStatus, OcptProjectPackageImportReport>> readPackage({
     required String packageFilePath,
     required String parentDirectoryPath,
+    bool numberIfTaken = false,
   }) async {
     Archive? archive;
     try {
@@ -237,6 +246,7 @@ class OcptProjectPackageService extends AbsOcptService {
         archive: archive,
         packageFilePath: packageFilePath,
         parentDirectoryPath: parentDirectoryPath,
+        numberIfTaken: numberIfTaken,
       );
     } finally {
       // Decoding a zip does not read it: every entry keeps the `.ocptz` open so its bytes can be
@@ -286,6 +296,7 @@ class OcptProjectPackageService extends AbsOcptService {
     required Archive archive,
     required String packageFilePath,
     required String parentDirectoryPath,
+    required bool numberIfTaken,
   }) async {
     final entriesByName = {
       for (final entry in archive.files)
@@ -322,15 +333,30 @@ class OcptProjectPackageService extends AbsOcptService {
       return const ResultWithStatus(status: OcptProjectPackageStatus.unsupportedPackageFormat);
     }
 
-    final folderName = ocptSafeFileNameOf(
+    final baseFolderName = ocptSafeFileNameOf(
       manifest.projectName,
       fallback: _fallbackImportedProjectFolderName,
     );
-    final destinationDirectory = Directory(p.join(parentDirectoryPath, folderName));
-    if (destinationDirectory.existsSync()) {
-      logger.w("The import of a package is refused: its destination folder already exists");
-      return const ResultWithStatus(status: OcptProjectPackageStatus.destinationExists);
+    var folderName = baseFolderName;
+    String? takenProjectFilePath;
+    if (Directory(p.join(parentDirectoryPath, baseFolderName)).existsSync()) {
+      if (!numberIfTaken) {
+        logger.w("The import of a package is refused: its destination folder already exists");
+        return const ResultWithStatus(status: OcptProjectPackageStatus.destinationExists);
+      }
+
+      takenProjectFilePath = p.join(
+        parentDirectoryPath,
+        baseFolderName,
+        "$baseFolderName.$ocptProjectFileExtension",
+      );
+      var attempt = 2;
+      while (Directory(p.join(parentDirectoryPath, "$baseFolderName ($attempt)")).existsSync()) {
+        attempt++;
+      }
+      folderName = "$baseFolderName ($attempt)";
     }
+    final destinationDirectory = Directory(p.join(parentDirectoryPath, folderName));
 
     ResultWithStatus<OcptProjectPackageStatus, OcptProjectPackageImportReport> result;
     try {
@@ -366,6 +392,7 @@ class OcptProjectPackageService extends AbsOcptService {
             projectName: manifest.projectName,
             importedAssetCount: manifest.assets.length,
             skippedAssets: manifest.skippedAssets,
+            takenProjectFilePath: takenProjectFilePath,
           ),
         );
       }
@@ -547,18 +574,18 @@ class OcptProjectPackageService extends AbsOcptService {
   /// direction. Only the rows actually scrubbed are touched, so a project nobody was erased from
   /// travels with its digests intact.
   void _scrubErasedPeople(Database staged) {
-    if (!_hasTable(staged, "local_erasures")) {
-      return;
-    }
-
     final erasedPersonIds = {
-      for (final row in staged.select("SELECT person_id FROM local_erasures"))
-        row["person_id"] as String,
+      for (final table in const ["local_erasures", "person_erasures"])
+        if (_hasTable(staged, table))
+          for (final row in staged.select("SELECT person_id FROM $table"))
+            row["person_id"] as String,
     };
 
     if (erasedPersonIds.isEmpty) {
       return;
     }
+
+    _scrubErasedConflicts(staged, erasedPersonIds);
 
     if (_hasTable(staged, "project_versions")) {
       for (final row in staged.select("SELECT id, payload FROM project_versions")) {
@@ -582,7 +609,88 @@ class OcptProjectPackageService extends AbsOcptService {
       }
     }
 
-    staged.execute("DELETE FROM local_erasures");
+    if (_hasTable(staged, "local_erasures")) {
+      staged.execute("DELETE FROM local_erasures");
+    }
+  }
+
+  /// Empty and tombstone, in the staged copy, the conflicts about [erasedPersonIds] (the person's
+  /// row, the rows only they own, or a value that holds their id) and the decisions about them,
+  /// and drop the changesets waiting parked, whose payloads may hold what the erasure took out.
+  /// The `person_erasures` facts stay: they hold an id and a date, and are what keeps the erasure
+  /// binding where the project goes.
+  void _scrubErasedConflicts(Database staged, Set<String> erasedPersonIds) {
+    if (_hasTable(staged, "sync_conflicts")) {
+      final ids = erasedPersonIds.toList();
+      final marks = ids.map((_) => "?").join(", ");
+      final owned = {
+        "person_positions": "person_id",
+        "person_skills": "person_id",
+        "person_unavailabilities": "person_id",
+        "role_candidates": "person_id",
+        "assets": "person_id",
+      };
+      final clauses = [
+        "(target_table_name = 'people' AND row_id IN ($marks))",
+        for (final entry in owned.entries)
+          if (_hasTable(staged, entry.key))
+            "(target_table_name = '${entry.key}' AND row_id IN "
+                "(SELECT id FROM ${entry.key} WHERE ${entry.value} IN ($marks)))",
+      ];
+      final arguments = [
+        ...ids,
+        for (final entry in owned.entries)
+          if (_hasTable(staged, entry.key)) ...ids,
+      ];
+      staged.execute(
+        "UPDATE sync_conflicts SET base_text = '', winner_text = '', loser_text = '', "
+        "context_before = '', context_after = '', is_deleted = 1 WHERE ${clauses.join(" OR ")}",
+        arguments,
+      );
+      _scrubErasedValues(staged, erasedPersonIds);
+      if (_hasTable(staged, "sync_conflict_decisions")) {
+        staged.execute(
+          "UPDATE sync_conflict_decisions SET outcome_text = '', outcome_digest = '', "
+          "discarded_text = '', is_deleted = 1 WHERE conflict_id IN "
+          "(SELECT id FROM sync_conflicts WHERE is_deleted = 1)",
+        );
+      }
+    }
+
+    if (_hasTable(staged, "sync_parked_changesets")) {
+      staged.execute("DELETE FROM sync_parked_changesets");
+    }
+  }
+
+  /// Empty and tombstone, in the staged copy, the conflicts of a single column whose kept value is
+  /// the id of one of [erasedPersonIds], and take that id out of the edited values of the card of
+  /// another row, which stays with its other values.
+  void _scrubErasedValues(Database staged, Set<String> erasedPersonIds) {
+    for (final row in staged.select(
+      "SELECT id, kind, winner_text, loser_text, base_text FROM sync_conflicts "
+      "WHERE is_deleted = 0",
+    )) {
+      final isCard = row["kind"] == OcptSyncConflictKind.editVersusDelete.name;
+      if (isCard) {
+        final kept = ocptWithoutErasedEntries(row["loser_text"] as String, erasedPersonIds);
+        if (kept != null) {
+          staged.execute("UPDATE sync_conflicts SET loser_text = ? WHERE id = ?", [
+            kept,
+            row["id"],
+          ]);
+        }
+      } else if ([
+        row["winner_text"] as String,
+        row["loser_text"] as String,
+        row["base_text"] as String,
+      ].any((value) => ocptValueIsErasedPerson(value, erasedPersonIds))) {
+        staged.execute(
+          "UPDATE sync_conflicts SET base_text = '', winner_text = '', loser_text = '', "
+          "context_before = '', context_after = '', is_deleted = 1 WHERE id = ?",
+          [row["id"]],
+        );
+      }
+    }
   }
 
   /// Decide what travels, and rewrite the staged copy's `assets` rows onto their entry inside the

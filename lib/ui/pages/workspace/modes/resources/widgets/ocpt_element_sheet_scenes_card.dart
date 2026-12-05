@@ -10,8 +10,11 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_scene_element_link.dart';
 import 'package:open_cine_prod_tools/models/ocpt_scene_ref.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_card.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_tint.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_flusher_scope.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_decimal_input.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_text_controller_sync.dart';
 
 /// How long a row waits after the last keystroke before reporting what was typed into it.
 const Duration _localFieldDebounce = Duration(milliseconds: 600);
@@ -43,7 +46,13 @@ class OcptElementSheetScenesCard extends StatelessWidget {
 
   /// Called with a link's id and its two fields once a local edit is ready to be written, or null
   /// while the sheet may not be written to.
-  final void Function(String id, {required String quantity, required String notes})? onLinkUpdated;
+  final void Function(
+    String id, {
+    String? quantity,
+    String? notes,
+    required Map<String, Object?> bases,
+  })?
+  onLinkUpdated;
 
   /// Called with a link's id when its remove control is clicked, or null while it may not be used.
   final ValueChanged<String>? onLinkRemoved;
@@ -86,8 +95,8 @@ class OcptElementSheetScenesCard extends StatelessWidget {
                 scene: scene,
                 onUpdated: onLinkUpdated == null
                     ? null
-                    : ({required quantity, required notes}) =>
-                          onLinkUpdated!(link.id, quantity: quantity, notes: notes),
+                    : ({quantity, notes, required bases}) =>
+                          onLinkUpdated!(link.id, quantity: quantity, notes: notes, bases: bases),
                 onRemoved: onLinkRemoved == null ? null : () => onLinkRemoved!(link.id),
               ),
               const SizedBox(height: 8),
@@ -160,9 +169,11 @@ class _OcptSceneLinkRow extends StatefulWidget {
   /// The scene the link names.
   final OcptSceneRef scene;
 
-  /// Called with the row's two fields once a local edit is ready to be written, or null while the
-  /// sheet may not be written to.
-  final void Function({required String quantity, required String notes})? onUpdated;
+  /// Called with the fields the person changed (the other is null), and the columns the row started
+  /// from by Dart column name, once a local edit is ready to be written, or null while the sheet
+  /// may not be written to.
+  final void Function({String? quantity, String? notes, required Map<String, Object?> bases})?
+  onUpdated;
 
   /// Called when the row's remove control is clicked, or null while it may not be used.
   final VoidCallback? onRemoved;
@@ -209,11 +220,58 @@ class _OcptSceneLinkRowState extends State<_OcptSceneLinkRow> {
   /// Whether a local edit is waiting to be flushed.
   bool _isDirty = false;
 
-  /// Register [_flushOnFocusLost] as a listener of [_focusNode].
+  /// The columns the edit started from: what the row showed before the person typed, a field kept
+  /// as it was when the other one began to be typed in.
+  late Map<String, Object?> _bases;
+
+  /// The quantity the row last adopted from what is stored or reported itself, whichever came
+  /// last: what a typed-back quantity is compared with, since the stored one only follows a report
+  /// once the mode has reloaded.
+  late String _reportedQuantity = widget.link.quantity;
+
+  /// The notes the row last adopted from what is stored or reported itself, see
+  /// [_reportedQuantity].
+  late String _reportedNotes = widget.link.notes;
+
+  /// Unregister the handover of the pending edit to the conflicts' flush, or null when none.
+  VoidCallback? _unregisterHandover;
+
+  /// Register [_flushOnFocusLost] as a listener of [_focusNode], and the handover of a pending
+  /// edit.
   @override
   void initState() {
     super.initState();
+    _bases = _basesOf(widget.link);
     _focusNode.addListener(_flushOnFocusLost);
+    _unregisterHandover = ocptRegisterEditHandover(context, _flushIfDirty);
+  }
+
+  /// Show a field's new value when it changed elsewhere (a decision about a conflict, a change
+  /// another device sent) and the person has not edited that field: a field typed in keeps its
+  /// text, the other one adopts the value.
+  @override
+  void didUpdateWidget(covariant _OcptSceneLinkRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final link = widget.link;
+    if (link.quantity != oldWidget.link.quantity) {
+      _reportedQuantity = link.quantity;
+    }
+    if (link.notes != oldWidget.link.notes) {
+      _reportedNotes = link.notes;
+    }
+    if (link.quantity != oldWidget.link.quantity &&
+        _quantityController.text == oldWidget.link.quantity) {
+      ocptShowExternalText(_quantityController, link.quantity);
+    }
+    if (link.notes != oldWidget.link.notes && _notesController.text == oldWidget.link.notes) {
+      ocptShowExternalText(_notesController, link.notes);
+    }
+    // A field the person has not typed in starts from what the project holds now.
+    _bases = {
+      ..._basesOf(link),
+      if (_isDirty && _quantityController.text != link.quantity) 'quantity': _bases['quantity'],
+      if (_isDirty && _notesController.text != link.notes) 'notes': _bases['notes'],
+    };
   }
 
   /// Build the scene link row as a [Focus].
@@ -265,6 +323,9 @@ class _OcptSceneLinkRowState extends State<_OcptSceneLinkRow> {
                 SizedBox(
                   width: _quantityFieldWidth,
                   child: _RowField(
+                    tableName: 'scene_elements',
+                    rowId: widget.link.id,
+                    columnName: 'quantity',
                     controller: _quantityController,
                     onChanged: _onFieldChanged,
                     label: tr.resourcesSceneElementQuantityLabel,
@@ -275,6 +336,9 @@ class _OcptSceneLinkRowState extends State<_OcptSceneLinkRow> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: _RowField(
+                    tableName: 'scene_elements',
+                    rowId: widget.link.id,
+                    columnName: 'notes',
                     controller: _notesController,
                     onChanged: _onFieldChanged,
                     label: tr.resourcesSceneElementNotesLabel,
@@ -310,13 +374,34 @@ class _OcptSceneLinkRowState extends State<_OcptSceneLinkRow> {
       return;
     }
     _isDirty = false;
-    widget.onUpdated?.call(quantity: _quantityController.text, notes: _notesController.text);
+    final quantity = _quantityController.text;
+    final notes = _notesController.text;
+    final reportedQuantity = _reportedQuantity;
+    final reportedNotes = _reportedNotes;
+    if (quantity == reportedQuantity && notes == reportedNotes) {
+      // Typed back to what the row last held or reported: nothing changed, nothing is written.
+      return;
+    }
+    _reportedQuantity = quantity;
+    _reportedNotes = notes;
+    widget.onUpdated?.call(
+      quantity: quantity == reportedQuantity ? null : quantity,
+      notes: notes == reportedNotes ? null : notes,
+      bases: _bases,
+    );
   }
+
+  /// Get the columns of [link] an edit of it starts from.
+  static Map<String, Object?> _basesOf(OcptSceneElementLink link) => {
+    'quantity': link.quantity,
+    'notes': link.notes,
+  };
 
   /// Flush the pending edit, cancel [_debounce], then dispose [_focusNode], [_quantityController]
   /// and [_notesController].
   @override
   void dispose() {
+    _unregisterHandover?.call();
     _flushIfDirty();
     _debounce?.cancel();
     _focusNode.dispose();
@@ -331,6 +416,15 @@ class _OcptSceneLinkRowState extends State<_OcptSceneLinkRow> {
 /// than reused because these two are driven by the row's own controllers and debounce, not by the
 /// bloc's pending-edit map.
 class _RowField extends StatelessWidget {
+  /// The SQL name of the table of the row the field is a column of.
+  final String tableName;
+
+  /// The id of the row the field is a column of.
+  final String rowId;
+
+  /// The column, spelt as a stamp spells it: what tints the field while a conflict is open.
+  final String columnName;
+
   /// The controller driving the field.
   final TextEditingController controller;
 
@@ -348,6 +442,9 @@ class _RowField extends StatelessWidget {
 
   /// Class constructor
   const _RowField({
+    required this.tableName,
+    required this.rowId,
+    required this.columnName,
     required this.controller,
     required this.label,
     required this.isReadOnly,
@@ -368,14 +465,19 @@ class _RowField extends StatelessWidget {
           style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 4),
-        TextField(
-          controller: controller,
-          readOnly: isReadOnly,
-          onChanged: isReadOnly ? null : onChanged,
-          inputFormatters: isDecimal ? ocptDecimalInputFormatters : null,
-          keyboardType: isDecimal ? ocptDecimalKeyboardType : null,
-          style: theme.textTheme.bodySmall,
-          decoration: const InputDecoration(isDense: true),
+        OcptConflictFieldTint(
+          tableName: tableName,
+          rowId: rowId,
+          columnName: columnName,
+          child: TextField(
+            controller: controller,
+            readOnly: isReadOnly,
+            onChanged: isReadOnly ? null : onChanged,
+            inputFormatters: isDecimal ? ocptDecimalInputFormatters : null,
+            keyboardType: isDecimal ? ocptDecimalKeyboardType : null,
+            style: theme.textTheme.bodySmall,
+            decoration: const InputDecoration(isDense: true),
+          ),
         ),
       ],
     );

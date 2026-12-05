@@ -45,6 +45,11 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
   /// The full source text as last reported to the bloc (the text controller owns the live text).
   final String text;
 
+  /// The text [text] derives from: what the project stored when the buffer was last loaded or
+  /// saved. A save hands it to the service, which merges the buffer with what is stored now when
+  /// another replica's text arrived in between, instead of writing the buffer over it.
+  final String baseText;
+
   /// The last parsed document, or null while nothing has been parsed yet.
   ///
   /// The document lags [text] by the parse debounce delay: it always corresponds to some recent
@@ -253,6 +258,7 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
     required this.isLoading,
     required this.title,
     required this.text,
+    required this.baseText,
     required this.document,
     required this.isDirty,
     required this.isSaving,
@@ -294,6 +300,7 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
     : isLoading = true,
       title = "",
       text = "",
+      baseText = "",
       document = null,
       isDirty = false,
       isSaving = false,
@@ -343,6 +350,7 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
     bool? isLoading,
     String? title,
     String? text,
+    String? baseText,
     FountainDocument? document,
     bool forceDocumentValue = false,
     bool? isDirty,
@@ -396,6 +404,7 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
     isLoading: isLoading ?? this.isLoading,
     title: title ?? this.title,
     text: text ?? this.text,
+    baseText: baseText ?? this.baseText,
     document: document ?? (forceDocumentValue ? null : this.document),
     isDirty: isDirty ?? this.isDirty,
     isSaving: isSaving ?? this.isSaving,
@@ -566,6 +575,7 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
     previewedVersionId: previewedVersionId,
     forcePreviewedVersionIdValue: previewedVersionId == null,
     text: text,
+    baseText: text,
     document: document,
     pageSetup: pageSetup,
     isPageSimulationEnabled: isPageSimulationEnabled,
@@ -596,8 +606,11 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
 
   /// Copy this state with the save done at [lastSavedAt], [isDirty] telling whether the text moved
   /// on meanwhile.
-  OcptEditorState copyWithSaved({required bool isDirty, required DateTime lastSavedAt}) =>
-      copyWith(isSaving: false, isDirty: isDirty, lastSavedAt: lastSavedAt);
+  OcptEditorState copyWithSaved({
+    required bool isDirty,
+    required DateTime lastSavedAt,
+    required String baseText,
+  }) => copyWith(isSaving: false, isDirty: isDirty, lastSavedAt: lastSavedAt, baseText: baseText);
 
   /// Copy this state with the save ended on an error.
   OcptEditorState copyWithSaveFailed() => copyWith(isSaving: false, hasSaveError: true);
@@ -713,7 +726,17 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
   /// Copy this state with the [text] an import just wrote: clean, with the caret back on the first
   /// line.
   OcptEditorState copyWithImportedText({required String text}) =>
-      copyWith(text: text, isDirty: false, currentLine: 0);
+      copyWith(text: text, baseText: text, isDirty: false, currentLine: 0);
+
+  /// Copy this state with the [text] another replica's changes brought: clean, as the project
+  /// stores it, with the caret line left where it was and the surfaces told to reload the text.
+  OcptEditorState copyWithStoredText({required String text}) => copyWith(
+    text: text,
+    baseText: text,
+    isDirty: false,
+    reloadEpoch: reloadEpoch + 1,
+    reloadCause: OcptEditorReloadCause.storedText,
+  );
 
   /// Copy this state with the [text] a title-page change just wrote.
   OcptEditorState copyWithTitlePageText({required String text}) => copyWith(text: text);
@@ -735,6 +758,7 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
     isLoading,
     title,
     text,
+    baseText,
     document,
     isDirty,
     isSaving,

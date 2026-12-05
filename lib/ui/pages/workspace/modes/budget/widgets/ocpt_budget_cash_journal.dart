@@ -22,6 +22,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_cash_upcoming_footer_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_cash_upcoming_header_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_cash_upcoming_row.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_empty_mode.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_horizontal_scroll_view.dart';
 
@@ -228,113 +229,137 @@ class OcptBudgetCashJournal extends StatelessWidget {
                               // A single scroll region for both sections, the statement's own
                               // entries first, `À venir` under them as slivers of its own — see the
                               // class doc comment for why the two must never scroll apart.
-                              child: CustomScrollView(
-                                slivers: [
-                                  SliverList.builder(
-                                    itemCount: rows.length,
-                                    itemBuilder: (context, index) => OcptBudgetCashJournalRow(
-                                      row: rows[index],
-                                      account: _accountById(rows[index].entry.accountId),
-                                      receipt: receiptsByEntryId[rows[index].entry.id],
-                                      isSelected: _isEntrySelected(rows[index].entry.id),
-                                      isSimplified: isSimplified,
-                                      currencyCode: currencyCode,
-                                      onTap: onEntrySelected == null
-                                          ? null
-                                          : () => onEntrySelected?.call(rows[index].entry.id),
-                                      onEditRequested: isReadOnly || onEntryEditRequested == null
-                                          ? null
-                                          : () => onEntryEditRequested?.call(rows[index].entry),
-                                      onDeletionRequested:
-                                          isReadOnly || onEntryDeletionRequested == null
-                                          ? null
-                                          : () => onEntryDeletionRequested?.call(
-                                              rows[index].entry.id,
-                                            ),
+                              child: OcptRevealScrollTarget(
+                                indexOf: (tableName, rowId) {
+                                  final index = switch (tableName) {
+                                    'budget_entries' => rows.indexWhere(
+                                      (row) => row.entry.id == rowId,
                                     ),
-                                  ),
-                                  if (rows.isNotEmpty) ...[
-                                    SliverToBoxAdapter(
-                                      child: OcptBudgetCashStatementFooterRow(
-                                        closingDate: rows.last.entry.date,
-                                        balanceCents: totals.balanceCents,
-                                        currencyCode: currencyCode,
-                                      ),
+                                    'budget_commitments' => projection.steps.indexWhere(
+                                      (step) => step.commitmentId == rowId,
                                     ),
-                                    if (shareableCents > 0)
-                                      SliverToBoxAdapter(
-                                        child: OcptBudgetCashShareableReminder(
-                                          shareableCents: shareableCents,
-                                          currencyCode: currencyCode,
-                                          onOpenSharing: onOpenSharing,
-                                        ),
-                                      ),
-                                    if (!totals.isComplete)
-                                      SliverToBoxAdapter(
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(vertical: 6),
-                                          child: Text(
-                                            tr.budgetCashJournalCoverageReadOut(
-                                              totals.coveredEntryCount,
-                                              totals.entryCount,
-                                            ),
-                                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                              color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                  if (showsUpcoming) ...[
-                                    const SliverToBoxAdapter(
-                                      child: OcptBudgetCashUpcomingHeaderRow(),
-                                    ),
-                                    SliverList.builder(
-                                      itemCount: projection.steps.length,
-                                      itemBuilder: (context, index) {
-                                        final step = projection.steps[index];
-                                        final commitment = commitmentsById[step.commitmentId]!;
+                                    _ => -1,
+                                  };
 
-                                        return OcptBudgetCashUpcomingRow(
-                                          step: step,
-                                          commitment: commitment,
-                                          account: _accountById(commitment.accountId),
-                                          isSelected: _isCommitmentSelected(commitment.id),
-                                          isSimplified: isSimplified,
-                                          currencyCode: currencyCode,
-                                          onTap: onCommitmentSelected == null
-                                              ? null
-                                              : () => onCommitmentSelected?.call(commitment.id),
-                                        );
-                                      },
-                                    ),
-                                    SliverToBoxAdapter(
-                                      child: OcptBudgetCashUpcomingFooterRow(
-                                        totalDueCents:
-                                            projection.openingBalanceCents -
-                                            projection.finalBalanceCents,
-                                        projectedBalanceCents: projection.finalBalanceCents,
+                                  return index < 0 ? null : index;
+                                },
+                                sliverIndexOf: (tableName) =>
+                                    tableName == 'budget_commitments' ? 1 : 0,
+                                builder: (context, controller) => CustomScrollView(
+                                  controller: controller,
+                                  slivers: [
+                                    SliverList.builder(
+                                      itemCount: rows.length,
+                                      itemBuilder: (context, index) => OcptBudgetCashJournalRow(
+                                        row: rows[index],
+                                        account: _accountById(rows[index].entry.accountId),
+                                        receipt: receiptsByEntryId[rows[index].entry.id],
+                                        isSelected: _isEntrySelected(rows[index].entry.id),
+                                        isSimplified: isSimplified,
                                         currencyCode: currencyCode,
+                                        onTap: onEntrySelected == null
+                                            ? null
+                                            : () => onEntrySelected?.call(rows[index].entry.id),
+                                        onEditRequested: isReadOnly || onEntryEditRequested == null
+                                            ? null
+                                            : () => onEntryEditRequested?.call(rows[index].entry),
+                                        onDeletionRequested:
+                                            isReadOnly || onEntryDeletionRequested == null
+                                            ? null
+                                            : () => onEntryDeletionRequested?.call(
+                                                rows[index].entry.id,
+                                              ),
                                       ),
                                     ),
-                                    if (projection.coveredCommitmentCount !=
-                                        projection.commitmentCount)
+                                    if (rows.isNotEmpty) ...[
                                       SliverToBoxAdapter(
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(vertical: 6),
-                                          child: Text(
-                                            tr.budgetCashUpcomingCoverageReadOut(
-                                              projection.coveredCommitmentCount,
-                                              projection.commitmentCount,
-                                            ),
-                                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                        child: OcptBudgetCashStatementFooterRow(
+                                          closingDate: rows.last.entry.date,
+                                          balanceCents: totals.balanceCents,
+                                          currencyCode: currencyCode,
+                                        ),
+                                      ),
+                                      if (shareableCents > 0)
+                                        SliverToBoxAdapter(
+                                          child: OcptBudgetCashShareableReminder(
+                                            shareableCents: shareableCents,
+                                            currencyCode: currencyCode,
+                                            onOpenSharing: onOpenSharing,
+                                          ),
+                                        ),
+                                      if (!totals.isComplete)
+                                        SliverToBoxAdapter(
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(vertical: 6),
+                                            child: Text(
+                                              tr.budgetCashJournalCoverageReadOut(
+                                                totals.coveredEntryCount,
+                                                totals.entryCount,
+                                              ),
+                                              style: Theme.of(context).textTheme.labelSmall
+                                                  ?.copyWith(
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .onSurfaceVariant,
+                                                  ),
                                             ),
                                           ),
                                         ),
+                                    ],
+                                    if (showsUpcoming) ...[
+                                      const SliverToBoxAdapter(
+                                        child: OcptBudgetCashUpcomingHeaderRow(),
                                       ),
+                                      SliverList.builder(
+                                        itemCount: projection.steps.length,
+                                        itemBuilder: (context, index) {
+                                          final step = projection.steps[index];
+                                          final commitment = commitmentsById[step.commitmentId]!;
+
+                                          return OcptBudgetCashUpcomingRow(
+                                            step: step,
+                                            commitment: commitment,
+                                            account: _accountById(commitment.accountId),
+                                            isSelected: _isCommitmentSelected(commitment.id),
+                                            isSimplified: isSimplified,
+                                            currencyCode: currencyCode,
+                                            onTap: onCommitmentSelected == null
+                                                ? null
+                                                : () => onCommitmentSelected?.call(commitment.id),
+                                          );
+                                        },
+                                      ),
+                                      SliverToBoxAdapter(
+                                        child: OcptBudgetCashUpcomingFooterRow(
+                                          totalDueCents:
+                                              projection.openingBalanceCents -
+                                              projection.finalBalanceCents,
+                                          projectedBalanceCents: projection.finalBalanceCents,
+                                          currencyCode: currencyCode,
+                                        ),
+                                      ),
+                                      if (projection.coveredCommitmentCount !=
+                                          projection.commitmentCount)
+                                        SliverToBoxAdapter(
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(vertical: 6),
+                                            child: Text(
+                                              tr.budgetCashUpcomingCoverageReadOut(
+                                                projection.coveredCommitmentCount,
+                                                projection.commitmentCount,
+                                              ),
+                                              style: Theme.of(context).textTheme.labelSmall
+                                                  ?.copyWith(
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .onSurfaceVariant,
+                                                  ),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
                                   ],
-                                ],
+                                ),
                               ),
                             ),
                           ],

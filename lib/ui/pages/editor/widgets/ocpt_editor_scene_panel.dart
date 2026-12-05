@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_current_scene_index.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
 /// The collapsible left panel listing the screenplay's scenes.
 ///
@@ -27,12 +28,16 @@ class OcptEditorScenePanel extends StatelessWidget {
   /// Called when a scene is clicked, with the character offset its heading starts at.
   final ValueChanged<int> onSceneSelected;
 
+  /// The indexes of the scenes holding an open conflict, each marked with a dot.
+  final Set<int> conflictedSceneIndexes;
+
   /// Class constructor
   const OcptEditorScenePanel({
     super.key,
     required this.scenes,
     required this.currentLine,
     required this.onSceneSelected,
+    this.conflictedSceneIndexes = const {},
   });
 
   /// Build the editor scene panel as a [Column].
@@ -79,6 +84,7 @@ class OcptEditorScenePanel extends StatelessWidget {
                   itemBuilder: (context, index) => _SceneEntry(
                     scene: scenes[index],
                     isCurrent: index == currentIndex,
+                    hasConflict: conflictedSceneIndexes.contains(index),
                     onTap: () => onSceneSelected(scenes[index].sourceRange.startOffset),
                   ),
                 ),
@@ -97,11 +103,19 @@ class _SceneEntry extends StatelessWidget {
   /// Whether this scene contains the editor caret.
   final bool isCurrent;
 
+  /// Whether the scene holds an open conflict, marked with a dot.
+  final bool hasConflict;
+
   /// Called when the row is clicked.
   final VoidCallback onTap;
 
   /// Class constructor
-  const _SceneEntry({required this.scene, required this.isCurrent, required this.onTap});
+  const _SceneEntry({
+    required this.scene,
+    required this.isCurrent,
+    required this.hasConflict,
+    required this.onTap,
+  });
 
   /// Build the scene entry as an [InkWell].
   @override
@@ -143,6 +157,21 @@ class _SceneEntry extends StatelessWidget {
                   ),
                 ),
               ),
+              if (hasConflict)
+                Tooltip(
+                  message: Tr.of(context).conflictSceneDotTooltip,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 6, top: 4),
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: ocptWarningColor(context),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

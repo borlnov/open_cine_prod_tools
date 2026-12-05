@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_tracking_flag.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_scenes_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_sourcing_card.dart';
@@ -20,6 +21,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_notes_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_field.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_inspector_group.dart';
 
 /// The resources mode's centre, once an element is selected: the whole element sheet, a single
 /// scrolling column edited in place — the header (code, name, tracking badge, category,
@@ -106,7 +108,13 @@ class OcptElementSheet extends StatelessWidget {
   final ValueChanged<String> onSceneAssigned;
 
   /// Called with a link's id and its two fields once a row's local edit is ready to be written.
-  final void Function(String id, {required String quantity, required String notes}) onLinkUpdated;
+  final void Function(
+    String id, {
+    String? quantity,
+    String? notes,
+    required Map<String, Object?> bases,
+  })
+  onLinkUpdated;
 
   /// Called with a link's id when its row's remove control is clicked.
   final ValueChanged<String> onLinkRemoved;
@@ -175,6 +183,11 @@ class OcptElementSheet extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          OcptConflictInspectorGroup(
+            tableName: 'elements',
+            rowId: element.id,
+            mode: OcptWorkspaceMode.resources,
+          ),
           OcptElementSheetHeader(
             element: element,
             fieldValueOf: fieldValueOf,
@@ -239,6 +252,8 @@ class OcptElementSheet extends StatelessWidget {
               onChanged: isReadOnly
                   ? null
                   : (value) => onFieldChanged(OcptElementField.purposeNotes, value),
+              conflictTableName: 'elements',
+              conflictColumnName: OcptElementField.purposeNotes.name,
             ),
           ),
           const SizedBox(height: 12),
@@ -247,6 +262,8 @@ class OcptElementSheet extends StatelessWidget {
             ownerId: element.id,
             value: fieldValueOf(OcptElementField.notes),
             onChanged: isReadOnly ? null : (value) => onFieldChanged(OcptElementField.notes, value),
+            conflictTableName: 'elements',
+            conflictColumnName: OcptElementField.notes.name,
           ),
           if (!isReadOnly) ...[
             const SizedBox(height: 20),

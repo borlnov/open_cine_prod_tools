@@ -33,6 +33,8 @@ final _collectionType = RegExp(r"^(List|Map|Set|Queue|LinkedHashMap)\b");
 /// (a stream listener, `close`, an overridden `add`, a widget leaving the tree), or marks a write
 /// or a closing that is in flight, which a state emitted later would report too late.
 const _allowed = <String, String>{
+  "joining_bloc.dart:_isBackgrounded": "set by the app life cycle stream listener",
+  "joining_bloc.dart:_wasBackgrounded": "set by the app life cycle stream listener",
   "editor_bloc.dart:_undeliveredText":
       "set from the overridden add, before the event reaches its handler",
   "editor_bloc.dart:_isDisposing": "set by disposeLifeCycle, outside any handler",
@@ -48,6 +50,31 @@ const _allowed = <String, String>{
       "counted around a handler that has no state of its own",
   "abs_ocpt_view_bloc.dart:_editsWrittenWithoutState":
       "written by the flush a widget leaving the tree runs, where nothing can emit",
+  "abs_ocpt_view_bloc.dart:_landedEdits":
+      "written by a flush outside any handler, and read again by the next one",
+  "abs_ocpt_view_bloc.dart:_immediateWrites":
+      "the writes in flight, which a flush asked for later waits for, outside any handler",
+  "abs_ocpt_view_bloc.dart:_hasImmediateWriteFailed":
+      "set when an immediate write answers, where no handler emits",
+  "conflicts_bloc.dart:_flushers":
+      "a registry of callbacks the open modes add and remove as they come and go",
+  "conflicts_bloc.dart:_isDeciding":
+      "marks the decision in flight, which a state emitted later would report too late",
+  "conflicts_bloc.dart:_reloadTimer":
+      "the debounce of a read a local save asked for, outside any handler",
+  "conflicts_bloc.dart:_announcedIds":
+      "the conflicts already told of, filled by the read a stream listener asks for, so that a "
+      "notice is never repeated",
+  "conflicts_bloc.dart:_knownProjectPath":
+      "mirrors the project the last read was about, set by a read a stream listener asks for",
+  "consistency_bloc.dart:_isActing":
+      "marks the action in flight, which a state emitted later would report too late",
+  "consistency_bloc.dart:_hadSession":
+      "mirrors whether a sync session ran at the last status a stream listener was told of",
+  "consistency_bloc.dart:_isReloadForced":
+      "set by a stream listener, outside any handler, for the debounced read to honour",
+  "consistency_bloc.dart:_reloadTimer":
+      "the debounce of a read a save or a sync asked for, outside any handler",
   "mixin_ocpt_mode_bloc.dart:_isClosing": "set by close, which no handler runs in",
   "mixin_ocpt_mode_bloc.dart:_flushers": "a registry of callbacks, which a state cannot compare",
   "mixin_ocpt_mode_bloc.dart:_awaited": "a registry of completers, which a state cannot compare",

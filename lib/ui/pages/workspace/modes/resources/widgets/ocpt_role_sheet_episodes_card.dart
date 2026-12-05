@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
@@ -23,7 +24,7 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_workspace_episode_l
 /// [onChanged] is null for that role, exactly as it is under a read-only preview — this card
 /// cannot and does not tell the two apart, that distinction is `OcptRoleSheet`'s to make before
 /// handing the callback down.
-class OcptRoleSheetEpisodesCard extends StatelessWidget {
+class OcptRoleSheetEpisodesCard extends StatefulWidget {
   /// Every episode of the project, in display order.
   final List<OcptEpisode> episodes;
 
@@ -42,11 +43,32 @@ class OcptRoleSheetEpisodesCard extends StatelessWidget {
     required this.onChanged,
   });
 
+  /// Create the [_OcptRoleSheetEpisodesCardState] holding the set the chips show.
+  @override
+  State<OcptRoleSheetEpisodesCard> createState() => _OcptRoleSheetEpisodesCardState();
+}
+
+/// The state of [OcptRoleSheetEpisodesCard]: the set of episode ids its chips show, which a toggle
+/// changes at once and the stored set replaces once it changes, so that a second toggle before the
+/// mode reloaded starts from the first one rather than from what was stored before it.
+class _OcptRoleSheetEpisodesCardState extends State<OcptRoleSheetEpisodesCard> {
+  /// The ids of the episodes the chips show as selected.
+  late Set<String> _selected = {...widget.selectedEpisodeIds};
+
+  /// Adopt the stored set when it changed.
+  @override
+  void didUpdateWidget(covariant OcptRoleSheetEpisodesCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!setEquals(widget.selectedEpisodeIds, oldWidget.selectedEpisodeIds)) {
+      _selected = {...widget.selectedEpisodeIds};
+    }
+  }
+
   /// Build the role sheet episodes card as an [OcptResourcesSheetCard].
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
-    final onChanged = this.onChanged;
+    final onChanged = widget.onChanged;
 
     return OcptResourcesSheetCard(
       title: tr.resourcesRoleEpisodesCardTitle,
@@ -54,24 +76,29 @@ class OcptRoleSheetEpisodesCard extends StatelessWidget {
         spacing: 6,
         runSpacing: 6,
         children: [
-          for (final episode in episodes)
+          for (final episode in widget.episodes)
             FilterChip(
               label: Text(ocptWorkspaceEpisodeLabelOf(tr, episode)),
-              selected: selectedEpisodeIds.contains(episode.id),
+              selected: _selected.contains(episode.id),
               onSelected: onChanged == null
                   ? null
-                  : (isSelected) => onChanged(_toggled(episode.id, isSelected)),
+                  : (isSelected) => _toggle(onChanged, episode.id, isSelected),
             ),
         ],
       ),
     );
   }
 
-  /// Get [selectedEpisodeIds] with [episodeId] added (while [isSelected]) or removed.
-  Set<String> _toggled(String episodeId, bool isSelected) => isSelected
-      ? {...selectedEpisodeIds, episodeId}
-      : {
-          for (final id in selectedEpisodeIds)
-            if (id != episodeId) id,
-        };
+  /// Show [episodeId] as [isSelected] and report the full new set to [onChanged].
+  void _toggle(ValueChanged<Set<String>> onChanged, String episodeId, bool isSelected) {
+    setState(() {
+      _selected = isSelected
+          ? {..._selected, episodeId}
+          : {
+              for (final id in _selected)
+                if (id != episodeId) id,
+            };
+    });
+    onChanged(_selected);
+  }
 }

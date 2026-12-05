@@ -5,6 +5,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_schedule_right_dock_tab.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_right_dock_frame.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_right_dock_tab_label.dart';
 
@@ -30,6 +31,10 @@ class OcptScheduleRightDock extends StatelessWidget {
   /// [OcptScheduleRightDockTab.versions].
   final Widget versionsChild;
 
+  /// The built conflicts panel, shown when [activeTab] is [OcptScheduleRightDockTab.conflicts]. The
+  /// very same widget every other mode's dock hosts.
+  final Widget conflictsChild;
+
   /// Called with a tab when its label in the tab row is clicked.
   final ValueChanged<OcptScheduleRightDockTab> onTabSelected;
 
@@ -44,6 +49,7 @@ class OcptScheduleRightDock extends StatelessWidget {
     required this.convocationsChild,
     required this.alertsChild,
     required this.versionsChild,
+    required this.conflictsChild,
     required this.onTabSelected,
     required this.onClose,
   });
@@ -54,28 +60,33 @@ class OcptScheduleRightDock extends StatelessWidget {
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
 
-    return OcptRightDockFrame(
-      tabs: [
-        for (final tab in OcptScheduleRightDockTab.values)
-          OcptRightDockTabLabel(
-            label: switch (tab) {
-              OcptScheduleRightDockTab.inspector => tr.scheduleRightDockInspectorTabLabel,
-              OcptScheduleRightDockTab.convocations => tr.scheduleRightDockConvocationsTabLabel,
-              OcptScheduleRightDockTab.alerts => tr.scheduleRightDockAlertsTabLabel,
-              OcptScheduleRightDockTab.versions => tr.scheduleRightDockVersionsTabLabel,
-            },
-            isActive: activeTab == tab,
-            onTap: () => onTabSelected(tab),
-          ),
-      ],
-      closeTooltip: tr.scheduleRightDockCloseTooltip,
-      onClose: onClose,
-      body: switch (activeTab) {
-        OcptScheduleRightDockTab.inspector => inspectorChild,
-        OcptScheduleRightDockTab.convocations => convocationsChild,
-        OcptScheduleRightDockTab.alerts => alertsChild,
-        OcptScheduleRightDockTab.versions => versionsChild,
-      },
+    return OcptConflictsBuilder(
+      builder: (context, conflicts) => OcptRightDockFrame(
+        tabs: [
+          for (final tab in OcptScheduleRightDockTab.values)
+            OcptRightDockTabLabel(
+              label: switch (tab) {
+                OcptScheduleRightDockTab.inspector => tr.scheduleRightDockInspectorTabLabel,
+                OcptScheduleRightDockTab.convocations => tr.scheduleRightDockConvocationsTabLabel,
+                OcptScheduleRightDockTab.alerts => tr.scheduleRightDockAlertsTabLabel,
+                OcptScheduleRightDockTab.versions => tr.scheduleRightDockVersionsTabLabel,
+                OcptScheduleRightDockTab.conflicts => tr.conflictsDockTabLabel,
+              },
+              isActive: activeTab == tab,
+              onTap: () => onTabSelected(tab),
+              badgeCount: tab == OcptScheduleRightDockTab.conflicts ? conflicts.openCount : 0,
+            ),
+        ],
+        closeTooltip: tr.scheduleRightDockCloseTooltip,
+        onClose: onClose,
+        body: switch (activeTab) {
+          OcptScheduleRightDockTab.inspector => inspectorChild,
+          OcptScheduleRightDockTab.convocations => convocationsChild,
+          OcptScheduleRightDockTab.alerts => alertsChild,
+          OcptScheduleRightDockTab.versions => versionsChild,
+          OcptScheduleRightDockTab.conflicts => conflictsChild,
+        },
+      ),
     );
   }
 }

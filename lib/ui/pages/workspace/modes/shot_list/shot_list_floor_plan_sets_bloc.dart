@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:act_global_manager/act_global_manager.dart';
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -228,14 +229,10 @@ class OcptShotListFloorPlanSetsBloc
     final written = await _writeAllPendingEdits(project: project, pending: pending);
     if (written.isError) {
       emitter(
-        state.copyToFlushFailed(
-          pendingFieldEdits: ocptPendingEditsAfterWrite(
-            current: state.pendingFieldEdits,
-            written: pending,
-          ),
-        ),
+        // What was typed stays pending: a refused write loses nothing.
+        state.copyToFlushFailed(pendingFieldEdits: state.pendingFieldEdits),
       );
-      return OcptPendingWritesStatus.ok;
+      return OcptPendingWritesStatus.failed;
     }
 
     await modeBloc.reload({OcptShotListReloadScope.floorPlans, OcptShotListReloadScope.locations});
@@ -396,8 +393,18 @@ class OcptShotListFloorPlanSetsBloc
     OcptShotListSetNameChangedEvent event,
     Emitter<OcptShotListFloorPlanSetsState> emitter,
   ) async {
+    final key = OcptShotListSetNameEditKey(setId: event.setId);
+    rememberEditBase(
+      key,
+      table: 'sets',
+      rowId: event.setId,
+      column: 'name',
+      stored: () => modeBloc.state.setsOfSelectedSequence
+          .firstWhereOrNull((floorPlanSet) => floorPlanSet.id == event.setId)
+          ?.name,
+    );
     final pending = Map<OcptShotListPendingEditKey, String>.of(state.pendingFieldEdits)
-      ..[OcptShotListSetNameEditKey(setId: event.setId)] = event.rawValue;
+      ..[key] = event.rawValue;
     emitter(state.copyWithTypedFieldEdits(pendingFieldEdits: pending));
 
     restartDebounce(
@@ -794,27 +801,19 @@ class OcptShotListFloorPlanSetsBloc
   Future<OcptDatabaseOutcome> _writeAllPendingEdits({
     required OcptOpenProjectModel project,
     required Map<OcptShotListPendingEditKey, String> pending,
-  }) async {
-    for (final entry in pending.entries) {
-      switch (entry.key) {
-        case OcptShotListSetNameEditKey(:final setId):
-          final written = await _locationsService.updateSet(
-            database: project.database,
-            setId: setId,
-            name: Value(entry.value),
-          );
-          if (written.isError) {
-            return written;
-          }
-        case OcptShotListShotFieldEditKey() ||
-            OcptShotListPanelCommentEditKey() ||
-            OcptShotListAnnotationTextEditKey() ||
-            OcptShotListSymbolLabelEditKey():
-          // The other kinds of edit belong to other blocs and are never recorded here.
-          break;
-      }
-    }
-
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
-  }
+  }) => writeEachEdit<OcptShotListPendingEditKey, String>(
+    pending,
+    (key, value) async => switch (key) {
+      OcptShotListSetNameEditKey(:final setId) => await _locationsService.updateSet(
+        database: project.database,
+        setId: setId,
+        name: Value(value),
+      ),
+      // The other kinds of edit belong to other blocs and are never recorded here.
+      OcptShotListShotFieldEditKey() ||
+      OcptShotListPanelCommentEditKey() ||
+      OcptShotListAnnotationTextEditKey() ||
+      OcptShotListSymbolLabelEditKey() => null,
+    },
+  );
 }

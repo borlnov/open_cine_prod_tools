@@ -4,6 +4,7 @@
 
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:act_global_manager/act_global_manager.dart';
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart';
@@ -12,6 +13,8 @@ import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dar
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
+import 'package:open_cine_prod_tools/models/ocpt_person.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_max_daily_presence.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_pending_edits.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -297,6 +300,17 @@ class OcptResourcesPeopleBloc
     OcptResourcesPersonFieldChangedEvent event,
     Emitter<OcptResourcesPeopleState> emitter,
   ) async {
+    // A presence or a commute is typed as text but stored as a number, which is what its base is.
+    rememberEditBase(
+      (event.personId, event.field),
+      table: 'people',
+      rowId: event.personId,
+      column: event.field.name,
+      stored: () => _storedValue(
+        modeBloc.state.people.firstWhereOrNull((person) => person.id == event.personId),
+        event.field,
+      ),
+    );
     final pending = Map<(String, OcptPersonField), String>.of(state.pendingFieldEdits)
       ..[(event.personId, event.field)] = event.rawValue;
     emitter(state.copyWithFieldEditTyped(pendingFieldEdits: pending));
@@ -325,13 +339,16 @@ class OcptResourcesPeopleBloc
   /// no project is open; a failed outcome raises the mode's write error and reads nothing.
   Future<void> _writeCatalogueChange({
     required Future<OcptDatabaseOutcome> Function(OcptOpenProjectModel project) action,
+    OcptEditBases editBases = const {},
   }) async {
     final project = _projectsManager.currentProject;
     if (project == null) {
       return;
     }
 
-    final written = await action(project);
+    final written = await writeImmediately(
+      () => ocptRunWithEditBases(editBases, () => action(project)),
+    );
     if (written.isError) {
       addToMode(const OcptResourcesWriteFailedEvent());
       return;
@@ -463,6 +480,7 @@ class OcptResourcesPeopleBloc
     OcptResourcesPositionUpdatedEvent event,
     Emitter<OcptResourcesPeopleState> emitter,
   ) => _writeCatalogueChange(
+    editBases: {('person_positions', event.id): event.bases},
     action: (project) => _peopleService.updatePosition(
       database: project.database,
       id: event.id,
@@ -538,6 +556,7 @@ class OcptResourcesPeopleBloc
     OcptResourcesUnavailabilityUpdatedEvent event,
     Emitter<OcptResourcesPeopleState> emitter,
   ) => _writeCatalogueChange(
+    editBases: {('person_unavailabilities', event.id): event.bases},
     action: (project) => _peopleService.updateUnavailability(
       database: project.database,
       id: event.id,
@@ -574,6 +593,7 @@ class OcptResourcesPeopleBloc
     }
 
     await _writeCatalogueChange(
+      editBases: _basesOfPerson(event.personId, {'photoAssetId': (person) => person.photoAssetId}),
       action: (project) async {
         final added = await _peopleService.setPersonPhoto(
           database: project.database,
@@ -591,6 +611,7 @@ class OcptResourcesPeopleBloc
     OcptResourcesPersonPhotoClearedEvent event,
     Emitter<OcptResourcesPeopleState> emitter,
   ) => _writeCatalogueChange(
+    editBases: _basesOfPerson(event.personId, {'photoAssetId': (person) => person.photoAssetId}),
     action: (project) =>
         _peopleService.clearPersonPhoto(database: project.database, personId: event.personId),
   );
@@ -611,6 +632,9 @@ class OcptResourcesPeopleBloc
     }
 
     await _writeCatalogueChange(
+      editBases: _basesOfPerson(event.personId, {
+        'imageRightsAssetId': (person) => person.imageRightsAssetId,
+      }),
       action: (project) async {
         final added = await _peopleService.setImageRightsDocument(
           database: project.database,
@@ -629,6 +653,9 @@ class OcptResourcesPeopleBloc
     OcptResourcesImageRightsDocumentClearedEvent event,
     Emitter<OcptResourcesPeopleState> emitter,
   ) => _writeCatalogueChange(
+    editBases: _basesOfPerson(event.personId, {
+      'imageRightsAssetId': (person) => person.imageRightsAssetId,
+    }),
     action: (project) => _peopleService.clearImageRightsDocument(
       database: project.database,
       personId: event.personId,
@@ -643,22 +670,11 @@ class OcptResourcesPeopleBloc
   Future<OcptDatabaseOutcome> _writeAllPendingFields({
     required OcptProjectDatabase database,
     required Map<(String, OcptPersonField), String> pending,
-  }) async {
-    for (final entry in pending.entries) {
-      final (personId, field) = entry.key;
-      final written = await _writeField(
-        database: database,
-        personId: personId,
-        field: field,
-        rawValue: entry.value,
-      );
-      if (written.isError) {
-        return written;
-      }
-    }
+  }) => writeEachEdit<(String, OcptPersonField), String>(pending, (key, value) {
+    final (personId, field) = key;
 
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
-  }
+    return _writeField(database: database, personId: personId, field: field, rawValue: value);
+  });
 
   /// Write a single field edit through `OcptPeopleService.updatePerson`, translating [field] into
   /// the matching named argument (see `OcptPersonField`'s own doc comment for the mapping).
@@ -828,4 +844,50 @@ class OcptResourcesPeopleBloc
         );
     }
   }
+
+  /// Get the bases of the columns [columns] of person [personId] as the mode shows them: what a
+  /// document is chosen over, and what a peer may have written over since.
+  OcptEditBases _basesOfPerson(
+    String personId,
+    Map<String, Object? Function(OcptPerson person)> columns,
+  ) {
+    final person = modeBloc.state.people.firstWhereOrNull((person) => person.id == personId);
+
+    return {
+      if (person != null)
+        ('people', personId): {for (final entry in columns.entries) entry.key: entry.value(person)},
+    };
+  }
+
+  /// Get the value [person] holds for [field]: the text, or the number of the two fields that are
+  /// numbers; null for a person the data no longer has.
+  static Object? _storedValue(OcptPerson? person, OcptPersonField field) => switch (field) {
+    _ when person == null => null,
+    OcptPersonField.firstName => person.firstName,
+    OcptPersonField.lastName => person.lastName,
+    OcptPersonField.email => person.email,
+    OcptPersonField.phone => person.phone,
+    OcptPersonField.addressLine1 => person.addressLine1,
+    OcptPersonField.addressLine2 => person.addressLine2,
+    OcptPersonField.postalCode => person.postalCode,
+    OcptPersonField.city => person.city,
+    OcptPersonField.region => person.region,
+    OcptPersonField.country => person.country,
+    OcptPersonField.minorNotes => person.minorNotes,
+    OcptPersonField.maxDailyPresenceMinutes => person.maxDailyPresenceMinutes,
+    OcptPersonField.commuteKmMilli => person.commuteKmMilli,
+    OcptPersonField.accommodationNotes => person.accommodationNotes,
+    OcptPersonField.travelNotes => person.travelNotes,
+    OcptPersonField.dietaryNotes => person.dietaryNotes,
+    OcptPersonField.allergies => person.allergies,
+    OcptPersonField.measurementHeight => person.measurementHeight,
+    OcptPersonField.measurementChest => person.measurementChest,
+    OcptPersonField.measurementWaist => person.measurementWaist,
+    OcptPersonField.measurementHips => person.measurementHips,
+    OcptPersonField.sizeTop => person.sizeTop,
+    OcptPersonField.sizeBottom => person.sizeBottom,
+    OcptPersonField.sizeShoes => person.sizeShoes,
+    OcptPersonField.hmcNotes => person.hmcNotes,
+    OcptPersonField.notes => person.notes,
+  };
 }

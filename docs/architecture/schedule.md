@@ -414,6 +414,15 @@ seven documents a production runs on.
 
 ## The alerts
 
+The `Alerts` tab also ends with a **`Consistency` section** (`OcptConsistencySection`, handed to
+`OcptScheduleAlertsPanel` as its `footer`) is drawn only once a rule of consistency can raise alerts
+for the schedule
+(`ocptModeHasConsistencyAlerts`): none reads a schedule table today, so it is not there, and the
+duplicates and contradictions a merge left belong to the resources and the budget
+([`sync.md`](sync.md)). When it appears it adds nothing to the counts, the summary or the day badges
+below, which
+are the schedule's own.
+
 - **`lib/models/rules/ocpt_schedule_alerts.dart`** (pure, no Flutter, no drift,
   no `Tr`) is what the mode says about a plan before the plan breaks: a sealed `OcptScheduleAlert`
   per kind, each carrying **ids and figures alone** — resolving a name and writing the sentence is
@@ -726,3 +735,13 @@ seven documents a production runs on.
   A dual dialogue is tested **cell by cell**: a row belongs to a day when any of its cells'
   source ranges overlaps one of the day's scenes (ADR 0035), and the `packed` presentation may
   still cut a pair between two pages, as it already cuts a speech without a `(MORE)`.
+
+## Conflicts
+
+The day card of the left dock, the timetable row of a block and the event row carry the dot of
+`OcptConflictRowMark` (a day counts what its slots, blocks and events hold, a deleted slot marks its
+day). The day and block inspectors, and each slot card, open with `OcptConflictInspectorGroup`;
+the weather, crew and block notes, the slot, guest and event notes tint their label and border while
+a conflict is open about them. `OcptScheduleConflictHost` flushes what is typed before a decision
+and, on a request to go to an object, selects its day (and its block), opens the inspector and,
+for a slot or an event, the day view.

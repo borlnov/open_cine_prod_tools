@@ -34,6 +34,10 @@ class OcptBudgetDetailField extends StatelessWidget {
   /// Whether the field is written as several lines.
   final bool multiline;
 
+  /// The SQL name of the table of the target and the column of the field, spelt as a stamp spells
+  /// it, or null for a field no conflict can be about: what tints the field while one is open.
+  final (String tableName, String columnName)? conflict;
+
   /// Class constructor
   const OcptBudgetDetailField({
     super.key,
@@ -45,6 +49,7 @@ class OcptBudgetDetailField extends StatelessWidget {
     this.hintText,
     this.errorText,
     this.multiline = false,
+    this.conflict,
   });
 
   /// Build the budget detail panel field as an [OcptBudgetInlineField].
@@ -58,6 +63,7 @@ class OcptBudgetDetailField extends StatelessWidget {
       hintText: hintText,
       errorText: errorText,
       multiline: multiline,
+      conflict: conflict == null ? null : (conflict!.$1, targetId, conflict!.$2),
       onChanged: onFieldChanged == null ? null : (value) => onFieldChanged(targetId, field, value),
     );
   }

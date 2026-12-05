@@ -5,48 +5,55 @@
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
-import 'package:open_cine_prod_tools/managers/ocpt_database_result_abort.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_lineage.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_three_way_merge.dart';
-import 'package:open_cine_prod_tools/models/sync/ocpt_screenplay_merge_conflict.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_decided_conflicts.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_frontier_merge.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_screenplay_merge_outcome.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 
-/// The three-way line merge for a screenplay's `fountainText` — the one column `OcptMergeService`
-/// never resolves generically (see its own doc comment): it reconciles the whole document by
-/// content instead of picking one side outright.
+/// The text half of the changeset engine: it seals a screenplay's edits into revisions before they
+/// are pushed, and merges the revisions another replica sent into the text this one holds.
 ///
-/// [mergeIncomingFountainText] is handed the *incoming* full text a changeset carries for one
-/// screenplay. It:
+/// The text of a screenplay is not a column the replicas overwrite one another's: each holds its
+/// own working text (`screenplays.fountainText`, local to it), and what they exchange are the
+/// immutable revisions of its history (`screenplay_revisions`). Two replicas that edited apart have
+/// two revisions neither descends from — two **leaves** of the history — and the text of a replica
+/// is the merge of its leaves ([ocptMergeFrontier]): a three-way merge against their common
+/// ancestor, exact however many saves each side made, and still there once every snapshot has been
+/// pruned.
 ///
-/// 1. Reads the screenplay's current local text through [screenplayService]. Identical to the
-///    incoming text already (a replay, or an edit this replica made too) needs no merge at all.
-/// 2. Finds the merge base — see [_nearestCommonBaseText] for the heuristic, and what happens when
-///    none is found.
-/// 3. Runs [ocptThreeWayMerge] against that base, the local text and the incoming text.
-///    - **Clean**: the merged text is written back through
-///      `OcptScreenplayService.reconcileScreenplayText` — the very same core `saveScreenplayText`
-///      runs on a user's own edit — so scenes, cast, coverage and breakdown reconcile exactly as
-///      they would after an ordinary save, stamped by a freshly seeded [OcptRowStampService]
-///      advancing this device's own clock (tagged [OcptSnapshotReason.merge]).
-///    - **Conflict**: nothing is written at all. The local text stays exactly as it stood, and an
-///      [OcptScreenplayMergeConflict] is returned for the caller (`OcptMergeService`, and
-/// ultimately whatever collects them for a conflict view) to record.
+/// 1. [sealAll] records the edits not yet in the history, at every push; [mergeScreenplay] does so
+///    first, so a merge is always between sealed revisions.
+/// 2. [mergeScreenplay] takes every leaf of the history. One leaf is the text, whether it is the
+///    replica's own head or a revision that descends from it. Several are merged, **and the merge
+///    is written nowhere**: it is a function of the leaves, which every replica that holds the
+///    same revisions computes the same, so no replica's merge is a new fact the others would have
+///    to merge in turn. It is the next edit that records it, as a revision written over all the
+///    leaves of the head, which is what takes them off everyone's frontier.
+/// 3. On a passage both sides changed differently, the side whose revision was written last (by
+///    `(authorVersion, authorDeviceId)`) is kept in the text and the other is written to
+///    `sync_conflicts`, one row per passage with an id derived from the step of the merge, so the
+///    replicas that detect it write one row. Where the two have no common ancestor to reconstruct
+///    (a history not yet whole, an older build), the whole text of the side written last is kept,
+///    and the other whole text is the conflict.
+///
+/// Every text a merge writes goes through `OcptScreenplayService.reconcileScreenplayText`, the very
+/// core a user's save runs, so scenes, cast, coverage and breakdown follow.
 ///
 /// Runs with **no [OcptProjectDatabase.refusesUserWrite] guard**: an incoming merge is the engine
-/// path, not a user edit (see that guard's own doc comment), and it must go through even while a
-/// version preview is open. `screenplayService.reconcileScreenplayText` never checks it either, by
-/// design — see that method's own doc comment.
+/// path, not a user edit, and it must go through even while a version preview is open.
 class OcptScreenplayMergeService extends AbsOcptService {
-  /// The screenplay service whose extracted reconciliation core writes a clean merge back.
+  /// The screenplay service whose reconciliation core writes a merged text.
   ///
   /// Borrowed from the projects manager, which owns and disposes it: this service never initialises
   /// or disposes it.
   final OcptScreenplayService screenplayService;
 
-  /// Resolves the device id a clean merge's own write is stamped with.
+  /// Resolves the device id this replica's own writes are stamped with.
   final OcptDeviceIdGetter deviceId;
 
   /// Class constructor
@@ -56,133 +63,255 @@ class OcptScreenplayMergeService extends AbsOcptService {
     required this.deviceId,
   });
 
-  /// Merge [incomingText] into the screenplay [screenplayId]'s current text on [fileDatabase],
-  /// writing a clean result back and answering `ok` with no value, or leaving the text untouched
-  /// and answering the [OcptScreenplayMergeConflict] to record when the two sides overlap. See this
-  /// class's own doc comment for the full algorithm.
+  /// Seal the working text of every live screenplay of [fileDatabase] into its history, when it
+  /// differs from what this replica last exchanged: what a push does before it collects what to
+  /// send. A screenplay with no text and no history is left alone.
   ///
-  /// A text that cannot be read, a base that cannot be found out, or a write that fails is
-  /// answered as a failure, with the type of what failed as its `extraInfo`.
+  /// The very same text on two replicas that start sharing at the same moment gives the same root
+  /// revision, so it is also what brings a project shared by an older build up to date.
   @useResult
-  Future<OcptDatabaseResult<OcptScreenplayMergeConflict>> mergeIncomingFountainText({
+  Future<OcptDatabaseOutcome> sealAll({required OcptProjectDatabase fileDatabase}) => guardOutcome(
+    "sealAll",
+    () async {
+      await fileDatabase.transaction(() async {
+        final screenplays = await (fileDatabase.select(
+          fileDatabase.ocptScreenplaysTable,
+        )..where((table) => table.isDeleted.not())).get();
+        if (screenplays.isEmpty) {
+          return;
+        }
+
+        final thisDevice = await deviceId();
+        final stamps = await OcptRowStampService.seed(database: fileDatabase, deviceId: thisDevice);
+        for (final screenplay in screenplays) {
+          await OcptScreenplayLineage.seal(
+            database: fileDatabase,
+            screenplayId: screenplay.id,
+            workingText: screenplay.fountainText,
+            stamps: stamps,
+            deviceId: thisDevice,
+          );
+        }
+
+        await stamps.flush(fileDatabase);
+      });
+    },
+  );
+
+  /// Bring the text of the screenplay [screenplayId] of [fileDatabase] up to date with every
+  /// revision it holds: seal the working text, merge the leaves of the history, record what the
+  /// merge set aside, and write the result back when it differs from the working text. Answers
+  /// how it ended ([OcptScreenplayMergeOutcome]): a written text has derived everything from it
+  /// already, and a merge that cannot rebuild a text it needs writes nothing and says it waits.
+  ///
+  /// Answers `unchanged` for a screenplay this replica does not hold, or holds only as a
+  /// tombstone, and for one whose leaves are the ones it already integrated.
+  @useResult
+  Future<OcptDatabaseResult<OcptScreenplayMergeOutcome>> mergeScreenplay({
     required OcptProjectDatabase fileDatabase,
     required String screenplayId,
-    required String incomingText,
-  }) => guardResult("mergeIncomingFountainText", () async {
-    final localText = (await screenplayService
-        .loadScreenplayText(database: fileDatabase, screenplayId: screenplayId)
-        .valueOrAbort())!;
-
-    if (localText == incomingText) {
-      // Nothing to merge: either a replay of a changeset already reflected here, or this replica
-      // made the exact same edit independently.
-      return null;
+  }) => guardResult("mergeScreenplay", () async {
+    final screenplay = await (fileDatabase.select(
+      fileDatabase.ocptScreenplaysTable,
+    )..where((table) => table.id.equals(screenplayId))).getSingleOrNull();
+    if (screenplay == null) {
+      return OcptScreenplayMergeOutcome.unchanged;
     }
+    // The text of an episode that is deleted is merged all the same, so that restoring it brings
+    // back everything typed meanwhile; nothing is derived from it until it is live again.
+    final isDeleted = screenplay.isDeleted;
 
-    final baseText = await _nearestCommonBaseText(
-      database: fileDatabase,
-      screenplayId: screenplayId,
-    );
-    if (baseText == null) {
-      logger.w(
-        "No screenplay_snapshots row found at all for screenplay '$screenplayId': an incoming "
-        "text edit can't be diffed against a common base, so it is surfaced as a full-text "
-        "conflict rather than guessed at",
-      );
-      return OcptScreenplayMergeConflict(
+    return fileDatabase.transaction(() async {
+      final thisDevice = await deviceId();
+      final stamps = await OcptRowStampService.seed(database: fileDatabase, deviceId: thisDevice);
+
+      final head = await OcptScreenplayLineage.seal(
+        database: fileDatabase,
         screenplayId: screenplayId,
-        baseText: '',
-        localText: localText,
-        incomingText: incomingText,
+        workingText: screenplay.fountainText,
+        stamps: stamps,
+        deviceId: thisDevice,
       );
-    }
 
-    final result = ocptThreeWayMerge(base: baseText, left: localText, right: incomingText);
+      final texts = OcptRevisionTexts(
+        rows: await OcptScreenplayLineage.loadRevisions(
+          database: fileDatabase,
+          screenplayId: screenplayId,
+        ),
+        headIds: OcptScreenplayLineage.splitIds(head?.headRevisionIds),
+        headText: head?.headText,
+        checkpoints: await OcptScreenplayLineage.loadCheckpoints(
+          database: fileDatabase,
+          screenplayId: screenplayId,
+        ),
+      );
 
-    switch (result) {
-      case OcptCleanThreeWayMerge(:final mergedText):
-        await _writeMergedText(
-          fileDatabase: fileDatabase,
-          screenplayId: screenplayId,
-          mergedText: mergedText,
+      final leaves = texts.graph.leaves();
+      if (leaves.isEmpty || OcptScreenplayLineage.joinIds(leaves) == head?.headRevisionIds) {
+        await stamps.flush(fileDatabase);
+
+        return OcptScreenplayMergeOutcome.unchanged;
+      }
+
+      final merge = ocptMergeFrontier(graph: texts.graph, frontier: leaves, textOf: texts.textOf);
+      if (merge == null) {
+        logger.w("A revision of a screenplay cannot be reconstructed: the merge waits for it");
+
+        return OcptScreenplayMergeOutcome.waiting;
+      }
+
+      final decided = await _decidedConflicts(database: fileDatabase, screenplayId: screenplayId);
+      for (final conflict in merge.conflicts) {
+        if (decided.isAbout(conflict)) {
+          // Each side decided about this very conflict: the decisions, which stand side by side,
+          // reopen it. A second row would only be a conflict about a conflict.
+          continue;
+        }
+
+        await OcptScreenplayLineage.writeConflict(
+          database: fileDatabase,
+          stamps: stamps,
+          row: OcptScreenplayLineage.conflictRow(
+            screenplayId: screenplayId,
+            conflict: conflict,
+            detectedAt: texts.rowOf(conflict.leafId)!.createdAt,
+          ),
         );
-        return null;
-      case OcptThreeWayMergeConflict():
-        return OcptScreenplayMergeConflict(
-          screenplayId: screenplayId,
-          baseText: baseText,
-          localText: localText,
-          incomingText: incomingText,
-        );
-    }
+      }
+
+      var isTextWritten = false;
+      // What the replica holds once its own edits are sealed: the head's text, or nothing.
+      if (merge.text != (head?.headText ?? screenplay.fountainText)) {
+        // The text of the history differs from what the replica holds: it is the replica's text
+        // now.
+        if (isDeleted) {
+          await (fileDatabase.update(fileDatabase.ocptScreenplaysTable)
+                ..where((table) => table.id.equals(screenplayId)))
+              .write(OcptScreenplaysTableCompanion(fountainText: Value(merge.text)));
+        } else {
+          await screenplayService.reconcileScreenplayText(
+            database: fileDatabase,
+            screenplayId: screenplayId,
+            fountainText: merge.text,
+            snapshotReason: OcptSnapshotReason.merge,
+            stamps: stamps,
+            isIncomingMerge: true,
+            updatedAt: _latestCreatedAt(texts, leaves),
+          );
+        }
+        isTextWritten = !isDeleted;
+      }
+
+      await OcptScreenplayLineage.saveHead(
+        database: fileDatabase,
+        screenplayId: screenplayId,
+        revisionIds: leaves,
+        text: merge.text,
+      );
+      await _keepCheckpoints(
+        database: fileDatabase,
+        screenplayId: screenplayId,
+        texts: texts,
+        leaves: leaves,
+      );
+      await stamps.flush(fileDatabase);
+
+      return isTextWritten
+          ? OcptScreenplayMergeOutcome.written
+          : OcptScreenplayMergeOutcome.unchanged;
+    });
   });
 
-  /// Write [mergedText] back as the screenplay [screenplayId]'s new text, through
-  /// `OcptScreenplayService.reconcileScreenplayText`, seeding and flushing its own
-  /// [OcptRowStampService] around one transaction — nested inside
-  /// `OcptMergeService.applyChangeset`'s own already-open `defer_foreign_keys` transaction when
-  /// called from there, and a transaction of its own when [mergeIncomingFountainText] is called
-  /// directly, as this class's own tests do.
-  Future<void> _writeMergedText({
+  /// Rerun what is derived from the screenplay [screenplayId]'s current text on [fileDatabase] —
+  /// its scene index, its cast, its coverage and its breakdown tags, the way a merge does after
+  /// writing a text — without writing any text, for a screenplay whose scenes another replica sent
+  /// while its text did not change.
+  ///
+  /// Answers `ok` with nothing to do for a screenplay this replica does not hold, or holds only as
+  /// a tombstone. Like a merge, it is the engine path: no preview guard, and nothing is created or
+  /// tombstoned in the scene index.
+  @useResult
+  Future<OcptDatabaseOutcome> deriveFromCurrentText({
     required OcptProjectDatabase fileDatabase,
     required String screenplayId,
-    required String mergedText,
-  }) => fileDatabase.transaction(() async {
-    final stamps = await OcptRowStampService.seed(
-      database: fileDatabase,
-      deviceId: await deviceId(),
-    );
+  }) => guardOutcome("deriveFromCurrentText", () async {
+    final screenplay = await (fileDatabase.select(
+      fileDatabase.ocptScreenplaysTable,
+    )..where((table) => table.id.equals(screenplayId) & table.isDeleted.not())).getSingleOrNull();
+    if (screenplay == null) {
+      return;
+    }
 
-    await screenplayService.reconcileScreenplayText(
-      database: fileDatabase,
-      screenplayId: screenplayId,
-      fountainText: mergedText,
-      snapshotReason: OcptSnapshotReason.merge,
-      stamps: stamps,
-    );
+    await fileDatabase.transaction(() async {
+      final stamps = await OcptRowStampService.seed(
+        database: fileDatabase,
+        deviceId: await deviceId(),
+      );
 
-    await stamps.flush(fileDatabase);
+      await screenplayService.reconcileDerivedData(
+        database: fileDatabase,
+        screenplayId: screenplayId,
+        fountainText: screenplay.fountainText,
+        stamps: stamps,
+        isIncomingMerge: true,
+      );
+
+      await stamps.flush(fileDatabase);
+    });
   });
 
-  /// Get the nearest common ancestor text for screenplay [screenplayId]'s merge, or `null` when
-  /// none
-  /// can be found at all.
-  ///
-  /// **Heuristic:** the most recently created live (non-pruned) `screenplay_snapshots` row for
-  /// [screenplayId] currently visible in [database]. This works because every whole-text overwrite
-  /// of a screenplay — an ordinary save, a restore, or a previous merge — snapshots the text as it
-  /// stood *immediately before* that overwrite (`OcptScreenplayService`'s own snapshot policy), and
-  /// because `screenplay_snapshots` is an ordinary synchronised table: the row a replica's own last
-  /// save inserted, and the row the *other* replica's last save inserted, both eventually exist on
-  /// both sides. For the single-generation divergence the merge tests cover — each replica making
-  /// exactly one offline edit from a shared, unedited starting text — both of those rows hold the
-  /// very same content, so whichever one happens to be newest by `createdAt` is already the right
-  /// answer.
-  ///
-  /// **Known limitation, left for later work:** when either replica has made *several* successive
-  /// offline saves before syncing, its own newest snapshot only predates its own *last* save, not
-  /// necessarily the point the two replicas last actually agreed — picking the newest available
-  /// snapshot in that case can diff against a base that already includes one side's own earlier,
-  /// unrelated edits. Nothing here detects that case; it simply merges against the newest text it
-  /// can find, which is why this heuristic is documented rather than assumed self-evidently
-  /// correct.
-  ///
-  /// Returns `null` when [screenplayId] has no live snapshot row at all — pruning
-  /// (`OcptScreenplayService.maxSnapshotsPerScreenplay`) removed every candidate, or the screenplay
-  /// was never saved through `saveScreenplayText`/a merge in the first place — which
-  /// [mergeIncomingFountainText] surfaces as a full-text conflict rather than merging against a
-  /// guess.
-  Future<String?> _nearestCommonBaseText({
+  /// Get what the decisions of the screenplay [screenplayId] sealed, to tell on which side of a
+  /// later merge each of them is.
+  Future<OcptDecidedConflicts> _decidedConflicts({
     required OcptProjectDatabase database,
     required String screenplayId,
   }) async {
-    final snapshot =
-        await (database.select(database.ocptScreenplaySnapshotsTable)
-              ..where((table) => table.screenplayId.equals(screenplayId) & table.isDeleted.not())
-              ..orderBy([(table) => OrderingTerm.desc(table.createdAt)])
-              ..limit(1))
-            .getSingleOrNull();
+    final conflictIds = {
+      for (final conflict in await (database.select(
+        database.ocptSyncConflictsTable,
+      )..where((table) => table.screenplayId.equals(screenplayId))).get())
+        conflict.id,
+    };
+    final decisions = await database.select(database.ocptSyncConflictDecisionsTable).get();
 
-    return snapshot?.fountainText;
+    return OcptDecidedConflicts([
+      for (final decision in decisions)
+        if (conflictIds.contains(decision.conflictId) && decision.revisionId.isNotEmpty)
+          (
+            conflictId: decision.conflictId,
+            revisionId: decision.revisionId,
+            outcomeText: decision.outcomeText,
+          ),
+    ]);
   }
+
+  /// Keep the texts the merge rebuilt on the way to the leaves, the leaves' own, and the head's
+  /// when it is one revision at an aligned depth, so the next rebuild starts from them.
+  Future<void> _keepCheckpoints({
+    required OcptProjectDatabase database,
+    required String screenplayId,
+    required OcptRevisionTexts texts,
+    required List<String> leaves,
+  }) {
+    final checkpoints = texts.takeNewCheckpoints();
+    for (final leafId in leaves) {
+      final text = texts.textOf(leafId);
+      if (text != null) {
+        checkpoints[leafId] = (depth: texts.depthOf(leafId), text: text);
+      }
+    }
+
+    return OcptScreenplayLineage.saveCheckpoints(
+      database: database,
+      screenplayId: screenplayId,
+      checkpoints: checkpoints,
+      keepIds: leaves,
+    );
+  }
+
+  /// Get the creation time of the latest of the revisions [ids]: the same on every replica that
+  /// holds them, so a merge does not make each of them stamp a different one and send it back.
+  DateTime _latestCreatedAt(OcptRevisionTexts texts, Iterable<String> ids) => ids
+      .map((id) => texts.rowOf(id)!.createdAt)
+      .reduce((latest, next) => next.isAfter(latest) ? next : latest);
 }

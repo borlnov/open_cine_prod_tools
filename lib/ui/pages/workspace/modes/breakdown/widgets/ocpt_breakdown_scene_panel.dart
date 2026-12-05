@@ -9,7 +9,10 @@ import 'package:open_cine_prod_tools/models/ocpt_breakdown_scene.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_breakdown_legend.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_breakdown_scene_bars.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_scene_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_category_legend.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_breakdown_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
@@ -118,14 +121,18 @@ class OcptBreakdownScenePanel extends StatelessWidget {
                     ),
                   ),
                 )
-              : ListView.builder(
-                  itemCount: scenes.length,
-                  itemBuilder: (context, index) => _SceneEntry(
-                    scene: scenes[index],
-                    targetById: targetById,
-                    isSelected: scenes[index].id == selectedSceneId,
-                    onTap: () => onSceneSelected(scenes[index].id),
-                    onWarningTap: () => onWarningTapped(scenes[index].id),
+              : OcptRevealScrollTarget(
+                  indexOf: _sceneIndexOf,
+                  builder: (context, controller) => ListView.builder(
+                    controller: controller,
+                    itemCount: scenes.length,
+                    itemBuilder: (context, index) => _SceneEntry(
+                      scene: scenes[index],
+                      targetById: targetById,
+                      isSelected: scenes[index].id == selectedSceneId,
+                      onTap: () => onSceneSelected(scenes[index].id),
+                      onWarningTap: () => onWarningTapped(scenes[index].id),
+                    ),
                   ),
                 ),
         ),
@@ -138,6 +145,16 @@ class OcptBreakdownScenePanel extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  /// Get the index of the entry of the scene a `scenes` row names, or null for any other row.
+  int? _sceneIndexOf(String tableName, String rowId) {
+    if (tableName != 'scenes') {
+      return null;
+    }
+    final index = scenes.indexWhere((scene) => scene.id == rowId);
+
+    return index < 0 ? null : index;
   }
 }
 
@@ -250,6 +267,11 @@ class _SceneEntry extends StatelessWidget {
                     ),
                   ],
                 ),
+              ),
+              OcptConflictRowMark(
+                tableName: 'scenes',
+                rowId: scene.id,
+                mode: OcptWorkspaceMode.breakdown,
               ),
               Padding(
                 padding: const EdgeInsets.only(left: 8),

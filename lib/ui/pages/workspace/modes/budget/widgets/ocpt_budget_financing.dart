@@ -27,6 +27,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_financing_row_figures.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_financing_total_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_financing_tree_row.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_empty_mode.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_horizontal_scroll_view.dart';
 
@@ -239,10 +240,14 @@ class OcptBudgetFinancing extends StatelessWidget {
                               icon: Icons.savings_outlined,
                               message: tr.budgetFinancingEmptyHint,
                             )
-                          : ListView.builder(
-                              itemCount: rows.length,
-                              itemBuilder: (context, index) =>
-                                  _OcptBudgetFinancingRowEntry(financing: this, row: rows[index]),
+                          : OcptRevealScrollTarget(
+                              indexOf: (tableName, rowId) => _rowIndexOf(rows, tableName, rowId),
+                              builder: (context, controller) => ListView.builder(
+                                controller: controller,
+                                itemCount: rows.length,
+                                itemBuilder: (context, index) =>
+                                    _OcptBudgetFinancingRowEntry(financing: this, row: rows[index]),
+                              ),
                             ),
                     ),
                     if (!isEmpty)
@@ -269,6 +274,24 @@ class OcptBudgetFinancing extends StatelessWidget {
         ],
       ],
     );
+  }
+
+  /// Get the index in [rows] of the row showing the object `(tableName, rowId)`, or null when no
+  /// row does.
+  int? _rowIndexOf(List<OcptBudgetFinancingTreeRow> rows, String tableName, String rowId) {
+    final index = rows.indexWhere(
+      (row) => switch (row) {
+        OcptBudgetFinancingResourceTreeRow() =>
+          tableName == 'budget_resources' && row.resource.id == rowId,
+        OcptBudgetFinancingRevenueTreeRow() =>
+          tableName == 'budget_revenues' && row.revenue.id == rowId,
+        OcptBudgetFinancingReceiptTreeRow() =>
+          tableName == 'budget_entries' && row.entry.id == rowId,
+        OcptBudgetFinancingFamilyTreeRow() => false,
+      },
+    );
+
+    return index < 0 ? null : index;
   }
 
   /// Get the quote's own total, read **tax-inclusive always** — money coming in is always read

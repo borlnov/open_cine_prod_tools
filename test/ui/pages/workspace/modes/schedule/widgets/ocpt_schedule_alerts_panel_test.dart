@@ -124,9 +124,11 @@ Future<void> _pumpPanel(
   Map<String, OcptShootingSlot> slotById = const {},
   Map<String, OcptShootingDayBlock> blockById = const {},
   ValueChanged<String>? onDayOpenRequested,
+  Widget? footer,
 }) => tester.pumpWidget(
   _wrapInApp(
     OcptScheduleAlertsPanel(
+      footer: footer,
       alerts: alerts,
       personById: personById,
       roleById: roleById,
@@ -225,4 +227,25 @@ void main() {
 
     expect(openedDayId, "day-1");
   });
+
+  testWidgets(
+    "a footer sits below the empty hint and below the cards, whose summary is unchanged",
+    (tester) async {
+      await _pumpPanel(tester, alerts: const [], footer: const Text("footer body"));
+
+      expect(find.text("The plan raises nothing to look at."), findsOneWidget);
+      expect(find.text("footer body"), findsOneWidget);
+
+      await _pumpPanel(
+        tester,
+        alerts: const [OcptScheduleRoleUncastAlert(roleId: "role-1")],
+        roleById: {"role-1": _buildRole(id: "role-1", name: "ANNA")},
+        footer: const Text("footer body"),
+      );
+
+      expect(find.text("1 issue · none blocking"), findsOneWidget);
+      expect(find.text("ANNA has no actor cast yet."), findsOneWidget);
+      expect(find.text("footer body"), findsOneWidget);
+    },
+  );
 }

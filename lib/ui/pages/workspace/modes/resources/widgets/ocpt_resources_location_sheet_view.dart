@@ -157,6 +157,7 @@ class OcptResourcesLocationSheetView extends StatelessWidget {
               required endMinute,
               required kind,
               required note,
+              required bases,
             }) => locationsBloc.add(
               OcptResourcesLocationAvailabilityUpdatedEvent(
                 id: id,
@@ -168,6 +169,7 @@ class OcptResourcesLocationSheetView extends StatelessWidget {
                 endMinute: endMinute,
                 kind: kind,
                 note: note,
+                bases: bases,
               ),
             ),
         onAvailabilityAdded:

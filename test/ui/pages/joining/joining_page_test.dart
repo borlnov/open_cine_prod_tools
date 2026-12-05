@@ -19,6 +19,7 @@ import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_secrets_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
@@ -28,6 +29,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_invite.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
+import 'package:open_cine_prod_tools/ui/pages/joining/join_failure.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/join_step.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/joining_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/joining_state.dart';
@@ -35,26 +37,50 @@ import 'package:open_cine_prod_tools/ui/pages/joining/joining_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_manual_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_scanner_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_status_overlay.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+/// The navigator [_wrapWithLocalization] mounts, so [_RecordingRouterManager.pop] can close a
+/// dialog opened through `showDialog` exactly as the real `GoRouter.pop` would.
+final _navigatorKey = GlobalKey<NavigatorState>();
 
 /// Wraps [child] with the app theme and the localization delegates so `Tr.of` lookups resolve in
 /// tests, exactly as `sharing_page_test.dart` already does.
 Widget _wrapWithLocalization(Widget child) => MaterialApp(
+  navigatorKey: _navigatorKey,
   theme: ocpt_theme.ocptTheme.lightThemeData,
   localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
   supportedLocales: Tr.delegate.supportedLocales,
   home: child,
 );
 
+/// A secrets manager nothing ever asks for a secret: the join this page's tests run is stubbed
+/// before it would touch one.
+class _UnusedSecretsManager extends OcptSecretsManager {
+  /// Class constructor
+  _UnusedSecretsManager({required super.propertiesGetter, required super.confGetter});
+}
+
 /// An [OcptSyncManager] whose [joinFromRelay] fails immediately rather than reaching the real
 /// network — this page's own tests only care that pressing "Rejoindre" doesn't crash the widget
 /// tree, exactly what `joining_bloc_test.dart`'s own `_FakeSyncManager` exists to cover more
 /// thoroughly (its stub instead returns a real path, which none of these tests need).
 class _FailFastSyncManager extends OcptSyncManager {
+  /// How many times [joinFromRelay] was called.
+  int joinCallCount = 0;
+
   /// Class constructor
   _FailFastSyncManager()
     : super(
+        pairingService: OcptPairingService(
+          logger: const SilentLogger(),
+          secretsManager: _UnusedSecretsManager(
+            propertiesGetter: () => throw UnimplementedError(),
+            confGetter: () => throw UnimplementedError(),
+          ),
+        ),
         changesetService: const OcptChangesetService(
           logger: SilentLogger(),
           mergeService: OcptMergeService(logger: SilentLogger()),
@@ -69,7 +95,11 @@ class _FailFastSyncManager extends OcptSyncManager {
     required OcptPairingService pairingService,
     required Uri relayBaseUri,
     required String token,
-  }) async => const ResultWithStatus(status: OcptSyncFlowStatus.unreachable);
+  }) async {
+    joinCallCount++;
+
+    return const ResultWithStatus(status: OcptSyncFlowStatus.unreachable);
+  }
 }
 
 /// A [PlatformManager] whose [isMobile] is stubbed to true, so [_joiningExportManager] never
@@ -96,8 +126,19 @@ OcptExportManager _joiningExportManager() => OcptExportManager(
 /// asking `path_provider`, which never answers under a plain `flutter test` run: the join a test
 /// submits resolves its folder through it before reaching [_FailFastSyncManager].
 class _TestProjectsManager extends OcptProjectsManager {
+  /// The project files [deleteProjectCopy] was asked to delete, in order.
+  final List<String> deletedPaths = [];
+
   /// Class constructor
   _TestProjectsManager({super.propertiesManager}) : super(appLanguageCode: () => "en");
+
+  /// Record the path, and delete its folder without the project open or the recent projects the
+  /// real one looks at, which a manager never initialised has none of.
+  @override
+  Future<void> deleteProjectCopy(String projectFilePath) async {
+    deletedPaths.add(projectFilePath);
+    Directory(p.dirname(projectFilePath)).deleteSync(recursive: true);
+  }
 
   /// Answer with the system temporary directory.
   @override
@@ -120,6 +161,7 @@ class _TestableJoiningBloc extends OcptJoiningBloc {
          projectsManager: projectsManager,
          routerManager: routerManager,
          exportManager: _joiningExportManager(),
+         retryDelays: const [],
        );
 
   /// Pushes [state] directly onto the bloc's own stream, bypassing every event handler.
@@ -133,6 +175,15 @@ class _RecordingRouterManager extends OcptRouterManager {
   /// The last route [replace] was called with, or null if it never was.
   OcptRoute? replacedRoute;
 
+  /// Pop the route of the test's own navigator, when it can pop, so a dialog genuinely closes.
+  @override
+  void pop<Y extends Object?>([Y? result]) {
+    final navigator = _navigatorKey.currentState;
+    if (navigator != null && navigator.canPop()) {
+      navigator.pop(result);
+    }
+  }
+
   /// Record the route replaced, and answer with nothing.
   @override
   Future<Y?> replace<Y extends Object?>(
@@ -145,6 +196,13 @@ class _RecordingRouterManager extends OcptRouterManager {
     return null;
   }
 }
+
+/// An invite for the states these tests push.
+final _invite = OcptRelayInvite(
+  relayBaseUri: Uri.parse("https://relay.example.org/"),
+  projectId: "project-abc",
+  token: "token-1",
+);
 
 /// Run the tests of the joining page.
 void main() {
@@ -168,7 +226,7 @@ void main() {
     if (managers.isRegistered<OcptRouterManager>()) {
       await managers.unregister<OcptRouterManager>();
     }
-    managers.registerSingleton<OcptRouterManager>(OcptRouterManager());
+    managers.registerSingleton<OcptRouterManager>(_RecordingRouterManager());
 
     // `OcptJoiningView` reads this directly (not through the bloc) to pick its default tab and to
     // gate the real camera scanner off desktop — registered here as a plain desktop instance,
@@ -192,6 +250,7 @@ void main() {
       projectsManager: _TestProjectsManager(propertiesManager: propertiesManager),
       routerManager: OcptRouterManager(),
       exportManager: _joiningExportManager(),
+      retryDelays: const [],
     );
     addTearDown(bloc.close);
 
@@ -264,6 +323,264 @@ void main() {
     expect(find.text(tr.joiningScannerUnavailableTitle), findsOneWidget);
     expect(find.text(tr.joiningScannerUnavailableMessage), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("a card replaces the forms when the secure storage is unavailable", (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final bloc = _TestableJoiningBloc(
+      syncManager: OcptSyncManager(
+        changesetService: const OcptChangesetService(
+          logger: SilentLogger(),
+          mergeService: OcptMergeService(logger: SilentLogger()),
+        ),
+      ),
+      projectsManager: _TestProjectsManager(propertiesManager: propertiesManager),
+      routerManager: OcptRouterManager(),
+    );
+    addTearDown(bloc.close);
+
+    await tester.pumpWidget(
+      _wrapWithLocalization(
+        BlocProvider<OcptJoiningBloc>.value(value: bloc, child: const OcptJoiningView()),
+      ),
+    );
+    await tester.pump();
+    final tr = Tr.of(tester.element(find.byType(OcptJoiningView)));
+    expect(find.text(tr.secureStorageUnavailableTitle), findsNothing);
+    expect(find.byType(OcptJoiningManualView), findsOneWidget);
+
+    bloc.pushTestState(bloc.state.copyWithSecureStorage(isAvailable: false));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text(tr.secureStorageUnavailableTitle), findsOneWidget);
+    expect(find.text(tr.secureStorageUnavailableMessage), findsOneWidget);
+    expect(find.text(tr.secureStorageUnavailableWorkaround), findsOneWidget);
+    expect(find.byType(OcptJoiningManualView), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("the overlay says it is trying again while the download is retried", (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final bloc = _TestableJoiningBloc(
+      syncManager: OcptSyncManager(
+        changesetService: const OcptChangesetService(
+          logger: SilentLogger(),
+          mergeService: OcptMergeService(logger: SilentLogger()),
+        ),
+      ),
+      projectsManager: _TestProjectsManager(propertiesManager: propertiesManager),
+      routerManager: OcptRouterManager(),
+    );
+    addTearDown(bloc.close);
+
+    await tester.pumpWidget(
+      _wrapWithLocalization(
+        BlocProvider<OcptJoiningBloc>.value(value: bloc, child: const OcptJoiningView()),
+      ),
+    );
+    await tester.pump();
+    final tr = Tr.of(tester.element(find.byType(OcptJoiningView)));
+
+    bloc.pushTestState(bloc.state.copyWithJoinStarted(_invite).copyWithDownloading());
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(tr.joiningRetrying), findsNothing);
+
+    bloc.pushTestState(bloc.state.copyWithRetrying());
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text(tr.joiningStepDownloading), findsOneWidget);
+    expect(find.text(tr.joiningRetrying), findsOneWidget);
+    expect(find.text(tr.joiningCancelAction), findsOneWidget);
+  });
+
+  group("the failure overlay", () {
+    /// Pump the view with a bloc whose state was pushed to fail for [failure], and answer the
+    /// manager counting the joins the "Réessayer" button runs.
+    Future<(_TestableJoiningBloc, _FailFastSyncManager)> pumpFailed(
+      WidgetTester tester,
+      OcptJoinFailure failure,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(1200, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final manager = _FailFastSyncManager();
+      final bloc = _TestableJoiningBloc(
+        syncManager: manager,
+        projectsManager: _TestProjectsManager(propertiesManager: propertiesManager),
+        routerManager: OcptRouterManager(),
+      );
+      addTearDown(bloc.close);
+      await tester.pumpWidget(
+        _wrapWithLocalization(
+          BlocProvider<OcptJoiningBloc>.value(value: bloc, child: const OcptJoiningView()),
+        ),
+      );
+      await tester.pump();
+
+      bloc.pushTestState(bloc.state.copyWithJoinStarted(_invite).copyWithJoinFailed(failure));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      return (bloc, manager);
+    }
+
+    for (final (failure, title, message) in [
+      (
+        OcptJoinFailure.unreachable,
+        (Tr tr) => tr.joiningFailureUnreachableTitle,
+        (Tr tr) => tr.joiningFailureUnreachableMessage,
+      ),
+      (
+        OcptJoinFailure.rejected,
+        (Tr tr) => tr.joiningFailureRejectedTitle,
+        (Tr tr) => tr.joiningFailureRejectedMessage,
+      ),
+      (
+        OcptJoinFailure.emptyRelay,
+        (Tr tr) => tr.joiningFailureEmptyRelayTitle,
+        (Tr tr) => tr.joiningFailureEmptyRelayMessage,
+      ),
+      (
+        OcptJoinFailure.snapshotUnreadable,
+        (Tr tr) => tr.joiningFailureSnapshotTitle,
+        (Tr tr) => tr.joiningFailureSnapshotMessage,
+      ),
+      (
+        OcptJoinFailure.openFailed,
+        (Tr tr) => tr.joiningFailureOpenTitle,
+        (Tr tr) => tr.joiningFailureOpenMessage,
+      ),
+      (
+        OcptJoinFailure.secureStorageUnavailable,
+        (Tr tr) => tr.joiningFailureSecureStorageTitle,
+        (Tr tr) => tr.joiningFailureSecureStorageMessage,
+      ),
+      (
+        OcptJoinFailure.unexpected,
+        (Tr tr) => tr.joiningFailureUnexpectedTitle,
+        (Tr tr) => tr.joiningFailureUnexpectedMessage,
+      ),
+    ]) {
+      testWidgets("words the ${failure.name} failure and offers both buttons", (tester) async {
+        await pumpFailed(tester, failure);
+
+        final tr = Tr.of(tester.element(find.byType(OcptJoiningView)));
+        expect(find.text(title(tr)), findsOneWidget);
+        expect(find.text(message(tr)), findsOneWidget);
+        expect(find.text(tr.joiningFailureCloseAction), findsOneWidget);
+        expect(find.text(tr.joiningFailureRetryAction), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets("stays on screen, with no notice, until it is closed", (tester) async {
+      final (bloc, _) = await pumpFailed(tester, OcptJoinFailure.unreachable);
+      final tr = Tr.of(tester.element(find.byType(OcptJoiningView)));
+
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.text(tr.joiningErrorMessage), findsNothing);
+
+      await tester.tap(find.text(tr.joiningFailureCloseAction));
+      await tester.pump();
+      await tester.pump();
+
+      expect(bloc.state.joinFailure, isNull);
+      expect(find.byType(OcptJoiningStatusOverlay), findsNothing);
+    });
+
+    testWidgets("runs the same invite again on Try again", (tester) async {
+      final (bloc, manager) = await pumpFailed(tester, OcptJoinFailure.rejected);
+      final tr = Tr.of(tester.element(find.byType(OcptJoiningView)));
+
+      await tester.tap(find.text(tr.joiningFailureRetryAction));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(manager.joinCallCount, 1);
+      expect(bloc.state.joinFailure, OcptJoinFailure.unreachable);
+    });
+  });
+
+  group("the already-here overlay", () {
+    testWidgets("asks through the confirm dialog before deleting the copy on Replace", (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(1200, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final folder = Directory.systemTemp.createTempSync("ocpt_joining_already_here_");
+      addTearDown(() async {
+        if (folder.existsSync()) {
+          await folder.delete(recursive: true);
+        }
+      });
+      final existingPath = "${folder.path}/Shared.ocpt";
+      File(existingPath).writeAsStringSync("the copy on this device");
+
+      final manager = _FailFastSyncManager();
+      final projectsManager = _TestProjectsManager(propertiesManager: propertiesManager);
+      final bloc = _TestableJoiningBloc(
+        syncManager: manager,
+        projectsManager: projectsManager,
+        routerManager: OcptRouterManager(),
+      );
+      addTearDown(bloc.close);
+      await tester.pumpWidget(
+        _wrapWithLocalization(
+          BlocProvider<OcptJoiningBloc>.value(value: bloc, child: const OcptJoiningView()),
+        ),
+      );
+      await tester.pump();
+      final tr = Tr.of(tester.element(find.byType(OcptJoiningView)));
+
+      bloc.pushTestState(bloc.state.copyWithJoinStarted(_invite).copyWithAlreadyHere(existingPath));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text(tr.joiningAlreadyHereTitle), findsOneWidget);
+      expect(find.text(tr.joiningAlreadyHereMessage), findsOneWidget);
+      expect(find.text(tr.joiningOpenAction), findsOneWidget);
+      expect(find.text(tr.joiningAlreadyHereReplaceAction), findsOneWidget);
+      expect(find.text(tr.joiningFailureCloseAction), findsOneWidget);
+
+      await tester.tap(find.text(tr.joiningAlreadyHereReplaceAction));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(OcptConfirmDialog), findsOneWidget);
+      expect(find.text(tr.joiningReplaceConfirmTitle), findsOneWidget);
+      expect(find.text(tr.joiningReplaceConfirmMessage), findsOneWidget);
+      expect(projectsManager.deletedPaths, isEmpty);
+      expect(Directory(folder.path).existsSync(), isTrue);
+
+      await tester.tap(find.text(tr.joiningCancelAction));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(OcptConfirmDialog), findsNothing);
+      expect(projectsManager.deletedPaths, isEmpty);
+      expect(File(existingPath).existsSync(), isTrue);
+      expect(bloc.state.existingProjectPath, existingPath);
+
+      await tester.tap(find.text(tr.joiningAlreadyHereReplaceAction));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(tr.joiningReplaceConfirmAction));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      // The deletion is real file I/O, which only a real event loop turn lets finish.
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(projectsManager.deletedPaths, [existingPath]);
+      expect(folder.existsSync(), isFalse);
+      expect(manager.joinCallCount, 1);
+    });
   });
 
   testWidgets("the blocking overlay shows while joining and Annuler cancels it", (tester) async {

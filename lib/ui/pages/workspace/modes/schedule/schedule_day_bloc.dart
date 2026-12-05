@@ -12,7 +12,10 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_s
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day_block.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_pending_edits.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_schedule_edit_bases.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_schedule_field_target.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_pending_writes_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_schedule_field.dart';
@@ -292,11 +295,14 @@ class OcptScheduleDayBloc
       return;
     }
 
-    final updated = await _scheduleService.updateSlot(
-      database: project.database,
-      slotId: event.slotId,
-      locationId: Value(event.locationId),
-      setId: Value(event.setId),
+    final updated = await ocptRunWithEditBases(
+      ocptSlotPlaceBases(modeBloc.state.snapshot, event.slotId),
+      () => _scheduleService.updateSlot(
+        database: project.database,
+        slotId: event.slotId,
+        locationId: Value(event.locationId),
+        setId: Value(event.setId),
+      ),
     );
     if (updated.isError) {
       return;
@@ -315,12 +321,15 @@ class OcptScheduleDayBloc
       return;
     }
 
-    final anchored = await _scheduleService.setSlotAnchor(
-      database: project.database,
-      slotId: event.slotId,
-      edge: event.edge,
-      minute: event.minute,
-      sourceSlotId: event.sourceSlotId,
+    final anchored = await ocptRunWithEditBases(
+      ocptSlotAnchorBases(modeBloc.state.snapshot, event.slotId),
+      () => _scheduleService.setSlotAnchor(
+        database: project.database,
+        slotId: event.slotId,
+        edge: event.edge,
+        minute: event.minute,
+        sourceSlotId: event.sourceSlotId,
+      ),
     );
     if (anchored.isError) {
       return;
@@ -404,11 +413,14 @@ class OcptScheduleDayBloc
       return;
     }
 
-    final updated = await _scheduleService.updateSlotCrewMember(
-      database: project.database,
-      crewMemberId: event.crewMemberId,
-      positionId: Value(event.positionId),
-      customLabel: Value(event.customLabel),
+    final updated = await ocptRunWithEditBases(
+      ocptCrewMemberBases(modeBloc.state.snapshot, event.crewMemberId),
+      () => _scheduleService.updateSlotCrewMember(
+        database: project.database,
+        crewMemberId: event.crewMemberId,
+        positionId: Value(event.positionId),
+        customLabel: Value(event.customLabel),
+      ),
     );
     if (updated.isError) {
       return;
@@ -599,10 +611,13 @@ class OcptScheduleDayBloc
       return;
     }
 
-    final updated = await _scheduleService.updateDayEvent(
-      database: project.database,
-      eventId: event.eventId,
-      minute: Value(event.minute),
+    final updated = await ocptRunWithEditBases(
+      ocptDayEventBases(modeBloc.state.snapshot, event.eventId),
+      () => _scheduleService.updateDayEvent(
+        database: project.database,
+        eventId: event.eventId,
+        minute: Value(event.minute),
+      ),
     );
     if (updated.isError) {
       return;
@@ -708,45 +723,21 @@ class OcptScheduleDayBloc
   Future<void> _onBlockDurationChanged(
     OcptScheduleBlockDurationChangedEvent event,
     Emitter<OcptScheduleDayState> emitter,
-  ) async {
-    final project = _projectsManager.currentProject;
-    if (project == null) {
-      return;
-    }
-
-    final updated = await _scheduleService.updateBlock(
-      database: project.database,
-      blockId: event.blockId,
-      durationMinutes: Value(event.durationMinutes),
-    );
-    if (updated.isError) {
-      return;
-    }
-
-    await modeBloc.reload({OcptScheduleReloadScope.schedule});
-  }
+  ) => _updateBlock(
+    event.blockId,
+    OcptScheduleBlockBaseColumn.durationMinutes,
+    durationMinutes: Value(event.durationMinutes),
+  );
 
   /// Write a new anchor onto a block.
   Future<void> _onBlockAnchorChanged(
     OcptScheduleBlockAnchorChangedEvent event,
     Emitter<OcptScheduleDayState> emitter,
-  ) async {
-    final project = _projectsManager.currentProject;
-    if (project == null) {
-      return;
-    }
-
-    final updated = await _scheduleService.updateBlock(
-      database: project.database,
-      blockId: event.blockId,
-      anchorMinute: Value(event.anchorMinute),
-    );
-    if (updated.isError) {
-      return;
-    }
-
-    await modeBloc.reload({OcptScheduleReloadScope.schedule});
-  }
+  ) => _updateBlock(
+    event.blockId,
+    OcptScheduleBlockBaseColumn.anchorMinute,
+    anchorMinute: Value(event.anchorMinute),
+  );
 
   /// Write a new sequence onto a hold block — `OcptScheduleService.updateBlock` itself refuses the
   /// column on any other kind, so this handler passes it through unconditionally rather than
@@ -754,16 +745,35 @@ class OcptScheduleDayBloc
   Future<void> _onBlockSequenceChanged(
     OcptScheduleBlockSequenceChangedEvent event,
     Emitter<OcptScheduleDayState> emitter,
-  ) async {
+  ) => _updateBlock(
+    event.blockId,
+    OcptScheduleBlockBaseColumn.sceneId,
+    sceneId: Value(event.sceneId),
+  );
+
+  /// Write [column] of block [blockId] as a pick of what the mode shows, then read the schedule
+  /// again.
+  Future<void> _updateBlock(
+    String blockId,
+    OcptScheduleBlockBaseColumn column, {
+    Value<int?> durationMinutes = const Value.absent(),
+    Value<int?> anchorMinute = const Value.absent(),
+    Value<String?> sceneId = const Value.absent(),
+  }) async {
     final project = _projectsManager.currentProject;
     if (project == null) {
       return;
     }
 
-    final updated = await _scheduleService.updateBlock(
-      database: project.database,
-      blockId: event.blockId,
-      sceneId: Value(event.sceneId),
+    final updated = await ocptRunWithEditBases(
+      ocptBlockBases(modeBloc.state.snapshot, blockId, column),
+      () => _scheduleService.updateBlock(
+        database: project.database,
+        blockId: blockId,
+        durationMinutes: durationMinutes,
+        anchorMinute: anchorMinute,
+        sceneId: sceneId,
+      ),
     );
     if (updated.isError) {
       return;
@@ -850,6 +860,14 @@ class OcptScheduleDayBloc
     OcptScheduleFieldChangedEvent event,
     Emitter<OcptScheduleDayState> emitter,
   ) async {
+    final target = ocptScheduleFieldTargetOf(modeBloc.state.snapshot, event.field, event.targetId);
+    rememberEditBase(
+      (event.targetId, event.field),
+      table: target.table,
+      rowId: event.targetId,
+      column: target.column,
+      stored: () => target.stored,
+    );
     final pending = Map<OcptSchedulePendingFieldKey, String>.of(state.pendingFieldEdits)
       ..[(event.targetId, event.field)] = event.rawValue;
     emitter(state.copyWithTypedFieldEdits(pendingFieldEdits: pending));
@@ -870,98 +888,90 @@ class OcptScheduleDayBloc
   /// [OcptScheduleField] is written once.
   ///
   /// Stops at the first write that failed and answers its failure, leaving the entries after it
-  /// unwritten.
+  /// unwritten; the entries before it are not written again by the next flush.
   @useResult
   Future<OcptDatabaseOutcome> _writeAllPendingFieldEdits(
     OcptOpenProjectModel project,
     Map<OcptSchedulePendingFieldKey, String> edits,
-  ) async {
-    for (final entry in edits.entries) {
-      final (targetId, field) = entry.key;
-      final value = entry.value;
+  ) => writeEachEdit<OcptSchedulePendingFieldKey, String>(edits, (key, value) async {
+    final (targetId, field) = key;
 
-      final written = switch (field) {
-        OcptScheduleField.dayCrewNote => await _scheduleService.updateDay(
-          database: project.database,
-          dayId: targetId,
-          crewNote: Value(value),
-        ),
-        OcptScheduleField.dayWeatherNote => await _scheduleService.updateDay(
-          database: project.database,
-          dayId: targetId,
-          weatherNote: Value(value),
-        ),
-        OcptScheduleField.dayNotes => await _scheduleService.updateDay(
-          database: project.database,
-          dayId: targetId,
-          notes: Value(value),
-        ),
-        OcptScheduleField.slotLabel => await _scheduleService.updateSlot(
-          database: project.database,
-          slotId: targetId,
-          label: Value(value),
-        ),
-        OcptScheduleField.slotNotes => await _scheduleService.updateSlot(
-          database: project.database,
-          slotId: targetId,
-          notes: Value(value),
-        ),
-        OcptScheduleField.blockLabel => await _scheduleService.updateBlock(
-          database: project.database,
-          blockId: targetId,
-          label: Value(value),
-        ),
-        OcptScheduleField.blockNotes => await _scheduleService.updateBlock(
-          database: project.database,
-          blockId: targetId,
-          notes: Value(value),
-        ),
-        OcptScheduleField.blockCrewNote => await _scheduleService.updateBlock(
-          database: project.database,
-          blockId: targetId,
-          crewNote: Value(value),
-        ),
-        OcptScheduleField.crewMemberCustomLabel => await _scheduleService.updateSlotCrewMember(
-          database: project.database,
-          crewMemberId: targetId,
-          customLabel: Value(value),
-        ),
-        OcptScheduleField.crewMemberNotes => await _scheduleService.updateSlotCrewMember(
-          database: project.database,
-          crewMemberId: targetId,
-          notes: Value(value),
-        ),
-        OcptScheduleField.castMemberNotes => await _scheduleService.updateSlotCastRole(
-          database: project.database,
-          castRoleId: targetId,
-          notes: Value(value),
-        ),
-        OcptScheduleField.guestReason => await _scheduleService.updateSlotGuest(
-          database: project.database,
-          guestId: targetId,
-          reason: Value(value),
-        ),
-        OcptScheduleField.guestNotes => await _scheduleService.updateSlotGuest(
-          database: project.database,
-          guestId: targetId,
-          notes: Value(value),
-        ),
-        OcptScheduleField.dayEventLabel => await _scheduleService.updateDayEvent(
-          database: project.database,
-          eventId: targetId,
-          label: Value(value),
-        ),
-        OcptScheduleField.dayEventNotes => await _scheduleService.updateDayEvent(
-          database: project.database,
-          eventId: targetId,
-          notes: Value(value),
-        ),
-      };
-      if (written.isError) {
-        return written;
-      }
-    }
-
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
-  }
+    return switch (field) {
+      OcptScheduleField.dayCrewNote => await _scheduleService.updateDay(
+        database: project.database,
+        dayId: targetId,
+        crewNote: Value(value),
+      ),
+      OcptScheduleField.dayWeatherNote => await _scheduleService.updateDay(
+        database: project.database,
+        dayId: targetId,
+        weatherNote: Value(value),
+      ),
+      OcptScheduleField.dayNotes => await _scheduleService.updateDay(
+        database: project.database,
+        dayId: targetId,
+        notes: Value(value),
+      ),
+      OcptScheduleField.slotLabel => await _scheduleService.updateSlot(
+        database: project.database,
+        slotId: targetId,
+        label: Value(value),
+      ),
+      OcptScheduleField.slotNotes => await _scheduleService.updateSlot(
+        database: project.database,
+        slotId: targetId,
+        notes: Value(value),
+      ),
+      OcptScheduleField.blockLabel => await _scheduleService.updateBlock(
+        database: project.database,
+        blockId: targetId,
+        label: Value(value),
+      ),
+      OcptScheduleField.blockNotes => await _scheduleService.updateBlock(
+        database: project.database,
+        blockId: targetId,
+        notes: Value(value),
+      ),
+      OcptScheduleField.blockCrewNote => await _scheduleService.updateBlock(
+        database: project.database,
+        blockId: targetId,
+        crewNote: Value(value),
+      ),
+      OcptScheduleField.crewMemberCustomLabel => await _scheduleService.updateSlotCrewMember(
+        database: project.database,
+        crewMemberId: targetId,
+        customLabel: Value(value),
+      ),
+      OcptScheduleField.crewMemberNotes => await _scheduleService.updateSlotCrewMember(
+        database: project.database,
+        crewMemberId: targetId,
+        notes: Value(value),
+      ),
+      OcptScheduleField.castMemberNotes => await _scheduleService.updateSlotCastRole(
+        database: project.database,
+        castRoleId: targetId,
+        notes: Value(value),
+      ),
+      OcptScheduleField.guestReason => await _scheduleService.updateSlotGuest(
+        database: project.database,
+        guestId: targetId,
+        reason: Value(value),
+      ),
+      OcptScheduleField.guestNotes => await _scheduleService.updateSlotGuest(
+        database: project.database,
+        guestId: targetId,
+        notes: Value(value),
+      ),
+      OcptScheduleField.dayEventLabel => await _scheduleService.updateDayEvent(
+        database: project.database,
+        eventId: targetId,
+        label: Value(value),
+      ),
+      OcptScheduleField.dayEventNotes => await _scheduleService.updateDayEvent(
+        database: project.database,
+        eventId: targetId,
+        notes: Value(value),
+      ),
+    };
+  });
 }

@@ -6,12 +6,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_right_dock_tab.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/breakdown_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/breakdown_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/breakdown_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_inspector_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_right_dock.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_project_versions_panel.dart';
 
 /// The breakdown mode's right dock, the shell's `rightPanel`: an [OcptBreakdownRightDock] hosting
@@ -50,6 +53,8 @@ class OcptBreakdownRightDockView extends StatelessWidget {
       state: state,
       onTagRemovalRequested: onTagRemovalRequested,
     ),
+    alertsChild: const OcptConsistencyPanel(mode: OcptWorkspaceMode.breakdown),
+    conflictsChild: const OcptConflictsPanel(mode: OcptWorkspaceMode.breakdown),
     versionsChild: OcptProjectVersionsPanel(
       versions: state.projectVersions,
       previewedVersionId: state.previewedVersionId,

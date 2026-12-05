@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:drift/drift.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_free_row_id.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_scene_prop_summary.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_first_row_per_key.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
-import 'package:uuid/uuid.dart';
 
 /// The links between a scene and the elements it needs: adding, editing and removing one, the
 /// links tombstoned along with scenes, and the reads of a scene's elements and props.
@@ -40,9 +41,13 @@ abstract final class OcptElementsSceneLinkOps {
     }
 
     return database.transaction(() async {
-      final existingLinks = await (database.select(
-        database.ocptSceneElementsTable,
-      )..where((table) => table.sceneId.equals(sceneId) & table.elementId.equals(elementId))).get();
+      final existingLinks =
+          await (database.select(database.ocptSceneElementsTable)
+                ..where(
+                  (table) => table.sceneId.equals(sceneId) & table.elementId.equals(elementId),
+                )
+                ..orderBy([(table) => OrderingTerm.asc(table.id)]))
+              .get();
 
       OcptSceneElementRow? droppedLink;
       for (final link in existingLinks) {
@@ -69,7 +74,11 @@ abstract final class OcptElementsSceneLinkOps {
         return droppedLink.id;
       }
 
-      final id = const Uuid().v4();
+      final id = await OcptFreeRowId.link(
+        database: database,
+        tableName: 'scene_elements',
+        parentIds: [sceneId, elementId],
+      );
       await OcptRowStampService.writeAndStamp(
         database: database,
         table: database.ocptSceneElementsTable,
@@ -83,6 +92,7 @@ abstract final class OcptElementsSceneLinkOps {
           notes: notes,
           isDeleted: false,
         ),
+        floorColumns: {if (quantity.isEmpty) 'quantity', if (notes.isEmpty) 'notes'},
         stamps: stamps,
       );
       await stamps.flush(database);
@@ -153,15 +163,28 @@ abstract final class OcptElementsSceneLinkOps {
         return;
       }
 
+      // An older build may have left twins of the pair (same ids, another row id): the link goes
+      // with all of them, or the pair would stay linked.
+      final twins =
+          await (database.select(database.ocptSceneElementsTable)..where(
+                (table) =>
+                    table.sceneId.equals(current.sceneId) &
+                    table.elementId.equals(current.elementId) &
+                    table.isDeleted.not() &
+                    table.id.equals(id).not(),
+              ))
+              .get();
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptSceneElementsTable,
-        rowId: id,
-        current: current,
-        next: current.copyWith(isDeleted: true),
-        stamps: stamps,
-      );
+      for (final row in [current, ...twins]) {
+        await OcptRowStampService.writeAndStamp(
+          database: database,
+          table: database.ocptSceneElementsTable,
+          rowId: row.id,
+          current: row,
+          next: row.copyWith(isDeleted: true),
+          stamps: stamps,
+        );
+      }
       await stamps.flush(database);
     });
   }
@@ -206,9 +229,13 @@ abstract final class OcptElementsSceneLinkOps {
   static Future<List<OcptSceneElementRow>> sceneElementsOfScene({
     required OcptProjectDatabase database,
     required String sceneId,
-  }) => (database.select(
-    database.ocptSceneElementsTable,
-  )..where((table) => table.sceneId.equals(sceneId) & table.isDeleted.not())).get();
+  }) async => ocptFirstRowPerKey(
+    await (database.select(
+      database.ocptSceneElementsTable,
+    )..where((table) => table.sceneId.equals(sceneId) & table.isDeleted.not())).get(),
+    key: (row) => row.elementId,
+    id: (row) => row.id,
+  );
 
   /// Get scene [sceneId]'s own breakdown props (category [OcptElementCategory.prop] alone), each
   /// carrying its own effective quantity — the floor plans palette's own `Sequence` group chips. In
@@ -232,7 +259,11 @@ abstract final class OcptElementsSceneLinkOps {
           )
           ..orderBy([OrderingTerm.asc(database.ocptElementsTable.sortKey)]);
 
-    final rows = await query.get();
+    final rows = ocptFirstRowPerKey(
+      await query.get(),
+      key: (row) => row.readTable(database.ocptSceneElementsTable).elementId,
+      id: (row) => row.readTable(database.ocptSceneElementsTable).id,
+    );
     return [
       for (final row in rows)
         _scenePropSummaryOf(

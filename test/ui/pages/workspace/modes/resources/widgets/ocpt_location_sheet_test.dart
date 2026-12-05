@@ -264,6 +264,7 @@ void main() {
                 required endMinute,
                 required kind,
                 required note,
+                required bases,
               }) => availabilityEdits.add((id, weekdays, kind)),
               onAvailabilityAdded: ({
                 required startDate,

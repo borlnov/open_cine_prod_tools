@@ -177,10 +177,12 @@ void main() {
     List<OcptBudgetAllowance> allowances = const [],
     Map<String, OcptBudgetCoveredTotal> receivedByResourceId = const {},
     Map<String, OcptBudgetCoveredTotal> reimbursedByPersonId = const {},
+    Future<bool> Function(OcptBudgetNewOutcome outcome)? onSave,
   }) async {
     await tester.pumpWidget(
       wrap(
         OcptBudgetNewDialog(
+          onSave: onSave,
           promotedFamily: promotedFamily,
           allowedGestures: allowedGestures,
           filterLabel: filterLabel,
@@ -284,6 +286,48 @@ void main() {
       expect(outcome.lineId, "l1");
       expect(outcome.fields.accountId, "p1");
       expect(outcome.fields.label, "Zoom lens");
+    });
+
+    testWidgets("a refused write keeps the wizard open on what was typed, then closes once", (
+      tester,
+    ) async {
+      var isWritten = false;
+      var calls = 0;
+      final tr = await pumpDialog(
+        tester,
+        initialGesture: OcptBudgetGesture.planSubsidy,
+        onSave: (outcome) async {
+          calls++;
+
+          return isWritten;
+        },
+      );
+      await tester.tap(find.byKey(const Key("ocptBudgetNewContinueButton")));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, tr.budgetEntryDialogLabelFieldLabel),
+        "Région subvention",
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, tr.budgetEntryDialogAmountFieldLabel),
+        "5000",
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key("ocptBudgetNewSaveButton")));
+      await tester.pumpAndSettle();
+
+      expect(calls, 1);
+      expect(routerManager.popped, isFalse);
+      expect(find.text(tr.budgetDialogSaveFailed), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, "Région subvention"), findsOneWidget);
+
+      isWritten = true;
+      await tester.tap(find.byKey(const Key("ocptBudgetNewSaveButton")));
+      await tester.pumpAndSettle();
+
+      expect(calls, 2);
+      expect(routerManager.popped, isTrue);
     });
 
     testWidgets("planSubsidy pops a resource outcome pinned to the subsidy group kind", (

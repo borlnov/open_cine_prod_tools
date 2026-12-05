@@ -11,8 +11,12 @@ their sets, the elements catalogue, and the two documents the mode prints.
 
 - Resources mode (`lib/ui/pages/workspace/modes/resources/`): who shoots the film, where, and with
   what. Four tabs in the left dock — people, roles, locations, elements — the selected record's
-  editable sheet in the centre, and the shared `Versions` tab as the right dock's only tab (the
-  sheet *is* the inspector). Its four services are `OcptPeopleService`, `OcptRoleIndexService`,
+  editable sheet in the centre, and the shared `Versions` and `Conflicts` tabs as the right dock's
+  only ones (the sheet *is* the inspector), with an `Alerts` tab before them while the project is
+  shared (the resources and the budget are the modes the rules are about): the people, locations,
+  sets, elements and roles two devices added twice, and a merge for
+  the roles, which the page confirms (`OcptConsistencyPanel`, see [`sync.md`](sync.md)). Its four
+  services are `OcptPeopleService`, `OcptRoleIndexService`,
   `OcptLocationsService` and `OcptElementsService`, owned by `OcptProjectsManager` beside the shot
   list's own, and `OcptResourcesBloc` joins their four reads into one `OcptResourcesSnapshot` the
   way `OcptShotListBloc` builds its own.
@@ -323,3 +327,15 @@ their sets, the elements catalogue, and the two documents the mode prints.
     export notice (`OcptResourcesViewEffects`). The folder holds one public type per file, and no
     widget builds a piece of itself with a `_build…` method: a part used once is a private widget
     of its file, a part shared is a widget of its own.
+
+## Conflicts
+
+Each list row (people, roles, locations, elements) carries the dot of `OcptConflictRowMark` for the
+record and what it holds (positions, unavailabilities, availabilities, sets, documents), and the
+four tabs carry a dot when a record of the tab has one (`ocptResourcesTabsInConflict`). The sheet
+opens, inside its scroll view, with `OcptConflictInspectorGroup`. A long-text field in conflict
+tints its label and border (`OcptResourcesSheetField`); the unavailability and availability rows
+keep a local copy of their fields, so they hand their pending edit to the flush the conflicts bloc
+runs before a decision (`ocptRegisterEditHandover`) and show the decided value when their row
+changes. `OcptResourcesConflictHost` opens the tab and selects the record of an object a conflict
+is about (`OcptResourcesObjectRevealedEvent`).

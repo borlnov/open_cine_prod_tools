@@ -466,9 +466,11 @@ tables and the version codec pin on purpose.
   pages, `cashFlow`, `logistics`, `sharing`. **No title, no subtitle, no breadcrumb** — the band
   used to open on the current view's own name and one-line description, repeating what the active
   chip already says, and carries nothing today but the controls themselves (`OcptBudgetHeader`'s own
-  class doc comment). The right dock offers exactly three tabs (`OcptBudgetRightDockTab`):
-  `Inspector`, the polymorphic detail panel described below; the shared `Versions` tab every mode
-  carries; and `Help`.
+  class doc comment). The right dock offers these tabs (`OcptBudgetRightDockTab`):
+  `Inspector`, the polymorphic detail panel described below; `Alerts`, offered only while the
+  project is shared, with the contradictions a merge left in the cash journal and the commitments
+  and the duplicates of the budget's own tables (`OcptConsistencyPanel`, see
+  [`sync.md`](sync.md)); the shared `Versions` and `Conflicts` tabs every mode carries; and `Help`.
 
 ## The blocs
 
@@ -1684,7 +1686,10 @@ tables and the version codec pin on purpose.
   re-minted, never moved in place, since `budget_lines.sortKey` is fractional within its own
   account ("A commitment's poste is editable, a quote line's is not") — when the account changes,
   drops it on a reclassification away from in kind, and tombstones it with the contribution when
-  that is deleted.
+  that is deleted. The reconciliation reads the contribution **as stored once the write is done**,
+  never the dialog's fields: a save only writes the columns its person changed, so a kind or an
+  amount a peer wrote meanwhile stays, and the line follows what the row holds (the account, which
+  the row does not hold, comes from the dialog).
 - **Covered in kind, netted out.** A counterpart line stays in its account's quoted total like any
   real quote line (`ocptBudgetAccountQuotedTotalCents` counts it), which is what lifts the needs
   side by the valuation and lets the needs/resources balance net to zero against the contribution on
@@ -1768,3 +1773,29 @@ tables and the version codec pin on purpose.
   names themselves** as its arguments — which keeps each locale's own word order — and handed on as
   a plain string for the service to substitute into. The indirection is stated in the two ARB keys'
   own descriptions and at the helper that performs it, since it would otherwise read as a mistake.
+
+## Conflicts
+
+The poste rows, the line, commitment and entry rows of the quote tree, the resource, revenue and
+share rows and the journal rows carry the dot of `OcptConflictRowMark`; a poste counts what its
+lines hold. The detail panel opens with `OcptConflictInspectorGroup` for the selected object, and
+the line notes field tints its label and border while a conflict is open about it.
+`OcptBudgetConflictHost` flushes what is typed before a decision and, on a request to go to an
+object, opens its view (expenses, resources, tools) and selects it, through the nearest live poste
+when a line was deleted.
+
+The six dialogs opened on a row (entry, commitment, resource, defrayal, revenue, share) do not close
+when they are confirmed: they hand their fields to an `onSave` callback, which dispatches the
+`…UpdateConfirmedEvent` with a `saved` completer and waits for the handler, and they close only once
+the write answered ok (`ocptBudgetDialogSave`). A refused write leaves the dialog open on what was
+typed, with the `budgetDialogSaveFailed` error notice, so that a failed save never loses it. The
+events carry the columns the dialog was opened on (`ocpt_budget_edit_bases.dart`), so that only what
+the person changed is written.
+
+The capture wizard (`OcptBudgetNewDialog`) does the same for what it creates: its `onSave` is
+`ocptBudgetApplyNewOutcome`, which dispatches the creation event with a `saved` completer
+(`ocptBudgetAwaitWrite`) and answers its outcome, so a refused creation leaves the wizard open on
+what was typed and the retry creates the row once. A creation that also makes what it names (an
+entry with a taking, a resource or a share still to be made) writes them in one transaction. The
+outcomes that dispatch several events (an accepted suggestion, the lines of the breakdown
+selector) and the settlement and direct-payment shortcuts close once dispatched.

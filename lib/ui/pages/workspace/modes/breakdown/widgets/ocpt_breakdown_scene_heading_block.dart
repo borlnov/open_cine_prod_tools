@@ -7,8 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_script_word_block.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_preview_layout.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_run_style.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_fountain_line_display.dart';
 
 /// Get [block]'s printed words, flattened into one run of spans: every Fountain marker hidden,
@@ -45,6 +47,9 @@ class OcptBreakdownSceneHeadingBlock extends StatelessWidget {
   /// The number of distinct targets tagged in this heading's scene.
   final int targetCount;
 
+  /// The id of the heading's scene, whose open conflicts the row is marked with.
+  final String sceneId;
+
   /// Called when this row is clicked.
   final VoidCallback onTap;
 
@@ -59,6 +64,7 @@ class OcptBreakdownSceneHeadingBlock extends StatelessWidget {
     required this.layoutScale,
     required this.isSelected,
     required this.targetCount,
+    required this.sceneId,
     required this.onTap,
     required this.isFollowedByBlankLine,
   });
@@ -105,6 +111,11 @@ class OcptBreakdownSceneHeadingBlock extends StatelessWidget {
                     style: baseStyle,
                   ),
                 ),
+              ),
+              OcptConflictRowMark(
+                tableName: 'scenes',
+                rowId: sceneId,
+                mode: OcptWorkspaceMode.breakdown,
               ),
               Padding(
                 padding: const EdgeInsets.only(left: 8, right: 8),

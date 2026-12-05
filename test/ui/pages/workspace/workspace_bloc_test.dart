@@ -24,6 +24,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_project_pairing
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_sync_session.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_conflict_go_to_request.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_host_state.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
@@ -749,6 +750,50 @@ void main() {
       // against the database the closing project just closed.
       expect(syncManager.stopSyncSessionCalled, isTrue);
       expect(hostManager.stopHostingCalled, isFalse);
+    },
+  );
+
+  test(
+    'going to an object of another episode selects it, switches the mode and hands the request',
+    () async {
+      final project = projectsManager.currentProject!;
+      final secondEpisodeId = await projectsManager.screenplayService
+          .createEpisode(database: project.database, title: "Episode two")
+          .maybeValueOrFail;
+      expect(secondEpisodeId, isNotNull);
+      final bloc = buildBloc();
+      final loaded = await waitForState(bloc, (state) => !state.isLoading);
+      expect(loaded.selectedEpisodeId, isNot(secondEpisodeId));
+
+      const request = OcptObjectRevealRequest(
+        request: OcptConflictGoToRequest(
+          tableName: 'shots',
+          rowId: 'shot-1',
+          conflictId: 'c1',
+          mode: OcptWorkspaceMode.shotList,
+        ),
+      );
+      bloc.add(
+        OcptWorkspaceModeSelectedEvent(
+          mode: OcptWorkspaceMode.shotList,
+          episodeId: secondEpisodeId,
+          revealRequest: request,
+        ),
+      );
+      final switched = await waitForState(
+        bloc,
+        (state) => state.mode == OcptWorkspaceMode.shotList,
+      );
+
+      expect(switched.selectedEpisodeId, secondEpisodeId);
+      expect(switched.revealRequest, request);
+
+      // The mode that took the request tells so: it is one-shot, and the episode stays.
+      bloc.add(const OcptWorkspaceRevealRequestConsumedEvent());
+      final consumed = await waitForState(bloc, (state) => state.revealRequest == null);
+      expect(consumed.selectedEpisodeId, secondEpisodeId);
+      expect(consumed.mode, OcptWorkspaceMode.shotList);
+      await bloc.close();
     },
   );
 }

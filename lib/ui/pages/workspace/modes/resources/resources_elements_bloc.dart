@@ -4,6 +4,7 @@
 
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:act_global_manager/act_global_manager.dart';
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart' show useResult;
@@ -11,8 +12,10 @@ import 'package:open_cine_prod_tools/constants/ocpt_asset_file_types.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_element.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_cost_amount.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_pending_edits.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_editable_field.dart';
@@ -289,6 +292,30 @@ class OcptResourcesElementsBloc
     OcptResourcesElementFieldChangedEvent event,
     Emitter<OcptResourcesElementsState> emitter,
   ) async {
+    // A cost is typed as text but stored as a number of cents, which is what its base is.
+    rememberEditBase(
+      (event.elementId, event.field),
+      table: 'elements',
+      rowId: event.elementId,
+      column: event.field.name,
+      stored: () {
+        final element = modeBloc.state.elements.firstWhereOrNull(
+          (element) => element.id == event.elementId,
+        );
+
+        return switch (event.field) {
+          _ when element == null => null,
+          OcptElementField.name => element.name,
+          OcptElementField.subCategory => element.subCategory,
+          OcptElementField.quantity => element.quantity,
+          OcptElementField.ownerNotes => element.ownerNotes,
+          OcptElementField.storageNotes => element.storageNotes,
+          OcptElementField.cost => element.cost,
+          OcptElementField.purposeNotes => element.purposeNotes,
+          OcptElementField.notes => element.notes,
+        };
+      },
+    );
     final pending = Map<(String, OcptElementField), String>.of(state.pendingElementFieldEdits)
       ..[(event.elementId, event.field)] = event.rawValue;
     emitter(state.copyWithFieldEditTyped(pendingElementFieldEdits: pending));
@@ -317,13 +344,16 @@ class OcptResourcesElementsBloc
   /// [action] answers raises the mode's write error and reads nothing.
   Future<void> _writeCatalogueChange({
     required Future<OcptDatabaseOutcome> Function(OcptOpenProjectModel project) action,
+    OcptEditBases editBases = const {},
   }) async {
     final project = _projectsManager.currentProject;
     if (project == null) {
       return;
     }
 
-    final written = await action(project);
+    final written = await writeImmediately(
+      () => ocptRunWithEditBases(editBases, () => action(project)),
+    );
     if (written.isError) {
       addToMode(const OcptResourcesWriteFailedEvent());
       return;
@@ -371,6 +401,7 @@ class OcptResourcesElementsBloc
     Emitter<OcptResourcesElementsState> emitter,
   ) async {
     await _writeCatalogueChange(
+      editBases: _basesOfElement(event.elementId, {'category': (element) => element.category}),
       action: (project) => _elementsService.updateElement(
         database: project.database,
         elementId: event.elementId,
@@ -384,6 +415,7 @@ class OcptResourcesElementsBloc
     OcptResourcesElementSourceKindChangedEvent event,
     Emitter<OcptResourcesElementsState> emitter,
   ) => _writeCatalogueChange(
+    editBases: _basesOfElement(event.elementId, {'sourceKind': (element) => element.sourceKind}),
     action: (project) => _elementsService.updateElement(
       database: project.database,
       elementId: event.elementId,
@@ -396,6 +428,9 @@ class OcptResourcesElementsBloc
     OcptResourcesElementOwnerChangedEvent event,
     Emitter<OcptResourcesElementsState> emitter,
   ) => _writeCatalogueChange(
+    editBases: _basesOfElement(event.elementId, {
+      'ownerPersonId': (element) => element.ownerPersonId,
+    }),
     action: (project) => _elementsService.updateElement(
       database: project.database,
       elementId: event.elementId,
@@ -408,6 +443,9 @@ class OcptResourcesElementsBloc
     OcptResourcesElementBringerChangedEvent event,
     Emitter<OcptResourcesElementsState> emitter,
   ) => _writeCatalogueChange(
+    editBases: _basesOfElement(event.elementId, {
+      'broughtByPersonId': (element) => element.broughtByPersonId,
+    }),
     action: (project) => _elementsService.updateElement(
       database: project.database,
       elementId: event.elementId,
@@ -420,6 +458,17 @@ class OcptResourcesElementsBloc
     OcptResourcesElementTrackingFlagChangedEvent event,
     Emitter<OcptResourcesElementsState> emitter,
   ) => _writeCatalogueChange(
+    editBases: _basesOfElement(event.elementId, {
+      switch (event.flag) {
+        OcptElementTrackingFlag.secured => 'isSecured',
+        OcptElementTrackingFlag.readyForShoot => 'isReadyForShoot',
+        OcptElementTrackingFlag.returned => 'isReturned',
+      }: (element) => switch (event.flag) {
+        OcptElementTrackingFlag.secured => element.isSecured,
+        OcptElementTrackingFlag.readyForShoot => element.isReadyForShoot,
+        OcptElementTrackingFlag.returned => element.isReturned,
+      },
+    }),
     action: (project) => _elementsService.updateElement(
       database: project.database,
       elementId: event.elementId,
@@ -455,11 +504,12 @@ class OcptResourcesElementsBloc
     OcptResourcesSceneElementUpdatedEvent event,
     Emitter<OcptResourcesElementsState> emitter,
   ) => _writeCatalogueChange(
+    editBases: {('scene_elements', event.id): event.bases},
     action: (project) => _elementsService.updateSceneElement(
       database: project.database,
       id: event.id,
-      quantity: Value(event.quantity),
-      notes: Value(event.notes),
+      quantity: event.quantity == null ? const Value.absent() : Value(event.quantity!),
+      notes: event.notes == null ? const Value.absent() : Value(event.notes!),
     ),
   );
 
@@ -491,6 +541,7 @@ class OcptResourcesElementsBloc
     OcptResourcesRoleElementUpdatedEvent event,
     Emitter<OcptResourcesElementsState> emitter,
   ) => _writeCatalogueChange(
+    editBases: {('role_elements', event.id): event.bases},
     action: (project) => _elementsService.updateRoleElement(
       database: project.database,
       id: event.id,
@@ -522,6 +573,9 @@ class OcptResourcesElementsBloc
     }
 
     await _writeCatalogueChange(
+      editBases: _basesOfElement(event.elementId, {
+        'photoAssetId': (element) => element.photoAssetId,
+      }),
       action: (project) async => _outcomeOf(
         await _elementsService.setElementPhoto(
           database: project.database,
@@ -537,6 +591,9 @@ class OcptResourcesElementsBloc
     OcptResourcesElementPhotoClearedEvent event,
     Emitter<OcptResourcesElementsState> emitter,
   ) => _writeCatalogueChange(
+    editBases: _basesOfElement(event.elementId, {
+      'photoAssetId': (element) => element.photoAssetId,
+    }),
     action: (project) =>
         _elementsService.clearElementPhoto(database: project.database, elementId: event.elementId),
   );
@@ -549,22 +606,16 @@ class OcptResourcesElementsBloc
   Future<OcptDatabaseOutcome> _writeAllPendingElementFields({
     required OcptProjectDatabase database,
     required Map<(String, OcptElementField), String> pending,
-  }) async {
-    for (final entry in pending.entries) {
-      final (elementId, field) = entry.key;
-      final written = await _writeElementField(
-        database: database,
-        elementId: elementId,
-        field: field,
-        rawValue: entry.value,
-      );
-      if (written.isError) {
-        return written;
-      }
-    }
+  }) => writeEachEdit<(String, OcptElementField), String>(pending, (key, value) {
+    final (elementId, field) = key;
 
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
-  }
+    return _writeElementField(
+      database: database,
+      elementId: elementId,
+      field: field,
+      rawValue: value,
+    );
+  });
 
   /// Write a single element field edit through `OcptElementsService.updateElement`, translating
   /// [field] into the matching named argument (see `OcptElementField`'s own doc comment for the
@@ -631,5 +682,21 @@ class OcptResourcesElementsBloc
           notes: Value(rawValue),
         );
     }
+  }
+
+  /// Get the bases of the columns [columns] of element [elementId] as the mode shows them: what a
+  /// pick or a document is chosen from, and what a peer may have written over since.
+  OcptEditBases _basesOfElement(
+    String elementId,
+    Map<String, Object? Function(OcptElement element)> columns,
+  ) {
+    final element = modeBloc.state.elements.firstWhereOrNull((element) => element.id == elementId);
+
+    return {
+      if (element != null)
+        ('elements', elementId): {
+          for (final entry in columns.entries) entry.key: entry.value(element),
+        },
+    };
   }
 }

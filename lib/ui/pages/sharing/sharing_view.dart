@@ -20,9 +20,11 @@ import 'package:open_cine_prod_tools/ui/pages/sharing/sharing_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/sharing/widgets/ocpt_hosting_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/sharing/widgets/ocpt_sharing_configure_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/sharing/widgets/ocpt_sharing_invite_view.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_name_prompt_dialog.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_readout_chip.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_secure_storage_unavailable_card.dart';
 
 /// The Partager screen's own segments — the [SegmentedButton] at the top of its body.
 enum _OcptSharingSegment {
@@ -85,8 +87,11 @@ class OcptSharingView extends StatelessWidget {
             const SizedBox(width: 16),
           ],
         ),
-        body: showHosting
+        body: !state.isSecureStorageAvailable
+            ? const _OcptSharingSecureStorageBody()
+            : showHosting
             ? _OcptSharingSegmentedBody(
+                isDeviceNameMissing: state.isDeviceNameMissing,
                 remoteBody: _OcptSharingRemoteBody(view: this, state: state),
               )
             : _OcptSharingRemoteBody(view: this, state: state),
@@ -160,6 +165,18 @@ class OcptSharingView extends StatelessWidget {
   }
 }
 
+/// The body shown instead of the sharing forms when the system's secure storage is unavailable.
+class _OcptSharingSecureStorageBody extends StatelessWidget {
+  /// Class constructor
+  const _OcptSharingSecureStorageBody();
+
+  /// Build the sharing secure storage body as a centered [OcptSecureStorageUnavailableCard].
+  @override
+  Widget build(BuildContext context) => const Center(
+    child: Padding(padding: EdgeInsets.all(24), child: OcptSecureStorageUnavailableCard()),
+  );
+}
+
 /// The remote-relay segment's own content: the ① Configure / ② Invite switch.
 class _OcptSharingRemoteBody extends StatelessWidget {
   /// The sharing view whose unshare confirmation the body asks.
@@ -179,11 +196,8 @@ class _OcptSharingRemoteBody extends StatelessWidget {
     return switch (state.invite) {
       null => OcptSharingConfigureView(
         isPairing: state.isPairing,
-        onPairRequested: (relayBaseUri, enrolmentSecret) => context.read<OcptSharingBloc>().add(
-          OcptSharingPairRequestedEvent(
-            relayBaseUri: relayBaseUri,
-            enrolmentSecret: enrolmentSecret,
-          ),
+        onPairRequested: (relayBaseUri, enrolmentSecret) => unawaited(
+          _requestPairing(context, relayBaseUri: relayBaseUri, enrolmentSecret: enrolmentSecret),
         ),
       ),
       final invite => OcptSharingInviteView(
@@ -192,6 +206,28 @@ class _OcptSharingRemoteBody extends StatelessWidget {
         onUnshareRequested: () => unawaited(view._onUnshareRequested(context)),
       ),
     };
+  }
+
+  /// Ask for the name of this device when none is stored (`Later` leaves it for the next time),
+  /// then ask the bloc to pair the project.
+  Future<void> _requestPairing(
+    BuildContext context, {
+    required Uri relayBaseUri,
+    required String enrolmentSecret,
+  }) async {
+    final bloc = context.read<OcptSharingBloc>();
+    final deviceName = state.isDeviceNameMissing ? await OcptNamePromptDialog.show(context) : null;
+    if (!context.mounted || bloc.isClosed) {
+      return;
+    }
+
+    bloc.add(
+      OcptSharingPairRequestedEvent(
+        relayBaseUri: relayBaseUri,
+        enrolmentSecret: enrolmentSecret,
+        deviceName: deviceName,
+      ),
+    );
   }
 }
 
@@ -206,8 +242,11 @@ class _OcptSharingSegmentedBody extends StatefulWidget {
   /// every time the segment selection itself changes.
   final Widget remoteBody;
 
+  /// Whether no name is stored for this device yet, which starting to host asks for.
+  final bool isDeviceNameMissing;
+
   /// Class constructor
-  const _OcptSharingSegmentedBody({required this.remoteBody});
+  const _OcptSharingSegmentedBody({required this.remoteBody, required this.isDeviceNameMissing});
 
   /// Create the [_OcptSharingSegmentedBodyState] holding the state of the sharing segmented body.
   @override
@@ -248,9 +287,7 @@ class _OcptSharingSegmentedBodyState extends State<_OcptSharingSegmentedBody> {
                   ? const Center(child: CircularProgressIndicator())
                   : OcptHostingPanel(
                       state: state,
-                      onStartStopRequested: (start) => context.read<OcptHostingBloc>().add(
-                        OcptHostingStartStopRequestedEvent(start: start),
-                      ),
+                      onStartStopRequested: (start) => unawaited(_requestStartStop(context, start)),
                       onAutoRestartChanged: (value) => context.read<OcptHostingBloc>().add(
                         OcptHostingAutoRestartChangedEvent(value: value),
                       ),
@@ -274,5 +311,23 @@ class _OcptSharingSegmentedBodyState extends State<_OcptSharingSegmentedBody> {
         ),
       ],
     );
+  }
+
+  /// Ask for the name of this device when hosting is to start and none is stored (`Later` leaves
+  /// it for the next time), then ask the hosting bloc to start or stop hosting.
+  Future<void> _requestStartStop(BuildContext context, bool start) async {
+    final hostingBloc = context.read<OcptHostingBloc>();
+    final sharingBloc = context.read<OcptSharingBloc>();
+    final deviceName = start && widget.isDeviceNameMissing
+        ? await OcptNamePromptDialog.show(context)
+        : null;
+    if (!context.mounted || hostingBloc.isClosed) {
+      return;
+    }
+
+    if (deviceName != null && !sharingBloc.isClosed) {
+      sharingBloc.add(const OcptSharingDeviceNameStoredEvent());
+    }
+    hostingBloc.add(OcptHostingStartStopRequestedEvent(start: start, deviceName: deviceName));
   }
 }

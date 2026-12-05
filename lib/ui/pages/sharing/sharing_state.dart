@@ -32,6 +32,13 @@ class OcptSharingState extends BlocStateForMixin<OcptSharingState> {
   /// localized wording.
   final bool pairingFailed;
 
+  /// Whether no name is stored for this device yet, which the page asks for before it pairs.
+  final bool isDeviceNameMissing;
+
+  /// Whether the system's secure storage can keep the project's token: when false, the page shows
+  /// a card saying sharing cannot work on this device instead of its forms.
+  final bool isSecureStorageAvailable;
+
   /// Class constructor
   const OcptSharingState({
     required this.isLoading,
@@ -39,6 +46,8 @@ class OcptSharingState extends BlocStateForMixin<OcptSharingState> {
     required this.invite,
     required this.isPairing,
     required this.pairingFailed,
+    required this.isDeviceNameMissing,
+    this.isSecureStorageAvailable = true,
   });
 
   /// The initial state, shown for the brief moment before the load completes.
@@ -47,7 +56,9 @@ class OcptSharingState extends BlocStateForMixin<OcptSharingState> {
       projectName = "",
       invite = null,
       isPairing = false,
-      pairingFailed = false;
+      pairingFailed = false,
+      isDeviceNameMissing = false,
+      isSecureStorageAvailable = true;
 
   /// {@macro act_flutter_utility.BlocStateForMixin.copyWith}
   ///
@@ -63,23 +74,36 @@ class OcptSharingState extends BlocStateForMixin<OcptSharingState> {
     bool forceInviteValue = false,
     bool? isPairing,
     bool? pairingFailed,
+    bool? isDeviceNameMissing,
+    bool? isSecureStorageAvailable,
   }) => OcptSharingState(
     isLoading: isLoading ?? this.isLoading,
     projectName: projectName ?? this.projectName,
     invite: invite ?? (forceInviteValue ? null : this.invite),
     isPairing: isPairing ?? this.isPairing,
     pairingFailed: pairingFailed ?? this.pairingFailed,
+    isDeviceNameMissing: isDeviceNameMissing ?? this.isDeviceNameMissing,
+    isSecureStorageAvailable: isSecureStorageAvailable ?? this.isSecureStorageAvailable,
   );
 
   /// Copy this state as loaded for the project called [projectName], with the [invite] already
   /// held, if any.
-  OcptSharingState copyToLoaded({required String projectName, required OcptRelayInvite? invite}) =>
-      copyWith(
-        isLoading: false,
-        projectName: projectName,
-        invite: invite,
-        forceInviteValue: invite == null,
-      );
+  OcptSharingState copyToLoaded({
+    required String projectName,
+    required OcptRelayInvite? invite,
+    required bool isDeviceNameMissing,
+    bool isSecureStorageAvailable = true,
+  }) => copyWith(
+    isLoading: false,
+    isSecureStorageAvailable: isSecureStorageAvailable,
+    isDeviceNameMissing: isDeviceNameMissing,
+    projectName: projectName,
+    invite: invite,
+    forceInviteValue: invite == null,
+  );
+
+  /// Get this state knowing a name is stored for this device now.
+  OcptSharingState copyWithDeviceNameKnown() => copyWith(isDeviceNameMissing: false);
 
   /// Copy this state with a pairing under way and the previous failure forgotten.
   OcptSharingState copyWithPairing() => copyWith(isPairing: true, pairingFailed: false);
@@ -106,5 +130,7 @@ class OcptSharingState extends BlocStateForMixin<OcptSharingState> {
     invite,
     isPairing,
     pairingFailed,
+    isDeviceNameMissing,
+    isSecureStorageAvailable,
   ];
 }

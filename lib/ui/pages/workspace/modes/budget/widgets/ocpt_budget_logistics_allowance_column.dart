@@ -22,6 +22,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_logistics_allowance_tree_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_logistics_metrics.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_logistics_table_pane.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_horizontal_scroll_view.dart';
 
 /// The right column: the heading band with its caption, then the defrayal tree — its own creation
@@ -162,11 +163,32 @@ class OcptBudgetLogisticsAllowanceColumn extends StatelessWidget {
                               const OcptBudgetLogisticsAllowanceHeaderRow(),
                               const Divider(height: 1),
                               Expanded(
-                                child: ListView.builder(
-                                  itemCount: rows.length,
-                                  itemBuilder: (context, index) => _OcptLogisticsAllowanceRowEntry(
-                                    column: this,
-                                    row: rows[index],
+                                child: OcptRevealScrollTarget(
+                                  indexOf: (tableName, rowId) {
+                                    final index = rows.indexWhere(
+                                      (row) => switch (row) {
+                                        OcptBudgetLogisticsAllowanceNoPersonGroupRow() =>
+                                          tableName == 'budget_allowances' &&
+                                              row.allowance.id == rowId,
+                                        OcptBudgetLogisticsAllowanceDefrayalSubRow() =>
+                                          tableName == 'budget_allowances' &&
+                                              row.allowance.id == rowId,
+                                        OcptBudgetLogisticsAllowanceReimbursementSubRow() =>
+                                          tableName == 'budget_entries' && row.entry.id == rowId,
+                                        OcptBudgetLogisticsAllowancePersonGroupRow() => false,
+                                      },
+                                    );
+
+                                    return index < 0 ? null : index;
+                                  },
+                                  builder: (context, controller) => ListView.builder(
+                                    controller: controller,
+                                    itemCount: rows.length,
+                                    itemBuilder: (context, index) =>
+                                        _OcptLogisticsAllowanceRowEntry(
+                                          column: this,
+                                          row: rows[index],
+                                        ),
                                   ),
                                 ),
                               ),

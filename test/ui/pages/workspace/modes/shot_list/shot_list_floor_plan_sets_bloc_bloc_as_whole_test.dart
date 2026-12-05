@@ -718,7 +718,7 @@ void main() {
       await closeAll(sets, mode);
     });
 
-    test("a failing name write raises the write error and forgets the name", () async {
+    test("a failing name write raises the write error and keeps the name", () async {
       await writeScreenplay(twoSceneText);
       final mode = buildBloc();
       final setsToCreate = buildSets(mode);
@@ -736,7 +736,7 @@ void main() {
       await mode.flushAllPendingWrites();
 
       expect(sets.state.hasWriteError, isTrue);
-      expect(sets.state.pendingFieldEdits, isEmpty);
+      expect(sets.state.pendingFieldEdits, isNotEmpty);
 
       await closeAll(sets, mode);
     });

@@ -505,16 +505,16 @@ void main() {
       await settle();
     }
 
-    test("a refused write loses the label, raises the write error and goes on", () async {
+    test("a refused write keeps the label, raises the write error and goes on", () async {
       await type();
       final held = mode.state;
       await refuse("UPDATE", "floor_plan_symbols");
 
       final status = await placements.flushPendingWrites();
 
-      expect(status, OcptPendingWritesStatus.ok);
+      expect(status, OcptPendingWritesStatus.failed);
       expect(placements.state.hasWriteError, isTrue);
-      expect(placements.state.pendingFieldEdits, isEmpty);
+      expect(placements.state.pendingFieldEdits, isNotEmpty);
       expect(mode.state.reloadEpoch, held.reloadEpoch);
 
       await lift("UPDATE", "floor_plan_symbols");
@@ -537,7 +537,7 @@ void main() {
 
       final status = await placements.flushPendingWrites();
 
-      expect(status, OcptPendingWritesStatus.ok);
+      expect(status, OcptPendingWritesStatus.failed);
       final labels = await projectsManager.currentProject!.database
           .customSelect("SELECT label FROM floor_plan_symbols WHERE label IN ('Cam A', 'Clara')")
           .get();

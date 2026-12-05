@@ -4,6 +4,7 @@
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_state.dart';
@@ -12,6 +13,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/o
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_inspector_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_right_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_versions_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_panel.dart';
 
 /// The schedule's tabbed right dock, the shell's `rightPanel`: the inspector, the selected day's
 /// convocations, the alerts of the whole shoot and the `Versions` tab, an [OcptScheduleRightDock]
@@ -50,6 +52,7 @@ class OcptScheduleRightDockView extends StatelessWidget {
       convocationsChild: OcptScheduleConvocationsView(state: state),
       alertsChild: OcptScheduleAlertsView(state: state),
       versionsChild: OcptScheduleVersionsPanel(state: state),
+      conflictsChild: const OcptConflictsPanel(mode: OcptWorkspaceMode.schedule),
       onTabSelected: (tab) =>
           context.read<OcptScheduleBloc>().add(OcptScheduleRightDockTabSelectedEvent(tab: tab)),
       onClose: () => context.read<OcptScheduleBloc>().add(const OcptScheduleRightDockClosedEvent()),

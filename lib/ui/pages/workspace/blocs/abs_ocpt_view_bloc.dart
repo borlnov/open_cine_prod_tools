@@ -8,6 +8,7 @@ import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart' show useResult;
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_pending_writes_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_mode_bloc.dart';
@@ -113,8 +114,21 @@ abstract class AbsOcptViewBloc<
   /// written into may have changed under them.
   final Map<Object?, Object?> _editsWrittenWithoutState;
 
+  /// The edits [writeEachEdit] has written, by key, until the data they were written into is read
+  /// again: a flush that failed half way, or whose reload failed, does not write them twice.
+  final Map<Object?, Object?> _landedEdits;
+
   /// The write [flushEditsWithoutState] is running, if any.
   Future<void>? _writeWithoutStateInFlight;
+
+  /// The values the pending edits started from, by the key the view holds the edit under.
+  final Map<Object?, ({String table, String rowId, String column, Object? base})> _editBases = {};
+
+  /// The writes [writeImmediately] started and that have not answered yet.
+  final Set<Future<OcptDatabaseOutcome>> _immediateWrites = {};
+
+  /// Whether an immediate write failed since the last flush reported it.
+  bool _hasImmediateWriteFailed = false;
 
   /// Tell whether this view is closing or closed, from which point `add` throws: `isClosed` stays
   /// false
@@ -134,6 +148,7 @@ abstract class AbsOcptViewBloc<
       _handledReactions = 0,
       _reactionSignal = Completer<void>(),
       _editsWrittenWithoutState = {},
+      _landedEdits = {},
       _lastReloadEpoch = modeBloc.state.reloadEpoch,
       _lastSelectionEpoch = modeBloc.state.selectionEpoch {
     _unregisterFlusher = modeBloc.registerPendingWritesFlusher(this);
@@ -311,6 +326,119 @@ abstract class AbsOcptViewBloc<
     return outcome;
   }
 
+  /// Remember that the pending edit [key], of the Dart column [column] of the row [rowId] of the
+  /// SQL table [table], started from [stored] (the value the field showed), unless it was already
+  /// remembered: the base of an edit is the value it began from, however much was typed since.
+  ///
+  /// [stored] is read only when needed, from the data the view shows.
+  @protected
+  void rememberEditBase(
+    Object? key, {
+    required String table,
+    required String rowId,
+    required String column,
+    required Object? Function() stored,
+  }) => _editBases.putIfAbsent(
+    key,
+    () => (table: table, rowId: rowId, column: column, base: stored()),
+  );
+
+  /// Write [edits] one by one through [writeOne], each with its own base known (see
+  /// [withEditBases]), and answer the first failure, or `ok`.
+  ///
+  /// An edit that landed is remembered, and an edit with the same value is not written again by a
+  /// later call until the mode has read its data again: a flush that failed on one key does not
+  /// write the keys before it a second time, without the base they started from, and neither does
+  /// a flush whose reload failed. [writeOne] answers null for an edit it leaves unwritten.
+  @protected
+  @useResult
+  Future<OcptDatabaseOutcome> writeEachEdit<K, V>(
+    Map<K, V> edits,
+    Future<OcptDatabaseOutcome?> Function(K key, V value) writeOne,
+  ) async {
+    for (final entry in edits.entries) {
+      if (_landedEdits.containsKey(entry.key) && _landedEdits[entry.key] == entry.value) {
+        continue;
+      }
+
+      final written = await withEditBases([entry.key], () => writeOne(entry.key, entry.value));
+      if (written != null && written.isError) {
+        return written;
+      }
+      _landedEdits[entry.key] = entry.value;
+    }
+
+    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
+  }
+
+  /// Run [write] with the bases of the pending edits [keys] known to every save it makes
+  /// (`ocptRunWithEditBases`), and forget them once it answered, since the edits are then written:
+  /// what is typed next starts from what the project holds.
+  ///
+  /// Nothing is forgotten when [write] throws or answers an error, so that the edit written again
+  /// still starts from what its person saw.
+  @protected
+  Future<T> withEditBases<T>(Iterable<Object?> keys, Future<T> Function() write) async {
+    final bases = <(String, String), Map<String, Object?>>{};
+    for (final key in keys) {
+      final base = _editBases[key];
+      if (base != null) {
+        bases.putIfAbsent((base.table, base.rowId), () => {})[base.column] = base.base;
+      }
+    }
+
+    final answer = await ocptRunWithEditBases(bases, write);
+    if (answer is! OcptDatabaseOutcome || !answer.isError) {
+      keys.toList().forEach(_editBases.remove);
+    }
+
+    return answer;
+  }
+
+  /// Run [write], a save made at once rather than from a debounce (a row of a card, a pick), and
+  /// remember it until it answers, so that a flush (`flushPendingWrites`) waits for it and reports
+  /// its failure: the edit a widget handed over just before the flush is as pending as one in a
+  /// debounce. The events of a bloc start their handlers in the order they were added, so a flush
+  /// asked for after the edit always finds it in flight.
+  @protected
+  @useResult
+  Future<OcptDatabaseOutcome> writeImmediately(Future<OcptDatabaseOutcome> Function() write) {
+    final writing = Future<OcptDatabaseOutcome>.sync(write);
+    _immediateWrites.add(writing);
+    unawaited(
+      writing.then<void>(
+        (outcome) {
+          _immediateWrites.remove(writing);
+          _hasImmediateWriteFailed = _hasImmediateWriteFailed || outcome.isError;
+        },
+        onError: (Object _) {
+          _immediateWrites.remove(writing);
+          _hasImmediateWriteFailed = true;
+        },
+      ),
+    );
+
+    return writing;
+  }
+
+  /// Wait for the immediate writes in flight, and tell whether one failed since the last time this
+  /// was asked.
+  Future<bool> _settleImmediateWrites() async {
+    while (_immediateWrites.isNotEmpty) {
+      try {
+        await Future.wait(List.of(_immediateWrites));
+      } catch (_) {
+        // The failure is told by the flag the write itself set.
+      }
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    final hasFailed = _hasImmediateWriteFailed;
+    _hasImmediateWriteFailed = false;
+
+    return hasFailed;
+  }
+
   /// Turn an epoch moving in the mode's state into [OcptViewModeStateChangedEvent].
   void _onModeState(MS modeState) {
     // Only an epoch that grew is a move: a state older than one already seen (a handler that
@@ -324,6 +452,7 @@ abstract class AbsOcptViewBloc<
     _lastReloadEpoch = modeState.reloadEpoch;
     _lastSelectionEpoch = modeState.selectionEpoch;
     _editsWrittenWithoutState.clear();
+    _landedEdits.clear();
 
     if (isClosing) {
       return;
@@ -385,7 +514,11 @@ abstract class AbsOcptViewBloc<
     _editsWrittenWithoutState.clear();
     var status = OcptPendingWritesStatus.failed;
     try {
+      final hasImmediateFailed = await _settleImmediateWrites();
       status = await onFlushRequested(emitter);
+      if (hasImmediateFailed) {
+        status = OcptPendingWritesStatus.failed;
+      }
     } catch (error, stackTrace) {
       addError(error, stackTrace);
     } finally {

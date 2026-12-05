@@ -10,9 +10,11 @@ import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_account.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_journal.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_journal_row.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_amount_cell.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_cash_journal_metrics.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_cash_journal_voucher_marker.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
 
 /// One entry row: date, voucher number, account, label, debit, credit, running balance, then its
@@ -110,11 +112,22 @@ class OcptBudgetCashJournalRow extends StatelessWidget {
               ),
               SizedBox(
                 width: ocptBudgetCashJournalVoucherColumnWidth,
-                child: Text(
-                  entry.voucherNumber,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall,
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        entry.voucherNumber,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                    OcptConflictRowMark(
+                      tableName: 'budget_entries',
+                      rowId: entry.id,
+                      mode: OcptWorkspaceMode.budget,
+                    ),
+                  ],
                 ),
               ),
               SizedBox(

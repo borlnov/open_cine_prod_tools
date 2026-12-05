@@ -4,6 +4,7 @@
 
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_first_row_per_key.dart';
 
 /// The live reads the locations operations share: the locations of the project, the sets of one
 /// location, the codes sets already carry and the scenes each set is shot in.
@@ -40,7 +41,11 @@ abstract final class OcptLocationsRows {
     final positionBySceneId = {for (final row in sceneRows) row.id: row.position};
 
     final sceneIdsBySetId = <String, List<String>>{};
-    for (final link in linkRows) {
+    for (final link in ocptFirstRowPerKey(
+      linkRows,
+      key: (row) => '${row.setId}/${row.sceneId}',
+      id: (row) => row.id,
+    )) {
       if (positionBySceneId.containsKey(link.sceneId)) {
         sceneIdsBySetId.putIfAbsent(link.setId, () => []).add(link.sceneId);
       }

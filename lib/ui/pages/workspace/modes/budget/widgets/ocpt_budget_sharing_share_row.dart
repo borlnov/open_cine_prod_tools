@@ -8,7 +8,9 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_share.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_share_split.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_sharing_metrics.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
 
 /// One participant's row: its own label (with the linked person's name underneath, when it names
@@ -95,11 +97,22 @@ class OcptBudgetSharingShareRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        share.label.isEmpty ? tr.budgetAccountUnnamed : share.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall,
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              share.label.isEmpty ? tr.budgetAccountUnnamed : share.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
+                          OcptConflictRowMark(
+                            tableName: 'budget_shares',
+                            rowId: share.id,
+                            mode: OcptWorkspaceMode.budget,
+                          ),
+                        ],
                       ),
                       if (person != null)
                         Text(

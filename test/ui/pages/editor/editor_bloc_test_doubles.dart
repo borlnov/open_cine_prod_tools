@@ -109,12 +109,13 @@ class FailingScreenplayService extends OcptScreenplayService {
 
   /// {@macro open_cine_prod_tools.OcptScreenplayService.snapshotPolicy}
   @override
-  Future<OcptDatabaseOutcome> saveScreenplayText({
+  Future<OcptDatabaseResult<String>> saveScreenplayText({
     required OcptProjectDatabase database,
     required String screenplayId,
     required String fountainText,
     required OcptSnapshotReason snapshotReason,
-  }) async => const OcptDatabaseOutcome(
+    String? baseText,
+  }) async => const OcptDatabaseResult(
     status: OcptDatabaseStatus.databaseError,
     extraInfo: "save intentionally failed for the test",
   );

@@ -4,6 +4,7 @@
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_search_state.dart';
@@ -12,12 +13,19 @@ import 'package:open_cine_prod_tools/ui/pages/editor/editor_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_editor_search_sync.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_editor_search_text_controller.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_styled_editor_controller.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_conflict_bars_layer.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_styled_screenplay_editor.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_conflict_bar_left.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_conflict_spans_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_find_bar_slot.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_preview.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_raw_conflict_feeder.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_source_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_zoom_area.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_zoom_wheel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_popover.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 
 /// The editor itself (raw source field or styled block editor), the shell's `centre`, or the
 /// read-only formatted preview while a project version is being previewed.
@@ -146,36 +154,72 @@ class OcptEditorCentre extends StatelessWidget {
     final editingSurface = isRawMode
         ? OcptEditorZoomWheel(
             onZoomStepRequested: isZoomAvailable ? (direction, _) => onStep(direction) : null,
-            child: OcptEditorSourceField(
-              controller: textController,
-              scrollController: scrollController,
-              focusNode: focusNode,
-              undoController: undoController,
+            child: OcptConflictsBuilder(
+              builder: (context, conflicts) => OcptConflictSpansBuilder(
+                text: state.text,
+                screenplayId: context.read<OcptWorkspaceBloc>().state.selectedEpisodeId,
+                groups: conflicts.openGroups,
+                builder: (context, spans) => OcptEditorRawConflictFeeder(
+                  controller: textController,
+                  spans: spans,
+                  child: OcptEditorSourceField(
+                    controller: textController,
+                    scrollController: scrollController,
+                    focusNode: focusNode,
+                    undoController: undoController,
+                  ),
+                ),
+              ),
             ),
           )
-        : OcptEditorZoomArea(
-            zoom: state.styledPageZoom,
-            pageSetup: state.pageSetup,
-            isZoomAvailable: isZoomAvailable,
-            onFitFactorMeasured: onFit,
-            onZoomStepRequested: onStep,
-            builder: (factor, onZoomStepRequested) => OcptStyledScreenplayEditor(
-              text: state.text,
+        : OcptConflictPopoverHost(
+            child: OcptEditorZoomArea(
+              zoom: state.styledPageZoom,
               pageSetup: state.pageSetup,
-              isPageSimulationEnabled: isPageSimulationLive,
-              isCompact: isCompact,
-              usesPaperColorsWhileFluid: isPhoneWidth,
-              zoom: factor,
-              onZoomStepRequested: onZoomStepRequested,
-              areSceneNumbersVisible: state.areStyledSceneNumbersVisible,
-              isSpellCheckVisible: state.isSpellCheckVisible,
-              onTextChanged: (text) => editorBloc.add(OcptEditorTextChangedEvent(text: text)),
-              onCaretLineChanged: (line) => editorBloc.add(OcptEditorCaretMovedEvent(line: line)),
-              jumpRequest: state.jumpRequest,
-              styledController: styledController,
-              onSpellingSuggestionsRequested: spellCheckBloc.spellingSuggestionsFor,
-              onWordIgnored: (word) => spellCheckBloc.add(OcptEditorWordIgnoredEvent(word: word)),
-              onWordLearned: (word) => spellCheckBloc.add(OcptEditorWordLearnedEvent(word: word)),
+              isZoomAvailable: isZoomAvailable,
+              onFitFactorMeasured: onFit,
+              onZoomStepRequested: onStep,
+              builder: (factor, onZoomStepRequested) => OcptConflictsBuilder(
+                builder: (context, conflicts) => OcptConflictSpansBuilder(
+                  text: state.text,
+                  screenplayId: context.read<OcptWorkspaceBloc>().state.selectedEpisodeId,
+                  groups: conflicts.openGroups,
+                  builder: (context, spans) => OcptStyledScreenplayEditor(
+                    text: state.text,
+                    pageSetup: state.pageSetup,
+                    isPageSimulationEnabled: isPageSimulationLive,
+                    isCompact: isCompact,
+                    usesPaperColorsWhileFluid: isPhoneWidth,
+                    zoom: factor,
+                    onZoomStepRequested: onZoomStepRequested,
+                    areSceneNumbersVisible: state.areStyledSceneNumbersVisible,
+                    isSpellCheckVisible: state.isSpellCheckVisible,
+                    onTextChanged: (text) => editorBloc.add(OcptEditorTextChangedEvent(text: text)),
+                    onCaretLineChanged: (line) =>
+                        editorBloc.add(OcptEditorCaretMovedEvent(line: line)),
+                    jumpRequest: state.jumpRequest,
+                    styledController: styledController,
+                    onSpellingSuggestionsRequested: spellCheckBloc.spellingSuggestionsFor,
+                    onWordIgnored: (word) =>
+                        spellCheckBloc.add(OcptEditorWordIgnoredEvent(word: word)),
+                    onWordLearned: (word) =>
+                        spellCheckBloc.add(OcptEditorWordLearnedEvent(word: word)),
+                    conflictBars: OcptConflictBars(
+                      spans: spans,
+                      left: ocptConflictBarLeft(
+                        pageSetup: state.pageSetup,
+                        zoom: factor,
+                        areSceneNumbersVisible: state.areStyledSceneNumbersVisible,
+                        isCompactFluid: isCompact && !isPageSimulationLive,
+                      ),
+                      tooltip: Tr.of(context).conflictMarginBarTooltip,
+                      onTapped: (groupId, bar) =>
+                          OcptConflictPopoverHost.maybeOf(context)
+                              ?.show(groupId: groupId, anchor: bar),
+                    ),
+                  ),
+                ),
+              ),
             ),
           );
 

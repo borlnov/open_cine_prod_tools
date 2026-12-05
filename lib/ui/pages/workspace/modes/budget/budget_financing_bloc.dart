@@ -11,11 +11,13 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_fina
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_quote_service.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_selection.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_totals.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_reload_scope.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_financing_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_saved_run.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_state.dart';
 
 /// This is the bloc class for the budget mode's financing views: the financing plan (the
@@ -66,10 +68,16 @@ class OcptBudgetFinancingBloc
   @override
   void registerMixinEvents() {
     super.registerMixinEvents();
-    on<OcptBudgetResourceCreationConfirmedEvent>(_onResourceCreationConfirmed);
+    on<OcptBudgetResourceCreationConfirmedEvent>(
+      (event, emitter) =>
+          ocptBudgetRunSaving(event.saved, () => _onResourceCreationConfirmed(event, emitter)),
+    );
     on<OcptBudgetResourceUpdateConfirmedEvent>(_onResourceUpdateConfirmed);
     on<OcptBudgetResourceDeletionConfirmedEvent>(_onResourceDeletionConfirmed);
-    on<OcptBudgetAllowanceCreationConfirmedEvent>(_onAllowanceCreationConfirmed);
+    on<OcptBudgetAllowanceCreationConfirmedEvent>(
+      (event, emitter) =>
+          ocptBudgetRunSaving(event.saved, () => _onAllowanceCreationConfirmed(event, emitter)),
+    );
     on<OcptBudgetAllowanceUpdateConfirmedEvent>(_onAllowanceUpdateConfirmed);
     on<OcptBudgetAllowanceDeletionConfirmedEvent>(_onAllowanceDeletionConfirmed);
     on<OcptBudgetProvisionConfirmedEvent>(_onProvisionConfirmed);
@@ -100,6 +108,8 @@ class OcptBudgetFinancingBloc
       return;
     }
 
+    event.saved?.complete(true);
+
     final resourceId = created.value;
 
     if (!await modeBloc.reload({OcptBudgetReloadScope.snapshot})) {
@@ -121,9 +131,25 @@ class OcptBudgetFinancingBloc
     OcptBudgetResourceUpdateConfirmedEvent event,
     Emitter<OcptBudgetFinancingState> emitter,
   ) async {
+    var isSaved = false;
+    try {
+      isSaved = await ocptRunWithEditBases({
+        ('budget_resources', event.resourceId): event.bases,
+      }, () => _writeResourceUpdate(event, emitter));
+    } finally {
+      event.saved?.complete(isSaved);
+    }
+  }
+
+  /// Write what the dialog of the resource collected, the columns its person changed only
+  /// (see `OcptRowStampService.writeAndStamp`'s bases).
+  Future<bool> _writeResourceUpdate(
+    OcptBudgetResourceUpdateConfirmedEvent event,
+    Emitter<OcptBudgetFinancingState> emitter,
+  ) async {
     final project = _projectsManager.currentProject;
     if (project == null) {
-      return;
+      return false;
     }
 
     final written = await _budgetFinancingService.writeResourceFields(
@@ -133,10 +159,12 @@ class OcptBudgetFinancingBloc
     );
     if (written.isError) {
       await modeBloc.reload({OcptBudgetReloadScope.snapshot});
-      return;
+      return false;
     }
 
     await modeBloc.reload({OcptBudgetReloadScope.snapshot});
+
+    return true;
   }
 
   /// Delete financing resource `event.resourceId` for good, confirmed by the mode's own
@@ -208,6 +236,8 @@ class OcptBudgetFinancingBloc
       return;
     }
 
+    event.saved?.complete(true);
+
     await modeBloc.reload({OcptBudgetReloadScope.snapshot});
   }
 
@@ -216,9 +246,25 @@ class OcptBudgetFinancingBloc
     OcptBudgetAllowanceUpdateConfirmedEvent event,
     Emitter<OcptBudgetFinancingState> emitter,
   ) async {
+    var isSaved = false;
+    try {
+      isSaved = await ocptRunWithEditBases({
+        ('budget_allowances', event.allowanceId): event.bases,
+      }, () => _writeAllowanceUpdate(event, emitter));
+    } finally {
+      event.saved?.complete(isSaved);
+    }
+  }
+
+  /// Write what the dialog of the allowance collected, the columns its person changed only
+  /// (see `OcptRowStampService.writeAndStamp`'s bases).
+  Future<bool> _writeAllowanceUpdate(
+    OcptBudgetAllowanceUpdateConfirmedEvent event,
+    Emitter<OcptBudgetFinancingState> emitter,
+  ) async {
     final project = _projectsManager.currentProject;
     if (project == null) {
-      return;
+      return false;
     }
 
     final fields = event.fields;
@@ -235,10 +281,12 @@ class OcptBudgetFinancingBloc
       notes: Value(fields.notes),
     );
     if (updated.isError) {
-      return;
+      return false;
     }
 
     await modeBloc.reload({OcptBudgetReloadScope.snapshot});
+
+    return true;
   }
 
   /// Delete defrayal `event.allowanceId` for good, confirmed by the mode's own

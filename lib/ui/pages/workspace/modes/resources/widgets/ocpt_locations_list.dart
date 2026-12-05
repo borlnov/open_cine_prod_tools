@@ -8,7 +8,10 @@ import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_location.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_resources_search.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_list_message.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
 
 /// The width of a row's colour bar.
@@ -88,17 +91,28 @@ class OcptLocationsList extends StatelessWidget {
       return OcptResourcesListMessage(message: tr.resourcesSearchNoMatchHint(searchQuery));
     }
 
-    return ListView.builder(
-      itemCount: filtered.length,
-      itemBuilder: (context, index) {
-        final location = filtered[index];
+    return OcptRevealScrollTarget(
+      indexOf: (tableName, rowId) {
+        if (tableName != 'locations') {
+          return null;
+        }
+        final index = filtered.indexWhere((location) => location.id == rowId);
 
-        return _OcptLocationEntry(
-          location: location,
-          isSelected: location.id == selectedLocationId,
-          onTap: () => onLocationSelected(location.id),
-        );
+        return index < 0 ? null : index;
       },
+      builder: (context, controller) => ListView.builder(
+        controller: controller,
+        itemCount: filtered.length,
+        itemBuilder: (context, index) {
+          final location = filtered[index];
+
+          return _OcptLocationEntry(
+            location: location,
+            isSelected: location.id == selectedLocationId,
+            onTap: () => onLocationSelected(location.id),
+          );
+        },
+      ),
     );
   }
 }
@@ -173,6 +187,11 @@ class _OcptLocationEntry extends StatelessWidget {
               Text(
                 ocptPermitStatusLabel(tr, location.permitStatus),
                 style: theme.textTheme.labelSmall?.copyWith(color: permitColor),
+              ),
+              OcptConflictRowMark(
+                tableName: 'locations',
+                rowId: location.id,
+                mode: OcptWorkspaceMode.resources,
               ),
             ],
           ),

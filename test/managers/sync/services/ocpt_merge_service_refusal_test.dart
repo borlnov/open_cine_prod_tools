@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/models/sync/ocpt_changeset.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_stamp.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_merge_failure.dart';
 import 'package:open_cine_prod_tools/types/ocpt_merge_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 
 /// What `OcptMergeService` does with a changeset that names a table or a column this replica does
@@ -105,18 +106,18 @@ void main() {
     },
   );
 
-  test('a changeset that is known applies and answers ok with its conflicts', () async {
+  test('a changeset that is known applies and answers ok with what it touched', () async {
     final result = await mergeService.applyChangeset(
       fileDatabase: database,
       changeset: const OcptChangeset(fieldStamps: [knownStamp]),
     );
 
     expect(result.status, OcptMergeStatus.ok);
-    expect(result.value, isEmpty);
+    expect(result.value!.screenplayIds, isEmpty);
     expect(await locationName(), 'Merged');
   });
 
-  test('a pull whose changeset is refused stops before the cursor moves, and tells why', () async {
+  test('a pull whose changeset is refused parks it and moves the cursor on, for good', () async {
     final tempDir = await Directory.systemTemp.createTemp('ocpt_merge_refusal_test_');
     addTearDown(() => tempDir.delete(recursive: true));
     final storage = OcptFolderRemoteStorage(tempDir);
@@ -153,9 +154,13 @@ void main() {
         relayId: relayId,
       );
 
-      expect(pulled.status, OcptRemoteStorageStatus.unreachable);
-      expect(pulled.extraInfo, isA<OcptSyncMergeFailure>());
-      expect(await database.select(database.ocptSyncRelayCursorsTable).get(), isEmpty);
+      expect(pulled.status, OcptRemoteStorageStatus.ok);
+      expect(pulled.value!.screenplayIds, isEmpty);
+      final cursors = await database.select(database.ocptSyncRelayCursorsTable).get();
+      expect(cursors.single.lastAppliedSequence, 1);
+      final parked = await database.select(database.ocptSyncParkedChangesetsTable).get();
+      expect(parked.single.changesetId, 'changeset-1');
+      expect(parked.single.reason, OcptParkedChangesetReason.newerPeer);
     }
   });
 }

@@ -34,5 +34,34 @@ String ocptDeterministicRoleId(String normalizedCharacterName) =>
 /// Deterministic in the pair, the same way [ocptDeterministicRoleId] is deterministic in a name:
 /// two replicas that mint the same [roleId] for a name, and see it used in the same episode, mint
 /// the same link id for it too.
-String ocptDeterministicRoleEpisodeId({required String roleId, required String screenplayId}) =>
-    const Uuid().v5(_ocptDeterministicIdNamespace, '$roleId/$screenplayId');
+///
+/// [generation] is 0 for the pair's own id; the next ones are for a pair whose id a re-pointed row
+/// of another pair holds.
+String ocptDeterministicRoleEpisodeId({
+  required String roleId,
+  required String screenplayId,
+  int generation = 0,
+}) => const Uuid().v5(
+  _ocptDeterministicIdNamespace,
+  generation == 0 ? '$roleId/$screenplayId' : '$roleId/$screenplayId/$generation',
+);
+
+/// Get the id a role the screenplay's own text introduces must get when a reconciliation creates
+/// it: the character named [normalizedCharacterName], already normalised the way
+/// [ocptDeterministicRoleId] expects.
+///
+/// Deterministic in the name alone, so two replicas that each read the same new cue mint the same
+/// `roles.id`, one role for one character instead of two the cast would then have to tell apart.
+/// It is **not** [ocptDeterministicRoleId]: the migration mints that one for a hand-added silent
+/// role, which this role never replaces, and a screenplay-derived role must not collide with it.
+///
+/// [generation] is 0 for the first role of the name. A role that was deleted keeps its id for
+/// good, and the cue that comes back gets a **fresh** role, as it always did: the next generation,
+/// which two replicas that hold the same rows pick alike.
+String ocptDeterministicScreenplayRoleId(String normalizedCharacterName, {int generation = 0}) =>
+    const Uuid().v5(
+      _ocptDeterministicIdNamespace,
+      generation == 0
+          ? 'screenplay-role/$normalizedCharacterName'
+          : 'screenplay-role/$normalizedCharacterName/$generation',
+    );

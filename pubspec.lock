@@ -9,6 +9,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "93.0.0"
+  act_app_life_cycle_manager:
+    dependency: "direct main"
+    description:
+      path: "actlibs/flutter/act_app_life_cycle_manager"
+      relative: true
+    source: path
+    version: "0.0.0"
   act_config_manager:
     dependency: "direct main"
     description:

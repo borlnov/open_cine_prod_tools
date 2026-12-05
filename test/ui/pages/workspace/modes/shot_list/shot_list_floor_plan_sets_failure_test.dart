@@ -263,7 +263,7 @@ void main() {
     /// Refuse the rename of the set [setId] alone.
     Future<void> refuseSet(String setId) => refuse("UPDATE", "sets", when: "NEW.id = '$setId'");
 
-    test("a refused rename raises the write error, forgets the names and stops the next", () async {
+    test("a refused rename raises the write error, keeps the names and stops the next", () async {
       await type(seeded.linkedSetId, "Scullery");
       await type(seeded.freeSetId, "Lobby");
       await refuseSet(seeded.linkedSetId);
@@ -271,9 +271,9 @@ void main() {
 
       final status = await sets.flushPendingWrites();
 
-      expect(status, OcptPendingWritesStatus.ok);
+      expect(status, OcptPendingWritesStatus.failed);
       expect(sets.state.hasWriteError, isTrue);
-      expect(sets.state.pendingFieldEdits, isEmpty);
+      expect(sets.state.pendingFieldEdits, isNotEmpty);
       expect(mode.state.reloadEpoch, held.reloadEpoch, reason: "the mode read again");
       final names = await setNames();
       expect(names[seeded.linkedSetId], "Kitchen");

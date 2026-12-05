@@ -6,14 +6,17 @@ import 'dart:async';
 
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_dart_value_keeper/act_dart_value_keeper.dart';
+import 'package:drift/drift.dart' show TableUpdate, TableUpdateQuery;
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_diagnostics_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_sync_device_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
-import 'package:open_cine_prod_tools/models/sync/ocpt_screenplay_merge_conflict.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_merge_failure.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_sync_parked.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_transport_failure.dart';
 import 'package:open_cine_prod_tools/types/ocpt_diagnostics_category.dart';
@@ -23,10 +26,18 @@ import 'package:open_cine_prod_tools/types/ocpt_sync_session_status.dart';
 
 /// How often [OcptSyncSession] runs [OcptChangesetService.syncOnce] on its own timer, with no
 /// [OcptRemoteStorage.newWorkStream] ping and no [OcptSyncSession.syncNow] call from the user — the
-/// long-interval fallback that gets this replica's own edits to the relay even on a day nobody
-/// else's write ever pings it, now that the `newWorkStream` ping itself is the real driver of an
+/// long-interval fallback that gets this replica's own edits to the relay should the watch on its
+/// own writes miss one, now that a local write and the `newWorkStream` ping are what drive an
 /// ordinary sync rather than this timer.
 const ocptDefaultSyncPushInterval = Duration(seconds: 60);
+
+/// How long [OcptSyncSession] waits after the last local write before it pushes, so that a burst of
+/// typing goes out once it pauses rather than once per keystroke.
+const ocptDefaultLocalEditPushDelay = Duration(seconds: 2);
+
+/// The longest [OcptSyncSession] holds a local write back from the relay while writes keep coming,
+/// so that continuous typing still goes out every few seconds.
+const ocptDefaultLocalEditPushMaxWait = Duration(seconds: 5);
 
 /// Keep one project's replica converging against one relay for as long as it runs — the driver
 /// `OcptSyncManager.startSyncSession` hands back so a paired project keeps itself in sync for as
@@ -39,9 +50,13 @@ const ocptDefaultSyncPushInterval = Duration(seconds: 60);
 /// again every time [storage]'s [OcptRemoteStorage.newWorkStream] pings, since that is another
 /// replica saying it just pushed something (though that path runs
 /// [OcptChangesetService.pullAndApply] alone — there is nothing of this replica's own left to push
-/// that the ping itself would know about); and on its own timer, every [pushInterval], so this
-/// replica's own edits reach the relay without waiting for someone else's ping. [syncNow] runs a
-/// fourth, on demand — what the status indicator's tap calls.
+/// that the ping itself would know about); shortly after this replica itself writes to [database]
+/// — [localEditPushDelay] after the last write of a burst, and no later than
+/// [localEditPushMaxWait] after its first — so a local edit reaches the relay within seconds; and
+/// on its own timer, every [pushInterval], the fallback that gets this replica's own edits to the
+/// relay whatever happened to the watch on [database]. [syncNow] runs a fifth, on demand — what the
+/// status indicator's tap calls. What a run itself writes into [database] while it applies another
+/// replica's changes never schedules a push.
 ///
 /// [database] is always the project's **writable** file (`OcptOpenProjectModel.fileDatabase`),
 /// never a read-only preview: an incoming merge must land on the working copy even while the user
@@ -59,9 +74,9 @@ const ocptDefaultSyncPushInterval = Duration(seconds: 60);
 /// its current value to a late subscriber — no ACT stream does (`CLAUDE.md`'s own pitfalls list) —
 /// so a caller seeds its own first render from [status] before it ever listens.
 ///
-/// Every [OcptScreenplayMergeConflict] any run has raised so far is kept, in order, in [conflicts]
-/// — the one conflict a user is ever asked to resolve, for a screenplay conflict view to read. This
-/// class only collects them; it builds no UI of its own.
+/// Whatever a run applied from another replica is announced on [appliedChangesStream], for the
+/// modes to reload on. What a merge set aside is not kept here: it is written to `sync_conflicts`,
+/// a synchronised table, so it survives the session. This class builds no UI of its own.
 class OcptSyncSession extends AbsOcptService {
   /// The project this session keeps in sync.
   final String projectId;
@@ -87,8 +102,25 @@ class OcptSyncSession extends AbsOcptService {
   /// instance, already wired to a real screenplay merge service and device id getter.
   final OcptChangesetService changesetService;
 
-  /// How often this session runs [OcptChangesetService.syncOnce] on its own timer.
+  /// How often this session runs [OcptChangesetService.syncOnce] on its own timer, as a fallback.
   final Duration pushInterval;
+
+  /// How long after the last local write this session pushes.
+  final Duration localEditPushDelay;
+
+  /// How long after the first write of a burst this session pushes at the latest.
+  final Duration localEditPushMaxWait;
+
+  /// The service writing this replica's name into the project, or null for a session that does
+  /// not name its device.
+  final OcptSyncDeviceService? deviceService;
+
+  /// Resolves the name this replica's person gave their device, or null when there is none.
+  final Future<String?> Function()? deviceName;
+
+  /// Called before each changeset is applied, to write what the person has typed and not saved
+  /// yet, or null when nothing needs it.
+  final Future<void> Function()? beforeApply;
 
   /// The current status, exposed through [status] and [statusStream].
   ///
@@ -99,14 +131,29 @@ class OcptSyncSession extends AbsOcptService {
   /// Whether [_status] has been disposed by [stop], after which it must not be written to.
   bool _isStatusClosed;
 
-  /// The merge conflicts met so far, exposed through [conflicts].
-  final List<OcptScreenplayMergeConflict> _conflicts;
+  /// What the runs applied, announced through [appliedChangesStream].
+  final StreamController<OcptAppliedChanges> _appliedChanges;
 
   /// The subscription to the new work the storage announces, or null while the session is stopped.
   StreamSubscription<void>? _newWorkSubscription;
 
   /// The timer of the periodic sync, or null while the session is stopped.
   Timer? _pushTimer;
+
+  /// The subscription to the writes made to [database], or null while the session is stopped.
+  StreamSubscription<Set<TableUpdate>>? _localWritesSubscription;
+
+  /// The timer that pushes once the writes have paused, or null when none is waiting.
+  Timer? _localEditDelayTimer;
+
+  /// The timer that pushes at the latest when writes keep coming, or null when none is waiting.
+  Timer? _localEditMaxWaitTimer;
+
+  /// How many of this session's own runs are in flight: what they write is not a local edit.
+  int _runsInFlight;
+
+  /// Whether [database] was written while one of this session's own runs was in flight.
+  bool _wroteDuringRun;
 
   /// Whether the session is started.
   bool _isRunning;
@@ -127,9 +174,9 @@ class OcptSyncSession extends AbsOcptService {
   /// never its current value at subscription time (see [status] and this class's own doc comment).
   Stream<OcptSyncStatus> get statusStream => _status.valueStream;
 
-  /// Get every [OcptScreenplayMergeConflict] raised by any run since this session started, oldest
-  /// first.
-  List<OcptScreenplayMergeConflict> get conflicts => List.unmodifiable(_conflicts);
+  /// Emit what each run applied from another replica, when it applied anything: the tables it
+  /// wrote and the screenplays it rewrote. Never replays a past value to a new listener.
+  Stream<OcptAppliedChanges> get appliedChangesStream => _appliedChanges.stream;
 
   /// Tell whether [start] has run and [stop] has not been called since.
   bool get isRunning => _isRunning;
@@ -147,12 +194,19 @@ class OcptSyncSession extends AbsOcptService {
     required this.storage,
     required this.changesetService,
     this.pushInterval = ocptDefaultSyncPushInterval,
+    this.localEditPushDelay = ocptDefaultLocalEditPushDelay,
+    this.localEditPushMaxWait = ocptDefaultLocalEditPushMaxWait,
+    this.deviceService,
+    this.deviceName,
+    this.beforeApply,
   }) : _status = ValueKeeperWithStream<OcptSyncStatus>(
          value: const OcptSyncStatusInSync(),
          emitUnchangedValue: true,
        ),
        _isStatusClosed = false,
-       _conflicts = [],
+       _appliedChanges = StreamController<OcptAppliedChanges>.broadcast(),
+       _runsInFlight = 0,
+       _wroteDuringRun = false,
        _isRunning = false,
        _wasOffline = false;
 
@@ -169,10 +223,21 @@ class OcptSyncSession extends AbsOcptService {
     }
     _isRunning = true;
 
-    await _runSyncOnce();
+    await _upgradeScenes();
+    await _syncErasureFacts();
+    await prepareDevice();
+    await _runSyncOnce(retriesEveryParked: true);
 
     _newWorkSubscription = storage.newWorkStream.listen((_) => unawaited(_runPullOnly()));
     _pushTimer = Timer.periodic(pushInterval, (_) => unawaited(_runSyncOnce()));
+    _localWritesSubscription = database
+        .tableUpdates(
+          TableUpdateQuery.onAllTables([
+            database.ocptRowFieldVersionsTable,
+            database.ocptScreenplayRevisionsTable,
+          ]),
+        )
+        .listen((_) => _onLocalWrite());
 
     return OcptSyncSessionStatus.ok;
   }
@@ -186,25 +251,178 @@ class OcptSyncSession extends AbsOcptService {
     _newWorkSubscription = null;
     _pushTimer?.cancel();
     _pushTimer = null;
+    await _localWritesSubscription?.cancel();
+    _localWritesSubscription = null;
+    _cancelLocalEditTimers();
     if (!_isStatusClosed) {
       _isStatusClosed = true;
       await _status.disposeLifeCycle();
+      await _appliedChanges.close();
     }
   }
 
   /// Run [OcptChangesetService.syncOnce] once, on demand — what the status indicator's tap calls.
   Future<void> syncNow() => _runSyncOnce();
 
+  /// Write this replica's name into the project: what a session does at its start, and again when
+  /// the name changes. A failure
+  /// is logged, never raised.
+  Future<void> prepareDevice() async {
+    try {
+      final name = await deviceName?.call();
+      if (deviceName != null) {
+        final written = await deviceService?.writeOwnName(
+          database: database,
+          deviceId: deviceId,
+          name: name ?? '',
+        );
+        if (written != null && !written.isSuccess) {
+          logger.w('The name of this device could not be written: $written');
+        }
+      }
+    } catch (error, stackTrace) {
+      logger.w(
+        'The device preparation of project $projectId failed: ${error.runtimeType}',
+        null,
+        stackTrace,
+      );
+    }
+  }
+
+  /// Schedule a push for a write made to [database], unless one of this session's own runs is in
+  /// flight, whose writes are not local edits.
+  ///
+  /// The push goes out [localEditPushDelay] after the last write, and [localEditPushMaxWait] after
+  /// the first one at the latest.
+  void _onLocalWrite() {
+    if (!_isRunning) {
+      return;
+    }
+    if (_runsInFlight > 0) {
+      // The run's own writes and a save landing meanwhile look alike: the end of the run tells
+      // them apart (see [_asOwnRun]).
+      _wroteDuringRun = true;
+      return;
+    }
+
+    _scheduleLocalPush();
+  }
+
+  /// Start, or push back, the timers that push the local edits.
+  void _scheduleLocalPush() {
+    _localEditDelayTimer?.cancel();
+    _localEditDelayTimer = Timer(localEditPushDelay, _pushLocalEdits);
+    _localEditMaxWaitTimer ??= Timer(localEditPushMaxWait, _pushLocalEdits);
+  }
+
+  /// Push the local edits now, ending the burst that was waiting.
+  void _pushLocalEdits() {
+    _cancelLocalEditTimers();
+    if (_isRunning) {
+      unawaited(_runSyncOnce());
+    }
+  }
+
+  /// Cancel the timers waiting to push local edits.
+  void _cancelLocalEditTimers() {
+    _localEditDelayTimer?.cancel();
+    _localEditDelayTimer = null;
+    _localEditMaxWaitTimer?.cancel();
+    _localEditMaxWaitTimer = null;
+  }
+
+  /// Run [body] as one of this session's own runs: the writes it makes to [database] schedule no
+  /// push, including those the table updates report a turn of the event loop after it settled.
+  ///
+  /// A local edit saved while the run was in flight cannot be told from the run's own writes when
+  /// it lands, so once the last run settles, a write seen meanwhile schedules a push when this
+  /// replica still holds edits the relay has not been sent.
+  Future<void> _asOwnRun(Future<void> Function() body) async {
+    _runsInFlight++;
+    try {
+      await body();
+    } finally {
+      await Future<void>.delayed(Duration.zero);
+      _runsInFlight--;
+    }
+
+    if (_runsInFlight > 0 || !_wroteDuringRun) {
+      return;
+    }
+
+    _wroteDuringRun = false;
+    final pending = await _pendingEditCountOrNull();
+    if (_isRunning && _runsInFlight == 0 && (pending ?? 0) > 0) {
+      _scheduleLocalPush();
+    }
+  }
+
+  /// Bring the erasures of the project up to date: the facts of those recorded only locally, and
+  /// the local record of those the facts name. A failure is logged, never raised.
+  Future<void> _syncErasureFacts() async {
+    try {
+      await changesetService.syncErasureFacts(database: database, deviceId: deviceId);
+    } catch (error, stackTrace) {
+      logger.w(
+        'The erasure facts of project $projectId could not be brought up to date: '
+        '${error.runtimeType}',
+        null,
+        stackTrace,
+      );
+    }
+  }
+
+  /// Bring a project shared before `scenes` was synchronised up to date: apply what the relay still
+  /// carries first, then stamp the scene rows nobody ever stamped, which the sync that follows
+  /// pushes. A no-op, with no pull, once every scene is stamped. What that pull applied is
+  /// announced like any run's. Nothing is stamped when the pull did not succeed, so the step runs
+  /// again at the next start; a failure here is logged, never raised.
+  Future<void> _upgradeScenes() async {
+    var isPullFailed = false;
+    try {
+      if (await changesetService.hasUnstampedScenes(database: database)) {
+        final pulled = await changesetService.pullAndApply(
+          database: database,
+          storage: storage,
+          relayId: relayId,
+          retriesEveryParked: true,
+          beforeApply: beforeApply,
+        );
+        final changes = pulled.value;
+        isPullFailed = !pulled.status.isSuccess || changes == null;
+        if (!isPullFailed) {
+          _announce(changes);
+          await changesetService.stampUnstampedScenes(database: database, deviceId: deviceId);
+        }
+      }
+    } catch (error, stackTrace) {
+      logger.w(
+        'The scene upgrade of project $projectId failed: ${error.runtimeType}',
+        null,
+        stackTrace,
+      );
+    }
+
+    if (isPullFailed) {
+      logger.w('The pull before the scene upgrade of project $projectId did not succeed');
+    }
+  }
+
   /// React to a [OcptRemoteStorage.newWorkStream] ping: only [OcptChangesetService.pullAndApply]
   /// runs, since a ping means another replica pushed something, not that this one has anything new
-  /// of its own to push — [pushInterval]'s own timer is what pushes this replica's own edits.
-  Future<void> _runPullOnly() async {
+  /// of its own to push — the watch on [database] and [pushInterval]'s own timer are what push this
+  /// replica's own edits.
+  Future<void> _runPullOnly() => _asOwnRun(_pullOnly);
+
+  /// Pull and apply once, then settle the status on the result.
+  Future<void> _pullOnly() async {
     _setStatus(const OcptSyncStatusSyncing());
     try {
       final result = await changesetService.pullAndApply(
         database: database,
         storage: storage,
         relayId: relayId,
+        beforeApply: beforeApply,
       );
       await _settle(result, failureLabel: 'Sync pull failed');
     } catch (error, stackTrace) {
@@ -213,7 +431,11 @@ class OcptSyncSession extends AbsOcptService {
   }
 
   /// Run one sync through the changeset service and settle the status on its result.
-  Future<void> _runSyncOnce() async {
+  Future<void> _runSyncOnce({bool retriesEveryParked = false}) =>
+      _asOwnRun(() => _syncOnce(retriesEveryParked: retriesEveryParked));
+
+  /// Push then pull once, then settle the status on the result.
+  Future<void> _syncOnce({required bool retriesEveryParked}) async {
     _setStatus(const OcptSyncStatusSyncing());
     try {
       final result = await changesetService.syncOnce(
@@ -221,6 +443,8 @@ class OcptSyncSession extends AbsOcptService {
         storage: storage,
         relayId: relayId,
         deviceId: deviceId,
+        retriesEveryParked: retriesEveryParked,
+        beforeApply: beforeApply,
       );
       await _settle(result, failureLabel: 'Sync failed');
     } catch (error, stackTrace) {
@@ -229,17 +453,24 @@ class OcptSyncSession extends AbsOcptService {
     }
   }
 
-  /// Move this session to the status [result] stands for: in sync with its conflicts collected,
+  /// Announce [changes] on [appliedChangesStream] unless they are empty or the session stopped.
+  void _announce(OcptAppliedChanges changes) {
+    if (!changes.isEmpty && !_appliedChanges.isClosed) {
+      _appliedChanges.add(changes);
+    }
+  }
+
+  /// Move this session to the status [result] stands for: in sync with what it applied announced,
   /// an error carrying the relay's own message when the relay refused the call, or offline when the
   /// transport could not reach it.
   Future<void> _settle(
-    ResultWithStatus<OcptRemoteStorageStatus, List<OcptScreenplayMergeConflict>> result, {
+    ResultWithStatus<OcptRemoteStorageStatus, OcptAppliedChanges> result, {
     required String failureLabel,
   }) async {
-    final conflicts = result.value;
-    if (result.status.isSuccess && conflicts != null) {
-      _conflicts.addAll(conflicts);
-      _setStatus(const OcptSyncStatusInSync());
+    final changes = result.value;
+    if (result.status.isSuccess && changes != null) {
+      _announce(changes);
+      _setStatus(OcptSyncStatusInSync(parked: await _parkedOrNone()));
       return;
     }
 
@@ -271,7 +502,12 @@ class OcptSyncSession extends AbsOcptService {
   }) async {
     logger.w('$failureLabel for project $projectId: ${_typeOf(error)}', null, stackTrace);
     _logOfflineCause(error);
-    _setStatus(OcptSyncStatusOffline(pendingEditCount: await _pendingEditCountOrNull()));
+    _setStatus(
+      OcptSyncStatusOffline(
+        pendingEditCount: await _pendingEditCountOrNull(),
+        parked: await _parkedOrNone(),
+      ),
+    );
   }
 
   /// Get [OcptChangesetService.countUnpushedEdits] against [database], or null when even that cheap
@@ -294,6 +530,25 @@ class OcptSyncSession extends AbsOcptService {
     }
 
     return count;
+  }
+
+  /// Get what [OcptChangesetService.parkedSummary] reports against [database], or
+  /// [OcptSyncParked.none] when even that read failed: the status is still worth showing without
+  /// it.
+  Future<OcptSyncParked> _parkedOrNone() async {
+    var parked = OcptSyncParked.none;
+    try {
+      final summary = await changesetService.parkedSummary(database: database);
+      parked = OcptSyncParked(count: summary.count, dominantReason: summary.dominantReason);
+    } catch (error, stackTrace) {
+      logger.w(
+        'Could not read the parked changesets of project $projectId: ${error.runtimeType}',
+        null,
+        stackTrace,
+      );
+    }
+
+    return parked;
   }
 
   /// Record [status], emit it on [statusStream] unless that is closed, and log it.

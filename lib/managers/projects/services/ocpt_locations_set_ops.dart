@@ -5,6 +5,7 @@
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_database_outcome_abort.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_free_row_id.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_rows.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -398,9 +399,11 @@ abstract final class OcptLocationsSetOps {
     }
 
     return database.transaction(() async {
-      final existingLinks = await (database.select(
-        database.ocptSceneSetsTable,
-      )..where((table) => table.sceneId.equals(sceneId) & table.setId.equals(setId))).get();
+      final existingLinks =
+          await (database.select(database.ocptSceneSetsTable)
+                ..where((table) => table.sceneId.equals(sceneId) & table.setId.equals(setId))
+                ..orderBy([(table) => OrderingTerm.asc(table.id)]))
+              .get();
 
       OcptSceneSetRow? droppedLink;
       for (final link in existingLinks) {
@@ -427,7 +430,11 @@ abstract final class OcptLocationsSetOps {
         return droppedLink.id;
       }
 
-      final id = const Uuid().v4();
+      final id = await OcptFreeRowId.link(
+        database: database,
+        tableName: 'scene_sets',
+        parentIds: [sceneId, setId],
+      );
       await OcptRowStampService.writeAndStamp(
         database: database,
         table: database.ocptSceneSetsTable,
@@ -463,28 +470,31 @@ abstract final class OcptLocationsSetOps {
     }
 
     await database.transaction(() async {
-      final current =
+      // An older build may have left two live links for one pair: removing it removes them all.
+      final liveLinks =
           await (database.select(database.ocptSceneSetsTable)..where(
                 (table) =>
                     table.sceneId.equals(sceneId) &
                     table.setId.equals(setId) &
                     table.isDeleted.not(),
               ))
-              .getSingleOrNull();
+              .get();
 
-      if (current == null) {
+      if (liveLinks.isEmpty) {
         return;
       }
 
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptSceneSetsTable,
-        rowId: current.id,
-        current: current,
-        next: current.copyWith(isDeleted: true),
-        stamps: stamps,
-      );
+      for (final current in liveLinks) {
+        await OcptRowStampService.writeAndStamp(
+          database: database,
+          table: database.ocptSceneSetsTable,
+          rowId: current.id,
+          current: current,
+          next: current.copyWith(isDeleted: true),
+          stamps: stamps,
+        );
+      }
       await stamps.flush(database);
     });
   }

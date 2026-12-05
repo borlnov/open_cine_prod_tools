@@ -10,14 +10,17 @@ import 'package:open_cine_prod_tools/models/ocpt_budget_allowance.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_entry.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/ocpt_role.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_covered_total.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_logistics.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_logistics_day.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_logistics.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_object_reveal_host.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_empty_mode.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
 
+import '../../../widgets/ocpt_reveal_test_doubles.dart';
 import 'ocpt_budget_logistics_test_doubles.dart';
 
 /// A minimal debit entry reimbursing [personId], everything else neutral.
@@ -90,6 +93,7 @@ void main() {
     VoidCallback? onProvisionRequested,
     String? provisionNote,
     Size size = const Size(1400, 700),
+    OcptObjectRevealRequest? revealRequest,
   }) async {
     // The default test surface is narrower than `_ocptLogisticsWrapWidth`, which would silently
     // switch every test onto the stacked layout instead of the side-by-side one this suite means
@@ -102,37 +106,42 @@ void main() {
     await tester.pumpWidget(
       wrap(
         size: size,
-        OcptBudgetLogistics(
-          days: days,
-          cateringTotals: ocptBudgetLogisticsTotalsOf(days),
-          setNameByDayId: setNameByDayId,
-          mealPriceCents: mealPriceCents,
-          buffetPriceCents: buffetPriceCents,
-          allowances: allowances,
-          entries: entries,
-          reimbursedByPersonId: reimbursedByPersonId,
-          defaultVatRateBasisPoints: defaultVatRateBasisPoints,
-          accounts: accounts,
-          provisionAccountId: provisionAccountId,
-          provisionedTotalCents: provisionedTotalCents,
-          roles: roles,
-          people: people,
-          breakdownPricedElementCount: breakdownPricedElementCount,
-          breakdownUnpricedElementCount: breakdownUnpricedElementCount,
-          currencyCode: "EUR",
-          isReadOnly: isReadOnly,
-          expandedNodeIds: expandedNodeIds,
-          onNodeExpansionToggled: onNodeExpansionToggled ?? (_) {},
-          onAllowanceEditRequested: onAllowanceEditRequested ?? (_) {},
-          onAllowanceDeletionRequested: onAllowanceDeletionRequested ?? (_) {},
-          onPersonReimburseRequested: onPersonReimburseRequested ?? (_) {},
-          onProvisionAccountSelected: onProvisionAccountSelected ?? (_) {},
-          onProvisionRequested: onProvisionRequested ?? () {},
-          provisionNote: provisionNote,
-          onScheduleOpenRequested: onScheduleOpenRequested ?? () {},
-          onBreakdownFeedRequested: onBreakdownFeedRequested ?? () {},
-          onProjectSettingsRequested: onProjectSettingsRequested ?? () {},
-          onPersonOpenRequested: onPersonOpenRequested ?? (_) {},
+        OcptObjectRevealHost(
+          request: revealRequest,
+          isReady: true,
+          onReveal: (_) {},
+          child: OcptBudgetLogistics(
+            days: days,
+            cateringTotals: ocptBudgetLogisticsTotalsOf(days),
+            setNameByDayId: setNameByDayId,
+            mealPriceCents: mealPriceCents,
+            buffetPriceCents: buffetPriceCents,
+            allowances: allowances,
+            entries: entries,
+            reimbursedByPersonId: reimbursedByPersonId,
+            defaultVatRateBasisPoints: defaultVatRateBasisPoints,
+            accounts: accounts,
+            provisionAccountId: provisionAccountId,
+            provisionedTotalCents: provisionedTotalCents,
+            roles: roles,
+            people: people,
+            breakdownPricedElementCount: breakdownPricedElementCount,
+            breakdownUnpricedElementCount: breakdownUnpricedElementCount,
+            currencyCode: "EUR",
+            isReadOnly: isReadOnly,
+            expandedNodeIds: expandedNodeIds,
+            onNodeExpansionToggled: onNodeExpansionToggled ?? (_) {},
+            onAllowanceEditRequested: onAllowanceEditRequested ?? (_) {},
+            onAllowanceDeletionRequested: onAllowanceDeletionRequested ?? (_) {},
+            onPersonReimburseRequested: onPersonReimburseRequested ?? (_) {},
+            onProvisionAccountSelected: onProvisionAccountSelected ?? (_) {},
+            onProvisionRequested: onProvisionRequested ?? () {},
+            provisionNote: provisionNote,
+            onScheduleOpenRequested: onScheduleOpenRequested ?? () {},
+            onBreakdownFeedRequested: onBreakdownFeedRequested ?? () {},
+            onProjectSettingsRequested: onProjectSettingsRequested ?? () {},
+            onPersonOpenRequested: onPersonOpenRequested ?? (_) {},
+          ),
         ),
       ),
     );
@@ -512,6 +521,34 @@ void main() {
 
       // The panes are handed the view's own height, not their floors added up.
       expect(content.size.height, box.size.height);
+    });
+  });
+
+  group("reveal", () {
+    final days = ocptBudgetLogisticsDaysOf(
+      days: [buildDay(id: "day-1")],
+      slotsByDayId: const {},
+      blocksByDayId: const {},
+      roleKindById: const {},
+      personIdByRoleId: const {},
+      mealPriceCents: null,
+      buffetPriceCents: null,
+    );
+    final allowances = [
+      for (var index = 0; index < 500; index++)
+        buildAllowance(id: "a$index", label: "Defrayal$index", unitAmountMilliCents: 1000),
+    ];
+
+    testWidgets("brings the 400th of 500 defrayals into view, once", (tester) async {
+      Future<void> pump(OcptObjectRevealRequest? request) =>
+          pumpView(tester, days: days, allowances: allowances, revealRequest: request);
+      await expectRevealsFarRow(
+        tester,
+        pump: pump,
+        tableName: "budget_allowances",
+        rowId: "a399",
+        rowFinder: () => find.textContaining("Defrayal399"),
+      );
     });
   });
 }

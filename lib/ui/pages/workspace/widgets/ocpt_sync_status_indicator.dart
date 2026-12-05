@@ -13,7 +13,10 @@ import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dar
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_specific_colors.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
 /// The workspace status bar's sync indicator, straight from the mock-up: the one on-screen entry
@@ -128,17 +131,22 @@ class OcptSyncStatusIndicator extends StatelessWidget {
 
         final isReadOnly = _readOnly;
 
-        return Padding(
-          padding: const EdgeInsets.only(left: 8),
-          child: _OcptSyncStatusBadge(
-            status: status,
-            onSyncNowRequested: isReadOnly ? null : () => unawaited(manager.syncNow()),
-            onSharingRequested: isReadOnly
-                ? null
-                : () => unawaited(_router.push(OcptRoute.sharing)),
-            onSwitchRelayRequested: isReadOnly
-                ? null
-                : () => unawaited(_router.push(OcptRoute.repointing)),
+        return OcptConflictsBuilder(
+          builder: (context, conflicts) => Padding(
+            padding: const EdgeInsets.only(left: 8),
+            child: _OcptSyncStatusBadge(
+              status: status,
+              openConflictCount: conflicts.openCount,
+              onConflictsRequested: () =>
+                  ocptAddConflictsEvent(context, const OcptConflictsTabRequestedEvent()),
+              onSyncNowRequested: isReadOnly ? null : () => unawaited(manager.syncNow()),
+              onSharingRequested: isReadOnly
+                  ? null
+                  : () => unawaited(_router.push(OcptRoute.sharing)),
+              onSwitchRelayRequested: isReadOnly
+                  ? null
+                  : () => unawaited(_router.push(OcptRoute.repointing)),
+            ),
           ),
         );
       },
@@ -153,6 +161,12 @@ class OcptSyncStatusIndicator extends StatelessWidget {
 class _OcptSyncStatusBadge extends StatelessWidget {
   /// The status this badge (and the panel it opens) renders.
   final OcptSyncStatus status;
+
+  /// How many conflicts wait for a decision, counted beside the status and in the panel.
+  final int openConflictCount;
+
+  /// Called when the panel's `Voir` action asks for the conflicts tab.
+  final VoidCallback onConflictsRequested;
 
   /// Called when the panel's `Synchroniser maintenant` action is chosen, or null while the badge
   /// must withhold it (a read-only preview).
@@ -169,6 +183,8 @@ class _OcptSyncStatusBadge extends StatelessWidget {
   /// Class constructor
   const _OcptSyncStatusBadge({
     required this.status,
+    required this.openConflictCount,
+    required this.onConflictsRequested,
     required this.onSyncNowRequested,
     required this.onSharingRequested,
     required this.onSwitchRelayRequested,
@@ -185,6 +201,8 @@ class _OcptSyncStatusBadge extends StatelessWidget {
       menuChildren: [
         _OcptSyncStatusPanel(
           status: status,
+          openConflictCount: openConflictCount,
+          onConflictsRequested: onConflictsRequested,
           onSyncNowRequested: onSyncNowRequested,
           onSharingRequested: onSharingRequested,
           onSwitchRelayRequested: onSwitchRelayRequested,
@@ -212,6 +230,16 @@ class _OcptSyncStatusBadge extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
+              if (openConflictCount > 0) ...[
+                const SizedBox(width: 6),
+                Text(
+                  tr.conflictsSyncBadge(openConflictCount),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: ocptWarningColor(context),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -256,6 +284,12 @@ class _OcptSyncStatusPanel extends StatelessWidget {
   /// The status this panel describes.
   final OcptSyncStatus status;
 
+  /// How many conflicts wait for a decision.
+  final int openConflictCount;
+
+  /// Called when `Voir` asks for the conflicts tab.
+  final VoidCallback onConflictsRequested;
+
   /// Forwarded from [_OcptSyncStatusBadge], see its own doc comment.
   final VoidCallback? onSyncNowRequested;
 
@@ -268,6 +302,8 @@ class _OcptSyncStatusPanel extends StatelessWidget {
   /// Class constructor
   const _OcptSyncStatusPanel({
     required this.status,
+    required this.openConflictCount,
+    required this.onConflictsRequested,
     required this.onSyncNowRequested,
     required this.onSharingRequested,
     required this.onSwitchRelayRequested,
@@ -291,7 +327,7 @@ class _OcptSyncStatusPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(_labelFor(tr, status), style: theme.textTheme.titleSmall),
+                Text(_labelFor(tr, status, namesParked: false), style: theme.textTheme.titleSmall),
                 if (status is OcptSyncStatusError) ...[
                   const SizedBox(height: 4),
                   Text(
@@ -304,6 +340,51 @@ class _OcptSyncStatusPanel extends StatelessWidget {
               ],
             ),
           ),
+          if (status.parked.isWaiting) ...[
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr.workspaceSyncParkedTitle(status.parked.count),
+                    style: theme.textTheme.titleSmall?.copyWith(color: ocptWarningColor(context)),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _parkedDetailFor(tr, status.parked.dominantReason),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (openConflictCount > 0) ...[
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      tr.conflictsSyncPanelLine(openConflictCount),
+                      style: theme.textTheme.titleSmall?.copyWith(color: ocptWarningColor(context)),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      MenuController.maybeOf(context)?.close();
+                      onConflictsRequested();
+                    },
+                    child: Text(tr.conflictsSyncPanelView),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const Divider(height: 1),
           MenuItemButton(onPressed: onSyncNowRequested, child: Text(tr.workspaceSyncActionSyncNow)),
           MenuItemButton(onPressed: onSharingRequested, child: Text(tr.workspaceSyncActionShowQr)),
@@ -318,10 +399,23 @@ class _OcptSyncStatusPanel extends StatelessWidget {
   }
 }
 
+/// Get the sentence telling why [reason], the one most of the waiting changes are parked for,
+/// keeps them from applying.
+String _parkedDetailFor(Tr tr, OcptParkedChangesetReason? reason) => switch (reason) {
+  OcptParkedChangesetReason.newerPeer => tr.workspaceSyncParkedNewerPeer,
+  OcptParkedChangesetReason.olderPeer => tr.workspaceSyncParkedOlderPeer,
+  OcptParkedChangesetReason.unreadable => tr.workspaceSyncParkedUnreadable,
+  OcptParkedChangesetReason.missingDependency || null => tr.workspaceSyncParkedMissingDependency,
+};
+
 /// Get [status]'s own label, shared by the badge and the panel's header so the two never say
-/// something
-/// different about the very same status.
-String _labelFor(Tr tr, OcptSyncStatus status) => switch (status) {
+/// something different about the very same status.
+///
+/// An in-sync status with changes waiting is labelled by their count, unless [namesParked] is
+/// false: the panel says it in a block of its own, below its header.
+String _labelFor(Tr tr, OcptSyncStatus status, {bool namesParked = true}) => switch (status) {
+  OcptSyncStatusInSync(parked: final parked) when namesParked && parked.isWaiting =>
+    tr.workspaceSyncParkedTitle(parked.count),
   OcptSyncStatusInSync() => tr.workspaceSyncStatusInSync,
   OcptSyncStatusSyncing() => tr.workspaceSyncStatusSyncing,
   OcptSyncStatusOffline(pendingEditCount: final count) =>
@@ -339,6 +433,7 @@ Color _colorFor(BuildContext context, OcptSyncStatus status) {
   final theme = Theme.of(context);
 
   return switch (status) {
+    OcptSyncStatusInSync(parked: final parked) when parked.isWaiting => ocptWarningColor(context),
     OcptSyncStatusInSync() =>
       theme.extension<OcptSpecificColors>()?.shotStatusShot ?? theme.colorScheme.primary,
     OcptSyncStatusSyncing() => theme.colorScheme.primary,

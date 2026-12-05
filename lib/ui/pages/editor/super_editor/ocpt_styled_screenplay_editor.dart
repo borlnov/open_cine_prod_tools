@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/ui/pages/editor/editor_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_editor_search.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_styled_editor_controller.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_styled_editor_controller_delegate.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_conflict_bars_layer.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_dual_dialogue_bracket.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_fountain_editor_stylesheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_fountain_ime_overrides.dart';
@@ -159,6 +160,9 @@ class OcptStyledScreenplayEditor extends StatefulWidget {
   /// [onWordIgnored] doesn't.
   final ValueChanged<String>? onWordLearned;
 
+  /// The conflicting passages to mark in the margin, or null for none.
+  final OcptConflictBars? conflictBars;
+
   /// Class constructor
   const OcptStyledScreenplayEditor({
     super.key,
@@ -178,6 +182,7 @@ class OcptStyledScreenplayEditor extends StatefulWidget {
     this.onSpellingSuggestionsRequested,
     this.onWordIgnored,
     this.onWordLearned,
+    this.conflictBars,
   });
 
   /// Create the [_OcptStyledScreenplayEditorState] holding the state of the styled screenplay
@@ -343,6 +348,7 @@ class _OcptStyledScreenplayEditorState extends State<OcptStyledScreenplayEditor>
   /// The scene jump handling.
   late final OcptStyledJumpHandler _jumpHandler = OcptStyledJumpHandler(
     documentOf: () => _document,
+    composerOf: () => _composer,
     editorOf: () => _editor,
     mappingOf: () => _mapping,
     titlePageNodeCountOf: () => _titlePageNodeCount,
@@ -415,23 +421,20 @@ class _OcptStyledScreenplayEditorState extends State<OcptStyledScreenplayEditor>
     super.didUpdateWidget(oldWidget);
 
     if (widget.text != oldWidget.text && widget.text != _lastSyncedText) {
+      // A text that arrives while someone writes must not take the caret away.
+      final caret = _jumpHandler.captureCaret(_lastSyncedText, _lastReportedLine);
       setState(() {
         _disposeEditor();
         _rebuildEditorFrom(widget.text);
         _pageSimulation.recompute();
       });
+      _jumpHandler.restoreCaret(caret, widget.text);
       _syncSceneNumbers();
       _readState.report();
-      // The document (and every node id it holds) was just rebuilt from scratch: any match this
-      // widget computed against the previous one is stale, and must never keep highlighting/
-      // navigating against node ids that no longer exist.
+      // Every node id is fresh: a match or a spelling error computed against the previous document
+      // is stale, and a fresh spell-check report goes out at once (this is what makes a mode
+      // switch, an import and a version restore leave the styled surface correct).
       _search.recompute(navigateToCurrent: false);
-      // The same is true of every spelling error this widget was holding: none of them addresses a
-      // node id the fresh document still has, so they are dropped outright rather than left to
-      // linger unreachable in `_spellingAndGrammarStyler`'s own internal map, and a fresh report
-      // over the new document's own node ids is sent right away — this is what makes the raw ⇄
-      // styled mode switch (and an import, and a version restore) leave the styled surface correct
-      // rather than showing stale squiggles or none at all until the next edit.
       _spellCheck.styler.clearAllErrors();
       _reportSpellCheckTexts();
     } else if (widget.isPageSimulationEnabled != oldWidget.isPageSimulationEnabled) {
@@ -505,6 +508,13 @@ class _OcptStyledScreenplayEditorState extends State<OcptStyledScreenplayEditor>
     final onSurface = usePaperColors ? Colors.black : theme.colorScheme.onSurface;
 
     final editor = SuperEditor(
+      documentOverlayBuilders: [
+        ...defaultSuperEditorDocumentOverlayBuilders,
+        ?widget.conflictBars?.layerBuilder(context, _document, _mapping, (
+          _titlePagePrefixLength,
+          _titlePageNodeCount,
+        )),
+      ],
       editor: _editor,
       focusNode: _focusNode,
       documentLayoutKey: _documentLayoutKey,
@@ -947,20 +957,10 @@ class _OcptStyledScreenplayEditorState extends State<OcptStyledScreenplayEditor>
   /// different node, resolved through [_mapping] (a node's index is no longer always its source
   /// line, now that blank source lines are folded into metadata instead of being their own node).
   void _onSelectionChanged() {
-    final nodeId = _composer.selection?.extent.nodeId;
-    if (nodeId != null) {
-      final nodeIndex = _document.getNodeIndexById(nodeId);
-      // A negative index means "not found"; an index below `_titlePageNodeCount` means the caret
-      // sits in a title-page field, which has no source-line concept `_mapping` (body-scoped, see
-      // its own doc comment) can resolve — the raw preview/scene panel simply keep showing
-      // whichever body line was last reported, whichever came first.
-      if (nodeIndex >= _titlePageNodeCount) {
-        final line = _mapping.lineOfNodeIndex(nodeIndex - _titlePageNodeCount);
-        if (line != _lastReportedLine) {
-          _lastReportedLine = line;
-          widget.onCaretLineChanged(line);
-        }
-      }
+    final line = _jumpHandler.lineOfNode(_composer.selection?.extent.nodeId, _lastSyncedText);
+    if (line != null && line != _lastReportedLine) {
+      _lastReportedLine = line;
+      widget.onCaretLineChanged(line);
     }
 
     _readState.report();

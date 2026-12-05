@@ -476,13 +476,20 @@ class OcptBudgetFinancingService extends AbsOcptService {
       notes: Value(fields.notes),
     ).okOrAbort();
 
+    // The line follows the row as it is stored once the write is done, never the dialog's fields:
+    // a column a peer wrote and the person left alone is not the dialog's to say.
+    final stored = await _liveResourceRowOrNull(database: database, resourceId: resourceId);
+    if (stored == null) {
+      return;
+    }
+
     final existing =
         await (database.select(database.ocptBudgetLinesTable)
               ..where((table) => table.inKindResourceId.equals(resourceId) & table.isDeleted.not())
               ..limit(1))
             .getSingleOrNull();
 
-    if (fields.groupKind != OcptBudgetResourceGroupKind.inKind) {
+    if (stored.groupKind != OcptBudgetResourceGroupKind.inKind) {
       if (existing != null) {
         await _quoteService.deleteLine(database: database, lineId: existing.id).okOrAbort();
       }
@@ -499,8 +506,8 @@ class OcptBudgetFinancingService extends AbsOcptService {
           .updateLine(
             database: database,
             lineId: existing.id,
-            label: Value(fields.label),
-            unitAmountCents: Value(fields.amountCents),
+            label: Value(stored.label),
+            unitAmountCents: Value(stored.amountCents),
           )
           .okOrAbort();
       return;
@@ -514,9 +521,9 @@ class OcptBudgetFinancingService extends AbsOcptService {
         .createLine(
           database: database,
           accountId: desiredAccountId,
-          label: fields.label,
+          label: stored.label,
           quantityMilli: const Value(1000),
-          unitAmountCents: Value(fields.amountCents),
+          unitAmountCents: Value(stored.amountCents),
           isTaxInclusive: const Value(true),
           vatRateBasisPoints: const Value(0),
           inKindResourceId: Value(resourceId),

@@ -4,6 +4,7 @@
 
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:act_global_manager/act_global_manager.dart';
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart';
@@ -13,7 +14,9 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_serv
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_pending_edits.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_resources_edit_bases.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_location_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_pending_writes_status.dart';
@@ -355,6 +358,38 @@ class OcptResourcesLocationsBloc
     OcptResourcesLocationFieldChangedEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) async {
+    // A coordinate is typed as text but stored as a number, which is what its base is.
+    rememberEditBase(
+      (event.locationId, event.field),
+      table: 'locations',
+      rowId: event.locationId,
+      column: event.field.name,
+      stored: () {
+        final location = modeBloc.state.locations.firstWhereOrNull(
+          (location) => location.id == event.locationId,
+        );
+
+        return switch (event.field) {
+          _ when location == null => null,
+          OcptLocationField.name => location.name,
+          OcptLocationField.addressLine1 => location.addressLine1,
+          OcptLocationField.addressLine2 => location.addressLine2,
+          OcptLocationField.postalCode => location.postalCode,
+          OcptLocationField.city => location.city,
+          OcptLocationField.region => location.region,
+          OcptLocationField.country => location.country,
+          OcptLocationField.latitude => location.latitude,
+          OcptLocationField.longitude => location.longitude,
+          OcptLocationField.contactNotes => location.contactNotes,
+          OcptLocationField.permitLabel => location.permitLabel,
+          OcptLocationField.parkingNotes => location.parkingNotes,
+          OcptLocationField.powerNotes => location.powerNotes,
+          OcptLocationField.facilitiesNotes => location.facilitiesNotes,
+          OcptLocationField.constraintsNotes => location.constraintsNotes,
+          OcptLocationField.notes => location.notes,
+        };
+      },
+    );
     final pending = Map<(String, OcptLocationField), String>.of(state.pendingLocationFieldEdits)
       ..[(event.locationId, event.field)] = event.rawValue;
     emitter(state.copyWithLocationFieldEditTyped(pendingLocationFieldEdits: pending));
@@ -369,6 +404,23 @@ class OcptResourcesLocationsBloc
     OcptResourcesSetFieldChangedEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) async {
+    rememberEditBase(
+      (event.setId, event.field),
+      table: 'sets',
+      rowId: event.setId,
+      column: event.field.name,
+      stored: () {
+        final floorPlanSet = modeBloc.state.locations
+            .expand((location) => location.sets)
+            .firstWhereOrNull((floorPlanSet) => floorPlanSet.id == event.setId);
+
+        return switch (event.field) {
+          _ when floorPlanSet == null => null,
+          OcptSetField.name => floorPlanSet.name,
+          OcptSetField.notes => floorPlanSet.notes,
+        };
+      },
+    );
     final pending = Map<(String, OcptSetField), String>.of(state.pendingSetFieldEdits)
       ..[(event.setId, event.field)] = event.rawValue;
     emitter(state.copyWithSetFieldEditTyped(pendingSetFieldEdits: pending));
@@ -417,13 +469,16 @@ class OcptResourcesLocationsBloc
   /// open; a failed outcome raises the mode's write error and reads nothing.
   Future<void> _writeCatalogueChange({
     required Future<OcptDatabaseOutcome> Function(OcptOpenProjectModel project) action,
+    OcptEditBases editBases = const {},
   }) async {
     final project = _projectsManager.currentProject;
     if (project == null) {
       return;
     }
 
-    final written = await action(project);
+    final written = await writeImmediately(
+      () => ocptRunWithEditBases(editBases, () => action(project)),
+    );
     if (written.isError) {
       addToMode(const OcptResourcesWriteFailedEvent());
       return;
@@ -477,6 +532,9 @@ class OcptResourcesLocationsBloc
     OcptResourcesLocationPermitStatusChangedEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) => _writeCatalogueChange(
+    editBases: ocptLocationBases(modeBloc.state.locations, event.locationId, {
+      'permitStatus': (location) => location.permitStatus,
+    }),
     action: (project) => _locationsService.updateLocation(
       database: project.database,
       locationId: event.locationId,
@@ -489,6 +547,9 @@ class OcptResourcesLocationsBloc
     OcptResourcesLocationPermitDateChangedEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) => _writeCatalogueChange(
+    editBases: ocptLocationBases(modeBloc.state.locations, event.locationId, {
+      'permitDate': (location) => location.permitDate?.millisecondsSinceEpoch,
+    }),
     action: (project) => _locationsService.updateLocation(
       database: project.database,
       locationId: event.locationId,
@@ -501,6 +562,9 @@ class OcptResourcesLocationsBloc
     OcptResourcesLocationContactChangedEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) => _writeCatalogueChange(
+    editBases: ocptLocationBases(modeBloc.state.locations, event.locationId, {
+      'contactPersonId': (location) => location.contactPersonId,
+    }),
     action: (project) => _locationsService.updateLocation(
       database: project.database,
       locationId: event.locationId,
@@ -607,6 +671,9 @@ class OcptResourcesLocationsBloc
     }
 
     await _writeCatalogueChange(
+      editBases: ocptLocationBases(modeBloc.state.locations, event.locationId, {
+        'permitAssetId': (location) => location.permitAssetId,
+      }),
       action: (project) async {
         final added = await _locationsService.setPermitDocument(
           database: project.database,
@@ -624,6 +691,9 @@ class OcptResourcesLocationsBloc
     OcptResourcesPermitDocumentClearedEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) => _writeCatalogueChange(
+    editBases: ocptLocationBases(modeBloc.state.locations, event.locationId, {
+      'permitAssetId': (location) => location.permitAssetId,
+    }),
     action: (project) => _locationsService.clearPermitDocument(
       database: project.database,
       locationId: event.locationId,
@@ -635,6 +705,9 @@ class OcptResourcesLocationsBloc
     OcptResourcesAssetValidFromChangedEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) => _writeCatalogueChange(
+    editBases: ocptLocationAssetBases(modeBloc.state.locations, event.assetId, {
+      'validFrom': (asset) => asset.validFrom?.millisecondsSinceEpoch,
+    }),
     action: (project) => _assetsService.updateAssetValidity(
       database: project.database,
       assetId: event.assetId,
@@ -647,6 +720,9 @@ class OcptResourcesLocationsBloc
     OcptResourcesAssetValidUntilChangedEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) => _writeCatalogueChange(
+    editBases: ocptLocationAssetBases(modeBloc.state.locations, event.assetId, {
+      'validUntil': (asset) => asset.validUntil?.millisecondsSinceEpoch,
+    }),
     action: (project) => _assetsService.updateAssetValidity(
       database: project.database,
       assetId: event.assetId,
@@ -691,6 +767,7 @@ class OcptResourcesLocationsBloc
     OcptResourcesLocationAvailabilityUpdatedEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) => _writeCatalogueChange(
+    editBases: {('location_availabilities', event.id): event.bases},
     action: (project) => _locationsService.updateAvailability(
       database: project.database,
       id: event.id,
@@ -722,22 +799,16 @@ class OcptResourcesLocationsBloc
   Future<OcptDatabaseOutcome> _writeAllPendingLocationFields({
     required OcptProjectDatabase database,
     required Map<(String, OcptLocationField), String> pending,
-  }) async {
-    for (final entry in pending.entries) {
-      final (locationId, field) = entry.key;
-      final written = await _writeLocationField(
-        database: database,
-        locationId: locationId,
-        field: field,
-        rawValue: entry.value,
-      );
-      if (written.isError) {
-        return written;
-      }
-    }
+  }) => writeEachEdit<(String, OcptLocationField), String>(pending, (key, value) {
+    final (locationId, field) = key;
 
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
-  }
+    return _writeLocationField(
+      database: database,
+      locationId: locationId,
+      field: field,
+      rawValue: value,
+    );
+  });
 
   /// Write a single location field edit through `OcptLocationsService.updateLocation`, translating
   /// [field] into the matching named argument (see `OcptLocationField`'s own doc comment for the
@@ -861,22 +932,11 @@ class OcptResourcesLocationsBloc
   Future<OcptDatabaseOutcome> _writeAllPendingSetFields({
     required OcptProjectDatabase database,
     required Map<(String, OcptSetField), String> pending,
-  }) async {
-    for (final entry in pending.entries) {
-      final (setId, field) = entry.key;
-      final written = await _writeSetField(
-        database: database,
-        setId: setId,
-        field: field,
-        rawValue: entry.value,
-      );
-      if (written.isError) {
-        return written;
-      }
-    }
+  }) => writeEachEdit<(String, OcptSetField), String>(pending, (key, value) {
+    final (setId, field) = key;
 
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
-  }
+    return _writeSetField(database: database, setId: setId, field: field, rawValue: value);
+  });
 
   /// Write a single set field edit through `OcptLocationsService.updateSet`, translating [field]
   /// into the matching named argument (see `OcptSetField`'s own doc comment for the mapping).

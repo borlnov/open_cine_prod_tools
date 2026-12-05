@@ -4,6 +4,11 @@
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_tint.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_text_controller_sync.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
 /// The number of lines a [OcptResourcesSheetField.multiline] field is tall before it grows with
 /// what is typed into it.
@@ -77,6 +82,21 @@ class OcptResourcesSheetField extends StatefulWidget {
   /// selectable, so it can still be copied — with no reaction to typing.
   final ValueChanged<String>? onChanged;
 
+  /// The SQL name of the table of the object the field is a column of, or null for a field no
+  /// conflict can be about: with [conflictColumnName], what tints the field while one is open.
+  final String? conflictTableName;
+
+  /// The column of the field, spelt as a stamp spells it, or null.
+  final String? conflictColumnName;
+
+  /// The id of the row the field is a column of, or null for [ownerId].
+  final String? conflictRowId;
+
+  /// The object that holds the row the field is a column of, when the row has no id on screen: a
+  /// conflict about [conflictTableName] under that object tints the field. Null for a field whose
+  /// row is [conflictRowId].
+  final ({String tableName, String rowId})? conflictContainer;
+
   /// Class constructor
   const OcptResourcesSheetField({
     super.key,
@@ -91,6 +111,10 @@ class OcptResourcesSheetField extends StatefulWidget {
     this.inputFormatters,
     this.keyboardType,
     required this.onChanged,
+    this.conflictTableName,
+    this.conflictColumnName,
+    this.conflictRowId,
+    this.conflictContainer,
   });
 
   /// Create the [_OcptResourcesSheetFieldState] holding the state of the resources sheet field.
@@ -125,47 +149,81 @@ class _OcptResourcesSheetFieldState extends State<OcptResourcesSheetField> {
   void didUpdateWidget(covariant OcptResourcesSheetField oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (widget.ownerId != _trackedOwnerId || widget.value != _controller.text) {
+    if (widget.ownerId != _trackedOwnerId) {
       _controller.text = widget.value;
       _trackedOwnerId = widget.ownerId;
+    } else {
+      // A value changed elsewhere (a decision, a merge) lands without moving the caret.
+      ocptShowExternalText(_controller, widget.value);
     }
   }
 
-  /// Build the resources sheet field as a [Column].
+  /// Build the resources sheet field as a [Column], tinted while a conflict is open about it.
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final label = widget.label;
+  Widget build(BuildContext context) => OcptConflictsBuilder(
+    builder: (context, state) {
+      final tableName = widget.conflictTableName;
+      final columnName = widget.conflictColumnName;
+      final isInConflict =
+          tableName != null && columnName != null && _isInConflict(state, tableName, columnName);
+      final warning = ocptWarningColor(context);
+      final theme = isInConflict
+          ? ocptConflictTintedTheme(Theme.of(context), warning)
+          : Theme.of(context);
+      final label = widget.label;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (label.isNotEmpty) ...[
-          Text(
-            label.toUpperCase(),
-            style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (label.isNotEmpty) ...[
+            Text(
+              label.toUpperCase(),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: isInConflict ? warning : theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 4),
+          ],
+          Theme(
+            data: theme,
+            child: TextField(
+              controller: _controller,
+              focusNode: _focusNode,
+              readOnly: widget.onChanged == null,
+              onChanged: widget.onChanged,
+              maxLines: widget.multiline ? null : 1,
+              minLines: widget.multiline ? _multilineMinLines : 1,
+              inputFormatters: widget.inputFormatters,
+              keyboardType: widget.keyboardType,
+              style: widget.textStyle ?? theme.textTheme.bodySmall,
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: widget.hintText,
+                suffixText: widget.suffixText,
+                errorText: _resolveErrorText(),
+              ),
+            ),
           ),
-          const SizedBox(height: 4),
         ],
-        TextField(
-          controller: _controller,
-          focusNode: _focusNode,
-          readOnly: widget.onChanged == null,
-          onChanged: widget.onChanged,
-          maxLines: widget.multiline ? null : 1,
-          minLines: widget.multiline ? _multilineMinLines : 1,
-          inputFormatters: widget.inputFormatters,
-          keyboardType: widget.keyboardType,
-          style: widget.textStyle ?? theme.textTheme.bodySmall,
-          decoration: InputDecoration(
-            isDense: true,
-            hintText: widget.hintText,
-            suffixText: widget.suffixText,
-            errorText: _resolveErrorText(),
-          ),
-        ),
-      ],
-    );
+      );
+    },
+  );
+
+  /// Tell whether an open conflict is about the column [columnName] of [tableName] for this field.
+  bool _isInConflict(OcptConflictsState state, String tableName, String columnName) {
+    final container = widget.conflictContainer;
+    if (container != null) {
+      return state
+          .openWithinColumn(
+            container.tableName,
+            container.rowId,
+            cardTableName: tableName,
+            columnName: columnName,
+          )
+          .isNotEmpty;
+    }
+
+    return state.openFor(tableName, widget.conflictRowId ?? widget.ownerId, columnName).isNotEmpty;
   }
 
   /// Rebuild so the error message appears the moment the field loses the focus, and disappears

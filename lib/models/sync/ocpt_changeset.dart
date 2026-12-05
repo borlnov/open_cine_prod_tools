@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:equatable/equatable.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_version_coverage.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_stamp.dart';
 
 /// The app's own domain shape of one unit of synchronised work: every [OcptFieldStamp] a device is
@@ -17,22 +18,93 @@ import 'package:open_cine_prod_tools/models/sync/ocpt_field_stamp.dart';
 /// [OcptChangeset.decode] are the two ends of that opaque byte string; every other member is this
 /// class's own JSON shape, carried the same way every other model in `lib/models/` carries one.
 class OcptChangeset extends Equatable {
+  /// The format this build writes: 2 since `scenes` is synchronised for its identity, the format a
+  /// changeset had before (which has no [_formatKey] at all) being read as 1.
+  static const currentFormat = 2;
+
   /// The JSON key of the field stamps.
   static const _fieldStampsKey = 'fieldStamps';
+
+  /// The JSON key of the format.
+  static const _formatKey = 'format';
+
+  /// The JSON key of the writer's knowledge of the other devices.
+  static const _knowledgeKey = 'knowledge';
+
+  /// The JSON key of the version the changeset's range starts above.
+  static const _sinceKey = 'since';
+
+  /// The JSON key of the versions that were no person's edit.
+  static const _quietKey = 'quiet';
+
+  /// The format of the build that wrote this changeset.
+  final int format;
 
   /// Every field stamp this changeset carries.
   final List<OcptFieldStamp> fieldStamps;
 
-  /// Create a changeset out of [fieldStamps].
-  const OcptChangeset({required this.fieldStamps});
+  /// Which writes of each other device its writer had applied when it pushed, by device id, or
+  /// null when the changeset does not say (one of an older build): nothing can then be told of
+  /// what its writer had seen.
+  final Map<String, OcptVersionCoverage>? knowledge;
 
-  /// Parse a changeset from the JSON object [toJson] writes.
-  factory OcptChangeset.fromJson(Map<String, dynamic> json) => OcptChangeset(
-    fieldStamps: [
-      for (final entry in json[_fieldStampsKey] as List<dynamic>)
-        OcptFieldStamp.fromJson(entry as Map<String, dynamic>),
-    ],
-  );
+  /// The version this changeset's writes start above: it carries every write of its writer above
+  /// it, up to the highest version it holds. Null for a changeset of an older build, which says
+  /// only that it holds that highest version.
+  final int? sinceVersion;
+
+  /// The versions of its writer's stamps that were no person's edit, by the name of an
+  /// `OcptQuietTickKind`.
+  final Map<int, String> quietTicks;
+
+  /// Get the highest version a stamp of this changeset carries, 0 when it has none.
+  int get highestVersion =>
+      fieldStamps.fold(0, (highest, stamp) => stamp.version > highest ? stamp.version : highest);
+
+  /// Create a changeset out of [fieldStamps], in the [currentFormat] unless told otherwise.
+  const OcptChangeset({
+    required this.fieldStamps,
+    this.format = currentFormat,
+    this.knowledge,
+    this.sinceVersion,
+    this.quietTicks = const {},
+  });
+
+  /// Parse a changeset from the JSON object [toJson] writes. What the changeset says of what its
+  /// writer had seen (`knowledge`, `since`, `quiet`) is read as unknown when it is malformed: the
+  /// stamps are still applied, and nothing is detected for it.
+  factory OcptChangeset.fromJson(Map<String, dynamic> json) {
+    Map<String, OcptVersionCoverage>? knowledge;
+    int? sinceVersion;
+    var quietTicks = const <int, String>{};
+    try {
+      knowledge = (json[_knowledgeKey] as Map<String, dynamic>?)?.map(
+        (deviceId, ranges) =>
+            MapEntry(deviceId, OcptVersionCoverage.fromJson(ranges as List<dynamic>)),
+      );
+      sinceVersion = json[_sinceKey] as int?;
+      quietTicks = {
+        for (final entry
+            in ((json[_quietKey] as Map<String, dynamic>?) ?? const <String, dynamic>{}).entries)
+          int.parse(entry.key): entry.value as String,
+      };
+    } on Object {
+      knowledge = null;
+      sinceVersion = null;
+      quietTicks = const {};
+    }
+
+    return OcptChangeset(
+      format: json[_formatKey] as int? ?? 1,
+      fieldStamps: [
+        for (final entry in json[_fieldStampsKey] as List<dynamic>)
+          OcptFieldStamp.fromJson(entry as Map<String, dynamic>),
+      ],
+      knowledge: knowledge,
+      sinceVersion: sinceVersion,
+      quietTicks: quietTicks,
+    );
+  }
 
   /// Parse a changeset from the bytes an `OcptChangesetEnvelope.payload` carries — the inverse of
   /// [encode].
@@ -41,7 +113,12 @@ class OcptChangeset extends Equatable {
 
   /// Serialise this changeset to the JSON object it is carried as.
   Map<String, dynamic> toJson() => {
+    _formatKey: format,
     _fieldStampsKey: [for (final stamp in fieldStamps) stamp.toJson()],
+    if (knowledge case final known?)
+      _knowledgeKey: {for (final entry in known.entries) entry.key: entry.value.toJson()},
+    if (sinceVersion != null) _sinceKey: sinceVersion,
+    if (quietTicks.isNotEmpty) _quietKey: {for (final e in quietTicks.entries) '${e.key}': e.value},
   };
 
   /// Serialise this changeset to the JSON bytes an `OcptChangesetEnvelope.payload` carries — the
@@ -50,9 +127,9 @@ class OcptChangeset extends Equatable {
 
   /// Describe this [OcptChangeset] for debugging and logging.
   @override
-  String toString() => 'OcptChangeset(fieldStamps: $fieldStamps)';
+  String toString() => 'OcptChangeset(format: $format, fieldStamps: $fieldStamps)';
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [fieldStamps];
+  List<Object?> get props => [format, fieldStamps, knowledge, sinceVersion, quietTicks];
 }

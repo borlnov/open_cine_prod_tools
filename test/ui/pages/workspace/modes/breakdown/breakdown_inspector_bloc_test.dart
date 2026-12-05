@@ -790,7 +790,7 @@ void main() {
       await bloc.close();
     });
 
-    test("are all dropped, the flush still answering true, when a write fails", () async {
+    test("are all kept, the flush answering false, when a write fails", () async {
       final tagged = await writeTaggedElement();
       final bloc = buildBloc();
       final inspectorBloc = buildInspector(bloc, fieldEditDebounce: const Duration(days: 1));
@@ -816,9 +816,9 @@ void main() {
       try {
         final mayProceed = await bloc.flushAllPendingWrites();
 
-        expect(mayProceed, isTrue);
-        expect(inspectorBloc.state.pendingElementFieldEdits, isEmpty);
-        expect(inspectorBloc.state.pendingSceneNotesEdits, isEmpty);
+        expect(mayProceed, isFalse);
+        expect(inspectorBloc.state.pendingElementFieldEdits, isNotEmpty);
+        expect(inspectorBloc.state.pendingSceneNotesEdits, isNotEmpty);
       } finally {
         await database.customStatement("ALTER TABLE elements_gone RENAME TO elements");
       }

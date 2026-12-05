@@ -7,10 +7,13 @@ import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_database_result_abort.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_free_row_id.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_breakdown_scene.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_first_row_per_key.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_scene_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_target_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -500,9 +503,11 @@ class OcptBreakdownService extends AbsOcptService {
     }
 
     await database.transaction(() async {
-      final existingRows = await (database.select(
-        database.ocptSceneBreakdownsTable,
-      )..where((table) => table.sceneId.equals(sceneId))).get();
+      final existingRows =
+          await (database.select(database.ocptSceneBreakdownsTable)
+                ..where((table) => table.sceneId.equals(sceneId))
+                ..orderBy([(table) => OrderingTerm.asc(table.id)]))
+              .get();
 
       OcptSceneBreakdownRow? liveRow;
       OcptSceneBreakdownRow? droppedRow;
@@ -538,6 +543,8 @@ class OcptBreakdownService extends AbsOcptService {
             OcptSceneBreakdownsTableCompanion(status: status, notes: notes),
           ),
           stamps: stamps,
+          // The row of a scene is found by the scene, so is the base of an edit of its notes.
+          bases: ocptCurrentEditBases()?[('scene_breakdowns', sceneId)],
         );
         await stamps.flush(database);
         return;
@@ -562,7 +569,11 @@ class OcptBreakdownService extends AbsOcptService {
         return;
       }
 
-      final id = const Uuid().v4();
+      final id = await OcptFreeRowId.link(
+        database: database,
+        tableName: 'scene_breakdowns',
+        parentIds: [sceneId],
+      );
       await OcptRowStampService.writeAndStamp(
         database: database,
         table: database.ocptSceneBreakdownsTable,
@@ -575,6 +586,10 @@ class OcptBreakdownService extends AbsOcptService {
           notes: notes.present ? notes.value : '',
           isDeleted: false,
         ),
+        floorColumns: {
+          if (!status.present) 'status',
+          if (!notes.present || notes.value.isEmpty) 'notes',
+        },
         stamps: stamps,
       );
       await stamps.flush(database);
@@ -860,9 +875,12 @@ class OcptBreakdownService extends AbsOcptService {
       database.ocptSceneBreakdownsTable,
     )..where((table) => table.sceneId.isIn(positionBySceneId.keys) & table.isDeleted.not())).get();
 
-    rows.sort((a, b) => positionBySceneId[a.sceneId]!.compareTo(positionBySceneId[b.sceneId]!));
+    final oneRowPerScene = ocptFirstRowPerKey(rows, key: (row) => row.sceneId, id: (row) => row.id);
+    oneRowPerScene.sort(
+      (a, b) => positionBySceneId[a.sceneId]!.compareTo(positionBySceneId[b.sceneId]!),
+    );
 
-    return rows;
+    return oneRowPerScene;
   }
 
   /// Get the 0-based `position` of every live scene of [database], restricted to [screenplayId]

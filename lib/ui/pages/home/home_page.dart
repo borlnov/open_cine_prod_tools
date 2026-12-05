@@ -107,6 +107,9 @@ class _HomeView extends StatelessWidget {
 
                             return OcptProjectCard(
                               entry: entry,
+                              isRelayOnline:
+                                  entry.relayProjectId != null &&
+                                  entry.relayProjectId == state.onlineHostedProjectId,
                               onTap: () => context.read<OcptHomeBloc>().add(
                                 OcptHomeOpenProjectRequestedEvent(
                                   filePath: entry.project.path,

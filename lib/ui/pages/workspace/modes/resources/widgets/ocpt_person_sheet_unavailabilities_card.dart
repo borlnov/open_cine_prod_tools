@@ -13,6 +13,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_day_part_slot_selector.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_time_window_control.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_tint.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_flusher_scope.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_text_controller_sync.dart';
 
 /// How long an unavailability row waits after the last keystroke in its reason field before
 /// dispatching the update — this card's own local debounce, mirroring
@@ -48,6 +51,7 @@ class OcptPersonSheetUnavailabilitiesCard extends StatelessWidget {
     required int? startMinute,
     required int? endMinute,
     required String reason,
+    required Map<String, Object?> bases,
   })?
   onUpdated;
 
@@ -113,6 +117,7 @@ class OcptPersonSheetUnavailabilitiesCard extends StatelessWidget {
                         required startMinute,
                         required endMinute,
                         required reason,
+                        required bases,
                       }) => onUpdated!(
                         unavailability.id,
                         startDate: startDate,
@@ -121,6 +126,7 @@ class OcptPersonSheetUnavailabilitiesCard extends StatelessWidget {
                         startMinute: startMinute,
                         endMinute: endMinute,
                         reason: reason,
+                        bases: bases,
                       ),
                 onRemoved: onRemoved == null ? null : () => onRemoved!(unavailability.id),
                 onSlotAdded: onAdded == null
@@ -194,6 +200,7 @@ class _OcptUnavailabilityRow extends StatefulWidget {
     required int? startMinute,
     required int? endMinute,
     required String reason,
+    required Map<String, Object?> bases,
   })?
   onUpdated;
 
@@ -243,6 +250,10 @@ class _OcptUnavailabilityRowState extends State<_OcptUnavailabilityRow> {
   /// [OcptDayPartSlot.custom].
   late int? _endMinute = widget.unavailability.endMinute;
 
+  /// The columns the row last adopted from what is stored, which its next report says it started
+  /// from (the reason stays the one the person saw while a reason is being typed).
+  late Map<String, Object?> _bases;
+
   /// The reason field's own controller.
   late final TextEditingController _reasonController = TextEditingController(
     text: widget.unavailability.reason,
@@ -257,11 +268,39 @@ class _OcptUnavailabilityRowState extends State<_OcptUnavailabilityRow> {
   /// Whether a local reason edit is waiting to be flushed.
   bool _isDirty = false;
 
+  /// Unregister the handover of the pending edit to the conflicts' flush, or null when none.
+  VoidCallback? _unregisterHandover;
+
   /// Register [_flushOnFocusLost] as a listener of [_reasonFocusNode].
   @override
   void initState() {
     super.initState();
+    _bases = _basesOf(widget.unavailability);
     _reasonFocusNode.addListener(_flushOnFocusLost);
+    _unregisterHandover = ocptRegisterEditHandover(context, _flushIfDirty);
+  }
+
+  /// Show what the row now holds when it changed elsewhere (a decision about a conflict, a change
+  /// another device sent) and no edit of this row is waiting to be written.
+  @override
+  void didUpdateWidget(covariant _OcptUnavailabilityRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final unavailability = widget.unavailability;
+    if (unavailability == oldWidget.unavailability) {
+      return;
+    }
+
+    // The reason being typed keeps its text; every other column, which nobody edits by typing,
+    // adopts what is stored now.
+    _startDate = unavailability.startDate;
+    _endDate = unavailability.endDate;
+    _slot = unavailability.slot;
+    _startMinute = unavailability.startMinute;
+    _endMinute = unavailability.endMinute;
+    _bases = {..._basesOf(unavailability), if (_isDirty) 'reason': _bases['reason']};
+    if (!_isDirty) {
+      ocptShowExternalText(_reasonController, unavailability.reason);
+    }
   }
 
   /// Build the unavailability row as a [Container].
@@ -318,22 +357,30 @@ class _OcptUnavailabilityRowState extends State<_OcptUnavailabilityRow> {
             ),
           ],
           const SizedBox(height: 8),
-          Text(
-            tr.resourcesUnavailabilityReasonLabel.toUpperCase(),
+          OcptConflictFieldLabel(
+            tableName: 'person_unavailabilities',
+            rowId: widget.unavailability.id,
+            columnName: 'reason',
+            text: tr.resourcesUnavailabilityReasonLabel.toUpperCase(),
             style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 4),
-          TextField(
-            controller: _reasonController,
-            focusNode: _reasonFocusNode,
-            readOnly: isReadOnly,
-            onChanged: isReadOnly ? null : _onReasonChanged,
-            minLines: _reasonMinLines,
-            maxLines: null,
-            style: theme.textTheme.bodySmall,
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: tr.resourcesUnavailabilityReasonHint,
+          OcptConflictFieldTint(
+            tableName: 'person_unavailabilities',
+            rowId: widget.unavailability.id,
+            columnName: 'reason',
+            child: TextField(
+              controller: _reasonController,
+              focusNode: _reasonFocusNode,
+              readOnly: isReadOnly,
+              onChanged: isReadOnly ? null : _onReasonChanged,
+              minLines: _reasonMinLines,
+              maxLines: null,
+              style: theme.textTheme.bodySmall,
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: tr.resourcesUnavailabilityReasonHint,
+              ),
             ),
           ),
         ],
@@ -377,6 +424,7 @@ class _OcptUnavailabilityRowState extends State<_OcptUnavailabilityRow> {
       startMinute: _startMinute,
       endMinute: _endMinute,
       reason: _reasonController.text,
+      bases: _bases,
     );
   }
 
@@ -467,10 +515,21 @@ class _OcptUnavailabilityRowState extends State<_OcptUnavailabilityRow> {
     _report();
   }
 
+  /// Get the columns [unavailability] holds, as the project's rows give them.
+  static Map<String, Object?> _basesOf(OcptPersonUnavailability unavailability) => {
+    'startDate': unavailability.startDate.millisecondsSinceEpoch,
+    'endDate': unavailability.endDate.millisecondsSinceEpoch,
+    'slot': unavailability.slot,
+    'startMinute': unavailability.startMinute,
+    'endMinute': unavailability.endMinute,
+    'reason': unavailability.reason,
+  };
+
   /// Flush the pending edit, cancel [_debounce], then dispose [_reasonFocusNode] and
   /// [_reasonController].
   @override
   void dispose() {
+    _unregisterHandover?.call();
     _flushIfDirty();
     _debounce?.cancel();
     _reasonFocusNode.dispose();

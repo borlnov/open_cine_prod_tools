@@ -123,13 +123,15 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
 /// is the real, unpaired-project behaviour, which is all these gating tests need of it.
 class _FakeTransportSyncManager extends OcptSyncManager {
   /// Class constructor
-  _FakeTransportSyncManager({required OcptPairingService super.pairingService})
-    : super(
-        changesetService: const OcptChangesetService(
-          logger: SilentLogger(),
-          mergeService: OcptMergeService(logger: SilentLogger()),
-        ),
-      );
+  _FakeTransportSyncManager({
+    required OcptPairingService super.pairingService,
+    super.propertiesManager,
+  }) : super(
+         changesetService: const OcptChangesetService(
+           logger: SilentLogger(),
+           mergeService: OcptMergeService(logger: SilentLogger()),
+         ),
+       );
 
   /// Open a storage that accepts everything and holds nothing.
   @override
@@ -145,6 +147,9 @@ class _FakeTransportSyncManager extends OcptSyncManager {
 /// exercised by these gating tests — `hosting_bloc_test.dart`'s own `_FakeHostManager`, trimmed to
 /// what a page-level gating test needs.
 class _FakeHostManager extends OcptRelayHostManager {
+  /// How many times hosting was started.
+  int startCalls = 0;
+
   /// The controller behind [stateStream].
   final _controller = StreamController<OcptRelayHostState>.broadcast();
 
@@ -156,7 +161,7 @@ class _FakeHostManager extends OcptRelayHostManager {
   @override
   Stream<OcptRelayHostState> get stateStream => _controller.stream;
 
-  /// Do nothing.
+  /// Count the start.
   @override
   Future<void> startHosting({
     required OcptProjectDatabase database,
@@ -165,7 +170,9 @@ class _FakeHostManager extends OcptRelayHostManager {
     required String appVersion,
     required String deviceId,
     int? port,
-  }) async {}
+  }) async {
+    startCalls++;
+  }
 
   /// Do nothing.
   @override
@@ -194,9 +201,25 @@ class _StubPlatformManager extends PlatformManager {
   _StubPlatformManager({required this.isDesktop});
 }
 
+/// The navigator [_wrapWithLocalization] mounts, so [_PoppingRouterManager.pop] closes a dialog.
+final _navigatorKey = GlobalKey<NavigatorState>();
+
+/// A router manager whose [pop] pops [_navigatorKey]'s navigator, as the real router would.
+class _PoppingRouterManager extends OcptRouterManager {
+  /// Pop the route of the test's own navigator, when it can pop.
+  @override
+  void pop<Y extends Object?>([Y? result]) {
+    final navigator = _navigatorKey.currentState;
+    if (navigator != null && navigator.canPop()) {
+      navigator.pop(result);
+    }
+  }
+}
+
 /// Wraps [child] with the app theme and the localization delegates so `Tr.of` lookups resolve,
 /// exactly `sharing_page_test.dart`'s own `_wrapWithLocalization`.
 Widget _wrapWithLocalization(Widget child) => MaterialApp(
+  navigatorKey: _navigatorKey,
   theme: ocpt_theme.ocptTheme.lightThemeData,
   localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
   supportedLocales: Tr.delegate.supportedLocales,
@@ -244,7 +267,7 @@ void main() {
     if (managers.isRegistered<OcptRouterManager>()) {
       await managers.unregister<OcptRouterManager>();
     }
-    managers.registerSingleton<OcptRouterManager>(OcptRouterManager());
+    managers.registerSingleton<OcptRouterManager>(_PoppingRouterManager());
 
     tempDir = await Directory.systemTemp.createTemp("ocpt_sharing_page_hosting_test_");
     projectsManager = OcptProjectsManager(
@@ -267,7 +290,7 @@ void main() {
   /// [platformManager] and [isReadOnly] injected straight into the view — the same seam
   /// `OcptSyncStatusIndicator`'s own test already uses for the very same "no `globalGetIt()`
   /// registration needed" reason.
-  Future<void> pumpView(
+  Future<_FakeHostManager> pumpView(
     WidgetTester tester, {
     required PlatformManager platformManager,
     required bool isReadOnly,
@@ -275,7 +298,10 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1200, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    final syncManager = _FakeTransportSyncManager(pairingService: pairingService);
+    final syncManager = _FakeTransportSyncManager(
+      pairingService: pairingService,
+      propertiesManager: propertiesManager,
+    );
     addTearDown(syncManager.stopSyncSession);
     final hostManager = _FakeHostManager();
     addTearDown(hostManager.disposeStream);
@@ -311,7 +337,60 @@ void main() {
     }
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
+
+    return hostManager;
   }
+
+  /// Pump the view on a desktop, open the host segment and flip the hosting switch.
+  Future<_FakeHostManager> startHostingFromPage(WidgetTester tester) async {
+    final hostManager = await pumpView(
+      tester,
+      platformManager: _StubPlatformManager(isDesktop: true),
+      isReadOnly: false,
+    );
+    final tr = Tr.of(tester.element(find.byType(Scaffold).first));
+    await tester.tap(find.text(tr.sharingSegmentHost));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+
+    return hostManager;
+  }
+
+  testWidgets("starting to host with no stored name asks for it, stores it and starts", (
+    tester,
+  ) async {
+    final hostManager = await startHostingFromPage(tester);
+    final tr = Tr.of(tester.element(find.byType(Scaffold).first));
+    expect(find.text(tr.namePromptTitle), findsOneWidget);
+    expect(hostManager.startCalls, 0);
+
+    await tester.enterText(find.byType(TextField), "Control tablet");
+    await tester.tap(find.text(tr.namePromptContinue));
+    await tester.pumpAndSettle();
+
+    expect(await propertiesManager.loadDeviceName(), "Control tablet");
+    expect(hostManager.startCalls, 1);
+  });
+
+  testWidgets("starting to host with a stored name does not ask", (tester) async {
+    await propertiesManager.storeDeviceName("Julie");
+
+    final hostManager = await startHostingFromPage(tester);
+
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(hostManager.startCalls, 1);
+  });
+
+  testWidgets("choosing Later still starts hosting, without a name", (tester) async {
+    final hostManager = await startHostingFromPage(tester);
+    final tr = Tr.of(tester.element(find.byType(Scaffold).first));
+    await tester.tap(find.text(tr.namePromptLater));
+    await tester.pumpAndSettle();
+
+    expect(await propertiesManager.loadDeviceName(), isNull);
+    expect(hostManager.startCalls, 1);
+  });
 
   testWidgets("the segmented button appears on a desktop, writable project", (tester) async {
     await pumpView(

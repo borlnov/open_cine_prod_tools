@@ -76,6 +76,8 @@ class OcptPersonSheetHmcCard extends StatelessWidget {
             value: fieldValueOf(OcptPersonField.hmcNotes),
             multiline: true,
             onChanged: _onFieldChangedOrNull(OcptPersonField.hmcNotes),
+            conflictTableName: 'people',
+            conflictColumnName: OcptPersonField.hmcNotes.name,
           ),
         ],
       ),

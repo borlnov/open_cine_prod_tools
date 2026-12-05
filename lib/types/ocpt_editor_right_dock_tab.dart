@@ -34,4 +34,7 @@ enum OcptEditorRightDockTab {
   /// covers the whole project, so this tab is the one panel of the dock that isn't about the
   /// screenplay at all (see `OcptShotListRightDockTab.versions`, its shot list twin).
   versions,
+
+  /// {@macro open_cine_prod_tools.conflictsDockTab}
+  conflicts,
 }
