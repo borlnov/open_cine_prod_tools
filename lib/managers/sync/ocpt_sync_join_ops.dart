@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_logger_manager/act_logger_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_secrets_unavailable_exception.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_file_probe_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_pairing_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_snapshot_service.dart';
@@ -14,7 +15,6 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
 import 'package:path/path.dart' as p;
-import 'package:sqlite3/sqlite3.dart';
 
 /// Join a project shared through a relay: materialise the snapshot a relay holds, or pair a project
 /// already on this device, and keep the relay pairing of the outcome.
@@ -73,7 +73,7 @@ abstract final class OcptSyncJoinOps {
         status = OcptSyncFlowStatus.snapshotFailed;
         resultPath = null;
       } else if (takenProjectFilePath is String &&
-          _readPairedProjectIdOfFile(takenProjectFilePath, logger) == projectId) {
+          OcptSyncFileProbeOps.readPairing(takenProjectFilePath, logger)?.projectId == projectId) {
         // The same project is already here, and two copies of one project must not live on one
         // device: the copy just unpacked is dropped, whose folder this very call created.
         await database.close();
@@ -154,31 +154,6 @@ abstract final class OcptSyncJoinOps {
   static Future<String?> readSnapshottedProjectId(OcptProjectDatabase database) async {
     final row = await database.select(database.ocptSyncPairingsTable).getSingleOrNull();
     return row?.projectId;
-  }
-
-  /// Get the relay-side project id of the project file at [path], or null when it cannot be read: a
-  /// file that is missing, not a project, or paired with nothing.
-  ///
-  /// Read straight out of the file, read-only, rather than through the project database: the file
-  /// is somebody's project already, and looking at it must not migrate it.
-  static String? _readPairedProjectIdOfFile(String path, LogsHelper logger) {
-    String? projectId;
-    if (File(path).existsSync()) {
-      try {
-        final database = sqlite3.open(path, mode: OpenMode.readOnly);
-        try {
-          final rows = database.select('SELECT project_id FROM sync_pairings LIMIT 2');
-          projectId = rows.length == 1 ? rows.first['project_id'] as String? : null;
-        } finally {
-          database.dispose();
-        }
-      } catch (error) {
-        logger.w("A project file's pairing can't be read: ${error.runtimeType}");
-        projectId = null;
-      }
-    }
-
-    return projectId;
   }
 
   /// Delete [directory] and what it holds, reporting a failure without raising it.

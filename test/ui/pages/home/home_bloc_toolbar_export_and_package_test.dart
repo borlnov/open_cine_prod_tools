@@ -15,6 +15,8 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_relay_host_manager.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_target.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
@@ -99,12 +101,18 @@ void main() {
     OcptExportManager? exportManager,
     FileSelectorManager? fileSelectorManager,
     OcptRouterManager? routerManager,
+    OcptRelayHostManager? relayHostManager,
   }) => OcptHomeBloc(
     propertiesManager: propertiesManager,
     projectsManager: projectsManager,
     routerManager: routerManager ?? RecordingRouterManager(),
     fileSelectorManager: fileSelectorManager ?? const FileSelectorManager(),
     exportManager: exportManager ?? FakeExportManager(),
+    syncManager: OcptSyncManager(
+      projectsManager: projectsManager,
+      propertiesManager: propertiesManager,
+    ),
+    relayHostManager: relayHostManager ?? FakeRelayHostManager(),
   );
 
   /// Waits for the first state of [bloc] matching [predicate] (the current one included).

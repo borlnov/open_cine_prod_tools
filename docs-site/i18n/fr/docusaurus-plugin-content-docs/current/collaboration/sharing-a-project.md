@@ -24,6 +24,13 @@ partage commence.
 
 ![Le menu ⋮ de la fiche projet ouvert sur Partager / Synchroniser…](/img/screenshots/collab-share-menu.png)
 
+La fiche d'un projet partagé dit aussi comment il l'est, par un petit badge en bas à droite de
+son affiche. **Hébergé** signifie que cet ordinateur est le relais du projet (**Héberger sur ce
+poste**), et un point dans le badge est vert tant que ce relais tourne, gris quand il est arrêté.
+**Synchronisé** signifie que le projet est appairé à un relais que cet ordinateur n'héberge pas,
+que vous l'ayez rejoint depuis un autre appareil ou partagé par un relais distant. Un projet non
+partagé n'affiche aucun badge.
+
 L'écran qui s'ouvre s'intitule `Partager « <nom du projet> »`, avec une étape « ① Configurer » et
 un badge « Non appairé » en haut à droite. Sur ordinateur, un sélecteur à deux segments le
 divise en deux façons de partager : **Relais distant** (par défaut, couvert juste après) et

@@ -5,6 +5,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recent_project_model.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_file_verdict.dart';
+import 'package:open_cine_prod_tools/types/ocpt_project_sharing.dart';
 
 /// A recent project enriched with whether its file can still be found on disk.
 class OcptHomeRecentProjectEntry extends Equatable {
@@ -28,10 +29,29 @@ class OcptHomeRecentProjectEntry extends Equatable {
   /// nothing either — the former has nothing to say, the latter is not this gate's business.
   final OcptProjectFileVerdict? verdict;
 
+  /// How [project]'s file is shared, found by a read-only look at the file:
+  /// [OcptProjectSharing.none] when it is not paired, when it is missing and when it cannot be
+  /// read.
+  ///
+  /// Drawn as a badge for [OcptProjectSharing.hosted] and [OcptProjectSharing.synced] only.
+  final OcptProjectSharing sharing;
+
+  /// The id [project] has on its relay, or null when it is not shared.
+  ///
+  /// What the card compares with the project the host manager is serving to tell whether its relay
+  /// is running right now.
+  final String? relayProjectId;
+
   /// Class constructor
-  const OcptHomeRecentProjectEntry({required this.project, required this.exists, this.verdict});
+  const OcptHomeRecentProjectEntry({
+    required this.project,
+    required this.exists,
+    this.verdict,
+    this.sharing = OcptProjectSharing.none,
+    this.relayProjectId,
+  });
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [project, exists, verdict];
+  List<Object?> get props => [project, exists, verdict, sharing, relayProjectId];
 }

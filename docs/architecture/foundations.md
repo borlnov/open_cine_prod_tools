@@ -956,6 +956,21 @@ the persistence, the project versions, the sync-ready data model and the read-on
   the migration. The version *preview* and the *restore* are untouched too, hydrating an in-memory
   database from a payload the codec already version-checks.
 
+- How a recent project is shared, on its home card: the same reload that probes each file's
+  format asks `OcptSyncManager.probeProjectSharing` (`OcptSyncFileProbeOps`, which `OcptSyncJoinOps`
+  shares its read with) how it is paired, again straight out of the file, read-only, never through
+  drift. The answer is `OcptHomeRecentProjectEntry.sharing` (`OcptProjectSharing`: `none`,
+  `hosted`, `synced`) with the project's relay-side id, and a missing, unreadable or unpaired file
+  is `none`. A paired project is **hosted** when `<project>.relay.sqlite` sits beside it **and** its
+  pairing address is a loopback one (hosting pairs with `localhost` and leaves both behind when it
+  stops), and **synced** otherwise — either fact alone misreads a project once hosted here and
+  since switched to a remote relay (store left behind) or a loopback address with no store. A
+  project joined from another device and one shared through a remote relay are not told apart. The
+  card (`OcptProjectCard`) draws a pill at the bottom-right of its poster, `Hosted` or `Synced`;
+  a hosted one carries a dot that is green while `OcptHomeState.onlineHostedProjectId` — fed by
+  `OcptRelayHostManager.stateStream` through `OcptHomeRelayHostChangedEvent`, and read once at each
+  reload because that stream never replays — equals the entry's relay-side id, grey otherwise.
+
 - Where a project's file lands, and moving it: a new `.ocpt` is **never written silently**.
   `OcptProjectsManager.createProject` refuses outright with `OcptProjectStatus.fileAlreadyExists`
   when `filePath` already names a file — nothing created, nothing touched, not even the project

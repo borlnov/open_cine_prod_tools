@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recent_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_specific_colors.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_file_verdict.dart';
+import 'package:open_cine_prod_tools/types/ocpt_project_sharing.dart';
 import 'package:open_cine_prod_tools/ui/pages/home/home_recent_project_entry.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_relative_time.dart';
 
@@ -39,9 +40,19 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_relative_time.dart'
 /// ([_OcptProjectCardCompatibilityBadge]), clear of the episode badge above it and the `⋮` menu.
 /// The card stays fully tappable regardless: opening it still runs the existing compatibility
 /// dialog, which is where the refusal is actually stated.
+///
+/// A shared project wears a pill in the poster's bottom-right corner
+/// ([_OcptProjectCardSharingBadge]): `Hosted` when this computer is its relay, with a dot that is
+/// green while the relay runs ([isRelayOnline]) and grey otherwise, or `Synced` when it is paired
+/// with a relay hosted elsewhere. A project that is not shared shows nothing. The badge's width
+/// stops short of the incompatibility badge beside it.
 class OcptProjectCard extends StatelessWidget {
   /// The recent project shown by this card.
   final OcptHomeRecentProjectEntry entry;
+
+  /// Whether the relay hosted on this computer is running for this project right now; only read for
+  /// a [OcptProjectSharing.hosted] project.
+  final bool isRelayOnline;
 
   /// Called when the card is tapped, unless [OcptHomeRecentProjectEntry.exists] is false.
   final VoidCallback onTap;
@@ -66,6 +77,7 @@ class OcptProjectCard extends StatelessWidget {
     required this.onExport,
     required this.onShare,
     required this.onRemove,
+    this.isRelayOnline = false,
     super.key,
   });
 
@@ -130,6 +142,22 @@ class OcptProjectCard extends StatelessWidget {
                       bottom: 4,
                       left: 4,
                       child: _OcptProjectCardCompatibilityBadge(color: onPosterTint),
+                    ),
+                  if (entry.sharing != OcptProjectSharing.none)
+                    Positioned(
+                      bottom: 4,
+                      right: 4,
+                      // Leaves the incompatibility badge's corner (about 26 wide) and the gap to
+                      // it free, so the two never overlap on a narrow card.
+                      left: showsIncompatibilityBadge ? 36 : 4,
+                      child: Align(
+                        alignment: AlignmentDirectional.bottomEnd,
+                        child: _OcptProjectCardSharingBadge(
+                          sharing: entry.sharing,
+                          isRelayOnline: isRelayOnline,
+                          color: onPosterTint,
+                        ),
+                      ),
                     ),
                   Positioned(
                     top: 4,
@@ -279,4 +307,87 @@ class _OcptProjectCardCompatibilityBadge extends StatelessWidget {
       child: Icon(Icons.warning_amber_rounded, size: 14, color: color),
     ),
   );
+}
+
+/// The pill drawn in the bottom-right of a shared project's poster: an icon and the word `Hosted`
+/// or `Synced`, and for a hosted project a dot saying whether its relay is running.
+///
+/// Tinted off [color] (the card's own `onPosterTint`) exactly like [_OcptProjectCardEpisodeBadge],
+/// whose top-left corner it mirrors. The dot is a fixed green or grey: a status colour carries
+/// its meaning whatever the poster tint, and the pill behind it keeps it legible. Wrapped in a
+/// [Tooltip] wording the full sentence.
+class _OcptProjectCardSharingBadge extends StatelessWidget {
+  /// The green of the dot while the relay runs.
+  static const _onlineColor = Color(0xFF2ECC71);
+
+  /// The grey of the dot while the relay is stopped.
+  static const _offlineColor = Color(0xFF9E9E9E);
+
+  /// How the project is shared: [OcptProjectSharing.hosted] or [OcptProjectSharing.synced].
+  final OcptProjectSharing sharing;
+
+  /// Whether the relay is running; only read for a hosted project.
+  final bool isRelayOnline;
+
+  /// The colour legible against this card's own poster tint, text, icon and background alike.
+  final Color color;
+
+  /// Class constructor
+  const _OcptProjectCardSharingBadge({
+    required this.sharing,
+    required this.isRelayOnline,
+    required this.color,
+  });
+
+  /// Build the project card sharing badge as a [Tooltip].
+  @override
+  Widget build(BuildContext context) {
+    final tr = Tr.of(context);
+    final isHosted = sharing == OcptProjectSharing.hosted;
+    final label = isHosted ? tr.homeSharingHostedLabel : tr.homeSharingSyncedLabel;
+    final tooltip = !isHosted
+        ? tr.homeSharingSyncedTooltip
+        : isRelayOnline
+        ? tr.homeSharingHostedOnlineTooltip
+        : tr.homeSharingHostedOfflineTooltip;
+
+    return Tooltip(
+      message: tooltip,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: ocpt_theme.ocptSelectedStateAlpha),
+          borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusLarge),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(isHosted ? Icons.dns_outlined : Icons.sync, size: 12, color: color),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(color: color, fontWeight: FontWeight.w600),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (isHosted) ...[
+              const SizedBox(width: 4),
+              Container(
+                key: const ValueKey('sharing-badge-dot'),
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isRelayOnline ? _onlineColor : _offlineColor,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }

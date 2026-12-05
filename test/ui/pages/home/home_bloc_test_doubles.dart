@@ -2,18 +2,20 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:act_platform_manager/act_platform_manager.dart';
 import 'package:act_test_utility/act_test_utility.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_save_location_service.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_relay_host_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_imported_fountain_model.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_relay_host_state.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
 import 'package:open_cine_prod_tools/types/ocpt_screenplay_import_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/home/home_bloc.dart';
@@ -181,5 +183,37 @@ class RecordingRouterManager extends OcptRouterManager {
     pushedRoute = route;
     await whilePushed?.call();
     return null;
+  }
+}
+
+/// A relay host manager whose state is driven by [emit] alone: it never binds a socket or opens a
+/// store, and only reports what a test tells it.
+class FakeRelayHostManager extends OcptRelayHostManager {
+  /// The host state the double reports.
+  OcptRelayHostState _state = const OcptRelayHostStopped();
+
+  /// The project the double reports it hosts, or null.
+  String? _hostedProjectId;
+
+  /// The controller behind [stateStream].
+  final _controller = StreamController<OcptRelayHostState>.broadcast();
+
+  /// Read the host state.
+  @override
+  OcptRelayHostState get state => _state;
+
+  /// Emit the host states the test pushes through [emit].
+  @override
+  Stream<OcptRelayHostState> get stateStream => _controller.stream;
+
+  /// Read the hosted project id.
+  @override
+  String? get hostedProjectId => _hostedProjectId;
+
+  /// Move to [next], serving [hostedProjectId], and tell the listeners.
+  void emit(OcptRelayHostState next, {String? hostedProjectId}) {
+    _state = next;
+    _hostedProjectId = hostedProjectId;
+    _controller.add(next);
   }
 }

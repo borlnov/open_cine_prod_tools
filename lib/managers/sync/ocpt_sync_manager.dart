@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_secrets_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_pending_edits_registry.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_file_probe_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_join_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_conflict_service.dart';
@@ -33,6 +34,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_sync_session.da
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_presence_roster.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_project_sharing_probe.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_invite.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
@@ -643,6 +645,15 @@ class OcptSyncManager extends AbsWithLifeCycle {
     token: token,
     logger: _logger,
   );
+
+  /// Tell how the project file at [projectFilePath] is shared: not at all, hosted on this machine
+  /// or synced through a relay hosted elsewhere, with the project's relay-side id when it is
+  /// paired.
+  ///
+  /// A read-only look at the file (see `OcptSyncFileProbeOps.probe` for the rule), which never
+  /// opens it through the project database: a missing or unreadable file reads as not shared.
+  OcptProjectSharingProbe probeProjectSharing({required String projectFilePath}) =>
+      OcptSyncFileProbeOps.probe(projectFilePath, _logger);
 
   /// Pair the project already on this device at [projectFilePath] with the relay [relayBaseUri],
   /// saving [token] for it exactly as [joinFromRelay] does for a project it just materialised.

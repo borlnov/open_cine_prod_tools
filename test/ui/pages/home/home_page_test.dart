@@ -19,6 +19,8 @@ import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_relay_host_manager.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recent_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
@@ -176,6 +178,10 @@ void main() {
       ..registerSingleton<OcptPropertiesManager>(propertiesManager)
       ..registerSingleton<OcptProjectsManager>(projectsManager)
       ..registerSingleton<OcptRouterManager>(OcptRouterManager())
+      ..registerSingleton<OcptSyncManager>(
+        OcptSyncManager(projectsManager: projectsManager, propertiesManager: propertiesManager),
+      )
+      ..registerSingleton<OcptRelayHostManager>(OcptRelayHostManager())
       ..registerSingleton<FileSaverManager>(const FileSaverManager())
       ..registerSingleton<FileSelectorManager>(const FileSelectorManager())
       ..registerSingleton<OcptExportManager>(

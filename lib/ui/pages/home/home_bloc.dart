@@ -14,7 +14,11 @@ import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_relay_host_manager.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_manifest.dart';
+import 'package:open_cine_prod_tools/models/ocpt_recent_project_model.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_relay_host_state.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_file_verdict.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
@@ -73,6 +77,15 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
   /// project package import's destination folder.
   final OcptExportManager _exportManager;
 
+  /// The manager used to read how each project file is shared.
+  final OcptSyncManager _syncManager;
+
+  /// The manager of the relay this computer hosts, whose state lights a hosted card's dot.
+  final OcptRelayHostManager _relayHostManager;
+
+  /// The subscription to the host manager's state stream, cancelled in [disposeLifeCycle].
+  StreamSubscription<OcptRelayHostState>? _relayHostSubscription;
+
   /// The subscription to the recent-projects list's own change stream, cancelled in
   /// [disposeLifeCycle].
   ///
@@ -102,11 +115,15 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
     OcptRouterManager? routerManager,
     FileSelectorManager? fileSelectorManager,
     OcptExportManager? exportManager,
+    OcptSyncManager? syncManager,
+    OcptRelayHostManager? relayHostManager,
   }) : _propertiesManager = propertiesManager ?? globalGetIt().get<OcptPropertiesManager>(),
        _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
        _routerManager = routerManager ?? globalGetIt().get<OcptRouterManager>(),
        _fileSelectorManager = fileSelectorManager ?? globalGetIt().get<FileSelectorManager>(),
        _exportManager = exportManager ?? globalGetIt().get<OcptExportManager>(),
+       _syncManager = syncManager ?? globalGetIt().get<OcptSyncManager>(),
+       _relayHostManager = relayHostManager ?? globalGetIt().get<OcptRelayHostManager>(),
        super(const OcptHomeState.init());
 
   /// {@macro act_flutter_utility.BlocForMixin.registerMixinEvents}
@@ -118,6 +135,7 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
     on<OcptHomeShareProjectRequestedEvent>(_onShareProjectRequested);
     on<OcptHomeJoinSharedProjectRequestedEvent>(_onJoinSharedProjectRequested);
     on<OcptHomeRemoveRecentProjectRequestedEvent>(_onRemoveRecentProjectRequested);
+    on<OcptHomeRelayHostChangedEvent>(_onRelayHostChanged);
     on<OcptHomeFileCompatibilityStatedEvent>(_onFileCompatibilityStated);
     on<OcptHomeErrorDismissedEvent>(_onErrorDismissed);
     on<OcptHomeImportScreenplayRequestedEvent>(_onImportScreenplayRequested);
@@ -127,6 +145,9 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
     on<OcptHomeScreenplayImportErrorDismissedEvent>(_onScreenplayImportErrorDismissed);
     _recentProjectsSubscription = _propertiesManager.recentProjects.updateStream.listen(
       (_) => add(const AsyncInitEvent()),
+    );
+    _relayHostSubscription = _relayHostManager.stateStream.listen(
+      (_) => add(OcptHomeRelayHostChangedEvent(onlineProjectId: _onlineHostedProjectId())),
     );
   }
 
@@ -147,6 +168,19 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
     await _refreshRecentProjects(emit);
   }
 
+  /// Get the relay-side id of the project the host manager serves right now, or null when its relay
+  /// is not online.
+  String? _onlineHostedProjectId() =>
+      _relayHostManager.state is OcptRelayHostOnline ? _relayHostManager.hostedProjectId : null;
+
+  /// Show the project the host manager now serves, if any, on its card.
+  Future<void> _onRelayHostChanged(
+    OcptHomeRelayHostChangedEvent event,
+    Emitter<OcptHomeState> emitter,
+  ) async {
+    emitter(state.copyWithOnlineHostedProject(onlineHostedProjectId: event.onlineProjectId));
+  }
+
   /// Reload the recent projects list, recompute which of them still exist on disk, and probe
   /// the format of every one that does.
   ///
@@ -155,21 +189,39 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
   /// two verdicts an open would refuse outright ([OcptProjectFileVerdict.newer] and
   /// [OcptProjectFileVerdict.foreignDevBuild]); a migratable [OcptProjectFileVerdict.older] file is
   /// not a problem to flag ahead of time, and is left to the open flow to offer as it always has.
+  ///
+  /// The same pass reads how each file is shared ([OcptSyncManager.probeProjectSharing], read-only
+  /// too), and takes the project the host manager serves right now, so a hosted card shows whether
+  /// its relay is running.
   Future<void> _refreshRecentProjects(Emitter<OcptHomeState> emitter) async {
     final projects = await _propertiesManager.recentProjects.load() ?? const [];
     final entries = [
       for (final project in projects)
         if (File(project.path).existsSync())
-          OcptHomeRecentProjectEntry(
-            project: project,
-            exists: true,
-            verdict: _projectsManager.probeProjectFile(filePath: project.path).verdict,
-          )
+          _probedEntry(project)
         else
           OcptHomeRecentProjectEntry(project: project, exists: false),
     ];
 
-    emitter(state.copyWithRecentProjects(recentProjects: entries));
+    emitter(
+      state.copyWithRecentProjects(
+        recentProjects: entries,
+        onlineHostedProjectId: _onlineHostedProjectId(),
+      ),
+    );
+  }
+
+  /// Build the entry of [project], whose file exists, with what the read-only probes found.
+  OcptHomeRecentProjectEntry _probedEntry(OcptRecentProjectModel project) {
+    final sharing = _syncManager.probeProjectSharing(projectFilePath: project.path);
+
+    return OcptHomeRecentProjectEntry(
+      project: project,
+      exists: true,
+      verdict: _projectsManager.probeProjectFile(filePath: project.path).verdict,
+      sharing: sharing.sharing,
+      relayProjectId: sharing.relayProjectId,
+    );
   }
 
   /// Navigate to [route] (the workspace or the Partager screen, both reached with a project already
@@ -551,6 +603,7 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
   @override
   Future<void> disposeLifeCycle() async {
     await _recentProjectsSubscription?.cancel();
+    await _relayHostSubscription?.cancel();
     return super.disposeLifeCycle();
   }
 }

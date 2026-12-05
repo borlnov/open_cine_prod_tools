@@ -21,6 +21,12 @@ is not shared yet has no indicator, so its card menu is where sharing starts.
 
 ![The project card's ⋮ menu open on Share / Sync…](/img/screenshots/collab-share-menu.png)
 
+A shared project's card also says how it is shared, with a small badge at the bottom right of its
+poster. **Hosted** means this computer is the project's relay (**Host on this machine**), and a
+dot in the badge is green while that relay is running and grey while it is stopped. **Synced**
+means the project is paired with a relay this computer does not host, whether you joined it from
+another device or shared it through a remote relay. A project that is not shared shows no badge.
+
 The screen that opens is titled `Share "<project name>"`, with a "① Configure" step and a "Not
 paired" badge at the top right. On a computer, a segmented toggle splits it into two ways of
 sharing: **Remote relay** (the default, covered next) and **Host on this machine** (covered

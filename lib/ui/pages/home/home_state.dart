@@ -24,6 +24,13 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
   /// The recently opened projects, most recently opened first.
   final List<OcptHomeRecentProjectEntry> recentProjects;
 
+  /// The relay-side id of the project this computer's relay is serving right now, or null when it
+  /// serves none.
+  ///
+  /// What a hosted project's card compares its own
+  /// [OcptHomeRecentProjectEntry.relayProjectId] with to light its badge's dot.
+  final String? onlineHostedProjectId;
+
   /// Whether a create/open operation is currently in progress.
   final bool isBusy;
 
@@ -85,6 +92,7 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
   /// Class constructor
   const OcptHomeState({
     required this.recentProjects,
+    required this.onlineHostedProjectId,
     required this.isBusy,
     required this.error,
     required this.pendingFileCompatibility,
@@ -99,6 +107,7 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
   /// Init class constructor
   const OcptHomeState.init()
     : recentProjects = const [],
+      onlineHostedProjectId = null,
       isBusy = false,
       error = null,
       pendingFileCompatibility = null,
@@ -119,6 +128,8 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
   @override
   OcptHomeState copyWith({
     List<OcptHomeRecentProjectEntry>? recentProjects,
+    String? onlineHostedProjectId,
+    bool forceOnlineHostedProjectIdValue = false,
     bool? isBusy,
     OcptProjectStatus? error,
     bool forceErrorValue = false,
@@ -138,6 +149,9 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
     bool forceScreenplayImportErrorValue = false,
   }) => OcptHomeState(
     recentProjects: recentProjects ?? this.recentProjects,
+    onlineHostedProjectId:
+        onlineHostedProjectId ??
+        (forceOnlineHostedProjectIdValue ? null : this.onlineHostedProjectId),
     isBusy: isBusy ?? this.isBusy,
     error: error ?? (forceErrorValue ? null : this.error),
     pendingFileCompatibility:
@@ -182,10 +196,22 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
     forceProjectPackagePendingExportTargetValue: forceProjectPackagePendingExportTargetValue,
   );
 
-  /// Copy this state with the [recentProjects] list read again.
+  /// Copy this state with the [recentProjects] list read again, and [onlineHostedProjectId] as the
+  /// host manager reports it.
   OcptHomeState copyWithRecentProjects({
     required List<OcptHomeRecentProjectEntry> recentProjects,
-  }) => copyWith(recentProjects: recentProjects);
+    required String? onlineHostedProjectId,
+  }) => copyWith(
+    recentProjects: recentProjects,
+    onlineHostedProjectId: onlineHostedProjectId,
+    forceOnlineHostedProjectIdValue: onlineHostedProjectId == null,
+  );
+
+  /// Copy this state with [onlineHostedProjectId] as the host manager now reports it.
+  OcptHomeState copyWithOnlineHostedProject({required String? onlineHostedProjectId}) => copyWith(
+    onlineHostedProjectId: onlineHostedProjectId,
+    forceOnlineHostedProjectIdValue: onlineHostedProjectId == null,
+  );
 
   /// Copy this state busy with a new action, and the previous error forgotten.
   OcptHomeState copyWithBusy() => copyWith(isBusy: true, forceErrorValue: true);
@@ -253,6 +279,7 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
   List<Object?> get props => [
     ...super.props,
     recentProjects,
+    onlineHostedProjectId,
     isBusy,
     error,
     pendingFileCompatibility,

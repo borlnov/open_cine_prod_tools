@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recent_project_model.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_file_verdict.dart';
+import 'package:open_cine_prod_tools/types/ocpt_project_sharing.dart';
 import 'package:open_cine_prod_tools/ui/pages/home/home_recent_project_entry.dart';
 import 'package:open_cine_prod_tools/ui/pages/home/widgets/ocpt_project_card.dart';
 
@@ -22,6 +23,9 @@ Widget _buildCard(
   int? episodeCount,
   bool exists = true,
   OcptProjectFileVerdict? verdict,
+  OcptProjectSharing sharing = OcptProjectSharing.none,
+  bool isRelayOnline = false,
+  double? width,
   VoidCallback? onTap,
   VoidCallback? onExport,
   VoidCallback? onShare,
@@ -29,21 +33,31 @@ Widget _buildCard(
   theme: ocpt_theme.ocptTheme.lightThemeData,
   localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
   supportedLocales: Tr.delegate.supportedLocales,
-  home: OcptProjectCard(
-    entry: OcptHomeRecentProjectEntry(
-      project: OcptRecentProjectModel(
-        path: path,
-        name: 'Project',
-        lastOpenedAt: DateTime(2026),
-        episodeCount: episodeCount,
+  home: Align(
+    alignment: Alignment.topLeft,
+    child: SizedBox(
+      width: width,
+      height: width == null ? null : 200,
+      child: OcptProjectCard(
+        isRelayOnline: isRelayOnline,
+        entry: OcptHomeRecentProjectEntry(
+          project: OcptRecentProjectModel(
+            path: path,
+            name: 'Project',
+            lastOpenedAt: DateTime(2026),
+            episodeCount: episodeCount,
+          ),
+          exists: exists,
+          verdict: verdict,
+          sharing: sharing,
+          relayProjectId: sharing == OcptProjectSharing.none ? null : 'relay-project',
+        ),
+        onTap: onTap ?? () {},
+        onExport: onExport ?? () {},
+        onShare: onShare ?? () {},
+        onRemove: () {},
       ),
-      exists: exists,
-      verdict: verdict,
     ),
-    onTap: onTap ?? () {},
-    onExport: onExport ?? () {},
-    onShare: onShare ?? () {},
-    onRemove: () {},
   ),
 );
 
@@ -279,6 +293,79 @@ void main() {
       await tester.tap(find.byType(InkWell).first);
 
       expect(tapped, isTrue);
+    });
+  });
+
+  group('sharing badge', () {
+    const path = '/home/user/projects/glass-paths.ocpt';
+    final dot = find.byKey(const ValueKey('sharing-badge-dot'));
+
+    Color dotColor(WidgetTester tester) =>
+        (tester.widget<Container>(dot).decoration! as BoxDecoration).color!;
+
+    testWidgets('an unshared project draws no badge', (tester) async {
+      await tester.pumpWidget(_buildCard(path));
+
+      final tr = Tr.of(tester.element(find.byType(OcptProjectCard)));
+      expect(find.text(tr.homeSharingHostedLabel), findsNothing);
+      expect(find.text(tr.homeSharingSyncedLabel), findsNothing);
+      expect(dot, findsNothing);
+    });
+
+    testWidgets('a hosted project draws a green dot while its relay runs', (tester) async {
+      await tester.pumpWidget(
+        _buildCard(path, sharing: OcptProjectSharing.hosted, isRelayOnline: true),
+      );
+
+      final tr = Tr.of(tester.element(find.byType(OcptProjectCard)));
+      expect(find.text(tr.homeSharingHostedLabel), findsOneWidget);
+      expect(find.byIcon(Icons.dns_outlined), findsOneWidget);
+      expect(dotColor(tester), const Color(0xFF2ECC71));
+      expect(find.byTooltip(tr.homeSharingHostedOnlineTooltip), findsOneWidget);
+    });
+
+    testWidgets('a hosted project draws a grey dot while its relay is stopped', (tester) async {
+      await tester.pumpWidget(_buildCard(path, sharing: OcptProjectSharing.hosted));
+
+      final tr = Tr.of(tester.element(find.byType(OcptProjectCard)));
+      expect(dotColor(tester), const Color(0xFF9E9E9E));
+      expect(find.byTooltip(tr.homeSharingHostedOfflineTooltip), findsOneWidget);
+    });
+
+    testWidgets('a synced project draws the word and no dot', (tester) async {
+      await tester.pumpWidget(_buildCard(path, sharing: OcptProjectSharing.synced));
+
+      final tr = Tr.of(tester.element(find.byType(OcptProjectCard)));
+      expect(find.text(tr.homeSharingSyncedLabel), findsOneWidget);
+      expect(find.byIcon(Icons.sync), findsOneWidget);
+      expect(dot, findsNothing);
+      expect(find.byTooltip(tr.homeSharingSyncedTooltip), findsOneWidget);
+    });
+
+    testWidgets('on a narrow card it overlaps neither the other badges nor the menu', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _buildCard(
+          path,
+          episodeCount: 3,
+          verdict: OcptProjectFileVerdict.newer,
+          sharing: OcptProjectSharing.hosted,
+          isRelayOnline: true,
+          width: 150,
+        ),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      final tr = Tr.of(tester.element(find.byType(OcptProjectCard)));
+      final sharingRect = tester.getRect(find.text(tr.homeSharingHostedLabel));
+      final warningRect = tester.getRect(find.byIcon(Icons.warning_amber_rounded));
+      final episodeRect = tester.getRect(find.text(tr.homeProjectEpisodeCount(3)));
+      final menuRect = tester.getRect(find.byType(PopupMenuButton<void>));
+      expect(sharingRect.overlaps(warningRect), isFalse);
+      expect(sharingRect.overlaps(episodeRect), isFalse);
+      expect(sharingRect.overlaps(menuRect), isFalse);
     });
   });
 }

@@ -1320,6 +1320,41 @@
     "type": "text",
     "placeholders": {}
   },
+  "homeSharingHostedLabel": "Hosted",
+  "@homeSharingHostedLabel": {
+    "description": "Word on the badge of a project this computer is the relay for",
+    "context": "Shown at the bottom-right of a recent project card whose project is hosted on this machine",
+    "type": "text",
+    "placeholders": {}
+  },
+  "homeSharingSyncedLabel": "Synced",
+  "@homeSharingSyncedLabel": {
+    "description": "Word on the badge of a project synced through a relay hosted elsewhere",
+    "context": "Shown at the bottom-right of a recent project card whose project is paired with a relay this device does not host",
+    "type": "text",
+    "placeholders": {}
+  },
+  "homeSharingHostedOnlineTooltip": "Hosted on this computer — the relay is running",
+  "@homeSharingHostedOnlineTooltip": {
+    "description": "Tooltip of the hosted badge while the relay runs",
+    "context": "Displayed on hover/long-press over the badge, its dot green",
+    "type": "text",
+    "placeholders": {}
+  },
+  "homeSharingHostedOfflineTooltip": "Hosted on this computer — the relay is stopped",
+  "@homeSharingHostedOfflineTooltip": {
+    "description": "Tooltip of the hosted badge while the relay is stopped",
+    "context": "Displayed on hover/long-press over the badge, its dot grey",
+    "type": "text",
+    "placeholders": {}
+  },
+  "homeSharingSyncedTooltip": "Synced through a relay",
+  "@homeSharingSyncedTooltip": {
+    "description": "Tooltip of the synced badge",
+    "context": "Displayed on hover/long-press over the badge of a project paired with a relay hosted elsewhere",
+    "type": "text",
+    "placeholders": {}
+  },
   "homeProjectEpisodeCount": "{count, plural, one{{count} episode} other{{count} episodes}}",
   "@homeProjectEpisodeCount": {
     "description": "Number of live episodes a project holds",
