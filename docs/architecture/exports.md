@@ -144,7 +144,9 @@ sit.
   app: the native open dialog, and twenty-three services it owns — `OcptFountainIoService`
   (bytes ↔ text, suggested file names), `OcptScriptImportService` (the three importable formats in
   and Fountain text out, above), `OcptPdfExportService` (the screenplay PDF),
-  `OcptShotListXlsxExportService`, `OcptScenarioCoveragePdfService`,
+  `OcptShotListXlsxExportService` (which prints a sequence's planned sound-only takes after its image
+  shots, their code read through `ocptShotCodeLabel`, and writes a shot's No sound flag before its
+  sound note), `OcptScenarioCoveragePdfService`,
   `OcptResourcesXlsxExportService`, `OcptContactListPdfService`, `OcptBreakdownSheetsPdfService`,
   `OcptBreakdownXlsxExportService`, `OcptCallSheetPdfService`, `OcptShootingPlanPdfService`,
   `OcptShootingPlanXlsxExportService`, `OcptDayOutOfDaysPdfService`,

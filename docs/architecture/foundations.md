@@ -662,7 +662,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   devcontainer carries no Android SDK, so the Android build is **CI-verified only**; the local
   verification gate stays `flutter build linux --debug`.
 
-- Persistence: drift schema v6, frozen by 0.6.0 (ADR 0029). `onCreate`
+- Persistence: drift schema v7, whose cycle is open on top of v6, frozen by 0.6.0 (ADR 0029). `onCreate`
   creates the whole
   schema at once — `project_info`, `screenplays`, `screenplay_snapshots`, `scenes`, the three shot
   list tables, the five storyboard and floor plan tables (`storyboard_panels`,
@@ -708,10 +708,11 @@ the persistence, the project versions, the sync-ready data model and the read-on
   local now (`scenes` becoming synchronised needs no step: its rows are stamped by the first
   session, which has the device id a migration lacks, nor does the first revision of a text, made by
   the first push, see [`sync.md`](sync.md)).
-  Two constants govern this: `currentSchemaVersion` (6) and `lastStableSchemaVersion` (6, frozen at
-  0.6.0). While `current == lastStable + 1` a cycle is open and the pending step is rewritten in
-  place; while `current == lastStable` the top step is frozen — the state today — so the next
-  schema change creates a new one.
+  Two constants govern this: `currentSchemaVersion` (7) and `lastStableSchemaVersion` (6, frozen at
+  0.6.0). While `current == lastStable + 1` a cycle is open — the state today — and the pending step
+  (`ocpt_migration_v7.dart`, which adds `shots.isMos` and `shots.soundOnlyKind`) is rewritten in
+  place; while `current == lastStable` the top step is frozen, so the next schema change creates a
+  new one.
   Freezing sets `lastStableSchemaVersion` to `currentSchemaVersion` at release (`docs/RELEASING.md`),
   which a fail-closed CI guard on a stable tag enforces — a forgotten freeze blocks the release,
   an incorrect one fails the migration test. ADR 0007's additive-only guidance still governs how
@@ -737,12 +738,13 @@ the persistence, the project versions, the sync-ready data model and the read-on
   forty-four captured tables verbatim (primary keys, tombstones and `row_field_versions` stamps
   included) plus the page setup, the currency and the minimum rest, in a JSON format versioned by
   `payloadFormat`, which follows the same freeze discipline the schema does (ADR 0029):
-  `currentPayloadFormat` (4) advances only at a stable release, `lastStablePayloadFormat` (4) tracks
-  the last one frozen, and a payload written in a newer format than this build knows is **refused**,
-  not half-read. The codec owns `encode`, `decode` and `contentDigest`; the JSON keys, the
-  field readers (which record the first read failure in one static that `decode` resets on entry and
-  on exit) and each table's row converters sit in the `ocpt_version_*` files beside it, so a new
-  synchronised table gets its converter pair in the file of its area.
+  `currentPayloadFormat` (5, which carries the two shot columns above) advances only at a stable
+  release, `lastStablePayloadFormat` (4) tracks the last one frozen, and a payload written in a
+  newer format than this build knows is **refused**, not half-read. The codec owns `encode`,
+  `decode` and `contentDigest`; the JSON keys, the field readers (which record the first read
+  failure in one static that `decode` resets on entry and on exit) and each table's row converters
+  sit in the `ocpt_version_*` files beside it, so a new synchronised table gets its converter pair
+  in the file of its area.
   Like the schema, the pre-stable format ladder was squashed away — no payload older than format 1
   exists. Formats 1 (0.1.0) and 2 (0.2.0) were additive, so an older payload decodes
   directly; format 3 (0.2.1) is the first that is not — a pre-3 payload's `shotCharacters` rows are

@@ -717,7 +717,13 @@ are the schedule's own.
   locale-formatted, that stamp being read as an identifier rather than as a sentence. How a shot's
   `<sceneNumber>/<rank>` display code splits lives in `lib/models/rules/ocpt_shot_code.dart` rather
   than here, a `lib/models/` file that needs it being unable to import the manager layer:
-  `lib/models/rules/` is where a pure rule both layers read belongs. Every service takes a nullable
+  `lib/models/rules/` is where a pure rule both layers read belongs. A planned sound-only take
+  (`shot-list.md`) is a shot like any other for the schedule — a block can place it, and the shot
+  picker lists it — but its code reads `2 · Sound only 1` rather than `2/1`: the call sheet's `PLANS`
+  column, the shooting plan's sequence grid, agenda and ten-minute grid, and its workbook's shot
+  column print it through `ocptShotRankLabel`/`ocptShotCodeLabel`, the words arriving as the
+  `soundOnlyWord` of each labels object, and its `SEQ` cell reads the same sequence number as an
+  image shot's. Every service takes a nullable
   `exportDate` defaulting to `DateTime.now()`, resolved **once per document**, and
   `OcptExportManager` resolves it once per **run** for the exports that write a folder of files, a
   batch that read the clock per file reading as several issues of one day's paperwork. **Every page
