@@ -69,9 +69,16 @@ class OcptEditorPreviewLayout {
   /// How many font sizes the glyph width cache holds before it is emptied.
   static const int _maxCachedGlyphWidths = 256;
 
+  /// How many font sizes the rendered line height cache holds before it is emptied.
+  static const int _maxCachedRenderedLineHeights = 256;
+
   /// The measured width of a Courier Prime glyph, cached per font size: the font is fixed-pitch,
   /// so a single glyph ("0") is representative of every column.
   static final Map<double, double> _glyphWidthCache = {};
+
+  /// The measured height of one rendered line, cached per font size and `TextStyle.height` factor
+  /// (see [renderedLineHeightAt]).
+  static final Map<(double, double), double> _renderedLineHeightCache = {};
 
   /// The layout metrics (page size, margins, element boxes) the preview is typeset with.
   final FountainLayoutMetrics metrics;
@@ -93,11 +100,18 @@ class OcptEditorPreviewLayout {
   /// Get the height of one text line, in logical pixels: `pixelsPerInch / metrics.linesPerInch`.
   double get lineHeight => pixelsPerInch / metrics.linesPerInch;
 
-  /// Get the line-height factor equivalent to [lineHeight] at [fontSize], for a `TextStyle.height`
-  /// that renders text at exactly [lineHeight] (see `OcptEditorPreviewBlock` and
-  /// `OcptFountainEditorStylesheet`, which both need the actually-rendered line height to match
-  /// this class's own estimate).
+  /// Get the line-height factor equivalent to [lineHeight] at [fontSize], for the
+  /// `TextStyle.height` of `OcptEditorPreviewBlock` and `OcptFountainEditorStylesheet`, which
+  /// typeset every line on this class's grid.
+  ///
+  /// The text engine still rounds each laid-out line to a whole logical pixel, so a line set with
+  /// this factor renders [renderedLineHeight] tall, not [lineHeight]: the two agree only when
+  /// [lineHeight] happens to be a whole number.
   double get lineHeightFactor => lineHeight / fontSize;
+
+  /// Get the height one line of text set with [lineHeightFactor] actually renders at, in logical
+  /// pixels: [lineHeight] rounded the way the text engine rounds it (see [renderedLineHeightAt]).
+  double get renderedLineHeight => renderedLineHeightAt(1);
 
   /// Get the vertical space left between two consecutive blocks, in logical pixels.
   double get blockSpacing => lineHeight * blockSpacingFactor;
@@ -124,6 +138,19 @@ class OcptEditorPreviewLayout {
   OcptEditorPreviewLayout({required this.metrics, this.zoom = 1})
     : fontSize = baseFontSize * zoom,
       glyphWidth = _measureGlyphWidth(baseFontSize * zoom);
+
+  /// Get the height one line of text renders at, in logical pixels, when it is set at [fontScale]
+  /// times [fontSize] with [lineHeightFactor].
+  ///
+  /// The text engine lays every line out at a whole number of logical pixels, so a line asked to
+  /// be [lineHeight] times [fontScale] tall comes out rounded, and stacked lines add up the
+  /// rounded height, never the fractional one. Anything summing rendered lines to find where text
+  /// lands, as the styled editor's pagination does from page to page, has to sum this value:
+  /// summing [lineHeight] instead lets the rounding error of every line pile up, until the page
+  /// breaks visibly drift off the sheets painted behind them. Measured with a [TextPainter] rather
+  /// than assumed, and cached like [glyphWidth].
+  double renderedLineHeightAt(double fontScale) =>
+      _measureRenderedLineHeight(fontSize * fontScale, lineHeightFactor);
 
   /// Get the distance from the page's left edge to where [element]'s text starts, in logical
   /// pixels.
@@ -303,6 +330,36 @@ class OcptEditorPreviewLayout {
       painter.dispose();
 
       return width;
+    });
+  }
+
+  /// Measure (and cache) the height of one line of Courier Prime at [fontSize] logical pixels,
+  /// with [heightFactor] as its `TextStyle.height`.
+  ///
+  /// Emptied once it holds [_maxCachedRenderedLineHeights] entries, for the same reason as
+  /// [_measureGlyphWidth]'s cache.
+  static double _measureRenderedLineHeight(double fontSize, double heightFactor) {
+    if (_renderedLineHeightCache.length >= _maxCachedRenderedLineHeights) {
+      _renderedLineHeightCache.clear();
+    }
+
+    return _renderedLineHeightCache.putIfAbsent((fontSize, heightFactor), () {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: "0",
+          style: TextStyle(
+            fontFamily: fontFamily,
+            fontSize: fontSize,
+            height: heightFactor,
+            letterSpacing: 0,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final height = painter.height;
+      painter.dispose();
+
+      return height;
     });
   }
 }

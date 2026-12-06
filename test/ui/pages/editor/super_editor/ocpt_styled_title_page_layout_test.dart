@@ -78,26 +78,31 @@ void main() {
 
       // Worked example (see the F3 plan): each field's own top gap (Title and Draft date's own
       // fraction of the sheet height, every other field one or two line heights) plus one line of
-      // text at the field's own font scale (only Title differs, at `ocptTitlePageTitleFontScale`).
+      // text at the field's own font scale (only Title differs, at `ocptTitlePageTitleFontScale`),
+      // counted at the height the text engine renders it, rounded to a whole pixel.
       // Contact's own top gap is 0 (F4's row shift takes its place, painted rather than flowed —
       // see `OcptStyledTitlePageMetrics.flowHeight`'s own doc comment for why that leaves this sum
       // one `lineHeight` short of the sheet's visual height, on purpose).
       const titleTopFraction = 0.32;
       const bottomGroupTopFraction = 0.22;
+      final line = layout.renderedLineHeight;
+      final titleLine = layout.renderedLineHeightAt(ocptTitlePageTitleFontScale);
       final expected =
-          (layout.pageHeight * titleTopFraction + layout.lineHeight * ocptTitlePageTitleFontScale) +
-          (layout.lineHeight * 2 + layout.lineHeight) + // Credit
-          (layout.lineHeight + layout.lineHeight) + // Author
-          (layout.pageHeight * bottomGroupTopFraction + layout.lineHeight) + // Draft date
-          (0 + layout.lineHeight) + // Contact
-          (layout.lineHeight + layout.lineHeight); // Source
+          (layout.pageHeight * titleTopFraction + titleLine) +
+          (layout.lineHeight * 2 + line) + // Credit
+          (layout.lineHeight + line) + // Author
+          (layout.pageHeight * bottomGroupTopFraction + line) + // Draft date
+          (0 + line) + // Contact
+          (layout.lineHeight + line); // Source
 
       final result = computeOcptStyledTitlePageMetrics(document: document, metrics: metrics);
 
       expect(result.flowHeight, closeTo(expected, 0.01));
+      // The six lines, by the font scale they are set at.
+      expect(result.lineTally, {ocptTitlePageTitleFontScale: 1, 1.0: 5});
     });
 
-    test("a multi-line Contact adds exactly one lineHeight per extra line", () {
+    test("a multi-line Contact adds exactly one rendered line per extra line", () {
       final oneLine = OcptWysiwygCodec.decodeWithTitlePage(
         "Contact:\n    123 Reel Street\n\nSome action.",
       ).document;
@@ -114,10 +119,10 @@ void main() {
         metrics: metrics,
       ).flowHeight;
 
-      expect(twoLinesHeight - oneLineHeight, closeTo(layout.lineHeight, 0.01));
+      expect(twoLinesHeight - oneLineHeight, closeTo(layout.renderedLineHeight, 0.01));
     });
 
-    test("a title long enough to wrap adds ocptTitlePageTitleFontScale x lineHeight", () {
+    test("a title long enough to wrap adds one rendered line at ocptTitlePageTitleFontScale", () {
       final contentWidth = layout.pageWidth - layout.marginLeft - layout.marginRight;
       final titleColumns = (contentWidth / (layout.glyphWidth * ocptTitlePageTitleFontScale))
           .floor();
@@ -142,7 +147,7 @@ void main() {
 
       expect(
         longHeight - shortHeight,
-        closeTo(layout.lineHeight * ocptTitlePageTitleFontScale, 0.01),
+        closeTo(layout.renderedLineHeightAt(ocptTitlePageTitleFontScale), 0.01),
       );
     });
 
@@ -154,14 +159,14 @@ void main() {
       expect(result.flowHeight, 0);
     });
 
-    test("a one-line Draft date's rowShift is exactly one lineHeight", () {
+    test("a one-line Draft date's rowShift is exactly one rendered line", () {
       final document = OcptWysiwygCodec.decodeWithTitlePage(
         "Draft date: 2026-07-26\n\nSome action.",
       ).document;
 
       final result = computeOcptStyledTitlePageMetrics(document: document, metrics: metrics);
 
-      expect(result.rowShift, closeTo(layout.lineHeight, 0.01));
+      expect(result.rowShift, closeTo(layout.renderedLineHeight, 0.01));
     });
 
     test("an Enter-split, two-line Draft date doubles rowShift", () {
@@ -171,7 +176,7 @@ void main() {
 
       final result = computeOcptStyledTitlePageMetrics(document: document, metrics: metrics);
 
-      expect(result.rowShift, closeTo(layout.lineHeight * 2, 0.01));
+      expect(result.rowShift, closeTo(layout.renderedLineHeight * 2, 0.01));
     });
 
     test("a document with no Draft date node has a rowShift of 0", () {
@@ -203,7 +208,7 @@ void main() {
         metrics: metrics,
       );
 
-      expect(result.flowHeight - shortResult.flowHeight, closeTo(layout.lineHeight, 0.01));
+      expect(result.flowHeight - shortResult.flowHeight, closeTo(layout.renderedLineHeight, 0.01));
     });
   });
 }

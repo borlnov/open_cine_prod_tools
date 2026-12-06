@@ -13,9 +13,11 @@ import 'package:super_editor/super_editor.dart';
 class OcptStyledTitlePageMetrics {
   /// The total vertical flow height, in logical pixels, the document's title-page field nodes
   /// occupy when rendered by `OcptFountainEditorStylesheet`'s title-page rule:
-  /// `Σ (topGap(field) + wrappedLines(node) × lineHeight × fontScale)`, the top gap counted only
-  /// once per field (on its first node), summed over every title-page node in document order. 0
-  /// for a document with no title-page nodes.
+  /// `Σ (topGap(field) + wrappedLines(node) × renderedLineHeightAt(fontScale))`, the top gap
+  /// counted only once per field (on its first node), summed over every title-page node in
+  /// document order. 0 for a document with no title-page nodes. A line counts at the height the
+  /// text engine really renders it, rounded to a whole pixel, not at the fractional
+  /// `lineHeight × fontScale` it is asked for (see `OcptEditorPreviewLayout.renderedLineHeightAt`).
   ///
   /// Unaffected by the title-page component builder's own Draft date/Contact transform: that
   /// transform only repaints where a node's content sits, it never changes the `Column`'s own
@@ -25,13 +27,25 @@ class OcptStyledTitlePageMetrics {
 
   /// The vertical distance the title-page component builder shifts the Contact and Source nodes
   /// up by, in logical pixels: the height Draft date's own node(s) occupy —
-  /// `Σ wrappedLines × lineHeight` over the document's Draft date nodes only, normally one
-  /// `lineHeight` but correctly larger for a wrapped or Enter-split Draft date. 0 for a document
+  /// `Σ wrappedLines × renderedLineHeight` over the document's Draft date nodes only, normally one
+  /// rendered line but correctly larger for a wrapped or Enter-split Draft date. 0 for a document
   /// with no Draft date node.
   final double rowShift;
 
+  /// How many lines of text [flowHeight] counts at each font scale (1 for most fields,
+  /// `ocptTitlePageTitleFontScale` for the title), every wrapped line of every title-page node
+  /// included: the zoom-independent half of [flowHeight], which `computeOcptStyledPagination`
+  /// hands on to the first body page so that its padding absorbs the rounding of these lines at
+  /// whatever zoom it is rendered (see `ocptPageStartLineTallyMetadataKey`). Empty for a document
+  /// with no title-page nodes.
+  final Map<double, int> lineTally;
+
   /// Create an [OcptStyledTitlePageMetrics].
-  const OcptStyledTitlePageMetrics({required this.flowHeight, required this.rowShift});
+  const OcptStyledTitlePageMetrics({
+    required this.flowHeight,
+    required this.rowShift,
+    required this.lineTally,
+  });
 }
 
 /// Compute [document]'s title-page flow height at [metrics] — the real vertical space
@@ -51,6 +65,7 @@ OcptStyledTitlePageMetrics computeOcptStyledTitlePageMetrics({
 
   var flowHeight = 0.0;
   var rowShift = 0.0;
+  final lineTally = <double, int>{};
   String? previousKey;
 
   for (final node in document) {
@@ -76,12 +91,23 @@ OcptStyledTitlePageMetrics computeOcptStyledTitlePageMetrics({
       node.text.toPlainText(),
       maxColumns,
     );
-    final lineContribution = wrappedLines * layout.lineHeight * fieldLayout.fontScale;
+    final lineContribution = wrappedLines * layout.renderedLineHeightAt(fieldLayout.fontScale);
     flowHeight += lineContribution;
+    if (wrappedLines > 0) {
+      lineTally.update(
+        fieldLayout.fontScale,
+        (count) => count + wrappedLines,
+        ifAbsent: () => wrappedLines,
+      );
+    }
     if (key == "Draft date") {
       rowShift += lineContribution;
     }
   }
 
-  return OcptStyledTitlePageMetrics(flowHeight: flowHeight, rowShift: rowShift);
+  return OcptStyledTitlePageMetrics(
+    flowHeight: flowHeight,
+    rowShift: rowShift,
+    lineTally: Map.unmodifiable(lineTally),
+  );
 }

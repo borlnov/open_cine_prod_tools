@@ -12,11 +12,12 @@ import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_styled_pa
 ///
 /// Positioned deterministically from [pageCount]/[pageHeight]/[pageGap] alone — page N starts at
 /// `N * (pageHeight + pageGap)` — and shifted by [scrollOffset] to stay behind the actually
-/// scrolled content. This is an estimate, like the rest of the page-simulation feature: the extra
-/// top padding `OcptFountainEditorStylesheet` opens up above a page-starting node doesn't
-/// necessarily sum to exactly `pageHeight + pageGap`, so a page boundary may drift a little from
-/// the painted sheet as the document grows, which is acceptable since nothing here needs to be
-/// pixel-exact (the PDF exporter is the source of truth for print pagination).
+/// scrolled content. The document is what lines up with the sheets: `computeOcptStyledPagination`
+/// pads every page-starting node so that its text lands on its sheet's top margin, from a running
+/// position that sums each line at the height it really renders at, so the first line of the last
+/// page sits as exactly on its sheet as the first line of the first. Where a page *breaks* is still
+/// an estimate (the PDF exporter is the source of truth for print pagination), but it never makes
+/// the text drift off the sheets.
 ///
 /// Which sheets show a number, and what it reads, is [ocptScriptPageNumberLabelOf]'s to say — the
 /// exact same rule `OcptScriptPagePainter` prints on paper, down to the 0.5" the number sits below

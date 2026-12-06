@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:flutter/foundation.dart';
 import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_change_node_metadata_request.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_styled_page_pagination.dart';
@@ -70,8 +71,9 @@ final class OcptStyledPageSimulation {
        trailingBottomPadding = 0;
 
   /// Recompute which nodes start a fresh simulated page (their exact top padding stored as
-  /// [ocptStartsNewPageMetadataKey] metadata, read by `OcptFountainEditorStylesheet`'s
-  /// page-boundary spacing), [pageCount] and [trailingBottomPadding], for the current document,
+  /// [ocptStartsNewPageMetadataKey] and [ocptPageStartLineTallyMetadataKey] metadata, read by
+  /// `OcptFountainEditorStylesheet`'s page-boundary spacing), [pageCount] and
+  /// [trailingBottomPadding], for the current document,
   /// `OcptStyledScreenplayEditor.isPageSimulationEnabled` and
   /// `OcptStyledScreenplayEditor.pageSetup`.
   ///
@@ -96,7 +98,10 @@ final class OcptStyledPageSimulation {
           if (node is ParagraphNode && _pageStartPaddingOf(node) != 0)
             OcptChangeNodeMetadataRequest(
               nodeId: node.id,
-              metadata: {ocptStartsNewPageMetadataKey: 0.0},
+              metadata: {
+                ocptStartsNewPageMetadataKey: 0.0,
+                ocptPageStartLineTallyMetadataKey: null,
+              },
             ),
       ];
       if (clearRequests.isNotEmpty) {
@@ -119,17 +124,22 @@ final class OcptStyledPageSimulation {
 
     // What is stored does not depend on the zoom, so a zoom writes nothing here (only a change of
     // where the pages break does).
+    final tallies = pagination.pageStartLineTallies;
     final wanted = {
       for (final entry in pagination.pageStartTopPaddings.entries)
-        entry.key: ocptPageStartMetadataOf(entry.value, layout),
+        entry.key: ocptPageStartMetadataOf(entry.value, tallies[entry.key] ?? const {}, layout),
     };
     final requests = <EditRequest>[
       for (final node in _document)
         if (node is ParagraphNode)
-          if ((_pageStartPaddingOf(node) - (wanted[node.id] ?? 0.0)).abs() > _metadataTolerance)
+          if ((_pageStartPaddingOf(node) - (wanted[node.id] ?? 0.0)).abs() > _metadataTolerance ||
+              !mapEquals(_lineTallyOf(node), tallies[node.id]))
             OcptChangeNodeMetadataRequest(
               nodeId: node.id,
-              metadata: {ocptStartsNewPageMetadataKey: wanted[node.id] ?? 0.0},
+              metadata: {
+                ocptStartsNewPageMetadataKey: wanted[node.id] ?? 0.0,
+                ocptPageStartLineTallyMetadataKey: tallies[node.id],
+              },
             ),
     ];
     if (requests.isNotEmpty) {
@@ -146,5 +156,12 @@ final class OcptStyledPageSimulation {
   static double _pageStartPaddingOf(ParagraphNode node) {
     final value = node.getMetadataValue(ocptStartsNewPageMetadataKey);
     return value is double ? value : 0;
+  }
+
+  /// Get the line tally [node] currently carries in [ocptPageStartLineTallyMetadataKey] metadata,
+  /// or null if it carries none.
+  static Map<double, int>? _lineTallyOf(ParagraphNode node) {
+    final value = node.getMetadataValue(ocptPageStartLineTallyMetadataKey);
+    return value is Map<double, int> ? value : null;
   }
 }

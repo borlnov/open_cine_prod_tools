@@ -16,38 +16,73 @@ import 'package:super_editor/super_editor.dart';
 /// standing in for the page gap and the previous/next page's margins.
 ///
 /// Its value is **zoom-independent**: the padding in inches of page, minus the one page gap it
-/// always carries ([ocptPageStartMetadataOf]), so zooming the page never has to write the document
-/// (which would be an undo step and would stale the redo stack); the stylesheet turns it back into
-/// pixels at the zoom it renders at ([ocptPageStartPaddingOf]). 0 means the node starts no page.
+/// always carries and the rounding of the lines counted under [ocptPageStartLineTallyMetadataKey]
+/// ([ocptPageStartMetadataOf]), so zooming the page never has to write the document (which would
+/// be an undo step and would stale the redo stack); the stylesheet turns it back into pixels at the
+/// zoom it renders at ([ocptPageStartPaddingOf]). 0 means the node starts no page.
 const String ocptStartsNewPageMetadataKey = "ocptStartsNewPage";
+
+/// The `ParagraphNode` metadata key holding, for a node starting a simulated page, how many lines
+/// of text lie between the previous page's text origin and this node, by font scale (a
+/// `Map<double, int>`, 1 for every body line): the lines whose height the text engine rounds to a
+/// whole pixel.
+///
+/// The rounding is what keeps the padding from scaling with the page: a line asked to be 16.24 px
+/// tall renders 16 px tall, a line asked to be 11.68 px renders 12, so the space a page's text
+/// really fills is no fixed number of inches. The tally does not depend on the zoom (lines wrap in
+/// columns), and with it [ocptPageStartPaddingOf] works out, at the zoom it renders at, the exact
+/// padding that lands the node's text on its sheet's top margin, while
+/// [ocptStartsNewPageMetadataKey] still stores the same value at every zoom.
+const String ocptPageStartLineTallyMetadataKey = "ocptPageStartLineTally";
 
 /// The metadata value of a page start whose padding came out clamped to nothing.
 const double _clampedPageStartMetadata = -1;
 
 /// Get the zoom-independent metadata value standing for a page-start [padding] (in logical pixels
-/// at [layout]'s zoom): every part of it but the page gap scales with the page, so what is stored
-/// is the rest, in inches of page.
-double ocptPageStartMetadataOf(double padding, OcptEditorPreviewLayout layout) {
+/// at [layout]'s zoom) that absorbs the rounding of the lines of [lineTally]: every part of it but
+/// the page gap and that rounding scales with the page, so what is stored is the rest, in inches of
+/// page.
+double ocptPageStartMetadataOf(
+  double padding,
+  Map<double, int> lineTally,
+  OcptEditorPreviewLayout layout,
+) {
   if (padding == 0) {
     // A clamped padding (a title page taller than a sheet) still starts a page, and still has to
-    // be the same whatever the zoom: one inch of page is always more than the gap, so this reads
+    // be the same whatever the zoom: it is stored as a value no real padding produces, which reads
     // back as no padding at every zoom (see [ocptPageStartPaddingOf]).
     return _clampedPageStartMetadata;
   }
 
-  final inches = (padding - OcptEditorPreviewLayout.pageGap) / layout.pixelsPerInch;
+  final inches =
+      (padding - OcptEditorPreviewLayout.pageGap - _roundingOf(lineTally, layout)) /
+      layout.pixelsPerInch;
   return inches == 0 ? 1e-9 : inches;
 }
 
 /// Get the page-start top padding, in logical pixels at [layout]'s zoom, the [metadata] value
-/// stored by [ocptPageStartMetadataOf] stands for (0 for a node that starts no page).
-double ocptPageStartPaddingOf(Object? metadata, OcptEditorPreviewLayout layout) {
-  if (metadata is! double || metadata == 0) {
+/// stored by [ocptPageStartMetadataOf] stands for, given the [lineTally] stored beside it (0 for a
+/// node that starts no page).
+double ocptPageStartPaddingOf(Object? metadata, Object? lineTally, OcptEditorPreviewLayout layout) {
+  if (metadata is! double || metadata == 0 || metadata == _clampedPageStartMetadata) {
     return 0;
   }
 
-  return math.max(0, metadata * layout.pixelsPerInch + OcptEditorPreviewLayout.pageGap);
+  final rounding = lineTally is Map<double, int> ? _roundingOf(lineTally, layout) : 0.0;
+  return math.max(0, metadata * layout.pixelsPerInch + OcptEditorPreviewLayout.pageGap + rounding);
 }
+
+/// Get how much less room, in logical pixels at [layout]'s zoom, the lines of [lineTally] really
+/// take than their typographic height says: each line at a font scale renders
+/// [OcptEditorPreviewLayout.renderedLineHeightAt] tall rather than
+/// [OcptEditorPreviewLayout.lineHeight] times that scale. Negative when the engine rounds them up.
+double _roundingOf(Map<double, int> lineTally, OcptEditorPreviewLayout layout) =>
+    lineTally.entries.fold<double>(
+      0,
+      (sum, entry) =>
+          sum +
+          entry.value * (layout.lineHeight * entry.key - layout.renderedLineHeightAt(entry.key)),
+    );
 
 /// The result of [computeOcptStyledPagination]: which nodes of a styled editor document start a
 /// fresh simulated page (and by how much exact top padding), how many pages the document
@@ -70,6 +105,12 @@ class OcptStyledPagination {
   /// estimate, which only happens to be exact when every earlier page's content exactly fills
   /// [FountainLayoutMetrics.linesPerPage].
   final Map<String, double> pageStartTopPaddings;
+
+  /// For every id in [pageStartNodeIds], how many lines of text, by font scale, lie between the
+  /// previous page's text origin and that node: what [ocptPageStartLineTallyMetadataKey] stores,
+  /// for its padding to absorb their rounding at any zoom. Empty for a padding clamped to nothing,
+  /// whose stored value reads back as no padding whatever the tally.
+  final Map<String, Map<double, int>> pageStartLineTallies;
 
   /// The total number of simulated pages the document currently spans (0 for a document with no
   /// `ParagraphNode`, at least 1 otherwise).
@@ -96,6 +137,7 @@ class OcptStyledPagination {
   const OcptStyledPagination({
     required this.pageStartNodeIds,
     required this.pageStartTopPaddings,
+    required this.pageStartLineTallies,
     required this.pageCount,
     required this.titlePageSheetCount,
     required this.trailingBottomPadding,
@@ -128,10 +170,14 @@ class OcptStyledPagination {
 /// actually fills in.
 ///
 /// Alongside which nodes start a page, this also tracks an estimated running Y position (in
-/// logical pixels, using the exact same [OcptEditorPreviewLayout.lineHeight] the stylesheet
-/// renders at) through the document's natural flow, so [OcptStyledPagination.pageStartTopPaddings]
-/// and [OcptStyledPagination.trailingBottomPadding] can close the gap between where content
-/// happens to land and where each page boundary actually is — see their own doc comments.
+/// logical pixels) through the document's natural flow, so
+/// [OcptStyledPagination.pageStartTopPaddings] and [OcptStyledPagination.trailingBottomPadding]
+/// can close the gap between where content happens to land and where each page boundary actually
+/// is — see their own doc comments. A line of text advances it by
+/// [OcptEditorPreviewLayout.renderedLineHeight], the height the text engine really lays a line out
+/// at, and a blank line before a node by [OcptEditorPreviewLayout.lineHeight], the exact padding
+/// the stylesheet opens for it: summing the fractional line height for text instead would let each
+/// line's rounding error pile up, page after page, until the text drifts off its sheet.
 ///
 /// Pure Dart, independent of any live `SuperEditor` widget, so it can be unit-tested directly
 /// against a `MutableDocument` built by `OcptWysiwygCodec.decode`/`decodeWithTitlePage`.
@@ -149,6 +195,7 @@ OcptStyledPagination computeOcptStyledPagination({
 
   final pageStartNodeIds = <String>{};
   final pageStartTopPaddings = <String, double>{};
+  final pageStartLineTallies = <String, Map<double, int>>{};
   // A title page, when present, always occupies page 1 in full: page 0 is already "spent" before
   // the loop below ever runs, and the body's own flow starts targeting page index 1.
   var pageCount = hasTitlePage ? 1 : 0;
@@ -167,14 +214,15 @@ OcptStyledPagination computeOcptStyledPagination({
   // past the first body page's own text origin; the padding clamp a few lines below already
   // stops that from going negative, so the worst outcome is the body starting with no extra
   // padding at all rather than pagination throwing.
-  final titlePageFlowHeight = hasTitlePage
-      ? computeOcptStyledTitlePageMetrics(
-          document: document,
-          metrics: metrics,
-          zoom: zoom,
-        ).flowHeight
-      : 0.0;
-  var currentY = layout.marginTop + titlePageFlowHeight;
+  final titlePageMetrics = hasTitlePage
+      ? computeOcptStyledTitlePageMetrics(document: document, metrics: metrics, zoom: zoom)
+      : null;
+  var currentY = layout.marginTop + (titlePageMetrics?.flowHeight ?? 0);
+  // The lines of text laid out since the last page start that landed on its sheet's text origin,
+  // by font scale: the next page start's padding has to absorb their rounding, and stores them so
+  // that it can at any zoom. A page start clamped to nothing landed nowhere in particular, so the
+  // tally runs on across it.
+  final lineTally = <double, int>{...?titlePageMetrics?.lineTally};
   var isFirstBodyNode = true;
 
   for (final node in document) {
@@ -217,11 +265,18 @@ OcptStyledPagination computeOcptStyledPagination({
       final padding = (desiredY - currentY - blankLinesPadding).clamp(0.0, double.infinity);
       pageStartNodeIds.add(node.id);
       pageStartTopPaddings[node.id] = padding;
+      pageStartLineTallies[node.id] = padding == 0 ? const {} : Map.unmodifiable(lineTally);
       currentY += padding;
+      if (padding != 0) {
+        lineTally.clear();
+      }
     }
 
     currentLines += lines;
-    currentY += lines * layout.lineHeight;
+    currentY += wrappedLines * layout.renderedLineHeight + blankLinesBefore * layout.lineHeight;
+    if (wrappedLines > 0) {
+      lineTally.update(1, (count) => count + wrappedLines, ifAbsent: () => wrappedLines);
+    }
   }
 
   final desiredBottomY = pageCount == 0 ? 0.0 : (pageCount - 1) * sheetExtent + layout.pageHeight;
@@ -232,6 +287,7 @@ OcptStyledPagination computeOcptStyledPagination({
   return OcptStyledPagination(
     pageStartNodeIds: pageStartNodeIds,
     pageStartTopPaddings: pageStartTopPaddings,
+    pageStartLineTallies: pageStartLineTallies,
     pageCount: pageCount,
     titlePageSheetCount: hasTitlePage ? 1 : 0,
     trailingBottomPadding: trailingBottomPadding,
