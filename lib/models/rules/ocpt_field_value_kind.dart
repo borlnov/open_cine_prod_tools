@@ -199,6 +199,7 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
   OcptFieldValueKind.permille: {'budget_shares.share_permille', 'budget_shares.reinvest_permille'},
   OcptFieldValueKind.kmMilli: {'people.commute_km_milli'},
   OcptFieldValueKind.boolean: {
+    'shots.is_mos',
     'people.is_transport_autonomous',
     'elements.is_secured',
     'elements.is_ready_for_shoot',
@@ -211,6 +212,7 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
   OcptFieldValueKind.weekdays: {'location_availabilities.weekdays'},
   OcptFieldValueKind.enumeration: {
     'shots.status',
+    'shots.sound_only_kind',
     'people.image_rights_status',
     'person_unavailabilities.slot',
     'roles.kind',

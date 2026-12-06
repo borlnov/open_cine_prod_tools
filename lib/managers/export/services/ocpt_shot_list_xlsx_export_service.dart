@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_xlsx_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_placement.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_shot_code.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_xlsx_column.dart';
 import 'package:open_cine_prod_tools/types/ocpt_xlsx_export_status.dart';
 
@@ -135,7 +136,8 @@ class OcptShotListXlsxExportService extends AbsOcptService {
     sheet.cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: separatorRowIndex)).cellStyle =
         CellStyle(bold: true);
 
-    for (final shot in sequence.shots) {
+    // The planned sound-only takes close their sequence, after every image shot.
+    for (final shot in [...sequence.imageShots, ...sequence.soundOnlyShots]) {
       sheet.appendRow([
         for (final column in OcptShotListXlsxColumn.values)
           _cellOf(
@@ -164,7 +166,9 @@ class OcptShotListXlsxExportService extends AbsOcptService {
     required OcptShotListXlsxLabels labels,
     required List<OcptShotPlacement> placements,
   }) => switch (column) {
-    OcptShotListXlsxColumn.shot => TextCellValue(shot.code),
+    OcptShotListXlsxColumn.shot => TextCellValue(
+      ocptShotCodeLabel(shot, soundOnlyWord: labels.soundOnlyWord),
+    ),
     OcptShotListXlsxColumn.characters => _textOrNull(shot.characters.join(", ")),
     OcptShotListXlsxColumn.set => _textOrNull(_setOf(sequence: sequence, shot: shot)),
     OcptShotListXlsxColumn.shotSize => _textOrNull(shot.shotSize),
@@ -178,7 +182,11 @@ class OcptShotListXlsxExportService extends AbsOcptService {
       final takes? => IntCellValue(takes),
       null => null,
     },
-    OcptShotListXlsxColumn.sound => _textOrNull(shot.sound),
+    OcptShotListXlsxColumn.sound => _textOrNull(
+      shot.isMos
+          ? [labels.mosLabel, shot.sound].where((part) => part.isNotEmpty).join(" · ")
+          : shot.sound,
+    ),
     OcptShotListXlsxColumn.difficulty => DoubleCellValue(shot.averageDifficulty),
     OcptShotListXlsxColumn.shootingDay => _placementCellOf(placements, labels: labels),
     OcptShotListXlsxColumn.status => _textOrNull(labels.labelOf(shot.status)),

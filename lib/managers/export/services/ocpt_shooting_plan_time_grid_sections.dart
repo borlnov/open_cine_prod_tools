@@ -20,6 +20,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shooting_day_event.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_plan_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_slot.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_day_minute.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_shot_code.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -67,8 +68,7 @@ abstract final class OcptShootingPlanTimeGridSections {
       final captions = <String, String>{
         for (final block in blocksBySlotId[slot.id] ?? const <OcptShootingDayBlock>[])
           block.id: block.kind == OcptShootingBlockKind.shot
-              ? (block.shotId == null ? null : plan.shotById(block.shotId!))?.code ??
-                    ocptScheduleEmptyValue
+              ? _shotCaptionOf(block: block, plan: plan, labels: labels) ?? ocptScheduleEmptyValue
               : ocptScheduleBlockCaptionOf(
                   block: block,
                   headingBySceneId: headingBySceneId,
@@ -379,4 +379,15 @@ abstract final class OcptShootingPlanTimeGridSections {
       style: pw.TextStyle(font: painter.fonts.bold, fontSize: ocptShootingPlanBodyFontSizePt),
     ),
   );
+
+  /// Get the caption of [block]'s own shot, its code as a person reads it, or null while [block]
+  /// names no shot [plan] still holds.
+  static String? _shotCaptionOf({
+    required OcptShootingDayBlock block,
+    required OcptSchedulePlanSnapshot plan,
+    required OcptShootingPlanLabels labels,
+  }) {
+    final shot = block.shotId == null ? null : plan.shotById(block.shotId!);
+    return shot == null ? null : ocptShotCodeLabel(shot, soundOnlyWord: labels.soundOnlyWord);
+  }
 }

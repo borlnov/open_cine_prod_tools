@@ -97,6 +97,7 @@ class OcptShootingPlanGrids extends Equatable {
     required String presenceMark,
     required String peopleLabel,
     required String sequenceRowPrefix,
+    required String soundOnlyWord,
     required String emptyValue,
     required Map<String, String> crewPositionLabelById,
     required Map<OcptElementCategory, String> elementCategoryLabels,
@@ -129,6 +130,7 @@ class OcptShootingPlanGrids extends Equatable {
         plan: plan,
         columns: slotColumnRefs,
         sequenceRowPrefix: sequenceRowPrefix,
+        soundOnlyWord: soundOnlyWord,
       ),
       peopleRows: _peopleRowsOf(
         plan: plan,
@@ -246,6 +248,7 @@ class OcptShootingPlanGrids extends Equatable {
     required OcptSchedulePlanSnapshot plan,
     required List<({OcptShootingDay day, OcptShootingSlot slot})> columns,
     required String sequenceRowPrefix,
+    required String soundOnlyWord,
   }) {
     final dayIds = <String>{for (final column in columns) column.day.id};
     final shotsBySceneIdBySlotId = <String, Map<String, List<OcptShot>>>{};
@@ -280,7 +283,9 @@ class OcptShootingPlanGrids extends Equatable {
           cells: [
             for (final column in columns)
               if (bySlotId[column.slot.id] case final shots? when shots.isNotEmpty)
-                (shots.map(ocptShotRankOf).toList()..sort()).join(",")
+                ([
+                  for (final shot in shots) ocptShotRankLabel(shot, soundOnlyWord: soundOnlyWord),
+                ]..sort()).join(",")
               else
                 "",
           ],

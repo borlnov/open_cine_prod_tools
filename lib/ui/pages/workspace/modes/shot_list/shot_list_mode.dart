@@ -333,7 +333,7 @@ class _ShotListViewState extends State<_ShotListView> {
         title: tr.shotListExportXlsxTitle,
         description: tr.shotListExportXlsxDescription,
         formatLabel: "XLSX",
-        unavailableReason: unavailableReason,
+        unavailableReason: state.totalRowCount > 0 ? null : tr.shotListExportUnavailableReason,
       ),
       OcptWorkspaceExportEntry<OcptShotListExportDocument>(
         value: OcptShotListExportDocument.coverage,
@@ -624,7 +624,7 @@ class _ShotListViewState extends State<_ShotListView> {
     }
 
     final candidates = [
-      for (final shot in sequence.shots)
+      for (final shot in sequence.imageShots)
         if (shot.id != destinationShotId)
           OcptFloorPlanCopyBlockingCandidate(shotId: shot.id, shotCode: shot.code),
     ];
@@ -896,8 +896,8 @@ class _ShotListViewState extends State<_ShotListView> {
     final tr = Tr.of(context);
     final confirmed = await OcptConfirmDialog.show(
       context,
-      title: tr.shotListDeleteConfirmTitle,
-      message: tr.shotListDeleteConfirmMessage(shot.code),
+      title: ocptShotDeleteConfirmTitleOf(tr, shot),
+      message: ocptShotDeleteConfirmMessageOf(tr, shot),
       cancelLabel: tr.shotListDeleteConfirmCancelAction,
       confirmLabel: tr.shotListDeleteConfirmDeleteAction,
     );

@@ -22,11 +22,13 @@ import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_scene_display_number.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_shot_code.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_check_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_difficulty_axis.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:uuid/uuid.dart';
 
 /// CRUD over a screenplay's shot list: its shots, their attached characters, and detaching them
@@ -219,10 +221,7 @@ class OcptShotListService extends AbsOcptService {
     if (orphanedShotRows.isNotEmpty) {
       sequences.add(
         OcptOrphanShotSequence(
-          shots: [
-            for (var i = 0; i < orphanedShotRows.length; i++)
-              buildShot(orphanedShotRows[i], _orphanSceneDisplayNumber, i),
-          ],
+          shots: _buildGroupShots(orphanedShotRows, _orphanSceneDisplayNumber, buildShot),
         ),
       );
     }
@@ -231,7 +230,8 @@ class OcptShotListService extends AbsOcptService {
   });
 
   /// Create a new shot in scene [sceneId] of screenplay [screenplayId] in [database], appended at
-  /// the end of the scene's current shots, and return its freshly generated id.
+  /// the end of the scene's current shots, and return its freshly generated id. A [soundOnlyKind]
+  /// makes it a planned sound-only take of that nature rather than an image shot.
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   ///
@@ -242,6 +242,7 @@ class OcptShotListService extends AbsOcptService {
     required OcptProjectDatabase database,
     required String screenplayId,
     required String sceneId,
+    OcptSoundOnlyKind? soundOnlyKind,
   }) => guardResult("createShot", () async {
     if (database.refusesUserWrite("createShot")) {
       return null;
@@ -275,6 +276,8 @@ class OcptShotListService extends AbsOcptService {
       difficultyCamera: 1,
       difficultyActing: 1,
       difficultySound: 1,
+      isMos: false,
+      soundOnlyKind: soundOnlyKind,
       notes: "",
       locationNotes: "",
       needsCheck: false,
@@ -321,6 +324,8 @@ class OcptShotListService extends AbsOcptService {
     Value<int> difficultyCamera = const Value.absent(),
     Value<int> difficultyActing = const Value.absent(),
     Value<int> difficultySound = const Value.absent(),
+    Value<bool> isMos = const Value.absent(),
+    Value<OcptSoundOnlyKind?> soundOnlyKind = const Value.absent(),
     Value<String> notes = const Value.absent(),
     Value<String> locationNotes = const Value.absent(),
     Value<bool> needsCheck = const Value.absent(),
@@ -346,6 +351,8 @@ class OcptShotListService extends AbsOcptService {
         difficultyCamera: difficultyCamera,
         difficultyActing: difficultyActing,
         difficultySound: difficultySound,
+        isMos: isMos,
+        soundOnlyKind: soundOnlyKind,
         notes: notes,
         locationNotes: locationNotes,
         needsCheck: needsCheck,
@@ -801,8 +808,21 @@ class OcptShotListService extends AbsOcptService {
       displaySceneNumber: displayNumber,
       charStart: sceneRow.charStart,
       charEnd: sceneRow.charEnd,
-      shots: [for (var i = 0; i < shotRows.length; i++) buildShot(shotRows[i], displayNumber, i)],
+      shots: _buildGroupShots(shotRows, displayNumber, buildShot),
     );
+  }
+
+  /// Build the shots of one group of [rows] (a scene's, or the orphan group's), in the order given,
+  /// each ranked within its own series: the image shots among themselves and the planned
+  /// sound-only takes among themselves ([ocptShotSeriesRanksOf]).
+  static List<OcptShot> _buildGroupShots(
+    List<OcptShotRow> rows,
+    String sceneDisplayNumber,
+    OcptShot Function(OcptShotRow row, String sceneDisplayNumber, int rank) buildShot,
+  ) {
+    final ranks = ocptShotSeriesRanksOf([for (final row in rows) row.soundOnlyKind != null]);
+
+    return [for (var i = 0; i < rows.length; i++) buildShot(rows[i], sceneDisplayNumber, ranks[i])];
   }
 
   /// {@macro act_life_cycle.MixinWithLifeCycleDispose.disposeLifeCycle}

@@ -122,18 +122,20 @@ enum OcptShotListTableColumn {
     String sequenceHeading,
     List<OcptShotPlacement> placements,
   ) => switch (this) {
-    OcptShotListTableColumn.shot => shot.code,
+    OcptShotListTableColumn.shot => ocptShotCodeLabelOf(Tr.of(context), shot),
     OcptShotListTableColumn.characters =>
       shot.characters.isEmpty ? ocptShotListEmptyValue : shot.characters.join(", "),
     OcptShotListTableColumn.set => sequenceHeading,
-    OcptShotListTableColumn.shotSize => ocptShotFieldOrDash(shot.shotSize),
+    OcptShotListTableColumn.shotSize => ocptShotFieldOrDash(
+      shot.isSoundOnly ? ocptSoundOnlyTitleOf(Tr.of(context), shot) : shot.shotSize,
+    ),
     OcptShotListTableColumn.framing => ocptShotFieldOrDash(shot.framing),
     OcptShotListTableColumn.cameraMove => ocptShotFieldOrDash(shot.cameraMove),
     OcptShotListTableColumn.lens => ocptShotFieldOrDash(shot.lens),
     OcptShotListTableColumn.recordingFormat => ocptShotFieldOrDash(shot.recordingFormat),
     OcptShotListTableColumn.duration => ocptFormatShotDuration(shot.estimatedDurationMs),
     OcptShotListTableColumn.takes => shot.plannedTakes?.toString() ?? ocptShotListEmptyValue,
-    OcptShotListTableColumn.sound => ocptShotFieldOrDash(shot.sound),
+    OcptShotListTableColumn.sound => _soundValueOf(context, shot),
     OcptShotListTableColumn.difficulty => ocptFormatShotDifficulty(context, shot.averageDifficulty),
     OcptShotListTableColumn.shootingDay => ocptShotPlacementLabel(context, placements),
     OcptShotListTableColumn.status => ocptShotStatusLabel(Tr.of(context), shot.status),
@@ -145,4 +147,15 @@ enum OcptShotListTableColumn {
     for (final column in OcptShotListTableColumn.values)
       if (column.optionalColumn == null || visibleColumns.contains(column.optionalColumn)) column,
   ];
+
+  /// Get the text the sound column shows for [shot]: its sound note, led by the `No sound` word
+  /// while the shot is planned without sound.
+  static String _soundValueOf(BuildContext context, OcptShot shot) {
+    if (!shot.isMos) {
+      return ocptShotFieldOrDash(shot.sound);
+    }
+    final mosLabel = Tr.of(context).shotListInspectorMosLabel;
+
+    return shot.sound.trim().isEmpty ? mosLabel : "$mosLabel · ${shot.sound}";
+  }
 }

@@ -105,6 +105,30 @@ class OcptShotListRow extends StatelessWidget {
                               Flexible(
                                 child: _OcptShotListCellText(row: this, index: index),
                               ),
+                              if (shot.isSoundOnly)
+                                Tooltip(
+                                  message: tr.shotListSoundOnlyTooltip,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(left: 2),
+                                    child: Icon(
+                                      Icons.mic_none_outlined,
+                                      size: 12,
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              if (shot.isMos)
+                                Tooltip(
+                                  message: tr.shotListMosTooltip,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(left: 2),
+                                    child: Icon(
+                                      Icons.mic_off_outlined,
+                                      size: 12,
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
                               OcptConflictRowMark(
                                 tableName: 'shots',
                                 rowId: shot.id,

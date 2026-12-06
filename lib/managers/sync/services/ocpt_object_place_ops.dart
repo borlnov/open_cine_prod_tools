@@ -172,20 +172,26 @@ class OcptObjectPlaceOps {
     return position is int ? '${position + 1}' : '';
   }
 
-  /// Get the code of the shot [row], its scene's number and its rank among the shots of the scene.
+  /// Get the code of the shot [row], its scene's number and its rank among the shots of its own
+  /// series in the scene: the image shots (`2/3`) or the planned sound-only takes (`2/S1`).
   Future<String> _shotCode(Map<String, Object?> row, String rowId) async {
     final sceneId = row['scene_id'];
     if (sceneId is! String || sceneId.isEmpty) {
       return '';
     }
     final scene = await _row('scenes', sceneId);
+    final isSoundOnly = row['sound_only_kind'] != null;
     final rank = await _rank(
-      'SELECT id FROM "shots" WHERE is_deleted = 0 AND scene_id = ? ORDER BY sort_key, id',
+      'SELECT id FROM "shots" WHERE is_deleted = 0 AND scene_id = ? AND '
+      '${isSoundOnly ? 'sound_only_kind IS NOT NULL' : 'sound_only_kind IS NULL'} '
+      'ORDER BY sort_key, id',
       [Variable<String>(sceneId)],
       rowId,
     );
 
-    return scene == null || rank < 0 ? '' : '${await _sceneNumber(scene)}/${rank + 1}';
+    return scene == null || rank < 0
+        ? ''
+        : '${await _sceneNumber(scene)}/${isSoundOnly ? 'S' : ''}${rank + 1}';
   }
 
   /// Get the rank, from zero, of [rowId] among the ids [sql] selects, or -1 when it is not one.

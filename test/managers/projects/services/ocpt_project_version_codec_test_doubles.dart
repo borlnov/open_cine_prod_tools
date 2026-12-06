@@ -22,6 +22,7 @@ import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_screenplay_language.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_check_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 
 import 'ocpt_project_version_codec_payload_rows_test_doubles.dart';
 
@@ -166,6 +167,7 @@ List<OcptShotRow> richShots() => const [
     difficultyCamera: 4,
     difficultyActing: 1,
     difficultySound: 3,
+    isMos: true,
     notes: "Hold on CLARA's hands.",
     locationNotes: "Kitchen, north window",
     needsCheck: true,
@@ -190,6 +192,8 @@ List<OcptShotRow> richShots() => const [
     difficultyCamera: 1,
     difficultyActing: 1,
     difficultySound: 1,
+    isMos: false,
+    soundOnlyKind: OcptSoundOnlyKind.effect,
     notes: "",
     locationNotes: "",
     needsCheck: false,

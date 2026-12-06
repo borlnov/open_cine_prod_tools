@@ -72,9 +72,11 @@ Future<void> ocptMigrateToSchemaV3({
       )
       .get();
 
+  // Read through the two columns this step needs, never through the table's current Dart
+  // definition: a column a later step adds is not in the file yet while this one runs.
   final screenplayIdByShotId = {
-    for (final shot in await database.select(database.ocptShotsTable).get())
-      shot.id: shot.screenplayId,
+    for (final shot in await database.customSelect('SELECT id, screenplay_id FROM shots').get())
+      shot.read<String>('id'): shot.read<String>('screenplay_id'),
   };
 
   final distinctNames = <String>{

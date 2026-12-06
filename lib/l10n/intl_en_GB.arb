@@ -2236,6 +2236,108 @@
     "type": "text",
     "placeholders": {}
   },
+  "shotListInspectorMosLabel": "No sound",
+  "@shotListInspectorMosLabel": {
+    "description": "Label of the checkbox saying a shot is planned to be shot without sound (a MOS shot), and the word written before the sound note in the table",
+    "context": "Displayed in the sound group of the shot inspector, in the shot table and in the exported workbook",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListMosTooltip": "MOS shot (no sound)",
+  "@shotListMosTooltip": {
+    "description": "Tooltip of the mark a shot planned without sound carries in the shot table",
+    "context": "Displayed on hover over the muted-microphone mark next to the code of a shot",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListSoundOnlyCodeWord": "Sound only",
+  "@shotListSoundOnlyCodeWord": {
+    "description": "The words naming a planned sound-only take in its code, written after the sequence number and a middle dot and followed by its rank (2 · Sound only 1)",
+    "context": "Displayed wherever the code of a sound-only row of the shot list shows, in the app and in the exports",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListSoundOnlyKindWildLines": "Lines",
+  "@shotListSoundOnlyKindWildLines": {
+    "description": "Nature of a planned sound-only take recording lines replayed with no camera",
+    "context": "Displayed in the shot inspector and in the shot table",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListSoundOnlyKindAmbience": "Ambience",
+  "@shotListSoundOnlyKindAmbience": {
+    "description": "Nature of a planned sound-only take recording the atmosphere of a place",
+    "context": "Displayed in the shot inspector and in the shot table",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListSoundOnlyKindRoomTone": "Room tone",
+  "@shotListSoundOnlyKindRoomTone": {
+    "description": "Nature of a planned sound-only take recording the background sound of a location",
+    "context": "Displayed in the shot inspector and in the shot table",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListSoundOnlyKindEffect": "Effect",
+  "@shotListSoundOnlyKindEffect": {
+    "description": "Nature of a planned sound-only take recording a single sound effect",
+    "context": "Displayed in the shot inspector and in the shot table",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListSoundOnlyTooltip": "Planned sound-only take (no camera)",
+  "@shotListSoundOnlyTooltip": {
+    "description": "Tooltip of the microphone mark a planned sound-only take carries",
+    "context": "Displayed on hover over the microphone next to the code of a sound-only row",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListAddShotMenuItem": "Shot",
+  "@shotListAddShotMenuItem": {
+    "description": "Entry of the add menu creating an ordinary shot",
+    "context": "Displayed in the menu the shot list's add button opens",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListAddSoundOnlyMenuItem": "Sound only",
+  "@shotListAddSoundOnlyMenuItem": {
+    "description": "Entry of the add menu creating a planned sound-only take",
+    "context": "Displayed in the menu the shot list's add button opens",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListInspectorSoundOnlyKindLabel": "Nature",
+  "@shotListInspectorSoundOnlyKindLabel": {
+    "description": "Label of the control choosing what a planned sound-only take records",
+    "context": "Displayed at the top of the inspector of a sound-only row",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListInspectorSoundOnlyTitleLabel": "Title",
+  "@shotListInspectorSoundOnlyTitleLabel": {
+    "description": "Label of the field naming a planned sound-only take",
+    "context": "Displayed in the inspector of a sound-only row",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListDeleteSoundOnlyConfirmTitle": "Delete this sound-only take?",
+  "@shotListDeleteSoundOnlyConfirmTitle": {
+    "description": "Title of the confirmation dialog deleting a planned sound-only take",
+    "context": "Displayed after clicking \"Delete\" in the inspector of a sound-only row",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListDeleteSoundOnlyConfirmMessage": "{code} will be permanently deleted.",
+  "@shotListDeleteSoundOnlyConfirmMessage": {
+    "description": "Message of the sound-only take deletion confirmation dialog, naming the take",
+    "context": "Displayed after clicking \"Delete\" in the inspector of a sound-only row",
+    "type": "text",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "shotListColumnDifficulty": "Diff.",
   "@shotListColumnDifficulty": {
     "description": "Header of the average difficulty column",

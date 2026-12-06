@@ -61,6 +61,10 @@ class OcptShootingPlanXlsxLabels extends Equatable {
   /// one — the same word `OcptShootingPlanLabels.dayTagPrefix` already carries.
   final String dayTagPrefix;
 
+  /// The words naming a planned sound-only take in a shot's code (`Sound only`), printed before its
+  /// rank (`Sound only 1`) where an image shot prints its rank alone.
+  final String soundOnlyWord;
+
   /// The mark a crew-and-cast or an elements cell prints for an uncast role, or an element needed
   /// that day, present with nobody or nothing named — the same word `OcptShootingPlanLabels
   /// .presenceMark` already carries.
@@ -101,6 +105,7 @@ class OcptShootingPlanXlsxLabels extends Equatable {
     required this.elementsRowHeader,
     required this.chronologyColumnHeaders,
     required this.dayTagPrefix,
+    required this.soundOnlyWord,
     required this.presenceMark,
     required this.peopleLabel,
     required this.sequenceRowPrefix,
@@ -145,6 +150,7 @@ class OcptShootingPlanXlsxLabels extends Equatable {
     elementsRowHeader,
     chronologyColumnHeaders,
     dayTagPrefix,
+    soundOnlyWord,
     presenceMark,
     peopleLabel,
     sequenceRowPrefix,

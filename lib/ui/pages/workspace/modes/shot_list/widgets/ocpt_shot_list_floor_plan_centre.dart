@@ -91,15 +91,20 @@ class OcptShotListFloorPlanCentre extends StatelessWidget {
     final isReadOnly = state.isPreviewingVersion;
     final selectedSet = state.selectedSet;
     final selectedSetId = state.selectedSetId;
-    final focusShotId = state.selectedShotId;
+    // A planned sound-only take has no camera to focus: selecting one leaves the floor plan on the
+    // `Sequence` focus.
+    final focusShotId = state.selectedShot?.isSoundOnly ?? false ? null : state.selectedShotId;
 
+    // A planned sound-only take has no camera: the floor plan only knows the image shots, and a
+    // camera is numbered by its shot's rank among them.
+    final imageShots = sequence.imageShots;
     final shotRankByShotId = <String, int>{
-      for (var i = 0; i < sequence.shots.length; i++) sequence.shots[i].id: i + 1,
+      for (var i = 0; i < imageShots.length; i++) imageShots[i].id: i + 1,
     };
 
     return OcptFloorPlanView(
       floorPlanSet: selectedSet,
-      shots: sequence.shots,
+      shots: imageShots,
       shotRankByShotId: shotRankByShotId,
       focusSceneId: state.selectedSequenceId ?? '',
       sequenceCode: ocptShotSequenceDisplayNumberOf(sequence),
@@ -367,7 +372,7 @@ class OcptShotListFloorPlanCentre extends StatelessWidget {
       for (final symbol in selectedSet.symbols)
         if (symbol.layer == OcptFloorPlanLayer.cameras && symbol.shotId != null) symbol.shotId!,
     };
-    return {for (final shot in sequence.shots) shot.id: shotIdsWithCamera.contains(shot.id)};
+    return {for (final shot in sequence.imageShots) shot.id: shotIdsWithCamera.contains(shot.id)};
   }
 
   /// Get every live camera symbol of [selectedSet], numbered, for the tray's own expandable cameras
@@ -521,7 +526,7 @@ class OcptShotListFloorPlanCentre extends StatelessWidget {
     }
 
     final sequence = state.selectedSequence;
-    final shotCount = sequence is OcptSceneShotSequence ? sequence.shots.length : 0;
+    final shotCount = sequence is OcptSceneShotSequence ? sequence.imageShots.length : 0;
     return shotCount >= 2
         ? (setId: selectedSet.id, count: 0, level: OcptFloorPlanOverrideLevel.shot)
         : null;

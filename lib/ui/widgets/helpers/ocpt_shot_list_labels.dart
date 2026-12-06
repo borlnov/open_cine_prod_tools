@@ -16,10 +16,12 @@ import 'package:open_cine_prod_tools/models/ocpt_shot_placement.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/models/ocpt_specific_colors.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_labels.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_shot_code.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_duration_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_column.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_xlsx_column.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart'
     show ocptScheduleDayTagLabel;
 
@@ -69,6 +71,41 @@ String ocptShotStatusLabel(Tr tr, OcptShotStatus status) => switch (status) {
   OcptShotStatus.retake => tr.shotListStatusRetake,
 };
 
+/// Get the display label of the nature [kind] of a planned sound-only take.
+String ocptSoundOnlyKindLabel(Tr tr, OcptSoundOnlyKind kind) => switch (kind) {
+  OcptSoundOnlyKind.wildLines => tr.shotListSoundOnlyKindWildLines,
+  OcptSoundOnlyKind.ambience => tr.shotListSoundOnlyKindAmbience,
+  OcptSoundOnlyKind.roomTone => tr.shotListSoundOnlyKindRoomTone,
+  OcptSoundOnlyKind.effect => tr.shotListSoundOnlyKindEffect,
+};
+
+/// Get the code of [shot] as it reads everywhere a person sees one: `2/3` for an image shot,
+/// `2 · Sound only 1` for a planned sound-only take (`ocptShotCodeLabel`, with the words of [tr]).
+String ocptShotCodeLabelOf(Tr tr, OcptShot shot) =>
+    ocptShotCodeLabel(shot, soundOnlyWord: tr.shotListSoundOnlyCodeWord);
+
+/// Get the title of the dialog confirming the deletion of [shot], which names a sound-only take
+/// as such.
+String ocptShotDeleteConfirmTitleOf(Tr tr, OcptShot shot) =>
+    shot.isSoundOnly ? tr.shotListDeleteSoundOnlyConfirmTitle : tr.shotListDeleteConfirmTitle;
+
+/// Get the message of the dialog confirming the deletion of [shot], naming it by its code.
+String ocptShotDeleteConfirmMessageOf(Tr tr, OcptShot shot) => shot.isSoundOnly
+    ? tr.shotListDeleteSoundOnlyConfirmMessage(ocptShotCodeLabelOf(tr, shot))
+    : tr.shotListDeleteConfirmMessage(shot.code);
+
+/// Get what the sound-only row [shot] shows where an image shot shows its shot size: its nature,
+/// then its title when it has one.
+String ocptSoundOnlyTitleOf(Tr tr, OcptShot shot) {
+  final kind = shot.soundOnlyKind;
+  if (kind == null) {
+    return shot.shotSize;
+  }
+  final kindLabel = ocptSoundOnlyKindLabel(tr, kind);
+
+  return shot.shotSize.trim().isEmpty ? kindLabel : "$kindLabel · ${shot.shotSize}";
+}
+
 /// Get the header label of the exported workbook's column [column].
 ///
 /// Reuses the table's own column labels wherever the workbook writes the same column, so the
@@ -113,6 +150,8 @@ OcptShotListXlsxLabels ocptShotListXlsxLabelsOf(Tr tr, List<OcptShotSequence> se
       },
       sequenceTitles: ocptShotListSequenceTitlesOf(tr, sequences),
       dayTagPrefix: tr.scheduleDayTagPrefix,
+      mosLabel: tr.shotListInspectorMosLabel,
+      soundOnlyWord: tr.shotListSoundOnlyCodeWord,
     );
 
 /// Build every localized string the exported scenario coverage document carries, for the

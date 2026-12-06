@@ -265,6 +265,8 @@ void main() {
     failures.failShotCreation = true;
     await tester.tap(find.text(tr.shotListAddShotAction));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey("shot-list-add-shot-entry")));
+    await tester.pumpAndSettle();
     expect(writeError, findsOneWidget);
     expect(find.byType(OcptShotListRow), findsOneWidget);
     await tester.pump(const Duration(seconds: 6));

@@ -590,6 +590,7 @@ class OcptShotListBloc extends BlocForMixin<OcptShotListState>
       database: project.database,
       screenplayId: screenplayIdOf(project),
       sceneId: sequence.sceneId,
+      soundOnlyKind: event.soundOnlyKind,
     );
     if (created.isError) {
       emitter(state.copyToWriteFailed());

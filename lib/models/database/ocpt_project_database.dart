@@ -36,12 +36,14 @@ import 'package:open_cine_prod_tools/models/database/converters/ocpt_shooting_sl
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_shot_check_reason_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_shot_status_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_snapshot_reason_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_sound_only_kind_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_storyboard_annotation_kind_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_sync_conflict_kind_converter.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v3.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v4.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v5.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v6.dart';
+import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v7.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_assets_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_breakdown_tags_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_budget_accounts_table.dart';
@@ -155,6 +157,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shooting_slot_anchor_edge.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_check_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 
@@ -222,7 +225,8 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
 /// `row_field_versions` (`ocptMigrateToSchemaV5`). Schema version 6 creates
 /// [OcptSyncParkedChangesetsTable], [OcptScreenplayRevisionsTable],
 /// [OcptScreenplaySyncHeadsTable], [OcptSyncConflictsTable], [OcptSyncDeviceKnowledgeTable] and
-/// [OcptSyncQuietTicksTable] (`ocptMigrateToSchemaV6`).
+/// [OcptSyncQuietTicksTable] (`ocptMigrateToSchemaV6`). Schema version 7 adds columns to
+/// [OcptShotsTable] (`ocptMigrateToSchemaV7`).
 ///
 /// `OcptProjectsManager` owns the single instance open at a time.
 @DriftDatabase(
@@ -312,7 +316,7 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
   /// always one of those two values. Freezing a stable release is the one line
   /// `lastStableSchemaVersion = currentSchemaVersion`, done at release prep (see
   /// `docs/RELEASING.md`).
-  static const currentSchemaVersion = 6;
+  static const currentSchemaVersion = 7;
 
   /// The highest schema version a stable release has frozen.
   ///
@@ -388,6 +392,10 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
   /// `row_field_versions` stamps of the two things that stop being synchronised, the screenplay
   /// text and the snapshots.
   ///
+  /// From 6 to 7, `onUpgrade` delegates to `ocptMigrateToSchemaV7`
+  /// (`lib/models/database/migrations/ocpt_migration_v7.dart`): it adds the columns the shot list
+  /// gains to `shots` — additive, nothing else touched.
+  ///
   /// `beforeOpen` turns SQLite's `foreign_keys` pragma on: `NativeDatabase` leaves it at SQLite's
   /// own default, which is off, so the `references()` declared on the tables above would otherwise
   /// never actually be enforced.
@@ -411,6 +419,9 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
       }
       if (from < 6) {
         await ocptMigrateToSchemaV6(migrator: m, database: this);
+      }
+      if (from < 7) {
+        await ocptMigrateToSchemaV7(migrator: m, database: this);
       }
     },
     beforeOpen: (details) async {

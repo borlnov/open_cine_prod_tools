@@ -70,6 +70,13 @@ String? ocptFirstShotIdOf({required OcptShotListSnapshot? snapshot, required Str
   }
   for (final sequence in snapshot.sequences) {
     if (sequence.id == sequenceId && sequence is OcptSceneShotSequence) {
+      // The first image shot when there is one: a floor plan focus never lands on a take with no
+      // camera.
+      final images = sequence.imageShots;
+      if (images.isNotEmpty) {
+        return images.first.id;
+      }
+
       return sequence.shots.isEmpty ? null : sequence.shots.first.id;
     }
   }

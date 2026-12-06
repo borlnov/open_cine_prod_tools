@@ -21,6 +21,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shooting_plan_grids.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_plan_xlsx_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_slot.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_day_minute.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_shot_code.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_plan_xlsx_column.dart';
 import 'package:open_cine_prod_tools/types/ocpt_xlsx_export_status.dart';
@@ -115,6 +116,7 @@ class OcptShootingPlanXlsxExportService extends AbsOcptService {
       presenceMark: labels.presenceMark,
       peopleLabel: labels.peopleLabel,
       sequenceRowPrefix: labels.sequenceRowPrefix,
+      soundOnlyWord: labels.soundOnlyWord,
       emptyValue: ocptScheduleEmptyValue,
       crewPositionLabelById: labels.crewPositionLabels,
       elementCategoryLabels: labels.elementCategoryLabels,
@@ -323,7 +325,9 @@ class OcptShootingPlanXlsxExportService extends AbsOcptService {
       ),
       OcptShootingPlanXlsxColumn.end => TextCellValue(ocptFormatDayMinute(ordered.entry.endMinute)),
       OcptShootingPlanXlsxColumn.kind => _textOrNull(labels.blockKindLabelOf(block.kind)),
-      OcptShootingPlanXlsxColumn.shot => _textOrNull(_shotCodeOf(block, plan)),
+      OcptShootingPlanXlsxColumn.shot => _textOrNull(
+        _shotCodeOf(block, plan, labels.soundOnlyWord),
+      ),
       OcptShootingPlanXlsxColumn.sequence => _textOrNull(_sequenceHeadingOf(block, plan)),
       OcptShootingPlanXlsxColumn.set => _textOrNull(_setNameOf(ordered.slot, plan)),
       OcptShootingPlanXlsxColumn.roles => _textOrNull(_rolesOf(block, plan)),
@@ -337,11 +341,16 @@ class OcptShootingPlanXlsxExportService extends AbsOcptService {
   /// Get [block]'s own shot's code, or null while [block] is not a [OcptShootingBlockKind.shot]
   /// one, or
   /// names a shot [plan] no longer holds.
-  String? _shotCodeOf(OcptShootingDayBlock block, OcptSchedulePlanSnapshot plan) {
+  String? _shotCodeOf(
+    OcptShootingDayBlock block,
+    OcptSchedulePlanSnapshot plan,
+    String soundOnlyWord,
+  ) {
     if (block.kind != OcptShootingBlockKind.shot || block.shotId == null) {
       return null;
     }
-    return plan.shotById(block.shotId!)?.code;
+    final shot = plan.shotById(block.shotId!);
+    return shot == null ? null : ocptShotCodeLabel(shot, soundOnlyWord: soundOnlyWord);
   }
 
   /// Get the heading of the sequence [block] concerns: a [OcptShootingBlockKind.shot] block's own

@@ -26,6 +26,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_slot_anchor_edge.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_breakdown_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_conflict_field_labels.dart';
@@ -79,6 +80,11 @@ OcptFieldValueLabels ocptFieldValueLabelsOf(Tr tr, String localeName) {
 /// column spelt in Dart), or null when no enumeration of that column has a value of that name.
 String? _enumLabel(Tr tr, String column, String raw) => switch (column) {
   'shots.status' => _named(OcptShotStatus.values, raw, (v) => ocptShotStatusLabel(tr, v)),
+  'shots.soundOnlyKind' => _named(
+    OcptSoundOnlyKind.values,
+    raw,
+    (v) => ocptSoundOnlyKindLabel(tr, v),
+  ),
   'people.imageRightsStatus' => _named(
     OcptImageRightsStatus.values,
     raw,

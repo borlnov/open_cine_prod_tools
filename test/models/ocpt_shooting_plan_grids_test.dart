@@ -307,6 +307,7 @@ void main() {
     presenceMark: presenceMark,
     peopleLabel: peopleLabel,
     sequenceRowPrefix: sequenceRowPrefix,
+    soundOnlyWord: "Sound only",
     emptyValue: emptyValue,
     crewPositionLabelById: crewPositionLabelById,
     elementCategoryLabels: elementCategoryLabels,

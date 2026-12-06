@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_add_menu.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_anchor.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
@@ -48,9 +49,13 @@ class OcptShotListSequencePanel extends StatelessWidget {
   /// Called with a shot's id when its entry is clicked.
   final ValueChanged<String> onShotSelected;
 
-  /// Called when the footer's `+ Shot` button is clicked, or null while no shot can be created
-  /// (no sequence selected, or the orphan group selected) — the button is then disabled.
+  /// Called when the footer's `+ Shot` menu `Shot` entry is picked, or null while no shot can be
+  /// created (no sequence selected, or the orphan group selected) — the button is then disabled.
   final VoidCallback? onShotCreated;
+
+  /// Called when the footer's `+ Shot` menu `Sound only` entry is picked, or null under the same
+  /// conditions as [onShotCreated].
+  final VoidCallback? onSoundOnlyCreated;
 
   /// Called with an orphaned shot's id when its delete button is clicked, or null while no shot may
   /// be deleted (a project version being previewed read-only) — no delete button is rendered then.
@@ -70,6 +75,7 @@ class OcptShotListSequencePanel extends StatelessWidget {
     required this.onSequenceSelected,
     required this.onShotSelected,
     required this.onShotCreated,
+    required this.onSoundOnlyCreated,
     required this.onOrphanedShotDeleted,
   });
 
@@ -128,7 +134,12 @@ class OcptShotListSequencePanel extends StatelessWidget {
         Divider(height: 1, thickness: 1, color: theme.colorScheme.outlineVariant),
         Padding(
           padding: const EdgeInsets.all(10),
-          child: FilledButton(onPressed: onShotCreated, child: Text(tr.shotListAddShotAction)),
+          child: OcptShotListAddMenu(
+            onShotCreated: onShotCreated,
+            onSoundOnlyCreated: onSoundOnlyCreated,
+            builder: (context, onPressed) =>
+                FilledButton(onPressed: onPressed, child: Text(tr.shotListAddShotAction)),
+          ),
         ),
       ],
     );
@@ -360,8 +371,13 @@ class _ShotEntry extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(34, 6, 16, 6),
           child: Row(
             children: [
+              if (shot.isSoundOnly)
+                const Padding(
+                  padding: EdgeInsets.only(right: 4),
+                  child: Icon(Icons.mic_none_outlined, size: 12),
+                ),
               Text(
-                shot.code,
+                ocptShotCodeLabelOf(tr, shot),
                 style: theme.textTheme.labelMedium?.copyWith(
                   fontFamily: ocpt_theme.ocptMonospaceFontFamily,
                   color: isSelected
@@ -384,7 +400,9 @@ class _ShotEntry extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  ocptShotFieldOrDash(shot.shotSize),
+                  ocptShotFieldOrDash(
+                    shot.isSoundOnly ? ocptSoundOnlyTitleOf(tr, shot) : shot.shotSize,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelMedium?.copyWith(

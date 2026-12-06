@@ -710,14 +710,14 @@ class OcptShotListFloorPlanSetsBloc
   ) async {
     final modeState = modeBloc.state;
     final sequence = modeState.selectedSequence;
-    if (sequence is! OcptSceneShotSequence || sequence.shots.isEmpty) {
+    if (sequence is! OcptSceneShotSequence || sequence.imageShots.isEmpty) {
       return;
     }
 
     final selectedShotId = modeState.selectedShotId;
     if (selectedShotId == null) {
       if (event.delta > 0) {
-        await addToModeAndWait(OcptShotListShotSelectedEvent(shotId: sequence.shots.first.id));
+        await addToModeAndWait(OcptShotListShotSelectedEvent(shotId: sequence.imageShots.first.id));
       }
       return;
     }

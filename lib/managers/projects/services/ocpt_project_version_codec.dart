@@ -44,7 +44,9 @@ import 'package:open_cine_prod_tools/types/ocpt_project_version_payload_status.d
 /// every plan except its shot list's cast (this class's own [decode] doc comment, and the ADR's
 /// "Consequences" section, spell out why remapping was turned down). The 0.3.0 release froze format
 /// 4, which adds the storyboard and floor plan tables — additive, so a pre-4 payload decodes with
-/// its five new lists empty. The retired format-1, format-2 and format-3 shapes are pinned in
+/// its five new lists empty. Format 5, still open, adds the columns of the shot list to the `shots`
+/// rows — additive, so a pre-5 payload decodes with each of them at its default. The retired
+/// format-1, format-2 and format-3 shapes are pinned in
 /// the digest-changes-budget-and-decoding test of the codec (under
 /// `test/managers/projects/services/`), per the guidance below;
 /// - a payload written in a **newer** format — the file has been opened by a later build of the
@@ -73,7 +75,7 @@ class OcptProjectVersionCodec extends AbsOcptService {
   /// one of those two values. Freezing a stable release sets
   /// `lastStablePayloadFormat = currentPayloadFormat`, done at release prep alongside the schema's
   /// own freeze.
-  static const currentPayloadFormat = 4;
+  static const currentPayloadFormat = 5;
 
   /// The highest payload format a stable release has frozen.
   ///

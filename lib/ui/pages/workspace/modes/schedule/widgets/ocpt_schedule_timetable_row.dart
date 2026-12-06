@@ -141,7 +141,7 @@ class OcptScheduleTimetableRow extends StatelessWidget {
     final shot = this.shot;
     final timeColor = isOverrun ? theme.colorScheme.error : theme.colorScheme.onSurface;
     final title = isShot
-        ? (shot == null ? "" : "${shot.code} · ${shot.shotSize}")
+        ? (shot == null ? "" : "${ocptShotCodeLabelOf(tr, shot)} · ${shot.shotSize}")
         : (block.label.isEmpty ? ocptShootingBlockKindLabel(tr, block.kind) : block.label);
     final canMove = onMovedToSlot != null && otherSlots.isNotEmpty;
 

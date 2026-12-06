@@ -256,7 +256,13 @@ abstract final class OcptCallSheetTableSections {
                   ? ocptScheduleEmptyValue
                   : ocptShotSceneNumberOf(row.shots.first),
             ),
-            textCell(painter: painter, text: row.shots.map(ocptShotRankOf).join(",")),
+            textCell(
+              painter: painter,
+              text: [
+                for (final shot in row.shots)
+                  ocptShotRankLabel(shot, soundOnlyWord: labels.soundOnlyWord),
+              ].join(","),
+            ),
             textCell(
               painter: painter,
               text: ocptSceneEffectOf(row.heading).printedEffect ?? ocptScheduleEmptyValue,

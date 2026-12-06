@@ -33,6 +33,7 @@ OcptShot _buildShot({
   String? shootingDay,
   int? plannedTakes,
   String sound = "",
+  bool isMos = false,
   OcptShotStatus status = OcptShotStatus.toShoot,
   double averageDifficulty = 1,
   String notes = "",
@@ -58,6 +59,7 @@ OcptShot _buildShot({
   difficultyCamera: 1,
   difficultyActing: 1,
   difficultySound: 1,
+  isMos: isMos,
   notes: notes,
   locationNotes: locationNotes,
   needsCheck: false,
@@ -100,6 +102,8 @@ OcptShotListXlsxLabels _buildLabels({
   },
   sequenceTitles: sequenceTitles,
   dayTagPrefix: dayTagPrefix,
+  soundOnlyWord: "Sound only",
+  mosLabel: "No sound",
 );
 
 /// Decodes [bytes] and returns the rows of its [_sheetName] sheet, as plain Dart values.
@@ -189,6 +193,36 @@ void main() {
       expect(_cellOf(rows[3], OcptShotListXlsxColumn.shot), "1/2");
       expect(rows[4].first, "Sequence 2");
       expect(_cellOf(rows[5], OcptShotListXlsxColumn.shot), "2/1");
+    });
+
+    test('leads the sound cell of a shot planned without sound with the word for it', () {
+      final snapshot = OcptShotListSnapshot.build(
+        screenplayId: "screenplay",
+        sequences: [
+          _buildSceneSequence(
+            sceneId: "scene-1",
+            heading: "INT. FLAT - NIGHT",
+            shots: [
+              _buildShot(id: "shot-1", code: "1/1", isMos: true, sound: "Wild track later"),
+              _buildShot(id: "shot-2", code: "1/2", isMos: true),
+              _buildShot(id: "shot-3", code: "1/3", sound: "Direct sound"),
+            ],
+          ),
+        ],
+      );
+
+      final rows = _rowsOf(
+        service
+            .generate(
+              snapshot: snapshot,
+              labels: _buildLabels(sequenceTitles: const {"scene-1": "Sequence 1"}),
+            )
+            .value!,
+      );
+
+      expect(_cellOf(rows[2], OcptShotListXlsxColumn.sound), "No sound · Wild track later");
+      expect(_cellOf(rows[3], OcptShotListXlsxColumn.sound), "No sound");
+      expect(_cellOf(rows[4], OcptShotListXlsxColumn.sound), "Direct sound");
     });
 
     test('writes every column of a shot, whichever the table happens to show', () {

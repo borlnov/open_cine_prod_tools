@@ -40,6 +40,13 @@ class OcptShotListXlsxLabels extends Equatable {
   /// `ocptScheduleDayTagLabel` read-out.
   final String dayTagPrefix;
 
+  /// The word written before a shot's sound note while the shot is planned without sound
+  /// (`Tr.shotListInspectorMosLabel`).
+  final String mosLabel;
+
+  /// The words naming a planned sound-only take in a shot's code (`Sound only`).
+  final String soundOnlyWord;
+
   /// Class constructor
   const OcptShotListXlsxLabels({
     required this.sheetName,
@@ -47,6 +54,8 @@ class OcptShotListXlsxLabels extends Equatable {
     required this.statusLabels,
     required this.sequenceTitles,
     required this.dayTagPrefix,
+    required this.mosLabel,
+    required this.soundOnlyWord,
   });
 
   /// Get the header of [column], or an empty string if [columnHeaders] holds none for it.
@@ -65,5 +74,13 @@ class OcptShotListXlsxLabels extends Equatable {
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [sheetName, columnHeaders, statusLabels, sequenceTitles, dayTagPrefix];
+  List<Object?> get props => [
+    sheetName,
+    columnHeaders,
+    statusLabels,
+    sequenceTitles,
+    dayTagPrefix,
+    mosLabel,
+    soundOnlyWord,
+  ];
 }

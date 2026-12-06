@@ -117,6 +117,7 @@ void main() {
         difficultyCamera: 1,
         difficultyActing: 1,
         difficultySound: 1,
+        isMos: false,
         notes: "",
         locationNotes: "",
         needsCheck: false,

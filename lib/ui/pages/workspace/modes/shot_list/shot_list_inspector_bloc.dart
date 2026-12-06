@@ -119,6 +119,8 @@ class OcptShotListInspectorBloc
     on<OcptShotListShotFieldChangedEvent>(_onShotFieldChanged);
     on<OcptShotListInspectorFieldEditFlushRequestedEvent>(_onFieldEditFlushRequested);
     on<OcptShotListShotDifficultyChangedEvent>(_onShotDifficultyChanged);
+    on<OcptShotListShotMosChangedEvent>(_onShotMosChanged);
+    on<OcptShotListSoundOnlyKindChangedEvent>(_onSoundOnlyKindChanged);
     on<OcptShotListShotCharacterToggledEvent>(_onShotCharacterToggled);
     on<OcptShotListCharacterAddRequestedEvent>(_onCharacterAddRequested);
     on<OcptShotListOrphanedRoleDeleteRequestedEvent>(_onOrphanedRoleDeleteRequested);
@@ -447,6 +449,54 @@ class OcptShotListInspectorBloc
       shotId: event.shotId,
       axis: event.axis,
       value: event.value,
+    );
+    if (written.isError) {
+      emitter(state.copyToWriteFailed());
+      return;
+    }
+
+    await modeBloc.reload({OcptShotListReloadScope.snapshot});
+  }
+
+  /// Set whether shot `event.shotId` is planned without sound to `event.isMos`, written
+  /// immediately.
+  Future<void> _onShotMosChanged(
+    OcptShotListShotMosChangedEvent event,
+    Emitter<OcptShotListInspectorState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    if (project == null) {
+      return;
+    }
+
+    final written = await _shotListService.updateShot(
+      database: project.database,
+      shotId: event.shotId,
+      isMos: Value(event.isMos),
+    );
+    if (written.isError) {
+      emitter(state.copyToWriteFailed());
+      return;
+    }
+
+    await modeBloc.reload({OcptShotListReloadScope.snapshot});
+  }
+
+  /// Set what the planned sound-only take `event.shotId` records to `event.kind`, written
+  /// immediately.
+  Future<void> _onSoundOnlyKindChanged(
+    OcptShotListSoundOnlyKindChangedEvent event,
+    Emitter<OcptShotListInspectorState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    if (project == null) {
+      return;
+    }
+
+    final written = await _shotListService.updateShot(
+      database: project.database,
+      shotId: event.shotId,
+      soundOnlyKind: Value(event.kind),
     );
     if (written.isError) {
       emitter(state.copyToWriteFailed());

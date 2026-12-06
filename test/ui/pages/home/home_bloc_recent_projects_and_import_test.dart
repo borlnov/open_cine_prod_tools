@@ -503,6 +503,9 @@ void main() {
           '"is_deleted" INTEGER NOT NULL DEFAULT 0 CHECK ("is_deleted" IN (0, 1)), '
           'PRIMARY KEY ("shot_id", "character_name"))',
         )
+        // Schema version 7's own addition: the two columns a shot gained.
+        ..execute("ALTER TABLE shots DROP COLUMN is_mos")
+        ..execute("ALTER TABLE shots DROP COLUMN sound_only_kind")
         ..execute("PRAGMA user_version = $previousSchemaVersion")
         ..dispose();
     }

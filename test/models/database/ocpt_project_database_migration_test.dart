@@ -24,7 +24,8 @@ import 'ocpt_project_database_ddl_fixtures.dart';
 // release froze v4 — the five storyboard and floor plan tables; the 0.3.1 release froze v5 — no
 // table reshaped, the `labelText` stamps of `storyboard_annotations` renamed to `text`; the 0.6.0
 // release froze v6 — the sync history, conflict and device tables, two indexes on
-// `row_field_versions`, and the stamps of what is now local to a replica dropped.
+// `row_field_versions`, and the stamps of what is now local to a replica dropped. Schema version 7
+// is still open: the columns the shot list gains, which no stable release has shipped yet.
 //
 // ADR 0029 ties a verbatim DDL fixture to each frozen release, one for the schema the *previous*
 // stable shipped — the shape a real file from that release was left with, migrated forward and
@@ -97,6 +98,49 @@ void main() {
     expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);
   });
 
+  test('a v6 database migrates to v7, keeping its shots and gaining the sound columns', () async {
+    final tempDir = Directory.systemTemp.createTempSync('ocpt_migration_v6_to_v7_test_');
+    addTearDown(() => tempDir.delete(recursive: true));
+    final filePath = p.join(tempDir.path, 'movie.ocpt');
+
+    // The 6 to 7 step adds columns to `shots` (additive): a real v6 file is what `onCreate` builds
+    // minus those columns.
+    final seeded = OcptProjectDatabase(File(filePath));
+    await seeded
+        .into(seeded.ocptScreenplaysTable)
+        .insert(
+          OcptScreenplaysTableCompanion.insert(id: 's1', title: 'Draft', updatedAt: DateTime(2026)),
+        );
+    await seeded
+        .into(seeded.ocptShotsTable)
+        .insert(
+          OcptShotsTableCompanion.insert(
+            id: 'shot1',
+            screenplayId: 's1',
+            position: 0,
+            framing: const Value('Low angle'),
+          ),
+        );
+    await seeded.close();
+    sqlite3.open(filePath)
+      ..execute('ALTER TABLE shots DROP COLUMN is_mos')
+      ..execute('ALTER TABLE shots DROP COLUMN sound_only_kind')
+      ..execute('PRAGMA user_version = 6')
+      ..dispose();
+
+    final migrated = OcptProjectDatabase(File(filePath));
+    addTearDown(migrated.close);
+
+    final shot = await migrated.select(migrated.ocptShotsTable).getSingle();
+    expect(shot.id, 'shot1');
+    expect(shot.framing, 'Low angle');
+    expect(shot.isMos, isFalse);
+    expect(shot.soundOnlyKind, isNull);
+
+    final userVersion = await migrated.customSelect('PRAGMA user_version').getSingle();
+    expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);
+  });
+
   test('a v5 database migrates to v6, gaining the sync tables and shedding the stamps of what '
       'is now local', () async {
     final tempDir = Directory.systemTemp.createTempSync('ocpt_migration_v5_to_v6_test_');
@@ -114,6 +158,8 @@ void main() {
         );
     await seeded.close();
     sqlite3.open(filePath)
+      ..execute('ALTER TABLE shots DROP COLUMN is_mos')
+      ..execute('ALTER TABLE shots DROP COLUMN sound_only_kind')
       ..execute('DROP TABLE sync_parked_changesets')
       ..execute('DROP TABLE screenplay_revisions')
       ..execute('DROP TABLE screenplay_sync_heads')
@@ -197,6 +243,8 @@ void main() {
 
     final raw = sqlite3.open(filePath);
     raw
+      ..execute('ALTER TABLE shots DROP COLUMN is_mos')
+      ..execute('ALTER TABLE shots DROP COLUMN sound_only_kind')
       ..execute('DROP TABLE sync_relay_cursors')
       ..execute('DROP TABLE sync_pairings')
       ..execute('ALTER TABLE budget_lines DROP COLUMN in_kind_resource_id')
@@ -642,6 +690,8 @@ Future<void> _seedV2FixtureAt(String filePath) async {
 
   final raw = sqlite3.open(filePath);
   raw
+    ..execute('ALTER TABLE shots DROP COLUMN is_mos')
+    ..execute('ALTER TABLE shots DROP COLUMN sound_only_kind')
     ..execute('DROP TABLE shot_characters')
     ..execute(
       'CREATE TABLE "shot_characters" ("shot_id" TEXT NOT NULL REFERENCES shots (id), '

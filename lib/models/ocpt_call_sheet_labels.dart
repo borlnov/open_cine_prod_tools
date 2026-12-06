@@ -49,6 +49,10 @@ class OcptCallSheetLabels extends Equatable {
   /// `OcptShotListXlsxLabels.dayTagPrefix` already is.
   final String dayTagPrefix;
 
+  /// The words naming a planned sound-only take in a shot's code (`Sound only`), printed before its
+  /// rank (`Sound only 1`) where an image shot prints its rank alone.
+  final String soundOnlyWord;
+
   /// The label of the day-number line (`JOUR : 2`).
   final String dayNumberLabel;
 
@@ -219,6 +223,7 @@ class OcptCallSheetLabels extends Equatable {
     required this.directorLine,
     required this.versionLabel,
     required this.dayTagPrefix,
+    required this.soundOnlyWord,
     required this.dayNumberLabel,
     required this.recipientsSectionTitle,
     required this.namedRecipientLabel,
@@ -301,6 +306,7 @@ class OcptCallSheetLabels extends Equatable {
     directorLine,
     versionLabel,
     dayTagPrefix,
+    soundOnlyWord,
     dayNumberLabel,
     recipientsSectionTitle,
     namedRecipientLabel,

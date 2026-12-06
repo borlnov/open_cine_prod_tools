@@ -5,6 +5,7 @@
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_shot_check_reason_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_shot_status_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_sound_only_kind_converter.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_scenes_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_screenplays_table.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_check_reason.dart';
@@ -123,6 +124,24 @@ class OcptShotsTable extends Table {
 
   /// Get the difficulty of the sound recording, on a 0-5 scale.
   IntColumn get difficultySound => integer().withDefault(const Constant(1))();
+
+  /// Tell whether this shot is planned to be shot without sound (a "MOS" shot, *plan muet*): no
+  /// sound is recorded for it, whatever its [sound] note says.
+  ///
+  /// Added by schema version 7 (`ocptMigrateToSchemaV7`); an older row reads `false`.
+  BoolColumn get isMos => boolean().withDefault(const Constant(false))();
+
+  /// Get what this row records when it is a planned **sound-only take**, or null for an ordinary
+  /// image shot.
+  ///
+  /// A sound-only take is a row of the shot list with no camera: it is placed in the schedule like
+  /// a shot, and numbered by its own series within its scene (`2 · Sound only 1`), counted off
+  /// [sortKey] at read time just as a shot's code is. For such a row [shotSize] holds its title
+  /// (what the inspector labels *Title*), the camera columns stay empty, and no storyboard panel,
+  /// floor plan symbol or coverage range is ever attached.
+  ///
+  /// Added by schema version 7 (`ocptMigrateToSchemaV7`).
+  TextColumn get soundOnlyKind => text().nullable().map(const OcptSoundOnlyKindConverter())();
 
   /// Get the director's notes for this shot, free multi-line text.
   TextColumn get notes => text().withDefault(const Constant(''))();

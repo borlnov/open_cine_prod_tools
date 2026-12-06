@@ -40,8 +40,12 @@ class OcptShotListSnapshot extends Equatable {
   /// been placed on any day yet; empty for a project with no schedule at all.
   final Map<String, List<OcptShotPlacement>> placementsByShotId;
 
-  /// Get the total number of shots across every sequence, orphan group included.
-  int get totalShotCount => shotsById.length;
+  /// Get the total number of image shots across every sequence, orphan group included: the planned
+  /// sound-only takes are counted apart ([totalSoundOnlyCount]).
+  int get totalShotCount => shotsById.length - totalSoundOnlyCount;
+
+  /// Get the total number of planned sound-only takes across every sequence, orphan group included.
+  int get totalSoundOnlyCount => shotsById.values.where((shot) => shot.isSoundOnly).length;
 
   /// Class constructor
   const OcptShotListSnapshot({

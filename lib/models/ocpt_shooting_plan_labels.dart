@@ -54,6 +54,10 @@ class OcptShootingPlanLabels extends Equatable {
   /// agenda page, exactly as `OcptCallSheetLabels.dayTagPrefix` already is.
   final String dayTagPrefix;
 
+  /// The words naming a planned sound-only take in a shot's code (`Sound only`), printed before its
+  /// rank (`Sound only 1`) where an image shot prints its rank alone.
+  final String soundOnlyWord;
+
   /// The heading of the locations summary grid (`Résumé - Lieux`).
   final String locationsGridTitle;
 
@@ -212,6 +216,7 @@ class OcptShootingPlanLabels extends Equatable {
     required this.directorLine,
     required this.versionLabel,
     required this.dayTagPrefix,
+    required this.soundOnlyWord,
     required this.locationsGridTitle,
     required this.sequencesGridTitle,
     required this.peopleGridTitle,
@@ -279,6 +284,7 @@ class OcptShootingPlanLabels extends Equatable {
     directorLine,
     versionLabel,
     dayTagPrefix,
+    soundOnlyWord,
     locationsGridTitle,
     sequencesGridTitle,
     peopleGridTitle,

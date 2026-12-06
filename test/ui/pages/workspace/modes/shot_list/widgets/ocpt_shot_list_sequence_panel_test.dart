@@ -90,6 +90,7 @@ void main() {
     required String? selectedSequenceId,
     List<OcptShotSequence>? sequences,
     VoidCallback? onShotCreated,
+    VoidCallback? onSoundOnlyCreated,
     bool canDeleteOrphanedShots = true,
   }) async {
     final selectedSequences = <String>[];
@@ -106,6 +107,7 @@ void main() {
           onSequenceSelected: selectedSequences.add,
           onShotSelected: selectedShots.add,
           onShotCreated: onShotCreated,
+          onSoundOnlyCreated: onSoundOnlyCreated,
           onOrphanedShotDeleted: canDeleteOrphanedShots ? deletedShots.add : null,
         ),
       ),
@@ -164,11 +166,49 @@ void main() {
     expect(disabledButton.onPressed, isNull);
 
     var created = 0;
-    await pumpPanel(tester, selectedSequenceId: "scene-1", onShotCreated: () => created++);
+    var soundOnlyCreated = 0;
+    await pumpPanel(
+      tester,
+      selectedSequenceId: "scene-1",
+      onShotCreated: () => created++,
+      onSoundOnlyCreated: () => soundOnlyCreated++,
+    );
     await tester.tap(find.byType(FilledButton));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey("shot-list-add-shot-entry")));
+    await tester.pumpAndSettle();
 
     expect(created, 1);
+    expect(soundOnlyCreated, 0);
+  });
+
+  testWidgets("the add menu's Sound only entry asks for a sound-only take", (tester) async {
+    var created = 0;
+    var soundOnlyCreated = 0;
+    await pumpPanel(
+      tester,
+      selectedSequenceId: "scene-1",
+      onShotCreated: () => created++,
+      onSoundOnlyCreated: () => soundOnlyCreated++,
+    );
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text("Sound only"), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey("shot-list-add-sound-only-entry")));
+    await tester.pumpAndSettle();
+
+    expect(soundOnlyCreated, 1);
+    expect(created, 0);
+  });
+
+  testWidgets("the add menu withholds the Sound only entry without a callback", (tester) async {
+    await pumpPanel(tester, selectedSequenceId: "scene-1", onShotCreated: () {});
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey("shot-list-add-shot-entry")), findsOneWidget);
+    expect(find.byKey(const ValueKey("shot-list-add-sound-only-entry")), findsNothing);
   });
 
   testWidgets("an empty screenplay shows the hint instead of the tree", (tester) async {

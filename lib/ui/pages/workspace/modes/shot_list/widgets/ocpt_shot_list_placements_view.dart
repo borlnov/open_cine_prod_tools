@@ -97,14 +97,14 @@ class _OcptShotListPlacements {
   static _OcptShotListPlacements? of(OcptShotListState state) {
     final selectedShot = state.selectedShot;
     final selectedSet = state.selectedSet;
-    if (selectedShot == null || selectedSet == null) {
+    if (selectedShot == null || selectedShot.isSoundOnly || selectedSet == null) {
       return null;
     }
 
     final shotRankByShotId = <String, int>{
       for (final sequence in state.sequences)
         if (sequence is OcptSceneShotSequence)
-          for (var i = 0; i < sequence.shots.length; i++) sequence.shots[i].id: i + 1,
+          for (final (i, shot) in sequence.imageShots.indexed) shot.id: i + 1,
     };
     final sheet = OcptFloorPlanSheet.of(
       floorPlanSet: selectedSet,

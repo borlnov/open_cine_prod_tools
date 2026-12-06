@@ -44,6 +44,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_list_centre_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_column.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_inspector_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_inspector_panel.dart';
@@ -267,6 +268,7 @@ class _ScenarioShotListService extends OcptShotListService {
     required OcptProjectDatabase database,
     required String screenplayId,
     required String sceneId,
+    OcptSoundOnlyKind? soundOnlyKind,
   }) async {
     if (failures.failShotCreation) {
       return const OcptDatabaseResult(
@@ -275,7 +277,12 @@ class _ScenarioShotListService extends OcptShotListService {
       );
     }
 
-    return super.createShot(database: database, screenplayId: screenplayId, sceneId: sceneId);
+    return super.createShot(
+      database: database,
+      screenplayId: screenplayId,
+      sceneId: sceneId,
+      soundOnlyKind: soundOnlyKind,
+    );
   }
 }
 

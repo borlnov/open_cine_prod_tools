@@ -153,6 +153,8 @@ const _ocptConflictPolicy = <String, _OcptTablePolicy>{
       'difficulty_camera',
       'difficulty_acting',
       'difficulty_sound',
+      'is_mos',
+      'sound_only_kind',
     },
     ignored: {
       'id',

@@ -64,6 +64,8 @@ void main() {
 
     await tester.tap(find.text(tr.shotListAddShotAction));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey("shot-list-add-shot-entry")));
+    await tester.pumpAndSettle();
 
     expect(find.byType(OcptShotListRow), findsOneWidget);
     expect(harness.tableRow("1/1"), findsOneWidget);
@@ -73,6 +75,8 @@ void main() {
 
     // A second one is appended and becomes the selected one.
     await tester.tap(find.text(tr.shotListAddShotAction));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey("shot-list-add-shot-entry")));
     await tester.pumpAndSettle();
 
     expect(find.byType(OcptShotListRow), findsNWidgets(2));
