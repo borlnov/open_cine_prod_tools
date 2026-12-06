@@ -400,9 +400,7 @@ class _ShotEntry extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  ocptShotFieldOrDash(
-                    shot.isSoundOnly ? ocptSoundOnlyTitleOf(tr, shot) : shot.shotSize,
-                  ),
+                  ocptShotFieldOrDash(ocptShotSummaryOf(tr, shot)),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelMedium?.copyWith(

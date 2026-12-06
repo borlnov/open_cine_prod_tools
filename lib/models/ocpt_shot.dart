@@ -96,7 +96,7 @@ class OcptShot extends Equatable {
 
   /// What this row records when it is a planned sound-only take, or null for an image shot. A
   /// sound-only take has no camera: the camera, lens, framing, storyboard, floor plan and
-  /// screenplay coverage of an image shot never apply to it, and [shotSize] holds its title.
+  /// screenplay coverage of an image shot never apply to it, and [framing] holds its title.
   final OcptSoundOnlyKind? soundOnlyKind;
 
   /// The director's notes for this shot, free multi-line text.

@@ -105,6 +105,7 @@ const shootingPlanLabels = OcptShootingPlanLabels(
   versionLabel: "Version",
   dayTagPrefix: "D",
   soundOnlyWord: "Sound only",
+  soundOnlyKindLabels: {},
   locationsGridTitle: "Locations",
   sequencesGridTitle: "Sequences",
   peopleGridTitle: "Crew and cast",

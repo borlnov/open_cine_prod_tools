@@ -67,6 +67,16 @@ String ocptShotCodeLabel(OcptShot shot, {required String soundOnlyWord}) => shot
     ? "${ocptShotSceneNumberOf(shot)} · $soundOnlyWord ${shot.position + 1}"
     : shot.code;
 
+/// Get the label of a sound-only take read off its language-neutral [code] (`2/S1`), as
+/// [ocptShotCodeLabel] writes it (`2 · Sound only 1`), or null while [code] is an image shot's.
+///
+/// For the places that hold a code alone, as a conflict's place does, with no [OcptShot] at hand.
+String? ocptSoundOnlyCodeLabelOf(String code, {required String soundOnlyWord}) {
+  final match = RegExp(r"^(.*)/S(\d+)$").firstMatch(code);
+
+  return match == null ? null : "${match.group(1)} · $soundOnlyWord ${match.group(2)}";
+}
+
 /// Get what a call sheet's own `PLANS` column and a shooting plan's own cells print of [shot] once
 /// the scene is said by the row they sit in: its rank for an image shot, and `soundOnlyWord rank`
 /// (`Sound only 1`) for a planned sound-only take. See [ocptShotCodeLabel] for

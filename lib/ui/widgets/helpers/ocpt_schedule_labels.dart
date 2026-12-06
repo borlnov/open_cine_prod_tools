@@ -43,6 +43,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_plan_xlsx_column.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sides_presentation.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_workspace_episode_label.dart';
 
@@ -525,6 +526,7 @@ OcptShootingPlanLabels ocptShootingPlanLabelsOf(
     versionLabel: tr.scheduleExportVersionLabel,
     dayTagPrefix: tr.scheduleDayTagPrefix,
     soundOnlyWord: tr.shotListSoundOnlyCodeWord,
+    soundOnlyKindLabels: ocptSoundOnlyKindLabelsOf(tr),
     locationsGridTitle: tr.scheduleExportLocationsGridTitle,
     sequencesGridTitle: tr.scheduleExportSequencesGridTitle,
     peopleGridTitle: tr.scheduleExportPeopleGridTitle,
@@ -834,7 +836,7 @@ String ocptScheduleAlertSentence(
   OcptScheduleRoleNotConvokedAlert(:final roleId, :final shotId) =>
     tr.scheduleAlertRoleNotConvokedSentence(
       _ocptScheduleAlertRoleNameOf(tr, roleById, roleId),
-      shotOf(shotId)?.code ?? "",
+      _ocptShotCodeOf(tr, shotOf(shotId)),
     ),
   OcptScheduleRoleUncastAlert(:final roleId) => tr.scheduleAlertRoleUncastSentence(
     _ocptScheduleAlertRoleNameOf(tr, roleById, roleId),
@@ -919,7 +921,7 @@ String _ocptScheduleAlertBlockLabelOf(
 
   final shotId = block.shotId;
   if (block.kind == OcptShootingBlockKind.shot && shotId != null) {
-    final code = shotOf(shotId)?.code ?? "";
+    final code = _ocptShotCodeOf(tr, shotOf(shotId));
     if (code.isNotEmpty) {
       return code;
     }
@@ -927,3 +929,6 @@ String _ocptScheduleAlertBlockLabelOf(
 
   return block.label.isEmpty ? ocptShootingBlockKindLabel(tr, block.kind) : block.label;
 }
+
+/// Get the code of [shot] as a person reads it, or an empty text for a shot that is gone.
+String _ocptShotCodeOf(Tr tr, OcptShot? shot) => shot == null ? "" : ocptShotCodeLabelOf(tr, shot);

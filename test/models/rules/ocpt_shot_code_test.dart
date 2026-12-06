@@ -78,4 +78,12 @@ void main() {
       expect(ocptShotSceneNumberOf(shot), "2");
     });
   });
+
+  group("ocptSoundOnlyCodeLabelOf", () {
+    test("reads a neutral take code and leaves an image code alone", () {
+      expect(ocptSoundOnlyCodeLabelOf("12A/S3", soundOnlyWord: "Son seul"), "12A · Son seul 3");
+      expect(ocptSoundOnlyCodeLabelOf("2/3", soundOnlyWord: "Son seul"), isNull);
+      expect(ocptSoundOnlyCodeLabelOf("", soundOnlyWord: "Son seul"), isNull);
+    });
+  });
 }

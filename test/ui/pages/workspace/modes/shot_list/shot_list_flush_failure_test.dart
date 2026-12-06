@@ -272,6 +272,7 @@ void main() {
             sequenceTitles: {},
             dayTagPrefix: "D",
             soundOnlyWord: "Sound only",
+            soundOnlyKindLabels: {},
             mosLabel: "No sound",
           ),
           fileTypeLabel: "Excel workbook",

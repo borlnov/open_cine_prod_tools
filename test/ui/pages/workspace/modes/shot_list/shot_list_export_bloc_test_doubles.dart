@@ -256,6 +256,7 @@ const exportLabels = OcptShotListXlsxLabels(
   sequenceTitles: {},
   dayTagPrefix: "D",
   soundOnlyWord: "Sound only",
+  soundOnlyKindLabels: {},
   mosLabel: "No sound",
 );
 

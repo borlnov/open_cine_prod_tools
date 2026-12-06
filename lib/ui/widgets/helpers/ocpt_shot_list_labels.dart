@@ -94,16 +94,23 @@ String ocptShotDeleteConfirmMessageOf(Tr tr, OcptShot shot) => shot.isSoundOnly
     ? tr.shotListDeleteSoundOnlyConfirmMessage(ocptShotCodeLabelOf(tr, shot))
     : tr.shotListDeleteConfirmMessage(shot.code);
 
-/// Get what the sound-only row [shot] shows where an image shot shows its shot size: its nature,
-/// then its title when it has one.
-String ocptSoundOnlyTitleOf(Tr tr, OcptShot shot) {
+/// Get what [shot] shows where an image shot shows its shot size: the shot size itself, or for a
+/// planned sound-only take its nature (`Ambience`).
+String ocptShotSizeOrNatureOf(Tr tr, OcptShot shot) {
   final kind = shot.soundOnlyKind;
-  if (kind == null) {
-    return shot.shotSize;
-  }
-  final kindLabel = ocptSoundOnlyKindLabel(tr, kind);
 
-  return shot.shotSize.trim().isEmpty ? kindLabel : "$kindLabel · ${shot.shotSize}";
+  return kind == null ? shot.shotSize : ocptSoundOnlyKindLabel(tr, kind);
+}
+
+/// Get the short summary of [shot] the schedule prints after its code: its shot size, or for a
+/// planned sound-only take its nature then its title (kept in [OcptShot.framing]) when it has one.
+String ocptShotSummaryOf(Tr tr, OcptShot shot) {
+  final nature = ocptShotSizeOrNatureOf(tr, shot);
+  if (!shot.isSoundOnly || shot.framing.trim().isEmpty) {
+    return nature;
+  }
+
+  return "$nature · ${shot.framing}";
 }
 
 /// Get the header label of the exported workbook's column [column].
@@ -152,6 +159,7 @@ OcptShotListXlsxLabels ocptShotListXlsxLabelsOf(Tr tr, List<OcptShotSequence> se
       dayTagPrefix: tr.scheduleDayTagPrefix,
       mosLabel: tr.shotListInspectorMosLabel,
       soundOnlyWord: tr.shotListSoundOnlyCodeWord,
+      soundOnlyKindLabels: ocptSoundOnlyKindLabelsOf(tr),
     );
 
 /// Build every localized string the exported scenario coverage document carries, for the
@@ -442,3 +450,8 @@ final List<TextInputFormatter> ocptShotDurationInputFormatters = [
 /// duration field asks itself on every keystroke to decide whether to show its `mm:ss` error, while
 /// the bloc goes on parsing the very same text for the value itself.
 bool ocptIsShotDurationValid(String input) => ocptParseShotDuration(input).status.isSuccess;
+
+/// Get the label of each nature of a planned sound-only take, for the documents that print one.
+Map<OcptSoundOnlyKind, String> ocptSoundOnlyKindLabelsOf(Tr tr) => {
+  for (final kind in OcptSoundOnlyKind.values) kind: ocptSoundOnlyKindLabel(tr, kind),
+};

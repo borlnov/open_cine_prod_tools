@@ -487,8 +487,8 @@ class _OcptSoundOnlyInspector extends StatelessWidget {
         OcptShotInspectorField(
           shotId: shot.id,
           label: tr.shotListInspectorSoundOnlyTitleLabel,
-          value: panel.fieldValueOf(OcptShotListEditableField.shotSize),
-          onChanged: panel._onFieldChangedOrNull(OcptShotListEditableField.shotSize),
+          value: panel.fieldValueOf(OcptShotListEditableField.framing),
+          onChanged: panel._onFieldChangedOrNull(OcptShotListEditableField.framing),
         ),
         const SizedBox(height: 8),
 

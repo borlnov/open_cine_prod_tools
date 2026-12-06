@@ -220,7 +220,7 @@ class _OcptScheduleShotRowTitleLine extends StatelessWidget {
               const SizedBox(width: 7),
               Flexible(
                 child: _OcptScheduleShotRowText(
-                  text: shot.shotSize,
+                  text: ocptShotSummaryOf(Tr.of(context), shot),
                   style: theme.textTheme.bodySmall,
                   maxLines: 1,
                 ),

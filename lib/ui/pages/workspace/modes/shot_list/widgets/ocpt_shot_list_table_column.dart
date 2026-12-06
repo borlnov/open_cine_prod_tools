@@ -127,7 +127,7 @@ enum OcptShotListTableColumn {
       shot.characters.isEmpty ? ocptShotListEmptyValue : shot.characters.join(", "),
     OcptShotListTableColumn.set => sequenceHeading,
     OcptShotListTableColumn.shotSize => ocptShotFieldOrDash(
-      shot.isSoundOnly ? ocptSoundOnlyTitleOf(Tr.of(context), shot) : shot.shotSize,
+      ocptShotSizeOrNatureOf(Tr.of(context), shot),
     ),
     OcptShotListTableColumn.framing => ocptShotFieldOrDash(shot.framing),
     OcptShotListTableColumn.cameraMove => ocptShotFieldOrDash(shot.cameraMove),

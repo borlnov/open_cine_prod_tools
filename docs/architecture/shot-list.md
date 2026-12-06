@@ -165,8 +165,9 @@ Two columns of `shots` (schema v7, payload format 5) record what a recording wit
   sound note (`OcptShotListXlsxLabels.mosLabel`).
 - **A sound-only take** (`shots.soundOnlyKind`, null for an image shot) is a planned recording of
   lines, ambience, room tone or an effect, with no camera. `OcptSoundOnlyKind` names its nature, and
-  its title (the "intitulé") is stored in `shots.shotSize`, so every reader that prints a shot's code
-  beside its size shows the title for free. It is created from the `+ Shot` button's menu
+  its title (the "intitulé") is stored in `shots.framing`, the shot's description column, while the
+  shot size cell prints its nature (`ocptShotSizeOrNatureOf`) and the schedule prints nature then
+  title (`ocptShotSummaryOf`). It is created from the `+ Shot` button's menu
   (`OcptShotListAddMenu`; the floating add button carries the same two entries), with the ambience
   nature, which the inspector's selector changes afterwards.
 - **Two ranks.** A sequence holds two series: the image shots and the sound-only takes. Each is
@@ -176,7 +177,9 @@ Two columns of `shots` (schema v7, payload format 5) record what a recording wit
   within the row's own series, `OcptShot.code` stays language-neutral (`2/3`, and `2/S1` for a
   take) and the displayed words come from `ocptShotCodeLabel`/`ocptShotRankLabel` (`2 · Sound only
   1`), which take the words as an argument: `ocptShotCodeLabelOf(tr, shot)` in the UI and a
-  `soundOnlyWord` field of the call sheet, shooting plan and workbook labels objects.
+  `soundOnlyWord` field of the call sheet, shooting plan and workbook labels objects (the shot list
+  workbook and the shooting plan also carry the nature words, `soundOnlyKindLabels`). A conflict's
+  place holds the neutral code alone, which `ocptSoundOnlyCodeLabelOf` turns back into the words.
 - **The inspector** keeps five things for a take — its nature, its title, its characters, its
   planned duration and its sound note — and withholds the camera fields, the difficulty rating, the
   storyboard group, the floor plan and the scenario coverage rather than disabling them.

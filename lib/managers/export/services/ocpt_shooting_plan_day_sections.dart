@@ -549,7 +549,12 @@ abstract final class OcptShootingPlanDaySections {
               painter: painter,
               text: ocptShotCodeLabel(shot, soundOnlyWord: labels.soundOnlyWord),
             ),
-            OcptShootingPlanPageParts.textCell(painter: painter, text: shot.shotSize),
+            OcptShootingPlanPageParts.textCell(
+              painter: painter,
+              text: shot.soundOnlyKind == null
+                  ? shot.shotSize
+                  : labels.soundOnlyKindLabels[shot.soundOnlyKind] ?? "",
+            ),
             OcptShootingPlanPageParts.textCell(painter: painter, text: shot.cameraMove),
             OcptShootingPlanPageParts.textCell(painter: painter, text: shot.framing),
             OcptShootingPlanPageParts.textCell(painter: painter, text: shot.notes),

@@ -171,7 +171,9 @@ class OcptShotListXlsxExportService extends AbsOcptService {
     ),
     OcptShotListXlsxColumn.characters => _textOrNull(shot.characters.join(", ")),
     OcptShotListXlsxColumn.set => _textOrNull(_setOf(sequence: sequence, shot: shot)),
-    OcptShotListXlsxColumn.shotSize => _textOrNull(shot.shotSize),
+    OcptShotListXlsxColumn.shotSize => _textOrNull(
+      shot.soundOnlyKind == null ? shot.shotSize : labels.soundOnlyKindLabels[shot.soundOnlyKind],
+    ),
     OcptShotListXlsxColumn.abbreviation => _textOrNull(shot.abbreviation),
     OcptShotListXlsxColumn.framing => _textOrNull(shot.framing),
     OcptShotListXlsxColumn.cameraMove => _textOrNull(shot.cameraMove),

@@ -233,6 +233,7 @@ class _OcptScheduleShotPickerDialogState extends State<OcptScheduleShotPickerDia
   List<String> _searchFieldsOf(OcptShotSequence sequence, OcptShot shot) => [
     shot.code,
     shot.shotSize,
+    if (shot.isSoundOnly) shot.framing,
     shot.framing,
     shot.cameraMove,
     shot.lens,

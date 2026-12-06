@@ -377,7 +377,7 @@ class _OcptScheduleStripShotChip extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             Text(
-              shot?.shotSize ?? "",
+              shot == null ? "" : ocptShotSummaryOf(Tr.of(context), shot),
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

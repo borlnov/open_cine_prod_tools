@@ -583,7 +583,7 @@ class _OcptScheduleBlockInspector extends StatelessWidget {
           _OcptScheduleInspectorSection(
             label: tr.scheduleInspectorShotLabel,
             child: Text(
-              "${ocptShotCodeLabelOf(tr, blockShot)} · ${blockShot.shotSize}",
+              "${ocptShotCodeLabelOf(tr, blockShot)} · ${ocptShotSummaryOf(tr, blockShot)}",
               style: theme.textTheme.bodySmall,
             ),
           ),
@@ -695,7 +695,7 @@ class _OcptScheduleShotInspector extends StatelessWidget {
         _OcptScheduleInspectorSection(
           label: tr.scheduleInspectorShotLabel,
           child: Text(
-            "${ocptShotCodeLabelOf(tr, shot)} · ${shot.shotSize}",
+            "${ocptShotCodeLabelOf(tr, shot)} · ${ocptShotSummaryOf(tr, shot)}",
             style: theme.textTheme.bodySmall,
           ),
         ),

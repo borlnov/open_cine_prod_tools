@@ -781,7 +781,7 @@ class _OcptScheduleWeekBlock extends StatelessWidget {
     final isShot = block.kind == OcptShootingBlockKind.shot;
     final shot = this.shot;
     final label = isShot
-        ? (shot == null ? "" : "${ocptShotCodeLabelOf(tr, shot)} · ${shot.shotSize}")
+        ? (shot == null ? "" : "${ocptShotCodeLabelOf(tr, shot)} · ${ocptShotSummaryOf(tr, shot)}")
         : (block.label.isEmpty ? ocptShootingBlockKindLabel(tr, block.kind) : block.label);
     final color = isShot ? tint : theme.colorScheme.onSurfaceVariant;
 
