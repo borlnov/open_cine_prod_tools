@@ -122,6 +122,7 @@ void main() {
             for (final index in starts)
               ocptPageStartMetadataOf(
                 pagination.pageStartTopPaddings[document.getNodeAt(index)!.id]!,
+                pagination.pageStartLineTallies[document.getNodeAt(index)!.id]!,
                 layout,
               ),
           ],
@@ -151,17 +152,18 @@ void main() {
     test("a clamped page start is stored the same at every zoom, and reads back as no padding", () {
       final stored = [
         for (final zoom in [0.5, 1.0, 2.0])
-          ocptPageStartMetadataOf(0, OcptEditorPreviewLayout(metrics: metrics, zoom: zoom)),
+          ocptPageStartMetadataOf(0, {
+            1.0: 40,
+          }, OcptEditorPreviewLayout(metrics: metrics, zoom: zoom)),
       ];
 
       expect(stored.toSet(), hasLength(1));
       expect(stored.first, isNot(0));
       for (final zoom in [0.5, 1.0, 2.0]) {
         expect(
-          ocptPageStartPaddingOf(
-            stored.first,
-            OcptEditorPreviewLayout(metrics: metrics, zoom: zoom),
-          ),
+          ocptPageStartPaddingOf(stored.first, {
+            1.0: 40,
+          }, OcptEditorPreviewLayout(metrics: metrics, zoom: zoom)),
           0,
         );
       }
@@ -179,9 +181,10 @@ void main() {
 
         for (final entry in pagination.pageStartTopPaddings.entries) {
           // Stored, then worked out again at the zoom it is rendered at.
-          final stored = ocptPageStartMetadataOf(entry.value, layout);
+          final tally = pagination.pageStartLineTallies[entry.key]!;
+          final stored = ocptPageStartMetadataOf(entry.value, tally, layout);
 
-          expect(ocptPageStartPaddingOf(stored, layout), closeTo(entry.value, 1e-6));
+          expect(ocptPageStartPaddingOf(stored, tally, layout), closeTo(entry.value, 1e-6));
         }
       }
     });
@@ -725,7 +728,14 @@ void main() {
         final value = node.getMetadataValue("ocptStartsNewPage");
         if (value is double && value != 0) {
           expect(stored.any((kept) => (kept - value).abs() < 1e-6), isTrue);
-          expect(ocptPageStartPaddingOf(value, layout), lessThan(layout.pageHeight));
+          expect(
+            ocptPageStartPaddingOf(
+              value,
+              node.getMetadataValue(ocptPageStartLineTallyMetadataKey),
+              layout,
+            ),
+            lessThan(layout.pageHeight),
+          );
         }
       }
     });

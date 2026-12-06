@@ -540,6 +540,20 @@ model, the title page, the spell-checking, the docks and the syntax guide.
   writes nothing to the document: pixels
   would have made it an undo step that marks the redo stack stale, and an undo would have brought
   back the paddings of the old zoom for a debounce.
+  - **A rendered line is a whole number of pixels.** The text engine rounds every laid-out line to
+    a whole logical pixel, so a line set `lineHeight` tall (16.24 px at 125 %) renders
+    `OcptEditorPreviewLayout.renderedLineHeight` tall (16 px). The pagination sums text lines at
+    that rendered height (`renderedLineHeightAt(fontScale)` for the title page's larger title),
+    and blank lines, which are padding, at `lineHeight`: summing `lineHeight` for text let each
+    line's rounding pile up page after page, up to about a line per page, until the text drifted
+    off its sheets (#160). The rounding does not scale with the zoom, so a page start also
+    stores, in `ocptPageStartLineTallyMetadataKey`, how many text lines lie between the previous
+    page's text origin and itself, by font scale; the stored inches leave their rounding out,
+    and `ocptPageStartPaddingOf` adds it back at the zoom it renders at. Every page's first line
+    therefore sits on its sheet's top margin at every zoom, while the bottom margin varies by up
+    to half a pixel per line on the page. `ocpt_styled_page_margins_test.dart` checks it with the
+    real Courier Prime loaded, at every zoom step and two fit-to-width values: the test font has
+    a different line height and hides the rounding.
   - The zoom is `OcptPageZoom` (`lib/models/rules/ocpt_page_zoom.dart`): one of ten steps (50, 67,
     75, 90, 100, 110, 125, 150, 175, 200 %) or **fit to width**, a *mode*, not a step: the sheet
     fills the area it is shown in, follows the window, bounded to 50–200 %, and `OcptEditorZoomArea`

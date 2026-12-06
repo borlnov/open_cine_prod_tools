@@ -131,7 +131,7 @@ void main() {
 
         // "Some action." is the only node before the break: one wrapped line, no blank line
         // before it (it's the document's first node).
-        final flowYBeforeBreak = layout.marginTop + layout.lineHeight;
+        final flowYBeforeBreak = layout.marginTop + layout.renderedLineHeight;
         // The break line carries one blank source line before it (the blank line separating it
         // from "Some action." in the source): `OcptFountainEditorStylesheet` renders that as its
         // own `ocptBlankLinesBefore` top padding, stacked on top of the page-boundary padding
@@ -167,7 +167,7 @@ void main() {
       // wrapped line of text is the only content; the rest of the sheet must be reserved as
       // trailing bottom padding so the document's scrollable content actually reaches the
       // bottom of its (only) simulated sheet.
-      final contentHeight = layout.marginTop + layout.lineHeight;
+      final contentHeight = layout.marginTop + layout.renderedLineHeight;
       expect(contentHeight + pagination.trailingBottomPadding, closeTo(layout.pageHeight, 0.01));
     });
 
@@ -205,7 +205,7 @@ void main() {
               0,
               ocptMaxBlankLinesBeforeSpacing,
             );
-        flowY += (wrappedLines + blankLinesBefore) * layout.lineHeight;
+        flowY += wrappedLines * layout.renderedLineHeight + blankLinesBefore * layout.lineHeight;
       }
 
       final desiredBottomY =
@@ -313,7 +313,7 @@ void main() {
           expect(pagesAdvanced, closeTo(pagesAdvanced.roundToDouble(), 0.001));
           flowY += padding;
         }
-        flowY += (wrappedLines + blankLinesBefore) * layout.lineHeight;
+        flowY += wrappedLines * layout.renderedLineHeight + blankLinesBefore * layout.lineHeight;
       }
     });
 
@@ -352,7 +352,7 @@ void main() {
                 0,
                 ocptMaxBlankLinesBeforeSpacing,
               );
-          flowY += (wrappedLines + blankLinesBefore) * layout.lineHeight;
+          flowY += wrappedLines * layout.renderedLineHeight + blankLinesBefore * layout.lineHeight;
         }
 
         final desiredBottomY = (pagination.pageCount - 1) * sheetExtent + layout.pageHeight;

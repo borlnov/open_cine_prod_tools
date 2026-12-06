@@ -379,7 +379,11 @@ class OcptFountainEditorStylesheet {
   /// simulation is off: the flag is only ever set while it's on). The stored value does not depend
   /// on the zoom, the pixels are worked out here at [layout]'s.
   static double _pageBoundaryTopPadding(DocumentNode node, OcptEditorPreviewLayout layout) =>
-      ocptPageStartPaddingOf(node.getMetadataValue(ocptStartsNewPageMetadataKey), layout);
+      ocptPageStartPaddingOf(
+        node.getMetadataValue(ocptStartsNewPageMetadataKey),
+        node.getMetadataValue(ocptPageStartLineTallyMetadataKey),
+        layout,
+      );
 
   /// Wrap `defaultInlineTextStyler` to additionally dim an [ocptFountainNoteAttribution] or an
   /// [ocptFountainCommentAttribution] span ([_noteInlineOpacity] of [onSurfaceVariant]), read-only
