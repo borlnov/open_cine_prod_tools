@@ -6,6 +6,16 @@ SPDX-License-Identifier: Apache-2.0
 
 # Changelog
 
+## 0.6.1
+
+A fix for the page breaks of the styled editor.
+
+- Styled editor: the simulated pages no longer drift from their sheets as the
+  screenplay grows. The text of a page starts at its top margin and stays
+  within its sheet at every zoom, where it used to creep up towards the edge
+  of the sheet page after page, leaving a wider gap at the bottom.
+- Project files stay at format 6: 0.6.0 and 0.6.1 open each other's files.
+
 ## 0.6.0
 
 Sharing a project settles edits made at the same time on several devices.
