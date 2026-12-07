@@ -26,8 +26,14 @@
         "search.exclude": {
             "worktrees": true
         },
+        // The home folder (the Flutter SDK, the pub cache, the Android SDK) and the actlibs
+        // submodule are open for browsing, not for analysis: as workspace roots of their own,
+        // the Dart analyzer would index all of them and grow past several gigabytes. Absolute
+        // paths, since a relative one is read against each workspace root in turn.
         "dart.analysisExcludedFolders": [
-            "worktrees"
+            "worktrees",
+            "/workspaces/open_cine_prod_tools/actlibs",
+            "/home/debian"
         ],
         "dart.lineLength": 100,
         "editor.rulers": [

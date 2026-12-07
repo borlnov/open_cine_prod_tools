@@ -115,6 +115,19 @@ ENV LANG=en_US.UTF-8 \
     LC_ALL=en_US.UTF-8
 
 # =============================================================================
+# SSH server (Claude Desktop sessions)
+# =============================================================================
+# Lets Claude Desktop (Windows) open SSH sessions inside this container. No daemon runs and no port
+# is opened: the host's ssh ProxyCommand starts a one-shot `sshd -i` through
+# `docker exec -i -u root <container> /usr/sbin/sshd -i -o AuthorizedKeysFile=...` and speaks SSH
+# over its stdin/stdout. The authorized public key comes from the ~/.ssh bind mount
+# (devcontainer.json). Host keys are generated here, so they change on each rebuild; the host side
+# does not record them.
+RUN apt-get update && apt-get install -y --no-install-recommends openssh-server \
+    && ssh-keygen -A \
+    && rm -rf /var/lib/apt/lists/*
+
+# =============================================================================
 # User setup
 # =============================================================================
 ARG USERNAME=debian
