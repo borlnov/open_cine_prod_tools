@@ -487,7 +487,10 @@ minimum before each commit):
   exclusive `StyleRule` per Fountain line type (no `BlockSelector.all` baseline), or
   maxWidth/textAlign silently drop.
 - `flutter test` runs on the plain Dart VM: it needs the system `libsqlite3` (already in the
-  devcontainer image — do not remove it from the Dockerfile).
+  devcontainer image — do not remove it from the Dockerfile). That build reads a double-quoted
+  `"x"` as a string when no column has that name, while the one the app ships
+  (`sqlite3_flutter_libs`, `SQLITE_DQS=0`) refuses it; `OcptProjectDatabase` turns the fallback off
+  on every connection so the tests see the app's dialect. A string literal in SQL is single-quoted.
 - No full-app-boot widget tests: `PackageInfo.fromPlatform()` hangs on unmocked platform
   channels. Test pages/widgets directly instead.
 - reuse 6.2.0 misdetects some git-ignored directories; blanket `REUSE.toml` annotations cover

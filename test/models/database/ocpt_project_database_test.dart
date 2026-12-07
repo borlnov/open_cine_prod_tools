@@ -308,4 +308,17 @@ void main() {
       throwsA(isA<SqliteException>()),
     );
   });
+
+  test('a double-quoted string literal is refused, as by the SQLite the app ships', () async {
+    // The system `libsqlite3` the tests run on reads `"x"` as the string 'x' when no column has
+    // that name; the build `sqlite3_flutter_libs` ships does not, so a query written that way only
+    // ever failed in the app. The connection turns the fallback off to give the tests that dialect.
+    await expectLater(
+      database.customSelect('SELECT "x" AS value').getSingle(),
+      throwsA(isA<SqliteException>()),
+    );
+    final row = await database.customSelect("SELECT 'x' AS value").getSingle();
+
+    expect(row.read<String>('value'), 'x');
+  });
 }
