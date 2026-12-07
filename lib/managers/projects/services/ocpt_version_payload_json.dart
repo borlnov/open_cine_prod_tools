@@ -7,6 +7,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_bud
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_json_keys.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_json_production_keys.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_json_reader.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_on_set_json.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_resources_json.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_schedule_json.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_shot_list_json.dart';
@@ -330,6 +331,15 @@ abstract final class OcptVersionPayloadJson {
                 OcptVersionJsonProductionKeys.floorPlanArrowsKey,
               ))
                 OcptVersionShotListJson.floorPlanArrowFromJson(row),
+            ],
+      takes: payloadFormat < 5
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.takesKey,
+              ))
+                OcptVersionOnSetJson.takeFromJson(row),
             ],
       rowFieldVersions: [
         for (final row in OcptVersionJsonReader.readRows(

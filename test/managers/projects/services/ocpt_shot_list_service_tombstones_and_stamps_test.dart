@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_breakdown_s
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_index_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
@@ -75,6 +76,9 @@ void main() {
     deviceId: testDeviceId,
   );
 
+  const scheduleService = OcptScheduleService(logger: SilentLogger(), deviceId: testDeviceId);
+  const onSetService = OcptOnSetService(logger: SilentLogger(), deviceId: testDeviceId);
+
   const shotListService = OcptShotListService(
     logger: SilentLogger(),
     roleIndexService: roleIndexService,
@@ -95,7 +99,7 @@ void main() {
       locationsService: locationsService,
       deviceId: testDeviceId,
     ),
-    scheduleService: OcptScheduleService(logger: SilentLogger(), deviceId: testDeviceId),
+    scheduleService: scheduleService,
     deviceId: testDeviceId,
   );
 
@@ -509,6 +513,33 @@ Action.
       expect(stamps["shots/$shotId/isDeleted"]!.version, 1);
     });
 
+    test("deleteShot tombstones the takes of the shot and keeps those of the others", () async {
+      final shotId = await insertShot();
+      final otherShotId = await insertShot();
+      final dayId = await scheduleService
+          .createDay(database: database, date: DateTime(2026, 8, 10))
+          .valueOrFail;
+      final takeId = await onSetService
+          .createTake(database: database, shotId: shotId, shootingDayId: dayId)
+          .valueOrFail;
+      final otherTakeId = await onSetService
+          .createTake(database: database, shotId: otherShotId, shootingDayId: dayId)
+          .valueOrFail;
+
+      await shotListService.deleteShot(database: database, shotId: shotId).okOrFail;
+
+      final rows = {
+        for (final row in await database.select(database.ocptTakesTable).get()) row.id: row,
+      };
+      expect(rows[takeId]!.isDeleted, isTrue);
+      expect(rows[otherTakeId]!.isDeleted, isFalse);
+      expect(
+        (await readStamps()).keys,
+        contains("takes/$takeId/isDeleted"),
+        reason: "the cascade stamps the tombstone, so it reaches the other replicas",
+      );
+    });
+
     test("attachCharacter stamps the composite shot_characters row id", () async {
       final shotId = await insertShot();
       // A live role already exists for "Clara": attachCharacter resolves it rather than minting a
@@ -638,6 +669,40 @@ Action.
       expect(liveSymbolIds.contains(firstCameraId), isFalse);
       expect(liveSymbolIds.contains(secondCameraId), isFalse);
       expect(liveSymbolIds.contains(setSymbolId), isTrue);
+    });
+
+    test("tombstones the takes of every shot of the screenplay", () async {
+      final scenes = await reconcile('''
+INT. HOUSE - DAY
+
+Action.
+''');
+      final shotId = await shotListService
+          .createShot(database: database, screenplayId: screenplayId, sceneId: scenes.single.id)
+          .valueOrFail;
+      final dayId = await scheduleService
+          .createDay(database: database, date: DateTime(2026, 8, 10))
+          .valueOrFail;
+      await onSetService
+          .createTake(database: database, shotId: shotId, shootingDayId: dayId)
+          .valueOrFail;
+      await onSetService
+          .createTake(database: database, shotId: shotId, shootingDayId: dayId)
+          .valueOrFail;
+
+      await database.transaction(() async {
+        final stamps = await OcptRowStampService.seed(database: database, deviceId: deviceId);
+        await shotListService.tombstoneShotsOfScreenplay(
+          database: database,
+          screenplayId: screenplayId,
+          stamps: stamps,
+        );
+        await stamps.flush(database);
+      });
+
+      final takes = await database.select(database.ocptTakesTable).get();
+      expect(takes, hasLength(2));
+      expect(takes.every((take) => take.isDeleted), isTrue);
     });
   });
 }

@@ -172,7 +172,7 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
     'people.max_daily_presence_minutes',
     'shooting_day_blocks.duration_minutes',
   },
-  OcptFieldValueKind.durationMs: {'shots.estimated_duration_ms'},
+  OcptFieldValueKind.durationMs: {'shots.estimated_duration_ms', 'takes.duration_ms'},
   OcptFieldValueKind.cents: {
     'elements.cost',
     'budget_postes.estimate_to_complete_cents',
@@ -200,6 +200,8 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
   OcptFieldValueKind.kmMilli: {'people.commute_km_milli'},
   OcptFieldValueKind.boolean: {
     'shots.is_mos',
+    'takes.is_circled',
+    'takes.is_mos',
     'people.is_transport_autonomous',
     'elements.is_secured',
     'elements.is_ready_for_shoot',
@@ -213,6 +215,7 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
   OcptFieldValueKind.enumeration: {
     'shots.status',
     'shots.sound_only_kind',
+    'takes.result',
     'people.image_rights_status',
     'person_unavailabilities.slot',
     'roles.kind',

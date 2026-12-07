@@ -34,6 +34,7 @@ void main() {
     'scene_folds',
     'dismissed_alerts',
     'active_shots',
+    'takes',
     'scenes',
     'shots',
     'shot_characters',

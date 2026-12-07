@@ -216,6 +216,7 @@ void main() {
     floorPlanSets: const [],
     floorPlanSymbols: const [],
     floorPlanArrows: const [],
+    takes: const [],
     rowFieldVersions: const [],
     pageSetup: const OcptPageSetup(
       format: OcptPageFormat.a4,

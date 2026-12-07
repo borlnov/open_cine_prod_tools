@@ -668,7 +668,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   schema at once — `project_info`, `screenplays`, `screenplay_snapshots`, `scenes`, the three shot
   list tables, the five storyboard and floor plan tables (`storyboard_panels`,
   `storyboard_annotations`, `floor_plan_sets`, `floor_plan_symbols`, `floor_plan_arrows`,
-  `shot-list.md`), the fifteen resources tables (`role_candidates`, `role_elements` and
+  `shot-list.md`), the `takes` of the on-set mode (`on-set.md`),
+  the fifteen resources tables (`role_candidates`, `role_elements` and
   `role_episodes` among them),
   `breakdown_tags`, `scene_breakdowns`, the eight schedule tables, the nine budget tables
   (`budget_postes`, `budget_lines`, `budget_entries`, `budget_commitments`, `budget_resources`,

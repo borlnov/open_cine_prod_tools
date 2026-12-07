@@ -15,6 +15,7 @@ const _ocptConflictModeByTable = <String, OcptWorkspaceMode>{
   'shots': OcptWorkspaceMode.shotList,
   'shot_characters': OcptWorkspaceMode.shotList,
   'shot_coverages': OcptWorkspaceMode.shotList,
+  'takes': OcptWorkspaceMode.onSet,
   'storyboard_panels': OcptWorkspaceMode.shotList,
   'storyboard_annotations': OcptWorkspaceMode.shotList,
   'floor_plan_sets': OcptWorkspaceMode.shotList,

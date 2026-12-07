@@ -33,10 +33,21 @@ Following the shoot from the set: which shot is being shot today, and whether it
   field-level merge settles (the last designation wins, no conflict is raised — the table is
   `ocptConflictModelessTables`, every column ignored by `ocpt_conflict_policy.dart`). A cleared
   designation is a row with a null `shotId`, never a delete (ADR 0010).
-- It is **out of the version payload and its digest**, on purpose: it is the living state of the
+- `active_shots` is **out of the version payload and its digest**, on purpose: it is the living
+  state of the
   shoot, and restoring a version would move the screen of the whole crew to the shot that was
   current when the version was saved. The reason is written beside the table.
-- `OcptOnSetService` (`lib/managers/projects/services/`) reads and writes it, answering an
+- **`takes`** (`OcptTakesTable`) holds the takes of the shots: one row per attempt, with its
+  number, the shooting day it was made on, the verdict of the script supervisor (`result`:
+  undecided, good, no good), whether it is circled, whether it was shot without sound (copied
+  from the shot when the take is created), how long it ran and when it was recorded. It is
+  synchronised, **and in the version payload** (format 5) and its digest: unlike the designation,
+  the takes are the record of the shoot, which a version must be able to bring back. Its id is
+  deterministic (`ocptTakeId`: the shot's id and the number), so two devices that write take 3 of a
+  shot at the same time write the same row. A shot or an episode deleted tombstones its takes
+  (`OcptTakeCascadeOps`). A take stays a row of its shot whatever the day it was made on: the
+  `shootingDayId` only says when.
+- `OcptOnSetService` (`lib/managers/projects/services/`) reads and writes both, answering an
   `OcptDatabaseStatus` like every project service, and refuses a write on a read-only preview.
 - **What validating a shot writes is the shot list's own `status` column**
   (`toShoot`, `shot`, `retake`). The shot list and the schedule show it without being told, and

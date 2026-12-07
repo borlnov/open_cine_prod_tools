@@ -150,6 +150,7 @@ final Map<String, OcptPlaceSpec> _ocptPlaceSpecs = {
   'scene_folds': _spec(),
   'dismissed_alerts': _spec(),
   'active_shots': _spec(),
+  'takes': _spec(naming: OcptPlaceNaming.siblingRank, parents: [('shot_id', 'shots')]),
   'project_dictionary_words': _spec(textColumns: ['word']),
 };
 

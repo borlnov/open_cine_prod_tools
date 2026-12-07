@@ -129,6 +129,19 @@ const _ocptConflictPolicy = <String, _OcptTablePolicy>{
     short: <String>{},
     ignored: {'device_id', 'display_name', 'is_deleted'},
   ),
+  'takes': (
+    longText: <String>{},
+    short: {'result', 'is_circled', 'is_mos', 'duration_ms'},
+    ignored: {
+      'id',
+      'shot_id',
+      'take_number',
+      'shooting_day_id',
+      'recorded_at',
+      'sort_key',
+      'is_deleted',
+    },
+  ),
   'scenes': (
     longText: <String>{},
     short: <String>{},

@@ -31,6 +31,7 @@ String ocptConflictPlaceStepLabel(Tr tr, OcptPlaceStep step) {
                 tr.shotListInspectorHeaderTitle(step.text),
     'shooting_days' => step.number < 0 ? kind : tr.conflictPlaceDay(step.number + 1),
     'storyboard_panels' => step.number < 0 ? kind : tr.conflictPlacePanel(step.number + 1),
+    'takes' => step.number < 0 ? kind : tr.conflictPlaceTake(step.number + 1),
     'shooting_day_blocks' =>
       step.text.isNotEmpty
           ? step.text

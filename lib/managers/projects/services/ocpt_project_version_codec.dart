@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_bud
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_json_keys.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_json_production_keys.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_json_reader.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_on_set_json.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_payload_json.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_resources_json.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_schedule_json.dart';
@@ -45,9 +46,9 @@ import 'package:open_cine_prod_tools/types/ocpt_project_version_payload_status.d
 /// "Consequences" section, spell out why remapping was turned down). The 0.3.0 release froze format
 /// 4, which adds the storyboard and floor plan tables — additive, so a pre-4 payload decodes with
 /// its five new lists empty. Format 5, still open, adds the columns of the shot list to the `shots`
-/// rows — additive, so a pre-5 payload decodes with each of them at its default. The retired
-/// format-1, format-2 and format-3 shapes are pinned in
-/// the digest-changes-budget-and-decoding test of the codec (under
+/// rows and the `takes` table — additive, so a pre-5 payload decodes with each of the columns at
+/// its default and the takes empty. The retired format-1, format-2 and format-3 shapes are pinned
+/// in the digest-changes-budget-and-decoding test of the codec (under
 /// `test/managers/projects/services/`), per the guidance below;
 /// - a payload written in a **newer** format — the file has been opened by a later build of the
 ///   app — is refused with [OcptProjectVersionPayloadStatus.unsupportedFutureFormat] rather than
@@ -235,6 +236,9 @@ class OcptProjectVersionCodec extends AbsOcptService {
     OcptVersionJsonProductionKeys.floorPlanArrowsKey: [
       for (final row in payload.floorPlanArrows) OcptVersionShotListJson.floorPlanArrowToJson(row),
     ],
+    OcptVersionJsonProductionKeys.takesKey: [
+      for (final row in payload.takes) OcptVersionOnSetJson.takeToJson(row),
+    ],
     OcptVersionJsonProductionKeys.projectDictionaryWordsKey: [
       for (final row in payload.projectDictionaryWords)
         OcptVersionResourcesJson.projectDictionaryWordToJson(row),
@@ -392,7 +396,9 @@ class OcptProjectVersionCodec extends AbsOcptService {
   ///   same case once more, from payload format 4 on: leave them out and a whole storyboard drawn,
   ///   or a floor plan placed, would hash identically to a shot list nobody has ever boarded — the
   ///   working-copy card claiming no drift and a restore over that work skipping the safety version
-  ///   it owes;
+  ///   it owes. `takes` is the same case once more, from payload format 5 on: leave it out and a
+  ///   whole day's takes, their verdicts and their circles, would hash identically to a shoot that
+  ///   never started;
   /// - **out**: `rowFieldVersions`, whose per-column stamps change on every restore without the
   ///   content changing, and `pageSetup.margins`, an app-wide rendering preference rather than
   ///   project state.
@@ -631,6 +637,11 @@ class OcptProjectVersionCodec extends AbsOcptService {
         payload.floorPlanArrows,
         primaryKeyOf: (row) => row.id,
         toJson: OcptVersionShotListJson.floorPlanArrowToJson,
+      ),
+      OcptVersionJsonProductionKeys.takesKey: _canonicalRows(
+        payload.takes,
+        primaryKeyOf: (row) => row.id,
+        toJson: OcptVersionOnSetJson.takeToJson,
       ),
       OcptVersionJsonProductionKeys.pageFormatKey: payload.pageSetup.format.name,
       OcptVersionJsonProductionKeys.settingsJsonKey: payload.settingsJson,

@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_c
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_rows.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_suggestion_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_cascade_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_coverage_range.dart';
@@ -470,7 +471,7 @@ class OcptShotListService extends AbsOcptService {
   });
 
   /// Tombstone the shot [shotId] in [database], its attached characters and coverage ranges along
-  /// with it, and its storyboard panels (and their
+  /// with it, its takes, and its storyboard panels (and their
   /// annotations and image `assets` rows, through [storyboardService]) and its floor plan
   /// shot-layer symbols and arrows (through [floorPlanService]) — a deleted shot drops its
   /// placements wherever it made any.
@@ -530,6 +531,11 @@ class OcptShotListService extends AbsOcptService {
       await floorPlanService.tombstoneFloorPlanRowsOfShot(
         database: database,
         shotId: shotId,
+        stamps: stamps,
+      );
+      await OcptTakeCascadeOps.tombstoneTakesOfShots(
+        database: database,
+        shotIds: [shotId],
         stamps: stamps,
       );
 

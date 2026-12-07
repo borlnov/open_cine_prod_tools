@@ -122,6 +122,10 @@ abstract final class OcptProjectVersionsRestoreOps {
   /// `shots` and the two `floor_plan_symbols` rows it connects, all restored above it). None of the
   /// five closes a cycle of its own.
   ///
+  /// `takes` come after them: they reference `shots`, restored well above, and the shooting day
+  /// they were made on, whose reference the deferred foreign keys of the whole restore settle; they
+  /// close no cycle either.
+  ///
   /// [payload] arrives already scrubbed of every erased person:
   /// `OcptProjectVersionsService.loadPayload` is what does it, once, for every reader of a payload
   /// alike — see `OcptProjectVersionsPayloadOps.scrubErasedPeople`. None of the schedule tables
@@ -574,6 +578,17 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
+    // `takes` references `shots` and `shooting_days`, both restored well above. A take the version
+    // does not hold is tombstoned, so a restore rewinds the takes along with everything else.
+    await restoreTable(
+      database: database,
+      table: database.ocptTakesTable,
+      payloadRows: payload.takes,
+      rowIdOf: (row) => row.id,
+      tombstonedOf: (row) => row.copyWith(isDeleted: true),
+      stamps: stamps,
+    );
+
     final hasWritten = stamps.hasStamps;
     await stamps.flush(database);
 
@@ -729,6 +744,8 @@ abstract final class OcptProjectVersionsRestoreOps {
         ..insertAll(database.ocptStoryboardAnnotationsTable, payload.storyboardAnnotations)
         ..insertAll(database.ocptFloorPlanSymbolsTable, payload.floorPlanSymbols)
         ..insertAll(database.ocptFloorPlanArrowsTable, payload.floorPlanArrows)
+        // `takes` references `shots` and `shooting_days`, both inserted above.
+        ..insertAll(database.ocptTakesTable, payload.takes)
         ..insertAll(database.ocptRowFieldVersionsTable, payload.rowFieldVersions);
     });
   });

@@ -45,6 +45,7 @@ const ocptOwnershipReferences = <String, Set<String>>{
   'floor_plan_arrows': {'set_id', 'from_symbol_id', 'to_symbol_id'},
   'screenplay_revisions': {'screenplay_id'},
   'active_shots': {'id'},
+  'takes': {'shot_id'},
 };
 
 /// The foreign keys a row can live without, as `table.column` in SQL names: what a restore does not
@@ -78,6 +79,7 @@ const ocptLookupReferences = <String>{
   'shooting_slot_guests.person_id',
   'budget_allowances.person_id',
   'active_shots.shot_id',
+  'takes.shooting_day_id',
   'storyboard_panels.image_asset_id',
   'floor_plan_sets.underlay_asset_id',
   'floor_plan_symbols.overrides_symbol_id',

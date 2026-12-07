@@ -200,6 +200,9 @@ class OcptProjectVersionPayload extends Equatable {
   /// between two floor plan symbols, tombstones included.
   final List<OcptFloorPlanArrowRow> floorPlanArrows;
 
+  /// The `takes` rows of the project: the takes of each shot, tombstones included.
+  final List<OcptTakeRow> takes;
+
   /// The `row_field_versions` stamps of the rows this payload carries.
   ///
   /// A restore rewinds the data, so it has to rewind the per-column stamps a merge resolves
@@ -326,6 +329,7 @@ class OcptProjectVersionPayload extends Equatable {
     required this.floorPlanSets,
     required this.floorPlanSymbols,
     required this.floorPlanArrows,
+    required this.takes,
     required this.rowFieldVersions,
     required this.pageSetup,
     required this.settingsJson,
@@ -371,6 +375,7 @@ class OcptProjectVersionPayload extends Equatable {
       "floorPlanSets: ${floorPlanSets.length}, "
       "floorPlanSymbols: ${floorPlanSymbols.length}, "
       "floorPlanArrows: ${floorPlanArrows.length}, "
+      "takes: ${takes.length}, "
       "rowFieldVersions: ${rowFieldVersions.length}, "
       "pageSetup: $pageSetup, currencyCode: $currencyCode, "
       "minimumRestMinutes: $minimumRestMinutes, screenplayLanguage: $screenplayLanguage, "
@@ -426,6 +431,7 @@ class OcptProjectVersionPayload extends Equatable {
     floorPlanSets,
     floorPlanSymbols,
     floorPlanArrows,
+    takes,
     rowFieldVersions,
     pageSetup,
     settingsJson,

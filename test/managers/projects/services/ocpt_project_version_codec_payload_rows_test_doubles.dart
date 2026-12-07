@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_slot_anchor_edge.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 /// The `sceneBreakdowns` rows of the payload `buildRichPayload` builds.
 List<OcptSceneBreakdownRow> richSceneBreakdowns() => const [
@@ -629,6 +630,37 @@ List<OcptFloorPlanArrowRow> richFloorPlanArrows() => const [
     fromSymbolId: "symbol-2",
     toSymbolId: "symbol-3",
     label: "",
+    isDeleted: true,
+  ),
+];
+
+/// The `takes` rows of the payload `buildRichPayload` builds.
+List<OcptTakeRow> richTakes() => [
+  // A good, circled, timed take.
+  OcptTakeRow(
+    id: "take-1",
+    shotId: "shot-1",
+    takeNumber: 1,
+    shootingDayId: "day-1",
+    result: OcptTakeVerdict.good,
+    isCircled: true,
+    isMos: false,
+    durationMs: 42000,
+    recordedAt: DateTime.utc(2026, 12, 8, 9, 30),
+    sortKey: "a0",
+    isDeleted: false,
+  ),
+  // A take with no verdict, never timed, shot without sound, tombstoned.
+  OcptTakeRow(
+    id: "take-2",
+    shotId: "shot-1",
+    takeNumber: 2,
+    shootingDayId: "day-1",
+    result: OcptTakeVerdict.undecided,
+    isCircled: false,
+    isMos: true,
+    recordedAt: DateTime.utc(2026, 12, 8, 9, 40),
+    sortKey: "a1",
     isDeleted: true,
   ),
 ];

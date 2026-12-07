@@ -54,6 +54,7 @@ import 'package:open_cine_prod_tools/models/ocpt_project_package_import_report.d
 import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_version.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_working_copy_state.dart';
+import 'package:open_cine_prod_tools/models/ocpt_take_timers.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_free_file_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_move_status.dart';
@@ -90,14 +91,11 @@ class OcptProjectsManagerBuilder extends AbsLifeCycleFactory<OcptProjectsManager
 /// shooting schedule, or the project's own spell-check lexicon is delegated to
 /// [screenplayService], [sceneIndexService], [shotListService], [shotCoverageService],
 /// [projectVersionsService], [peopleService], [roleIndexService], [roleCandidatesService],
-/// [locationsService],
-/// [elementsService], [breakdownService], [scheduleService], [assetsService],
-/// [storyboardService], [floorPlanService],
-/// [projectDictionaryService], [projectPackageService], [projectFileCompatibilityService],
-/// [budgetQuoteService], [budgetJournalService], [budgetFinancingService],
-/// [budgetAllowancesService] and [budgetSharingService], the twenty-three services this manager
-/// owns and wires together:
-/// this manager itself is only
+/// [locationsService], [elementsService], [breakdownService], [scheduleService], [assetsService],
+/// [storyboardService], [floorPlanService], [projectDictionaryService], [projectPackageService],
+/// [projectFileCompatibilityService], [budgetQuoteService], [budgetJournalService],
+/// [budgetFinancingService], [budgetAllowancesService] and [budgetSharingService], the
+/// twenty-three services this manager owns and wires together: this manager itself is only
 /// responsible for the lifecycle of the project file (create/open/move/close), for keeping the
 /// properties manager's recent-projects list in sync, and for handing those services the facts
 /// only it holds — the open project's database, the app version, this replica's device id and the
@@ -217,8 +215,11 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   final OcptScheduleService scheduleService;
 
   /// The service used to read and write what the on-set mode keeps of the shoot itself: the shot
-  /// being shot on each shooting day.
+  /// being shot on each shooting day, and its takes.
   final OcptOnSetService onSetService;
+
+  /// The takes being timed and when each started, kept while the on-set mode is left.
+  final OcptTakeTimers takeTimers;
 
   /// The service used to mint and tombstone the `assets` rows referencing a file — a headshot, a
   /// scouting photo, an element's photo, a signed release.
@@ -264,8 +265,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   late final ValueKeeperWithStream<OcptOpenProjectModel?> _currentProject;
 
   /// Get the running build's own app version — see [_appVersion]'s own doc comment for where it
-  /// comes
-  /// from and why it defaults the way it does.
+  /// comes from and why it defaults the way it does.
   ///
   /// Exposed alongside it rather than duplicated: the Partager screen's own pairing call
   /// (`docs/architecture/sync.md`) stamps a freshly published snapshot with this same
@@ -290,8 +290,8 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
 
   /// Class constructor
   ///
-  /// [appLanguageCode] is the injectable seam over reading the app's own UI language, defaulting
-  /// to [LocalesManager]'s `currentLocale`, and read only when a project is created
+  /// [appLanguageCode] is the injectable seam over reading the app's own UI language, defaulting to
+  /// [LocalesManager]'s `currentLocale`, and read only when a project is created
   /// (`_defaultScreenplayLanguageForAppLocale`) — never when this manager is built, so a test only
   /// needs to hand one in when it creates a project.
   ///
@@ -338,7 +338,10 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   }) : _isBusy = false,
        _unsavedChangesReporters = <bool Function()>[],
        _propertiesManager = propertiesManager ?? globalGetIt().get<OcptPropertiesManager>(),
-       _appLanguageCode = appLanguageCode ?? _localesManagerLanguageCode,
+       // Resolved at call time, so nothing needs the locales manager until a project is created.
+       _appLanguageCode =
+           appLanguageCode ??
+           (() => globalGetIt().get<LocalesManager>().currentLocale.languageCode),
        _platformManager = platformManager ?? PlatformManager(),
        sceneIndexService = services.sceneIndexService,
        shotListService = services.shotListService,
@@ -363,6 +366,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
        projectFileCompatibilityService = services.projectFileCompatibilityService,
        breakdownService = services.breakdownService,
        onSetService = services.onSetService,
+       takeTimers = OcptTakeTimers(),
        scheduleService = services.scheduleService;
 
   /// {@macro act_life_cycle.MixinWithLifeCycle.initLifeCycle}
@@ -918,7 +922,10 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     screenplayService: screenplayService,
     propertiesManager: _propertiesManager,
     logger: _logger,
-    onClosed: () => _currentProject.value = null,
+    onClosed: () {
+      takeTimers.clear();
+      _currentProject.value = null;
+    },
   );
 
   /// Update the recent-projects entry for the [currentProject] so it carries the episode count
@@ -948,14 +955,6 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// standard ones while the user has never set any.
   Future<FountainPageMargins> _loadPageMargins() async =>
       await _propertiesManager.pageMargins.load() ?? const FountainPageMargins.standard();
-
-  /// Get the default [OcptAppLanguageCodeGetter]: the language of the app's own UI locale, as
-  /// [LocalesManager] holds it.
-  ///
-  /// Resolved through [globalGetIt] at call time rather than when this manager is built, so
-  /// nothing needs that manager registered until a project is actually created.
-  static String _localesManagerLanguageCode() =>
-      globalGetIt().get<LocalesManager>().currentLocale.languageCode;
 
   /// {@macro act_life_cycle.MixinWithLifeCycleDispose.disposeLifeCycle}
   @override

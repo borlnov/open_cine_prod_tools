@@ -27,9 +27,11 @@ import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_slot_anchor_edge.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_breakdown_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_conflict_field_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
@@ -79,6 +81,7 @@ OcptFieldValueLabels ocptFieldValueLabelsOf(Tr tr, String localeName) {
 /// Get the word of the stored name [raw] of the enumeration held by [column] (`table.column`, the
 /// column spelt in Dart), or null when no enumeration of that column has a value of that name.
 String? _enumLabel(Tr tr, String column, String raw) => switch (column) {
+  'takes.result' => _named(OcptTakeVerdict.values, raw, (v) => ocptTakeVerdictLabel(tr, v)),
   'shots.status' => _named(OcptShotStatus.values, raw, (v) => ocptShotStatusLabel(tr, v)),
   'shots.soundOnlyKind' => _named(
     OcptSoundOnlyKind.values,

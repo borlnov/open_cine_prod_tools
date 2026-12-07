@@ -242,6 +242,10 @@ String? ocptConflictFieldLabel(Tr tr, String tableName, String dartColumnName) =
       'storyboard_annotations.text' => tr.conflictFieldText,
       'floor_plan_symbols.label' => tr.conflictFieldLabel,
       'floor_plan_arrows.label' => tr.conflictFieldLabel,
+      'takes.result' => tr.conflictFieldVerdict,
+      'takes.isCircled' => tr.onSetCircled,
+      'takes.isMos' => tr.shotListInspectorMosLabel,
+      'takes.durationMs' => tr.scheduleInspectorDurationLabel,
       _ => null,
     };
 
@@ -256,6 +260,7 @@ String? ocptConflictObjectKindLabel(Tr tr, String tableName) => switch (tableNam
   'scene_folds' => tr.conflictKindSceneFold,
   'dismissed_alerts' => tr.conflictKindDismissedAlert,
   'active_shots' => tr.conflictKindActiveShot,
+  'takes' => tr.conflictKindTake,
   'sync_devices' => tr.conflictKindDevice,
   'scenes' => tr.conflictKindScene,
   'shots' => tr.conflictKindShot,
@@ -306,6 +311,7 @@ String? ocptConflictObjectKindLabel(Tr tr, String tableName) => switch (tableNam
 
 /// The tables whose objects a French sentence makes feminine.
 const _ocptFeminineKindTables = {
+  'takes',
   'screenplay_revisions',
   'scenes',
   'shot_coverages',

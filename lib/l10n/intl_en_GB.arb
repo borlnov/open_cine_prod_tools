@@ -19038,6 +19038,283 @@
       }
     }
   },
+  "onSetTakeTitle": "Take {number}",
+  "@onSetTakeTitle": {
+    "description": "Title of the take shown in the on-set body",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetTakePreviousLabel": "‹ {number}",
+  "@onSetTakePreviousLabel": {
+    "description": "Button going back to the take before the one shown, labelled by its number",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetTakeNextLabel": "{number} ›",
+  "@onSetTakeNextLabel": {
+    "description": "Button going forward to the take after the one shown, labelled by its number",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetTakePreviousTooltip": "Previous take",
+  "@onSetTakePreviousTooltip": {
+    "description": "Tooltip of the button going back to the previous take",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTakeNextTooltip": "Next take",
+  "@onSetTakeNextTooltip": {
+    "description": "Tooltip of the button going forward to the next take",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTimerStart": "Start",
+  "@onSetTimerStart": {
+    "description": "Word of the round button starting the timer of a take",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTimerStop": "Stop",
+  "@onSetTimerStop": {
+    "description": "Word of the round button stopping the timer of a take",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetVerdictGood": "Good",
+  "@onSetVerdictGood": {
+    "description": "Verdict button and mark saying a take is good",
+    "context": "On-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetVerdictNoGood": "No good",
+  "@onSetVerdictNoGood": {
+    "description": "Verdict button and mark saying a take is no good",
+    "context": "On-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetVerdictUndecided": "No verdict",
+  "@onSetVerdictUndecided": {
+    "description": "Value of a take's verdict when nothing was decided about it",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCircled": "Circled",
+  "@onSetCircled": {
+    "description": "Word of the round button circling a take, kept for the edit",
+    "context": "On-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTakeMenuTooltip": "More",
+  "@onSetTakeMenuTooltip": {
+    "description": "Tooltip of the button opening the menu of a take",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTakeSkipTo": "Skip to number…",
+  "@onSetTakeSkipTo": {
+    "description": "Menu entry choosing the number of the next take",
+    "context": "Menu of a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTakeSkipTitle": "Skip to a take number",
+  "@onSetTakeSkipTitle": {
+    "description": "Title of the dialog choosing the number of the next take",
+    "context": "Dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTakeSkipNumberLabel": "Number of the next take",
+  "@onSetTakeSkipNumberLabel": {
+    "description": "Label of the field of the dialog choosing the number of the next take",
+    "context": "Dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTakeSkipInvalid": "Enter a number above {number}.",
+  "@onSetTakeSkipInvalid": {
+    "description": "Error of the dialog choosing the number of the next take when it is not above the next one",
+    "context": "Dialog",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetTakeSkipAction": "Skip",
+  "@onSetTakeSkipAction": {
+    "description": "Button of the dialog choosing the number of the next take",
+    "context": "Dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCancelAction": "Cancel",
+  "@onSetCancelAction": {
+    "description": "Button dismissing a dialog of the on-set mode without acting",
+    "context": "Dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetMarksLegend": "Marks legend",
+  "@onSetMarksLegend": {
+    "description": "Menu entry and tooltip opening the legend of the marks",
+    "context": "On-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDeleteTake": "Delete take",
+  "@onSetDeleteTake": {
+    "description": "Menu entry deleting a take",
+    "context": "Menu of a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDeleteTakeTitle": "Delete take {number}?",
+  "@onSetDeleteTakeTitle": {
+    "description": "Title of the dialog confirming that a take is deleted",
+    "context": "Dialog",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetDeleteTakeMessage": "Its verdict and its time are lost. When it is the last take of the shot, its number goes to the next one.",
+  "@onSetDeleteTakeMessage": {
+    "description": "Message of the dialog confirming that a take is deleted",
+    "context": "Dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDeleteTakeAction": "Delete",
+  "@onSetDeleteTakeAction": {
+    "description": "Button of the dialog confirming that a take is deleted",
+    "context": "Dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetAddTake": "Take {number}",
+  "@onSetAddTake": {
+    "description": "Central gesture of the bottom bar creating the next take, with its number",
+    "context": "Bottom bar of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetTakesAccess": "Takes",
+  "@onSetTakesAccess": {
+    "description": "Access of the bottom bar opening the log of takes",
+    "context": "Bottom bar of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTakesTitle": "Takes · {code}",
+  "@onSetTakesTitle": {
+    "description": "Title of the log of the takes of a shot, with the shot's code",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetTakesEmpty": "No take for this shot yet.",
+  "@onSetTakesEmpty": {
+    "description": "Text of the log of takes when the shot has none",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNoCircledTake": "No circled take",
+  "@onSetNoCircledTake": {
+    "description": "Line above the button validating a shot that has takes but none circled",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetLegendTitle": "Marks",
+  "@onSetLegendTitle": {
+    "description": "Title of the legend of the marks",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetLegendCircled": "Circled: the take the director keeps for the edit. Its number is circled in the log and on the report.",
+  "@onSetLegendCircled": {
+    "description": "Legend text explaining the circled mark",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetLegendVerdict": "The script supervisor's verdict. Tap again to remove it.",
+  "@onSetLegendVerdict": {
+    "description": "Legend text explaining the verdict marks",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetLegendDeviceOpinion": "The opinion on a camera or a recorder: good, no good, no opinion.",
+  "@onSetLegendDeviceOpinion": {
+    "description": "Legend text explaining the device opinion marks",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindTake": "Take",
+  "@conflictKindTake": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldVerdict": "Verdict",
+  "@conflictFieldVerdict": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictPlaceTake": "Take {number}",
+  "@conflictPlaceTake": {
+    "description": "Step of the place of an object in a conflict card: the take, by its rank",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "conflictKindActiveShot": "Current shot",
   "@conflictKindActiveShot": {
     "description": "Label of a field or kind of object named by a conflict card",

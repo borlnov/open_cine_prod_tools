@@ -73,6 +73,7 @@ abstract final class OcptProjectVersionsPayloadOps {
     'floor_plan_sets',
     'floor_plan_symbols',
     'floor_plan_arrows',
+    'takes',
   ];
 
   /// Read the whole state of the project in [database] into a payload, at [pageMargins].
@@ -133,6 +134,7 @@ abstract final class OcptProjectVersionsPayloadOps {
       floorPlanSets: await database.select(database.ocptFloorPlanSetsTable).get(),
       floorPlanSymbols: await database.select(database.ocptFloorPlanSymbolsTable).get(),
       floorPlanArrows: await database.select(database.ocptFloorPlanArrowsTable).get(),
+      takes: await database.select(database.ocptTakesTable).get(),
       rowFieldVersions: await captureRowFieldVersions(database: database),
       pageSetup: OcptPageSetup(format: info.pageFormat, margins: pageMargins),
       settingsJson: info.settingsJson,
@@ -337,6 +339,8 @@ abstract final class OcptProjectVersionsPayloadOps {
       floorPlanSets: payload.floorPlanSets,
       floorPlanSymbols: payload.floorPlanSymbols,
       floorPlanArrows: payload.floorPlanArrows,
+      // A take names a shot and a day, never a person, so it travels through unchanged.
+      takes: payload.takes,
       rowFieldVersions: payload.rowFieldVersions,
       pageSetup: payload.pageSetup,
       settingsJson: payload.settingsJson,

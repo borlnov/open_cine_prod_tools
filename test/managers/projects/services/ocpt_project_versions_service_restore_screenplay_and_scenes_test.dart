@@ -551,6 +551,7 @@ void main() {
                   floorPlanSets: payload.floorPlanSets,
                   floorPlanSymbols: payload.floorPlanSymbols,
                   floorPlanArrows: payload.floorPlanArrows,
+                  takes: payload.takes,
                   rowFieldVersions: payload.rowFieldVersions,
                   pageSetup: payload.pageSetup,
                   settingsJson: payload.settingsJson,

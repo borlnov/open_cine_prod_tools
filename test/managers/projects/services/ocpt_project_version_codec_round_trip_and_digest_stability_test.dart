@@ -34,6 +34,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_slot_anchor_edge.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 import 'ocpt_project_version_codec_test_doubles.dart';
 
@@ -402,6 +403,43 @@ void main() {
       expect(cameraMove.ctrlYM, isNull);
     });
 
+    test('every column of the takes round trips, verdicts, timing and tombstone included', () {
+      final roundTripped = roundTrip(buildRichPayload());
+
+      final good = roundTripped.takes.firstWhere((row) => row.id == "take-1");
+      expect(good.shotId, "shot-1");
+      expect(good.takeNumber, 1);
+      expect(good.shootingDayId, "day-1");
+      expect(good.result, OcptTakeVerdict.good);
+      expect(good.isCircled, isTrue);
+      expect(good.isMos, isFalse);
+      expect(good.durationMs, 42000);
+      expect(good.recordedAt, DateTime.utc(2026, 12, 8, 9, 30));
+      expect(good.sortKey, "a0");
+      expect(good.isDeleted, isFalse);
+
+      // The tombstone and the null duration are a row like any other: a payload without them would
+      // bring a deleted take back to life on a restore.
+      final tombstone = roundTripped.takes.firstWhere((row) => row.id == "take-2");
+      expect(tombstone.result, OcptTakeVerdict.undecided);
+      expect(tombstone.isMos, isTrue);
+      expect(tombstone.durationMs, isNull);
+      expect(tombstone.isDeleted, isTrue);
+    });
+
+    test('a version written before the takes existed decodes with none', () {
+      final encoded = jsonDecode(codec.encode(buildRichPayload())) as Map<String, dynamic>;
+      final legacy = {
+        for (final entry in encoded.entries)
+          if (entry.key != "takes") entry.key: entry.value,
+        "payloadFormat": 4,
+      };
+
+      final result = codec.decode(jsonEncode(legacy));
+
+      expect(result.value!.takes, isEmpty);
+    });
+
     test('every column of the two breakdown tables round trips, enums and nulls included', () {
       final roundTripped = roundTrip(buildRichPayload());
 
@@ -701,6 +739,7 @@ void main() {
         floorPlanSets: [],
         floorPlanSymbols: [],
         floorPlanArrows: [],
+        takes: [],
         assets: [],
         breakdownTags: [],
         sceneBreakdowns: [],
@@ -776,6 +815,7 @@ void main() {
         floorPlanSets: payload.floorPlanSets,
         floorPlanSymbols: payload.floorPlanSymbols,
         floorPlanArrows: payload.floorPlanArrows,
+        takes: payload.takes,
         assets: payload.assets.reversed.toList(),
         breakdownTags: payload.breakdownTags.reversed.toList(),
         sceneBreakdowns: payload.sceneBreakdowns.reversed.toList(),
@@ -839,6 +879,7 @@ void main() {
         floorPlanSets: payload.floorPlanSets,
         floorPlanSymbols: payload.floorPlanSymbols,
         floorPlanArrows: payload.floorPlanArrows,
+        takes: payload.takes,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,
@@ -910,6 +951,7 @@ void main() {
         floorPlanSets: payload.floorPlanSets,
         floorPlanSymbols: payload.floorPlanSymbols,
         floorPlanArrows: payload.floorPlanArrows,
+        takes: payload.takes,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,

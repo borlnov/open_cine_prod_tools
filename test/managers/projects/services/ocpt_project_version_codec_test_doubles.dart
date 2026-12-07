@@ -78,6 +78,7 @@ OcptProjectVersionPayload buildRichPayload() => OcptProjectVersionPayload(
   floorPlanSets: richFloorPlanSets(),
   floorPlanSymbols: richFloorPlanSymbols(),
   floorPlanArrows: richFloorPlanArrows(),
+  takes: richTakes(),
   rowFieldVersions: richRowFieldVersions(),
   pageSetup: const OcptPageSetup(
     format: OcptPageFormat.a4,

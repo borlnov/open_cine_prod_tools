@@ -542,4 +542,28 @@ abstract final class OcptVersionJsonProductionKeys {
 
   /// This is the key used to stringify or parse the bottom page margin from a JSON object
   static const marginBottomKey = "bottomInches";
+
+  /// This is the key used to stringify or parse the `takes` rows from a JSON object, from payload
+  /// format 5 on: the takes of each shot, as the on-set mode records them.
+  static const takesKey = "takes";
+
+  /// This is the key used to stringify or parse a `takes.takeNumber` column from a JSON object,
+  /// from payload format 5 on.
+  static const takeNumberKey = "takeNumber";
+
+  /// This is the key used to stringify or parse a `takes.result` column, the script supervisor's
+  /// verdict, from a JSON object, from payload format 5 on.
+  static const resultKey = "result";
+
+  /// This is the key used to stringify or parse a `takes.isCircled` column from a JSON object,
+  /// from payload format 5 on.
+  static const isCircledKey = "isCircled";
+
+  /// This is the key used to stringify or parse a `takes.durationMs` column from a JSON object,
+  /// from payload format 5 on.
+  static const durationMsKey = "durationMs";
+
+  /// This is the key used to stringify or parse a `takes.recordedAt` column from a JSON object,
+  /// from payload format 5 on.
+  static const recordedAtKey = "recordedAt";
 }
