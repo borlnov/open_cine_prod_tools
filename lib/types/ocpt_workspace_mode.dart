@@ -5,7 +5,7 @@
 /// A production mode the workspace shell can host, selected through its bottom mode switcher.
 ///
 /// Declared in the order the mode switcher displays them — the order the work happens in (write,
-/// break down, shoot-list, resource, schedule), [budget] last since it is the one that reads every
+/// break down, shoot-list, resource, schedule, shoot), [budget] last since it is the one that reads every
 /// other mode's own figures rather than the one anybody starts from. Not persisted: opening a
 /// project always starts on [OcptWorkspaceMode.screenplay] (`OcptWorkspaceBloc.initAsyncBloc`),
 /// and switching between a project's own episodes leaves whichever mode is active untouched.
@@ -25,6 +25,9 @@ enum OcptWorkspaceMode {
 
   /// The shooting schedule: planning the shoot day by day.
   schedule,
+
+  /// The shoot itself: the day's shots followed on set, from the phone in somebody's hand.
+  onSet,
 
   /// The budget tracker: the production's quote, cash journal, financing and revenue sharing.
   budget;

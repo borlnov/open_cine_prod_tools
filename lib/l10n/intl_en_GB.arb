@@ -1968,6 +1968,13 @@
     "type": "text",
     "placeholders": {}
   },
+  "workspaceModeOnSet": "On set",
+  "@workspaceModeOnSet": {
+    "description": "Name of the on-set production mode",
+    "context": "Displayed under its icon in the workspace's bottom mode switcher, and used as its tooltip",
+    "type": "text",
+    "placeholders": {}
+  },
   "workspaceModeLabelScreenplay": "Screenplay editor",
   "@workspaceModeLabelScreenplay": {
     "description": "Full name of the screenplay production mode",

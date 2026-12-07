@@ -22,6 +22,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_co
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_notice_message.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency_confirmation.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_empty_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_mode_switcher.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
@@ -191,6 +192,13 @@ class _WorkspaceActiveMode extends StatelessWidget {
           final OcptObjectRevealRequest request => request,
           _ => null,
         },
+      ),
+      OcptWorkspaceMode.onSet => OcptWorkspaceEmptyMode(
+        key: key,
+        icon: Icons.videocam_outlined,
+        message: Tr.of(context).workspaceModeComingSoonTooltip(
+          ocptWorkspaceModeLabel(Tr.of(context), OcptWorkspaceMode.onSet),
+        ),
       ),
       OcptWorkspaceMode.shotList => OcptShotListMode(
         key: key,

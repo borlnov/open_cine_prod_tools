@@ -34,6 +34,7 @@ void main() {
     expect(find.text(tr.workspaceModeShotList), findsOneWidget);
     expect(find.text(tr.workspaceModeResources), findsOneWidget);
     expect(find.text(tr.workspaceModeSchedule), findsOneWidget);
+    expect(find.text(tr.workspaceModeOnSet), findsOneWidget);
     expect(find.text(tr.workspaceModeBudget), findsOneWidget);
   });
 
@@ -111,5 +112,41 @@ void main() {
 
       expect(selected, OcptWorkspaceMode.budget);
     });
+
+    for (final width in const [360.0, 390.0]) {
+      testWidgets('fits the seven entries in a ${width.toInt()} px phone, each at least 48 px', (
+        tester,
+      ) async {
+        tester.view.physicalSize = Size(width, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          _wrapInApp(
+            OcptWorkspaceModeSwitcher(activeMode: OcptWorkspaceMode.onSet, onModeSelected: (_) {}),
+          ),
+        );
+        // A RenderFlex overflow raises through the framework, which fails the test here.
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(OcptWorkspaceMode.values, hasLength(7));
+
+        final entries = find.descendant(
+          of: find.byType(OcptWorkspaceModeSwitcher),
+          matching: find.byType(InkWell),
+        );
+        expect(entries, findsNWidgets(7));
+
+        var totalWidth = 0.0;
+        for (var index = 0; index < 7; index++) {
+          final entryWidth = tester.getSize(entries.at(index)).width;
+          expect(entryWidth, greaterThanOrEqualTo(48));
+          totalWidth += entryWidth;
+        }
+        expect(totalWidth, lessThanOrEqualTo(width + 0.01));
+      });
+    }
   });
 }

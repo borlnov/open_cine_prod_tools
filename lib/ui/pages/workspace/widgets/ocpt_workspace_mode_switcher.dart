@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
@@ -11,24 +13,28 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart'
 /// The width of one mode entry with its label, wide enough for the longest one without wrapping.
 const _entryWidth = 110.0;
 
-/// The width of one mode entry once the band drops its labels for icons alone, wide enough for the
-/// tapped icon and its active wash without crowding its neighbours.
+/// The widest one mode entry gets once the band drops its labels for icons alone, wide enough for
+/// the tapped icon and its active wash without crowding its neighbours.
+///
+/// A row too narrow for every entry at this width shares what it has between them instead, which
+/// is what keeps seven entries inside a 360 px phone (about 51 px each, above the 48 px a finger
+/// needs).
 const _iconOnlyEntryWidth = 56.0;
 
 /// The persistent bottom band choosing which production mode fills the rest of the window: one
 /// entry per [OcptWorkspaceMode], icon over label, the active one tinted `primary` over a soft
 /// wash, the others `onSurfaceVariant` over transparent.
 ///
-/// Every mode is selectable (decision: a disabled bar reads as a bug), and every one of them is
-/// implemented today. The "coming soon" corner marker [_OcptWorkspaceModeIcon] carries is dormant
+/// Every mode is selectable (decision: a disabled bar reads as a bug). The "coming soon" corner marker [_OcptWorkspaceModeIcon] carries is dormant
 /// rather than removed: [OcptWorkspaceMode.isImplemented] stays an explicit, extensible check
 /// rather than a bare `true` for exactly this reason, so a mode added ahead of its own content
 /// finds the marker already wired rather than having to reinvent it.
 ///
 /// The band drops its labels for icons alone once the row is too narrow for the full labelled band
-/// (`OcptWorkspaceMode.values.length * _entryWidth`), so all six modes stay reachable on a phone
-/// instead of overflowing; each entry keeps its label as its tooltip. This is a pure width
-/// reduction, so the widget stays presentational and reads no platform.
+/// (`OcptWorkspaceMode.values.length * _entryWidth`), so every mode stays reachable on a phone
+/// instead of overflowing; each entry keeps its label as its tooltip. The icon-only entries share
+/// the row between them, never wider than [_iconOnlyEntryWidth]. This is a pure width reduction,
+/// so the widget stays presentational and reads no platform.
 class OcptWorkspaceModeSwitcher extends StatelessWidget {
   /// The currently active mode.
   final OcptWorkspaceMode activeMode;
@@ -62,6 +68,12 @@ class OcptWorkspaceModeSwitcher extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final showLabel = constraints.maxWidth >= labelledBandWidth;
+          final entryWidth = showLabel
+              ? _entryWidth
+              : math.min(
+                  _iconOnlyEntryWidth,
+                  constraints.maxWidth / OcptWorkspaceMode.values.length,
+                );
 
           return Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -71,6 +83,7 @@ class OcptWorkspaceModeSwitcher extends StatelessWidget {
                   mode: mode,
                   isActive: mode == activeMode,
                   showLabel: showLabel,
+                  width: entryWidth,
                   openConflictCount: openConflictCounts[mode] ?? 0,
                   onTap: () => onModeSelected(mode),
                 ),
@@ -92,6 +105,7 @@ String ocptWorkspaceModeLabel(Tr tr, OcptWorkspaceMode mode) => switch (mode) {
   OcptWorkspaceMode.shotList => tr.workspaceModeShotList,
   OcptWorkspaceMode.resources => tr.workspaceModeResources,
   OcptWorkspaceMode.schedule => tr.workspaceModeSchedule,
+  OcptWorkspaceMode.onSet => tr.workspaceModeOnSet,
   OcptWorkspaceMode.budget => tr.workspaceModeBudget,
 };
 
@@ -102,6 +116,7 @@ IconData _iconFor(OcptWorkspaceMode mode) => switch (mode) {
   OcptWorkspaceMode.shotList => Icons.movie_filter_outlined,
   OcptWorkspaceMode.resources => Icons.groups_outlined,
   OcptWorkspaceMode.schedule => Icons.calendar_month_outlined,
+  OcptWorkspaceMode.onSet => Icons.videocam_outlined,
   OcptWorkspaceMode.budget => Icons.payments_outlined,
 };
 
@@ -117,6 +132,9 @@ class _OcptWorkspaceModeEntry extends StatelessWidget {
   /// narrower, its label carried by the tooltip alone — the band's reduction on a narrow row.
   final bool showLabel;
 
+  /// The width of the entry.
+  final double width;
+
   /// How many conflicts wait for a decision in [mode], shown as a dot on its icon when above zero.
   final int openConflictCount;
 
@@ -128,6 +146,7 @@ class _OcptWorkspaceModeEntry extends StatelessWidget {
     required this.mode,
     required this.isActive,
     required this.showLabel,
+    required this.width,
     required this.openConflictCount,
     required this.onTap,
   });
@@ -145,7 +164,7 @@ class _OcptWorkspaceModeEntry extends StatelessWidget {
         : baseTooltip;
 
     return SizedBox(
-      width: showLabel ? _entryWidth : _iconOnlyEntryWidth,
+      width: width,
       child: Tooltip(
         message: tooltip,
         child: InkWell(
