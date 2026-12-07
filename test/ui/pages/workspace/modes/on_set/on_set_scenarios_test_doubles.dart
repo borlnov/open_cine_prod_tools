@@ -19,6 +19,7 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
+import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_mode.dart';
@@ -33,15 +34,26 @@ import '../../../../../ocpt_result_expectations.dart';
 const onSetScenarioScreenplay =
     "INT. KITCHEN - DAY\n\nSAM enters.\n\nSAM\nHello.\n\nEXT. GARDEN - NIGHT\n\nAction two.\n";
 
-/// A router manager that records the pops it was asked for instead of navigating.
+/// The navigator of the scenarios' app, which the router pops a dialog off.
+final onSetScenarioNavigatorKey = GlobalKey<NavigatorState>();
+
+/// A router manager that records the pops it was asked for, and closes the dialog on top of the
+/// scenarios' navigator when there is one, instead of navigating.
 class OnSetScenarioRouterManager extends OcptRouterManager {
   /// The number of pops since the router was built.
   int popCount = 0;
 
-  /// Count the pop.
+  /// Whether a widget test has mounted the scenarios' app, so that its navigator can be asked.
+  bool isNavigatorMounted = false;
+
+  /// Count the pop, and pop the route on top of the navigator when it is not the home one.
   @override
   void pop<Y extends Object?>([Y? result]) {
     popCount++;
+    final navigator = isNavigatorMounted ? onSetScenarioNavigatorKey.currentState : null;
+    if (navigator != null && navigator.canPop()) {
+      navigator.pop(result);
+    }
   }
 }
 
@@ -90,6 +102,7 @@ class OnSetScenarioHarness {
   Future<void> setUp() async {
     await propertiesManager.onSetTextSize.store(OcptOnSetTextSize.normal);
     routerManager.popCount = 0;
+    routerManager.isNavigatorMounted = false;
 
     tempDir = await Directory.systemTemp.createTemp("ocpt_on_set_scenarios_");
     final result = await projectsManager.createProject(
@@ -152,6 +165,20 @@ class OnSetScenarioHarness {
     return ids;
   }
 
+  /// Make [shotId] the shot being shot on [dayId], straight in the database.
+  Future<void> designate(String dayId, String shotId) => projectsManager.onSetService
+      .setActiveShot(database: database, dayId: dayId, shotId: shotId)
+      .okOrFail;
+
+  /// Create the next take of [shotId] on [dayId] straight in the database, returning its id.
+  Future<String> seedTake(String dayId, String shotId) => projectsManager.onSetService
+      .createTake(database: database, shotId: shotId, shootingDayId: dayId)
+      .valueOrFail;
+
+  /// Read every live take back from the database, by shot then by number.
+  Future<List<OcptTake>> readTakes() =>
+      projectsManager.onSetService.loadTakes(database: database).valueOrFail;
+
   /// Create a shooting day on [date], returning its id.
   Future<String> seedDay(DateTime date) =>
       projectsManager.scheduleService.createDay(database: database, date: date).valueOrFail;
@@ -176,6 +203,7 @@ class OnSetScenarioHarness {
   /// Wrap [child] with the localization delegates, the theme, a scaffold, and the workspace bloc a
   /// production mode expects its page to provide.
   Widget wrap(Widget child) => MaterialApp(
+    navigatorKey: onSetScenarioNavigatorKey,
     theme: ocpt_theme.ocptTheme.lightThemeData,
     localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
     supportedLocales: Tr.delegate.supportedLocales,
@@ -197,6 +225,7 @@ class OnSetScenarioHarness {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    routerManager.isNavigatorMounted = true;
     await tester.pumpWidget(wrap(OcptOnSetMode(metrics: metrics)));
     await tester.pumpAndSettle();
   }

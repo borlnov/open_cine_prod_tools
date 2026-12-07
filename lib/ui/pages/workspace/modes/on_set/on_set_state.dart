@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_selection_cause.dart';
@@ -48,6 +49,9 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
 
   /// The shot being shot on each day, keyed by the day's id.
   final Map<String, OcptActiveShot> activeShots;
+
+  /// The live takes of each shot, keyed by the shot's id, in take number order.
+  final Map<String, List<OcptTake>> takesByShotId;
 
   /// The id of the day the mode follows, or null while the project has none.
   final String? selectedDayId;
@@ -101,6 +105,9 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
   OcptShootingDay? get selectedDay =>
       selectedDayId == null ? null : schedule?.daysById[selectedDayId];
 
+  /// Get the live takes of the shot [shotId], in take number order.
+  List<OcptTake> takesOf(String shotId) => takesByShotId[shotId] ?? const [];
+
   /// Get the shot being shot on the selected day, or null when none was designated or the
   /// designated one is gone.
   OcptShot? get liveShot {
@@ -143,6 +150,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     required this.shotLists,
     required this.episodes,
     required this.activeShots,
+    required this.takesByShotId,
     required this.selectedDayId,
     required this.consultedShotId,
     required this.panel,
@@ -161,6 +169,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
       shotLists = const [],
       episodes = const [],
       activeShots = const {},
+      takesByShotId = const {},
       selectedDayId = null,
       consultedShotId = null,
       panel = OcptOnSetPanel.none,
@@ -180,6 +189,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     List<OcptShotListSnapshot>? shotLists,
     List<OcptEpisode>? episodes,
     Map<String, OcptActiveShot>? activeShots,
+    Map<String, List<OcptTake>>? takesByShotId,
     String? selectedDayId,
     bool forceSelectedDayIdValue = false,
     String? consultedShotId,
@@ -197,6 +207,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     shotLists: shotLists ?? this.shotLists,
     episodes: episodes ?? this.episodes,
     activeShots: activeShots ?? this.activeShots,
+    takesByShotId: takesByShotId ?? this.takesByShotId,
     selectedDayId: forceSelectedDayIdValue ? selectedDayId : (selectedDayId ?? this.selectedDayId),
     consultedShotId: forceConsultedShotIdValue
         ? consultedShotId
@@ -219,6 +230,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     shotLists,
     episodes,
     activeShots,
+    takesByShotId,
     selectedDayId,
     consultedShotId,
     panel,

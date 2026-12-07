@@ -8,7 +8,9 @@ import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_take_number.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
@@ -17,15 +19,23 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_even
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bottom_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_day_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_legend_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_live_band.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_next_up_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_no_day_screen.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_banner.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_skip_take_dialog.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_takes_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 
 /// The centre of the on-set mode: a phone-shaped column, at most [maxWidth] wide and centred on a
 /// wider screen, holding either the shot being shot over its body, or a sheet (the day, what is
@@ -82,74 +92,115 @@ class _OcptOnSetDayColumn extends StatelessWidget {
   /// Class constructor
   const _OcptOnSetDayColumn({required this.state});
 
-  /// Build the column.
+  /// Build the column, following the takes bloc for the take looked at and its timer.
   @override
-  Widget build(BuildContext context) {
-    final tr = Tr.of(context);
-    final modeBloc = context.read<OcptOnSetBloc>();
-    final shotBloc = context.read<OcptOnSetShotBloc>();
-    final isReadOnly = state.isReadOnly;
-    final liveShot = state.liveShot;
-    final next = liveShot == null ? null : ocptOnSetShotAfter(state.lines, liveShot.id);
-    final isProgressOffered =
-        !state.isConsulting && liveShot?.status == OcptShotStatus.shot && next != null;
+  Widget build(BuildContext context) => BlocBuilder<OcptOnSetTakesBloc, OcptOnSetTakesState>(
+    builder: (context, takesState) {
+      final tr = Tr.of(context);
+      final modeBloc = context.read<OcptOnSetBloc>();
+      final shotBloc = context.read<OcptOnSetShotBloc>();
+      final takesBloc = context.read<OcptOnSetTakesBloc>();
+      final isReadOnly = state.isReadOnly;
+      final liveShot = state.liveShot;
+      final next = liveShot == null ? null : ocptOnSetShotAfter(state.lines, liveShot.id);
+      final isProgressOffered =
+          !state.isConsulting && liveShot?.status == OcptShotStatus.shot && next != null;
+      final nextTakeNumber = ocptNextTakeNumber(
+        liveNumbers: [
+          if (liveShot != null)
+            for (final take in state.takesOf(liveShot.id)) take.takeNumber,
+        ],
+        skipTo: takesState.skipToNumber,
+      );
 
-    final String? gestureLabel;
-    final VoidCallback? onGesture;
-    if (state.isConsulting) {
-      gestureLabel = tr.onSetBackToLive;
-      onGesture = () => modeBloc.add(const OcptOnSetLiveRestoredEvent());
-    } else if (isProgressOffered && !isReadOnly) {
-      gestureLabel = tr.onSetProgressGesture(state.validatedShotCount, state.dayShots.length);
-      onGesture = () => shotBloc.add(OcptOnSetShotDesignatedEvent(shotId: next.id));
-    } else {
-      gestureLabel = null;
-      onGesture = null;
-    }
+      final String? gestureLabel;
+      final IconData? gestureIcon;
+      final VoidCallback? onGesture;
+      if (state.isConsulting) {
+        gestureLabel = tr.onSetBackToLive;
+        gestureIcon = null;
+        onGesture = () => modeBloc.add(const OcptOnSetLiveRestoredEvent());
+      } else if (isProgressOffered && !isReadOnly) {
+        gestureLabel = tr.onSetProgressGesture(state.validatedShotCount, state.dayShots.length);
+        gestureIcon = null;
+        onGesture = () => shotBloc.add(OcptOnSetShotDesignatedEvent(shotId: next.id));
+      } else if (liveShot != null && !isReadOnly) {
+        gestureLabel = tr.onSetAddTake(nextTakeNumber);
+        gestureIcon = Icons.add;
+        onGesture = () => takesBloc.add(const OcptOnSetTakeAddedEvent());
+      } else {
+        gestureLabel = null;
+        gestureIcon = null;
+        onGesture = null;
+      }
 
-    return Column(
-      children: [
-        Expanded(
-          child: switch (state.panel) {
-            OcptOnSetPanel.day => OcptOnSetDaySheet(
-              days: state.days,
-              selectedDayId: state.selectedDayId,
-              textSize: state.textSize,
-              onDaySelected: (dayId) => modeBloc.add(OcptOnSetDaySelectedEvent(dayId: dayId)),
-              onTextSizeSelected: (size) =>
-                  modeBloc.add(OcptOnSetTextSizeSelectedEvent(textSize: size)),
-              onClosed: () => modeBloc.add(const OcptOnSetPanelClosedEvent()),
-            ),
-            OcptOnSetPanel.nextUp => OcptOnSetNextUpSheet(
-              lines: state.lines,
-              liveShotId: liveShot?.id,
-              onShotSelected: (shotId) => modeBloc.add(OcptOnSetShotConsultedEvent(shotId: shotId)),
-              onClosed: () => modeBloc.add(const OcptOnSetPanelClosedEvent()),
-            ),
-            OcptOnSetPanel.none => _OcptOnSetShotArea(
-              state: state,
-              shot: state.shownShot,
-              liveShot: liveShot,
-              isReadOnly: isReadOnly,
-            ),
-          },
-        ),
-        OcptOnSetBottomBar(
-          gestureLabel: gestureLabel,
-          onGestureRequested: onGesture,
-          isNextUpOpen: state.panel == OcptOnSetPanel.nextUp,
-          onNextUpRequested: () =>
-              modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.nextUp)),
-        ),
-      ],
-    );
-  }
+      return Column(
+        children: [
+          Expanded(
+            child: switch (state.panel) {
+              OcptOnSetPanel.day => OcptOnSetDaySheet(
+                days: state.days,
+                selectedDayId: state.selectedDayId,
+                textSize: state.textSize,
+                onDaySelected: (dayId) => modeBloc.add(OcptOnSetDaySelectedEvent(dayId: dayId)),
+                onTextSizeSelected: (size) =>
+                    modeBloc.add(OcptOnSetTextSizeSelectedEvent(textSize: size)),
+                onClosed: () => modeBloc.add(const OcptOnSetPanelClosedEvent()),
+              ),
+              OcptOnSetPanel.nextUp => OcptOnSetNextUpSheet(
+                lines: state.lines,
+                liveShotId: liveShot?.id,
+                onShotSelected: (shotId) =>
+                    modeBloc.add(OcptOnSetShotConsultedEvent(shotId: shotId)),
+                onClosed: () => modeBloc.add(const OcptOnSetPanelClosedEvent()),
+              ),
+              OcptOnSetPanel.takes => OcptOnSetTakesSheet(
+                shotCode: state.shownShot == null ? '' : ocptShotCodeLabelOf(tr, state.shownShot!),
+                takes: state.shownShot == null ? const [] : state.takesOf(state.shownShot!.id),
+                onTakeSelected: (takeNumber) {
+                  takesBloc.add(OcptOnSetTakeReviewedEvent(takeNumber: takeNumber));
+                  modeBloc.add(const OcptOnSetPanelClosedEvent());
+                },
+                onLegendRequested: () =>
+                    modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.legend)),
+                onClosed: () => modeBloc.add(const OcptOnSetPanelClosedEvent()),
+              ),
+              OcptOnSetPanel.legend => OcptOnSetLegendSheet(
+                onClosed: () => modeBloc.add(const OcptOnSetPanelClosedEvent()),
+              ),
+              OcptOnSetPanel.none => _OcptOnSetShotArea(
+                state: state,
+                takesState: takesState,
+                shot: state.shownShot,
+                liveShot: liveShot,
+                isReadOnly: isReadOnly,
+              ),
+            },
+          ),
+          OcptOnSetBottomBar(
+            gestureLabel: gestureLabel,
+            gestureIcon: gestureIcon,
+            onGestureRequested: onGesture,
+            isTakesOpen: state.panel == OcptOnSetPanel.takes,
+            onTakesRequested: () =>
+                modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.takes)),
+            isNextUpOpen: state.panel == OcptOnSetPanel.nextUp,
+            onNextUpRequested: () =>
+                modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.nextUp)),
+          ),
+        ],
+      );
+    },
+  );
 }
 
 /// The shot area: the live band while another shot is viewed, the banner and the body.
 class _OcptOnSetShotArea extends StatelessWidget {
   /// The mode's state.
   final OcptOnSetState state;
+
+  /// The state of the takes view.
+  final OcptOnSetTakesState takesState;
 
   /// The shot shown, or null while there is none.
   final OcptShot? shot;
@@ -163,6 +214,7 @@ class _OcptOnSetShotArea extends StatelessWidget {
   /// Class constructor
   const _OcptOnSetShotArea({
     required this.state,
+    required this.takesState,
     required this.shot,
     required this.liveShot,
     required this.isReadOnly,
@@ -175,6 +227,7 @@ class _OcptOnSetShotArea extends StatelessWidget {
     final theme = Theme.of(context);
     final modeBloc = context.read<OcptOnSetBloc>();
     final shotBloc = context.read<OcptOnSetShotBloc>();
+    final takesBloc = context.read<OcptOnSetTakesBloc>();
     final current = shot;
 
     if (current == null) {
@@ -203,6 +256,18 @@ class _OcptOnSetShotArea extends StatelessWidget {
       );
     }
 
+    final takes = state.takesOf(current.id);
+    final reviewedNumber = takesState.reviewedTakeNumber;
+    final index = takes.isEmpty
+        ? -1
+        : (reviewedNumber == null
+              ? takes.length - 1
+              : takes.indexWhere((take) => take.takeNumber == reviewedNumber));
+    final take = index < 0 ? (takes.isEmpty ? null : takes.last) : takes[index];
+    final position = take == null ? -1 : takes.indexOf(take);
+    final previous = position > 0 ? takes[position - 1] : null;
+    final following = position >= 0 && position < takes.length - 1 ? takes[position + 1] : null;
+
     return Column(
       children: [
         if (state.isConsulting)
@@ -215,6 +280,39 @@ class _OcptOnSetShotArea extends StatelessWidget {
           child: OcptOnSetBody(
             shot: current,
             isConsulted: state.isConsulting,
+            take: take,
+            previousTakeNumber: previous?.takeNumber,
+            nextTakeNumber: following?.takeNumber,
+            timerStartedAt: take == null ? null : takesState.startedAtByTakeId[take.id],
+            hasCircledTake: takes.any((candidate) => candidate.isCircled),
+            onPreviousRequested: previous == null
+                ? null
+                : () => takesBloc.add(OcptOnSetTakeReviewedEvent(takeNumber: previous.takeNumber)),
+            onNextRequested: following == null
+                ? null
+                : () => takesBloc.add(OcptOnSetTakeReviewedEvent(takeNumber: following.takeNumber)),
+            onTimerStartRequested: isReadOnly || take == null
+                ? null
+                : () => takesBloc.add(OcptOnSetTakeTimerStartedEvent(takeId: take.id)),
+            onTimerStopRequested: isReadOnly || take == null
+                ? null
+                : () => takesBloc.add(OcptOnSetTakeTimerStoppedEvent(takeId: take.id)),
+            onVerdictSelected: isReadOnly || take == null
+                ? null
+                : (verdict) => takesBloc.add(
+                    OcptOnSetTakeVerdictSelectedEvent(takeId: take.id, verdict: verdict),
+                  ),
+            onCircledToggled: isReadOnly || take == null
+                ? null
+                : () => takesBloc.add(OcptOnSetTakeCircledToggledEvent(takeId: take.id)),
+            onLegendRequested: () =>
+                modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.legend)),
+            onSkipRequested: isReadOnly || state.isConsulting
+                ? null
+                : () => _requestSkip(context, takes, takesBloc),
+            onDeleteRequested: isReadOnly || take == null
+                ? null
+                : () => _requestDeletion(context, take, takesBloc),
             onValidateRequested: isReadOnly
                 ? null
                 : () => shotBloc.add(OcptOnSetShotValidatedEvent(shotId: current.id)),
@@ -231,5 +329,41 @@ class _OcptOnSetShotArea extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  /// Ask which number the next take carries, then tell the takes bloc.
+  Future<void> _requestSkip(
+    BuildContext context,
+    List<OcptTake> takes,
+    OcptOnSetTakesBloc takesBloc,
+  ) async {
+    final nextNumber = ocptNextTakeNumber(liveNumbers: [for (final take in takes) take.takeNumber]);
+    final number = await OcptOnSetSkipTakeDialog.show(context, nextNumber: nextNumber);
+    if (number == null) {
+      return;
+    }
+
+    takesBloc.add(OcptOnSetTakeSkipRequestedEvent(takeNumber: number));
+  }
+
+  /// Ask `OcptConfirmDialog` whether [take] really is to be deleted, then tell the takes bloc.
+  Future<void> _requestDeletion(
+    BuildContext context,
+    OcptTake take,
+    OcptOnSetTakesBloc takesBloc,
+  ) async {
+    final tr = Tr.of(context);
+    final confirmed = await OcptConfirmDialog.show(
+      context,
+      title: tr.onSetDeleteTakeTitle(take.takeNumber),
+      message: tr.onSetDeleteTakeMessage,
+      cancelLabel: tr.onSetCancelAction,
+      confirmLabel: tr.onSetDeleteTakeAction,
+    );
+    if (confirmed != true) {
+      return;
+    }
+
+    takesBloc.add(OcptOnSetTakeDeletedEvent(takeId: take.id));
   }
 }

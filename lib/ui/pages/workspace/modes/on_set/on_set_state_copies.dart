@@ -6,6 +6,7 @@ import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_selection_cause.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
@@ -23,6 +24,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     required List<OcptShotListSnapshot> shotLists,
     required List<OcptEpisode> episodes,
     required Map<String, OcptActiveShot> activeShots,
+    required Map<String, List<OcptTake>> takesByShotId,
     required String? selectedDayId,
     required OcptOnSetTextSize textSize,
   }) => copyWith(
@@ -33,6 +35,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     shotLists: shotLists,
     episodes: episodes,
     activeShots: activeShots,
+    takesByShotId: takesByShotId,
     selectedDayId: selectedDayId,
     forceSelectedDayIdValue: true,
     forceConsultedShotIdValue: true,
@@ -81,9 +84,16 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     );
   }
 
-  /// Copy this state with the designations a reload read.
-  OcptOnSetState copyWithReloadedActiveShots({required Map<String, OcptActiveShot> activeShots}) =>
-      copyWith(activeShots: activeShots, reloadEpoch: reloadEpoch + 1);
+  /// Copy this state with the designations and the takes a reload read, each given part replacing
+  /// its counterpart.
+  OcptOnSetState copyWithReloadedOnSet({
+    required Map<String, OcptActiveShot>? activeShots,
+    required Map<String, List<OcptTake>>? takesByShotId,
+  }) => copyWith(
+    activeShots: activeShots,
+    takesByShotId: takesByShotId,
+    reloadEpoch: reloadEpoch + 1,
+  );
 
   /// Copy this state with [panel] open, or no sheet when it is already the open one.
   OcptOnSetState copyWithPanelToggled({required OcptOnSetPanel panel}) =>

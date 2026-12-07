@@ -19315,6 +19315,13 @@
       }
     }
   },
+  "onSetDayFollowed": "Followed",
+  "@onSetDayFollowed": {
+    "description": "Word marking the shooting day the mode follows in the list of days",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
   "conflictKindActiveShot": "Current shot",
   "@conflictKindActiveShot": {
     "description": "Label of a field or kind of object named by a conflict card",

@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -153,6 +154,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     OcptScheduleSnapshot? schedule;
     OcptShotListsRead? shotLists;
     Map<String, OcptActiveShot>? activeShots;
+    Map<String, List<OcptTake>>? takesByShotId;
 
     // A switch statement over an enum must name every value: a scope added to the enum does not
     // compile until it is read here.
@@ -173,7 +175,13 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
             return false;
           }
 
+          final takesRead = await _onSetService.loadTakes(database: project.database);
+          if (takesRead.isError) {
+            return false;
+          }
+
           activeShots = read.value;
+          takesByShotId = _groupByShot(takesRead.value!);
       }
     }
 
@@ -198,7 +206,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     }
 
     if (activeShots != null) {
-      emitter(state.copyWithReloadedActiveShots(activeShots: activeShots));
+      emitter(state.copyWithReloadedOnSet(activeShots: activeShots, takesByShotId: takesByShotId));
     }
 
     return true;
@@ -234,6 +242,11 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
         return false;
       }
 
+      final takesRead = await _onSetService.loadTakes(database: project.database);
+      if (takesRead.isError) {
+        return false;
+      }
+
       final schedule = scheduleRead.value!;
       final shotLists = shotListsRead.value!;
       emitter(
@@ -244,12 +257,23 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
           shotLists: shotLists.shotLists,
           episodes: shotLists.episodes,
           activeShots: activeShotsRead.value!,
+          takesByShotId: _groupByShot(takesRead.value!),
           selectedDayId: ocptOnSetDefaultDay(schedule.days, DateTime.now())?.id,
           textSize: textSize,
         ),
       );
       return true;
     });
+  }
+
+  /// Group [takes], which come ordered by shot then by number, by the id of their shot.
+  Map<String, List<OcptTake>> _groupByShot(List<OcptTake> takes) {
+    final byShot = <String, List<OcptTake>>{};
+    for (final take in takes) {
+      byShot.putIfAbsent(take.shotId, () => []).add(take);
+    }
+
+    return byShot;
   }
 
   /// Read every live episode's own whole shot list through the read every mode of the project

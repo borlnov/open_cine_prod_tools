@@ -2593,6 +2593,7 @@
   "conflictKindTake": "Prise",
   "conflictFieldVerdict": "Verdict",
   "conflictPlaceTake": "Prise {number}",
+  "onSetDayFollowed": "Suivie",
   "conflictKindActiveShot": "Plan en cours",
   "conflictKindDevice": "Appareil",
   "conflictKindScene": "Séquence",

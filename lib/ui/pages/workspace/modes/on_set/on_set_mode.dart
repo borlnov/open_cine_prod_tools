@@ -16,6 +16,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_conflict_host.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_status_bar_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_view.dart';
@@ -49,15 +52,32 @@ class OcptOnSetMode extends StatelessWidget {
         lazy: false,
         create: (context) => OcptOnSetShotBloc(modeBloc: context.read<OcptOnSetBloc>()),
       ),
+      BlocProvider(
+        lazy: false,
+        create: (context) => OcptOnSetTakesBloc(modeBloc: context.read<OcptOnSetBloc>()),
+      ),
     ],
     child: OcptOnSetConflictHost(
       request: objectRevealRequest,
-      child: BlocListener<OcptOnSetShotBloc, OcptOnSetShotState>(
-        listenWhen: (previous, current) => !previous.hasWriteError && current.hasWriteError,
-        listener: (context, state) {
-          ocptShowNotice(context, Tr.of(context).onSetWriteError, isError: true);
-          context.read<OcptOnSetShotBloc>().add(const OcptOnSetShotWriteErrorDismissedEvent());
-        },
+      child: MultiBlocListener(
+        listeners: [
+          BlocListener<OcptOnSetShotBloc, OcptOnSetShotState>(
+            listenWhen: (previous, current) => !previous.hasWriteError && current.hasWriteError,
+            listener: (context, state) {
+              ocptShowNotice(context, Tr.of(context).onSetWriteError, isError: true);
+              context.read<OcptOnSetShotBloc>().add(const OcptOnSetShotWriteErrorDismissedEvent());
+            },
+          ),
+          BlocListener<OcptOnSetTakesBloc, OcptOnSetTakesState>(
+            listenWhen: (previous, current) => !previous.hasWriteError && current.hasWriteError,
+            listener: (context, state) {
+              ocptShowNotice(context, Tr.of(context).onSetWriteError, isError: true);
+              context.read<OcptOnSetTakesBloc>().add(
+                const OcptOnSetTakesWriteErrorDismissedEvent(),
+              );
+            },
+          ),
+        ],
         child: _OnSetShell(
           metrics:
               metrics ??

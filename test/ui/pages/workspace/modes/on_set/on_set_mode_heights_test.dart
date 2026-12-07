@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bottom_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_view.dart';
@@ -178,6 +179,89 @@ void main() {
           expect(tester.takeException(), isNull);
         },
       );
+    }
+  }
+
+  /// Seed a day with a shot being shot that already has three takes, a verdict and a circle.
+  Future<void> seedShotWithTakes() async {
+    final shotIds = await harness.seedShots(2);
+    final dayId = await harness.seedDayWithShots(DateTime(2099, 3), shotIds);
+    await harness.designate(dayId, shotIds.first);
+    final service = harness.projectsManager.onSetService;
+    for (var index = 0; index < 3; index++) {
+      final takeId = await harness.seedTake(dayId, shotIds.first);
+      if (index == 1) {
+        await service
+            .setTakeVerdict(
+              database: harness.database,
+              takeId: takeId,
+              verdict: OcptTakeVerdict.good,
+            )
+            .okOrFail;
+        await service
+            .setTakeCircled(database: harness.database, takeId: takeId, isCircled: true)
+            .okOrFail;
+      }
+    }
+  }
+
+  for (final (metrics, heights) in [
+    (OcptOnSetMetrics.touch, _allowedHeights),
+    (OcptOnSetMetrics.pointer, _pointerHeights),
+  ]) {
+    testWidgets("the take body, the log and the legend keep every target on the allowed heights "
+        "with the ${metrics.large} px metrics", (tester) async {
+      await seedShotWithTakes();
+      await harness.mount(tester, metrics: metrics);
+      final tr = harness.trOf(tester);
+
+      void expectAllowedHeights() {
+        for (final element in _targets().evaluate()) {
+          final height = tester.getSize(find.byWidget(element.widget)).height;
+          expect(heights, contains(height), reason: "${element.widget.runtimeType}");
+        }
+      }
+
+      // The body: the neighbour button, the menu, the round buttons, the verdict row.
+      expect(find.byTooltip(tr.onSetTakeMenuTooltip), findsOneWidget);
+      expectAllowedHeights();
+      final bannerTop = tester.getTopLeft(find.byType(OcptOnSetShotBanner)).dy;
+      final barTop = tester.getTopLeft(find.byType(OcptOnSetBottomBar)).dy;
+
+      // The log of takes, then its legend.
+      await harness.tap(tester, find.text(tr.onSetTakesAccess));
+      expect(find.byType(ListTile), findsNWidgets(3));
+      expectAllowedHeights();
+      await harness.tap(tester, find.byTooltip(tr.onSetMarksLegend));
+      expectAllowedHeights();
+      await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
+
+      // Whatever the sheets did, the banner and the bar are where they were.
+      expect(tester.getTopLeft(find.byType(OcptOnSetShotBanner)).dy, bannerTop);
+      expect(tester.getTopLeft(find.byType(OcptOnSetBottomBar)).dy, barTop);
+      expect(tester.getSize(find.byType(OcptOnSetBottomBar)).height, metrics.medium + 24);
+    });
+
+    for (final textSize in OcptOnSetTextSize.values) {
+      testWidgets("the take body, the log and the legend do not overflow with the "
+          "${metrics.large} px metrics and the ${textSize.name} text", (tester) async {
+        await seedShotWithTakes();
+        await harness.propertiesManager.onSetTextSize.store(textSize);
+        await harness.mount(tester, metrics: metrics);
+        final tr = harness.trOf(tester);
+
+        // The menu, its entries, then a past take, the log and the legend: a layout overflow fails
+        // the test on its own.
+        await harness.tap(tester, find.byTooltip(tr.onSetTakeMenuTooltip));
+        await harness.tap(tester, find.text(tr.onSetMarksLegend));
+        await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
+        await harness.tap(tester, find.widgetWithText(OutlinedButton, tr.onSetTimerStart));
+        await harness.tap(tester, find.text(tr.onSetTakePreviousLabel(2)));
+        await harness.tap(tester, find.text(tr.onSetTakesAccess));
+        await harness.tap(tester, find.byTooltip(tr.onSetMarksLegend));
+
+        expect(tester.takeException(), isNull);
+      });
     }
   }
 

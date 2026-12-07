@@ -118,7 +118,7 @@ class _OcptOnSetNextUpRow extends StatelessWidget {
           trailing: shot.isSoundOnly
               ? const Icon(Icons.mic_none)
               : shot.status == OcptShotStatus.shot
-              ? const Icon(Icons.check)
+              ? Text(tr.onSetStatusValidated)
               : null,
           onTap: () => onShotSelected(shot.id),
         ),

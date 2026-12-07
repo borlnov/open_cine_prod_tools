@@ -76,7 +76,7 @@ class OcptOnSetDaySheet extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  trailing: day.id == selectedDayId ? const Icon(Icons.check) : null,
+                  trailing: day.id == selectedDayId ? Text(tr.onSetDayFollowed) : null,
                   onTap: () => onDaySelected(day.id),
                 ),
               );

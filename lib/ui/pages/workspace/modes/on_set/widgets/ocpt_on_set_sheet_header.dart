@@ -15,8 +15,16 @@ class OcptOnSetSheetHeader extends StatelessWidget {
   /// Called when the close button is pressed.
   final VoidCallback onClosed;
 
+  /// The buttons shown before the close button, if any.
+  final List<Widget> actions;
+
   /// Class constructor
-  const OcptOnSetSheetHeader({super.key, required this.title, required this.onClosed});
+  const OcptOnSetSheetHeader({
+    super.key,
+    required this.title,
+    required this.onClosed,
+    this.actions = const [],
+  });
 
   /// Build the header as a [SizedBox] holding a [Row].
   @override
@@ -26,7 +34,15 @@ class OcptOnSetSheetHeader extends StatelessWidget {
       padding: const EdgeInsets.only(left: 16, right: 4),
       child: Row(
         children: [
-          Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ),
+          ...actions,
           IconButton(
             tooltip: Tr.of(context).onSetSheetCloseTooltip,
             onPressed: onClosed,

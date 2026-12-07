@@ -13,4 +13,10 @@ enum OcptOnSetPanel {
 
   /// What the day still holds, in the order the schedule runs it.
   nextUp,
+
+  /// The log of the takes of the shot shown, the most recent first.
+  takes,
+
+  /// The legend of the marks: the verdict, the opinion of a device and the circled take.
+  legend,
 }
