@@ -2,13 +2,16 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_slot_anchor_edge.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 import 'ocpt_result_expectations.dart';
 
@@ -162,6 +165,33 @@ Future<void> seedSchedule({
   await place(day1Cafe, shotsByScene[0]![2], 40);
   await place(day1Cafe, shotsByScene[0]![3], 40);
   await milestone(day1Cafe, OcptShootingBlockKind.wrap, 30);
+
+  // The first shot of the day is shot: two takes lost to a passing boat, the third one circled.
+  final onSetService = OcptOnSetService(
+    logger: const SilentLogger(),
+    deviceId: scheduleService.deviceId,
+  );
+  final shotOfTheDay = shotsByScene[0]![0];
+  for (final (verdict, durationMs) in [
+    (OcptTakeVerdict.noGood, 41000),
+    (OcptTakeVerdict.noGood, 12000),
+    (OcptTakeVerdict.good, 68000),
+  ]) {
+    final takeId = await onSetService
+        .createTake(database: database, shotId: shotOfTheDay, shootingDayId: day1)
+        .valueOrFail;
+    await onSetService
+        .setTakeVerdict(database: database, takeId: takeId, verdict: verdict)
+        .okOrFail;
+    await onSetService
+        .setTakeDuration(database: database, takeId: takeId, durationMs: durationMs)
+        .okOrFail;
+    if (verdict == OcptTakeVerdict.good) {
+      await onSetService
+          .setTakeCircled(database: database, takeId: takeId, isCircled: true)
+          .okOrFail;
+    }
+  }
 
   final day1Pier = (await scheduleService
       .createSlot(
