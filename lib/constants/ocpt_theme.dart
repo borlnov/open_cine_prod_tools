@@ -171,6 +171,22 @@ ButtonStyle ocptOnSetLargeButtonStyle(OcptOnSetMetrics metrics) => ButtonStyle(
   maximumSize: WidgetStatePropertyAll(Size.fromHeight(metrics.large)),
 );
 
+/// Get the style of a button of the on-set mode that is small by nature — a button going to the
+/// previous or the next take — which is [OcptOnSetMetrics.small] high.
+ButtonStyle ocptOnSetSmallButtonStyle(OcptOnSetMetrics metrics) => ButtonStyle(
+  minimumSize: WidgetStatePropertyAll(Size(metrics.small, metrics.small)),
+  maximumSize: WidgetStatePropertyAll(Size.fromHeight(metrics.small)),
+);
+
+/// Get the style of a round button of the on-set mode — the timer, the circling of a take — whose
+/// diameter is [OcptOnSetMetrics.large].
+ButtonStyle ocptOnSetRoundButtonStyle(OcptOnSetMetrics metrics) => ButtonStyle(
+  minimumSize: WidgetStatePropertyAll(Size.square(metrics.large)),
+  maximumSize: WidgetStatePropertyAll(Size.square(metrics.large)),
+  padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+  shape: const WidgetStatePropertyAll(CircleBorder()),
+);
+
 /// The opacity applied to [ColorScheme.primary] for a selected control's background (an icon
 /// button toggled on, the active entry of the mode switcher), so the tint reads as a soft wash
 /// rather than a solid fill.
