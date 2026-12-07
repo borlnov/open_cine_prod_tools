@@ -6,12 +6,19 @@
         {
             "path": "."
         },
+        // No other root holding Dart packages: a workspace root is analyzed whole by the Dart
+        // analyzer, which ignores a `dart.analysisExcludedFolders` entry naming the root itself.
+        // The home folder holds the Flutter SDK, the pub cache and the Android SDK, and actlibs
+        // holds 76 packages, each its own analysis context; actlibs stays browsable inside the
+        // project's own root, whose analysis_options.yaml excludes it. So only the two home
+        // folders worth browsing are opened.
         {
-            "name": "actlibs",
-            "path": "actlibs"
+            "name": "~/.claude",
+            "path": "/home/debian/.claude"
         },
         {
-            "path": "/home/debian"
+            "name": "~/OpenCineProdTools",
+            "path": "/home/debian/OpenCineProdTools"
         }
     ],
     "settings": {
@@ -26,15 +33,12 @@
         "search.exclude": {
             "worktrees": true
         },
-        // The home folder (the Flutter SDK, the pub cache, the Android SDK) and the actlibs
-        // submodule are open for browsing, not for analysis: as workspace roots of their own,
-        // the Dart analyzer would index all of them and grow past several gigabytes. Absolute
-        // paths, since a relative one is read against each workspace root in turn.
         "dart.analysisExcludedFolders": [
-            "worktrees",
-            "/workspaces/open_cine_prod_tools/actlibs",
-            "/home/debian"
+            "worktrees"
         ],
+        // The container's own SDK, so that a path set in the host's user settings (a Windows
+        // path, say) is not searched for inside the container.
+        "dart.flutterSdkPath": "/home/debian/flutter",
         "dart.lineLength": 100,
         "editor.rulers": [
             100
