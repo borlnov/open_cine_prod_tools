@@ -349,11 +349,11 @@ class OcptConflictService extends AbsOcptService {
         final row = await fileDatabase
             .customSelect(
               'SELECT '
-              '(SELECT COUNT(*) || ":" || COALESCE(MAX(detected_at), 0) || ":" || '
+              "(SELECT COUNT(*) || ':' || COALESCE(MAX(detected_at), 0) || ':' || "
               'COALESCE(SUM(is_deleted), 0) FROM sync_conflicts) AS conflicts, '
-              '(SELECT COUNT(*) || ":" || COALESCE(SUM(is_deleted), 0) '
+              "(SELECT COUNT(*) || ':' || COALESCE(SUM(is_deleted), 0) "
               'FROM sync_conflict_decisions) AS decisions, '
-              '(SELECT COUNT(*) || ":" || COALESCE(SUM(version), 0) FROM row_field_versions '
+              "(SELECT COUNT(*) || ':' || COALESCE(SUM(version), 0) FROM row_field_versions "
               'WHERE row_id IN (SELECT row_id FROM sync_conflicts WHERE is_deleted = 0)) AS stamps',
             )
             .getSingle();

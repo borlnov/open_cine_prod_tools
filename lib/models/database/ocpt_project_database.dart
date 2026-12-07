@@ -157,6 +157,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
+import 'package:sqlite3/sqlite3.dart' show Database;
 
 part '../../generated/models/database/ocpt_project_database.g.dart';
 
@@ -419,7 +420,9 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
   );
 
   /// Open (creating it if needed) the project database stored at [file].
-  OcptProjectDatabase(File file) : isPreview = false, super(NativeDatabase(file));
+  OcptProjectDatabase(File file)
+    : isPreview = false,
+      super(NativeDatabase(file, setup: _refuseDoubleQuotedStrings));
 
   /// Open the project database stored at [file] while another [OcptProjectDatabase] is still
   /// open on a different file: the destination of `OcptProjectsManager.moveCurrentProject`, which
@@ -481,7 +484,7 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
   static QueryExecutor _alongsideExecutor(File file) {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-    return NativeDatabase(file);
+    return NativeDatabase(file, setup: _refuseDoubleQuotedStrings);
   }
 
   /// Get the in-memory executor [OcptProjectDatabase.memory] runs on.
@@ -497,6 +500,17 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
       driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     }
 
-    return NativeDatabase.memory();
+    return NativeDatabase.memory(setup: _refuseDoubleQuotedStrings);
+  }
+
+  /// Refuse double-quoted string literals on [database], whatever SQLite build it runs on.
+  ///
+  /// SQL reads a double-quoted token as an identifier, and SQLite only falls back to a string
+  /// literal when it is built to. The build the app ships (`sqlite3_flutter_libs`) is not
+  /// (`SQLITE_DQS=0`), while the system `libsqlite3` the tests run on is: a query writing `":"`
+  /// passed every test and failed to prepare in the app. Turning the fallback off on every
+  /// connection gives the tests the dialect the app runs.
+  static void _refuseDoubleQuotedStrings(Database database) {
+    database.config.doubleQuotedStringLiterals = false;
   }
 }
