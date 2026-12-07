@@ -27,9 +27,7 @@ import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/ocpt_role_candidate.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
-import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_scene_display_number.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_schedule_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -42,8 +40,8 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_project
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_project_versions_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_page_setup_loading.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_shot_lists_read.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_event.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_shot_lists_read.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock.dart';
 
@@ -278,7 +276,7 @@ class OcptScheduleBloc extends BlocForMixin<OcptScheduleState>
     }
 
     OcptScheduleSnapshot? snapshot;
-    OcptScheduleShotListsRead? shotLists;
+    OcptShotListsRead? shotLists;
 
     // A switch statement over an enum must name every value: a scope added to the enum does not
     // compile until it is read here.
@@ -555,70 +553,16 @@ class OcptScheduleBloc extends BlocForMixin<OcptScheduleState>
     );
   }
 
-  /// Read every live episode's own whole shot list, in the same order — the schedule reading
-  /// across the whole project rather than one screenplay (`docs/adr/0019`): a shooting day belongs
-  /// to no episode, and regularly places shots of more than one.
-  ///
-  /// The episodes are read through [_projectsManager]'s own `screenplayService` (never through
-  /// [_shotListService], which `OcptScreenplayService` already depends on), each with its own
-  /// number from `ocptEpisodePrefixNumberOf` (null on a single-episode project), and answered
-  /// alongside their shot lists: a second read right after could disagree with this one if an
-  /// episode was renamed or reordered in between. Each episode's storyboard is read right after its
-  /// shot list, and only the first panel's image of every shot is kept: it is what a shot row draws
-  /// as its thumbnail. Answers the first failure met in place of the episodes and their shot lists.
+  /// Read every live episode's own whole shot list, in the same order, through the read every mode
+  /// of the project shares (`ocptReadShotLists`).
   @useResult
-  Future<OcptDatabaseResult<OcptScheduleShotListsRead>> _loadShotLists(
-    OcptOpenProjectModel project,
-  ) async {
-    final database = project.database;
-    final episodesRead = await _projectsManager.screenplayService.loadEpisodes(database: database);
-    if (episodesRead.isError) {
-      return OcptDatabaseResult(status: episodesRead.status, extraInfo: episodesRead.extraInfo);
-    }
-
-    final episodes = episodesRead.value!;
-    final shotLists = <OcptShotListSnapshot>[];
-    final thumbnailPathByShotId = <String, String>{};
-    for (final episode in episodes) {
-      final shotListRead = await _shotListService.loadShotList(
-        database: database,
-        screenplayId: episode.id,
-        episodeNumber: ocptEpisodePrefixNumberOf(episodes: episodes, screenplayId: episode.id),
+  Future<OcptDatabaseResult<OcptShotListsRead>> _loadShotLists(OcptOpenProjectModel project) =>
+      ocptReadShotLists(
+        project: project,
+        screenplayService: _projectsManager.screenplayService,
+        shotListService: _shotListService,
+        storyboardService: _storyboardService,
       );
-      if (shotListRead.isError) {
-        return OcptDatabaseResult(status: shotListRead.status, extraInfo: shotListRead.extraInfo);
-      }
-
-      shotLists.add(shotListRead.value!);
-
-      final storyboardRead = await _storyboardService.loadStoryboard(
-        database: database,
-        screenplayId: episode.id,
-      );
-      if (storyboardRead.isError) {
-        return OcptDatabaseResult(
-          status: storyboardRead.status,
-          extraInfo: storyboardRead.extraInfo,
-        );
-      }
-
-      for (final entry in storyboardRead.value!.panelsByShotId.entries) {
-        final imagePath = entry.value.firstOrNull?.imagePath;
-        if (imagePath != null) {
-          thumbnailPathByShotId[entry.key] = imagePath;
-        }
-      }
-    }
-
-    return OcptDatabaseResult(
-      status: OcptDatabaseStatus.ok,
-      value: (
-        episodes: episodes,
-        shotLists: shotLists,
-        storyboardThumbnailPathByShotId: thumbnailPathByShotId,
-      ),
-    );
-  }
 
   /// Leave the workspace: flushes any pending field edit, closes the current project, and
   /// navigates back to the home page.
