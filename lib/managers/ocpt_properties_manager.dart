@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/types/ocpt_breakdown_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
 import 'package:open_cine_prod_tools/types/ocpt_first_weekday.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
 import 'package:open_cine_prod_tools/types/ocpt_schedule_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_centre_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_column.dart';
@@ -88,6 +89,12 @@ class OcptPropertiesManager extends AbstractPropertiesManager
   /// Loading it returns null if nothing has been stored yet, which is equivalent to
   /// [OcptEditorMode.styled].
   final SharedPrefsItemWithParser<OcptEditorMode, String> editorMode;
+
+  /// This is the key used to store the size of the on-set mode's text, on this device only.
+  ///
+  /// Loading it returns null if nothing has been stored yet, which is equivalent to
+  /// [OcptOnSetTextSize.normal].
+  final SharedPrefsItemWithParser<OcptOnSetTextSize, String> onSetTextSize;
 
   /// This is the key used to store which day a week starts on, app-wide.
   ///
@@ -299,6 +306,11 @@ class OcptPropertiesManager extends AbstractPropertiesManager
       editorMode = SharedPrefsItemWithParser<OcptEditorMode, String>(
         "EDITOR_MODE",
         parser: _parseEditorMode,
+        castTo: (value) => value.name,
+      ),
+      onSetTextSize = SharedPrefsItemWithParser<OcptOnSetTextSize, String>(
+        "ON_SET_TEXT_SIZE",
+        parser: _parseOnSetTextSize,
         castTo: (value) => value.name,
       ),
       firstWeekday = SharedPrefsItemWithParser<OcptFirstWeekday, String>(
@@ -515,6 +527,23 @@ class OcptPropertiesManager extends AbstractPropertiesManager
     _logger.w(
       "The editor mode stored in the local storage: $value, isn't a known editor "
       "mode, we can't convert it",
+    );
+    return null;
+  }
+
+  /// Parse the [value] stored in the local storage to the wanted [OcptOnSetTextSize].
+  ///
+  /// Returns null if the [value] doesn't match any of the [OcptOnSetTextSize] values.
+  static OcptOnSetTextSize? _parseOnSetTextSize(String value) {
+    for (final size in OcptOnSetTextSize.values) {
+      if (size.name == value) {
+        return size;
+      }
+    }
+
+    _logger.w(
+      "The on-set text size stored in the local storage: $value, isn't a known size, we can't "
+      "convert it",
     );
     return null;
   }

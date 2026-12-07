@@ -1,0 +1,230 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'package:act_flutter_utility/act_flutter_utility.dart';
+import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
+import 'package:open_cine_prod_tools/models/ocpt_schedule_plan_snapshot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
+import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_selection_cause.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
+import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_mode_state.dart';
+
+export 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state_copies.dart';
+
+/// The state of `OcptOnSetBloc`: everything the on-set mode reads from the project, the day and the
+/// shot it follows, and its chrome.
+///
+/// The mode follows **one day at a time** ([selectedDayId]) and, on that day, **one shot**: the
+/// current one ([liveShot], what the crew designated) or, while somebody looks at another
+/// ([consultedShotId]), the one looked at. The current shot is the day's `active_shots` row, shared
+/// with every device; the shot looked at is this device's alone.
+class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
+    with MixinOcptModeState<OcptOnSetState> {
+  /// Whether the mode is still reading the project.
+  final bool isLoading;
+
+  /// The name of the open project.
+  final String title;
+
+  /// Whether what the mode shows is a version previewed read-only: what writes is then withheld.
+  final bool isReadOnly;
+
+  /// The project's whole schedule, or null before the first read.
+  final OcptScheduleSnapshot? schedule;
+
+  /// Every episode's own shot list, in the order of [episodes].
+  final List<OcptShotListSnapshot> shotLists;
+
+  /// The project's live episodes.
+  final List<OcptEpisode> episodes;
+
+  /// The shot being shot on each day, keyed by the day's id.
+  final Map<String, OcptActiveShot> activeShots;
+
+  /// The id of the day the mode follows, or null while the project has none.
+  final String? selectedDayId;
+
+  /// The id of the shot looked at, or null while the mode shows the current one.
+  final String? consultedShotId;
+
+  /// The sheet shown over the banner and the body, if any.
+  final OcptOnSetPanel panel;
+
+  /// The size of the text, a preference of this device.
+  final OcptOnSetTextSize textSize;
+
+  /// {@macro open_cine_prod_tools.MixinOcptModeState.reloadEpoch}
+  @override
+  final int reloadEpoch;
+
+  /// {@macro open_cine_prod_tools.MixinOcptModeState.selectionEpoch}
+  @override
+  final int selectionEpoch;
+
+  /// Why the selection moved last.
+  final OcptOnSetSelectionCause selectionCause;
+
+  /// What the schedule and the shot lists give together, built once on first read.
+  ///
+  /// The catalogues the schedule's own alerts read (locations, cast, address book) are left empty:
+  /// this mode only reads the day's blocks, their hours and their shots.
+  late final OcptSchedulePlanSnapshot? plan = schedule == null
+      ? null
+      : OcptSchedulePlanSnapshot.build(
+          schedule: schedule!,
+          shotLists: shotLists,
+          episodes: episodes,
+          locations: const [],
+          roles: const [],
+          people: const [],
+          elements: const [],
+          minimumRestMinutes: null,
+        );
+
+  /// What the selected day holds, in the order the schedule runs it.
+  late final List<OcptOnSetLine> lines = selectedDayId == null || plan == null
+      ? const []
+      : ocptOnSetLinesOfDay(plan!, selectedDayId!);
+
+  /// Get the live shooting days, in day order.
+  List<OcptShootingDay> get days => schedule?.days ?? const [];
+
+  /// Get the day the mode follows, or null.
+  OcptShootingDay? get selectedDay =>
+      selectedDayId == null ? null : schedule?.daysById[selectedDayId];
+
+  /// Get the shot being shot on the selected day, or null when none was designated or the
+  /// designated one is gone.
+  OcptShot? get liveShot {
+    final shotId = activeShots[selectedDayId]?.shotId;
+
+    return shotId == null ? null : plan?.shotsById[shotId];
+  }
+
+  /// Get the shot looked at, or null while the mode shows the current one (or when the shot looked
+  /// at is gone).
+  OcptShot? get consultedShot => consultedShotId == null ? null : plan?.shotsById[consultedShotId];
+
+  /// Tell whether another shot than the current one is looked at.
+  bool get isConsulting => consultedShot != null && consultedShot!.id != liveShot?.id;
+
+  /// Get the shot the banner and the body are about.
+  OcptShot? get shownShot => isConsulting ? consultedShot : liveShot;
+
+  /// Get the shot lines of the selected day, once per shot.
+  List<OcptShot> get dayShots {
+    final seen = <String>{};
+
+    return [
+      for (final line in lines)
+        if (line is OcptOnSetShotLine && seen.add(line.shot.id)) line.shot,
+    ];
+  }
+
+  /// Get how many shots of the selected day are validated.
+  int get validatedShotCount => dayShots.where((shot) => shot.status == OcptShotStatus.shot).length;
+
+  /// Class constructor
+  ///
+  /// Not `const`: [plan] and [lines] are `late final` fields.
+  OcptOnSetState({
+    required this.isLoading,
+    required this.title,
+    required this.isReadOnly,
+    required this.schedule,
+    required this.shotLists,
+    required this.episodes,
+    required this.activeShots,
+    required this.selectedDayId,
+    required this.consultedShotId,
+    required this.panel,
+    required this.textSize,
+    required this.reloadEpoch,
+    required this.selectionEpoch,
+    required this.selectionCause,
+  });
+
+  /// Init class constructor
+  OcptOnSetState.init()
+    : isLoading = true,
+      title = "",
+      isReadOnly = false,
+      schedule = null,
+      shotLists = const [],
+      episodes = const [],
+      activeShots = const {},
+      selectedDayId = null,
+      consultedShotId = null,
+      panel = OcptOnSetPanel.none,
+      textSize = OcptOnSetTextSize.normal,
+      reloadEpoch = 0,
+      selectionEpoch = 0,
+      selectionCause = OcptOnSetSelectionCause.none;
+
+  /// Copy this state, replacing the given fields. A nullable field is cleared by its `force…Value`
+  /// flag, since null alone means "keep".
+  @override
+  OcptOnSetState copyWith({
+    bool? isLoading,
+    String? title,
+    bool? isReadOnly,
+    OcptScheduleSnapshot? schedule,
+    List<OcptShotListSnapshot>? shotLists,
+    List<OcptEpisode>? episodes,
+    Map<String, OcptActiveShot>? activeShots,
+    String? selectedDayId,
+    bool forceSelectedDayIdValue = false,
+    String? consultedShotId,
+    bool forceConsultedShotIdValue = false,
+    OcptOnSetPanel? panel,
+    OcptOnSetTextSize? textSize,
+    int? reloadEpoch,
+    int? selectionEpoch,
+    OcptOnSetSelectionCause? selectionCause,
+  }) => OcptOnSetState(
+    isLoading: isLoading ?? this.isLoading,
+    title: title ?? this.title,
+    isReadOnly: isReadOnly ?? this.isReadOnly,
+    schedule: schedule ?? this.schedule,
+    shotLists: shotLists ?? this.shotLists,
+    episodes: episodes ?? this.episodes,
+    activeShots: activeShots ?? this.activeShots,
+    selectedDayId: forceSelectedDayIdValue ? selectedDayId : (selectedDayId ?? this.selectedDayId),
+    consultedShotId: forceConsultedShotIdValue
+        ? consultedShotId
+        : (consultedShotId ?? this.consultedShotId),
+    panel: panel ?? this.panel,
+    textSize: textSize ?? this.textSize,
+    reloadEpoch: reloadEpoch ?? this.reloadEpoch,
+    selectionEpoch: selectionEpoch ?? this.selectionEpoch,
+    selectionCause: selectionCause ?? this.selectionCause,
+  );
+
+  /// {@macro act_flutter_utility.BlocStateForMixin.props}
+  @override
+  List<Object?> get props => [
+    ...super.props,
+    isLoading,
+    title,
+    isReadOnly,
+    schedule,
+    shotLists,
+    episodes,
+    activeShots,
+    selectedDayId,
+    consultedShotId,
+    panel,
+    textSize,
+    reloadEpoch,
+    selectionEpoch,
+    selectionCause,
+  ];
+}

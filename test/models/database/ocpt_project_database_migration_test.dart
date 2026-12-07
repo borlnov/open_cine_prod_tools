@@ -98,7 +98,8 @@ void main() {
     expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);
   });
 
-  test('a v6 database migrates to v7, keeping its shots and gaining the sound columns', () async {
+  test('a v6 database migrates to v7, keeping its shots and gaining the sound columns and the '
+      'active shots', () async {
     final tempDir = Directory.systemTemp.createTempSync('ocpt_migration_v6_to_v7_test_');
     addTearDown(() => tempDir.delete(recursive: true));
     final filePath = p.join(tempDir.path, 'movie.ocpt');
@@ -125,6 +126,7 @@ void main() {
     sqlite3.open(filePath)
       ..execute('ALTER TABLE shots DROP COLUMN is_mos')
       ..execute('ALTER TABLE shots DROP COLUMN sound_only_kind')
+      ..execute('DROP TABLE active_shots')
       ..execute('PRAGMA user_version = 6')
       ..dispose();
 
@@ -136,6 +138,9 @@ void main() {
     expect(shot.framing, 'Low angle');
     expect(shot.isMos, isFalse);
     expect(shot.soundOnlyKind, isNull);
+
+    // The shot being shot on each day starts empty, and takes a row once one is designated.
+    expect(await migrated.select(migrated.ocptActiveShotsTable).get(), isEmpty);
 
     final userVersion = await migrated.customSelect('PRAGMA user_version').getSingle();
     expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);

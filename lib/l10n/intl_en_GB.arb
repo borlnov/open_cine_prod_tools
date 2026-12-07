@@ -18820,6 +18820,231 @@
     "type": "text",
     "placeholders": {}
   },
+  "workspaceModeLabelOnSet": "On set",
+  "@workspaceModeLabelOnSet": {
+    "description": "Full name of the on-set production mode",
+    "context": "Displayed muted in the workspace toolbar, naming the active mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDayChipTooltip": "Day and display",
+  "@onSetDayChipTooltip": {
+    "description": "Tooltip of the on-set mode's toolbar chip",
+    "context": "Opens the sheet choosing the shooting day and the text size",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSheetDayTitle": "Day",
+  "@onSetSheetDayTitle": {
+    "description": "Title of the day section of the on-set settings sheet",
+    "context": "Over the list of shooting days",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSheetTextSizeTitle": "Text size",
+  "@onSetSheetTextSizeTitle": {
+    "description": "Title of the text size section of the on-set settings sheet",
+    "context": "Over the three sizes",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTextSizeNormal": "Normal",
+  "@onSetTextSizeNormal": {
+    "description": "Label of the default text size of the on-set mode",
+    "context": "Segment of the text size choice",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTextSizeLarge": "Large",
+  "@onSetTextSizeLarge": {
+    "description": "Label of the large text size of the on-set mode",
+    "context": "Segment of the text size choice",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTextSizeExtraLarge": "Extra large",
+  "@onSetTextSizeExtraLarge": {
+    "description": "Label of the largest text size of the on-set mode",
+    "context": "Segment of the text size choice",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSheetCloseTooltip": "Close",
+  "@onSetSheetCloseTooltip": {
+    "description": "Tooltip of the close button of an on-set sheet",
+    "context": "Icon button in the header of a sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNextUpTitle": "Next up",
+  "@onSetNextUpTitle": {
+    "description": "Title of the on-set list of what the day still holds, and label of the bottom bar's access to it",
+    "context": "Bottom bar and sheet header",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNextUpEmpty": "Nothing is planned for this day.",
+  "@onSetNextUpEmpty": {
+    "description": "Line shown by the next up list when the selected day holds no block",
+    "context": "Next up sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNoCurrentShot": "No current shot",
+  "@onSetNoCurrentShot": {
+    "description": "Banner text when no shot is being shot on the selected day",
+    "context": "Shot banner",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNoCurrentShotHint": "Pick the shot to shoot in Next up.",
+  "@onSetNoCurrentShotHint": {
+    "description": "Body text when no shot is being shot on the selected day",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNoTake": "No take for this shot",
+  "@onSetNoTake": {
+    "description": "Body text of a shot that has no take yet",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetValidateShot": "Validate shot",
+  "@onSetValidateShot": {
+    "description": "Button saying that a shot is done",
+    "context": "Full-width button of the on-set body",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetUndoValidation": "Undo validation",
+  "@onSetUndoValidation": {
+    "description": "Button putting a validated shot back to be shot",
+    "context": "Menu of the validated status chip",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRedoShot": "To redo",
+  "@onSetRedoShot": {
+    "description": "Button telling that a validated shot is to be shot again, and label of that status",
+    "context": "Menu of the validated status chip, and status chip",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetStatusInProgress": "In progress",
+  "@onSetStatusInProgress": {
+    "description": "Status of the shot being shot",
+    "context": "Status chip of the shot banner",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetStatusValidated": "Validated",
+  "@onSetStatusValidated": {
+    "description": "Status of a shot that was validated",
+    "context": "Status chip of the shot banner",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetConsulted": "Viewed",
+  "@onSetConsulted": {
+    "description": "Word before the code of a shot that is looked at without being the current one",
+    "context": "Shot banner while another shot is viewed",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetLiveBand": "Live: {code} ▸",
+  "@onSetLiveBand": {
+    "description": "Band bringing back to the current shot while another one is viewed",
+    "context": "Band over the shot banner",
+    "type": "text",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetMakeCurrent": "Make it the current shot",
+  "@onSetMakeCurrent": {
+    "description": "Button designating the viewed shot as the one being shot",
+    "context": "Full-width button of the on-set body",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetBackToLive": "Live ▸",
+  "@onSetBackToLive": {
+    "description": "Bottom bar gesture bringing back to the current shot",
+    "context": "Bottom bar",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNextShotGesture": "{code} ▸",
+  "@onSetNextShotGesture": {
+    "description": "Bottom bar gesture designating the shot after the validated one",
+    "context": "Bottom bar",
+    "type": "text",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetProgressGesture": "{done}/{total} ▸",
+  "@onSetProgressGesture": {
+    "description": "Bottom bar gesture moving on to the next shot of the day once the current one is validated, showing how many shots are done",
+    "context": "Centre of the on-set bottom bar",
+    "type": "text",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetNoDayTitle": "No shooting day planned",
+  "@onSetNoDayTitle": {
+    "description": "Message shown when the project holds no shooting day",
+    "context": "Empty state of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetOpenSchedule": "Open the Schedule",
+  "@onSetOpenSchedule": {
+    "description": "Button switching to the schedule mode",
+    "context": "Empty state of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetWriteError": "The change could not be saved.",
+  "@onSetWriteError": {
+    "description": "Notice shown when a write of the on-set mode failed",
+    "context": "Snack bar",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetStatusBarShots": "Shots {done}/{total}",
+  "@onSetStatusBarShots": {
+    "description": "Counter of the on-set status bar: validated shots over the shots of the day",
+    "context": "Status bar",
+    "type": "text",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictKindActiveShot": "Current shot",
+  "@conflictKindActiveShot": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
   "conflictKindDevice": "Device",
   "@conflictKindDevice": {
     "description": "Label of a field or kind of object named by a conflict card",

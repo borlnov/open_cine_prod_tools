@@ -32,6 +32,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_shar
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_dictionary_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_file_compatibility_service.dart';
@@ -215,6 +216,10 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// convocations, and each day's timetable.
   final OcptScheduleService scheduleService;
 
+  /// The service used to read and write what the on-set mode keeps of the shoot itself: the shot
+  /// being shot on each shooting day.
+  final OcptOnSetService onSetService;
+
   /// The service used to mint and tombstone the `assets` rows referencing a file — a headshot, a
   /// scouting photo, an element's photo, a signed release.
   final OcptAssetsService assetsService;
@@ -357,6 +362,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
        projectPackageService = services.projectPackageService,
        projectFileCompatibilityService = services.projectFileCompatibilityService,
        breakdownService = services.breakdownService,
+       onSetService = services.onSetService,
        scheduleService = services.scheduleService;
 
   /// {@macro act_life_cycle.MixinWithLifeCycle.initLifeCycle}
@@ -387,6 +393,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     await projectFileCompatibilityService.initLifeCycle();
     await breakdownService.initLifeCycle();
     await scheduleService.initLifeCycle();
+    await onSetService.initLifeCycle();
 
     _logger.i("The projects manager started");
   }
@@ -961,6 +968,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     }
 
     await _currentProject.disposeLifeCycle();
+    await onSetService.disposeLifeCycle();
     await scheduleService.disposeLifeCycle();
     await breakdownService.disposeLifeCycle();
     await projectFileCompatibilityService.disposeLifeCycle();

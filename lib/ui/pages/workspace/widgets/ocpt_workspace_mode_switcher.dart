@@ -25,10 +25,11 @@ const _iconOnlyEntryWidth = 56.0;
 /// entry per [OcptWorkspaceMode], icon over label, the active one tinted `primary` over a soft
 /// wash, the others `onSurfaceVariant` over transparent.
 ///
-/// Every mode is selectable (decision: a disabled bar reads as a bug). The "coming soon" corner marker [_OcptWorkspaceModeIcon] carries is dormant
-/// rather than removed: [OcptWorkspaceMode.isImplemented] stays an explicit, extensible check
-/// rather than a bare `true` for exactly this reason, so a mode added ahead of its own content
-/// finds the marker already wired rather than having to reinvent it.
+/// Every mode is selectable (decision: a disabled bar reads as a bug). The "coming soon" corner
+/// marker [_OcptWorkspaceModeIcon] carries is dormant rather than removed:
+/// [OcptWorkspaceMode.isImplemented] stays an explicit, extensible check rather than a bare `true`
+/// for exactly this reason, so a mode added ahead of its own content finds the marker already wired
+/// rather than having to reinvent it.
 ///
 /// The band drops its labels for icons alone once the row is too narrow for the full labelled band
 /// (`OcptWorkspaceMode.values.length * _entryWidth`), so every mode stays reachable on a phone

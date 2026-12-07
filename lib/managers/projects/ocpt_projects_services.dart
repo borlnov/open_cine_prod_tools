@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_shar
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_dictionary_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_file_compatibility_service.dart';
@@ -109,6 +110,10 @@ class OcptProjectsServices {
   /// The service used for CRUD over the shooting schedule: its days, their convocation windows and
   /// convocations, and each day's timetable.
   final OcptScheduleService scheduleService;
+
+  /// The service used to read and write what the on-set mode keeps of the shoot itself: the shot
+  /// being shot on each shooting day.
+  final OcptOnSetService onSetService;
 
   /// The service used to mint and tombstone the `assets` rows referencing a file — a headshot, a
   /// scouting photo, an element's photo, a signed release.
@@ -429,6 +434,10 @@ class OcptProjectsServices {
            ),
            deviceId: _resolveDeviceId(propertiesManager),
          ),
+         deviceId: _resolveDeviceId(propertiesManager),
+       ),
+       onSetService = OcptOnSetService(
+         logger: _sub(logger, 'on_set'),
          deviceId: _resolveDeviceId(propertiesManager),
        ),
        scheduleService = OcptScheduleService(

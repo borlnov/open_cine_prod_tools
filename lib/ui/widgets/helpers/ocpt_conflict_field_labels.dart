@@ -255,6 +255,7 @@ String? ocptConflictObjectKindLabel(Tr tr, String tableName) => switch (tableNam
   'person_erasures' => tr.conflictKindErasure,
   'scene_folds' => tr.conflictKindSceneFold,
   'dismissed_alerts' => tr.conflictKindDismissedAlert,
+  'active_shots' => tr.conflictKindActiveShot,
   'sync_devices' => tr.conflictKindDevice,
   'scenes' => tr.conflictKindScene,
   'shots' => tr.conflictKindShot,

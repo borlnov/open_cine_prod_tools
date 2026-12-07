@@ -10,15 +10,19 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 ///
 /// - adds `shots.is_mos`, whether a shot is planned to be shot without sound;
 /// - adds `shots.sound_only_kind`, which makes a row of the shot list a planned sound-only take
-///   when it is set.
+///   when it is set;
+/// - creates the synchronised `active_shots`, the shot being shot on each shooting day (out of the
+///   version payload: it is the living state of the shoot, which a restore must not move).
 ///
-/// Additive for the data (`docs/adr/0007-schema-migration-policy.md`): the column has a default,
-/// so every existing row reads it at that default, and no row of any table is touched. A column of
-/// a synchronised table needs no stamp of its own: a stamp is written by the first edit.
+/// Additive for the data (`docs/adr/0007-schema-migration-policy.md`): the columns have a
+/// default and the table starts empty, so every existing row reads it at that default, and no row
+/// of any table is touched. A column of a synchronised table needs no stamp of its own: a stamp is
+/// written by the first edit.
 Future<void> ocptMigrateToSchemaV7({
   required Migrator migrator,
   required OcptProjectDatabase database,
 }) async {
   await migrator.addColumn(database.ocptShotsTable, database.ocptShotsTable.isMos);
   await migrator.addColumn(database.ocptShotsTable, database.ocptShotsTable.soundOnlyKind);
+  await migrator.createTable(database.ocptActiveShotsTable);
 }

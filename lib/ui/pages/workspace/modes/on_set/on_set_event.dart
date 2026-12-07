@@ -1,0 +1,85 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'package:act_flutter_utility/act_flutter_utility.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
+
+/// The events of the on-set mode's own bloc: the shared selection, the chrome and the way back.
+sealed class OcptOnSetEvent extends BlocEventForMixin {
+  /// Class constructor
+  const OcptOnSetEvent();
+}
+
+/// Leave the workspace: close the current project and go back to the home page.
+class OcptOnSetBackRequestedEvent extends OcptOnSetEvent {
+  /// Class constructor
+  const OcptOnSetBackRequestedEvent();
+}
+
+/// Open [panel], or close it when it is the one already open.
+class OcptOnSetPanelToggledEvent extends OcptOnSetEvent {
+  /// The sheet to toggle.
+  final OcptOnSetPanel panel;
+
+  /// Class constructor
+  const OcptOnSetPanelToggledEvent({required this.panel});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, panel];
+}
+
+/// Close the sheet that is open, if any.
+class OcptOnSetPanelClosedEvent extends OcptOnSetEvent {
+  /// Class constructor
+  const OcptOnSetPanelClosedEvent();
+}
+
+/// Select the shooting day [dayId]. The shot looked at is dropped: it belonged to the other day.
+class OcptOnSetDaySelectedEvent extends OcptOnSetEvent {
+  /// The id of the day to select.
+  final String dayId;
+
+  /// Class constructor
+  const OcptOnSetDaySelectedEvent({required this.dayId});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, dayId];
+}
+
+/// Look at the shot [shotId] without making it the current one. Looking at the current shot goes
+/// back to it.
+class OcptOnSetShotConsultedEvent extends OcptOnSetEvent {
+  /// The id of the shot to look at.
+  final String shotId;
+
+  /// Class constructor
+  const OcptOnSetShotConsultedEvent({required this.shotId});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, shotId];
+}
+
+/// Stop looking at another shot and go back to the current one. A view that designates a shot
+/// waits for it.
+class OcptOnSetLiveRestoredEvent extends OcptOnSetEvent {
+  /// Class constructor
+  const OcptOnSetLiveRestoredEvent();
+}
+
+/// Choose the size the mode draws its text at, on this device.
+class OcptOnSetTextSizeSelectedEvent extends OcptOnSetEvent {
+  /// The size chosen.
+  final OcptOnSetTextSize textSize;
+
+  /// Class constructor
+  const OcptOnSetTextSizeSelectedEvent({required this.textSize});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, textSize];
+}

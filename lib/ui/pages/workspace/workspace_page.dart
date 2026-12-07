@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/consistency/consistency_
 import 'package:open_cine_prod_tools/ui/pages/workspace/consistency/consistency_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/breakdown_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_mode.dart';
@@ -22,7 +23,6 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_co
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_notice_message.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency_confirmation.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_empty_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_mode_switcher.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
@@ -193,12 +193,12 @@ class _WorkspaceActiveMode extends StatelessWidget {
           _ => null,
         },
       ),
-      OcptWorkspaceMode.onSet => OcptWorkspaceEmptyMode(
+      OcptWorkspaceMode.onSet => OcptOnSetMode(
         key: key,
-        icon: Icons.videocam_outlined,
-        message: Tr.of(context).workspaceModeComingSoonTooltip(
-          ocptWorkspaceModeLabel(Tr.of(context), OcptWorkspaceMode.onSet),
-        ),
+        objectRevealRequest: switch (state.revealRequest) {
+          final OcptObjectRevealRequest request => request,
+          _ => null,
+        },
       ),
       OcptWorkspaceMode.shotList => OcptShotListMode(
         key: key,

@@ -1,0 +1,336 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'dart:async';
+
+import 'package:act_flutter_utility/act_flutter_utility.dart';
+import 'package:act_global_manager/act_global_manager.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:meta/meta.dart' show protected, useResult;
+import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
+import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
+import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
+import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_reload_scope.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_mode_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_shot_lists_read.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
+
+/// The bloc of the on-set mode: the mode bloc of the shoot followed from the set.
+///
+/// It reads the whole schedule and every episode's shot list (the shared `ocptReadShotLists`, a
+/// shooting day belonging to no episode), and what the mode keeps of the shoot itself (the shot
+/// being shot on each day). It holds the shared selection — the day followed and the shot looked
+/// at, if it is not the current one — and the chrome (the sheet that is open, the text size of the
+/// device). What the shot does (designating, validating) belongs to `OcptOnSetShotBloc`, which
+/// writes through the services and then asks this bloc to read the data again ([reload]).
+///
+/// The mode opens on today's day, failing that the next one, failing that the last one shot
+/// (`ocptOnSetDefaultDay`). A reload keeps the day followed while it exists.
+class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
+    with
+        MixinAsyncInitBloc<OcptOnSetState>,
+        MixinOcptModeBloc<OcptOnSetState, OcptOnSetReloadScope> {
+  /// The manager used to access the project currently open.
+  final OcptProjectsManager _projectsManager;
+
+  /// The manager used to load and persist the text size of this device.
+  final OcptPropertiesManager _propertiesManager;
+
+  /// The router manager used to navigate back to the home page when leaving the workspace.
+  final OcptRouterManager _routerManager;
+
+  /// The service used to read the schedule.
+  final OcptScheduleService _scheduleService;
+
+  /// The service used to read the shot lists.
+  final OcptShotListService _shotListService;
+
+  /// The service used to read each shot's storyboard, which the shot lists read goes through.
+  final OcptStoryboardService _storyboardService;
+
+  /// The service used to read what the mode keeps of the shoot itself.
+  final OcptOnSetService _onSetService;
+
+  /// {@template open_cine_prod_tools.modeBlocConstructor}
+  /// Class constructor, each collaborator defaulting to the one the global manager registered.
+  /// {@endtemplate}
+  OcptOnSetBloc({
+    OcptProjectsManager? projectsManager,
+    OcptPropertiesManager? propertiesManager,
+    OcptRouterManager? routerManager,
+    OcptScheduleService? scheduleService,
+    OcptShotListService? shotListService,
+    OcptStoryboardService? storyboardService,
+    OcptOnSetService? onSetService,
+  }) : _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
+       _propertiesManager = propertiesManager ?? globalGetIt().get<OcptPropertiesManager>(),
+       _routerManager = routerManager ?? globalGetIt().get<OcptRouterManager>(),
+       _scheduleService =
+           scheduleService ??
+           (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).scheduleService,
+       _shotListService =
+           shotListService ??
+           (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).shotListService,
+       _storyboardService =
+           storyboardService ??
+           (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).storyboardService,
+       _onSetService =
+           onSetService ??
+           (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetService,
+       super(OcptOnSetState.init());
+
+  /// {@macro act_flutter_utility.BlocForMixin.registerMixinEvents}
+  @override
+  void registerMixinEvents() {
+    super.registerMixinEvents();
+    on<OcptOnSetBackRequestedEvent>(_onBackRequested);
+    on<OcptOnSetPanelToggledEvent>(_onPanelToggled);
+    on<OcptOnSetPanelClosedEvent>(_onPanelClosed);
+    on<OcptOnSetDaySelectedEvent>(_onDaySelected);
+    on<OcptOnSetShotConsultedEvent>(_onShotConsulted);
+    onAwaited<OcptOnSetLiveRestoredEvent>(_onLiveRestored);
+    on<OcptOnSetTextSizeSelectedEvent>(_onTextSizeSelected);
+  }
+
+  /// {@macro act_flutter_utility.MixinAsyncInitBloc.initAsyncBloc}
+  ///
+  /// Loads the mode for the first time, see [_load].
+  @protected
+  @override
+  Future<void> initAsyncBloc({required Emitter<OcptOnSetState> emit}) async {
+    await super.initAsyncBloc(emit: emit);
+    final _ = await _load(emit);
+  }
+
+  /// {@macro open_cine_prod_tools.MixinOcptModeBloc.flushAllPendingWritesIn}
+  ///
+  /// This mode holds no typed edit: a shot is designated or validated by a tap, written at once.
+  @protected
+  @override
+  Future<bool> flushAllPendingWritesIn(Emitter<OcptOnSetState> emitter) async {
+    final run = await runPendingWritesFlushers();
+
+    return !run.hasFailed;
+  }
+
+  /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesForAppliedChanges}
+  ///
+  /// In this mode: every scope, since whatever another replica's changes touched may be on screen
+  /// (the shot being shot, a shot validated, a day moved) and a read of the shared data is cheap.
+  @protected
+  @override
+  Set<OcptOnSetReloadScope> reloadScopesForAppliedChanges(OcptAppliedChanges changes) =>
+      OcptOnSetReloadScope.values.toSet();
+
+  /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesIn}
+  ///
+  /// Reading the plan also reconciles the selection against what was read: a day or a shot looked
+  /// at that disappeared is dropped rather than trusted to still mean something.
+  @protected
+  @override
+  Future<bool> reloadScopesIn(
+    Set<OcptOnSetReloadScope> scopes,
+    Emitter<OcptOnSetState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    if (project == null) {
+      return false;
+    }
+
+    OcptScheduleSnapshot? schedule;
+    OcptShotListsRead? shotLists;
+    Map<String, OcptActiveShot>? activeShots;
+
+    // A switch statement over an enum must name every value: a scope added to the enum does not
+    // compile until it is read here.
+    for (final scope in scopes) {
+      switch (scope) {
+        case OcptOnSetReloadScope.plan:
+          final scheduleRead = await _scheduleService.loadSchedule(database: project.database);
+          final shotListsRead = await _loadShotLists(project);
+          if (scheduleRead.isError || shotListsRead.isError) {
+            return false;
+          }
+
+          schedule = scheduleRead.value;
+          shotLists = shotListsRead.value;
+        case OcptOnSetReloadScope.onSet:
+          final read = await _onSetService.loadActiveShots(database: project.database);
+          if (read.isError) {
+            return false;
+          }
+
+          activeShots = read.value;
+      }
+    }
+
+    if (schedule != null && shotLists != null) {
+      final selectedDayId = state.selectedDayId;
+      final isDayDropped = selectedDayId != null && !schedule.daysById.containsKey(selectedDayId);
+      final consultedShotId = state.consultedShotId;
+      final isConsultedShotDropped =
+          consultedShotId != null &&
+          !shotLists.shotLists.any((list) => list.shotsById.containsKey(consultedShotId));
+
+      emitter(
+        state.copyWithReloadedPlan(
+          schedule: schedule,
+          shotLists: shotLists.shotLists,
+          episodes: shotLists.episodes,
+          replacementDayId: ocptOnSetDefaultDay(schedule.days, DateTime.now())?.id,
+          isDayDropped: isDayDropped,
+          isConsultedShotDropped: isConsultedShotDropped,
+        ),
+      );
+    }
+
+    if (activeShots != null) {
+      emitter(state.copyWithReloadedActiveShots(activeShots: activeShots));
+    }
+
+    return true;
+  }
+
+  /// Read the whole mode afresh, and choose the day it opens on.
+  ///
+  /// Queued with the views' reloads: a read made here but emitted after a newer one would put older
+  /// data over it. Answers false when something could not be read, in which case nothing is
+  /// emitted.
+  @useResult
+  Future<bool> _load(Emitter<OcptOnSetState> emitter) async {
+    final textSize = await _propertiesManager.onSetTextSize.load() ?? OcptOnSetTextSize.normal;
+    final project = _projectsManager.currentProject;
+    if (project == null) {
+      emitter(state.copyToLoadedWithoutProject(textSize: textSize));
+      return true;
+    }
+
+    return runSerially(() async {
+      final scheduleRead = await _scheduleService.loadSchedule(database: project.database);
+      if (scheduleRead.isError) {
+        return false;
+      }
+
+      final shotListsRead = await _loadShotLists(project);
+      if (shotListsRead.isError) {
+        return false;
+      }
+
+      final activeShotsRead = await _onSetService.loadActiveShots(database: project.database);
+      if (activeShotsRead.isError) {
+        return false;
+      }
+
+      final schedule = scheduleRead.value!;
+      final shotLists = shotListsRead.value!;
+      emitter(
+        state.copyToLoaded(
+          title: project.name,
+          isReadOnly: project.isReadOnly,
+          schedule: schedule,
+          shotLists: shotLists.shotLists,
+          episodes: shotLists.episodes,
+          activeShots: activeShotsRead.value!,
+          selectedDayId: ocptOnSetDefaultDay(schedule.days, DateTime.now())?.id,
+          textSize: textSize,
+        ),
+      );
+      return true;
+    });
+  }
+
+  /// Read every live episode's own whole shot list through the read every mode of the project
+  /// shares.
+  @useResult
+  Future<OcptDatabaseResult<OcptShotListsRead>> _loadShotLists(OcptOpenProjectModel project) =>
+      ocptReadShotLists(
+        project: project,
+        screenplayService: _projectsManager.screenplayService,
+        shotListService: _shotListService,
+        storyboardService: _storyboardService,
+      );
+
+  /// Leave the workspace: close the current project and go back to the home page.
+  Future<void> _onBackRequested(
+    OcptOnSetBackRequestedEvent event,
+    Emitter<OcptOnSetState> emitter,
+  ) async {
+    final closed = await _projectsManager.closeCurrentProject();
+    if (closed.isError) {
+      return;
+    }
+
+    _routerManager.pop();
+  }
+
+  /// Open the sheet the event names, or close it when it is already open.
+  Future<void> _onPanelToggled(
+    OcptOnSetPanelToggledEvent event,
+    Emitter<OcptOnSetState> emitter,
+  ) async {
+    emitter(state.copyWithPanelToggled(panel: event.panel));
+  }
+
+  /// Close the open sheet.
+  Future<void> _onPanelClosed(
+    OcptOnSetPanelClosedEvent event,
+    Emitter<OcptOnSetState> emitter,
+  ) async {
+    emitter(state.copyWithPanelClosed());
+  }
+
+  /// Follow the day the event names; ignored when the mode holds no such day.
+  Future<void> _onDaySelected(
+    OcptOnSetDaySelectedEvent event,
+    Emitter<OcptOnSetState> emitter,
+  ) async {
+    if (state.schedule?.daysById.containsKey(event.dayId) != true) {
+      return;
+    }
+
+    emitter(state.copyWithDaySelected(dayId: event.dayId));
+  }
+
+  /// Look at the shot the event names, or go back to the current one when it is the current one.
+  Future<void> _onShotConsulted(
+    OcptOnSetShotConsultedEvent event,
+    Emitter<OcptOnSetState> emitter,
+  ) async {
+    if (state.liveShot?.id == event.shotId) {
+      emitter(state.copyWithLiveRestored());
+      return;
+    }
+
+    emitter(state.copyWithShotConsulted(shotId: event.shotId));
+  }
+
+  /// Stop looking at another shot and show the current one.
+  Future<void> _onLiveRestored(
+    OcptOnSetLiveRestoredEvent event,
+    Emitter<OcptOnSetState> emitter,
+  ) async {
+    emitter(state.copyWithLiveRestored());
+  }
+
+  /// Store the text size on this device and apply it.
+  Future<void> _onTextSizeSelected(
+    OcptOnSetTextSizeSelectedEvent event,
+    Emitter<OcptOnSetState> emitter,
+  ) async {
+    await _propertiesManager.onSetTextSize.store(event.textSize);
+    emitter(state.copyWithTextSize(textSize: event.textSize));
+  }
+}

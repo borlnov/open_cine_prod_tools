@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+/// The full-height sheet the on-set mode shows over its shot banner and body, if any. The bottom
+/// bar and the shell stay visible beside it.
+enum OcptOnSetPanel {
+  /// No sheet: the shot banner and the body show.
+  none,
+
+  /// The day and the text size, opened by the toolbar chip.
+  day,
+
+  /// What the day still holds, in the order the schedule runs it.
+  nextUp,
+}

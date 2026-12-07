@@ -44,6 +44,7 @@ import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v5.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v6.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v7.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_active_shots_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_assets_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_breakdown_tags_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_budget_accounts_table.dart';
@@ -256,6 +257,7 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
     OcptRoleEpisodesTable,
     OcptRoleCandidatesTable,
     OcptAssetsTable,
+    OcptActiveShotsTable,
     OcptLocalErasuresTable,
     OcptBreakdownTagsTable,
     OcptSceneBreakdownsTable,

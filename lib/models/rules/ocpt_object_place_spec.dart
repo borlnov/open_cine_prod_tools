@@ -149,6 +149,7 @@ final Map<String, OcptPlaceSpec> _ocptPlaceSpecs = {
   'person_erasures': _spec(),
   'scene_folds': _spec(),
   'dismissed_alerts': _spec(),
+  'active_shots': _spec(),
   'project_dictionary_words': _spec(textColumns: ['word']),
 };
 

@@ -63,6 +63,7 @@ const ocptConflictModelessTables = {
   'person_erasures',
   'scene_folds',
   'dismissed_alerts',
+  'active_shots',
   'project_dictionary_words',
 };
 

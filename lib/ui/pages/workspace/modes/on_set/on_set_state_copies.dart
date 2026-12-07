@@ -1,0 +1,124 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
+import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_selection_cause.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
+
+/// The named copies of an `OcptOnSetState`: each one is a change the bloc makes, spelled out with
+/// every field the change affects.
+extension OcptOnSetStateCopiesExtension on OcptOnSetState {
+  /// Copy this state as loaded from the open project: everything read, the day chosen and nothing
+  /// looked at.
+  OcptOnSetState copyToLoaded({
+    required String title,
+    required bool isReadOnly,
+    required OcptScheduleSnapshot schedule,
+    required List<OcptShotListSnapshot> shotLists,
+    required List<OcptEpisode> episodes,
+    required Map<String, OcptActiveShot> activeShots,
+    required String? selectedDayId,
+    required OcptOnSetTextSize textSize,
+  }) => copyWith(
+    isLoading: false,
+    title: title,
+    isReadOnly: isReadOnly,
+    schedule: schedule,
+    shotLists: shotLists,
+    episodes: episodes,
+    activeShots: activeShots,
+    selectedDayId: selectedDayId,
+    forceSelectedDayIdValue: true,
+    forceConsultedShotIdValue: true,
+    textSize: textSize,
+    reloadEpoch: reloadEpoch + 1,
+    selectionEpoch: selectionEpoch + 1,
+    selectionCause: OcptOnSetSelectionCause.load,
+  );
+
+  /// Copy this state as loaded when no project is open: nothing to follow.
+  OcptOnSetState copyToLoadedWithoutProject({required OcptOnSetTextSize textSize}) => copyWith(
+    isLoading: false,
+    forceSelectedDayIdValue: true,
+    forceConsultedShotIdValue: true,
+    textSize: textSize,
+    reloadEpoch: reloadEpoch + 1,
+    selectionEpoch: selectionEpoch + 1,
+    selectionCause: OcptOnSetSelectionCause.load,
+  );
+
+  /// Copy this state with the schedule and the shot lists a reload read, each given part
+  /// replacing its counterpart.
+  ///
+  /// The day goes when [isDayDropped], and the shot looked at when [isConsultedShotDropped];
+  /// dropping either moves the selection with the cause [OcptOnSetSelectionCause.dropped].
+  OcptOnSetState copyWithReloadedPlan({
+    required OcptScheduleSnapshot? schedule,
+    required List<OcptShotListSnapshot>? shotLists,
+    required List<OcptEpisode>? episodes,
+    required String? replacementDayId,
+    required bool isDayDropped,
+    required bool isConsultedShotDropped,
+  }) {
+    final isSelectionDropped = isDayDropped || isConsultedShotDropped;
+
+    return copyWith(
+      schedule: schedule,
+      shotLists: shotLists,
+      episodes: episodes,
+      selectedDayId: replacementDayId,
+      forceSelectedDayIdValue: isDayDropped,
+      forceConsultedShotIdValue: isSelectionDropped,
+      reloadEpoch: reloadEpoch + 1,
+      selectionEpoch: isSelectionDropped ? selectionEpoch + 1 : null,
+      selectionCause: isSelectionDropped ? OcptOnSetSelectionCause.dropped : null,
+    );
+  }
+
+  /// Copy this state with the designations a reload read.
+  OcptOnSetState copyWithReloadedActiveShots({required Map<String, OcptActiveShot> activeShots}) =>
+      copyWith(activeShots: activeShots, reloadEpoch: reloadEpoch + 1);
+
+  /// Copy this state with [panel] open, or no sheet when it is already the open one.
+  OcptOnSetState copyWithPanelToggled({required OcptOnSetPanel panel}) =>
+      copyWith(panel: this.panel == panel ? OcptOnSetPanel.none : panel);
+
+  /// Copy this state with no sheet open.
+  OcptOnSetState copyWithPanelClosed() => copyWith(panel: OcptOnSetPanel.none);
+
+  /// Copy this state following day [dayId], nothing looked at and no sheet open.
+  OcptOnSetState copyWithDaySelected({required String dayId}) => copyWith(
+    selectedDayId: dayId,
+    forceConsultedShotIdValue: true,
+    panel: OcptOnSetPanel.none,
+    selectionEpoch: selectionEpoch + 1,
+    selectionCause: OcptOnSetSelectionCause.day,
+  );
+
+  /// Copy this state looking at shot [shotId], with no sheet open.
+  OcptOnSetState copyWithShotConsulted({required String shotId}) => copyWith(
+    consultedShotId: shotId,
+    forceConsultedShotIdValue: true,
+    panel: OcptOnSetPanel.none,
+    selectionEpoch: selectionEpoch + 1,
+    selectionCause: OcptOnSetSelectionCause.consulted,
+  );
+
+  /// Copy this state back on the current shot, nothing looked at.
+  OcptOnSetState copyWithLiveRestored() => copyWith(
+    forceConsultedShotIdValue: true,
+    panel: OcptOnSetPanel.none,
+    selectionEpoch: selectionEpoch + 1,
+    selectionCause: OcptOnSetSelectionCause.live,
+  );
+
+  /// Copy this state with the text size chosen.
+  OcptOnSetState copyWithTextSize({required OcptOnSetTextSize textSize}) =>
+      copyWith(textSize: textSize);
+}

@@ -33,6 +33,7 @@ void main() {
     'person_erasures',
     'scene_folds',
     'dismissed_alerts',
+    'active_shots',
     'scenes',
     'shots',
     'shot_characters',
@@ -125,6 +126,7 @@ void main() {
         'person_erasures',
         'scene_folds',
         'dismissed_alerts',
+        'active_shots',
       });
 
     expect(OcptProjectVersionsPayloadOps.payloadTableNames.toSet(), expected);
