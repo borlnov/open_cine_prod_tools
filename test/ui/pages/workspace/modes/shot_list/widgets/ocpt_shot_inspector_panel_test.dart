@@ -198,7 +198,7 @@ void main() {
     tester,
   ) async {
     await _useTallSurface(tester);
-    await tester.pumpWidget(_wrapInApp(_buildPanel(shot: _buildShot())));
+    await tester.pumpWidget(_wrapInApp(_buildPanel(shot: _buildShot(), onDeleteRequested: () {})));
 
     expect(find.text("Shot 1/1"), findsOneWidget);
     expect(find.text("INT. LÉA'S FLAT - NIGHT"), findsOneWidget);

@@ -24,6 +24,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_inspector_group.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_delete_action.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_section_title.dart';
 
 /// The width of the abbreviation field's own box, sitting right under the shot size it abbreviates:
@@ -125,8 +126,8 @@ class OcptShotInspectorPanel extends StatelessWidget {
   /// Called when the `Needs checking` callout's `Mark as checked` button is clicked.
   final VoidCallback onMarkAsChecked;
 
-  /// Called when the "Delete shot" action is clicked, or null while it should be disabled (no
-  /// shot selected).
+  /// Called when the "Delete shot" action is clicked, or null while there is no shot to delete,
+  /// which withholds the action.
   final VoidCallback? onDeleteRequested;
 
   /// Whether what the mode shows is a project version being previewed read-only, which no callback
@@ -396,14 +397,10 @@ class OcptShotInspectorPanel extends StatelessWidget {
         ),
         const SizedBox(height: 20),
 
-        if (!isReadOnly)
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: onDeleteRequested,
-              style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
-              child: Text(tr.shotListDeleteShotAction),
-            ),
+        if (!isReadOnly && onDeleteRequested != null)
+          OcptDeleteAction(
+            label: tr.shotListDeleteShotAction,
+            onDeleteRequested: onDeleteRequested!,
           ),
       ],
     );
@@ -530,14 +527,10 @@ class _OcptSoundOnlyInspector extends StatelessWidget {
         ),
         const SizedBox(height: 20),
 
-        if (!panel.isReadOnly)
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: panel.onDeleteRequested,
-              style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
-              child: Text(tr.shotListDeleteShotAction),
-            ),
+        if (!panel.isReadOnly && panel.onDeleteRequested != null)
+          OcptDeleteAction(
+            label: tr.shotListDeleteShotAction,
+            onDeleteRequested: panel.onDeleteRequested!,
           ),
       ],
     );

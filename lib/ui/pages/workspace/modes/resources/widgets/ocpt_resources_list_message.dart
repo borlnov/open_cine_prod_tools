@@ -9,8 +9,8 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// Shared by the four lists (`OcptPeopleList`, `OcptRolesList`, `OcptLocationsList`,
 /// `OcptElementsList`), so a tab that is empty and a tab whose query found nothing can never end up
-/// reading in two different type styles — the same reason `OcptResourcesNotesCard` and
-/// `OcptResourcesDeleteAction` are one widget each rather than one per sheet.
+/// reading in two different type styles — the same reason `OcptResourcesNotesCard` and the shared
+/// `OcptDeleteAction` are one widget each rather than one per sheet.
 class OcptResourcesListMessage extends StatelessWidget {
   /// The message to show.
   final String message;

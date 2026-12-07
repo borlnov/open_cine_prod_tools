@@ -16,7 +16,6 @@ import 'package:open_cine_prod_tools/types/ocpt_role_candidate_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_delete_action.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_person_picker.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_field.dart';
@@ -26,6 +25,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_role_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_inspector_group.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_role_alert_banner.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_delete_action.dart';
 
 /// The separator joining the names of the other roles a cast member holds.
 const String _otherRolesSeparator = ", ";
@@ -321,7 +321,7 @@ class OcptRoleSheet extends StatelessWidget {
           ),
           if (!isReadOnly && _showsDeleteAction) ...[
             const SizedBox(height: 20),
-            OcptResourcesDeleteAction(
+            OcptDeleteAction(
               label: tr.resourcesRoleDeleteAction,
               onDeleteRequested: onDeleteRequested,
             ),

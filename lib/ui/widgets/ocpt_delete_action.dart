@@ -4,18 +4,18 @@
 
 import 'package:material_ui/material_ui.dart';
 
-/// The destructive action every resources sheet carries at its very bottom — `Delete this person`,
-/// `Delete this role`, `Delete this location`, `Delete this element`.
+/// The destructive action an inspector or a sheet carries at its very bottom — `Delete this person`
+/// and the other three resources sheets, `Delete shot` in the shot list's inspector.
 ///
-/// It only asks: the question itself is `OcptResourcesDeleteConfirmDialog`, shown by the mode, so
-/// the four sheets stay unaware of how the answer is obtained and every deletion in the app is
-/// confirmed the same way. The action only ever renders when the sheet may be written to, so it
-/// takes a plain non-null callback rather than a nullable one.
+/// It only asks: the question itself is an `OcptConfirmDialog`, shown by the mode, so the panel
+/// stays unaware of how the answer is obtained and every deletion in the app is confirmed the same
+/// way. The action only ever renders when the panel may be written to, so it takes a plain non-null
+/// callback rather than a nullable one.
 ///
 /// It is a **solid, error-filled** button — the same `error`/`onError` fill `OcptConfirmDialog`
 /// gives its own destructive confirm — rather than a plain text button, so the one irreversible
-/// action on the sheet reads as such at a glance instead of hiding among the fields above it.
-class OcptResourcesDeleteAction extends StatelessWidget {
+/// action on the panel reads as such at a glance instead of hiding among the fields above it.
+class OcptDeleteAction extends StatelessWidget {
   /// The action's own label, e.g. `Delete this location`.
   final String label;
 
@@ -24,13 +24,9 @@ class OcptResourcesDeleteAction extends StatelessWidget {
   final VoidCallback onDeleteRequested;
 
   /// Class constructor
-  const OcptResourcesDeleteAction({
-    super.key,
-    required this.label,
-    required this.onDeleteRequested,
-  });
+  const OcptDeleteAction({super.key, required this.label, required this.onDeleteRequested});
 
-  /// Build the resources delete action as an [Align].
+  /// Build the delete action as an [Align].
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
