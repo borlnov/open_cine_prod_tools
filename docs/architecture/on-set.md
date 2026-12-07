@@ -65,12 +65,18 @@ Following the shoot from the set: which shot is being shot today, and whether it
 
 ## The screen
 
-- Three control heights only, defined in `lib/constants/ocpt_theme.dart`: 48 (a chip, an icon
-  button), 56 (a list row, a secondary button, a sheet header) and 64 (the buttons that decide).
-  `ocptOnSetThemeOf` applies them to the mode's subtree; no widget of the mode declares a size of
-  its own. The shot banner is 64 high, the bottom bar 80, and the body takes what is left.
-  `test/ui/pages/workspace/modes/on_set/on_set_mode_heights_test.dart` freezes them on a 390 by
-  844 phone.
+- Three control heights only, which depend on the pointer and never on the width of the window.
+  `OcptOnSetMetrics` (`lib/constants/ocpt_on_set_metrics.dart`, a `ThemeExtension`) holds two
+  instances: `touch` (48 for a chip or an icon button, 56 for a list row, a secondary button or a
+  sheet header, 64 for the buttons that decide, gap 8), and `pointer` (28, 36 and 40, gap 8, the
+  density of the rest of the app). `OcptOnSetMode` picks `touch` when `PlatformManager.isMobile`
+  (a phone or a tablet) and `pointer` otherwise, and hands it to `OcptOnSetView`, whose
+  `ocptOnSetThemeOf(base, metrics)` applies it to the mode's subtree and puts it in the theme's
+  extensions; every widget reads it back with `OcptOnSetMetrics.of(context)`, and none declares a
+  size of its own. The shot banner is one large height, the bottom bar one medium button plus 24 of
+  padding (80 with the touch metrics), and the body takes what is left. Fonts are not part of it.
+  `test/ui/pages/workspace/modes/on_set/on_set_mode_heights_test.dart` freezes both sets, the touch
+  one on a 390 by 844 phone.
 - The toolbar chip lives in the shell's own 44 px toolbar and keeps its height; the shell's status
   bar (the validated shots of the day, `3/8`) is a few pixels shorter than 24 on the test theme
   (23), which the body absorbs.

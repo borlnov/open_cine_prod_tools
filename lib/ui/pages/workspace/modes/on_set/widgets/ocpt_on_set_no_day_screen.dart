@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 
@@ -32,7 +33,7 @@ class OcptOnSetNoDayScreen extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: FilledButton(
-              style: ocptOnSetLargeButtonStyle(),
+              style: ocptOnSetLargeButtonStyle(OcptOnSetMetrics.of(context)),
               onPressed: onOpenScheduleRequested,
               child: Text(tr.onSetOpenSchedule),
             ),

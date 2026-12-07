@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
@@ -54,7 +55,7 @@ class OcptOnSetBody extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
-        spacing: ocptOnSetControlGap,
+        spacing: OcptOnSetMetrics.of(context).gap,
         children: [
           Expanded(
             child: Center(
@@ -81,7 +82,7 @@ class OcptOnSetBody extends StatelessWidget {
   }
 }
 
-/// The full-width decision button of the on-set body, [ocptOnSetControlLarge] high.
+/// The full-width decision button of the on-set body, [OcptOnSetMetrics.large] high.
 class _OcptOnSetLargeButton extends StatelessWidget {
   /// The label of the button.
   final String label;
@@ -97,7 +98,7 @@ class _OcptOnSetLargeButton extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
     child: FilledButton(
-      style: ocptOnSetLargeButtonStyle(),
+      style: ocptOnSetLargeButtonStyle(OcptOnSetMetrics.of(context)),
       onPressed: onPressed,
       child: Text(label),
     ),

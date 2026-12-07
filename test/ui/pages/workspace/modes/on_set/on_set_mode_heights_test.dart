@@ -4,6 +4,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bottom_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_banner.dart';
@@ -12,8 +13,11 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_s
 
 import 'on_set_scenarios_test_doubles.dart';
 
-/// The heights a control of the mode's centre may have.
+/// The heights a control of the mode's centre may have with the touch metrics.
 const _allowedHeights = <double>[48, 56, 64];
+
+/// The heights a control of the mode's centre may have with the pointer metrics.
+const _pointerHeights = <double>[28, 36, 40];
 
 /// The height of the toolbar plus the status bar, as measured on the test theme.
 const _toolbarHeight = 44.0;
@@ -58,9 +62,8 @@ void main() {
     await harness.tap(tester, find.text(tr.onSetMakeCurrent));
     await harness.pumpUntil(tester, () => find.text(tr.onSetValidateShot).evaluate().isNotEmpty);
 
-    expect(tester.getSize(find.byType(OcptOnSetShotBanner)).height, OcptOnSetShotBanner.height);
-    expect(tester.getSize(find.byType(OcptOnSetBottomBar)).height, OcptOnSetBottomBar.height);
-    expect(OcptOnSetShotBanner.height, ocptOnSetControlLarge);
+    expect(tester.getSize(find.byType(OcptOnSetShotBanner)).height, OcptOnSetMetrics.touch.large);
+    expect(tester.getSize(find.byType(OcptOnSetBottomBar)).height, 80);
     for (final element in _targets().evaluate()) {
       final height = tester.getSize(find.byWidget(element.widget)).height;
       expect(_allowedHeights, contains(height), reason: "${element.widget.runtimeType}");
@@ -93,4 +96,42 @@ void main() {
       expect(statusBarHeight, 23);
     },
   );
+
+  testWidgets("with the pointer metrics every target is 28, 36 or 40 high", (tester) async {
+    final shotIds = await harness.seedShots(2);
+    await harness.seedDayWithShots(DateTime(2099, 3), shotIds);
+    await harness.mount(tester, metrics: OcptOnSetMetrics.pointer);
+    final tr = harness.trOf(tester);
+
+    await harness.tap(tester, find.text(tr.onSetNextUpTitle));
+    await harness.tap(tester, find.byType(ListTile).first);
+    for (final element in _targets().evaluate()) {
+      final height = tester.getSize(find.byWidget(element.widget)).height;
+      expect(_pointerHeights, contains(height), reason: "${element.widget.runtimeType}");
+    }
+    await harness.tap(tester, find.text(tr.onSetMakeCurrent));
+    await harness.pumpUntil(tester, () => find.text(tr.onSetValidateShot).evaluate().isNotEmpty);
+
+    expect(tester.getSize(find.byType(OcptOnSetShotBanner)).height, OcptOnSetMetrics.pointer.large);
+    for (final element in _targets().evaluate()) {
+      final height = tester.getSize(find.byWidget(element.widget)).height;
+      expect(_pointerHeights, contains(height), reason: "${element.widget.runtimeType}");
+    }
+
+    await harness.tap(tester, find.text(tr.onSetValidateShot));
+    await harness.pumpUntil(tester, () => find.text(tr.onSetStatusValidated).evaluate().isNotEmpty);
+    for (final element in _targets().evaluate()) {
+      final height = tester.getSize(find.byWidget(element.widget)).height;
+      expect(_pointerHeights, contains(height), reason: "${element.widget.runtimeType}");
+    }
+  });
+
+  test("the on-set theme carries the metrics it was given", () {
+    final base = ThemeData(extensions: const [OcptOnSetMetrics.touch]);
+
+    final pointerTheme = ocptOnSetThemeOf(base, OcptOnSetMetrics.pointer);
+
+    expect(pointerTheme.extension<OcptOnSetMetrics>(), OcptOnSetMetrics.pointer);
+    expect(pointerTheme.listTileTheme.minTileHeight, OcptOnSetMetrics.pointer.medium);
+  });
 }

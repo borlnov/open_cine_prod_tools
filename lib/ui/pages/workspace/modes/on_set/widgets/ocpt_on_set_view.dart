@@ -4,6 +4,7 @@
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
@@ -35,8 +36,11 @@ class OcptOnSetView extends StatelessWidget {
   /// The widest the column grows, in logical pixels; beyond it the column stays centred.
   static const double maxWidth = 480;
 
+  /// The control heights of the mode, chosen by the pointer of the platform.
+  final OcptOnSetMetrics metrics;
+
   /// Class constructor
-  const OcptOnSetView({super.key});
+  const OcptOnSetView({super.key, required this.metrics});
 
   /// Build the view as a centred, width-limited [BlocBuilder].
   @override
@@ -51,7 +55,7 @@ class OcptOnSetView extends StatelessWidget {
       return MediaQuery(
         data: mediaQuery.copyWith(textScaler: TextScaler.linear(state.textSize.scale)),
         child: Theme(
-          data: ocptOnSetThemeOf(Theme.of(context)),
+          data: ocptOnSetThemeOf(Theme.of(context), metrics),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: maxWidth),

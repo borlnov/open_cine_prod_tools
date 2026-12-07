@@ -8,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
@@ -184,14 +185,19 @@ class OnSetScenarioHarness {
     ),
   );
 
-  /// Size the test surface to [size] (a phone by default), mount the on-set mode and settle.
-  Future<void> mount(WidgetTester tester, {Size size = const Size(390, 844)}) async {
+  /// Size the test surface to [size] (a phone by default), mount the on-set mode with [metrics]
+  /// (the touch ones by default) and settle.
+  Future<void> mount(
+    WidgetTester tester, {
+    Size size = const Size(390, 844),
+    OcptOnSetMetrics metrics = OcptOnSetMetrics.touch,
+  }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(wrap(const OcptOnSetMode()));
+    await tester.pumpWidget(wrap(OcptOnSetMode(metrics: metrics)));
     await tester.pumpAndSettle();
   }
 

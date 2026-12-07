@@ -2,8 +2,11 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:act_global_manager/act_global_manager.dart';
+import 'package:act_platform_manager/act_platform_manager.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
@@ -28,8 +31,12 @@ class OcptOnSetMode extends StatelessWidget {
   /// The object a conflict is about, to bring into view, or null.
   final OcptObjectRevealRequest? objectRevealRequest;
 
+  /// The control heights to use, or null to choose them from the platform: finger-sized targets on
+  /// a touch platform, the density of the rest of the app on a pointer one.
+  final OcptOnSetMetrics? metrics;
+
   /// Create the on-set mode.
-  const OcptOnSetMode({super.key, this.objectRevealRequest});
+  const OcptOnSetMode({super.key, this.objectRevealRequest, this.metrics});
 
   /// Build the on-set mode as a [MultiBlocProvider].
   @override
@@ -51,7 +58,13 @@ class OcptOnSetMode extends StatelessWidget {
           ocptShowNotice(context, Tr.of(context).onSetWriteError, isError: true);
           context.read<OcptOnSetShotBloc>().add(const OcptOnSetShotWriteErrorDismissedEvent());
         },
-        child: const _OnSetShell(),
+        child: _OnSetShell(
+          metrics:
+              metrics ??
+              (globalGetIt().get<PlatformManager>().isMobile
+                  ? OcptOnSetMetrics.touch
+                  : OcptOnSetMetrics.pointer),
+        ),
       ),
     ),
   );
@@ -59,8 +72,11 @@ class OcptOnSetMode extends StatelessWidget {
 
 /// The shell of [OcptOnSetMode], separated from it so [OcptOnSetMode] only wires the blocs up.
 class _OnSetShell extends StatelessWidget {
+  /// The control heights of the mode.
+  final OcptOnSetMetrics metrics;
+
   /// Class constructor
-  const _OnSetShell();
+  const _OnSetShell({required this.metrics});
 
   /// Build the shell as a [BlocBuilder] over the workspace shell.
   @override
@@ -93,7 +109,7 @@ class _OnSetShell extends StatelessWidget {
               ),
             ),
         ],
-        centre: const OcptOnSetView(),
+        centre: OcptOnSetView(metrics: metrics),
         statusBar: OcptOnSetStatusBarView(state: state),
       );
     },

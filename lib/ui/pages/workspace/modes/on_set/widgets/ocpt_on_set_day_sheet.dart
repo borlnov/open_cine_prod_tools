@@ -4,7 +4,7 @@
 
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
@@ -60,7 +60,7 @@ class OcptOnSetDaySheet extends StatelessWidget {
               final day = days[index];
 
               return SizedBox(
-                height: ocptOnSetControlMedium,
+                height: OcptOnSetMetrics.of(context).medium,
                 child: ListTile(
                   selected: day.id == selectedDayId,
                   title: Text(ocptScheduleDayTagLabel(tr, day.dayNumber)),
@@ -82,7 +82,7 @@ class OcptOnSetDaySheet extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Row(
-            spacing: ocptOnSetControlGap,
+            spacing: OcptOnSetMetrics.of(context).gap,
             children: [
               for (final size in OcptOnSetTextSize.values)
                 Expanded(

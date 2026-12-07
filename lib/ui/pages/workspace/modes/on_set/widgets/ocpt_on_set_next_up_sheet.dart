@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_day_minute.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
@@ -66,7 +66,7 @@ class OcptOnSetNextUpSheet extends StatelessWidget {
   }
 }
 
-/// One line of [OcptOnSetNextUpSheet], [ocptOnSetControlMedium] high.
+/// One line of [OcptOnSetNextUpSheet], [OcptOnSetMetrics.medium] high.
 class _OcptOnSetNextUpRow extends StatelessWidget {
   /// The line to show.
   final OcptOnSetLine line;
@@ -97,7 +97,7 @@ class _OcptOnSetNextUpRow extends StatelessWidget {
       final shot = current.shot;
 
       return SizedBox(
-        height: ocptOnSetControlMedium,
+        height: OcptOnSetMetrics.of(context).medium,
         child: ListTile(
           selected: isLive,
           leading: SizedBox(width: 56, child: Text(hour, style: theme.textTheme.titleSmall)),
@@ -117,7 +117,7 @@ class _OcptOnSetNextUpRow extends StatelessWidget {
     final label = other.label.isEmpty ? ocptShootingBlockKindLabel(tr, other.kind) : other.label;
 
     return SizedBox(
-      height: ocptOnSetControlMedium,
+      height: OcptOnSetMetrics.of(context).medium,
       child: ListTile(
         enabled: false,
         leading: SizedBox(width: 56, child: Text(hour, style: theme.textTheme.titleSmall)),

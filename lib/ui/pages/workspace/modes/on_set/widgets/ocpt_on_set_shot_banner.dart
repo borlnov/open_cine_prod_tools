@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
@@ -12,11 +12,8 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.da
 /// The banner of the on-set mode: the shot the mode is about — its code, what kind of shot it is
 /// and where it stands.
 ///
-/// It is [height] high whatever it holds, so the body under it never moves.
+/// It is [OcptOnSetMetrics.large] high whatever it holds, so the body under it never moves.
 class OcptOnSetShotBanner extends StatelessWidget {
-  /// The height of the banner, in logical pixels.
-  static const double height = ocptOnSetControlLarge;
-
   /// The shot the banner is about.
   final OcptShot shot;
 
@@ -44,7 +41,7 @@ class OcptOnSetShotBanner extends StatelessWidget {
           };
 
     return SizedBox(
-      height: height,
+      height: OcptOnSetMetrics.of(context).large,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(

@@ -3,17 +3,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 
 /// The bottom bar of the on-set mode: the one gesture that moves the shoot on, when there is one,
 /// and the access to what the day still holds.
 ///
-/// It is [height] high whatever it holds, so the body above it never moves. The central gesture
+/// It is one [OcptOnSetMetrics.medium] button plus its padding high whatever it holds, so the body
+/// above it never moves. The central gesture
 /// is absent (not greyed) while it would mean nothing.
 class OcptOnSetBottomBar extends StatelessWidget {
-  /// The height of the bar, in logical pixels.
-  static const double height = 80;
+  /// The vertical padding above and below the buttons of the bar, in logical pixels.
+  static const double verticalPadding = 12;
 
   /// The label of the central gesture, or null while there is none.
   final String? gestureLabel;
@@ -41,15 +42,16 @@ class OcptOnSetBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
     final theme = Theme.of(context);
+    final metrics = OcptOnSetMetrics.of(context);
 
     return SizedBox(
-      height: height,
+      height: metrics.medium + 2 * verticalPadding,
       child: ColoredBox(
         color: theme.colorScheme.surfaceContainerLow,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: verticalPadding),
           child: Row(
-            spacing: ocptOnSetControlGap,
+            spacing: metrics.gap,
             children: [
               Expanded(
                 child: gestureLabel == null || onGestureRequested == null

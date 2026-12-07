@@ -6,6 +6,7 @@ library;
 
 import 'package:act_themes_manager/act_themes_manager.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/models/ocpt_specific_colors.dart';
 
 /// A pure scaling function applied to one size literal (a font size, a dimension or a radius) when
@@ -124,37 +125,22 @@ const double ocptToolbarChromeButtonSize = 30;
 /// The height of the shell's bottom mode-switcher band.
 const double ocptModeSwitcherHeight = 64;
 
-/// The height of what is small by nature in the on-set mode: a chip, a segment of a choice, an icon
-/// alone.
-const double ocptOnSetControlSmall = 48;
-
-/// The height of what opens, files or reads as a list in the on-set mode: a list row, a field, a
-/// secondary button, a sheet's header.
-const double ocptOnSetControlMedium = 56;
-
-/// The height of what decides or creates in the on-set mode: the buttons a gloved hand must not
-/// miss. The three heights are the only ones the mode's centre has.
-const double ocptOnSetControlLarge = 64;
-
-/// The space kept between two touch targets of the on-set mode.
-const double ocptOnSetControlGap = 8;
-
 /// Build the "on set" variant of [base], which the on-set mode applies to its own subtree: the
-/// dense desktop component themes give way to the three control heights of the mode
-/// ([ocptOnSetControlSmall], [ocptOnSetControlMedium] and [ocptOnSetControlLarge]), so no widget of
-/// the mode declares a size of its own.
+/// dense component themes give way to the three control heights of [metrics], so no widget of the
+/// mode declares a size of its own. The [metrics] are added to the theme's extensions, where
+/// [OcptOnSetMetrics.of] finds them.
 ///
-/// Buttons are [ocptOnSetControlMedium] high unless a widget asks for the large size
-/// (`ocptOnSetLargeButtonStyle`), icon buttons are [ocptOnSetControlSmall] square, and a list tile
-/// is [ocptOnSetControlMedium] high.
-ThemeData ocptOnSetThemeOf(ThemeData base) {
-  const medium = Size(ocptOnSetControlMedium, ocptOnSetControlMedium);
-  const small = Size(ocptOnSetControlSmall, ocptOnSetControlSmall);
+/// Buttons are [OcptOnSetMetrics.medium] high unless a widget asks for the large size
+/// (`ocptOnSetLargeButtonStyle`), icon buttons are [OcptOnSetMetrics.small] square, and a list
+/// tile is [OcptOnSetMetrics.medium] high.
+ThemeData ocptOnSetThemeOf(ThemeData base, OcptOnSetMetrics metrics) {
+  final medium = Size(metrics.medium, metrics.medium);
+  final small = Size(metrics.small, metrics.small);
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
 
   ButtonStyle? tall(ButtonStyle? style) => (style ?? const ButtonStyle()).copyWith(
-    minimumSize: const WidgetStatePropertyAll(medium),
-    maximumSize: const WidgetStatePropertyAll(Size.fromHeight(ocptOnSetControlLarge)),
+    minimumSize: WidgetStatePropertyAll(medium),
+    maximumSize: WidgetStatePropertyAll(Size.fromHeight(metrics.large)),
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     visualDensity: VisualDensity.standard,
     shape: WidgetStatePropertyAll(shape),
@@ -166,22 +152,23 @@ ThemeData ocptOnSetThemeOf(ThemeData base) {
     textButtonTheme: TextButtonThemeData(style: tall(base.textButtonTheme.style)),
     iconButtonTheme: IconButtonThemeData(
       style: (base.iconButtonTheme.style ?? const ButtonStyle()).copyWith(
-        minimumSize: const WidgetStatePropertyAll(small),
-        maximumSize: const WidgetStatePropertyAll(small),
+        minimumSize: WidgetStatePropertyAll(small),
+        maximumSize: WidgetStatePropertyAll(small),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         visualDensity: VisualDensity.standard,
       ),
     ),
-    listTileTheme: base.listTileTheme.copyWith(minTileHeight: ocptOnSetControlMedium),
+    listTileTheme: base.listTileTheme.copyWith(minTileHeight: metrics.medium),
     visualDensity: VisualDensity.standard,
+    extensions: [...base.extensions.values.where((e) => e is! OcptOnSetMetrics), metrics],
   );
 }
 
 /// Get the style of a decision button of the on-set mode — one that decides or creates — which is
-/// [ocptOnSetControlLarge] high, the one height [ocptOnSetThemeOf] leaves to be asked for.
-ButtonStyle ocptOnSetLargeButtonStyle() => const ButtonStyle(
-  minimumSize: WidgetStatePropertyAll(Size(ocptOnSetControlLarge, ocptOnSetControlLarge)),
-  maximumSize: WidgetStatePropertyAll(Size.fromHeight(ocptOnSetControlLarge)),
+/// [OcptOnSetMetrics.large] high, the one height [ocptOnSetThemeOf] leaves to be asked for.
+ButtonStyle ocptOnSetLargeButtonStyle(OcptOnSetMetrics metrics) => ButtonStyle(
+  minimumSize: WidgetStatePropertyAll(Size(metrics.large, metrics.large)),
+  maximumSize: WidgetStatePropertyAll(Size.fromHeight(metrics.large)),
 );
 
 /// The opacity applied to [ColorScheme.primary] for a selected control's background (an icon

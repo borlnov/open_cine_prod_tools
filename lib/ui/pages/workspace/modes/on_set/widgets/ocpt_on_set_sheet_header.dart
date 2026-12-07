@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 
 /// The header of a sheet of the on-set mode: its title and a button closing it, one
-/// [ocptOnSetControlMedium] high.
+/// [OcptOnSetMetrics.medium] high.
 class OcptOnSetSheetHeader extends StatelessWidget {
   /// The title of the sheet.
   final String title;
@@ -21,7 +21,7 @@ class OcptOnSetSheetHeader extends StatelessWidget {
   /// Build the header as a [SizedBox] holding a [Row].
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: ocptOnSetControlMedium,
+    height: OcptOnSetMetrics.of(context).medium,
     child: Padding(
       padding: const EdgeInsets.only(left: 16, right: 4),
       child: Row(

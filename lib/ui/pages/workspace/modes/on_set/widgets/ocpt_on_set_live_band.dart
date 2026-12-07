@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
@@ -11,9 +11,6 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.da
 /// The band shown while another shot than the current one is viewed: it names the current shot and
 /// brings back to it with one tap.
 class OcptOnSetLiveBand extends StatelessWidget {
-  /// The height of the band, in logical pixels.
-  static const double height = ocptOnSetControlSmall;
-
   /// The shot being shot, or null while there is none.
   final OcptShot? liveShot;
 
@@ -35,7 +32,7 @@ class OcptOnSetLiveBand extends StatelessWidget {
       child: InkWell(
         onTap: onRestored,
         child: SizedBox(
-          height: height,
+          height: OcptOnSetMetrics.of(context).small,
           child: Center(
             child: Text(
               shot == null ? tr.onSetBackToLive : tr.onSetLiveBand(ocptShotCodeLabelOf(tr, shot)),
