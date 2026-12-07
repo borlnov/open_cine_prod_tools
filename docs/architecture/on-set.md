@@ -73,8 +73,11 @@ Following the shoot from the set: which shot is being shot today, and whether it
   (a phone or a tablet) and `pointer` otherwise, and hands it to `OcptOnSetView`, whose
   `ocptOnSetThemeOf(base, metrics)` applies it to the mode's subtree and puts it in the theme's
   extensions; every widget reads it back with `OcptOnSetMetrics.of(context)`, and none declares a
-  size of its own. The shot banner is one large height, the bottom bar one medium button plus 24 of
-  padding (80 with the touch metrics), and the body takes what is left. Fonts are not part of it.
+  size of its own. A list row holds one line of text, so it keeps its height whatever the metrics.
+  The shot banner is at least one large height and grows when its two lines need more (the pointer
+  metrics, a larger text size), never with the shot's status; the bottom bar is one medium button
+  plus 24 of padding (80 with the touch metrics), and the body takes what is left. Fonts are not
+  part of it.
   `test/ui/pages/workspace/modes/on_set/on_set_mode_heights_test.dart` freezes both sets, the touch
   one on a 390 by 844 phone.
 - The toolbar chip lives in the shell's own 44 px toolbar and keeps its height; the shell's status

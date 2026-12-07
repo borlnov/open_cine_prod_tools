@@ -63,8 +63,19 @@ class OcptOnSetDaySheet extends StatelessWidget {
                 height: OcptOnSetMetrics.of(context).medium,
                 child: ListTile(
                   selected: day.id == selectedDayId,
-                  title: Text(ocptScheduleDayTagLabel(tr, day.dayNumber)),
-                  subtitle: Text(dateFormat.format(day.date)),
+                  title: Text.rich(
+                    TextSpan(
+                      text: ocptScheduleDayTagLabel(tr, day.dayNumber),
+                      children: [
+                        TextSpan(
+                          text: " · ${dateFormat.format(day.date)}",
+                          style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   trailing: day.id == selectedDayId ? const Icon(Icons.check) : null,
                   onTap: () => onDaySelected(day.id),
                 ),

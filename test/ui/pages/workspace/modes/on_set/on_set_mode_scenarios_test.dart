@@ -165,7 +165,10 @@ void main() {
 
     await harness.tap(tester, find.text("${tr.scheduleDayTagPrefix}1"));
     expect(find.text(tr.onSetSheetDayTitle), findsOneWidget);
-    await harness.tap(tester, find.text("${tr.scheduleDayTagPrefix}2"));
+    await harness.tap(
+      tester,
+      find.textContaining("${tr.scheduleDayTagPrefix}2 · ", findRichText: true),
+    );
     // Picking a day closes the sheet and the chip now names the new day.
     expect(find.text(tr.onSetSheetDayTitle), findsNothing);
     await harness.tap(tester, find.text("${tr.scheduleDayTagPrefix}2"));

@@ -101,8 +101,20 @@ class _OcptOnSetNextUpRow extends StatelessWidget {
         child: ListTile(
           selected: isLive,
           leading: SizedBox(width: 56, child: Text(hour, style: theme.textTheme.titleSmall)),
-          title: Text(ocptShotCodeLabelOf(tr, shot), maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: shot.isSoundOnly || shot.shotSize.isEmpty ? null : Text(shot.shotSize),
+          title: Text.rich(
+            TextSpan(
+              text: ocptShotCodeLabelOf(tr, shot),
+              children: [
+                if (!shot.isSoundOnly && shot.shotSize.isNotEmpty)
+                  TextSpan(
+                    text: " · ${shot.shotSize}",
+                    style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+              ],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           trailing: shot.isSoundOnly
               ? const Icon(Icons.mic_none)
               : shot.status == OcptShotStatus.shot

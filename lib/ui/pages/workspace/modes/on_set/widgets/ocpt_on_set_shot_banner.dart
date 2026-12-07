@@ -12,7 +12,9 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.da
 /// The banner of the on-set mode: the shot the mode is about — its code, what kind of shot it is
 /// and where it stands.
 ///
-/// It is [OcptOnSetMetrics.large] high whatever it holds, so the body under it never moves.
+/// It is at least [OcptOnSetMetrics.large] high, and taller only when its two lines of text need
+/// it (the pointer metrics, a larger text size): its height depends on the text, never on the
+/// shot's status, so the body under it does not move when the shot is validated.
 class OcptOnSetShotBanner extends StatelessWidget {
   /// The shot the banner is about.
   final OcptShot shot;
@@ -23,7 +25,7 @@ class OcptOnSetShotBanner extends StatelessWidget {
   /// Class constructor
   const OcptOnSetShotBanner({super.key, required this.shot, required this.isConsulted});
 
-  /// Build the banner as a [SizedBox] holding a [Row].
+  /// Build the banner as a [ConstrainedBox] holding a [Row].
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
@@ -40,17 +42,17 @@ class OcptOnSetShotBanner extends StatelessWidget {
             OcptShotStatus.toShoot => tr.onSetStatusInProgress,
           };
 
-    return SizedBox(
-      height: OcptOnSetMetrics.of(context).large,
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: OcptOnSetMetrics.of(context).large),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         child: Row(
           spacing: 12,
           children: [
             if (shot.isSoundOnly) const Icon(Icons.mic_none, size: 28),
             Expanded(
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
