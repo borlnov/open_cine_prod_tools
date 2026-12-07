@@ -66,8 +66,23 @@ Following the shoot from the set: which shot is being shot today, and whether it
 - `OcptOnSetShotBloc` is the only view bloc: it writes what a tap on the shot does — designating,
   validating, undoing, redoing — through `writeImmediately`, then asks the mode bloc to read the
   data again. A failed write sets `hasWriteError`, which the mode turns into a notice.
-- Nothing is confirmed by a dialog: each gesture is undone by the next one, and no gesture
-  deletes anything.
+- `OcptOnSetTakesBloc` is the second view bloc: it writes the takes — adding one, setting its
+  verdict, circling it, deleting it, starting and stopping its timer — through `writeImmediately`,
+  then asks the mode bloc to read the data again. It holds three things that are this device's
+  alone and never written: the take being reviewed (`reviewedTakeNumber`, null for the latest),
+  the number the next take was asked to start at (`skipToNumber`) and the timers' start instants
+  (`startedAtByTakeId`). A move of the selection forgets the first two; a reload forgets a reviewed
+  take that is gone.
+- **Take numbers.** The next take is the highest number among the shot's live takes plus one
+  (`ocptNextTakeNumber`), so deleting the last take gives its number back and deleting one in the
+  middle leaves a hole. `Skip to number…` is honoured upward only: a number not strictly above the
+  computed one is refused, and the request is dropped once the take exists.
+- **The timer** lives in `OcptTakeTimers`, held in memory by `OcptProjectsManager.takeTimers` and
+  cleared when the project closes, so it keeps running when the mode is left and comes back. Only
+  the instants are held; the duration is written when the timer stops.
+- A verdict button is a toggle: pressing the verdict a take already has sets it back to undecided.
+- Deleting a take is the one confirmed gesture of the mode: the mode opens `OcptConfirmDialog` from
+  the `⋯` menu. Every other gesture is undone by the next one.
 - **Shown shot.** The banner and the body are about `OcptOnSetState.shownShot`: the shot looked at
   while there is one, else the current one. Looking at another shot never changes the current
   shot; `Make it the current shot` does, and `Live ▸` (the band, or the bottom bar) goes back.
@@ -99,10 +114,27 @@ Following the shoot from the set: which shot is being shot today, and whether it
 - `Next up` lists the day's blocks in the schedule's order and hours: a shot is a row to tap, a
   planned sound-only take shows a microphone instead of its size, anything else (a meal, a move)
   is a grey line that only gives its hour.
-- A shot with no take shows `No take for this shot` and a full-width `Validate shot`. Nothing else
-  is offered yet: takes, the text of the scene and continuity are not part of the mode.
+- A shot with no take shows `No take for this shot` and a full-width `Validate shot`. The text of
+  the scene and continuity are not part of the mode.
+- **The take body.** A title row (previous `‹` and next `›` to review the past takes, the title,
+  the `⋯` menu with `Skip to number…`, the legend and the deletion, and the round start/stop button
+  of the timer), the elapsed time, a verdict row (the two verdicts and a round `Circled`, which a
+  long press explains), then `Validate shot`. A shot that has takes, none of them circled and is not
+  validated shows a hint saying so. A past take shows no timer button. Under a read-only preview the
+  marks are shown and every button is withheld.
+- **The bottom bar** holds `Takes` (the log), the central gesture and `Next up`. The gesture is
+  `+ Take n` unless another shot is looked at (`Live ▸`) or the shot is validated and a next one
+  exists (`{done}/{total} ▸`); that precedence is the order of the sentence.
+- **The log** (`Takes`) lists the takes of the shot shown, most recent first: the circled number,
+  the verdict, the duration. Its header's `?` opens the legend. It is `This shot` only.
+- **The marks** are three widgets of `lib/ui/widgets/`, never mistaken for each other: the verdict is
+  a coloured rectangle carrying its word (`OcptVerdictMark`), a device's opinion is a square
+  carrying an icon and never a word (`OcptDeviceOpinionMark`), and a circled take is its number in
+  a gold ring (`OcptCircledNumber`). The colours are in `lib/constants/ocpt_take_marks_palette.dart`
+  and the theme; no mark relies on colour alone.
+- No check mark icon is used any more: a followed day and a validated shot say it in words.
 
 ## What is not here
 
-Roles and card tracking in the day sheet, a `New shot` gesture, folds, takes (`Takes` and `+ Take`)
-and the screenplay text and continuity tabs are absent, not greyed out.
+Roles and card tracking in the day sheet, a `New shot` gesture, folds, the log of the other shots
+and of the day, and the screenplay text and continuity tabs are absent, not greyed out.
