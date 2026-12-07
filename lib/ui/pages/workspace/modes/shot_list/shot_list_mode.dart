@@ -67,7 +67,7 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog_result.dart'
 /// selected sequence's shot table in the centre, and the tabbed shot inspector on the right.
 ///
 /// While a project version is being previewed, the mode shows that version's shot list instead of
-/// the working copy's, and shows it read-only: everything that would write — `+ Shot`, the orphan
+/// the working copy's, and shows it read-only: everything that would write — `+ Add`, the orphan
 /// group's delete buttons, every inspector control, the deleted-character banners' two ways out —
 /// is withheld, and the shell carries the band naming the version. Browsing the sequences, reading
 /// a shot and exporting the workbook all stay available: none of them touches the project.

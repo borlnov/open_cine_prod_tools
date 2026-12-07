@@ -460,6 +460,10 @@ class OcptShotListInspectorBloc
 
   /// Set whether shot `event.shotId` is planned without sound to `event.isMos`, written
   /// immediately.
+  ///
+  /// A shot without sound has no sound to rate: switching to it writes the sound difficulty at 0
+  /// in the same row write and remembers the value it had in the state, and switching back
+  /// restores that value, or leaves 0 when nothing is remembered for the shot.
   Future<void> _onShotMosChanged(
     OcptShotListShotMosChangedEvent event,
     Emitter<OcptShotListInspectorState> emitter,
@@ -469,16 +473,33 @@ class OcptShotListInspectorBloc
       return;
     }
 
+    final shot = modeBloc.state.snapshot?.shotsById[event.shotId];
+    final remembered = Map<String, int>.of(state.soundDifficultiesBeforeMos);
+    final Value<int> difficultySound;
+    if (event.isMos) {
+      if (shot != null && !shot.isMos) {
+        remembered[event.shotId] = shot.difficultySound;
+      }
+      difficultySound = const Value(0);
+    } else if (shot != null && !shot.isMos) {
+      // Already with sound: nothing to restore, and its rating stays what it is.
+      difficultySound = const Value.absent();
+    } else {
+      difficultySound = Value(remembered.remove(event.shotId) ?? 0);
+    }
+
     final written = await _shotListService.updateShot(
       database: project.database,
       shotId: event.shotId,
       isMos: Value(event.isMos),
+      difficultySound: difficultySound,
     );
     if (written.isError) {
       emitter(state.copyToWriteFailed());
       return;
     }
 
+    emitter(state.copyWithSoundDifficultiesBeforeMos(soundDifficultiesBeforeMos: remembered));
     await modeBloc.reload({OcptShotListReloadScope.snapshot});
   }
 

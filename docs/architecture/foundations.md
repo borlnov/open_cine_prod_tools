@@ -581,7 +581,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   only at a compact width and wired to the mode's own existing creation flow — never a new one, so
   the two can't drift apart — withheld (a null callback, never disabled) under a read-only preview
   or whenever nothing can be added, matching the app's standing read-only idiom; the shot list wires
-  it to `+ Shot` and the budget mode to `+ New`, each the exact event its own desktop control
+  it to `+ Add` and the budget mode to `+ New`, each the exact event its own desktop control
   already fires.
 
 - Branding: the app mark lives in `assets/branding/` as three SVGs — `ocpt_logo_light.svg`

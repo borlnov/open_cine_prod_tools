@@ -15,7 +15,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scro
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
-/// The shot list's left dock: the sequence tree, and the `+ Shot` action under it.
+/// The shot list's left dock: the sequence tree, and the `+ Add` action under it.
 ///
 /// One entry per sequence — a screenplay scene, or the single orphan group holding the shots
 /// whose scene was deleted — showing its number in the accent colour, its heading, and a muted
@@ -49,11 +49,11 @@ class OcptShotListSequencePanel extends StatelessWidget {
   /// Called with a shot's id when its entry is clicked.
   final ValueChanged<String> onShotSelected;
 
-  /// Called when the footer's `+ Shot` menu `Shot` entry is picked, or null while no shot can be
+  /// Called when the footer's `+ Add` menu `Shot` entry is picked, or null while no shot can be
   /// created (no sequence selected, or the orphan group selected) — the button is then disabled.
   final VoidCallback? onShotCreated;
 
-  /// Called when the footer's `+ Shot` menu `Sound only` entry is picked, or null under the same
+  /// Called when the footer's `+ Add` menu `Sound only` entry is picked, or null under the same
   /// conditions as [onShotCreated].
   final VoidCallback? onSoundOnlyCreated;
 
@@ -138,7 +138,7 @@ class OcptShotListSequencePanel extends StatelessWidget {
             onShotCreated: onShotCreated,
             onSoundOnlyCreated: onSoundOnlyCreated,
             builder: (context, onPressed) =>
-                FilledButton(onPressed: onPressed, child: Text(tr.shotListAddShotAction)),
+                FilledButton(onPressed: onPressed, child: Text(tr.shotListAddAction)),
           ),
         ),
       ],

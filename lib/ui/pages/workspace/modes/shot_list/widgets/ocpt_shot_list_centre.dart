@@ -81,7 +81,7 @@ class OcptShotListCentre extends StatelessWidget {
 
     return OcptWorkspaceFloatingAddButton(
       isVisible: isCompact,
-      label: Tr.of(context).shotListAddShotAction,
+      label: Tr.of(context).shotListAddAction,
       onPressed: state.selectedSequence is OcptSceneShotSequence && !state.isPreviewingVersion
           ? () =>
                 context.read<OcptShotListBloc>().add(const OcptShotListShotCreationRequestedEvent())
@@ -89,6 +89,7 @@ class OcptShotListCentre extends StatelessWidget {
       menuChildren: [
         MenuItemButton(
           key: const ValueKey("shot-list-add-shot-entry"),
+          leadingIcon: const Icon(Icons.videocam_outlined),
           onPressed: () =>
               context.read<OcptShotListBloc>().add(const OcptShotListShotCreationRequestedEvent()),
           child: Text(Tr.of(context).shotListAddShotMenuItem),

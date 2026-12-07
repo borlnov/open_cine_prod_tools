@@ -5,7 +5,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 
-/// The menu the shot list's `+ Shot` button opens: one entry creating an image shot and one
+/// The menu the shot list's `+ Add` button opens: one entry creating an image shot and one
 /// creating a planned sound-only take, at the end of the selected sequence.
 ///
 /// Only *asks*: each entry reports through its callback and the mode's bloc does the creating. A
@@ -44,6 +44,7 @@ class OcptShotListAddMenu extends StatelessWidget {
         if (onShotCreated != null)
           MenuItemButton(
             key: const ValueKey("shot-list-add-shot-entry"),
+            leadingIcon: const Icon(Icons.videocam_outlined),
             onPressed: onShotCreated,
             child: Text(tr.shotListAddShotMenuItem),
           ),

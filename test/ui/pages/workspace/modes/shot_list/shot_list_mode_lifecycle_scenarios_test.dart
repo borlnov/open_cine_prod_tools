@@ -104,7 +104,7 @@ void main() {
     expect(find.text(tr.workspaceReadOnlyBannerExitAction), findsOneWidget);
     expect(find.byType(OcptShotListRow), findsOneWidget);
     final addShot = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, tr.shotListAddShotAction),
+      find.widgetWithText(FilledButton, tr.shotListAddAction),
     );
     expect(addShot.onPressed, isNull);
 
@@ -263,7 +263,7 @@ void main() {
     final writeError = find.text(tr.shotListWriteError);
 
     failures.failShotCreation = true;
-    await tester.tap(find.text(tr.shotListAddShotAction));
+    await tester.tap(find.text(tr.shotListAddAction));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey("shot-list-add-shot-entry")));
     await tester.pumpAndSettle();

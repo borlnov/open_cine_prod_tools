@@ -133,7 +133,7 @@ Resources set carries across its three scopes, and the mode's two newest documen
     arrow, an underlay, unlinking a set) and the export options dialogs; a view widget never opens a
     confirmation, it receives a callback (`onSymbolDeleteRequested`, `onPanelDeleteRequested`…) and
     withholds the affordance under a version preview. The views: `OcptShotListSequenceDock`
-    (the sequence tree), `OcptShotListCentre` (the role alert banners and the compact `+ Shot`
+    (the sequence tree), `OcptShotListCentre` (the role alert banners and the compact `+ Add`
     button around the body), `OcptShotListSequenceBody` (the header and the table, the board or the
     floor plans), `OcptShotListFloorPlanSetTabsView` (the set tabs in the header),
     `OcptShotListFloorPlanCentre` (the plan, or the gallery while the sequence has no set),
@@ -159,17 +159,24 @@ Resources set carries across its three scopes, and the mode's two newest documen
 
 Two columns of `shots` (schema v7, payload format 5) record what a recording without a camera needs.
 
-- **No sound** (`shots.isMos`, a boolean, `false` by default) is a checkbox in the inspector's
-  production section, a muted-microphone mark beside the code in the table and in the sequence
-  panel, and a prefix of the sound cell. It is exported too: the workbook writes it before the
-  sound note (`OcptShotListXlsxLabels.mosLabel`).
+- **No sound** (`shots.isMos`, a boolean, `false` by default) is a `With sound` / `No sound`
+  segmented control at the top of the inspector's Sound section (the sound note follows it and stays
+  editable on a shot without sound: playback, a guide track or wild lines still involve the sound
+  crew), a muted-microphone mark beside the code in the table and in the sequence panel, and a
+  prefix of the sound cell. Switching a shot to No sound writes `isMos` and a sound difficulty of 0
+  in the same row, and the inspector bloc keeps the rating the shot had in its state
+  (`soundDifficultiesBeforeMos`, by shot id) so that switching back restores it, or leaves 0 when
+  nothing is remembered; the Sound row of the difficulty rating shows 0, greyed and withheld,
+  meanwhile. It is exported too: the workbook writes it before the sound note
+  (`OcptShotListXlsxLabels.mosLabel`).
 - **A sound-only take** (`shots.soundOnlyKind`, null for an image shot) is a planned recording of
   lines, ambience, room tone or an effect, with no camera. `OcptSoundOnlyKind` names its nature, and
   its title (the "intitulé") is stored in `shots.framing`, the shot's description column, while the
   shot size cell prints its nature (`ocptShotSizeOrNatureOf`) and the schedule prints nature then
-  title (`ocptShotSummaryOf`). It is created from the `+ Shot` button's menu
-  (`OcptShotListAddMenu`; the floating add button carries the same two entries), with the ambience
-  nature, which the inspector's selector changes afterwards.
+  title (`ocptShotSummaryOf`). It is created from the `+ Add` button's menu (`OcptShotListAddMenu`,
+  whose `Shot` and `Sound only` entries carry a camera and a microphone icon; the floating add
+  button carries the same two entries), with the ambience nature, which the inspector's selector
+  changes afterwards.
 - **Two ranks.** A sequence holds two series: the image shots and the sound-only takes. Each is
   ranked among its own, in the group's `sortKey` order, by `ocptShotSeriesRanksOf` — computed at
   read time by `OcptShotListService.loadShotList` and never stored, so adding or moving a

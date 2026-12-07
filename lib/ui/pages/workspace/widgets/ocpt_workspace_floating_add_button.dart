@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// Below `ocptCompactWidthBreakpoint` the workspace shell's side docks reduce to edge drawers
 /// (`OcptWorkspaceShell`), so a record can no longer be added from a persistent dock: the shot list
-/// mode's `+ Shot` sits in the left dock, and the budget mode's `+ New` sits in the header band
+/// mode's `+ Add` sits in the left dock, and the budget mode's `+ New` sits in the header band
 /// that stays reachable, but neither is worth summoning a drawer for on a phone or a tablet. This
 /// widget gives the centre its own way in, wired to the very same creation flow the desktop control
 /// already fires — never a new one — so the two stay in lockstep by construction.
@@ -31,12 +31,12 @@ class OcptWorkspaceFloatingAddButton extends StatelessWidget {
   /// reads it.
   final bool isVisible;
 
-  /// The label the button carries — the same word its desktop sibling already uses (`+ Shot`,
+  /// The label the button carries — the same word its desktop sibling already uses (`+ Add`,
   /// `New`), resolved by the mode so no manager ever sees a `Tr`.
   final String label;
 
   /// A leading icon to draw before [label], or null when the label already carries its own visual
-  /// cue (the shot list's `+ Shot` reads as a plus sign on its own).
+  /// cue (the shot list's `+ Add` reads as a plus sign on its own).
   ///
   /// Required — non-null — when [iconOnly] is true, since it is then the button's only visible
   /// content.
@@ -52,12 +52,12 @@ class OcptWorkspaceFloatingAddButton extends StatelessWidget {
   /// affordance still reads for accessibility even though no text is drawn. Use this when the
   /// mode's own header band already carries the labelled control at a wide width and the floating
   /// button only needs to stand in for it at a compact one, where the shorter affordance reads more
-  /// like a mobile "add" action (the budget mode's `+ New` does this; the shot list's `+ Shot` does
+  /// like a mobile "add" action (the budget mode's `+ New` does this; the shot list's `+ Add` does
   /// not, and keeps the default extended button). Requires [icon] to be non-null.
   final bool iconOnly;
 
   /// The entries of a menu the button opens instead of firing [onPressed], or null when it fires
-  /// [onPressed] directly. The shot list's `+ Shot` offers `Shot` and `Sound only` this way.
+  /// [onPressed] directly. The shot list's `+ Add` offers `Shot` and `Sound only` this way.
   ///
   /// [onPressed] still decides whether the button shows at all: while it is null nothing is drawn,
   /// menu or not.

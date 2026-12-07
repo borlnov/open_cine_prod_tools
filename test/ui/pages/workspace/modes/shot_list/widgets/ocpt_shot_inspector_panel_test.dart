@@ -481,7 +481,7 @@ void main() {
     expect(markedAsChecked, isTrue);
   });
 
-  testWidgets("the No sound checkbox shows the flag and reports a toggle", (tester) async {
+  testWidgets("the sound segments show the flag and report a switch both ways", (tester) async {
     await _useTallSurface(tester);
     final toggled = <bool>[];
 
@@ -489,17 +489,22 @@ void main() {
       _wrapInApp(_buildPanel(shot: _buildShot(isMos: true), onMosChanged: toggled.add)),
     );
 
-    final checkbox = find.byKey(const ValueKey("shot-inspector-mos-checkbox"));
-    expect(find.text("No sound"), findsOneWidget);
-    expect(tester.widget<CheckboxListTile>(checkbox).value, isTrue);
+    final segments = find.byKey(const ValueKey("shot-inspector-mos-segments"));
+    expect(tester.widget<SegmentedButton<bool>>(segments).selected, {true});
 
-    await tester.tap(checkbox);
+    await tester.tap(find.text("With sound"));
     await tester.pump();
-
     expect(toggled, [false]);
+
+    await tester.pumpWidget(_wrapInApp(_buildPanel(shot: _buildShot(), onMosChanged: toggled.add)));
+    expect(tester.widget<SegmentedButton<bool>>(segments).selected, {false});
+
+    await tester.tap(find.text("No sound"));
+    await tester.pump();
+    expect(toggled, [false, true]);
   });
 
-  testWidgets("a read-only panel reads the No sound flag out without a way to change it", (
+  testWidgets("a read-only panel reads the sound segments out without a way to change them", (
     tester,
   ) async {
     await _useTallSurface(tester);
@@ -511,15 +516,55 @@ void main() {
       ),
     );
 
-    final checkbox = find.byKey(const ValueKey("shot-inspector-mos-checkbox"));
-    expect(tester.widget<CheckboxListTile>(checkbox).value, isTrue);
-    expect(tester.widget<CheckboxListTile>(checkbox).onChanged, isNull);
+    final segments = find.byKey(const ValueKey("shot-inspector-mos-segments"));
+    expect(tester.widget<SegmentedButton<bool>>(segments).selected, {true});
+    expect(tester.widget<SegmentedButton<bool>>(segments).onSelectionChanged, isNull);
 
-    await tester.tap(checkbox);
+    await tester.tap(find.text("With sound"), warnIfMissed: false);
     await tester.pump();
 
     expect(toggled, isEmpty);
   });
+
+  testWidgets(
+    "a shot without sound shows its sound difficulty at 0, disabled, and keeps its note",
+    (tester) async {
+      await _useTallSurface(tester);
+      final rated = <OcptShotDifficultyAxis>[];
+
+      await tester.pumpWidget(
+        _wrapInApp(
+          _buildPanel(
+            shot: _buildShot(isMos: true, difficultySound: 3),
+            onDifficultyChanged: (axis, value) => rated.add(axis),
+          ),
+        ),
+      );
+
+      final sound = tester
+          .widgetList<OcptShotDifficultyRating>(find.byType(OcptShotDifficultyRating))
+          .last;
+      expect(sound.value, 0);
+      expect(sound.onChanged, isNull);
+      expect(sound.isDisabled, isTrue);
+
+      final others = tester.widgetList<OcptShotDifficultyRating>(
+        find.byType(OcptShotDifficultyRating),
+      );
+      expect(others.first.onChanged, isNotNull);
+
+      // The sound note stays editable: playback or wild lines still involve the sound crew.
+      final note = find.byType(OcptShotInspectorField);
+      expect(note, findsWidgets);
+      expect(
+        tester
+            .widgetList<OcptShotInspectorField>(note)
+            .singleWhere((field) => field.label == "Sound")
+            .onChanged,
+        isNotNull,
+      );
+    },
+  );
 
   testWidgets("a sound-only take keeps only its five fields and withholds the camera side", (
     tester,
@@ -546,7 +591,7 @@ void main() {
       expect(find.text(withheld), findsNothing, reason: withheld);
     }
     expect(find.byType(OcptShotDifficultyRating), findsNothing);
-    expect(find.byKey(const ValueKey("shot-inspector-mos-checkbox")), findsNothing);
+    expect(find.byKey(const ValueKey("shot-inspector-mos-segments")), findsNothing);
   });
 
   testWidgets("a sound-only take's nature is changed through its selector", (tester) async {

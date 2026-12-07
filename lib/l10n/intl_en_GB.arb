@@ -2089,10 +2089,10 @@
     "type": "text",
     "placeholders": {}
   },
-  "shotListAddShotAction": "+ Shot",
-  "@shotListAddShotAction": {
-    "description": "Action creating a shot at the end of the selected sequence",
-    "context": "Displayed in the footer of the shot list's left dock",
+  "shotListAddAction": "+ Add",
+  "@shotListAddAction": {
+    "description": "Action opening the menu that adds a shot or a sound-only take at the end of the selected sequence",
+    "context": "Displayed in the footer of the shot list's left dock and on the compact floating button",
     "type": "text",
     "placeholders": {}
   },
@@ -2238,8 +2238,15 @@
   },
   "shotListInspectorMosLabel": "No sound",
   "@shotListInspectorMosLabel": {
-    "description": "Label of the checkbox saying a shot is planned to be shot without sound (a MOS shot), and the word written before the sound note in the table",
+    "description": "Label of the segment saying a shot is planned to be shot without sound (a MOS shot), and the word written before the sound note in the table",
     "context": "Displayed in the sound group of the shot inspector, in the shot table and in the exported workbook",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListInspectorWithSoundLabel": "With sound",
+  "@shotListInspectorWithSoundLabel": {
+    "description": "Label of the segment saying a shot is planned to be shot with sound, the counterpart of the no sound segment",
+    "context": "Displayed in the sound section of the shot inspector",
     "type": "text",
     "placeholders": {}
   },
@@ -2569,8 +2576,15 @@
   },
   "shotListInspectorProductionSectionTitle": "Production",
   "@shotListInspectorProductionSectionTitle": {
-    "description": "Title of the inspector's production section (shooting day, duration, takes, sound, sequence)",
+    "description": "Title of the inspector's production section (shooting day, duration, takes, sequence)",
     "context": "Displayed above the production fields of the shot inspector",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListInspectorSoundSectionTitle": "Sound",
+  "@shotListInspectorSoundSectionTitle": {
+    "description": "Title of the inspector's sound section (with or without sound, sound note)",
+    "context": "Displayed above the sound fields of the shot inspector",
     "type": "text",
     "placeholders": {}
   },

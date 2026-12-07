@@ -99,7 +99,7 @@ class OcptShotInspectorPanel extends StatelessWidget {
   /// Called when a difficulty dot is clicked.
   final void Function(OcptShotDifficultyAxis axis, int value) onDifficultyChanged;
 
-  /// Called with the new value when the `No sound` checkbox is toggled.
+  /// Called with the new value when the `With sound` / `No sound` segments are switched.
   final ValueChanged<bool> onMosChanged;
 
   /// Called with the new nature when one of the nature segments of a planned sound-only take is
@@ -315,8 +315,9 @@ class OcptShotInspectorPanel extends StatelessWidget {
         ),
         OcptShotDifficultyRating(
           label: tr.shotListColumnSound,
-          value: shot.difficultySound,
-          onChanged: _onDifficultyChangedOrNull(OcptShotDifficultyAxis.sound),
+          value: shot.isMos ? 0 : shot.difficultySound,
+          onChanged: shot.isMos ? null : _onDifficultyChangedOrNull(OcptShotDifficultyAxis.sound),
+          isDisabled: shot.isMos,
         ),
         const SizedBox(height: 16),
 
@@ -327,22 +328,36 @@ class OcptShotInspectorPanel extends StatelessWidget {
           value: fieldValueOf(OcptShotListEditableField.estimatedDuration),
           onChanged: _onFieldChangedOrNull(OcptShotListEditableField.estimatedDuration),
         ),
-        Material(
-          type: MaterialType.transparency,
-          child: CheckboxListTile(
-            key: const ValueKey("shot-inspector-mos-checkbox"),
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            dense: true,
-            title: Text(tr.shotListInspectorMosLabel),
-            secondary: Tooltip(
-              message: tr.shotListMosTooltip,
-              child: const Icon(Icons.mic_off_outlined, size: 16),
-            ),
-            value: shot.isMos,
-            onChanged: isReadOnly ? null : (value) => onMosChanged(value ?? false),
-          ),
+        OcptShotInspectorReadOnlyField(
+          label: tr.shotListInspectorSequenceLabel,
+          value: "$sequenceDisplayNumber — $sequenceHeading",
         ),
+        const SizedBox(height: 8),
+
+        OcptSectionTitle(title: tr.shotListInspectorSoundSectionTitle),
+        const SizedBox(height: 8),
+        SegmentedButton<bool>(
+          key: const ValueKey("shot-inspector-mos-segments"),
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(
+              value: false,
+              icon: const Icon(Icons.mic_none_outlined, size: 16),
+              label: Text(tr.shotListInspectorWithSoundLabel),
+            ),
+            ButtonSegment(
+              value: true,
+              icon: const Icon(Icons.mic_off_outlined, size: 16),
+              label: Tooltip(
+                message: tr.shotListMosTooltip,
+                child: Text(tr.shotListInspectorMosLabel),
+              ),
+            ),
+          ],
+          selected: {shot.isMos},
+          onSelectionChanged: isReadOnly ? null : (selection) => onMosChanged(selection.first),
+        ),
+        const SizedBox(height: 8),
         OcptShotInspectorField(
           shotId: shot.id,
           label: tr.shotListColumnSound,
@@ -352,10 +367,6 @@ class OcptShotInspectorPanel extends StatelessWidget {
           onChanged: _onFieldChangedOrNull(OcptShotListEditableField.sound),
           conflictTableName: 'shots',
           conflictColumnName: 'sound',
-        ),
-        OcptShotInspectorReadOnlyField(
-          label: tr.shotListInspectorSequenceLabel,
-          value: "$sequenceDisplayNumber — $sequenceHeading",
         ),
         const SizedBox(height: 8),
 

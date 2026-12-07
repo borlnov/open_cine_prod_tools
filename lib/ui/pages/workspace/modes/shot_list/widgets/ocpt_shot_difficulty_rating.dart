@@ -41,12 +41,17 @@ class OcptShotDifficultyRating extends StatelessWidget {
   /// reacting to a click at all.
   final ValueChanged<int>? onChanged;
 
+  /// Whether the axis does not apply (the sound of a shot planned without sound): the row is then
+  /// drawn greyed out, whatever [onChanged] is.
+  final bool isDisabled;
+
   /// Class constructor
   const OcptShotDifficultyRating({
     super.key,
     required this.label,
     required this.value,
     required this.onChanged,
+    this.isDisabled = false,
   });
 
   /// Build the shot difficulty rating as a [Padding].
@@ -57,25 +62,33 @@ class OcptShotDifficultyRating extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          // The dots are what must never be squeezed, so the label is the part that gives way
-          // when the dock is dragged narrow.
-          Expanded(
-            child: Text(
-              label,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+      child: Opacity(
+        opacity: isDisabled ? 0.38 : 1,
+        child: Row(
+          children: [
+            // The dots are what must never be squeezed, so the label is the part that gives way
+            // when the dock is dragged narrow.
+            Expanded(
+              child: Text(
+                label,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
-          ),
-          for (var dot = 0; dot < _dotCount; dot++)
-            _Dot(color: color, dot: dot, value: value, onChanged: onChanged),
-          const SizedBox(width: 4),
-          Text(
-            "$value",
-            style: theme.textTheme.labelSmall?.copyWith(color: color, fontWeight: FontWeight.w600),
-          ),
-        ],
+            for (var dot = 0; dot < _dotCount; dot++)
+              _Dot(color: color, dot: dot, value: value, onChanged: onChanged),
+            const SizedBox(width: 4),
+            Text(
+              "$value",
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

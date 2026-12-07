@@ -623,6 +623,8 @@ class ShotListScenarioHarness {
     final isAbove =
         target.evaluate().isEmpty && tester.state<ScrollableState>(scrollable).position.pixels > 0;
     await tester.scrollUntilVisible(target, isAbove ? -200 : 200, scrollable: scrollable);
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
   }
 
   /// Scopes [matching] to the dialog on screen, the export panel's own.

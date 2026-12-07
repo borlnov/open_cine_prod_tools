@@ -62,7 +62,7 @@ void main() {
     expect(find.text(tr.shotListShotsEmptyHint), findsOneWidget);
     expect(find.byType(OcptShotInspectorPanel), findsNothing);
 
-    await tester.tap(find.text(tr.shotListAddShotAction));
+    await tester.tap(find.text(tr.shotListAddAction));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey("shot-list-add-shot-entry")));
     await tester.pumpAndSettle();
@@ -74,7 +74,7 @@ void main() {
     expect((await harness.readShotList()).shotsById.values.map((shot) => shot.code), ["1/1"]);
 
     // A second one is appended and becomes the selected one.
-    await tester.tap(find.text(tr.shotListAddShotAction));
+    await tester.tap(find.text(tr.shotListAddAction));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey("shot-list-add-shot-entry")));
     await tester.pumpAndSettle();
