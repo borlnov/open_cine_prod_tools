@@ -1,0 +1,96 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bottom_bar.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_banner.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_view.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_status_bar.dart';
+
+import 'on_set_scenarios_test_doubles.dart';
+
+/// The heights a control of the mode's centre may have.
+const _allowedHeights = <double>[48, 56, 64];
+
+/// The height of the toolbar plus the status bar, as measured on the test theme.
+const _toolbarHeight = 44.0;
+
+/// Find every control of the centre a finger may land on.
+Finder _targets() => find.descendant(
+  of: find.byType(OcptOnSetView),
+  matching: find.byWidgetPredicate(
+    (widget) =>
+        widget is FilledButton ||
+        widget is OutlinedButton ||
+        widget is TextButton ||
+        widget is IconButton ||
+        widget is ListTile,
+  ),
+);
+
+/// Run the tests freezing the heights of the on-set mode on a 390 by 844 phone.
+void main() {
+  final harness = OnSetScenarioHarness();
+
+  setUpAll(harness.setUpAll);
+  setUp(harness.setUp);
+  tearDown(harness.tearDown);
+
+  testWidgets("the banner and the bar keep their heights and every target is 48, 56 or 64", (
+    tester,
+  ) async {
+    final shotIds = await harness.seedShots(2);
+    await harness.seedDayWithShots(DateTime(2099, 3), shotIds);
+    await harness.mount(tester);
+    final tr = harness.trOf(tester);
+
+    // Designate the first shot so the banner, the body and the bar all show.
+    await harness.tap(tester, find.text(tr.onSetNextUpTitle));
+    await harness.tap(tester, find.byType(ListTile).first);
+    // The sheet's rows and the bar are targets already.
+    for (final element in _targets().evaluate()) {
+      final height = tester.getSize(find.byWidget(element.widget)).height;
+      expect(_allowedHeights, contains(height), reason: "${element.widget.runtimeType}");
+    }
+    await harness.tap(tester, find.text(tr.onSetMakeCurrent));
+    await harness.pumpUntil(tester, () => find.text(tr.onSetValidateShot).evaluate().isNotEmpty);
+
+    expect(tester.getSize(find.byType(OcptOnSetShotBanner)).height, OcptOnSetShotBanner.height);
+    expect(tester.getSize(find.byType(OcptOnSetBottomBar)).height, OcptOnSetBottomBar.height);
+    expect(OcptOnSetShotBanner.height, ocptOnSetControlLarge);
+    for (final element in _targets().evaluate()) {
+      final height = tester.getSize(find.byWidget(element.widget)).height;
+      expect(_allowedHeights, contains(height), reason: "${element.widget.runtimeType}");
+    }
+
+    // Validated: the banner and the bar have not moved, only the body changed.
+    final bannerTop = tester.getTopLeft(find.byType(OcptOnSetShotBanner)).dy;
+    final barTop = tester.getTopLeft(find.byType(OcptOnSetBottomBar)).dy;
+    await harness.tap(tester, find.text(tr.onSetValidateShot));
+    await harness.pumpUntil(tester, () => find.text(tr.onSetStatusValidated).evaluate().isNotEmpty);
+    expect(tester.getTopLeft(find.byType(OcptOnSetShotBanner)).dy, bannerTop);
+    expect(tester.getTopLeft(find.byType(OcptOnSetBottomBar)).dy, barTop);
+    for (final element in _targets().evaluate()) {
+      final height = tester.getSize(find.byWidget(element.widget)).height;
+      expect(_allowedHeights, contains(height), reason: "${element.widget.runtimeType}");
+    }
+  });
+
+  testWidgets(
+    "the status bar is 23 px high on the test theme and the body absorbs the difference",
+    (tester) async {
+      final shotIds = await harness.seedShots(1);
+      await harness.seedDayWithShots(DateTime(2099, 3), shotIds);
+      await harness.mount(tester);
+
+      final statusBarHeight = tester.getSize(find.byType(OcptWorkspaceStatusBar)).height;
+      final viewHeight = tester.getSize(find.byType(OcptOnSetView)).height;
+      // The mode's view takes whatever the toolbar and the status bar leave of the 844 px.
+      expect(viewHeight, 844 - _toolbarHeight - statusBarHeight);
+      expect(statusBarHeight, 23);
+    },
+  );
+}
