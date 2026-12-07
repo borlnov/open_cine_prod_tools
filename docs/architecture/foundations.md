@@ -147,7 +147,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
     **It never references a sibling, and the mode bloc never references a view bloc** except as the
     `OcptPendingWritesFlusher` the view registered. If two views need to coordinate, the mode's
     state carries it (a selection cause, an epoch), never one view reading the other.
-    **One view is not a view of one mode**: the `Conflicts` dock tab is hosted by all six, and its
+    **One view is not a view of one mode**: the `Conflicts` dock tab is hosted by the six modes
+    that have docks (every mode but the on-set one, which has none), and its
     bloc (`OcptConflictsBloc`, `lib/ui/pages/workspace/conflicts/`) is provided by the workspace
     page instead, takes no mode bloc, and is read by the tab of every mode, the mode switcher's
     dots and the sync indicator alike (see [`sync.md`](sync.md)). Its widgets mount without it and
@@ -317,19 +318,19 @@ the persistence, the project versions, the sync-ready data model and the read-on
   state is `{ OcptWorkspaceMode mode, bool isLoading, OcptWorkspaceRevealRequest? revealRequest,
   List<OcptEpisode> episodes, String? selectedEpisodeId }` — it owns *which* production mode is
   active and *which episode* it shows, nothing about that mode's own content.
-  `OcptWorkspaceMode { screenplay, breakdown, shotList, resources, schedule, budget }` is ordered by
-  the order the work happens in (write, break down, shoot-list, resource, schedule) with `budget`
-  last since it is the one mode that reads every other mode's own figures rather than one anybody
-  starts from, and is never persisted: a fresh `OcptWorkspaceBloc` is built each time a project
-  opens and always starts on `screenplay`. The modes are `OcptEditorPage` (screenplay, under `lib/ui/pages/editor/`),
-  `OcptBreakdownMode`, `OcptShotListMode`, `OcptResourcesMode`, `OcptScheduleMode` and
-  `OcptBudgetMode` (each under `lib/ui/pages/workspace/modes/<mode>/`, each owning its own bloc, which
-  is a mode bloc and its view blocs once the mode is split, ADR 0034; the shot list, the schedule,
-  the resources, the breakdown and the budget are) —
-  `OcptWorkspaceMode.isImplemented` is true of all six today, kept as an explicit list rather than a
-  bare `true` so a mode shipped ahead of its own content (the way `budget` itself once sat here,
-  rendering the shared "coming in a future version" empty state) has a single, obvious place to be
-  left out of again.
+  `OcptWorkspaceMode { screenplay, breakdown, shotList, resources, schedule, onSet, budget }` is
+  ordered by the order the work happens in (write, break down, shoot-list, resource, schedule,
+  shoot) with `budget` last since it is the one mode that reads every other mode's own figures
+  rather than one anybody starts from, and is never persisted: a fresh `OcptWorkspaceBloc` is built
+  each time a project opens and always starts on `screenplay`. The modes are `OcptEditorPage`
+  (screenplay, under `lib/ui/pages/editor/`), `OcptBreakdownMode`, `OcptShotListMode`,
+  `OcptResourcesMode`, `OcptScheduleMode`, `OcptOnSetMode` and `OcptBudgetMode` (each under
+  `lib/ui/pages/workspace/modes/<mode>/`, each owning its own bloc, which is a mode bloc and its
+  view blocs once the mode is split, ADR 0034; the shot list, the schedule, the resources, the
+  breakdown, the on-set mode and the budget are) — `OcptWorkspaceMode.isImplemented` is true of
+  all seven today, kept as an explicit list rather than a bare `true` so a mode shipped ahead of
+  its own content (the way `budget` itself once sat here, rendering the shared "coming in a future
+  version" empty state) has a single, obvious place to be left out of again.
   `OcptWorkspaceShell` is a stateless slot widget (title, toolbar actions, overflow entries, left
   panel, right panel, centre, status bar, dock controller) built by whichever mode is active. The
   end of the toolbar is the shell's own chrome rather than a mode's actions, so its order can't
@@ -570,7 +571,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   dragged by touch and reuses the very same `OcptWorkspaceDockLayoutController` fraction the landscape
   columns do. That divider is a 1 px seam carrying a small three-dot grip that reads as grabbable on
   a tablet where no hover cursor ever appears; the right dock defaults to 0.40 of the row.
-  `OcptWorkspaceModeSwitcher` drops its six labelled entries for an icon-only
+  `OcptWorkspaceModeSwitcher` drops its seven labelled entries for an icon-only
   band, each keeping its label as its tooltip, once the row is narrower than its own labelled band
   (`OcptWorkspaceMode.values.length * _entryWidth`). On a phone (`ocptIsPhoneWidth`) the toolbar
   folds its `Export`, project-settings and `Help` controls out of their own slots into the `⋮`

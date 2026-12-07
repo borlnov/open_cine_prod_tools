@@ -182,6 +182,7 @@ file in `docs/architecture/` says what the code does because of it.
 | [`breakdown.md`](docs/architecture/breakdown.md) | `lib/ui/pages/workspace/modes/breakdown/` |
 | [`shot-list.md`](docs/architecture/shot-list.md) | `lib/ui/pages/workspace/modes/shot_list/`, `lib/models/rules/ocpt_floor_plan_*.dart`, `lib/models/rules/ocpt_storyboard_*.dart` |
 | [`schedule.md`](docs/architecture/schedule.md) | `lib/ui/pages/workspace/modes/schedule/` |
+| [`on-set.md`](docs/architecture/on-set.md) | `lib/ui/pages/workspace/modes/on_set/`, `lib/models/rules/ocpt_on_set_day.dart`, `lib/managers/projects/services/ocpt_on_set_service.dart` |
 | [`budget.md`](docs/architecture/budget.md) | `lib/ui/pages/workspace/modes/budget/`, `lib/models/rules/ocpt_budget_*.dart` |
 | [`sync.md`](docs/architecture/sync.md) | `packages/ocpt_sync_protocol/`, `packages/ocpt_sync_relay/`, `lib/managers/sync/`, `lib/ui/pages/sharing/`, `lib/ui/pages/joining/`, the sync status indicator |
 
@@ -194,9 +195,9 @@ What follows is the short list of rules that hold **everywhere**, and that a fil
   registered with builder factories (`dependsOn` ordering) and resolved via `globalGetIt()`.
 - BLoC: the ACT pattern (`BlocForMixin`, `BlocStateForMixin`, sealed events registered with
   `registerMixinEvents()` / `on<>`), pages split UI/bloc/state/event files. A page owns one bloc; a
-  **production mode owns a mode bloc and one bloc per view** (ADR 0034; all six modes are
-  split: the shot list, the schedule, the resources, the breakdown, the budget and the screenplay
-  editor). A *view* is a
+  **production mode owns a mode bloc and one bloc per view** (ADR 0034; all seven modes are
+  split: the shot list, the schedule, the on-set mode, the resources, the breakdown, the budget and
+  the screenplay editor). A *view* is a
   surface with its own selection or its own writes: a central view, a dock tab, a group of the
   inspector, the export panel, a function that cuts across views; a rendering of the same data with
   neither has no bloc. The mode bloc holds the mode's data, its shared selection, its chrome and

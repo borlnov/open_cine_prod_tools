@@ -187,6 +187,10 @@ seven documents a production runs on.
   note, nor the events**: a stable crew is entered once for a whole shoot, a day lost to rain is
   re-planned at another date in one gesture, and an event happens on a date. Convoking somebody
   **seeds nothing**: a convocation is the link and only the link.
+  The **shot list read** — every live episode's own whole shot list, and the first storyboard
+  panel of each shot for the thumbnail — is `ocptReadShotLists`
+  (`lib/ui/pages/workspace/blocs/ocpt_shot_lists_read.dart`), shared with the on-set mode
+  (see [`on-set.md`](on-set.md)) rather than kept private to this bloc.
   **`OcptSchedulePlanSnapshot`** (`lib/models/`) is where the mode's seven reads — the schedule, the
   shot list, the locations, the cast, the candidacies, the address book and the elements catalogue —
   are joined into the day-level facts everything else asks for: `timelinesOfDay`,
