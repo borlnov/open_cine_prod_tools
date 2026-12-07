@@ -44,10 +44,6 @@ class OcptOnSetMetrics extends ThemeExtension<OcptOnSetMetrics> {
     required this.gap,
   });
 
-  /// Get the metrics of the on-set theme in scope, or [touch] when the theme carries none.
-  static OcptOnSetMetrics of(BuildContext context) =>
-      Theme.of(context).extension<OcptOnSetMetrics>() ?? touch;
-
   /// Create a copy of these metrics, with the given values replaced.
   @override
   OcptOnSetMetrics copyWith({double? small, double? medium, double? large, double? gap}) =>
@@ -72,4 +68,8 @@ class OcptOnSetMetrics extends ThemeExtension<OcptOnSetMetrics> {
       gap: lerpDouble(gap, other.gap, t) ?? gap,
     );
   }
+
+  /// Get the metrics of the on-set theme in scope, or [touch] when the theme carries none.
+  static OcptOnSetMetrics of(BuildContext context) =>
+      Theme.of(context).extension<OcptOnSetMetrics>() ?? touch;
 }

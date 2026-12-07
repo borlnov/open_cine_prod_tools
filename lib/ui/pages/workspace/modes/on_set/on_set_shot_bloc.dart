@@ -5,6 +5,7 @@
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:meta/meta.dart' show useResult;
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
@@ -121,6 +122,7 @@ class OcptOnSetShotBloc extends AbsOcptViewBloc<OcptOnSetShotState, OcptOnSetSta
   }
 
   /// Write [shotId] as the shot being shot on [dayId].
+  @useResult
   Future<OcptDatabaseOutcome> _writeActiveShot(
     OcptProjectDatabase database,
     String dayId,
@@ -128,6 +130,7 @@ class OcptOnSetShotBloc extends AbsOcptViewBloc<OcptOnSetShotState, OcptOnSetSta
   ) => _onSetService.setActiveShot(database: database, dayId: dayId, shotId: shotId);
 
   /// Write [status] onto the shot [shotId].
+  @useResult
   Future<OcptDatabaseOutcome> _writeShotStatus(
     OcptProjectDatabase database,
     String shotId,
