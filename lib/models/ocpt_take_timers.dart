@@ -12,11 +12,11 @@ class OcptTakeTimers {
   /// The instant each timed take started at, by the take's id.
   final Map<String, DateTime> _startedAtByTakeId = {};
 
-  /// Class constructor
-  OcptTakeTimers();
-
   /// Get a copy of the instant each take being timed started at, by the take's id.
   Map<String, DateTime> get snapshot => Map.of(_startedAtByTakeId);
+
+  /// Class constructor
+  OcptTakeTimers();
 
   /// Get the instant the take [takeId] started at, or null when it is not being timed.
   DateTime? startedAtOf(String takeId) => _startedAtByTakeId[takeId];

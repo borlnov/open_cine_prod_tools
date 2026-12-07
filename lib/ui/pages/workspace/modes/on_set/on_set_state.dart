@@ -105,9 +105,6 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
   OcptShootingDay? get selectedDay =>
       selectedDayId == null ? null : schedule?.daysById[selectedDayId];
 
-  /// Get the live takes of the shot [shotId], in take number order.
-  List<OcptTake> takesOf(String shotId) => takesByShotId[shotId] ?? const [];
-
   /// Get the shot being shot on the selected day, or null when none was designated or the
   /// designated one is gone.
   OcptShot? get liveShot {
@@ -177,6 +174,9 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
       reloadEpoch = 0,
       selectionEpoch = 0,
       selectionCause = OcptOnSetSelectionCause.none;
+
+  /// Get the live takes of the shot [shotId], in take number order.
+  List<OcptTake> takesOf(String shotId) => takesByShotId[shotId] ?? const [];
 
   /// Copy this state, replacing the given fields. A nullable field is cleared by its `force…Value`
   /// flag, since null alone means "keep".

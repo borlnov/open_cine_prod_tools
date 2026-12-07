@@ -153,11 +153,7 @@ class OcptOnSetTakesBloc
 
     final elapsed = _now().difference(startedAt);
     final written = await writeImmediately(
-      () => _onSetService.setTakeDuration(
-        database: project.database,
-        takeId: event.takeId,
-        durationMs: elapsed.inMilliseconds,
-      ),
+      () => _writeDuration(project.database, event.takeId, elapsed.inMilliseconds),
     );
     if (written.isError) {
       emitter(state.copyToWriteFailed());
@@ -179,13 +175,7 @@ class OcptOnSetTakesBloc
     }
 
     final verdict = take.verdict == event.verdict ? OcptTakeVerdict.undecided : event.verdict;
-    final written = await writeImmediately(
-      () => _onSetService.setTakeVerdict(
-        database: project.database,
-        takeId: take.id,
-        verdict: verdict,
-      ),
-    );
+    final written = await writeImmediately(() => _writeVerdict(project.database, take.id, verdict));
     if (written.isError) {
       emitter(state.copyToWriteFailed());
       return;
@@ -206,11 +196,7 @@ class OcptOnSetTakesBloc
     }
 
     final written = await writeImmediately(
-      () => _onSetService.setTakeCircled(
-        database: project.database,
-        takeId: take.id,
-        isCircled: !take.isCircled,
-      ),
+      () => _writeCircled(project.database, take.id, !take.isCircled),
     );
     if (written.isError) {
       emitter(state.copyToWriteFailed());
@@ -236,9 +222,7 @@ class OcptOnSetTakesBloc
       emitter(state.copyWithTimers(startedAtByTakeId: timers.snapshot));
     }
 
-    final written = await writeImmediately(
-      () => _onSetService.deleteTake(database: project.database, takeId: event.takeId),
-    );
+    final written = await writeImmediately(() => _writeDeletion(project.database, event.takeId));
     if (written.isError) {
       emitter(state.copyToWriteFailed());
       return;
@@ -288,6 +272,35 @@ class OcptOnSetTakesBloc
 
     return OcptDatabaseOutcome(status: created.status, extraInfo: created.extraInfo);
   }
+
+  /// Write the duration of the take [takeId], answering what the write came to.
+  @useResult
+  Future<OcptDatabaseOutcome> _writeDuration(
+    OcptProjectDatabase database,
+    String takeId,
+    int durationMs,
+  ) => _onSetService.setTakeDuration(database: database, takeId: takeId, durationMs: durationMs);
+
+  /// Write the verdict of the take [takeId], answering what the write came to.
+  @useResult
+  Future<OcptDatabaseOutcome> _writeVerdict(
+    OcptProjectDatabase database,
+    String takeId,
+    OcptTakeVerdict verdict,
+  ) => _onSetService.setTakeVerdict(database: database, takeId: takeId, verdict: verdict);
+
+  /// Write whether the take [takeId] is circled, answering what the write came to.
+  @useResult
+  Future<OcptDatabaseOutcome> _writeCircled(
+    OcptProjectDatabase database,
+    String takeId,
+    bool isCircled,
+  ) => _onSetService.setTakeCircled(database: database, takeId: takeId, isCircled: isCircled);
+
+  /// Delete the take [takeId], answering what the write came to.
+  @useResult
+  Future<OcptDatabaseOutcome> _writeDeletion(OcptProjectDatabase database, String takeId) =>
+      _onSetService.deleteTake(database: database, takeId: takeId);
 
   /// Get the number the next take of the shot being shot carries without any number asked for:
   /// the highest live number plus one.

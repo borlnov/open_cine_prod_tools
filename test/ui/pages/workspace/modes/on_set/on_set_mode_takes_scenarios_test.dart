@@ -16,7 +16,7 @@ import 'on_set_scenarios_test_doubles.dart';
 /// The first of the days far in the future: the mode opens on it.
 final _day = DateTime(2099, 3);
 
-/// Find the title of the take [number] in the body, which the gesture of the bar may spell the same.
+/// Find the title of the take [number] in the body, which the bar's gesture may spell the same.
 Finder _title(Tr tr, int number) =>
     find.descendant(of: find.byType(OcptOnSetBody), matching: find.text(tr.onSetTakeTitle(number)));
 

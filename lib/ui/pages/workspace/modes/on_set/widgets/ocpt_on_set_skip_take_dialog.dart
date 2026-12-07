@@ -41,13 +41,6 @@ class _OcptOnSetSkipTakeDialogState extends State<OcptOnSetSkipTakeDialog> {
   /// Whether the number typed was refused, and the error is shown.
   bool _isInvalid = false;
 
-  /// Release the controller.
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
   /// Build the dialog as an [AlertDialog].
   @override
   Widget build(BuildContext context) {
@@ -85,5 +78,12 @@ class _OcptOnSetSkipTakeDialogState extends State<OcptOnSetSkipTakeDialog> {
     }
 
     globalGetIt().get<OcptRouterManager>().pop(number);
+  }
+
+  /// Release the controller.
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 }

@@ -51,13 +51,6 @@ class _OcptOnSetTakeElapsedState extends State<OcptOnSetTakeElapsed> {
     _syncTicker();
   }
 
-  /// Stop redrawing.
-  @override
-  void dispose() {
-    _ticker?.cancel();
-    super.dispose();
-  }
-
   /// Build the time as a [Text].
   @override
   Widget build(BuildContext context) {
@@ -82,5 +75,12 @@ class _OcptOnSetTakeElapsedState extends State<OcptOnSetTakeElapsed> {
       _ticker!.cancel();
       _ticker = null;
     }
+  }
+
+  /// Stop redrawing.
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
   }
 }
