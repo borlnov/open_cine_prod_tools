@@ -6,14 +6,12 @@
         {
             "path": "."
         },
-        {
-            "name": "actlibs",
-            "path": "actlibs"
-        },
-        // Only the two home folders worth browsing, never the home folder itself: a workspace
-        // root is analyzed whole by the Dart analyzer, which ignores a
-        // `dart.analysisExcludedFolders` entry naming the root itself, and the home folder holds
-        // the Flutter SDK, the pub cache and the Android SDK.
+        // No other root holding Dart packages: a workspace root is analyzed whole by the Dart
+        // analyzer, which ignores a `dart.analysisExcludedFolders` entry naming the root itself.
+        // The home folder holds the Flutter SDK, the pub cache and the Android SDK, and actlibs
+        // holds 76 packages, each its own analysis context; actlibs stays browsable inside the
+        // project's own root, whose analysis_options.yaml excludes it. So only the two home
+        // folders worth browsing are opened.
         {
             "name": "~/.claude",
             "path": "/home/debian/.claude"
