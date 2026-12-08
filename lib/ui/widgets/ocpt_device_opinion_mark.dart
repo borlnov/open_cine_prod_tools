@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_take_marks_palette.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_verdict_mark.dart';
 
@@ -39,7 +40,7 @@ class OcptDeviceOpinionMark extends StatelessWidget {
     final color = OcptVerdictMark.colorOf(theme, opinion);
     final foreground = color == null
         ? theme.colorScheme.onSurfaceVariant
-        : theme.colorScheme.onPrimary;
+        : const Color(ocptVerdictOnFillColor);
     final iconSize = size * 0.6;
 
     return SizedBox.square(

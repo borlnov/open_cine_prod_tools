@@ -39,7 +39,10 @@ void main() {
 
     await tester.pumpWidget(_wrap(const OcptVerdictMark(verdict: OcptTakeVerdict.noGood)));
     expect(find.text(tr.onSetVerdictNoGood), findsOneWidget);
-    expect(OcptVerdictMark.colorOf(theme, OcptTakeVerdict.noGood), theme.colorScheme.error);
+    expect(
+      OcptVerdictMark.colorOf(theme, OcptTakeVerdict.noGood),
+      const Color(ocptVerdictNoGoodFillColor),
+    );
     expect(
       OcptVerdictMark.colorOf(theme, OcptTakeVerdict.noGood),
       isNot(OcptVerdictMark.colorOf(theme, OcptTakeVerdict.good)),

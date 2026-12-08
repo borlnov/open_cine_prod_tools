@@ -239,7 +239,10 @@ void main() {
       // Whatever the sheets did, the banner and the bar are where they were.
       expect(tester.getTopLeft(find.byType(OcptOnSetShotBanner)).dy, bannerTop);
       expect(tester.getTopLeft(find.byType(OcptOnSetBottomBar)).dy, barTop);
-      expect(tester.getSize(find.byType(OcptOnSetBottomBar)).height, metrics.medium + 24);
+      expect(
+        tester.getSize(find.byType(OcptOnSetBottomBar)).height,
+        metrics.large + 2 * metrics.gap,
+      );
     });
 
     for (final textSize in OcptOnSetTextSize.values) {

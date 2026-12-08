@@ -4,6 +4,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_take_marks_palette.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_body.dart';
@@ -87,12 +88,27 @@ void main() {
     final tr = harness.trOf(tester);
     final good = find.widgetWithText(OutlinedButton, tr.onSetVerdictGood);
 
+    // Unlit, a verdict is already told by its 2 px border and its label.
+    final unlit = tester.widget<OutlinedButton>(good).style!;
+    expect(unlit.side!.resolve({})!.width, 2);
+    expect(unlit.side!.resolve({})!.color.a, closeTo(0.75, 0.01));
+    final isDark = Theme.of(tester.element(good)).brightness == Brightness.dark;
+    expect(
+      unlit.foregroundColor!.resolve({}),
+      Color(isDark ? ocptVerdictGoodDarkTintColor : ocptVerdictGoodFillColor),
+    );
+
     await tapUntil(
       tester,
       good,
       () => find.widgetWithText(FilledButton, tr.onSetVerdictGood).evaluate().isNotEmpty,
     );
     expect((await harness.readTakes()).single.verdict, OcptTakeVerdict.good);
+    final lit = tester
+        .widget<FilledButton>(find.widgetWithText(FilledButton, tr.onSetVerdictGood))
+        .style!;
+    expect(lit.backgroundColor!.resolve({}), const Color(ocptVerdictGoodFillColor));
+    expect(lit.foregroundColor!.resolve({}), const Color(ocptVerdictOnFillColor));
 
     // Pressing the lit verdict takes it back.
     await tapUntil(
@@ -145,6 +161,12 @@ void main() {
 
     await harness.tap(tester, find.widgetWithText(OutlinedButton, tr.onSetTimerStart));
     expect(find.widgetWithText(FilledButton, tr.onSetTimerStop), findsOneWidget);
+    final stop = tester
+        .widget<FilledButton>(find.widgetWithText(FilledButton, tr.onSetTimerStop))
+        .style!;
+    final error = Theme.of(tester.element(find.byType(OcptOnSetBody))).colorScheme.error;
+    expect(stop.foregroundColor!.resolve({}), error);
+    expect(stop.side!.resolve({}), BorderSide(color: error, width: 2));
     expect(harness.projectsManager.takeTimers.snapshot, hasLength(1));
 
     await tapUntil(

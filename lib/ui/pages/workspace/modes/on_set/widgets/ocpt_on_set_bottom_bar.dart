@@ -4,17 +4,19 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 
 /// The bottom bar of the on-set mode: the access to the log of takes, the one gesture that moves
 /// the shoot on (the next take, the next shot, back to the current shot), when there is one, and
 /// the access to what the day still holds.
 ///
-/// It is one [OcptOnSetMetrics.medium] button plus its padding high whatever it holds, so the body
+/// It is one [OcptOnSetMetrics.large] target plus its padding high whatever it holds, so the body
 /// above it never moves. The central gesture is absent (not greyed) while it would mean nothing.
 class OcptOnSetBottomBar extends StatelessWidget {
-  /// The vertical padding above and below the buttons of the bar, in logical pixels.
-  static const double verticalPadding = 12;
+  /// The width of the central gesture on a touch platform, in logical pixels: it scales with the
+  /// metrics on any other.
+  static const double touchGestureWidth = 110;
 
   /// The label of the central gesture, or null while there is none.
   final String? gestureLabel;
@@ -57,17 +59,18 @@ class OcptOnSetBottomBar extends StatelessWidget {
     final metrics = OcptOnSetMetrics.of(context);
 
     return SizedBox(
-      height: metrics.medium + 2 * verticalPadding,
+      height: metrics.large + 2 * metrics.gap,
       child: ColoredBox(
         color: theme.colorScheme.surfaceContainerLow,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: verticalPadding),
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: metrics.gap),
           child: Row(
             spacing: metrics.gap,
             children: [
               Flexible(
                 child: _OcptOnSetBarAccess(
                   label: tr.onSetTakesAccess,
+                  icon: Icons.format_list_numbered,
                   isOpen: isTakesOpen,
                   onPressed: onTakesRequested,
                 ),
@@ -76,17 +79,29 @@ class OcptOnSetBottomBar extends StatelessWidget {
                 flex: 2,
                 child: gestureLabel == null || onGestureRequested == null
                     ? const SizedBox.shrink()
-                    : FilledButton(
-                        onPressed: onGestureRequested,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            spacing: 4,
-                            children: [
-                              if (gestureIcon != null) Icon(gestureIcon),
-                              Text(gestureLabel!, maxLines: 1),
-                            ],
+                    : Center(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth:
+                                touchGestureWidth * metrics.large / OcptOnSetMetrics.touch.large,
+                          ),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: FilledButton(
+                              style: _gestureStyle(metrics),
+                              onPressed: onGestureRequested,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  spacing: 4,
+                                  children: [
+                                    if (gestureIcon != null) Icon(gestureIcon),
+                                    Text(gestureLabel!, maxLines: 1),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -94,6 +109,7 @@ class OcptOnSetBottomBar extends StatelessWidget {
               Flexible(
                 child: _OcptOnSetBarAccess(
                   label: tr.onSetNextUpTitle,
+                  icon: Icons.playlist_play,
                   isOpen: isNextUpOpen,
                   onPressed: onNextUpRequested,
                 ),
@@ -106,10 +122,21 @@ class OcptOnSetBottomBar extends StatelessWidget {
   }
 }
 
-/// One access of the bottom bar: a button opening a sheet, tonal while that sheet is the open one.
+/// Get the style of the central gesture: bold, with a radius of 14 and a narrow padding.
+ButtonStyle _gestureStyle(OcptOnSetMetrics metrics) => ocptOnSetLargeButtonStyle(metrics).copyWith(
+  padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6)),
+  shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+  textStyle: const WidgetStatePropertyAll(TextStyle(fontWeight: FontWeight.w700)),
+);
+
+/// One access of the bottom bar: an icon above its word, without a frame, which takes the "on" look
+/// of the mode while the sheet it opens is the open one.
 class _OcptOnSetBarAccess extends StatelessWidget {
   /// The word of the access.
   final String label;
+
+  /// The icon of the access.
+  final IconData icon;
 
   /// Whether the sheet the access opens is the open one.
   final bool isOpen;
@@ -118,15 +145,39 @@ class _OcptOnSetBarAccess extends StatelessWidget {
   final VoidCallback onPressed;
 
   /// Class constructor
-  const _OcptOnSetBarAccess({required this.label, required this.isOpen, required this.onPressed});
+  const _OcptOnSetBarAccess({
+    required this.label,
+    required this.icon,
+    required this.isOpen,
+    required this.onPressed,
+  });
 
-  /// Build the access as a tonal button while its sheet is open, an outlined one otherwise.
+  /// Build the access as a [TextButton] holding the icon and the word.
   @override
   Widget build(BuildContext context) {
-    final child = FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1));
+    final theme = Theme.of(context);
+    final metrics = OcptOnSetMetrics.of(context);
+    final base = ButtonStyle(
+      minimumSize: WidgetStatePropertyAll(Size(metrics.medium, metrics.large)),
+      maximumSize: WidgetStatePropertyAll(Size.fromHeight(metrics.large)),
+      padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4)),
+      foregroundColor: WidgetStatePropertyAll(theme.colorScheme.onSurfaceVariant),
+    );
 
-    return isOpen
-        ? FilledButton.tonal(onPressed: onPressed, child: child)
-        : OutlinedButton(onPressed: onPressed, child: child);
+    return TextButton(
+      style: isOpen ? base.merge(ocptOnSetSelectedButtonStyle(theme.colorScheme)) : base,
+      onPressed: onPressed,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 2,
+          children: [
+            Icon(icon, size: 22),
+            Text(label, maxLines: 1, style: theme.textTheme.labelSmall),
+          ],
+        ),
+      ),
+    );
   }
 }

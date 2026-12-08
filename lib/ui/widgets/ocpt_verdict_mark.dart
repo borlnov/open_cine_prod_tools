@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_take_marks_palette.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
-import 'package:open_cine_prod_tools/models/ocpt_specific_colors.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
 
@@ -48,7 +48,9 @@ class OcptVerdictMark extends StatelessWidget {
             child: Text(
               ocptTakeVerdictLabel(Tr.of(context), verdict),
               maxLines: 1,
-              style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onPrimary),
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: const Color(ocptVerdictOnFillColor),
+              ),
             ),
           ),
         ),
@@ -56,10 +58,12 @@ class OcptVerdictMark extends StatelessWidget {
     );
   }
 
-  /// Get the colour of the verdict [verdict] of the theme in scope, or null for no verdict.
+  /// Get the solid fill of the verdict [verdict], the same in every theme, or null for no verdict.
+  ///
+  /// The [theme] is kept so a caller reads the colour the way it always did.
   static Color? colorOf(ThemeData theme, OcptTakeVerdict verdict) => switch (verdict) {
-    OcptTakeVerdict.good => theme.extension<OcptSpecificColors>()?.shotStatusShot ?? Colors.green,
-    OcptTakeVerdict.noGood => theme.colorScheme.error,
+    OcptTakeVerdict.good => const Color(ocptVerdictGoodFillColor),
+    OcptTakeVerdict.noGood => const Color(ocptVerdictNoGoodFillColor),
     OcptTakeVerdict.undecided => null,
   };
 }

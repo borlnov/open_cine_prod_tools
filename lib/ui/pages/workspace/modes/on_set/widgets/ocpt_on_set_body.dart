@@ -361,13 +361,7 @@ class _OcptOnSetVerdictRow extends StatelessWidget {
             ),
           ),
         OutlinedButton(
-          style: ocptOnSetRoundButtonStyle(metrics).copyWith(
-            side: WidgetStatePropertyAll(
-              take.isCircled
-                  ? const BorderSide(color: Color(ocptCircledGoldColor), width: 4)
-                  : BorderSide(color: theme.colorScheme.outline),
-            ),
-          ),
+          style: ocptOnSetCircledButtonStyle(theme, metrics, isCircled: take.isCircled),
           onPressed: onCircledToggled,
           onLongPress: onLegendRequested,
           child: Padding(
@@ -458,28 +452,15 @@ class _OcptOnSetVerdictButton extends StatelessWidget {
       child: Text(ocptTakeVerdictLabel(tr, verdict), maxLines: 1),
     );
 
-    if (!isOn) {
-      return OutlinedButton(
-        style: ocptOnSetLargeButtonStyle(metrics),
-        onPressed: onPressed,
-        child: label,
-      );
-    }
+    final style = ocptOnSetVerdictButtonStyle(theme, metrics, verdict, isLit: isOn);
 
-    return FilledButton(
-      style: ocptOnSetLargeButtonStyle(metrics).copyWith(
-        backgroundColor: WidgetStatePropertyAll(
-          OcptVerdictMark.colorOf(theme, verdict) ?? theme.colorScheme.primary,
-        ),
-        foregroundColor: WidgetStatePropertyAll(theme.colorScheme.onPrimary),
-      ),
-      onPressed: onPressed,
-      child: label,
-    );
+    return isOn
+        ? FilledButton(style: style, onPressed: onPressed, child: label)
+        : OutlinedButton(style: style, onPressed: onPressed, child: label);
   }
 }
 
-/// The round timer button, [OcptOnSetMetrics.large] across, filled while the timer runs.
+/// The round timer button, [OcptOnSetMetrics.large] across, drawn as a stop while the timer runs.
 class _OcptOnSetRoundButton extends StatelessWidget {
   /// The word inside the circle.
   final String label;
@@ -500,7 +481,10 @@ class _OcptOnSetRoundButton extends StatelessWidget {
   /// Build the button.
   @override
   Widget build(BuildContext context) {
-    final style = ocptOnSetRoundButtonStyle(OcptOnSetMetrics.of(context));
+    final metrics = OcptOnSetMetrics.of(context);
+    final style = isFilled
+        ? ocptOnSetTimerStopButtonStyle(Theme.of(context), metrics)
+        : ocptOnSetRoundButtonStyle(metrics);
     final child = Padding(
       padding: const EdgeInsets.all(4),
       child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),

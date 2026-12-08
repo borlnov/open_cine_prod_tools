@@ -5,6 +5,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
@@ -98,7 +99,8 @@ class OcptOnSetDaySheet extends StatelessWidget {
               for (final size in OcptOnSetTextSize.values)
                 Expanded(
                   child: size == textSize
-                      ? FilledButton(
+                      ? OutlinedButton(
+                          style: ocptOnSetSelectedButtonStyle(theme.colorScheme),
                           onPressed: () => onTextSizeSelected(size),
                           child: Text(_labelOf(tr, size)),
                         )

@@ -7,7 +7,9 @@ library;
 import 'package:act_themes_manager/act_themes_manager.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_take_marks_palette.dart';
 import 'package:open_cine_prod_tools/models/ocpt_specific_colors.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 /// A pure scaling function applied to one size literal (a font size, a dimension or a radius) when
 /// [buildOcptThemeModel] builds the theme.
@@ -131,7 +133,9 @@ const double ocptModeSwitcherHeight = 64;
 /// [OcptOnSetMetrics.of] finds them.
 ///
 /// Buttons are [OcptOnSetMetrics.medium] high unless a widget asks for the large size
-/// (`ocptOnSetLargeButtonStyle`), icon buttons are [OcptOnSetMetrics.small] square, and a list
+/// (`ocptOnSetLargeButtonStyle`). An outlined button, the ordinary one, is a raised surface with a
+/// 1 px outline and a semibold label, a filled button is the accent action and a text button stays
+/// transparent. Icon buttons are [OcptOnSetMetrics.small] square, and a list
 /// tile is [OcptOnSetMetrics.medium] high.
 ThemeData ocptOnSetThemeOf(ThemeData base, OcptOnSetMetrics metrics) {
   final medium = Size(metrics.medium, metrics.medium);
@@ -146,9 +150,21 @@ ThemeData ocptOnSetThemeOf(ThemeData base, OcptOnSetMetrics metrics) {
     shape: WidgetStatePropertyAll(shape),
   );
 
+  final scheme = base.colorScheme;
+  final outlined = tall(base.outlinedButtonTheme.style)?.copyWith(
+    backgroundColor: WidgetStatePropertyAll(scheme.surfaceContainerHigh),
+    foregroundColor: WidgetStatePropertyAll(scheme.onSurface),
+    side: WidgetStatePropertyAll(BorderSide(color: scheme.outline)),
+    textStyle: WidgetStatePropertyAll(
+      (base.filledButtonTheme.style?.textStyle?.resolve({}) ?? base.textTheme.labelLarge)?.copyWith(
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
+
   return base.copyWith(
     filledButtonTheme: FilledButtonThemeData(style: tall(base.filledButtonTheme.style)),
-    outlinedButtonTheme: OutlinedButtonThemeData(style: tall(base.outlinedButtonTheme.style)),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: outlined),
     textButtonTheme: TextButtonThemeData(style: tall(base.textButtonTheme.style)),
     iconButtonTheme: IconButtonThemeData(
       style: (base.iconButtonTheme.style ?? const ButtonStyle()).copyWith(
@@ -179,13 +195,98 @@ ButtonStyle ocptOnSetSmallButtonStyle(OcptOnSetMetrics metrics) => ButtonStyle(
 );
 
 /// Get the style of a round button of the on-set mode — the timer, the circling of a take — whose
-/// diameter is [OcptOnSetMetrics.large].
+/// diameter is [OcptOnSetMetrics.large], with the bold small label of a round control.
 ButtonStyle ocptOnSetRoundButtonStyle(OcptOnSetMetrics metrics) => ButtonStyle(
   minimumSize: WidgetStatePropertyAll(Size.square(metrics.large)),
   maximumSize: WidgetStatePropertyAll(Size.square(metrics.large)),
   padding: const WidgetStatePropertyAll(EdgeInsets.zero),
   shape: const WidgetStatePropertyAll(CircleBorder()),
+  textStyle: const WidgetStatePropertyAll(TextStyle(fontWeight: FontWeight.w700)),
 );
+
+/// Get the style of a button of the on-set mode that is on — the access whose sheet is open, the
+/// chosen entry of a choice: a wash of the accent, its 1 px border and the plain text colour.
+ButtonStyle ocptOnSetSelectedButtonStyle(ColorScheme scheme) => ButtonStyle(
+  backgroundColor: WidgetStatePropertyAll(scheme.primary.withValues(alpha: 0.3)),
+  foregroundColor: WidgetStatePropertyAll(scheme.onSurface),
+  side: WidgetStatePropertyAll(BorderSide(color: scheme.primary)),
+);
+
+/// Get the style of a verdict button of the on-set mode, [OcptOnSetMetrics.large] high.
+///
+/// Unlit, it carries a 2 px border of its verdict colour, a label of that colour (a lighter tint on
+/// a dark surface, the deep fill on a light one) and a faint wash of it, so the two buttons tell
+/// apart before they are touched. [isLit] makes it the solid fill of the verdict with a white
+/// label. A verdict that decides nothing gets the ordinary look.
+ButtonStyle ocptOnSetVerdictButtonStyle(
+  ThemeData theme,
+  OcptOnSetMetrics metrics,
+  OcptTakeVerdict verdict, {
+  required bool isLit,
+}) {
+  final (fill, tint) = switch (verdict) {
+    OcptTakeVerdict.good => (
+      const Color(ocptVerdictGoodFillColor),
+      const Color(ocptVerdictGoodDarkTintColor),
+    ),
+    OcptTakeVerdict.noGood => (
+      const Color(ocptVerdictNoGoodFillColor),
+      const Color(ocptVerdictNoGoodDarkTintColor),
+    ),
+    OcptTakeVerdict.undecided => (theme.colorScheme.primary, theme.colorScheme.onSurface),
+  };
+  final label = theme.brightness == Brightness.dark ? tint : fill;
+  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+
+  return ocptOnSetLargeButtonStyle(metrics).copyWith(
+    shape: WidgetStatePropertyAll(shape),
+    backgroundColor: WidgetStatePropertyAll(isLit ? fill : fill.withValues(alpha: 0.08)),
+    foregroundColor: WidgetStatePropertyAll(isLit ? const Color(ocptVerdictOnFillColor) : label),
+    side: WidgetStatePropertyAll(
+      BorderSide(color: isLit ? fill : fill.withValues(alpha: 0.75), width: 2),
+    ),
+    textStyle: const WidgetStatePropertyAll(TextStyle(fontWeight: FontWeight.w700)),
+  );
+}
+
+/// Get the style of the round timer button of the on-set mode while the timer runs: the error
+/// colour tinted dark for the background, a 2 px border and the label in the error colour.
+ButtonStyle ocptOnSetTimerStopButtonStyle(ThemeData theme, OcptOnSetMetrics metrics) {
+  final scheme = theme.colorScheme;
+
+  return ocptOnSetRoundButtonStyle(metrics).copyWith(
+    backgroundColor: WidgetStatePropertyAll(
+      Color.alphaBlend(scheme.error.withValues(alpha: 0.15), scheme.surface),
+    ),
+    foregroundColor: WidgetStatePropertyAll(scheme.error),
+    side: WidgetStatePropertyAll(BorderSide(color: scheme.error, width: 2)),
+  );
+}
+
+/// Get the style of the round "circled" button of the on-set mode: the ordinary round look while
+/// the take is not circled, and while [isCircled] a 5 px gold border with a gold wash and a label
+/// of a lighter gold on a dark surface, a deeper one on a light surface.
+ButtonStyle ocptOnSetCircledButtonStyle(
+  ThemeData theme,
+  OcptOnSetMetrics metrics, {
+  required bool isCircled,
+}) {
+  final base = ocptOnSetRoundButtonStyle(metrics);
+  if (!isCircled) {
+    return base;
+  }
+
+  const gold = Color(ocptCircledGoldColor);
+  final isDark = theme.brightness == Brightness.dark;
+
+  return base.copyWith(
+    backgroundColor: WidgetStatePropertyAll(gold.withValues(alpha: 0.12)),
+    foregroundColor: WidgetStatePropertyAll(
+      Color.lerp(gold, isDark ? const Color(0xFFFFFFFF) : const Color(0xFF000000), 0.3),
+    ),
+    side: const WidgetStatePropertyAll(BorderSide(color: gold, width: 5)),
+  );
+}
 
 /// The opacity applied to [ColorScheme.primary] for a selected control's background (an icon
 /// button toggled on, the active entry of the mode switcher), so the tint reads as a soft wash
