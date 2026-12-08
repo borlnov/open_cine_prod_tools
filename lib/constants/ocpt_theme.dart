@@ -267,8 +267,9 @@ ButtonStyle ocptOnSetTimerStopButtonStyle(ThemeData theme, OcptOnSetMetrics metr
 }
 
 /// Get the style of the round "circled" button of the on-set mode: the ordinary round look while
-/// the take is not circled, and while [isCircled] a 5 px gold border with a gold wash and a label
-/// of a lighter gold on a dark surface, a deeper one on a light surface.
+/// the take is not circled, and while [isCircled] a gold border (5 px on a touch platform, thinner
+/// in proportion with lower targets) with a gold wash and a label of a lighter gold on a dark
+/// surface, a deeper one on a light surface.
 ButtonStyle ocptOnSetCircledButtonStyle(
   ThemeData theme,
   OcptOnSetMetrics metrics, {
@@ -287,7 +288,9 @@ ButtonStyle ocptOnSetCircledButtonStyle(
     foregroundColor: WidgetStatePropertyAll(
       Color.lerp(gold, isDark ? const Color(0xFFFFFFFF) : const Color(0xFF000000), 0.3),
     ),
-    side: const WidgetStatePropertyAll(BorderSide(color: gold, width: 5)),
+    side: WidgetStatePropertyAll(
+      BorderSide(color: gold, width: 5 * metrics.large / OcptOnSetMetrics.touch.large),
+    ),
   );
 }
 

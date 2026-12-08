@@ -18,6 +18,10 @@ class OcptOnSetBottomBar extends StatelessWidget {
   /// readable with a pointer too, where the targets are lower.
   static const double gestureWidth = 110;
 
+  /// The width of each access, in logical pixels: the same on both sides, so the central gesture
+  /// sits in the middle of the bar, and the accesses at its edges.
+  static const double accessWidth = 56;
+
   /// The label of the central gesture, or null while there is none.
   final String? gestureLabel;
 
@@ -67,7 +71,8 @@ class OcptOnSetBottomBar extends StatelessWidget {
           child: Row(
             spacing: metrics.gap,
             children: [
-              Flexible(
+              SizedBox(
+                width: accessWidth,
                 child: _OcptOnSetBarAccess(
                   label: tr.onSetTakesAccess,
                   icon: Icons.format_list_numbered,
@@ -76,7 +81,6 @@ class OcptOnSetBottomBar extends StatelessWidget {
                 ),
               ),
               Expanded(
-                flex: 2,
                 child: gestureLabel == null || onGestureRequested == null
                     ? const SizedBox.shrink()
                     : Center(
@@ -103,7 +107,8 @@ class OcptOnSetBottomBar extends StatelessWidget {
                         ),
                       ),
               ),
-              Flexible(
+              SizedBox(
+                width: accessWidth,
                 child: _OcptOnSetBarAccess(
                   label: tr.onSetNextUpTitle,
                   icon: Icons.playlist_play,
