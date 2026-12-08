@@ -194,14 +194,18 @@ ButtonStyle ocptOnSetSmallButtonStyle(OcptOnSetMetrics metrics) => ButtonStyle(
   maximumSize: WidgetStatePropertyAll(Size.fromHeight(metrics.small)),
 );
 
+/// The label style of a decisive control of the on-set mode (a verdict, a round button, the
+/// central gesture): bold, and nothing else, so it merges with the button's own text style instead
+/// of replacing its font and size as a [ButtonStyle.textStyle] would.
+const TextStyle ocptOnSetBoldLabel = TextStyle(fontWeight: FontWeight.w700);
+
 /// Get the style of a round button of the on-set mode — the timer, the circling of a take — whose
-/// diameter is [OcptOnSetMetrics.large], with the bold small label of a round control.
+/// diameter is [OcptOnSetMetrics.large].
 ButtonStyle ocptOnSetRoundButtonStyle(OcptOnSetMetrics metrics) => ButtonStyle(
   minimumSize: WidgetStatePropertyAll(Size.square(metrics.large)),
   maximumSize: WidgetStatePropertyAll(Size.square(metrics.large)),
   padding: const WidgetStatePropertyAll(EdgeInsets.zero),
   shape: const WidgetStatePropertyAll(CircleBorder()),
-  textStyle: const WidgetStatePropertyAll(TextStyle(fontWeight: FontWeight.w700)),
 );
 
 /// Get the style of a button of the on-set mode that is on — the access whose sheet is open, the
@@ -245,7 +249,6 @@ ButtonStyle ocptOnSetVerdictButtonStyle(
     side: WidgetStatePropertyAll(
       BorderSide(color: isLit ? fill : fill.withValues(alpha: 0.75), width: 2),
     ),
-    textStyle: const WidgetStatePropertyAll(TextStyle(fontWeight: FontWeight.w700)),
   );
 }
 

@@ -366,7 +366,10 @@ class _OcptOnSetVerdictRow extends StatelessWidget {
           onLongPress: onLegendRequested,
           child: Padding(
             padding: const EdgeInsets.all(4),
-            child: FittedBox(fit: BoxFit.scaleDown, child: Text(tr.onSetCircled, maxLines: 1)),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(tr.onSetCircled, maxLines: 1, style: ocptOnSetBoldLabel),
+            ),
           ),
         ),
       ],
@@ -449,7 +452,7 @@ class _OcptOnSetVerdictButton extends StatelessWidget {
     final metrics = OcptOnSetMetrics.of(context);
     final label = FittedBox(
       fit: BoxFit.scaleDown,
-      child: Text(ocptTakeVerdictLabel(tr, verdict), maxLines: 1),
+      child: Text(ocptTakeVerdictLabel(tr, verdict), maxLines: 1, style: ocptOnSetBoldLabel),
     );
 
     final style = ocptOnSetVerdictButtonStyle(theme, metrics, verdict, isLit: isOn);
@@ -487,7 +490,10 @@ class _OcptOnSetRoundButton extends StatelessWidget {
         : ocptOnSetRoundButtonStyle(metrics);
     final child = Padding(
       padding: const EdgeInsets.all(4),
-      child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(label, maxLines: 1, style: ocptOnSetBoldLabel),
+      ),
     );
 
     return isFilled

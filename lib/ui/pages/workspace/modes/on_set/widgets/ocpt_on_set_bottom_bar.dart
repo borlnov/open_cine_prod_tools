@@ -14,9 +14,9 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 /// It is one [OcptOnSetMetrics.large] target plus its padding high whatever it holds, so the body
 /// above it never moves. The central gesture is absent (not greyed) while it would mean nothing.
 class OcptOnSetBottomBar extends StatelessWidget {
-  /// The width of the central gesture on a touch platform, in logical pixels: it scales with the
-  /// metrics on any other.
-  static const double touchGestureWidth = 110;
+  /// The width of the central gesture, in logical pixels, whatever the metrics: its label must stay
+  /// readable with a pointer too, where the targets are lower.
+  static const double gestureWidth = 110;
 
   /// The label of the central gesture, or null while there is none.
   final String? gestureLabel;
@@ -81,10 +81,7 @@ class OcptOnSetBottomBar extends StatelessWidget {
                     ? const SizedBox.shrink()
                     : Center(
                         child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth:
-                                touchGestureWidth * metrics.large / OcptOnSetMetrics.touch.large,
-                          ),
+                          constraints: const BoxConstraints(maxWidth: gestureWidth),
                           child: SizedBox(
                             width: double.infinity,
                             child: FilledButton(
@@ -97,7 +94,7 @@ class OcptOnSetBottomBar extends StatelessWidget {
                                   spacing: 4,
                                   children: [
                                     if (gestureIcon != null) Icon(gestureIcon),
-                                    Text(gestureLabel!, maxLines: 1),
+                                    Text(gestureLabel!, maxLines: 1, style: ocptOnSetBoldLabel),
                                   ],
                                 ),
                               ),
@@ -122,11 +119,10 @@ class OcptOnSetBottomBar extends StatelessWidget {
   }
 }
 
-/// Get the style of the central gesture: bold, with a radius of 14 and a narrow padding.
+/// Get the style of the central gesture: a radius of 14 and a narrow padding.
 ButtonStyle _gestureStyle(OcptOnSetMetrics metrics) => ocptOnSetLargeButtonStyle(metrics).copyWith(
   padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6)),
   shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-  textStyle: const WidgetStatePropertyAll(TextStyle(fontWeight: FontWeight.w700)),
 );
 
 /// One access of the bottom bar: an icon above its word, without a frame, which takes the "on" look
