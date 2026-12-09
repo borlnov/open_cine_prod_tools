@@ -4,6 +4,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 
@@ -89,7 +90,7 @@ class OcptOnSetBottomBar extends StatelessWidget {
                           child: SizedBox(
                             width: double.infinity,
                             child: FilledButton(
-                              style: _gestureStyle(metrics),
+                              style: _gestureStyle(metrics, OcptOnSetTypography.of(context)),
                               onPressed: onGestureRequested,
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
@@ -125,10 +126,13 @@ class OcptOnSetBottomBar extends StatelessWidget {
 }
 
 /// Get the style of the central gesture: a radius of 14 and a narrow padding.
-ButtonStyle _gestureStyle(OcptOnSetMetrics metrics) => ocptOnSetLargeButtonStyle(metrics).copyWith(
-  padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6)),
-  shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-);
+ButtonStyle _gestureStyle(OcptOnSetMetrics metrics, OcptOnSetTypography typography) =>
+    ocptOnSetLargeButtonStyle(metrics, typography).copyWith(
+      padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6)),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+    );
 
 /// One access of the bottom bar: an icon above its word, without a frame, which takes the "on" look
 /// of the mode while the sheet it opens is the open one.

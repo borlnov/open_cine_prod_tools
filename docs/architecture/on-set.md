@@ -102,10 +102,23 @@ Following the shoot from the set: which shot is being shot today, and whether it
   size of its own. A list row holds one line of text, so it keeps its height whatever the metrics.
   The shot banner is at least one large height and grows when its two lines need more (the pointer
   metrics, a larger text size), never with the shot's status; the bottom bar is one medium button
-  plus 24 of padding (80 with the touch metrics), and the body takes what is left. Fonts are not
-  part of it.
+  plus 24 of padding (80 with the touch metrics), and the body takes what is left.
   `test/ui/pages/workspace/modes/on_set/on_set_mode_heights_test.dart` freezes both sets, the touch
   one on a 390 by 844 phone.
+- **Typography.** Codes and figures are set in Roboto Mono (bundled, `ocptRobotoMonoFontFamily`,
+  never Courier Prime, which stays the screenplay's): the shot code of the banner, the title and
+  the timer of a take, the shot codes and the take numbers of the lists, and the durations and
+  clock times beside them. Everything else stays in Roboto, and the colours stay the app's.
+  `OcptOnSetTypography` (`lib/constants/ocpt_on_set_typography.dart`, a `ThemeExtension` like the
+  metrics) holds the styles once, in two instances, `touch` and `pointer`, which follow the
+  pointer exactly as the heights do: `ocptOnSetThemeOf` installs the one matching the metrics, and
+  a widget reads it with `OcptOnSetTypography.of(context)` and declares no size of its own. The
+  labels of the buttons reach them through the component themes (an ordinary button) and the style
+  helpers (`ocptOnSetLargeButtonStyle`, `ocptOnSetSmallButtonStyle`, `ocptOnSetRoundButtonStyle`).
+  A `ButtonStyle.textStyle` replaces the label's whole style, so each is a complete style (family,
+  size and weight), and `ocptOnSetBoldLabel` stays a weight alone, merged on the `Text`. The sizes
+  are the ones before the text size of the device, which scales the whole mode, so a single line
+  that must hold in a fixed height sits in a `FittedBox` that only scales down.
 - The toolbar chip lives in the shell's own 44 px toolbar and keeps its height; the shell's status
   bar (the validated shots of the day, `3/8`) is a few pixels shorter than 24 on the test theme
   (23), which the body absorbs.

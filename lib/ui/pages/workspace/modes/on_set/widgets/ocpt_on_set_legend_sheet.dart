@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
@@ -34,7 +35,13 @@ class OcptOnSetLegendSheet extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             children: [
               _OcptOnSetLegendBlock(
-                marks: const [OcptCircledNumber(number: 4, isCircled: true)],
+                marks: [
+                  OcptCircledNumber(
+                    number: 4,
+                    isCircled: true,
+                    style: OcptOnSetTypography.of(context).listCode,
+                  ),
+                ],
                 text: tr.onSetLegendCircled,
               ),
               _OcptOnSetLegendBlock(

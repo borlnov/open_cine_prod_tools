@@ -4,6 +4,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_day_minute.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
@@ -89,6 +90,8 @@ class _OcptOnSetNextUpRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
     final theme = Theme.of(context);
+    final typography = OcptOnSetTypography.of(context);
+    final hourStyle = typography.listFigure.copyWith(color: theme.textTheme.titleSmall?.color);
     final startMinute = line.startMinute;
     final hour = startMinute == null ? "" : ocptFormatDayMinute(startMinute);
     final current = line;
@@ -100,11 +103,11 @@ class _OcptOnSetNextUpRow extends StatelessWidget {
         height: OcptOnSetMetrics.of(context).medium,
         child: ListTile(
           selected: isLive,
-          leading: SizedBox(width: 56, child: Text(hour, style: theme.textTheme.titleSmall)),
+          leading: SizedBox(width: 56, child: Text(hour, style: hourStyle)),
           title: Text.rich(
             TextSpan(
-              text: ocptShotCodeLabelOf(tr, shot),
               children: [
+                TextSpan(text: ocptShotCodeLabelOf(tr, shot), style: typography.listCode),
                 if (!shot.isSoundOnly && shot.shotSize.isNotEmpty)
                   TextSpan(
                     text: " · ${shot.shotSize}",
@@ -132,7 +135,7 @@ class _OcptOnSetNextUpRow extends StatelessWidget {
       height: OcptOnSetMetrics.of(context).medium,
       child: ListTile(
         enabled: false,
-        leading: SizedBox(width: 56, child: Text(hour, style: theme.textTheme.titleSmall)),
+        leading: SizedBox(width: 56, child: Text(hour, style: hourStyle)),
         title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
         leadingAndTrailingTextStyle: theme.textTheme.bodyMedium,
       ),

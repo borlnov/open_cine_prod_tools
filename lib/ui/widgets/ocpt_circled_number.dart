@@ -21,8 +21,11 @@ class OcptCircledNumber extends StatelessWidget {
   /// Whether the ring is drawn.
   final bool isCircled;
 
+  /// The style laid over the title style the number is drawn in, or null for that style alone.
+  final TextStyle? style;
+
   /// Class constructor
-  const OcptCircledNumber({super.key, required this.number, required this.isCircled});
+  const OcptCircledNumber({super.key, required this.number, required this.isCircled, this.style});
 
   /// Build the number inside a circular [DecoratedBox], as high as a row of the on-set mode less
   /// the room the ring needs.
@@ -45,11 +48,19 @@ class OcptCircledNumber extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Padding(
               padding: const EdgeInsets.all(ringWidth + 2),
-              child: Text('$number', maxLines: 1, style: Theme.of(context).textTheme.titleSmall),
+              child: Text('$number', maxLines: 1, style: _styleOf(context)),
             ),
           ),
         ),
       ),
     );
+  }
+
+  /// Get the title style of the theme with [style] laid over it.
+  TextStyle? _styleOf(BuildContext context) {
+    final base = Theme.of(context).textTheme.titleSmall;
+    final over = style;
+
+    return over == null ? base : base?.merge(over) ?? over;
   }
 }

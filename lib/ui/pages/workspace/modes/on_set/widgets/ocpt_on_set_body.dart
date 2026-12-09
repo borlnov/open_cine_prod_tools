@@ -4,6 +4,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_take_marks_palette.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
@@ -238,6 +239,7 @@ class _OcptOnSetTitleRow extends StatelessWidget {
     final tr = Tr.of(context);
     final theme = Theme.of(context);
     final metrics = OcptOnSetMetrics.of(context);
+    final typography = OcptOnSetTypography.of(context);
     final isTimed = timerStartedAt != null;
     final previous = previousTakeNumber;
     final next = nextTakeNumber;
@@ -251,7 +253,7 @@ class _OcptOnSetTitleRow extends StatelessWidget {
             Tooltip(
               message: tr.onSetTakePreviousTooltip,
               child: TextButton(
-                style: ocptOnSetSmallButtonStyle(metrics),
+                style: ocptOnSetSmallButtonStyle(metrics, typography),
                 onPressed: onPreviousRequested,
                 child: Text(tr.onSetTakePreviousLabel(previous)),
               ),
@@ -267,12 +269,12 @@ class _OcptOnSetTitleRow extends StatelessWidget {
                   Text(
                     tr.onSetTakeTitle(take.takeNumber),
                     maxLines: 1,
-                    style: theme.textTheme.headlineSmall,
+                    style: theme.textTheme.headlineSmall?.merge(typography.takeTitle),
                   ),
                   OcptOnSetTakeElapsed(
                     startedAt: timerStartedAt,
                     durationMs: take.durationMs,
-                    style: theme.textTheme.titleMedium,
+                    style: theme.textTheme.titleMedium?.merge(typography.timer),
                   ),
                 ],
               ),
@@ -282,7 +284,7 @@ class _OcptOnSetTitleRow extends StatelessWidget {
             Tooltip(
               message: tr.onSetTakeNextTooltip,
               child: TextButton(
-                style: ocptOnSetSmallButtonStyle(metrics),
+                style: ocptOnSetSmallButtonStyle(metrics, typography),
                 onPressed: onNextRequested,
                 child: Text(tr.onSetTakeNextLabel(next)),
               ),
@@ -361,7 +363,12 @@ class _OcptOnSetVerdictRow extends StatelessWidget {
             ),
           ),
         OutlinedButton(
-          style: ocptOnSetCircledButtonStyle(theme, metrics, isCircled: take.isCircled),
+          style: ocptOnSetCircledButtonStyle(
+            theme,
+            metrics,
+            OcptOnSetTypography.of(context),
+            isCircled: take.isCircled,
+          ),
           onPressed: onCircledToggled,
           onLongPress: onLegendRequested,
           child: Padding(
@@ -455,7 +462,13 @@ class _OcptOnSetVerdictButton extends StatelessWidget {
       child: Text(ocptTakeVerdictLabel(tr, verdict), maxLines: 1, style: ocptOnSetBoldLabel),
     );
 
-    final style = ocptOnSetVerdictButtonStyle(theme, metrics, verdict, isLit: isOn);
+    final style = ocptOnSetVerdictButtonStyle(
+      theme,
+      metrics,
+      OcptOnSetTypography.of(context),
+      verdict,
+      isLit: isOn,
+    );
 
     return isOn
         ? FilledButton(style: style, onPressed: onPressed, child: label)
@@ -485,9 +498,10 @@ class _OcptOnSetRoundButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final metrics = OcptOnSetMetrics.of(context);
+    final typography = OcptOnSetTypography.of(context);
     final style = isFilled
-        ? ocptOnSetTimerStopButtonStyle(Theme.of(context), metrics)
-        : ocptOnSetRoundButtonStyle(metrics);
+        ? ocptOnSetTimerStopButtonStyle(Theme.of(context), metrics, typography)
+        : ocptOnSetRoundButtonStyle(metrics, typography);
     final child = Padding(
       padding: const EdgeInsets.all(4),
       child: FittedBox(
@@ -518,7 +532,10 @@ class _OcptOnSetLargeButton extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
     child: FilledButton(
-      style: ocptOnSetLargeButtonStyle(OcptOnSetMetrics.of(context)),
+      style: ocptOnSetLargeButtonStyle(
+        OcptOnSetMetrics.of(context),
+        OcptOnSetTypography.of(context),
+      ),
       onPressed: onPressed,
       child: Text(label),
     ),

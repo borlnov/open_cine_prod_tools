@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_duration_format.dart';
@@ -94,14 +95,21 @@ class _OcptOnSetTakeRow extends StatelessWidget {
 
     return ListTile(
       minVerticalPadding: 0,
-      leading: OcptCircledNumber(number: take.takeNumber, isCircled: take.isCircled),
+      leading: OcptCircledNumber(
+        number: take.takeNumber,
+        isCircled: take.isCircled,
+        style: OcptOnSetTypography.of(context).listCode,
+      ),
       title: Align(
         alignment: Alignment.centerLeft,
         child: OcptVerdictMark(verdict: take.verdict),
       ),
       trailing: durationMs == null
           ? null
-          : Text(ocptFormatTakeDuration(Duration(milliseconds: durationMs))),
+          : Text(
+              ocptFormatTakeDuration(Duration(milliseconds: durationMs)),
+              style: OcptOnSetTypography.of(context).listFigure,
+            ),
       onTap: () => onTakeSelected(take.takeNumber),
     );
   }

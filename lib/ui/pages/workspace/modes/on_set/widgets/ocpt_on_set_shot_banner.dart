@@ -4,6 +4,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
@@ -59,7 +60,9 @@ class OcptOnSetShotBanner extends StatelessWidget {
                     ocptShotCodeLabelOf(tr, shot),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.headlineSmall,
+                    style: theme.textTheme.headlineSmall?.merge(
+                      OcptOnSetTypography.of(context).shotCode,
+                    ),
                   ),
                   if (description.isNotEmpty)
                     Text(
