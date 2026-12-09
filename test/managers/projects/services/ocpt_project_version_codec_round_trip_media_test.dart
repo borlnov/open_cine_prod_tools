@@ -71,7 +71,7 @@ void main() {
       expect(result.value!.takes, isEmpty);
     });
 
-    test('every column of the recording devices, their microphones, their reels and their lines round trips', () {
+    test('every column of the devices, their microphones, their reels and lines round trips', () {
       final roundTripped = roundTrip(buildRichPayload());
 
       final recorder = roundTripped.recordingDevices.firstWhere((row) => row.id == "device-b");

@@ -32,17 +32,6 @@ class OcptOnSetSoundControl extends StatelessWidget {
     required this.onChanged,
   });
 
-  /// Get what pressing the position [position] does: nothing when it holds already, and no gesture
-  /// at all when the control is withheld.
-  VoidCallback? _pressOf(bool position) {
-    final callback = onChanged;
-    if (callback == null) {
-      return null;
-    }
-
-    return hasSound == position ? () {} : () => callback(position);
-  }
-
   /// Build the control as a [Column]: the two positions, then the grey line when it applies.
   @override
   Widget build(BuildContext context) {
@@ -80,6 +69,17 @@ class OcptOnSetSoundControl extends StatelessWidget {
           ),
       ],
     );
+  }
+
+  /// Get what pressing the position [position] does: nothing when it holds already, and no gesture
+  /// at all when the control is withheld.
+  VoidCallback? _pressOf(bool position) {
+    final callback = onChanged;
+    if (callback == null) {
+      return null;
+    }
+
+    return hasSound == position ? () {} : () => callback(position);
   }
 }
 

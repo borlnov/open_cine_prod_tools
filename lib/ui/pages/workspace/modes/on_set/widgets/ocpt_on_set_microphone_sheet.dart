@@ -60,6 +60,7 @@ class OcptOnSetMicrophoneSheet extends StatefulWidget {
   State<OcptOnSetMicrophoneSheet> createState() => _OcptOnSetMicrophoneSheetState();
 }
 
+/// The state of [OcptOnSetMicrophoneSheet]: the name field, the kind and the wearer chosen.
 class _OcptOnSetMicrophoneSheetState extends State<OcptOnSetMicrophoneSheet> {
   /// The controller of the name field.
   late final TextEditingController _controller = TextEditingController(text: widget.initialLabel);

@@ -455,6 +455,34 @@ abstract final class OcptTakeMediaOps {
     }
   }
 
+  /// Bury every live line of the takes [takeIds]: a take owns the lines of its devices, and has no
+  /// use of them once it is gone.
+  ///
+  /// {@macro open_cine_prod_tools.tombstones}
+  static Future<void> tombstoneLinesOfTakes({
+    required OcptProjectDatabase database,
+    required List<String> takeIds,
+    required OcptRowStampService? stamps,
+  }) async {
+    if (takeIds.isEmpty) {
+      return;
+    }
+
+    final rows = await (database.select(
+      database.ocptTakeMediaTable,
+    )..where((table) => table.takeId.isIn(takeIds) & table.isDeleted.not())).get();
+    for (final row in rows) {
+      await OcptRowStampService.writeAndStamp(
+        database: database,
+        table: database.ocptTakeMediaTable,
+        rowId: row.id,
+        current: row,
+        next: row.copyWith(isDeleted: true),
+        stamps: stamps,
+      );
+    }
+  }
+
   /// Give the new take [takeId] the lines of the cameras (see [prefillTake]).
   static Future<void> _prefillCameras({
     required OcptProjectDatabase database,
@@ -533,33 +561,5 @@ abstract final class OcptTakeMediaOps {
           : ocptFirstClipNumber,
       lens: '',
     );
-  }
-
-  /// Bury every live line of the takes [takeIds]: a take owns the lines of its devices, and has no
-  /// use of them once it is gone.
-  ///
-  /// {@macro open_cine_prod_tools.tombstones}
-  static Future<void> tombstoneLinesOfTakes({
-    required OcptProjectDatabase database,
-    required List<String> takeIds,
-    required OcptRowStampService? stamps,
-  }) async {
-    if (takeIds.isEmpty) {
-      return;
-    }
-
-    final rows = await (database.select(
-      database.ocptTakeMediaTable,
-    )..where((table) => table.takeId.isIn(takeIds) & table.isDeleted.not())).get();
-    for (final row in rows) {
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptTakeMediaTable,
-        rowId: row.id,
-        current: row,
-        next: row.copyWith(isDeleted: true),
-        stamps: stamps,
-      );
-    }
   }
 }
