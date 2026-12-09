@@ -118,10 +118,11 @@ Following the shoot from the set: which shot is being shot today, and whether it
   card of the day is `YYMMDD-2`), the recorder follows the latest take that has a line of its own,
   and a new folder never resets the number, which starts at `0001`. Sequential numbering behaves
   as a camera's; slate numbering composes the shot code and the take (`2-3-T04`) and never
-  shifts. **The shift question and the cascade of a corrected number run per folder**, like a
-  camera's per reel: only the later lines of the same recorder in the same day folder are moved,
-  and the question is asked only for them; slate recorders are never asked. A recorder's opinion
-  never changes the verdict of the take.
+  shifts. **The shift question, the cascade of a corrected number and the verification of the
+  earlier lines run across the folders of a recorder**, where a camera's stop at its reel: the
+  number runs on from one folder to the next, so a correction in `261209` moves the later lines of
+  `261209-2` too, and verifying a line vouches for every earlier one. Slate recorders are never
+  asked. A recorder's opinion never changes the verdict of the take.
 - **Take numbers.** The next take is the highest number among the shot's live takes plus one
   (`ocptNextTakeNumber`), so deleting the last take gives its number back and deleting one in the
   middle leaves a hole. `Skip to number…` is honoured upward only: a number not strictly above the

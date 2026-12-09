@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_media_sub_sheet.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_reload_scope.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_view_events.dart';
@@ -734,10 +735,10 @@ class OcptOnSetMediaBloc
     final questions = <OcptOnSetShiftQuestion>[];
     for (final correction in state.corrections.values) {
       final line = media.lineOf(correction.takeId, correction.deviceId);
+      final device = media.deviceOf(correction.deviceId);
       // A device naming its files after the slate has nothing to shift: the name follows the shot
       // and the take.
-      if (line == null ||
-          media.deviceOf(correction.deviceId)?.numbering == OcptFileNumbering.slate) {
+      if (line == null || device == null || device.numbering == OcptFileNumbering.slate) {
         continue;
       }
 
@@ -745,10 +746,11 @@ class OcptOnSetMediaBloc
         original: correction.originalNumber,
         corrected: line.fileNumber,
       );
-      final later = ocptLaterLinesOnSameReel(
+      final later = ocptLaterLinesInSequence(
         line: line,
         lines: media.lines,
         recordedAtOf: modeState.recordedAtOf,
+        acrossReels: device.kind == OcptRecordingDeviceKind.soundRecorder,
       );
       if (offset != null && later.isNotEmpty) {
         questions.add(

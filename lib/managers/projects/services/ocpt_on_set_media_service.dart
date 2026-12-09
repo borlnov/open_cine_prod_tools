@@ -151,7 +151,8 @@ class OcptOnSetMediaService extends AbsOcptService {
 
     return database.transaction<List<String>?>(() async {
       final line = await _liveLine(database, takeId, deviceId);
-      if (line == null || line.isVerified) {
+      final device = await _liveDevice(database, deviceId);
+      if (line == null || device == null || line.isVerified) {
         return null;
       }
 
@@ -163,6 +164,7 @@ class OcptOnSetMediaService extends AbsOcptService {
         line: OcptTakeMedia.fromRow(line),
         lines: lines,
         recordedAtOf: (id) => recordedAt[id] ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+        acrossReels: device.kind == OcptRecordingDeviceKind.soundRecorder,
       );
       await _writeVerified(database, [line.id, ...alongside.map((other) => other.id)], true);
 
@@ -188,8 +190,9 @@ class OcptOnSetMediaService extends AbsOcptService {
   });
 
   /// Carry the correction of a number on to the lines that follow it: move the number of every
-  /// later line of the device [deviceId] on the same reel as the line on [takeId] by [offset],
-  /// verified or not, and put them all back to unverified. Answers how many lines were moved.
+  /// later line of the device [deviceId] on the same reel as the line on [takeId] (on any of its
+  /// day folders for a sound recorder, whose number runs on across them) by [offset], verified or
+  /// not, and put them all back to unverified. Answers how many lines were moved.
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   @useResult
@@ -220,10 +223,11 @@ class OcptOnSetMediaService extends AbsOcptService {
       final lines = [
         for (final row in await OcptTakeMediaOps.liveLines(database)) OcptTakeMedia.fromRow(row),
       ];
-      final later = ocptLaterLinesOnSameReel(
+      final later = ocptLaterLinesInSequence(
         line: OcptTakeMedia.fromRow(line),
         lines: lines,
         recordedAtOf: (id) => recordedAt[id] ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+        acrossReels: device.kind == OcptRecordingDeviceKind.soundRecorder,
       );
       final stamps = await OcptRowStampService.seed(
         database: database,
@@ -354,7 +358,7 @@ class OcptOnSetMediaService extends AbsOcptService {
         sortKey: OcptTakeMediaOps.sortKeyAfter(cameras),
       );
       await stamps.flush(database);
-      await _addLine(database, takeId, newId, slateCode: '');
+      await _addLine(database, takeId, newId, slateCode: slateCode);
     });
   });
 

@@ -39,15 +39,55 @@ void main() {
 
       expect(carried.map((line) => line.id), ['t1/a']);
     });
+
+    test('takes the earlier lines of every reel when the numbers run on across reels', () {
+      final lines = [
+        _line('t1', 'a'),
+        _line('t2', 'a', load: 'l2'),
+        _line('t3', 'a', load: 'l2'),
+        _line('t1', 'b'),
+      ];
+
+      final carried = ocptLinesVerifiedWith(
+        line: lines[2],
+        lines: lines,
+        recordedAtOf: at,
+        acrossReels: true,
+      );
+
+      expect(carried.map((line) => line.takeId), unorderedEquals(['t1', 't2']));
+    });
   });
 
-  group('ocptLaterLinesOnSameReel', () {
+  group('ocptLaterLinesInSequence', () {
     test('lists the later lines of the device and reel in take order', () {
       final lines = [_line('t3', 'a'), _line('t1', 'a'), _line('t2', 'a'), _line('t2', 'b')];
 
-      final later = ocptLaterLinesOnSameReel(line: lines[1], lines: lines, recordedAtOf: at);
+      final later = ocptLaterLinesInSequence(line: lines[1], lines: lines, recordedAtOf: at);
 
       expect(later.map((line) => line.takeId), ['t2', 't3']);
+    });
+
+    test('stops at the reel, unless the numbers run on across reels', () {
+      final lines = [_line('t1', 'a'), _line('t2', 'a'), _line('t3', 'a', load: 'l2')];
+
+      expect(
+        ocptLaterLinesInSequence(
+          line: lines[0],
+          lines: lines,
+          recordedAtOf: at,
+        ).map((line) => line.takeId),
+        ['t2'],
+      );
+      expect(
+        ocptLaterLinesInSequence(
+          line: lines[0],
+          lines: lines,
+          recordedAtOf: at,
+          acrossReels: true,
+        ).map((line) => line.takeId),
+        ['t2', 't3'],
+      );
     });
   });
 
