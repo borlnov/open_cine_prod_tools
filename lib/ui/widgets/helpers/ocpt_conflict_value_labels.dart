@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/types/ocpt_day_part_slot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_location_availability_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_permit_status.dart';
@@ -82,6 +83,12 @@ OcptFieldValueLabels ocptFieldValueLabelsOf(Tr tr, String localeName) {
 /// column spelt in Dart), or null when no enumeration of that column has a value of that name.
 String? _enumLabel(Tr tr, String column, String raw) => switch (column) {
   'takes.result' => _named(OcptTakeVerdict.values, raw, (v) => ocptTakeVerdictLabel(tr, v)),
+  'take_media.verdict' => _named(OcptTakeVerdict.values, raw, (v) => ocptTakeVerdictLabel(tr, v)),
+  'recording_devices.numbering' => _named(
+    OcptFileNumbering.values,
+    raw,
+    (v) => ocptFileNumberingLabel(tr, v),
+  ),
   'shots.status' => _named(OcptShotStatus.values, raw, (v) => ocptShotStatusLabel(tr, v)),
   'shots.soundOnlyKind' => _named(
     OcptSoundOnlyKind.values,

@@ -20521,5 +20521,455 @@
   "joiningReplaceConfirmAction": "Delete and replace",
   "@joiningReplaceConfirmAction": {
     "description": "Confirm button of the dialog confirming that the copy of a project on this device is replaced"
+  },
+  "conflictKindRecordingDevice": "Recording device",
+  "@conflictKindRecordingDevice": {
+    "description": "Kind of object a recording device is, in the conflicts list",
+    "context": "Label of a kind of object",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindReel": "Reel",
+  "@conflictKindReel": {
+    "description": "Kind of object a reel of a device is, in the conflicts list",
+    "context": "Label of a kind of object",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindRecordedFile": "Recorded file",
+  "@conflictKindRecordedFile": {
+    "description": "Kind of object the line of a device on a take is, in the conflicts list",
+    "context": "Label of a kind of object",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldNumbering": "Numbering",
+  "@conflictFieldNumbering": {
+    "description": "Name of the field telling how a device numbers its files",
+    "context": "Label of a field in a conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldCard": "Card",
+  "@conflictFieldCard": {
+    "description": "Name of the field naming the card a reel sits on",
+    "context": "Label of a field in a conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldOffloadedAt": "Offloaded at",
+  "@conflictFieldOffloadedAt": {
+    "description": "Name of the field holding when a reel was offloaded",
+    "context": "Label of a field in a conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldOffloadedBy": "Offloaded by",
+  "@conflictFieldOffloadedBy": {
+    "description": "Name of the field holding who offloaded a reel",
+    "context": "Label of a field in a conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldCopies": "Copies",
+  "@conflictFieldCopies": {
+    "description": "Name of the field holding how many copies of a reel were made",
+    "context": "Label of a field in a conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldReel": "Reel",
+  "@conflictFieldReel": {
+    "description": "Name of the field naming the reel of a recorded file",
+    "context": "Label of a field in a conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldFileNumber": "File number",
+  "@conflictFieldFileNumber": {
+    "description": "Name of the field holding the number of a recorded file",
+    "context": "Label of a field in a conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldVerified": "Verified",
+  "@conflictFieldVerified": {
+    "description": "Name of the field telling whether the number of a file was verified",
+    "context": "Label of a field in a conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNumberingSequential": "In sequence",
+  "@onSetNumberingSequential": {
+    "description": "Word for a device that numbers its files one after the other",
+    "context": "Value shown in a conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNumberingSlate": "By the slate",
+  "@onSetNumberingSlate": {
+    "description": "Word for a device that names its files after the slate",
+    "context": "Value shown in a conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDevicesLineNoCamera": "No camera on this take",
+  "@onSetDevicesLineNoCamera": {
+    "description": "Sentence of the devices line of the take screen when the take has no camera",
+    "context": "Button of the on-set take screen",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDevicesLineToVerify": "{count, plural, =1{1 number to check} other{{count} numbers to check}}",
+  "@onSetDevicesLineToVerify": {
+    "description": "Sentence of the devices line of the take screen counting the file numbers still to be verified",
+    "context": "Button of the on-set take screen",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetDevicesLineVerified": "Numbers verified",
+  "@onSetDevicesLineVerified": {
+    "description": "Sentence of the devices line of the take screen when every file number is verified",
+    "context": "Button of the on-set take screen",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDevicesTitle": "Devices · take {number}",
+  "@onSetDevicesTitle": {
+    "description": "Title of the sheet of the devices of a take",
+    "context": "Header of a sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetCameraName": "Camera {label}",
+  "@onSetCameraName": {
+    "description": "Name of a camera: the word, then its short name",
+    "context": "Title of a device card",
+    "type": "text",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetReelName": "Reel {label}",
+  "@onSetReelName": {
+    "description": "Name of a reel: the word, then its label",
+    "context": "Subtitle of a device card",
+    "type": "text",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetReelNone": "No reel",
+  "@onSetReelNone": {
+    "description": "Subtitle of a device card whose line names no reel",
+    "context": "Subtitle of a device card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetFileNumberLessTooltip": "Lower the number",
+  "@onSetFileNumberLessTooltip": {
+    "description": "Tooltip of the button lowering a file number",
+    "context": "Button of a device card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetFileNumberMoreTooltip": "Raise the number",
+  "@onSetFileNumberMoreTooltip": {
+    "description": "Tooltip of the button raising a file number",
+    "context": "Button of a device card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetFileNumberEditTooltip": "Type the number",
+  "@onSetFileNumberEditTooltip": {
+    "description": "Tooltip of the file number, which opens the field to type it",
+    "context": "Button of a device card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetFileNumberLockTooltip": "Verify the number",
+  "@onSetFileNumberLockTooltip": {
+    "description": "Tooltip of the open lock of a file number",
+    "context": "Button of a device card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetFileNumberUnlockTooltip": "Open the lock to correct the number",
+  "@onSetFileNumberUnlockTooltip": {
+    "description": "Tooltip of the closed lock of a verified file number",
+    "context": "Button of a device card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDeviceMenuTooltip": "Camera options",
+  "@onSetDeviceMenuTooltip": {
+    "description": "Tooltip of the menu of a camera card",
+    "context": "Menu button of a device card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDeviceMenuNewReel": "New reel",
+  "@onSetDeviceMenuNewReel": {
+    "description": "Entry of the camera menu opening a new reel",
+    "context": "Menu entry",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDeviceMenuLens": "Mounted lens",
+  "@onSetDeviceMenuLens": {
+    "description": "Entry of the camera menu typing the lens mounted for the take",
+    "context": "Menu entry",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDeviceMenuRename": "Rename",
+  "@onSetDeviceMenuRename": {
+    "description": "Entry of the camera menu renaming the camera",
+    "context": "Menu entry",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDeviceMenuRemove": "Remove from this take",
+  "@onSetDeviceMenuRemove": {
+    "description": "Entry of the camera menu taking the camera off the take",
+    "context": "Menu entry",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDevicesAddCamera": "Add a camera",
+  "@onSetDevicesAddCamera": {
+    "description": "Button under the device cards adding a camera to the take",
+    "context": "Button of the sheet of the devices",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetVerificationReport": "{count, plural, =0{Verified} =1{Verified, along with 1 earlier take} other{Verified, along with {count} earlier takes}}",
+  "@onSetVerificationReport": {
+    "description": "Transient line telling what verifying a file number verified",
+    "context": "Line of the sheet of the devices",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetVerificationUndo": "Undo",
+  "@onSetVerificationUndo": {
+    "description": "Button of the transient line undoing a verification",
+    "context": "Button of the sheet of the devices",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetAddCameraTitle": "Add a camera",
+  "@onSetAddCameraTitle": {
+    "description": "Title of the short sheet adding a camera to a take",
+    "context": "Header of a short sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetAddCameraNew": "New camera",
+  "@onSetAddCameraNew": {
+    "description": "Choice declaring a camera the project does not know yet",
+    "context": "Row of the short sheet adding a camera",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCameraNameLabel": "Name",
+  "@onSetCameraNameLabel": {
+    "description": "Label of the field naming a camera",
+    "context": "Field of a short sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetAddCameraAction": "Add",
+  "@onSetAddCameraAction": {
+    "description": "Button adding the chosen camera to the take",
+    "context": "Button of a short sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRenameCameraTitle": "Rename camera {label}",
+  "@onSetRenameCameraTitle": {
+    "description": "Title of the short sheet renaming a camera",
+    "context": "Header of a short sheet",
+    "type": "text",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetRenameCameraAction": "Rename",
+  "@onSetRenameCameraAction": {
+    "description": "Button renaming the camera",
+    "context": "Button of a short sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNewReelTitle": "New reel · {camera}",
+  "@onSetNewReelTitle": {
+    "description": "Title of the short sheet opening a new reel for a camera",
+    "context": "Header of a short sheet",
+    "type": "text",
+    "placeholders": {
+      "camera": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetNewReelQuestion": "Does camera {label} start a new reel?",
+  "@onSetNewReelQuestion": {
+    "description": "Question of the short sheet opening a new reel",
+    "context": "Text of a short sheet",
+    "type": "text",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetNewReelLessTooltip": "Previous reel",
+  "@onSetNewReelLessTooltip": {
+    "description": "Tooltip of the button lowering the number of the new reel",
+    "context": "Button of a short sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNewReelMoreTooltip": "Next reel",
+  "@onSetNewReelMoreTooltip": {
+    "description": "Tooltip of the button raising the number of the new reel",
+    "context": "Button of a short sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNewReelFirstClip": "First clip: {clip}. Correct it if the camera shows something else.",
+  "@onSetNewReelFirstClip": {
+    "description": "Hint of the short sheet opening a new reel, saying which clip number starts it",
+    "context": "Text of a short sheet",
+    "type": "text",
+    "placeholders": {
+      "clip": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetNewReelAction": "New reel",
+  "@onSetNewReelAction": {
+    "description": "Button opening the new reel",
+    "context": "Button of a short sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetShiftQuestion": "{count, plural, =1{Shift the following take too?} other{Shift the {count} following takes too?}}",
+  "@onSetShiftQuestion": {
+    "description": "Question asked once a file number was corrected: whether the takes after it move by the same gap",
+    "context": "Text of a short sheet",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetShiftExplanation": "They keep the same gap and go back to unverified.",
+  "@onSetShiftExplanation": {
+    "description": "Line under the question about shifting the takes that follow a corrected file number",
+    "context": "Text of a short sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetShiftAction": "Shift",
+  "@onSetShiftAction": {
+    "description": "Button shifting the file numbers of the takes that follow",
+    "context": "Button of a short sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetShiftOnlyThisAction": "This one only",
+  "@onSetShiftOnlyThisAction": {
+    "description": "Button leaving the takes that follow a corrected file number as they are",
+    "context": "Button of a short sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetFileNumberDialogTitle": "File number",
+  "@onSetFileNumberDialogTitle": {
+    "description": "Title of the dialog typing a file number",
+    "context": "Dialog of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetFileNumberLabel": "Number of the file",
+  "@onSetFileNumberLabel": {
+    "description": "Label of the field typing a file number",
+    "context": "Dialog of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetLensDialogTitle": "Mounted lens",
+  "@onSetLensDialogTitle": {
+    "description": "Title of the dialog typing the lens mounted on a camera",
+    "context": "Dialog of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetLensLabel": "Lens",
+  "@onSetLensLabel": {
+    "description": "Label of the field typing the lens mounted on a camera",
+    "context": "Dialog of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSaveAction": "Save",
+  "@onSetSaveAction": {
+    "description": "Button of a dialog of the on-set mode saving what was typed",
+    "context": "Dialog of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRemoveCameraTitle": "Remove {camera} from this take?",
+  "@onSetRemoveCameraTitle": {
+    "description": "Title of the dialog confirming that a camera is taken off a take",
+    "context": "Dialog of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "camera": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetRemoveCameraMessage": "The number typed for it on this take is lost.",
+  "@onSetRemoveCameraMessage": {
+    "description": "Message of the dialog confirming that a camera is taken off a take",
+    "context": "Dialog of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRemoveCameraAction": "Remove",
+  "@onSetRemoveCameraAction": {
+    "description": "Button confirming that a camera is taken off a take",
+    "context": "Dialog of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetLegendFileNumber": "The number of a file. Dashed with an open lock: to check. Solid with a closed lock: verified with the crew. Tap the lock to change it.",
+  "@onSetLegendFileNumber": {
+    "description": "Legend text explaining the file number marks",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
   }
 }

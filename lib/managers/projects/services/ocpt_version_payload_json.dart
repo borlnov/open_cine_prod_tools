@@ -341,6 +341,33 @@ abstract final class OcptVersionPayloadJson {
               ))
                 OcptVersionOnSetJson.takeFromJson(row),
             ],
+      recordingDevices: payloadFormat < 5
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.recordingDevicesKey,
+              ))
+                OcptVersionOnSetJson.recordingDeviceFromJson(row),
+            ],
+      mediaLoads: payloadFormat < 5
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.mediaLoadsKey,
+              ))
+                OcptVersionOnSetJson.mediaLoadFromJson(row),
+            ],
+      takeMedia: payloadFormat < 5
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.takeMediaKey,
+              ))
+                OcptVersionOnSetJson.takeMediaFromJson(row),
+            ],
       rowFieldVersions: [
         for (final row in OcptVersionJsonReader.readRows(
           json,

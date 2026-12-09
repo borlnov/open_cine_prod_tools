@@ -108,6 +108,12 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
     'scene_elements.quantity',
     'assets.path',
     'assets.label',
+    'recording_devices.label',
+    'media_loads.card_id',
+    'media_loads.offloaded_at',
+    'media_loads.offloaded_by',
+    'take_media.file_number',
+    'take_media.lens',
     'breakdown_tags.tagged_text',
     'shooting_slots.label',
     'shooting_slot_crew.custom_label',
@@ -133,6 +139,7 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
     'floor_plan_arrows.label',
   },
   OcptFieldValueKind.integer: {
+    'media_loads.backup_count',
     'screenplays.number',
     'shots.planned_takes',
     'shots.difficulty_set',
@@ -202,6 +209,7 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
     'shots.is_mos',
     'takes.is_circled',
     'takes.is_mos',
+    'take_media.is_verified',
     'people.is_transport_autonomous',
     'elements.is_secured',
     'elements.is_ready_for_shoot',
@@ -216,6 +224,8 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
     'shots.status',
     'shots.sound_only_kind',
     'takes.result',
+    'recording_devices.numbering',
+    'take_media.verdict',
     'people.image_rights_status',
     'person_unavailabilities.slot',
     'roles.kind',
@@ -278,6 +288,7 @@ const _ocptFieldReferenceTargets = <String, String>{
   'budget_shares.person_id': 'people',
   'budget_allowances.person_id': 'people',
   'storyboard_panels.image_asset_id': 'assets',
+  'take_media.load_id': 'media_loads',
 };
 
 /// How a value is read: its kind, and for a reference the table of the row it names.

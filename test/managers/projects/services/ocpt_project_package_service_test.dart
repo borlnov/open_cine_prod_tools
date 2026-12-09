@@ -126,6 +126,9 @@ void main() {
       floorPlanSymbols: const [],
       floorPlanArrows: const [],
       takes: const [],
+      recordingDevices: const [],
+      mediaLoads: const [],
+      takeMedia: const [],
       rowFieldVersions: const [],
       pageSetup: const OcptPageSetup(
         format: OcptPageFormat.a4,

@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_media_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
@@ -106,7 +107,8 @@ class OcptOnSetService extends AbsOcptService {
   /// strictly higher ([ocptNextTakeNumber]). The take is a fresh row, with no verdict, not circled
   /// and not timed: when the row of that number exists as a tombstone (the take was deleted and its
   /// number given back), that very row is rewritten, so nothing of the old take survives. It
-  /// inherits the shot's `isMos`.
+  /// inherits the shot's `isMos`, and the lines of the recording devices that the previous take
+  /// carries, each with its number proposed ([OcptTakeMediaOps.prefillTake]).
   ///
   /// The refusal of a preview, or a shot that no longer exists, is what makes the id nullable: null
   /// means no take was created.
@@ -168,6 +170,12 @@ class OcptOnSetService extends AbsOcptService {
         ),
         stamps: stamps,
       );
+      await OcptTakeMediaOps.prefillTake(
+        database: database,
+        stamps: stamps,
+        takeId: id,
+        shootingDayId: shootingDayId,
+      );
       await stamps.flush(database);
 
       return id;
@@ -223,8 +231,9 @@ class OcptOnSetService extends AbsOcptService {
     ),
   );
 
-  /// Delete the take [takeId]: its row becomes a tombstone. When it was the highest numbered of its
-  /// shot, its number is given back to the next take.
+  /// Delete the take [takeId]: its row becomes a tombstone, and so do the lines its recording
+  /// devices wrote on it. When it was the highest numbered of its shot, its number is given back
+  /// to the next take.
   ///
   /// {@macro open_cine_prod_tools.tombstones}
   ///
@@ -235,7 +244,17 @@ class OcptOnSetService extends AbsOcptService {
     required String takeId,
   }) => guardOutcome(
     "deleteTake",
-    () => _updateTake("deleteTake", database, takeId, (row) => row.copyWith(isDeleted: true)),
+    () => _updateTake(
+      "deleteTake",
+      database,
+      takeId,
+      (row) => row.copyWith(isDeleted: true),
+      onWritten: (stamps) => OcptTakeMediaOps.tombstoneLinesOfTakes(
+        database: database,
+        takeIds: [takeId],
+        stamps: stamps,
+      ),
+    ),
   );
 
   /// Rewrite the live take [takeId] as [change] makes it, stamping what changed. A take that is
@@ -244,8 +263,9 @@ class OcptOnSetService extends AbsOcptService {
     String operation,
     OcptProjectDatabase database,
     String takeId,
-    OcptTakeRow Function(OcptTakeRow row) change,
-  ) async {
+    OcptTakeRow Function(OcptTakeRow row) change, {
+    Future<void> Function(OcptRowStampService stamps)? onWritten,
+  }) async {
     if (database.refusesUserWrite(operation)) {
       return;
     }
@@ -268,6 +288,7 @@ class OcptOnSetService extends AbsOcptService {
         next: change(current),
         stamps: stamps,
       );
+      await onWritten?.call(stamps);
       await stamps.flush(database);
     });
   }

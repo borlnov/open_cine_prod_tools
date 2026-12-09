@@ -9,9 +9,11 @@ import 'package:open_cine_prod_tools/types/ocpt_budget_commitment_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_resource_group_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_resource_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_revenue_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_arrow_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_set_element_shape.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_slot_anchor_edge.dart';
@@ -661,6 +663,82 @@ List<OcptTakeRow> richTakes() => [
     isMos: true,
     recordedAt: DateTime.utc(2026, 12, 8, 9, 40),
     sortKey: "a1",
+    isDeleted: true,
+  ),
+];
+
+/// The `recording_devices` rows of the payload `buildRichPayload` builds.
+List<OcptRecordingDeviceRow> richRecordingDevices() => const [
+  OcptRecordingDeviceRow(
+    id: "device-a",
+    kind: OcptRecordingDeviceKind.camera,
+    label: "A",
+    numbering: OcptFileNumbering.sequential,
+    sortKey: "a0",
+    isDeleted: false,
+  ),
+  // A tombstoned recorder numbering after the slate.
+  OcptRecordingDeviceRow(
+    id: "device-b",
+    kind: OcptRecordingDeviceKind.soundRecorder,
+    label: "Zoom",
+    numbering: OcptFileNumbering.slate,
+    sortKey: "a1",
+    isDeleted: true,
+  ),
+];
+
+/// The `media_loads` rows of the payload `buildRichPayload` builds.
+List<OcptMediaLoadRow> richMediaLoads() => [
+  OcptMediaLoadRow(
+    id: "load-1",
+    deviceId: "device-a",
+    label: "A003",
+    cardId: "card-1",
+    shootingDayId: "day-1",
+    mountedAt: DateTime.utc(2026, 12, 8, 7),
+    offloadedAt: DateTime.utc(2026, 12, 8, 19),
+    offloadedBy: "DIT",
+    backupCount: 2,
+    notes: "Formatted after the second copy",
+    isDeleted: false,
+  ),
+  // A reel with nothing about the offload, tombstoned.
+  OcptMediaLoadRow(
+    id: "load-2",
+    deviceId: "device-a",
+    label: "A004",
+    mountedAt: DateTime.utc(2026, 12, 8, 13),
+    offloadedBy: "",
+    backupCount: 0,
+    notes: "",
+    isDeleted: true,
+  ),
+];
+
+/// The `take_media` rows of the payload `buildRichPayload` builds.
+List<OcptTakeMediaRow> richTakeMedia() => const [
+  // A verified number with an opinion.
+  OcptTakeMediaRow(
+    id: "media-1",
+    takeId: "take-1",
+    deviceId: "device-a",
+    loadId: "load-1",
+    fileNumber: "C012",
+    lens: "35 mm",
+    isVerified: true,
+    verdict: OcptTakeVerdict.good,
+    isDeleted: false,
+  ),
+  // A proposed number, on no reel, tombstoned.
+  OcptTakeMediaRow(
+    id: "media-2",
+    takeId: "take-2",
+    deviceId: "device-a",
+    fileNumber: "C013",
+    lens: "",
+    isVerified: false,
+    verdict: OcptTakeVerdict.undecided,
     isDeleted: true,
   ),
 ];

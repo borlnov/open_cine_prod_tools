@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 /// Get the word of the verdict [verdict] of a take: `Good`, `No good`, or `No verdict`.
@@ -10,4 +11,10 @@ String ocptTakeVerdictLabel(Tr tr, OcptTakeVerdict verdict) => switch (verdict) 
   OcptTakeVerdict.good => tr.onSetVerdictGood,
   OcptTakeVerdict.noGood => tr.onSetVerdictNoGood,
   OcptTakeVerdict.undecided => tr.onSetVerdictUndecided,
+};
+
+/// Get the word of the way a device numbers its files: `In sequence`, or `By the slate`.
+String ocptFileNumberingLabel(Tr tr, OcptFileNumbering numbering) => switch (numbering) {
+  OcptFileNumbering.sequential => tr.onSetNumberingSequential,
+  OcptFileNumbering.slate => tr.onSetNumberingSlate,
 };

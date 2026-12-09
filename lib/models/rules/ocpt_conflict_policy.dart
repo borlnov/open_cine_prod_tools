@@ -142,6 +142,21 @@ const _ocptConflictPolicy = <String, _OcptTablePolicy>{
       'is_deleted',
     },
   ),
+  'recording_devices': (
+    longText: <String>{},
+    short: {'label', 'numbering'},
+    ignored: {'id', 'kind', 'sort_key', 'is_deleted'},
+  ),
+  'media_loads': (
+    longText: {'notes'},
+    short: {'card_id', 'offloaded_at', 'offloaded_by', 'backup_count'},
+    ignored: {'id', 'device_id', 'label', 'shooting_day_id', 'mounted_at', 'is_deleted'},
+  ),
+  'take_media': (
+    longText: <String>{},
+    short: {'load_id', 'file_number', 'lens', 'is_verified', 'verdict'},
+    ignored: {'id', 'take_id', 'device_id', 'is_deleted'},
+  ),
   'scenes': (
     longText: <String>{},
     short: <String>{},

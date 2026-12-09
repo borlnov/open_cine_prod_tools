@@ -151,6 +151,12 @@ final Map<String, OcptPlaceSpec> _ocptPlaceSpecs = {
   'dismissed_alerts': _spec(),
   'active_shots': _spec(),
   'takes': _spec(naming: OcptPlaceNaming.siblingRank, parents: [('shot_id', 'shots')]),
+  'recording_devices': _spec(textColumns: ['label']),
+  'media_loads': _spec(textColumns: ['label'], parents: [('device_id', 'recording_devices')]),
+  'take_media': _spec(
+    parents: [('take_id', 'takes')],
+    nameFrom: ('device_id', 'recording_devices'),
+  ),
   'project_dictionary_words': _spec(textColumns: ['word']),
 };
 

@@ -203,6 +203,16 @@ class OcptProjectVersionPayload extends Equatable {
   /// The `takes` rows of the project: the takes of each shot, tombstones included.
   final List<OcptTakeRow> takes;
 
+  /// The `recording_devices` rows of the project: the cameras of the crew, tombstones included.
+  final List<OcptRecordingDeviceRow> recordingDevices;
+
+  /// The `media_loads` rows of the project: the reels of the devices, tombstones included.
+  final List<OcptMediaLoadRow> mediaLoads;
+
+  /// The `take_media` rows of the project: what each device recorded of each take, tombstones
+  /// included.
+  final List<OcptTakeMediaRow> takeMedia;
+
   /// The `row_field_versions` stamps of the rows this payload carries.
   ///
   /// A restore rewinds the data, so it has to rewind the per-column stamps a merge resolves
@@ -330,6 +340,9 @@ class OcptProjectVersionPayload extends Equatable {
     required this.floorPlanSymbols,
     required this.floorPlanArrows,
     required this.takes,
+    required this.recordingDevices,
+    required this.mediaLoads,
+    required this.takeMedia,
     required this.rowFieldVersions,
     required this.pageSetup,
     required this.settingsJson,
@@ -376,6 +389,9 @@ class OcptProjectVersionPayload extends Equatable {
       "floorPlanSymbols: ${floorPlanSymbols.length}, "
       "floorPlanArrows: ${floorPlanArrows.length}, "
       "takes: ${takes.length}, "
+      "recordingDevices: ${recordingDevices.length}, "
+      "mediaLoads: ${mediaLoads.length}, "
+      "takeMedia: ${takeMedia.length}, "
       "rowFieldVersions: ${rowFieldVersions.length}, "
       "pageSetup: $pageSetup, currencyCode: $currencyCode, "
       "minimumRestMinutes: $minimumRestMinutes, screenplayLanguage: $screenplayLanguage, "
@@ -432,6 +448,9 @@ class OcptProjectVersionPayload extends Equatable {
     floorPlanSymbols,
     floorPlanArrows,
     takes,
+    recordingDevices,
+    mediaLoads,
+    takeMedia,
     rowFieldVersions,
     pageSetup,
     settingsJson,

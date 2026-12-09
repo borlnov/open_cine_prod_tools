@@ -6,6 +6,8 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_jso
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_json_production_keys.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_json_reader.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 /// The JSON shape of the rows the on-set mode keeps in a version's payload: one serializer and one
@@ -51,6 +53,104 @@ abstract final class OcptVersionOnSetJson {
       OcptVersionJsonProductionKeys.recordedAtKey,
     ),
     sortKey: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.sortKeyKey),
+    isDeleted: OcptVersionJsonReader.readBool(json, OcptVersionJsonKeys.isDeletedKey),
+  );
+
+  /// Serialize one `recording_devices` row.
+  static Map<String, dynamic> recordingDeviceToJson(OcptRecordingDeviceRow row) => {
+    OcptVersionJsonKeys.idKey: row.id,
+    OcptVersionJsonKeys.kindKey: row.kind.name,
+    OcptVersionJsonKeys.labelKey: row.label,
+    OcptVersionJsonProductionKeys.numberingKey: row.numbering.name,
+    OcptVersionJsonKeys.sortKeyKey: row.sortKey,
+    OcptVersionJsonKeys.isDeletedKey: row.isDeleted,
+  };
+
+  /// Parse one `recording_devices` row.
+  static OcptRecordingDeviceRow recordingDeviceFromJson(Map<String, dynamic> json) =>
+      OcptRecordingDeviceRow(
+        id: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.idKey),
+        kind: OcptVersionJsonReader.readEnum(
+          json,
+          OcptVersionJsonKeys.kindKey,
+          OcptRecordingDeviceKind.values.asNameMap(),
+        ),
+        label: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.labelKey),
+        numbering: OcptVersionJsonReader.readEnum(
+          json,
+          OcptVersionJsonProductionKeys.numberingKey,
+          OcptFileNumbering.values.asNameMap(),
+        ),
+        sortKey: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.sortKeyKey),
+        isDeleted: OcptVersionJsonReader.readBool(json, OcptVersionJsonKeys.isDeletedKey),
+      );
+
+  /// Serialize one `media_loads` row.
+  static Map<String, dynamic> mediaLoadToJson(OcptMediaLoadRow row) => {
+    OcptVersionJsonKeys.idKey: row.id,
+    OcptVersionJsonProductionKeys.deviceIdKey: row.deviceId,
+    OcptVersionJsonKeys.labelKey: row.label,
+    OcptVersionJsonProductionKeys.cardIdKey: row.cardId,
+    OcptVersionJsonProductionKeys.shootingDayIdKey: row.shootingDayId,
+    OcptVersionJsonProductionKeys.mountedAtKey: row.mountedAt.toIso8601String(),
+    OcptVersionJsonProductionKeys.offloadedAtKey: row.offloadedAt?.toIso8601String(),
+    OcptVersionJsonProductionKeys.offloadedByKey: row.offloadedBy,
+    OcptVersionJsonProductionKeys.backupCountKey: row.backupCount,
+    OcptVersionJsonKeys.notesKey: row.notes,
+    OcptVersionJsonKeys.isDeletedKey: row.isDeleted,
+  };
+
+  /// Parse one `media_loads` row.
+  static OcptMediaLoadRow mediaLoadFromJson(Map<String, dynamic> json) => OcptMediaLoadRow(
+    id: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.idKey),
+    deviceId: OcptVersionJsonReader.readString(json, OcptVersionJsonProductionKeys.deviceIdKey),
+    label: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.labelKey),
+    cardId: OcptVersionJsonReader.readNullableString(json, OcptVersionJsonProductionKeys.cardIdKey),
+    shootingDayId: OcptVersionJsonReader.readNullableString(
+      json,
+      OcptVersionJsonProductionKeys.shootingDayIdKey,
+    ),
+    mountedAt: OcptVersionJsonReader.readDateTime(json, OcptVersionJsonProductionKeys.mountedAtKey),
+    offloadedAt: OcptVersionJsonReader.readNullableDateTime(
+      json,
+      OcptVersionJsonProductionKeys.offloadedAtKey,
+    ),
+    offloadedBy: OcptVersionJsonReader.readString(
+      json,
+      OcptVersionJsonProductionKeys.offloadedByKey,
+    ),
+    backupCount: OcptVersionJsonReader.readInt(json, OcptVersionJsonProductionKeys.backupCountKey),
+    notes: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.notesKey),
+    isDeleted: OcptVersionJsonReader.readBool(json, OcptVersionJsonKeys.isDeletedKey),
+  );
+
+  /// Serialize one `take_media` row.
+  static Map<String, dynamic> takeMediaToJson(OcptTakeMediaRow row) => {
+    OcptVersionJsonKeys.idKey: row.id,
+    OcptVersionJsonProductionKeys.takeIdKey: row.takeId,
+    OcptVersionJsonProductionKeys.deviceIdKey: row.deviceId,
+    OcptVersionJsonProductionKeys.loadIdKey: row.loadId,
+    OcptVersionJsonProductionKeys.fileNumberKey: row.fileNumber,
+    OcptVersionJsonKeys.lensKey: row.lens,
+    OcptVersionJsonProductionKeys.isVerifiedKey: row.isVerified,
+    OcptVersionJsonProductionKeys.verdictKey: row.verdict.name,
+    OcptVersionJsonKeys.isDeletedKey: row.isDeleted,
+  };
+
+  /// Parse one `take_media` row.
+  static OcptTakeMediaRow takeMediaFromJson(Map<String, dynamic> json) => OcptTakeMediaRow(
+    id: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.idKey),
+    takeId: OcptVersionJsonReader.readString(json, OcptVersionJsonProductionKeys.takeIdKey),
+    deviceId: OcptVersionJsonReader.readString(json, OcptVersionJsonProductionKeys.deviceIdKey),
+    loadId: OcptVersionJsonReader.readNullableString(json, OcptVersionJsonProductionKeys.loadIdKey),
+    fileNumber: OcptVersionJsonReader.readString(json, OcptVersionJsonProductionKeys.fileNumberKey),
+    lens: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.lensKey),
+    isVerified: OcptVersionJsonReader.readBool(json, OcptVersionJsonProductionKeys.isVerifiedKey),
+    verdict: OcptVersionJsonReader.readEnum(
+      json,
+      OcptVersionJsonProductionKeys.verdictKey,
+      OcptTakeVerdict.values.asNameMap(),
+    ),
     isDeleted: OcptVersionJsonReader.readBool(json, OcptVersionJsonKeys.isDeletedKey),
   );
 }

@@ -566,4 +566,60 @@ abstract final class OcptVersionJsonProductionKeys {
   /// This is the key used to stringify or parse a `takes.recordedAt` column from a JSON object,
   /// from payload format 5 on.
   static const recordedAtKey = "recordedAt";
+
+  /// This is the key used to stringify or parse the `recording_devices` rows from a JSON object,
+  /// from payload format 5 on: the cameras of the crew.
+  static const recordingDevicesKey = "recordingDevices";
+
+  /// This is the key used to stringify or parse the `media_loads` rows from a JSON object, from
+  /// payload format 5 on: the reels of the devices.
+  static const mediaLoadsKey = "mediaLoads";
+
+  /// This is the key used to stringify or parse the `take_media` rows from a JSON object, from
+  /// payload format 5 on: what each device recorded of each take.
+  static const takeMediaKey = "takeMedia";
+
+  /// This is the key used to stringify or parse a `recording_devices.numbering` column from a JSON
+  /// object, from payload format 5 on.
+  static const numberingKey = "numbering";
+
+  /// This is the key used to stringify or parse a `take_media.takeId` column from a JSON object,
+  /// from payload format 5 on.
+  static const takeIdKey = "takeId";
+
+  /// This is the key used to stringify or parse a `take_media.loadId` column from a JSON object,
+  /// from payload format 5 on.
+  static const loadIdKey = "loadId";
+
+  /// This is the key used to stringify or parse a `media_loads.cardId` column from a JSON object,
+  /// from payload format 5 on.
+  static const cardIdKey = "cardId";
+
+  /// This is the key used to stringify or parse a `media_loads.mountedAt` column from a JSON
+  /// object, from payload format 5 on.
+  static const mountedAtKey = "mountedAt";
+
+  /// This is the key used to stringify or parse a `media_loads.offloadedAt` column from a JSON
+  /// object, from payload format 5 on.
+  static const offloadedAtKey = "offloadedAt";
+
+  /// This is the key used to stringify or parse a `media_loads.offloadedBy` column from a JSON
+  /// object, from payload format 5 on.
+  static const offloadedByKey = "offloadedBy";
+
+  /// This is the key used to stringify or parse a `media_loads.backupCount` column from a JSON
+  /// object, from payload format 5 on.
+  static const backupCountKey = "backupCount";
+
+  /// This is the key used to stringify or parse a `take_media.fileNumber` column from a JSON
+  /// object, from payload format 5 on.
+  static const fileNumberKey = "fileNumber";
+
+  /// This is the key used to stringify or parse a `take_media.isVerified` column from a JSON
+  /// object, from payload format 5 on.
+  static const isVerifiedKey = "isVerified";
+
+  /// This is the key used to stringify or parse a `take_media.verdict` column, the opinion on a
+  /// device's file, from a JSON object, from payload format 5 on.
+  static const verdictKey = "verdict";
 }

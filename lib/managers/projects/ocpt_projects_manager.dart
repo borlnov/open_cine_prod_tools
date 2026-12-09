@@ -32,6 +32,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_shar
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_dictionary_service.dart';
@@ -218,6 +219,10 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// being shot on each shooting day, and its takes.
   final OcptOnSetService onSetService;
 
+  /// The service used to read and write what the recording devices recorded of the takes: the
+  /// cameras, their reels and the line of each on each take.
+  final OcptOnSetMediaService onSetMediaService;
+
   /// The takes being timed and when each started, kept while the on-set mode is left.
   final OcptTakeTimers takeTimers;
 
@@ -366,6 +371,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
        projectFileCompatibilityService = services.projectFileCompatibilityService,
        breakdownService = services.breakdownService,
        onSetService = services.onSetService,
+       onSetMediaService = services.onSetMediaService,
        takeTimers = OcptTakeTimers(),
        scheduleService = services.scheduleService;
 
@@ -398,6 +404,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     await breakdownService.initLifeCycle();
     await scheduleService.initLifeCycle();
     await onSetService.initLifeCycle();
+    await onSetMediaService.initLifeCycle();
 
     _logger.i("The projects manager started");
   }
@@ -967,6 +974,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     }
 
     await _currentProject.disposeLifeCycle();
+    await onSetMediaService.disposeLifeCycle();
     await onSetService.disposeLifeCycle();
     await scheduleService.disposeLifeCycle();
     await breakdownService.disposeLifeCycle();
