@@ -47,17 +47,21 @@ Following the shoot from the set: which shot is being shot today, and whether it
   shot at the same time write the same row. A shot or an episode deleted tombstones its takes
   (`OcptTakeCascadeOps`). A take stays a row of its shot whatever the day it was made on: the
   `shootingDayId` only says when.
-- **The recording devices** are three synchronised tables, all in the version payload (format 5),
+- **The recording devices** are four synchronised tables, all in the version payload (format 5),
   its digest, `applyPayload` and `hydratePreview`, and in the conflict registries:
   `recording_devices` (a camera or a sound recorder, its short name, how it numbers its files:
-  in sequence or after the slate), `media_loads` (a reel of a device: its label, the day it was
+  in sequence or after the slate), `recording_inputs` (a microphone of a recorder: its name, its
+  kind `boom`, `lavalier`, `plant` or `other`, and for a lavalier the role that wears it, a
+  nullable reference; a deleted role leaves the microphone without its wearer, and a merged role
+  hands it over), `media_loads` (a reel of a device: its label, the day it was
   mounted, and the offload columns, kept for the card tracking that is not here) and `take_media`
   (what one device recorded of one take: its reel, the number of the file, the lens, whether the
   number was verified, and the opinion on the file). Their ids are deterministic
   (`OcptTakeMediaOps.deviceId`, `loadId`, `lineId`), so two devices that declare camera A, open
   reel A003 or write the line of a take write the same row. Deleting a shot, an episode or a take
   buries its lines; a device that has live lines cannot be deleted
-  (`OcptOnSetMediaService.deleteDevice` answers false). **The opinion of a device is its own**:
+  (`OcptOnSetMediaService.deleteDevice` answers false), and deleting a recorder buries its
+  microphones. **The opinion of a device is its own**:
   it never changes the verdict of the script supervisor on the take.
 - `OcptOnSetService` (`lib/managers/projects/services/`) reads and writes both, answering an
   `OcptDatabaseStatus` like every project service, and refuses a write on a read-only preview.
@@ -105,6 +109,19 @@ Following the shoot from the set: which shot is being shot today, and whether it
   and puts them back to unverified, `This one only` leaves them. A `New reel` restarts the file
   number at the first clip of the reel and unverifies the line; the takes that follow carry the
   new reel.
+- **Sound** (`lib/models/rules/ocpt_recorder_numbering.dart`). `takes.isMos` is copied from the
+  shot, and the sheet's `With sound | Without sound` control changes it for that take alone: going
+  to `Without sound` buries the take's recorder lines, coming back writes them again, proposed and
+  unverified. A take with sound has a line per recorder; a take without sound has none, so the
+  recorder's counter does not advance. The first recorder, `Son`, is born with the next take with
+  sound whenever the project has none. A recorder's reel is a **day folder** `YYMMDD` (a second
+  card of the day is `YYMMDD-2`), the recorder follows the latest take that has a line of its own,
+  and a new folder never resets the number, which starts at `0001`. Sequential numbering behaves
+  as a camera's; slate numbering composes the shot code and the take (`2-3-T04`) and never
+  shifts. **The shift question and the cascade of a corrected number run per folder**, like a
+  camera's per reel: only the later lines of the same recorder in the same day folder are moved,
+  and the question is asked only for them; slate recorders are never asked. A recorder's opinion
+  never changes the verdict of the take.
 - **Take numbers.** The next take is the highest number among the shot's live takes plus one
   (`ocptNextTakeNumber`), so deleting the last take gives its number back and deleting one in the
   middle leaves a hole. `Skip to number…` is honoured upward only: a number not strictly above the
@@ -219,12 +236,21 @@ when the push at once stops working and never because the machine was slow.
   check` or `Numbers verified`) and `›`. It opens the sheet `Devices · take N`: a card per camera
   (header with the square, `Camera A`, the grey `Reel A003` and `⋯`; a number row with `−`, the
   number in Roboto Mono, `+` and the lock; a row `Good` / `No good`, where a second tap clears
-  the opinion), then `Add a camera`. The number is framed dashed while it is to be checked, solid
+  the opinion), then `Add a device`. The number is framed dashed while it is to be checked, solid
   with a closed lock once verified (`OcptFileNumberMark`, the fourth mark of the legend). `⋯`
-  offers `New reel`, `Mounted lens`, `Rename` and `Remove from this take` (confirmed through
+  offers `New reel` (`New folder` for a recorder), `Numbering`, `Mounted lens` (cameras only),
+  `Microphones…` (recorders only), `Rename` and `Remove from this take` (confirmed through
   `OcptConfirmDialog`, which `OcptOnSetDevicesPanel` opens). `Add a camera` lists the cameras
   the take lacks as 56-pixel single-choice rows, then `New camera` with a name field proposed with
-  the next free letter. Under a read-only preview the cards only show.
+  the next free letter; `Add a device` first asks `Camera` or `Recorder`. The sheet opens with the
+  64-pixel two-position control `With sound | Without sound`, with a grey `planned in the shot
+  list` line when the shot was planned without sound. The recorder card reads `Son`, the grey
+  `Folder 261209 · 3 microphones`, a number row and an opinion row. `Microphones…` opens a list
+  sheet (`No microphone declared. Not needed if the recorder has only one.` when empty) and a short
+  sheet with the name, the four kinds and, for a lavalier, the roles of the project as chips,
+  suggesting `HF <role>`; `Remove` is confirmed through `OcptConfirmDialog`. The devices line
+  shows `Without sound` in place of the `Son` square on a take without sound. Under a read-only
+  preview the cards only show.
 - **The bottom bar** holds `Takes` (the log), the central gesture and `Next up`. The gesture is
   `+ Take n` unless another shot is looked at (`Live ▸`) or the shot is validated and a next one
   exists (`{done}/{total} ▸`); that precedence is the order of the sentence.
@@ -239,7 +265,7 @@ when the push at once stops working and never because the machine was slow.
 
 ## What is not here
 
-Sound recorders, microphones, `With sound` / `Without sound`, the numbering choice, the cards
-table and the offload are absent, not greyed out; so are roles and card tracking in the day sheet,
+Sound-only takes, a take's tags or notes naming a microphone, the cards table and the offload are
+absent, not greyed out; so are roles and card tracking in the day sheet,
 a `New shot` gesture, folds, the log of the other shots and of the day, and the screenplay text and
 continuity tabs.
