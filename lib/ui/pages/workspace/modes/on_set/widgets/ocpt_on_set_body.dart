@@ -285,6 +285,10 @@ class _OcptOnSetTitleRow extends StatelessWidget {
             ),
           PopupMenuButton<VoidCallback>(
             tooltip: tr.onSetTakeMenuTooltip,
+            icon: const Icon(Icons.more_horiz),
+            // The menu's own padding would push the icon off the centre of a button the theme
+            // keeps square at the mode's small height.
+            padding: EdgeInsets.zero,
             onSelected: (action) => action(),
             itemBuilder: (context) => [
               if (onSkipRequested != null)
