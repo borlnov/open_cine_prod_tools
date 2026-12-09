@@ -9,19 +9,26 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_s
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_media_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_load.dart';
+import 'package:open_cine_prod_tools/models/ocpt_mic_wearer.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recording_device.dart';
+import 'package:open_cine_prod_tools/models/ocpt_recording_input.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_media.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_media_verification.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_recorder_numbering.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_prefill.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_trailing_number.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
+import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
-/// Reads and writes what the recording devices recorded of the takes: the cameras of the crew,
-/// their reels, and the line of each camera on each take — its file number, whether the crew
-/// verified it, and the opinion on its file.
+/// Reads and writes what the recording devices recorded of the takes: the cameras and sound
+/// recorders of the crew, the microphones of a recorder, their reels (a recorder's are its day
+/// folders), and the line of each device on each take — its file number, whether the crew verified
+/// it, and the opinion on its file.
 ///
 /// A line is born with its take (`OcptOnSetService.createTake` proposes it), so this service only
 /// changes what exists. **The opinion on a device's file is its own column and never the script
@@ -33,19 +40,32 @@ class OcptOnSetMediaService extends AbsOcptService {
   /// Class constructor
   const OcptOnSetMediaService({required super.logger, required this.deviceId});
 
-  /// Get the live devices, their live reels and the live lines of every live take.
+  /// Get the live devices, their live reels, the live microphones of the recorders, the live roles
+  /// that may wear one and the live lines of every live take. The cameras come before the
+  /// recorders, each kind in its own order.
   @useResult
   Future<OcptDatabaseResult<OcptOnSetMedia>> loadMedia({required OcptProjectDatabase database}) =>
       guardResult("loadMedia", () async {
         final devices =
             await (database.select(database.ocptRecordingDevicesTable)
-                  ..where((table) => table.isDeleted.equals(false))
-                  ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
-                .get();
+                    ..where((table) => table.isDeleted.equals(false))
+                    ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
+                  .get()
+              ..sort((a, b) => a.kind.index.compareTo(b.kind.index));
         final loads =
             await (database.select(database.ocptMediaLoadsTable)
                   ..where((table) => table.isDeleted.equals(false))
                   ..orderBy([(table) => OrderingTerm.asc(table.mountedAt)]))
+                .get();
+        final inputs =
+            await (database.select(database.ocptRecordingInputsTable)
+                  ..where((table) => table.isDeleted.equals(false))
+                  ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
+                .get();
+        final roles =
+            await (database.select(database.ocptRolesTable)
+                  ..where((table) => table.isDeleted.equals(false))
+                  ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
                 .get();
         final lines = await OcptTakeMediaOps.liveLines(database);
 
@@ -53,6 +73,8 @@ class OcptOnSetMediaService extends AbsOcptService {
           devices: [for (final row in devices) OcptRecordingDevice.fromRow(row)],
           loads: [for (final row in loads) OcptMediaLoad.fromRow(row)],
           lines: [for (final row in lines) OcptTakeMedia.fromRow(row)],
+          inputs: [for (final row in inputs) OcptRecordingInput.fromRow(row)],
+          wearers: [for (final row in roles) OcptMicWearer(roleId: row.id, name: row.name)],
         );
       });
 
@@ -183,8 +205,15 @@ class OcptOnSetMediaService extends AbsOcptService {
 
     return database.transaction<int?>(() async {
       final line = await _liveLine(database, takeId, deviceId);
-      if (line == null) {
+      final device = await _liveDevice(database, deviceId);
+      if (line == null || device == null) {
         return null;
+      }
+
+      // A device that names its files after the slate is never shifted: the name follows the shot
+      // and the take.
+      if (device.numbering == OcptFileNumbering.slate) {
+        return 0;
       }
 
       final recordedAt = await OcptTakeMediaOps.recordedAtOfLiveTakes(database);
@@ -223,8 +252,8 @@ class OcptOnSetMediaService extends AbsOcptService {
   });
 
   /// Open a new reel for the device [deviceId] on the take [takeId]: the line moves to the reel
-  /// [reelLabel] (opened on the day of the take), its number restarts at the first clip of a reel
-  /// and is unverified again.
+  /// [reelLabel] (opened on the day of the take) and is unverified again. A camera's number
+  /// restarts at the first clip of a reel; a recorder's never resets with its folder.
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   @useResult
@@ -240,10 +269,11 @@ class OcptOnSetMediaService extends AbsOcptService {
 
     await database.transaction(() async {
       final line = await _liveLine(database, takeId, deviceId);
+      final device = await _liveDevice(database, deviceId);
       final take = await (database.select(
         database.ocptTakesTable,
       )..where((table) => table.id.equals(takeId))).getSingleOrNull();
-      if (line == null || take == null) {
+      if (line == null || take == null || device == null) {
         return;
       }
 
@@ -265,7 +295,9 @@ class OcptOnSetMediaService extends AbsOcptService {
         current: line,
         next: line.copyWith(
           loadId: Value(loadId),
-          fileNumber: ocptRestartedFileNumber(line.fileNumber),
+          fileNumber: device.kind == OcptRecordingDeviceKind.camera
+              ? ocptRestartedFileNumber(line.fileNumber)
+              : line.fileNumber,
           isVerified: false,
         ),
         stamps: stamps,
@@ -284,13 +316,14 @@ class OcptOnSetMediaService extends AbsOcptService {
     required OcptProjectDatabase database,
     required String takeId,
     required String deviceId,
+    String slateCode = '',
   }) => guardOutcome("addCameraToTake", () async {
     if (database.refusesUserWrite("addCameraToTake")) {
       return;
     }
 
     await database.transaction(() async {
-      await _addLine(database, takeId, deviceId);
+      await _addLine(database, takeId, deviceId, slateCode: slateCode);
     });
   });
 
@@ -303,6 +336,7 @@ class OcptOnSetMediaService extends AbsOcptService {
     required OcptProjectDatabase database,
     required String takeId,
     required String label,
+    String slateCode = '',
   }) => guardOutcome("createCamera", () async {
     if (database.refusesUserWrite("createCamera")) {
       return;
@@ -311,15 +345,307 @@ class OcptOnSetMediaService extends AbsOcptService {
     await database.transaction(() async {
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
       final cameras = await OcptTakeMediaOps.liveCameras(database);
-      final newId = await OcptTakeMediaOps.writeCamera(
+      final newId = await OcptTakeMediaOps.writeDevice(
         database: database,
         stamps: stamps,
-        ordinal: await OcptTakeMediaOps.freeCameraOrdinal(database),
+        kind: OcptRecordingDeviceKind.camera,
+        ordinal: await OcptTakeMediaOps.freeDeviceOrdinal(database, OcptRecordingDeviceKind.camera),
         label: label,
         sortKey: OcptTakeMediaOps.sortKeyAfter(cameras),
       );
       await stamps.flush(database);
-      await _addLine(database, takeId, newId);
+      await _addLine(database, takeId, newId, slateCode: '');
+    });
+  });
+
+  /// Give the take [takeId] a line for the sound recorder [deviceId] that is already known to the
+  /// project but has none on this take: its folder is the one of the take's day, its number the one
+  /// that follows its last line (or `0001`), or the slate's when it names its files that way
+  /// ([slateCode] is the code of the take's shot).
+  ///
+  /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
+  @useResult
+  Future<OcptDatabaseOutcome> addRecorderToTake({
+    required OcptProjectDatabase database,
+    required String takeId,
+    required String deviceId,
+    required String slateCode,
+  }) => guardOutcome("addRecorderToTake", () async {
+    if (database.refusesUserWrite("addRecorderToTake")) {
+      return;
+    }
+
+    await database.transaction(() async {
+      await _addLine(database, takeId, deviceId, slateCode: slateCode);
+    });
+  });
+
+  /// Declare a new sound recorder called [label] and give the take [takeId] a line for it.
+  ///
+  /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
+  @useResult
+  Future<OcptDatabaseOutcome> createRecorder({
+    required OcptProjectDatabase database,
+    required String takeId,
+    required String label,
+    required String slateCode,
+  }) => guardOutcome("createRecorder", () async {
+    if (database.refusesUserWrite("createRecorder")) {
+      return;
+    }
+
+    await database.transaction(() async {
+      final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
+      final recorders = await OcptTakeMediaOps.liveDevices(
+        database,
+        OcptRecordingDeviceKind.soundRecorder,
+      );
+      final newId = await OcptTakeMediaOps.writeDevice(
+        database: database,
+        stamps: stamps,
+        kind: OcptRecordingDeviceKind.soundRecorder,
+        ordinal: await OcptTakeMediaOps.freeDeviceOrdinal(
+          database,
+          OcptRecordingDeviceKind.soundRecorder,
+        ),
+        label: label,
+        sortKey: OcptTakeMediaOps.sortKeyAfter(recorders),
+      );
+      await stamps.flush(database);
+      await _addLine(database, takeId, newId, slateCode: slateCode);
+    });
+  });
+
+  /// Write [numbering] as the way the device [deviceId] names its next files, and re-propose the
+  /// number of its line on the take [takeId] the way it now numbers, unless that number was
+  /// verified. The lines of the other takes are left as they are: the new way holds from the next
+  /// take on. [slateCode] is the code of the take's shot.
+  ///
+  /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
+  @useResult
+  Future<OcptDatabaseOutcome> setNumbering({
+    required OcptProjectDatabase database,
+    required String takeId,
+    required String deviceId,
+    required OcptFileNumbering numbering,
+    required String slateCode,
+  }) => guardOutcome("setNumbering", () async {
+    if (database.refusesUserWrite("setNumbering")) {
+      return;
+    }
+
+    await database.transaction(() async {
+      final device = await _liveDevice(database, deviceId);
+      if (device == null) {
+        return;
+      }
+
+      final stamps = await OcptRowStampService.seed(
+        database: database,
+        deviceId: await this.deviceId(),
+      );
+      await OcptRowStampService.writeAndStamp(
+        database: database,
+        table: database.ocptRecordingDevicesTable,
+        rowId: deviceId,
+        current: device,
+        next: device.copyWith(numbering: numbering),
+        stamps: stamps,
+      );
+
+      final line = await _liveLine(database, takeId, deviceId);
+      final take = await (database.select(
+        database.ocptTakesTable,
+      )..where((table) => table.id.equals(takeId))).getSingleOrNull();
+      if (line != null && take != null && !line.isVerified) {
+        final recordedAt = await OcptTakeMediaOps.recordedAtOfLiveTakes(database);
+        final last = _lastLineOf([
+          for (final row in await OcptTakeMediaOps.liveLines(database, exceptTakeId: takeId))
+            if (row.deviceId == deviceId) OcptTakeMedia.fromRow(row),
+        ], recordedAt);
+        await OcptRowStampService.writeAndStamp(
+          database: database,
+          table: database.ocptTakeMediaTable,
+          rowId: line.id,
+          current: line,
+          next: line.copyWith(
+            fileNumber: ocptProposedFileNumber(
+              numbering: numbering,
+              lastNumber: last?.fileNumber,
+              slateNumber: ocptSlateFileNumber(shotCode: slateCode, takeNumber: take.takeNumber),
+              firstNumber: device.kind == OcptRecordingDeviceKind.camera
+                  ? ocptFirstClipNumber
+                  : ocptFirstRecorderFileNumber,
+            ),
+          ),
+          stamps: stamps,
+        );
+      }
+      await stamps.flush(database);
+    });
+  });
+
+  /// Write whether the take [takeId] has sound. Without sound, the lines of its sound recorders are
+  /// buried, so that no recorder counts the take; with sound again, they are recreated as a fresh
+  /// take would get them, proposed and unverified. It touches that take only. [slateCode] is the
+  /// code of the take's shot.
+  ///
+  /// {@macro open_cine_prod_tools.tombstones}
+  ///
+  /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
+  @useResult
+  Future<OcptDatabaseOutcome> setTakeHasSound({
+    required OcptProjectDatabase database,
+    required String takeId,
+    required bool hasSound,
+    required String slateCode,
+  }) => guardOutcome("setTakeHasSound", () async {
+    if (database.refusesUserWrite("setTakeHasSound")) {
+      return;
+    }
+
+    await database.transaction(() async {
+      final take =
+          await (database.select(database.ocptTakesTable)
+                ..where((table) => table.id.equals(takeId) & table.isDeleted.equals(false)))
+              .getSingleOrNull();
+      if (take == null || take.isMos == !hasSound) {
+        return;
+      }
+
+      final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
+      await OcptRowStampService.writeAndStamp(
+        database: database,
+        table: database.ocptTakesTable,
+        rowId: takeId,
+        current: take,
+        next: take.copyWith(isMos: !hasSound),
+        stamps: stamps,
+      );
+      if (hasSound) {
+        await OcptTakeMediaOps.prefillRecorders(
+          database: database,
+          stamps: stamps,
+          takeId: takeId,
+          takeNumber: take.takeNumber,
+          shootingDayId: take.shootingDayId,
+          slateCode: slateCode,
+        );
+      } else {
+        final recorderIds = {
+          for (final recorder in await OcptTakeMediaOps.liveDevices(
+            database,
+            OcptRecordingDeviceKind.soundRecorder,
+          ))
+            recorder.id,
+        };
+        final lines = await (database.select(
+          database.ocptTakeMediaTable,
+        )..where((table) => table.takeId.equals(takeId) & table.isDeleted.not())).get();
+        for (final line in lines) {
+          if (!recorderIds.contains(line.deviceId)) {
+            continue;
+          }
+
+          await OcptRowStampService.writeAndStamp(
+            database: database,
+            table: database.ocptTakeMediaTable,
+            rowId: line.id,
+            current: line,
+            next: line.copyWith(isDeleted: true),
+            stamps: stamps,
+          );
+        }
+      }
+      await stamps.flush(database);
+    });
+  });
+
+  /// Write the microphone [inputId] of the recorder [recorderId] as it is typed: its [label], its
+  /// [kind] and the role [roleId] wearing it (kept only for a lavalier). A null [inputId] declares
+  /// a new microphone, after the recorder's others.
+  ///
+  /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
+  @useResult
+  Future<OcptDatabaseOutcome> saveInput({
+    required OcptProjectDatabase database,
+    required String recorderId,
+    required String? inputId,
+    required String label,
+    required OcptMicKind kind,
+    required String? roleId,
+  }) => guardOutcome("saveInput", () async {
+    if (database.refusesUserWrite("saveInput")) {
+      return;
+    }
+
+    await database.transaction(() async {
+      final recorder = await _liveDevice(database, recorderId);
+      if (recorder == null || recorder.kind != OcptRecordingDeviceKind.soundRecorder) {
+        return;
+      }
+
+      final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
+      final siblings =
+          await (database.select(database.ocptRecordingInputsTable)
+                ..where(
+                  (table) => table.deviceId.equals(recorderId) & table.isDeleted.equals(false),
+                )
+                ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
+              .get();
+      final id =
+          inputId ??
+          OcptTakeMediaOps.inputId(
+            recorderId,
+            await OcptTakeMediaOps.freeInputOrdinal(database, recorderId),
+          );
+      await OcptTakeMediaOps.writeInput(
+        database: database,
+        stamps: stamps,
+        inputId: id,
+        deviceId: recorderId,
+        label: label,
+        kind: kind,
+        roleId: kind == OcptMicKind.lavalier ? roleId : null,
+        sortKey: ocptFractionalKeyBetween(before: siblings.isEmpty ? null : siblings.last.sortKey),
+      );
+      await stamps.flush(database);
+    });
+  });
+
+  /// Remove the microphone [inputId] from its recorder.
+  ///
+  /// {@macro open_cine_prod_tools.tombstones}
+  ///
+  /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
+  @useResult
+  Future<OcptDatabaseOutcome> removeInput({
+    required OcptProjectDatabase database,
+    required String inputId,
+  }) => guardOutcome("removeInput", () async {
+    if (database.refusesUserWrite("removeInput")) {
+      return;
+    }
+
+    await database.transaction(() async {
+      final current =
+          await (database.select(database.ocptRecordingInputsTable)
+                ..where((table) => table.id.equals(inputId) & table.isDeleted.equals(false)))
+              .getSingleOrNull();
+      if (current == null) {
+        return;
+      }
+
+      final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
+      await OcptRowStampService.writeAndStamp(
+        database: database,
+        table: database.ocptRecordingInputsTable,
+        rowId: inputId,
+        current: current,
+        next: current.copyWith(isDeleted: true),
+        stamps: stamps,
+      );
+      await stamps.flush(database);
     });
   });
 
@@ -425,11 +751,46 @@ class OcptOnSetMediaService extends AbsOcptService {
         next: current.copyWith(isDeleted: true),
         stamps: stamps,
       );
+      // A recorder owns its microphones, which go with it.
+      final inputs = await (database.select(
+        database.ocptRecordingInputsTable,
+      )..where((table) => table.deviceId.equals(deviceId) & table.isDeleted.not())).get();
+      for (final input in inputs) {
+        await OcptRowStampService.writeAndStamp(
+          database: database,
+          table: database.ocptRecordingInputsTable,
+          rowId: input.id,
+          current: input,
+          next: input.copyWith(isDeleted: true),
+          stamps: stamps,
+        );
+      }
       await stamps.flush(database);
 
       return true;
     });
   });
+
+  /// Read the live device [deviceId], or null when it is gone.
+  Future<OcptRecordingDeviceRow?> _liveDevice(OcptProjectDatabase database, String deviceId) =>
+      (database.select(database.ocptRecordingDevicesTable)
+            ..where((table) => table.id.equals(deviceId) & table.isDeleted.equals(false)))
+          .getSingleOrNull();
+
+  /// Get the line of [lines] whose take was recorded last, or null when there is none.
+  OcptTakeMedia? _lastLineOf(List<OcptTakeMedia> lines, Map<String, DateTime> recordedAt) =>
+      lines.isEmpty
+      ? null
+      : lines.reduce(
+          (a, b) =>
+              ocptTakeComesBefore(
+                a.takeId,
+                b.takeId,
+                (id) => recordedAt[id] ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+              )
+              ? b
+              : a,
+        );
 
   /// Read the live line of [deviceId] on [takeId], or null when there is none.
   Future<OcptTakeMediaRow?> _liveLine(
@@ -508,19 +869,37 @@ class OcptOnSetMediaService extends AbsOcptService {
   }
 
   /// Give the take [takeId] a line for [deviceId], inside the caller's transaction, unless it has
-  /// one: see [addCameraToTake] for what it holds.
-  Future<void> _addLine(OcptProjectDatabase database, String takeId, String deviceId) async {
+  /// one: see [addCameraToTake] and [addRecorderToTake] for what it holds. [slateCode] is the code
+  /// of the take's shot.
+  Future<void> _addLine(
+    OcptProjectDatabase database,
+    String takeId,
+    String deviceId, {
+    required String slateCode,
+  }) async {
     final take = await (database.select(
       database.ocptTakesTable,
     )..where((table) => table.id.equals(takeId) & table.isDeleted.equals(false))).getSingleOrNull();
-    final device =
-        await (database.select(database.ocptRecordingDevicesTable)
-              ..where((table) => table.id.equals(deviceId) & table.isDeleted.equals(false)))
-            .getSingleOrNull();
-    if (take == null ||
-        device == null ||
-        device.kind != OcptRecordingDeviceKind.camera ||
-        await _liveLine(database, takeId, deviceId) != null) {
+    final device = await _liveDevice(database, deviceId);
+    if (take == null || device == null || await _liveLine(database, takeId, deviceId) != null) {
+      return;
+    }
+
+    final stamps = await OcptRowStampService.seed(
+      database: database,
+      deviceId: await this.deviceId(),
+    );
+    if (device.kind == OcptRecordingDeviceKind.soundRecorder) {
+      await OcptTakeMediaOps.writeRecorderLine(
+        database: database,
+        stamps: stamps,
+        recorder: device,
+        takeId: takeId,
+        takeNumber: take.takeNumber,
+        shootingDayId: take.shootingDayId,
+        slateCode: slateCode,
+      );
+      await stamps.flush(database);
       return;
     }
 
@@ -529,14 +908,11 @@ class OcptOnSetMediaService extends AbsOcptService {
       for (final row in await OcptTakeMediaOps.liveLines(database, exceptTakeId: takeId))
         if (row.deviceId == deviceId) OcptTakeMedia.fromRow(row),
     ];
-    final stamps = await OcptRowStampService.seed(
-      database: database,
-      deviceId: await this.deviceId(),
-    );
     final proposed = ocptProposeMediaLines(
       lines: own,
       recordedAtOf: (id) => recordedAt[id] ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
       numberingOf: {deviceId: device.numbering},
+      slateNumber: ocptSlateFileNumber(shotCode: slateCode, takeNumber: take.takeNumber),
     );
     if (proposed.isNotEmpty) {
       await OcptTakeMediaOps.writeFreshLine(
@@ -562,7 +938,9 @@ class OcptOnSetMediaService extends AbsOcptService {
         takeId: takeId,
         deviceId: deviceId,
         loadId: loadId,
-        fileNumber: ocptFirstClipNumber,
+        fileNumber: device.numbering == OcptFileNumbering.slate
+            ? ocptSlateFileNumber(shotCode: slateCode, takeNumber: take.takeNumber)
+            : ocptFirstClipNumber,
         lens: '',
       );
     }

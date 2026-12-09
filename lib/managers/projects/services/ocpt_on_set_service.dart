@@ -108,7 +108,9 @@ class OcptOnSetService extends AbsOcptService {
   /// and not timed: when the row of that number exists as a tombstone (the take was deleted and its
   /// number given back), that very row is rewritten, so nothing of the old take survives. It
   /// inherits the shot's `isMos`, and the lines of the recording devices that the previous take
-  /// carries, each with its number proposed ([OcptTakeMediaOps.prefillTake]).
+  /// carries, each with its number proposed ([OcptTakeMediaOps.prefillTake]). [slateCode] is the
+  /// shot's code (`2/3`), which a device that names its files after the slate composes with the
+  /// take number.
   ///
   /// The refusal of a preview, or a shot that no longer exists, is what makes the id nullable: null
   /// means no take was created.
@@ -120,6 +122,7 @@ class OcptOnSetService extends AbsOcptService {
     required String shotId,
     required String shootingDayId,
     int? skipTo,
+    String slateCode = '',
   }) => guardResult("createTake", () async {
     if (database.refusesUserWrite("createTake")) {
       return null;
@@ -174,7 +177,10 @@ class OcptOnSetService extends AbsOcptService {
         database: database,
         stamps: stamps,
         takeId: id,
+        takeNumber: number,
         shootingDayId: shootingDayId,
+        slateCode: slateCode,
+        hasSound: !shot.isMos,
       );
       await stamps.flush(database);
 

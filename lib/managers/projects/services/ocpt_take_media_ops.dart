@@ -8,8 +8,10 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/ocpt_take_media.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_link_id.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_recorder_numbering.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_prefill.dart';
 import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
+import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
@@ -25,6 +27,10 @@ abstract final class OcptTakeMediaOps {
   static String deviceId(OcptRecordingDeviceKind kind, int ordinal) =>
       ocptDeterministicLinkId(tableName: 'recording_devices', parentIds: [kind.name, '$ordinal']);
 
+  /// Get the deterministic id of the microphone at [ordinal] of the recorder [deviceId].
+  static String inputId(String deviceId, int ordinal) =>
+      ocptDeterministicLinkId(tableName: 'recording_inputs', parentIds: [deviceId, '$ordinal']);
+
   /// Get the deterministic id of the reel [label] of the device [deviceId].
   static String loadId(String deviceId, String label) =>
       ocptDeterministicLinkId(tableName: 'media_loads', parentIds: [deviceId, label]);
@@ -33,16 +39,19 @@ abstract final class OcptTakeMediaOps {
   static String lineId(String takeId, String deviceId) =>
       ocptDeterministicLinkId(tableName: 'take_media', parentIds: [takeId, deviceId]);
 
-  /// Read the live cameras, in the order the crew sees them.
-  static Future<List<OcptRecordingDeviceRow>> liveCameras(OcptProjectDatabase database) =>
+  /// Read the live devices of [kind], in the order the crew sees them.
+  static Future<List<OcptRecordingDeviceRow>> liveDevices(
+    OcptProjectDatabase database,
+    OcptRecordingDeviceKind kind,
+  ) =>
       (database.select(database.ocptRecordingDevicesTable)
-            ..where(
-              (table) =>
-                  table.isDeleted.equals(false) &
-                  table.kind.equals(OcptRecordingDeviceKind.camera.name),
-            )
+            ..where((table) => table.isDeleted.equals(false) & table.kind.equals(kind.name))
             ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
           .get();
+
+  /// Read the live cameras, in the order the crew sees them.
+  static Future<List<OcptRecordingDeviceRow>> liveCameras(OcptProjectDatabase database) =>
+      liveDevices(database, OcptRecordingDeviceKind.camera);
 
   /// Read the live lines of the live takes, leaving out the take [exceptTakeId] when it is given.
   static Future<List<OcptTakeMediaRow>> liveLines(
@@ -148,16 +157,17 @@ abstract final class OcptTakeMediaOps {
     return id;
   }
 
-  /// Write a camera called [label] at [ordinal], with the sort key [sortKey], and answer its id. A
-  /// camera of that id that was deleted is brought back and named again.
-  static Future<String> writeCamera({
+  /// Write a device of [kind] called [label] at [ordinal], with the sort key [sortKey], and answer
+  /// its id. A device of that id that was deleted is brought back and named again.
+  static Future<String> writeDevice({
     required OcptProjectDatabase database,
     required OcptRowStampService stamps,
+    required OcptRecordingDeviceKind kind,
     required int ordinal,
     required String label,
     required String sortKey,
   }) async {
-    final id = deviceId(OcptRecordingDeviceKind.camera, ordinal);
+    final id = deviceId(kind, ordinal);
     final current = await (database.select(
       database.ocptRecordingDevicesTable,
     )..where((table) => table.id.equals(id))).getSingleOrNull();
@@ -170,7 +180,7 @@ abstract final class OcptTakeMediaOps {
           current?.copyWith(label: label, isDeleted: false, sortKey: sortKey) ??
           OcptRecordingDeviceRow(
             id: id,
-            kind: OcptRecordingDeviceKind.camera,
+            kind: kind,
             label: label,
             numbering: OcptFileNumbering.sequential,
             sortKey: sortKey,
@@ -182,27 +192,167 @@ abstract final class OcptTakeMediaOps {
     return id;
   }
 
-  /// Get the sort key a camera added after [cameras] takes.
-  static String sortKeyAfter(List<OcptRecordingDeviceRow> cameras) =>
-      ocptFractionalKeyBetween(before: cameras.isEmpty ? null : cameras.last.sortKey);
+  /// Get the sort key a device added after [devices], the live ones of its kind, takes.
+  static String sortKeyAfter(List<OcptRecordingDeviceRow> devices) =>
+      ocptFractionalKeyBetween(before: devices.isEmpty ? null : devices.last.sortKey);
 
-  /// Get the first ordinal of the cameras whose id no row holds yet, live or deleted.
-  static Future<int> freeCameraOrdinal(OcptProjectDatabase database) async {
+  /// Get the first ordinal of the devices of [kind] whose id no row holds yet, live or deleted.
+  static Future<int> freeDeviceOrdinal(
+    OcptProjectDatabase database,
+    OcptRecordingDeviceKind kind,
+  ) async {
     final rows = await (database.select(
       database.ocptRecordingDevicesTable,
-    )..where((table) => table.kind.equals(OcptRecordingDeviceKind.camera.name))).get();
+    )..where((table) => table.kind.equals(kind.name))).get();
     final taken = {for (final row in rows) row.id};
     var ordinal = 0;
-    while (taken.contains(deviceId(OcptRecordingDeviceKind.camera, ordinal))) {
+    while (taken.contains(deviceId(kind, ordinal))) {
       ordinal++;
     }
 
     return ordinal;
   }
 
-  /// Give the new take [takeId], made on [shootingDayId], the lines it is born with, inside the
-  /// caller's transaction: one per camera that had a line on the previous take, or the first
-  /// camera alone while no take has any.
+  /// Get the first ordinal of the microphones of the recorder [recorderId] whose id no row holds
+  /// yet, live or deleted.
+  static Future<int> freeInputOrdinal(OcptProjectDatabase database, String recorderId) async {
+    final rows = await (database.select(
+      database.ocptRecordingInputsTable,
+    )..where((table) => table.deviceId.equals(recorderId))).get();
+    final taken = {for (final row in rows) row.id};
+    var ordinal = 0;
+    while (taken.contains(inputId(recorderId, ordinal))) {
+      ordinal++;
+    }
+
+    return ordinal;
+  }
+
+  /// Write the microphone [inputId] of the recorder [deviceId], as a live row.
+  static Future<void> writeInput({
+    required OcptProjectDatabase database,
+    required OcptRowStampService stamps,
+    required String inputId,
+    required String deviceId,
+    required String label,
+    required OcptMicKind kind,
+    required String? roleId,
+    required String sortKey,
+  }) async {
+    final current = await (database.select(
+      database.ocptRecordingInputsTable,
+    )..where((table) => table.id.equals(inputId))).getSingleOrNull();
+    await OcptRowStampService.writeAndStamp(
+      database: database,
+      table: database.ocptRecordingInputsTable,
+      rowId: inputId,
+      current: current,
+      next:
+          current?.copyWith(
+            label: label,
+            kind: kind,
+            roleId: Value(roleId),
+            isDeleted: false,
+            sortKey: current.isDeleted ? sortKey : current.sortKey,
+          ) ??
+          OcptRecordingInputRow(
+            id: inputId,
+            deviceId: deviceId,
+            label: label,
+            kind: kind,
+            roleId: roleId,
+            sortKey: sortKey,
+            isDeleted: false,
+          ),
+      stamps: stamps,
+    );
+  }
+
+  /// Read the shooting day [dayId]'s date as the label of a recorder's day folder, or null when
+  /// the day is not known.
+  static Future<String?> dayFolderLabelOf(OcptProjectDatabase database, String dayId) async {
+    final day = await (database.select(
+      database.ocptShootingDaysTable,
+    )..where((table) => table.id.equals(dayId))).getSingleOrNull();
+
+    return day == null ? null : ocptDayFolderLabel(day.date);
+  }
+
+  /// Write the line of the sound recorder [recorder] on the take [takeId], inside the caller's
+  /// transaction: in the folder of the take's day, numbered after its last line (or `0001` when it
+  /// has none), or named after the slate when the recorder numbers that way.
+  ///
+  /// The last line of the recorder is the one of the other takes recorded last, whichever shot it
+  /// was on. A recorder that has a line on [takeId] already is left as it is.
+  static Future<void> writeRecorderLine({
+    required OcptProjectDatabase database,
+    required OcptRowStampService stamps,
+    required OcptRecordingDeviceRow recorder,
+    required String takeId,
+    required int takeNumber,
+    required String shootingDayId,
+    required String slateCode,
+  }) async {
+    final recordedAt = await recordedAtOfLiveTakes(database);
+    final own = [
+      for (final row in await liveLines(database, exceptTakeId: takeId))
+        if (row.deviceId == recorder.id) OcptTakeMedia.fromRow(row),
+    ];
+    final last = own.isEmpty
+        ? null
+        : own.reduce(
+            (a, b) =>
+                ocptTakeComesBefore(
+                  a.takeId,
+                  b.takeId,
+                  (id) => recordedAt[id] ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+                )
+                ? b
+                : a,
+          );
+    final lastFolder = last?.loadId == null
+        ? null
+        : (await (database.select(
+            database.ocptMediaLoadsTable,
+          )..where((table) => table.id.equals(last!.loadId!))).getSingleOrNull())?.label;
+    final dayLabel =
+        await dayFolderLabelOf(database, shootingDayId) ?? ocptDayFolderLabel(DateTime.now());
+    final proposed = ocptProposeRecorderLine(
+      numbering: recorder.numbering,
+      dayFolderLabel: dayLabel,
+      lastFolderLabel: lastFolder,
+      lastNumber: last?.fileNumber,
+      slateNumber: ocptSlateFileNumber(shotCode: slateCode, takeNumber: takeNumber),
+    );
+    final folderId = proposed.continuesFolder && last?.loadId != null
+        ? last!.loadId!
+        : await writeLoad(
+            database: database,
+            stamps: stamps,
+            deviceId: recorder.id,
+            label: proposed.folderLabel,
+            shootingDayId: shootingDayId,
+          );
+    await writeFreshLine(
+      database: database,
+      stamps: stamps,
+      takeId: takeId,
+      deviceId: recorder.id,
+      loadId: folderId,
+      fileNumber: proposed.fileNumber,
+      lens: '',
+    );
+  }
+
+  /// Give the new take [takeId], number [takeNumber] of the shot coded [slateCode] and made on
+  /// [shootingDayId], the lines it is born with, inside the caller's transaction.
+  ///
+  /// **Cameras** get one line each if they had one on the previous take, or the first camera alone
+  /// while no take has any. **Sound recorders** get a line each when the take [hasSound], and none
+  /// when it has not: a take without sound leaves the counter of a recorder where it was. A
+  /// recorder follows the take with sound recorded last that had a line of one, so a recorder
+  /// taken off a take comes back with the next; while the project has no recorder, the first take
+  /// with sound declares the first, "Son".
   ///
   /// The take must not be written yet when this is called, or its own lines must not exist: the
   /// previous take is read among every other live take.
@@ -210,7 +360,109 @@ abstract final class OcptTakeMediaOps {
     required OcptProjectDatabase database,
     required OcptRowStampService stamps,
     required String takeId,
-    required String? shootingDayId,
+    required int takeNumber,
+    required String shootingDayId,
+    required String slateCode,
+    required bool hasSound,
+  }) async {
+    await _prefillCameras(
+      database: database,
+      stamps: stamps,
+      takeId: takeId,
+      takeNumber: takeNumber,
+      shootingDayId: shootingDayId,
+      slateCode: slateCode,
+    );
+    if (hasSound) {
+      await prefillRecorders(
+        database: database,
+        stamps: stamps,
+        takeId: takeId,
+        takeNumber: takeNumber,
+        shootingDayId: shootingDayId,
+        slateCode: slateCode,
+      );
+    }
+  }
+
+  /// Give the take [takeId] the lines of the sound recorders (see [prefillTake]), declaring the
+  /// first recorder when the project has none.
+  static Future<void> prefillRecorders({
+    required OcptProjectDatabase database,
+    required OcptRowStampService stamps,
+    required String takeId,
+    required int takeNumber,
+    required String shootingDayId,
+    required String slateCode,
+  }) async {
+    var recorders = await liveDevices(database, OcptRecordingDeviceKind.soundRecorder);
+    if (recorders.isEmpty) {
+      final bornId = await writeDevice(
+        database: database,
+        stamps: stamps,
+        kind: OcptRecordingDeviceKind.soundRecorder,
+        ordinal: await freeDeviceOrdinal(database, OcptRecordingDeviceKind.soundRecorder),
+        label: ocptFirstRecorderLabel,
+        sortKey: sortKeyAfter(recorders),
+      );
+      recorders = [
+        (await (database.select(
+          database.ocptRecordingDevicesTable,
+        )..where((table) => table.id.equals(bornId))).getSingle()),
+      ];
+    }
+
+    final recorderIds = {for (final recorder in recorders) recorder.id};
+    final lines = [
+      for (final line in await liveLines(database, exceptTakeId: takeId))
+        if (recorderIds.contains(line.deviceId)) OcptTakeMedia.fromRow(line),
+    ];
+    final followed = <String>{};
+    if (lines.isNotEmpty) {
+      final recordedAt = await recordedAtOfLiveTakes(database);
+      final previousTakeId = lines
+          .map((line) => line.takeId)
+          .reduce(
+            (a, b) =>
+                ocptTakeComesBefore(
+                  a,
+                  b,
+                  (id) => recordedAt[id] ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+                )
+                ? b
+                : a,
+          );
+      followed.addAll([
+        for (final line in lines)
+          if (line.takeId == previousTakeId) line.deviceId,
+      ]);
+    }
+
+    for (final recorder in recorders) {
+      if (followed.isNotEmpty && !followed.contains(recorder.id)) {
+        continue;
+      }
+
+      await writeRecorderLine(
+        database: database,
+        stamps: stamps,
+        recorder: recorder,
+        takeId: takeId,
+        takeNumber: takeNumber,
+        shootingDayId: shootingDayId,
+        slateCode: slateCode,
+      );
+    }
+  }
+
+  /// Give the new take [takeId] the lines of the cameras (see [prefillTake]).
+  static Future<void> _prefillCameras({
+    required OcptProjectDatabase database,
+    required OcptRowStampService stamps,
+    required String takeId,
+    required int takeNumber,
+    required String shootingDayId,
+    required String slateCode,
   }) async {
     final cameras = await liveCameras(database);
     final cameraIds = {for (final camera in cameras) camera.id};
@@ -226,6 +478,7 @@ abstract final class OcptTakeMediaOps {
       lines: lines,
       recordedAtOf: (id) => recordedAt[id] ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
       numberingOf: {for (final camera in cameras) camera.id: camera.numbering},
+      slateNumber: ocptSlateFileNumber(shotCode: slateCode, takeNumber: takeNumber),
     );
     if (proposed.isNotEmpty) {
       for (final line in proposed) {
@@ -246,10 +499,11 @@ abstract final class OcptTakeMediaOps {
     final first = cameras.isEmpty ? null : cameras.first;
     final firstId =
         first?.id ??
-        await writeCamera(
+        await writeDevice(
           database: database,
           stamps: stamps,
-          ordinal: await freeCameraOrdinal(database),
+          kind: OcptRecordingDeviceKind.camera,
+          ordinal: await freeDeviceOrdinal(database, OcptRecordingDeviceKind.camera),
           label: 'A',
           sortKey: sortKeyAfter(cameras),
         );
@@ -274,7 +528,9 @@ abstract final class OcptTakeMediaOps {
       takeId: takeId,
       deviceId: firstId,
       loadId: reelId,
-      fileNumber: ocptFirstClipNumber,
+      fileNumber: first?.numbering == OcptFileNumbering.slate
+          ? ocptSlateFileNumber(shotCode: slateCode, takeNumber: takeNumber)
+          : ocptFirstClipNumber,
       lens: '',
     );
   }

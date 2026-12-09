@@ -4,6 +4,7 @@
 
 import 'package:equatable/equatable.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_media.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_recorder_numbering.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_trailing_number.dart';
 import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
 
@@ -48,8 +49,8 @@ class OcptProposedMediaLine extends Equatable {
 /// all shots together: the numbers follow the device, not the shot. The source of a line is the
 /// last line of its device, still by the time of the take, whichever shot it was on. A device that
 /// numbers **sequentially** is proposed the number that follows (`C012` gives `C013`, the zeros
-/// kept); one that does not has its number carried on, since the name follows the slate. The reel
-/// and the lens are carried on either way.
+/// kept); one that names its files after the slate is proposed [slateNumber], the shot and the
+/// take. The reel and the lens are carried on either way.
 ///
 /// [numberingOf] gives how each device numbers, by id; a device it does not know is sequential.
 /// Nothing is proposed while no take has any line: the first take of a project is for the caller
@@ -58,6 +59,7 @@ List<OcptProposedMediaLine> ocptProposeMediaLines({
   required List<OcptTakeMedia> lines,
   required DateTime Function(String takeId) recordedAtOf,
   required Map<String, OcptFileNumbering> numberingOf,
+  String slateNumber = '',
 }) {
   if (lines.isEmpty) {
     return const [];
@@ -76,9 +78,12 @@ List<OcptProposedMediaLine> ocptProposeMediaLines({
       OcptProposedMediaLine(
         deviceId: source.deviceId,
         loadId: source.loadId,
-        fileNumber: numbering == OcptFileNumbering.sequential
-            ? ocptIncrementTrailingNumber(source.fileNumber)
-            : source.fileNumber,
+        fileNumber: ocptProposedFileNumber(
+          numbering: numbering,
+          lastNumber: source.fileNumber,
+          slateNumber: slateNumber,
+          firstNumber: ocptFirstClipNumber,
+        ),
         lens: source.lens,
       ),
     );
