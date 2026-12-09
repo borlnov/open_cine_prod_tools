@@ -47,6 +47,18 @@ Following the shoot from the set: which shot is being shot today, and whether it
   shot at the same time write the same row. A shot or an episode deleted tombstones its takes
   (`OcptTakeCascadeOps`). A take stays a row of its shot whatever the day it was made on: the
   `shootingDayId` only says when.
+- **The recording devices** are three synchronised tables, all in the version payload (format 5),
+  its digest, `applyPayload` and `hydratePreview`, and in the conflict registries:
+  `recording_devices` (a camera or a sound recorder, its short name, how it numbers its files:
+  in sequence or after the slate), `media_loads` (a reel of a device: its label, the day it was
+  mounted, and the offload columns, kept for the card tracking that is not here) and `take_media`
+  (what one device recorded of one take: its reel, the number of the file, the lens, whether the
+  number was verified, and the opinion on the file). Their ids are deterministic
+  (`OcptTakeMediaOps.deviceId`, `loadId`, `lineId`), so two devices that declare camera A, open
+  reel A003 or write the line of a take write the same row. Deleting a shot, an episode or a take
+  buries its lines; a device that has live lines cannot be deleted
+  (`OcptOnSetMediaService.deleteDevice` answers false). **The opinion of a device is its own**:
+  it never changes the verdict of the script supervisor on the take.
 - `OcptOnSetService` (`lib/managers/projects/services/`) reads and writes both, answering an
   `OcptDatabaseStatus` like every project service, and refuses a write on a read-only preview.
 - **What validating a shot writes is the shot list's own `status` column**
@@ -73,6 +85,26 @@ Following the shoot from the set: which shot is being shot today, and whether it
   the number the next take was asked to start at (`skipToNumber`) and the timers' start instants
   (`startedAtByTakeId`). A move of the selection forgets the first two; a reload forgets a reviewed
   take that is gone.
+- `OcptOnSetMediaBloc` is the third view bloc, for the sheet of the devices (`OcptOnSetPanel.devices`,
+  opened from the devices line of the take screen). It writes through `OcptOnSetMediaService`,
+  asks the mode bloc to read the data again, and pushes each gesture at once
+  (`OcptOnSetGesturePush`). It holds the take the sheet is about, the short sheet open over the
+  cards (`OcptOnSetMediaSubSheet`: add a camera, rename, new reel, the shift question), the numbers
+  corrected since the sheet opened and what the last verification did.
+- **File numbers** (`lib/models/rules/ocpt_take_prefill.dart`, `ocpt_trailing_number.dart`,
+  `ocpt_media_verification.dart`). A new take is born with one line per device that had a line on
+  the previous take of the project, all shots together: the number follows the device, not the
+  shot. A device numbering in sequence is proposed the number that follows (`C012` gives `C013`,
+  the zeros kept), the reel and the lens are carried on. The very first take of a project starts
+  the camera A on reel `A001` at `C001`. A line is born **unverified**; a verified number cannot
+  be typed over. **Verifying a line verifies the earlier unverified lines of the same device and
+  reel in one transaction**, and the transient line `Verified, along with N earlier takes · Undo`
+  takes them all back; opening the lock of a verified line touches that line only. A number
+  corrected during the sheet raises, once, when the sheet closes, the question `Shift the N
+  following takes too?` if later takes exist on the same reel: `Shift` moves them by the same gap
+  and puts them back to unverified, `This one only` leaves them. A `New reel` restarts the file
+  number at the first clip of the reel and unverifies the line; the takes that follow carry the
+  new reel.
 - **Take numbers.** The next take is the highest number among the shot's live takes plus one
   (`ocptNextTakeNumber`), so deleting the last take gives its number back and deleting one in the
   middle leaves a hole. `Skip to number…` is honoured upward only: a number not strictly above the
@@ -182,6 +214,17 @@ when the push at once stops working and never because the machine was slow.
   long press explains), then `Validate shot`. A shot that has takes, none of them circled and is not
   validated shows a hint saying so. A past take shows no timer button. Under a read-only preview the
   marks are shown and every button is withheld.
+- **The devices.** Under the verdict row a single 64-pixel button, the devices line, holds a
+  40-pixel square per camera (its letter, coloured by its opinion), one sentence (`N numbers to
+  check` or `Numbers verified`) and `›`. It opens the sheet `Devices · take N`: a card per camera
+  (header with the square, `Camera A`, the grey `Reel A003` and `⋯`; a number row with `−`, the
+  number in Roboto Mono, `+` and the lock; a row `Good` / `No good`, where a second tap clears
+  the opinion), then `Add a camera`. The number is framed dashed while it is to be checked, solid
+  with a closed lock once verified (`OcptFileNumberMark`, the fourth mark of the legend). `⋯`
+  offers `New reel`, `Mounted lens`, `Rename` and `Remove from this take` (confirmed through
+  `OcptConfirmDialog`, which `OcptOnSetDevicesPanel` opens). `Add a camera` lists the cameras
+  the take lacks as 56-pixel single-choice rows, then `New camera` with a name field proposed with
+  the next free letter. Under a read-only preview the cards only show.
 - **The bottom bar** holds `Takes` (the log), the central gesture and `Next up`. The gesture is
   `+ Take n` unless another shot is looked at (`Live ▸`) or the shot is validated and a next one
   exists (`{done}/{total} ▸`); that precedence is the order of the sentence.
@@ -196,5 +239,7 @@ when the push at once stops working and never because the machine was slow.
 
 ## What is not here
 
-Roles and card tracking in the day sheet, a `New shot` gesture, folds, the log of the other shots
-and of the day, and the screenplay text and continuity tabs are absent, not greyed out.
+Sound recorders, microphones, `With sound` / `Without sound`, the numbering choice, the cards
+table and the offload are absent, not greyed out; so are roles and card tracking in the day sheet,
+a `New shot` gesture, folds, the log of the other shots and of the day, and the screenplay text and
+continuity tabs.
