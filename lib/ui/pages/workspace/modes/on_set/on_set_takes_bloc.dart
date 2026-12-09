@@ -2,11 +2,14 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart' show useResult;
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_number.dart';
@@ -16,6 +19,7 @@ import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_view_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_gesture_push.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_state.dart';
@@ -27,8 +31,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_take
 /// takes again. The number the next take was told to carry ("skip to a number") is a state of this
 /// view alone, used up by the next take. The instant a take started being timed lives in the
 /// projects manager's `OcptTakeTimers`, so that it outlives this bloc: the mode may be left and
-/// come back while the take is still being timed. The view holds no typed edit, so it has nothing
-/// to flush.
+/// come back while the take is still being timed. Each gesture that wrote pushes at once to the
+/// other devices ([OcptOnSetGesturePush]) instead of waiting for the sync session's debounce. The
+/// view holds no typed edit, so it has nothing to flush.
 class OcptOnSetTakesBloc
     extends AbsOcptViewBloc<OcptOnSetTakesState, OcptOnSetState, OcptOnSetBloc> {
   /// The manager used to access the project currently open and the takes being timed.
@@ -37,21 +42,26 @@ class OcptOnSetTakesBloc
   /// The service writing the takes.
   final OcptOnSetService _onSetService;
 
+  /// The push of a gesture to the other devices once it is written.
+  final OcptOnSetGesturePush _gesturePush;
+
   /// The clock the timers and the durations are read from.
   final DateTime Function() _now;
 
   /// Class constructor, taking the mode bloc this view belongs to; each other collaborator
   /// defaulting to the one the global manager registered. [now] is the clock, which a test
-  /// replaces.
+  /// replaces; [syncManager] is the one the gestures push through.
   OcptOnSetTakesBloc({
     required super.modeBloc,
     OcptProjectsManager? projectsManager,
     OcptOnSetService? onSetService,
     DateTime Function()? now,
+    OcptSyncManager? syncManager,
   }) : _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
        _onSetService =
            onSetService ??
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetService,
+       _gesturePush = OcptOnSetGesturePush(syncManager: syncManager),
        _now = now ?? DateTime.now,
        super(
          OcptOnSetTakesState.init(
@@ -114,6 +124,7 @@ class OcptOnSetTakesBloc
       emitter(state.copyToWriteFailed());
       return;
     }
+    unawaited(_gesturePush());
     if (!await modeBloc.reload({OcptOnSetReloadScope.onSet})) {
       return;
     }
@@ -159,6 +170,7 @@ class OcptOnSetTakesBloc
       emitter(state.copyToWriteFailed());
       return;
     }
+    unawaited(_gesturePush());
 
     final _ = await modeBloc.reload({OcptOnSetReloadScope.onSet});
   }
@@ -180,6 +192,7 @@ class OcptOnSetTakesBloc
       emitter(state.copyToWriteFailed());
       return;
     }
+    unawaited(_gesturePush());
 
     final _ = await modeBloc.reload({OcptOnSetReloadScope.onSet});
   }
@@ -202,6 +215,7 @@ class OcptOnSetTakesBloc
       emitter(state.copyToWriteFailed());
       return;
     }
+    unawaited(_gesturePush());
 
     final _ = await modeBloc.reload({OcptOnSetReloadScope.onSet});
   }
@@ -227,6 +241,7 @@ class OcptOnSetTakesBloc
       emitter(state.copyToWriteFailed());
       return;
     }
+    unawaited(_gesturePush());
     if (!await modeBloc.reload({OcptOnSetReloadScope.onSet})) {
       return;
     }

@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,6 +11,7 @@ import 'package:meta/meta.dart' show useResult;
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_reload_scope.dart';
@@ -16,6 +19,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_gesture_push.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
@@ -26,7 +30,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_stat
 /// follows, then validating it, taking the validation back and saying it is to be redone. A status
 /// is the shot list's own column, written through `OcptShotListService.updateShot`, so the shot
 /// list and the schedule show it without being told; none of these gestures asks a confirmation,
-/// since each is undone by the next. The view holds no typed edit, so it has nothing to flush.
+/// since each is undone by the next. Each one that wrote pushes at once to the other devices
+/// ([OcptOnSetGesturePush]) instead of waiting for the sync session's debounce. The view holds no
+/// typed edit, so it has nothing to flush.
 class OcptOnSetShotBloc extends AbsOcptViewBloc<OcptOnSetShotState, OcptOnSetState, OcptOnSetBloc> {
   /// The manager used to access the project currently open.
   final OcptProjectsManager _projectsManager;
@@ -37,6 +43,9 @@ class OcptOnSetShotBloc extends AbsOcptViewBloc<OcptOnSetShotState, OcptOnSetSta
   /// The service writing the shot being shot.
   final OcptOnSetService _onSetService;
 
+  /// The push of a gesture to the other devices once it is written.
+  final OcptOnSetGesturePush _gesturePush;
+
   /// {@template open_cine_prod_tools.viewBlocConstructor}
   /// Class constructor, taking the mode bloc this view belongs to; each other collaborator
   /// defaulting to the one the global manager registered.
@@ -46,6 +55,7 @@ class OcptOnSetShotBloc extends AbsOcptViewBloc<OcptOnSetShotState, OcptOnSetSta
     OcptProjectsManager? projectsManager,
     OcptShotListService? shotListService,
     OcptOnSetService? onSetService,
+    OcptSyncManager? syncManager,
   }) : _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
        _shotListService =
            shotListService ??
@@ -53,6 +63,7 @@ class OcptOnSetShotBloc extends AbsOcptViewBloc<OcptOnSetShotState, OcptOnSetSta
        _onSetService =
            onSetService ??
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetService,
+       _gesturePush = OcptOnSetGesturePush(syncManager: syncManager),
        super(const OcptOnSetShotState.init());
 
   /// {@macro act_flutter_utility.BlocForMixin.registerMixinEvents}
@@ -92,6 +103,7 @@ class OcptOnSetShotBloc extends AbsOcptViewBloc<OcptOnSetShotState, OcptOnSetSta
       emitter(state.copyToWriteFailed());
       return;
     }
+    unawaited(_gesturePush());
     if (!await modeBloc.reload({OcptOnSetReloadScope.onSet})) {
       return;
     }
@@ -117,6 +129,7 @@ class OcptOnSetShotBloc extends AbsOcptViewBloc<OcptOnSetShotState, OcptOnSetSta
       emitter(state.copyToWriteFailed());
       return;
     }
+    unawaited(_gesturePush());
 
     final _ = await modeBloc.reload({OcptOnSetReloadScope.plan});
   }
