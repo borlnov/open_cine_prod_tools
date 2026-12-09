@@ -5,6 +5,7 @@
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -171,15 +172,34 @@ Future<void> seedSchedule({
     logger: const SilentLogger(),
     deviceId: scheduleService.deviceId,
   );
+  final mediaService = OcptOnSetMediaService(
+    logger: const SilentLogger(),
+    deviceId: scheduleService.deviceId,
+  );
   final shotOfTheDay = shotsByScene[0]![0];
+  final takeIds = <String>[];
   for (final (verdict, durationMs) in [
     (OcptTakeVerdict.noGood, 41000),
     (OcptTakeVerdict.noGood, 12000),
     (OcptTakeVerdict.good, 68000),
   ]) {
+    // Takes recorded within the same millisecond would tie on their time.
+    await Future<void>.delayed(const Duration(milliseconds: 2));
     final takeId = await onSetService
         .createTake(database: database, shotId: shotOfTheDay, shootingDayId: day1)
         .valueOrFail;
+    takeIds.add(takeId);
+    if (takeIds.length == 1) {
+      // A second camera joins from the first take, so every following take proposes it too.
+      await mediaService.createCamera(database: database, takeId: takeId, label: "B").okOrFail;
+    }
+    if (takeIds.length == 3) {
+      // The magazine of camera A is full: the third take opens a new reel.
+      final cameraA = (await mediaService.loadMedia(database: database).valueOrFail).devices.first;
+      await mediaService
+          .startNewReel(database: database, takeId: takeId, deviceId: cameraA.id, reelLabel: "A002")
+          .okOrFail;
+    }
     await onSetService
         .setTakeVerdict(database: database, takeId: takeId, verdict: verdict)
         .okOrFail;
@@ -192,6 +212,31 @@ Future<void> seedSchedule({
           .okOrFail;
     }
   }
+
+  // The crew checked the numbers up to the second take, and the cameras gave their opinion of the
+  // third one: A is happy with it, B is not, which leaves the script supervisor's verdict alone.
+  final media = await mediaService.loadMedia(database: database).valueOrFail;
+  final cameraA = media.devices.first.id;
+  final cameraB = media.devices.last.id;
+  await mediaService
+      .verifyLine(database: database, takeId: takeIds[1], deviceId: cameraA)
+      .valueOrFail;
+  await mediaService
+      .setVerdict(
+        database: database,
+        takeId: takeIds[2],
+        deviceId: cameraA,
+        verdict: OcptTakeVerdict.good,
+      )
+      .okOrFail;
+  await mediaService
+      .setVerdict(
+        database: database,
+        takeId: takeIds[2],
+        deviceId: cameraB,
+        verdict: OcptTakeVerdict.noGood,
+      )
+      .okOrFail;
 
   final day1Pier = (await scheduleService
       .createSlot(
