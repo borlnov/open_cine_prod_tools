@@ -262,23 +262,17 @@ class _OcptOnSetTitleRow extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    tr.onSetTakeTitle(take.takeNumber),
-                    maxLines: 1,
-                    style: theme.textTheme.headlineSmall?.merge(typography.takeTitle),
-                  ),
-                  OcptOnSetTakeElapsed(
-                    startedAt: timerStartedAt,
-                    durationMs: take.durationMs,
-                    style: theme.textTheme.titleMedium?.merge(typography.timer),
-                  ),
-                ],
+              child: Text(
+                tr.onSetTakeTitle(take.takeNumber),
+                maxLines: 1,
+                style: theme.textTheme.headlineSmall?.merge(typography.takeTitle),
               ),
             ),
+          ),
+          OcptOnSetTakeElapsed(
+            startedAt: timerStartedAt,
+            durationMs: take.durationMs,
+            style: theme.textTheme.titleMedium?.merge(typography.timer),
           ),
           if (next != null && onNextRequested != null)
             Tooltip(
