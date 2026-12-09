@@ -224,8 +224,14 @@ local synchronised edit stamps) and pushes two seconds after the last write of a
 latest after its first (`ocptDefaultLocalEditPushDelay`, `ocptDefaultLocalEditPushMaxWait`). What
 the session's own runs write — a pull applying another replica's changes stamps rows too — never
 schedules a push. A periodic `syncOnce` stays as a long-interval fallback (sixty seconds), and
-`syncNow()` is the manual trigger. It is started and stopped explicitly — the workspace starts it
-when it opens a paired project and stops it on close. It exposes `OcptSyncStatus` (a sealed value:
+`syncNow()` is the manual trigger. That debounce is right for typing and too slow for a gesture
+the crew must follow, so `pushLocalEditsNow()` (reached through `OcptSyncManager.pushLocalEditsNow`,
+which does nothing when no session runs) pushes the pending edits at once: it cancels the two
+timers, waits for the runs in flight to settle so that two never overlap, and runs one
+`syncOnce`; calls made meanwhile share one more run, started when it settles. The on-set mode
+calls it after each gesture that wrote (see `on-set.md`), never for typed text. The session is
+started and stopped explicitly — the workspace starts it when it opens a paired project and stops
+it on close. It exposes `OcptSyncStatus` (a sealed value:
 in sync, syncing, offline with a pending count, or an error): the relay rejecting a request
 (`rejected`) is an error, anything else — a refused connection, a dropped socket (`unreachable`),
 the project database failing under a run — is offline, and a later success recovers to in sync; a

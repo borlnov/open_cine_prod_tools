@@ -89,6 +89,52 @@ Following the shoot from the set: which shot is being shot today, and whether it
 - **Read-only preview.** A gesture that writes is withheld, not disabled, under a read-only
   preview: the widgets take null callbacks.
 
+## Reaching the other devices
+
+A write is pushed by the sync session only once a burst has paused (two seconds after the last
+write, five at the latest), which is right for typing and too slow for a set: when the script
+supervisor designates the shot or judges a take, the other phones must follow within about a
+second. So `OcptOnSetShotBloc` and `OcptOnSetTakesBloc` call `OcptOnSetGesturePush`
+(`on_set_gesture_push.dart`) once a discrete gesture wrote successfully, which calls
+`OcptSyncManager.pushLocalEditsNow` (`sync.md`) without waiting for it. The gestures are the
+designation of a shot, its validation, the undoing of it, `To redo`, the creation of a take, a
+verdict, a circle, the stop of a timer (the one moment a duration is written) and the deletion of a
+take; starting a timer, skipping to a number and reviewing a take write nothing and push nothing.
+The mode has no typed text yet; when one comes, it stays out of this path and keeps the debounce.
+A failed write pushes nothing, and neither does a project that is not paired or a read-only
+preview, which has no session or refuses the write.
+
+The two view blocs take an optional `OcptSyncManager` in their constructor, like every other
+collaborator, and the helper resolves the registered one only when a push is made, answering
+nothing when none is registered, which a test that registers no sync manager relies on.
+
+**What it concludes.** Two devices designating two shots of the same day write the same row (the
+day's id): the field merge keeps one designation on both, with no conflict raised. Two devices
+creating take 4 of the same shot while apart write the same row, so the log shows one take 4 and
+the marks each device gave it survive. A device that keeps writing while the relay is out of reach
+shows offline with its pending count, and everything arrives once the relay is back
+(`ocpt_on_set_convergence_test.dart`).
+
+**Latency.** Measured by `tool/measure_on_set_latency.dart` (`flutter test
+tool/measure_on_set_latency.dart`), from the write of the sender's service to the moment the other
+device's session announces it applied the row, with two devices each running a real sync session
+over the real HTTP and WebSocket transport against a real relay (`packages/ocpt_sync_relay`, in
+memory) served on the loopback interface of the same machine, the defaults of the session:
+
+| Gesture | Pushed at once | Left to the debounce |
+| --- | --- | --- |
+| Designating a shot | 65 to 149 ms, median 80 ms (12 runs) | 2075 to 2079 ms, median 2077 ms (4 runs) |
+| Creating a take | 66 to 126 ms, median 87 ms (12 runs) | 2074 to 2081 ms, median 2081 ms (4 runs) |
+
+The debounce adds its full two seconds to the round trip; the push at once removes it. What these
+figures do not cover: a real Wi-Fi (its latency and losses come on top of the figures, once per
+HTTP request and once for the ping), a relay on another machine or behind a TLS terminator, the
+relay hosted on a phone, the application of the row by the other device's screen (the figures stop
+at the database), and several devices at once. `test/managers/sync/services/ocpt_on_set_latency_test.dart`
+does not assert these figures: it asserts only that a gesture pushed at once is applied in under
+two seconds, a bound no run of the debounce can meet and no loopback run misses, so that it fails
+when the push at once stops working and never because the machine was slow.
+
 ## The screen
 
 - Three control heights only, which depend on the pointer and never on the width of the window.
