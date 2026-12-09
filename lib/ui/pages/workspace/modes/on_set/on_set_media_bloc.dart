@@ -1,0 +1,555 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'dart:async';
+
+import 'package:act_global_manager/act_global_manager.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_media_verification.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_trailing_number.dart';
+import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_reload_scope.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_view_events.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_gesture_push.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
+
+/// The bloc of the devices view of the on-set mode: the recording devices of a take, their reels
+/// and the numbers of the files they recorded.
+///
+/// It writes what a tap on a device card does through `OcptOnSetMediaService`, then asks the mode
+/// bloc to read the data again, and pushes the gesture at once to the other devices
+/// ([OcptOnSetGesturePush]). The sheet it serves is the mode's `OcptOnSetPanel.devices` panel; the
+/// bloc holds what that sheet is about (the take, the short sheet open over the cards, the numbers
+/// corrected since it opened, what the last verification did). A number is written as it is typed;
+/// the question about the takes that follow a corrected number is asked once, when the sheet
+/// closes. The view holds no typed edit, so it has nothing to flush.
+class OcptOnSetMediaBloc
+    extends AbsOcptViewBloc<OcptOnSetMediaState, OcptOnSetState, OcptOnSetBloc> {
+  /// The manager used to access the project currently open.
+  final OcptProjectsManager _projectsManager;
+
+  /// The service writing the devices, the reels and the lines.
+  final OcptOnSetMediaService _mediaService;
+
+  /// The push of a gesture to the other devices once it is written.
+  final OcptOnSetGesturePush _gesturePush;
+
+  /// Class constructor, taking the mode bloc this view belongs to; each other collaborator
+  /// defaulting to the one the global manager registered. [syncManager] is the one the gestures
+  /// push through.
+  OcptOnSetMediaBloc({
+    required super.modeBloc,
+    OcptProjectsManager? projectsManager,
+    OcptOnSetMediaService? mediaService,
+    OcptSyncManager? syncManager,
+  }) : _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
+       _mediaService =
+           mediaService ??
+           (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetMediaService,
+       _gesturePush = OcptOnSetGesturePush(syncManager: syncManager),
+       super(const OcptOnSetMediaState.init());
+
+  /// {@macro act_flutter_utility.BlocForMixin.registerMixinEvents}
+  @override
+  void registerMixinEvents() {
+    super.registerMixinEvents();
+    on<OcptOnSetMediaSheetOpenedEvent>(_onSheetOpened);
+    on<OcptOnSetMediaSheetCloseRequestedEvent>(_onSheetCloseRequested);
+    on<OcptOnSetMediaSubSheetOpenedEvent>(_onSubSheetOpened);
+    on<OcptOnSetMediaSubSheetClosedEvent>(_onSubSheetClosed);
+    on<OcptOnSetMediaNumberSteppedEvent>(_onNumberStepped);
+    on<OcptOnSetMediaNumberTypedEvent>(_onNumberTyped);
+    on<OcptOnSetMediaVerificationToggledEvent>(_onVerificationToggled);
+    on<OcptOnSetMediaVerificationUndoneEvent>(_onVerificationUndone);
+    on<OcptOnSetMediaVerdictSelectedEvent>(_onVerdictSelected);
+    on<OcptOnSetMediaLensSetEvent>(_onLensSet);
+    on<OcptOnSetMediaCameraAddedEvent>(_onCameraAdded);
+    on<OcptOnSetMediaCameraCreatedEvent>(_onCameraCreated);
+    on<OcptOnSetMediaDeviceRenamedEvent>(_onDeviceRenamed);
+    on<OcptOnSetMediaRemovedFromTakeEvent>(_onRemovedFromTake);
+    on<OcptOnSetMediaNewReelStartedEvent>(_onNewReelStarted);
+    on<OcptOnSetMediaShiftAnsweredEvent>(_onShiftAnswered);
+    on<OcptOnSetMediaWriteErrorDismissedEvent>(_onWriteErrorDismissed);
+  }
+
+  /// Close the sheet when the take it was about is gone, and when a move of the selection left it.
+  @override
+  Future<void> onModeStateChanged(
+    OcptViewModeStateChangedEvent<OcptOnSetState> event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final takeId = state.sheetTakeId;
+    if (takeId == null) {
+      return;
+    }
+
+    if (event.hasSelectionMoved || (event.hasReloaded && modeBloc.state.takeById(takeId) == null)) {
+      emitter(state.copyWithSheetClosed());
+      if (modeBloc.state.panel == OcptOnSetPanel.devices) {
+        modeBloc.add(const OcptOnSetPanelClosedEvent());
+      }
+    }
+  }
+
+  /// Open the sheet of the devices on the take the event names.
+  Future<void> _onSheetOpened(
+    OcptOnSetMediaSheetOpenedEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    emitter(state.copyWithSheetOpened(takeId: event.takeId));
+    if (modeBloc.state.panel != OcptOnSetPanel.devices) {
+      modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.devices));
+    }
+  }
+
+  /// Close the sheet, or ask first what the corrected numbers owe the takes that follow.
+  Future<void> _onSheetCloseRequested(
+    OcptOnSetMediaSheetCloseRequestedEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final questions = _shiftQuestions();
+    if (questions.isEmpty) {
+      _closeSheet(emitter);
+      return;
+    }
+
+    emitter(state.copyWithQuestions(questions: questions));
+  }
+
+  /// Show the short sheet the event names over the cards.
+  Future<void> _onSubSheetOpened(
+    OcptOnSetMediaSubSheetOpenedEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    emitter(state.copyWithSubSheet(subSheet: event.subSheet, deviceId: event.deviceId));
+  }
+
+  /// Go back from the short sheet to the cards.
+  Future<void> _onSubSheetClosed(
+    OcptOnSetMediaSubSheetClosedEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    emitter(state.copyWithSubSheetClosed());
+  }
+
+  /// Move the number of the line by the step of the event.
+  Future<void> _onNumberStepped(
+    OcptOnSetMediaNumberSteppedEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final line = modeBloc.state.media.lineOf(event.takeId, event.deviceId);
+    if (line == null || line.isVerified || ocptTrailingNumberOf(line.fileNumber) == null) {
+      return;
+    }
+
+    await _writeNumber(
+      emitter,
+      takeId: event.takeId,
+      deviceId: event.deviceId,
+      original: line.fileNumber,
+      next: ocptShiftTrailingNumber(line.fileNumber, event.step),
+    );
+  }
+
+  /// Write the number the person typed on the line.
+  Future<void> _onNumberTyped(
+    OcptOnSetMediaNumberTypedEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final line = modeBloc.state.media.lineOf(event.takeId, event.deviceId);
+    final typed = event.fileNumber.trim();
+    if (line == null || line.isVerified || typed == line.fileNumber) {
+      return;
+    }
+
+    await _writeNumber(
+      emitter,
+      takeId: event.takeId,
+      deviceId: event.deviceId,
+      original: line.fileNumber,
+      next: typed,
+    );
+  }
+
+  /// Verify the number of the line, the earlier ones of its reel with it, or open the lock of a
+  /// verified one: that one only.
+  Future<void> _onVerificationToggled(
+    OcptOnSetMediaVerificationToggledEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    final line = modeBloc.state.media.lineOf(event.takeId, event.deviceId);
+    if (project == null || line == null) {
+      return;
+    }
+
+    if (line.isVerified) {
+      if (!await _write(
+        emitter,
+        () => _mediaService.setLinesVerified(
+          database: project.database,
+          lineIds: [line.id],
+          isVerified: false,
+        ),
+      )) {
+        return;
+      }
+      emitter(state.copyWithVerification(report: null));
+      return;
+    }
+
+    var carried = <String>[];
+    final isWritten = await _write(emitter, () async {
+      final verified = await _mediaService.verifyLine(
+        database: project.database,
+        takeId: event.takeId,
+        deviceId: event.deviceId,
+      );
+      final outcome = OcptDatabaseOutcome(status: verified.status, extraInfo: verified.extraInfo);
+      if (!verified.isError) {
+        carried = verified.value ?? const [];
+      }
+
+      return outcome;
+    });
+    if (!isWritten) {
+      return;
+    }
+
+    emitter(
+      state.copyWithVerification(
+        report: OcptOnSetVerificationReport(
+          lineIds: [line.id, ...carried],
+          carriedCount: carried.length,
+        ),
+      ),
+    );
+  }
+
+  /// Take the last verification back, the lines it carried along included.
+  Future<void> _onVerificationUndone(
+    OcptOnSetMediaVerificationUndoneEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    final report = state.verification;
+    if (project == null || report == null) {
+      return;
+    }
+
+    if (await _write(
+      emitter,
+      () => _mediaService.setLinesVerified(
+        database: project.database,
+        lineIds: report.lineIds,
+        isVerified: false,
+      ),
+    )) {
+      emitter(state.copyWithVerification(report: null));
+    }
+  }
+
+  /// Give the opinion on the file, or take it back when the line carries it already.
+  Future<void> _onVerdictSelected(
+    OcptOnSetMediaVerdictSelectedEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    final line = modeBloc.state.media.lineOf(event.takeId, event.deviceId);
+    if (project == null || line == null) {
+      return;
+    }
+
+    final verdict = line.verdict == event.verdict ? OcptTakeVerdict.undecided : event.verdict;
+    final _ = await _write(
+      emitter,
+      () => _mediaService.setVerdict(
+        database: project.database,
+        takeId: event.takeId,
+        deviceId: event.deviceId,
+        verdict: verdict,
+      ),
+    );
+  }
+
+  /// Write the lens mounted on the camera for the take.
+  Future<void> _onLensSet(
+    OcptOnSetMediaLensSetEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    if (project == null) {
+      return;
+    }
+
+    final _ = await _write(
+      emitter,
+      () => _mediaService.setLens(
+        database: project.database,
+        takeId: event.takeId,
+        deviceId: event.deviceId,
+        lens: event.lens.trim(),
+      ),
+    );
+  }
+
+  /// Give the take a line for a camera the project already knows.
+  Future<void> _onCameraAdded(
+    OcptOnSetMediaCameraAddedEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    if (project == null) {
+      return;
+    }
+
+    if (await _write(
+      emitter,
+      () => _mediaService.addCameraToTake(
+        database: project.database,
+        takeId: event.takeId,
+        deviceId: event.deviceId,
+      ),
+    )) {
+      emitter(state.copyWithSubSheetClosed());
+    }
+  }
+
+  /// Declare a new camera and give the take a line for it.
+  Future<void> _onCameraCreated(
+    OcptOnSetMediaCameraCreatedEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    final label = event.label.trim();
+    if (project == null || label.isEmpty) {
+      return;
+    }
+
+    if (await _write(
+      emitter,
+      () => _mediaService.createCamera(
+        database: project.database,
+        takeId: event.takeId,
+        label: label,
+      ),
+    )) {
+      emitter(state.copyWithSubSheetClosed());
+    }
+  }
+
+  /// Rename the camera for the whole project.
+  Future<void> _onDeviceRenamed(
+    OcptOnSetMediaDeviceRenamedEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    final label = event.label.trim();
+    if (project == null || label.isEmpty) {
+      return;
+    }
+
+    if (await _write(
+      emitter,
+      () => _mediaService.renameDevice(
+        database: project.database,
+        deviceId: event.deviceId,
+        label: label,
+      ),
+    )) {
+      emitter(state.copyWithSubSheetClosed());
+    }
+  }
+
+  /// Take the device off the take.
+  Future<void> _onRemovedFromTake(
+    OcptOnSetMediaRemovedFromTakeEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    if (project == null) {
+      return;
+    }
+
+    final _ = await _write(
+      emitter,
+      () => _mediaService.removeFromTake(
+        database: project.database,
+        takeId: event.takeId,
+        deviceId: event.deviceId,
+      ),
+    );
+  }
+
+  /// Open the new reel for the device on the take.
+  Future<void> _onNewReelStarted(
+    OcptOnSetMediaNewReelStartedEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    final label = event.reelLabel.trim();
+    if (project == null || label.isEmpty) {
+      return;
+    }
+
+    if (await _write(
+      emitter,
+      () => _mediaService.startNewReel(
+        database: project.database,
+        takeId: event.takeId,
+        deviceId: event.deviceId,
+        reelLabel: label,
+      ),
+    )) {
+      emitter(state.copyWithSubSheetClosed());
+    }
+  }
+
+  /// Answer the first question of the shift: move the lines that follow, or leave them.
+  Future<void> _onShiftAnswered(
+    OcptOnSetMediaShiftAnsweredEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    if (state.shiftQuestions.isEmpty) {
+      return;
+    }
+
+    final question = state.shiftQuestions.first;
+    if (event.isShifted && project != null) {
+      final isWritten = await _write(emitter, () async {
+        final shifted = await _mediaService.shiftLaterNumbers(
+          database: project.database,
+          takeId: question.takeId,
+          deviceId: question.deviceId,
+          offset: question.offset,
+        );
+
+        return OcptDatabaseOutcome(status: shifted.status, extraInfo: shifted.extraInfo);
+      });
+      if (!isWritten) {
+        return;
+      }
+    }
+
+    emitter(state.copyWithQuestionAnswered());
+    if (state.shiftQuestions.isEmpty) {
+      _closeSheet(emitter);
+    }
+  }
+
+  /// Dismiss the write error.
+  Future<void> _onWriteErrorDismissed(
+    OcptOnSetMediaWriteErrorDismissedEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    emitter(state.copyWithWriteErrorDismissed());
+  }
+
+  /// Write the number [next] on the line, remembering the number it started from.
+  Future<void> _writeNumber(
+    Emitter<OcptOnSetMediaState> emitter, {
+    required String takeId,
+    required String deviceId,
+    required String original,
+    required String next,
+  }) async {
+    final project = _projectsManager.currentProject;
+    final line = modeBloc.state.media.lineOf(takeId, deviceId);
+    if (project == null || line == null || next == original) {
+      return;
+    }
+
+    if (!await _write(
+      emitter,
+      () => _mediaService.setFileNumber(
+        database: project.database,
+        takeId: takeId,
+        deviceId: deviceId,
+        fileNumber: next,
+      ),
+    )) {
+      return;
+    }
+
+    emitter(
+      state.copyWithCorrection(
+        lineId: line.id,
+        correction: OcptOnSetMediaCorrection(
+          takeId: takeId,
+          deviceId: deviceId,
+          originalNumber: original,
+        ),
+      ),
+    );
+  }
+
+  /// Run [write], then read the data again and push the gesture. Answers whether it was written;
+  /// a failure is reported on the state.
+  Future<bool> _write(
+    Emitter<OcptOnSetMediaState> emitter,
+    Future<OcptDatabaseOutcome> Function() write,
+  ) async {
+    final written = await writeImmediately(write);
+    if (written.isError) {
+      emitter(state.copyToWriteFailed());
+      return false;
+    }
+    unawaited(_gesturePush());
+
+    return modeBloc.reload({OcptOnSetReloadScope.onSet});
+  }
+
+  /// Close the sheet and forget what it held.
+  void _closeSheet(Emitter<OcptOnSetMediaState> emitter) {
+    emitter(state.copyWithSheetClosed());
+    modeBloc.add(const OcptOnSetPanelClosedEvent());
+  }
+
+  /// List the questions the corrected numbers raise: for each line whose number moved, how many
+  /// later lines of its reel the same shift would move.
+  List<OcptOnSetShiftQuestion> _shiftQuestions() {
+    final modeState = modeBloc.state;
+    final media = modeState.media;
+    final questions = <OcptOnSetShiftQuestion>[];
+    for (final correction in state.corrections.values) {
+      final line = media.lineOf(correction.takeId, correction.deviceId);
+      if (line == null) {
+        continue;
+      }
+
+      final offset = ocptCorrectionOffset(
+        original: correction.originalNumber,
+        corrected: line.fileNumber,
+      );
+      final later = ocptLaterLinesOnSameReel(
+        line: line,
+        lines: media.lines,
+        recordedAtOf: modeState.recordedAtOf,
+      );
+      if (offset != null && later.isNotEmpty) {
+        questions.add(
+          OcptOnSetShiftQuestion(
+            takeId: correction.takeId,
+            deviceId: correction.deviceId,
+            offset: offset,
+            laterCount: later.length,
+          ),
+        );
+      }
+    }
+
+    return questions;
+  }
+}

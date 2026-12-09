@@ -16,6 +16,8 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
@@ -25,6 +27,8 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_take
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bottom_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_day_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_line.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_legend_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_live_band.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_next_up_sheet.dart';
@@ -168,6 +172,7 @@ class _OcptOnSetDayColumn extends StatelessWidget {
               OcptOnSetPanel.legend => OcptOnSetLegendSheet(
                 onClosed: () => modeBloc.add(const OcptOnSetPanelClosedEvent()),
               ),
+              OcptOnSetPanel.devices => OcptOnSetDevicesPanel(state: state),
               OcptOnSetPanel.none => _OcptOnSetShotArea(
                 state: state,
                 takesState: takesState,
@@ -285,6 +290,7 @@ class _OcptOnSetShotArea extends StatelessWidget {
             nextTakeNumber: following?.takeNumber,
             timerStartedAt: take == null ? null : takesState.startedAtByTakeId[take.id],
             hasCircledTake: takes.any((candidate) => candidate.isCircled),
+            devicesLine: take == null ? null : _OcptOnSetTakeDevicesLine(state: state, take: take),
             onPreviousRequested: previous == null
                 ? null
                 : () => takesBloc.add(OcptOnSetTakeReviewedEvent(takeNumber: previous.takeNumber)),
@@ -365,5 +371,32 @@ class _OcptOnSetShotArea extends StatelessWidget {
     }
 
     takesBloc.add(OcptOnSetTakeDeletedEvent(takeId: take.id));
+  }
+}
+
+/// The line of the recording devices of a take, wired to the devices bloc: pressing it opens their
+/// sheet.
+class _OcptOnSetTakeDevicesLine extends StatelessWidget {
+  /// The mode's state.
+  final OcptOnSetState state;
+
+  /// The take the line is about.
+  final OcptTake take;
+
+  /// Class constructor
+  const _OcptOnSetTakeDevicesLine({required this.state, required this.take});
+
+  /// Build the line of the devices of [take].
+  @override
+  Widget build(BuildContext context) {
+    final lines = state.media.linesOf(take.id);
+
+    return OcptOnSetDevicesLine(
+      deviceLabels: [for (final line in lines) state.media.deviceOf(line.deviceId)?.label ?? ''],
+      opinions: [for (final line in lines) line.verdict],
+      toVerifyCount: lines.where((line) => !line.isVerified).length,
+      onPressed: () =>
+          context.read<OcptOnSetMediaBloc>().add(OcptOnSetMediaSheetOpenedEvent(takeId: take.id)),
+    );
   }
 }

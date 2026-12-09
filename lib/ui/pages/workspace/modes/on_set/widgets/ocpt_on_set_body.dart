@@ -13,7 +13,7 @@ import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_elapsed.dart';
-import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_verdict_button.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_verdict_mark.dart';
 
 /// The body of the on-set mode under the shot banner: the take being shot or looked at, and what
@@ -45,6 +45,9 @@ class OcptOnSetBody extends StatelessWidget {
 
   /// Whether one of the shot's takes is circled.
   final bool hasCircledTake;
+
+  /// The line of the recording devices of the take, or null while there is none to show.
+  final Widget? devicesLine;
 
   /// Called to go to the previous take.
   final VoidCallback? onPreviousRequested;
@@ -95,6 +98,7 @@ class OcptOnSetBody extends StatelessWidget {
     required this.nextTakeNumber,
     required this.timerStartedAt,
     required this.hasCircledTake,
+    this.devicesLine,
     required this.onPreviousRequested,
     required this.onNextRequested,
     required this.onTimerStartRequested,
@@ -158,6 +162,7 @@ class OcptOnSetBody extends StatelessWidget {
               onCircledToggled: onCircledToggled,
               onLegendRequested: onLegendRequested,
             ),
+            if (devicesLine != null) devicesLine!,
           ],
           SizedBox(height: metrics.gap),
           if (current != null && !hasCircledTake && !isValidated)
@@ -354,7 +359,7 @@ class _OcptOnSetVerdictRow extends StatelessWidget {
       children: [
         for (final verdict in const [OcptTakeVerdict.good, OcptTakeVerdict.noGood])
           Expanded(
-            child: _OcptOnSetVerdictButton(
+            child: OcptOnSetVerdictButton(
               verdict: verdict,
               isOn: take.verdict == verdict,
               onPressed: () => select(verdict),
@@ -427,50 +432,6 @@ class _OcptOnSetReadOnlyMarks extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-/// One verdict rectangle: filled with the colour of its verdict while it is the take's, an outline
-/// otherwise, and always carrying the word.
-class _OcptOnSetVerdictButton extends StatelessWidget {
-  /// The verdict the button gives.
-  final OcptTakeVerdict verdict;
-
-  /// Whether the take carries this verdict.
-  final bool isOn;
-
-  /// Called when the button is pressed, or null to withhold the gesture.
-  final VoidCallback? onPressed;
-
-  /// Class constructor
-  const _OcptOnSetVerdictButton({
-    required this.verdict,
-    required this.isOn,
-    required this.onPressed,
-  });
-
-  /// Build the button.
-  @override
-  Widget build(BuildContext context) {
-    final tr = Tr.of(context);
-    final theme = Theme.of(context);
-    final metrics = OcptOnSetMetrics.of(context);
-    final label = FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Text(ocptTakeVerdictLabel(tr, verdict), maxLines: 1, style: ocptOnSetBoldLabel),
-    );
-
-    final style = ocptOnSetVerdictButtonStyle(
-      theme,
-      metrics,
-      OcptOnSetTypography.of(context),
-      verdict,
-      isLit: isOn,
-    );
-
-    return isOn
-        ? FilledButton(style: style, onPressed: onPressed, child: label)
-        : OutlinedButton(style: style, onPressed: onPressed, child: label);
   }
 }
 

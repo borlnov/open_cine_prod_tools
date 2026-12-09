@@ -219,8 +219,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// being shot on each shooting day, and its takes.
   final OcptOnSetService onSetService;
 
-  /// The service used to read and write what the recording devices recorded of the takes: the
-  /// cameras, their reels and the line of each on each take.
+  /// The service used to read and write the cameras, their reels and the line of each take.
   final OcptOnSetMediaService onSetMediaService;
 
   /// The takes being timed and when each started, kept while the on-set mode is left.
@@ -256,8 +255,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// Whether a create/open/close operation is currently in progress.
   bool _isBusy;
 
-  /// The callbacks the modes register to answer, at any moment, whether they hold changes that
-  /// haven't reached the database yet.
+  /// The callbacks the modes register to answer whether they hold changes not yet written.
   ///
   /// See [registerUnsavedChangesReporter] for why this manager has to ask at all.
   final List<bool Function()> _unsavedChangesReporters;
@@ -410,8 +408,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   }
 
   /// Get the app's own projects folder, Documents/OpenCineProdTools, creating it if it doesn't
-  /// already
-  /// exist: what [suggestedProjectsDirectory] proposes until a dialog has landed a project
+  /// already exist: what [suggestedProjectsDirectory] proposes until a dialog has landed a project
   /// elsewhere, and where [newProjectsDirectory] puts one on desktop.
   Future<Directory> getDefaultProjectsDirectory() async {
     final documentsDirectory = await getApplicationDocumentsDirectory();
@@ -426,10 +423,8 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     return projectsDirectory;
   }
 
-  /// Tell where a new project's `.ocpt` lands when no dialog lets the user choose —
-  /// [createProject]'s
-  /// callers turn it into an actual file path through [freeNewProjectFilePath], which never names
-  /// a file already there.
+  /// Tell where a new project's `.ocpt` lands when no dialog lets the user choose: callers of
+  /// [createProject] make it a file path through [freeNewProjectFilePath], never an existing one.
   ///
   /// That is Android/iOS, where `file_selector` has no save-file or folder dialog: the app's own
   /// documents directory. Desktop always shows a dialog instead; it gets
@@ -691,8 +686,8 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   }
 
   /// Measure the [currentProject]'s working copy exactly as
-  /// [OcptProjectVersionsService.captureWorkingCopyState] does, or `ok` with no value if no project
-  /// is open.
+  /// [OcptProjectVersionsService.captureWorkingCopyState] does, or `ok` with no value if none is
+  /// open.
   ///
   /// Also no value while a version is being previewed, for the same reason [createProjectVersion]
   /// is refused by the bloc that calls it then: this reads [OcptOpenProjectModel.fileDatabase], the

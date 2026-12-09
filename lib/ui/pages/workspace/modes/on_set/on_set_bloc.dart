@@ -11,11 +11,13 @@ import 'package:meta/meta.dart' show protected, useResult;
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
@@ -65,6 +67,9 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
   /// The service used to read what the mode keeps of the shoot itself.
   final OcptOnSetService _onSetService;
 
+  /// The service used to read the recording devices and what they recorded.
+  final OcptOnSetMediaService _onSetMediaService;
+
   /// {@template open_cine_prod_tools.modeBlocConstructor}
   /// Class constructor, each collaborator defaulting to the one the global manager registered.
   /// {@endtemplate}
@@ -76,6 +81,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     OcptShotListService? shotListService,
     OcptStoryboardService? storyboardService,
     OcptOnSetService? onSetService,
+    OcptOnSetMediaService? onSetMediaService,
   }) : _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
        _propertiesManager = propertiesManager ?? globalGetIt().get<OcptPropertiesManager>(),
        _routerManager = routerManager ?? globalGetIt().get<OcptRouterManager>(),
@@ -91,6 +97,9 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
        _onSetService =
            onSetService ??
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetService,
+       _onSetMediaService =
+           onSetMediaService ??
+           (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetMediaService,
        super(OcptOnSetState.init());
 
   /// {@macro act_flutter_utility.BlocForMixin.registerMixinEvents}
@@ -155,6 +164,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     OcptShotListsRead? shotLists;
     Map<String, OcptActiveShot>? activeShots;
     Map<String, List<OcptTake>>? takesByShotId;
+    OcptOnSetMedia? media;
 
     // A switch statement over an enum must name every value: a scope added to the enum does not
     // compile until it is read here.
@@ -180,8 +190,14 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
             return false;
           }
 
+          final mediaRead = await _onSetMediaService.loadMedia(database: project.database);
+          if (mediaRead.isError) {
+            return false;
+          }
+
           activeShots = read.value;
           takesByShotId = _groupByShot(takesRead.value!);
+          media = mediaRead.value;
       }
     }
 
@@ -206,7 +222,13 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     }
 
     if (activeShots != null) {
-      emitter(state.copyWithReloadedOnSet(activeShots: activeShots, takesByShotId: takesByShotId));
+      emitter(
+        state.copyWithReloadedOnSet(
+          activeShots: activeShots,
+          takesByShotId: takesByShotId,
+          media: media,
+        ),
+      );
     }
 
     return true;
@@ -247,6 +269,11 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
         return false;
       }
 
+      final mediaRead = await _onSetMediaService.loadMedia(database: project.database);
+      if (mediaRead.isError) {
+        return false;
+      }
+
       final schedule = scheduleRead.value!;
       final shotLists = shotListsRead.value!;
       emitter(
@@ -258,6 +285,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
           episodes: shotLists.episodes,
           activeShots: activeShotsRead.value!,
           takesByShotId: _groupByShot(takesRead.value!),
+          media: mediaRead.value!,
           selectedDayId: ocptOnSetDefaultDay(schedule.days, DateTime.now())?.id,
           textSize: textSize,
         ),

@@ -25,12 +25,16 @@ class OcptDeviceOpinionMark extends StatelessWidget {
   /// The side of the square, in logical pixels.
   final double size;
 
+  /// The short name of the device (its letter), written under the icon, or null for the icon alone.
+  final String? label;
+
   /// Class constructor
   const OcptDeviceOpinionMark({
     super.key,
     required this.icon,
     required this.opinion,
     this.size = 26,
+    this.label,
   });
 
   /// Build the mark as a square [DecoratedBox] around the icon.
@@ -54,7 +58,25 @@ class OcptDeviceOpinionMark extends StatelessWidget {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            Icon(icon, size: iconSize, color: foreground),
+            if (label == null)
+              Icon(icon, size: iconSize, color: foreground)
+            else
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: size * 0.4, color: foreground),
+                  Text(
+                    label!,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: size * 0.3,
+                      height: 1,
+                      fontWeight: FontWeight.w700,
+                      color: foreground,
+                    ),
+                  ),
+                ],
+              ),
             if (opinion == OcptTakeVerdict.noGood)
               Transform.rotate(
                 angle: -0.785,

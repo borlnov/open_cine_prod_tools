@@ -1,0 +1,225 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_take_prefill.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_media_sub_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_add_camera_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_new_reel_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_rename_camera_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shift_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_text_dialog.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
+
+/// The panel of the recording devices of a take: the sheet of the cards, or the short sheet the
+/// devices bloc has open over it.
+///
+/// The mode opens the confirmation of a removal and the dialogs typing a number or a lens from
+/// here, so the widgets below only ask. Under a read-only preview every gesture that writes is
+/// withheld.
+class OcptOnSetDevicesPanel extends StatelessWidget {
+  /// The mode's state.
+  final OcptOnSetState state;
+
+  /// Class constructor
+  const OcptOnSetDevicesPanel({super.key, required this.state});
+
+  /// Build the panel as a [BlocBuilder] over the devices bloc.
+  @override
+  Widget build(BuildContext context) => BlocBuilder<OcptOnSetMediaBloc, OcptOnSetMediaState>(
+    builder: (context, mediaState) {
+      final takeId = mediaState.sheetTakeId;
+      final take = takeId == null ? null : state.takeById(takeId);
+      if (takeId == null || take == null) {
+        return const SizedBox.shrink();
+      }
+
+      final bloc = context.read<OcptOnSetMediaBloc>();
+      final media = state.media;
+      final isEditable = !state.isReadOnly;
+      final deviceId = mediaState.subSheetDeviceId;
+      final device = deviceId == null ? null : media.deviceOf(deviceId);
+      final tr = Tr.of(context);
+      void closeSub() => bloc.add(const OcptOnSetMediaSubSheetClosedEvent());
+
+      switch (mediaState.subSheet) {
+        case OcptOnSetMediaSubSheet.addCamera:
+          return OcptOnSetAddCameraSheet(
+            absentCameras: [
+              for (final camera in media.devices)
+                if (media.lineOf(takeId, camera.id) == null) camera,
+            ],
+            suggestedLabel: ocptNextDeviceLabel([for (final camera in media.devices) camera.label]),
+            onExistingChosen: (id) =>
+                bloc.add(OcptOnSetMediaCameraAddedEvent(takeId: takeId, deviceId: id)),
+            onNewCreated: (label) =>
+                bloc.add(OcptOnSetMediaCameraCreatedEvent(takeId: takeId, label: label)),
+            onClosed: closeSub,
+          );
+        case OcptOnSetMediaSubSheet.rename when device != null:
+          return OcptOnSetRenameCameraSheet(
+            label: device.label,
+            onRenamed: (label) =>
+                bloc.add(OcptOnSetMediaDeviceRenamedEvent(deviceId: device.id, label: label)),
+            onClosed: closeSub,
+          );
+        case OcptOnSetMediaSubSheet.newReel when device != null:
+          final line = media.lineOf(takeId, device.id);
+          final current = media.loadOf(line?.loadId)?.label;
+
+          return OcptOnSetNewReelSheet(
+            cameraLabel: device.label,
+            proposedReelLabel: current == null
+                ? ocptFirstReelLabel(device.label)
+                : ocptNextReelLabel(current),
+            firstClipNumber: ocptRestartedFileNumber(line?.fileNumber ?? ''),
+            onConfirmed: (label) => bloc.add(
+              OcptOnSetMediaNewReelStartedEvent(
+                takeId: takeId,
+                deviceId: device.id,
+                reelLabel: label,
+              ),
+            ),
+            onClosed: closeSub,
+          );
+        case OcptOnSetMediaSubSheet.shift when mediaState.shiftQuestions.isNotEmpty:
+          return OcptOnSetShiftSheet(
+            laterCount: mediaState.shiftQuestions.first.laterCount,
+            onAnswered: (isShifted) =>
+                bloc.add(OcptOnSetMediaShiftAnsweredEvent(isShifted: isShifted)),
+          );
+        case OcptOnSetMediaSubSheet.none:
+        case OcptOnSetMediaSubSheet.rename:
+        case OcptOnSetMediaSubSheet.newReel:
+        case OcptOnSetMediaSubSheet.shift:
+          break;
+      }
+
+      final report = mediaState.verification;
+
+      return OcptOnSetDevicesSheet(
+        takeNumber: take.takeNumber,
+        takeId: takeId,
+        media: media,
+        verificationText: report == null ? null : tr.onSetVerificationReport(report.carriedCount),
+        onNumberLowered: isEditable
+            ? (id) =>
+                  bloc.add(OcptOnSetMediaNumberSteppedEvent(takeId: takeId, deviceId: id, step: -1))
+            : null,
+        onNumberRaised: isEditable
+            ? (id) =>
+                  bloc.add(OcptOnSetMediaNumberSteppedEvent(takeId: takeId, deviceId: id, step: 1))
+            : null,
+        onNumberTyping: isEditable ? (id) => _typeNumber(context, bloc, takeId, id) : null,
+        onLockPressed: isEditable
+            ? (id) => bloc.add(OcptOnSetMediaVerificationToggledEvent(takeId: takeId, deviceId: id))
+            : null,
+        onOpinionSelected: isEditable
+            ? (id, verdict) => bloc.add(
+                OcptOnSetMediaVerdictSelectedEvent(takeId: takeId, deviceId: id, verdict: verdict),
+              )
+            : null,
+        onNewReelRequested: isEditable
+            ? (id) => bloc.add(
+                OcptOnSetMediaSubSheetOpenedEvent(
+                  subSheet: OcptOnSetMediaSubSheet.newReel,
+                  deviceId: id,
+                ),
+              )
+            : null,
+        onLensRequested: isEditable ? (id) => _typeLens(context, bloc, takeId, id) : null,
+        onRenameRequested: isEditable
+            ? (id) => bloc.add(
+                OcptOnSetMediaSubSheetOpenedEvent(
+                  subSheet: OcptOnSetMediaSubSheet.rename,
+                  deviceId: id,
+                ),
+              )
+            : null,
+        onRemoveRequested: isEditable ? (id) => _requestRemoval(context, bloc, takeId, id) : null,
+        onAddCameraRequested: isEditable
+            ? () => bloc.add(
+                const OcptOnSetMediaSubSheetOpenedEvent(subSheet: OcptOnSetMediaSubSheet.addCamera),
+              )
+            : null,
+        onVerificationUndone: isEditable
+            ? () => bloc.add(const OcptOnSetMediaVerificationUndoneEvent())
+            : null,
+        onClosed: () => bloc.add(const OcptOnSetMediaSheetCloseRequestedEvent()),
+      );
+    },
+  );
+
+  /// Ask for a number to type on the line of [deviceId], then tell the bloc.
+  Future<void> _typeNumber(
+    BuildContext context,
+    OcptOnSetMediaBloc bloc,
+    String takeId,
+    String deviceId,
+  ) async {
+    final tr = Tr.of(context);
+    final typed = await OcptOnSetTextDialog.show(
+      context,
+      title: tr.onSetFileNumberDialogTitle,
+      label: tr.onSetFileNumberLabel,
+      initialText: state.media.lineOf(takeId, deviceId)?.fileNumber ?? '',
+    );
+    if (typed == null || typed.isEmpty) {
+      return;
+    }
+
+    bloc.add(OcptOnSetMediaNumberTypedEvent(takeId: takeId, deviceId: deviceId, fileNumber: typed));
+  }
+
+  /// Ask for the lens mounted on [deviceId], then tell the bloc.
+  Future<void> _typeLens(
+    BuildContext context,
+    OcptOnSetMediaBloc bloc,
+    String takeId,
+    String deviceId,
+  ) async {
+    final tr = Tr.of(context);
+    final typed = await OcptOnSetTextDialog.show(
+      context,
+      title: tr.onSetLensDialogTitle,
+      label: tr.onSetLensLabel,
+      initialText: state.media.lineOf(takeId, deviceId)?.lens ?? '',
+    );
+    if (typed == null) {
+      return;
+    }
+
+    bloc.add(OcptOnSetMediaLensSetEvent(takeId: takeId, deviceId: deviceId, lens: typed));
+  }
+
+  /// Ask `OcptConfirmDialog` whether the device is really to leave the take, then tell the bloc.
+  Future<void> _requestRemoval(
+    BuildContext context,
+    OcptOnSetMediaBloc bloc,
+    String takeId,
+    String deviceId,
+  ) async {
+    final tr = Tr.of(context);
+    final label = state.media.deviceOf(deviceId)?.label ?? '';
+    final confirmed = await OcptConfirmDialog.show(
+      context,
+      title: tr.onSetRemoveCameraTitle(tr.onSetCameraName(label)),
+      message: tr.onSetRemoveCameraMessage,
+      cancelLabel: tr.onSetCancelAction,
+      confirmLabel: tr.onSetRemoveCameraAction,
+    );
+    if (confirmed != true) {
+      return;
+    }
+
+    bloc.add(OcptOnSetMediaRemovedFromTakeEvent(takeId: takeId, deviceId: deviceId));
+  }
+}

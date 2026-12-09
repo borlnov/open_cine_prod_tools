@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_circled_number.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_device_opinion_mark.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_file_number_mark.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_verdict_mark.dart';
 
 /// The sheet explaining the marks the mode draws, each at its real size beside its meaning: the
@@ -58,6 +59,29 @@ class OcptOnSetLegendSheet extends StatelessWidget {
                   OcptDeviceOpinionMark(icon: Icons.mic, opinion: OcptTakeVerdict.undecided),
                 ],
                 text: tr.onSetLegendDeviceOpinion,
+              ),
+              _OcptOnSetLegendBlock(
+                marks: [
+                  SizedBox(
+                    width: 104,
+                    child: OcptFileNumberMark(
+                      fileNumber: 'C012',
+                      isVerified: false,
+                      height: 40,
+                      style: OcptOnSetTypography.of(context).listCode,
+                    ),
+                  ),
+                  SizedBox(
+                    width: 104,
+                    child: OcptFileNumberMark(
+                      fileNumber: 'C012',
+                      isVerified: true,
+                      height: 40,
+                      style: OcptOnSetTypography.of(context).listCode,
+                    ),
+                  ),
+                ],
+                text: tr.onSetLegendFileNumber,
               ),
             ],
           ),

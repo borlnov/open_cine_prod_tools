@@ -19,4 +19,7 @@ enum OcptOnSetPanel {
 
   /// The legend of the marks: the verdict, the opinion of a device and the circled take.
   legend,
+
+  /// The recording devices of a take: a card per camera, with its reel and its file number.
+  devices,
 }

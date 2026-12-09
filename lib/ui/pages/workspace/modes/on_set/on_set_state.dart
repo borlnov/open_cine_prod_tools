@@ -5,6 +5,7 @@
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
+import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_plan_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
@@ -52,6 +53,9 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
 
   /// The live takes of each shot, keyed by the shot's id, in take number order.
   final Map<String, List<OcptTake>> takesByShotId;
+
+  /// The recording devices, their reels and what each recorded of each take.
+  final OcptOnSetMedia media;
 
   /// The id of the day the mode follows, or null while the project has none.
   final String? selectedDayId;
@@ -148,6 +152,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     required this.episodes,
     required this.activeShots,
     required this.takesByShotId,
+    required this.media,
     required this.selectedDayId,
     required this.consultedShotId,
     required this.panel,
@@ -167,6 +172,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
       episodes = const [],
       activeShots = const {},
       takesByShotId = const {},
+      media = OcptOnSetMedia.empty,
       selectedDayId = null,
       consultedShotId = null,
       panel = OcptOnSetPanel.none,
@@ -174,6 +180,23 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
       reloadEpoch = 0,
       selectionEpoch = 0,
       selectionCause = OcptOnSetSelectionCause.none;
+
+  /// Get the live take [takeId], or null when it is gone.
+  OcptTake? takeById(String takeId) {
+    for (final takes in takesByShotId.values) {
+      for (final take in takes) {
+        if (take.id == takeId) {
+          return take;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  /// Get when the take [takeId] was recorded, the epoch when it is gone.
+  DateTime recordedAtOf(String takeId) =>
+      takeById(takeId)?.recordedAt ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
 
   /// Get the live takes of the shot [shotId], in take number order.
   List<OcptTake> takesOf(String shotId) => takesByShotId[shotId] ?? const [];
@@ -190,6 +213,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     List<OcptEpisode>? episodes,
     Map<String, OcptActiveShot>? activeShots,
     Map<String, List<OcptTake>>? takesByShotId,
+    OcptOnSetMedia? media,
     String? selectedDayId,
     bool forceSelectedDayIdValue = false,
     String? consultedShotId,
@@ -208,6 +232,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     episodes: episodes ?? this.episodes,
     activeShots: activeShots ?? this.activeShots,
     takesByShotId: takesByShotId ?? this.takesByShotId,
+    media: media ?? this.media,
     selectedDayId: forceSelectedDayIdValue ? selectedDayId : (selectedDayId ?? this.selectedDayId),
     consultedShotId: forceConsultedShotIdValue
         ? consultedShotId
@@ -231,6 +256,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     episodes,
     activeShots,
     takesByShotId,
+    media,
     selectedDayId,
     consultedShotId,
     panel,

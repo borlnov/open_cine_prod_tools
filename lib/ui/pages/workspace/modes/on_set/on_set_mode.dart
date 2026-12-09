@@ -12,6 +12,9 @@ import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_state.dart';
@@ -56,6 +59,10 @@ class OcptOnSetMode extends StatelessWidget {
         lazy: false,
         create: (context) => OcptOnSetTakesBloc(modeBloc: context.read<OcptOnSetBloc>()),
       ),
+      BlocProvider(
+        lazy: false,
+        create: (context) => OcptOnSetMediaBloc(modeBloc: context.read<OcptOnSetBloc>()),
+      ),
     ],
     child: OcptOnSetConflictHost(
       request: objectRevealRequest,
@@ -74,6 +81,15 @@ class OcptOnSetMode extends StatelessWidget {
               ocptShowNotice(context, Tr.of(context).onSetWriteError, isError: true);
               context.read<OcptOnSetTakesBloc>().add(
                 const OcptOnSetTakesWriteErrorDismissedEvent(),
+              );
+            },
+          ),
+          BlocListener<OcptOnSetMediaBloc, OcptOnSetMediaState>(
+            listenWhen: (previous, current) => !previous.hasWriteError && current.hasWriteError,
+            listener: (context, state) {
+              ocptShowNotice(context, Tr.of(context).onSetWriteError, isError: true);
+              context.read<OcptOnSetMediaBloc>().add(
+                const OcptOnSetMediaWriteErrorDismissedEvent(),
               );
             },
           ),

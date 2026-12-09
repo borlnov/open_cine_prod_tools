@@ -124,9 +124,9 @@ abstract final class OcptProjectVersionsRestoreOps {
   ///
   /// `takes` come after them: they reference `shots`, restored well above, and the shooting day
   /// they were made on, whose reference the deferred foreign keys of the whole restore settle; they
-  /// close no cycle either. The three tables of the recording devices follow the takes, in the order
-  /// they reference each other: `recording_devices`, then `media_loads` (which name a device and a
-  /// day), then `take_media` (which name a take, a device and a reel); none closes a cycle.
+  /// close no cycle either. The three tables of the recording devices follow the takes, in the
+  /// order they reference each other: `recording_devices`, then `media_loads` (which name a device
+  /// and a day), then `take_media` (which name a take, a device and a reel); none closes a cycle.
   ///
   /// [payload] arrives already scrubbed of every erased person:
   /// `OcptProjectVersionsService.loadPayload` is what does it, once, for every reader of a payload

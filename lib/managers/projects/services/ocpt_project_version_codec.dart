@@ -47,7 +47,8 @@ import 'package:open_cine_prod_tools/types/ocpt_project_version_payload_status.d
 /// 4, which adds the storyboard and floor plan tables — additive, so a pre-4 payload decodes with
 /// its five new lists empty. Format 5, still open, adds the columns of the shot list to the `shots`
 /// rows and the `takes`, `recording_devices`, `media_loads` and `take_media` tables — additive, so
-/// a pre-5 payload decodes with each of the columns at its default and the four tables empty. The retired format-1, format-2 and format-3 shapes are pinned
+/// a pre-5 payload decodes with each of the columns at its default and the four tables empty. The
+/// retired format-1, format-2 and format-3 shapes are pinned
 /// in the digest-changes-budget-and-decoding test of the codec (under
 /// `test/managers/projects/services/`), per the guidance below;
 /// - a payload written in a **newer** format — the file has been opened by a later build of the
