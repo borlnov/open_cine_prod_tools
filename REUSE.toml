@@ -55,6 +55,15 @@ SPDX-FileCopyrightText = "2011 The Roboto Project Authors (https://github.com/go
 SPDX-License-Identifier = "OFL-1.1"
 
 [[annotations]]
+# The Roboto Mono TTFs are static per-weight instances taken verbatim from
+# https://github.com/googlefonts/RobotoMono (`fonts/ttf/`), used for the codes and figures of the
+# on-set mode. Binary font files have no comment syntax reuse recognizes, so their licensing
+# information is declared here instead of inline.
+path = ["assets/fonts/roboto_mono/**"]
+SPDX-FileCopyrightText = "2015 The Roboto Mono Project Authors (https://github.com/googlefonts/robotomono)"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
 # The French hunspell dictionary is taken verbatim from https://github.com/wooorm/dictionaries,
 # which republishes the “Dictionnaires orthographiques français” 7.5 unmodified. Keeping the pair
 # byte for byte is what makes this licensing statement true and what lets a later version bump be a
