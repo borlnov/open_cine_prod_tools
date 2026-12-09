@@ -208,6 +208,26 @@ void main() {
       expect(await manager.syncNow(), OcptSyncSessionStatus.notRunning);
     });
 
+    test('pushLocalEditsNow pushes through the running session at once', () async {
+      await manager.startSyncSession(
+        projectId: 'project-1',
+        database: database,
+        deviceId: 'device-1',
+        relayId: 'relay-1',
+        storage: storage,
+      );
+
+      await manager.pushLocalEditsNow();
+
+      expect(changesetService.syncOnceCalls, 2);
+    });
+
+    test('pushLocalEditsNow does nothing when no session is running', () async {
+      await manager.pushLocalEditsNow();
+
+      expect(changesetService.syncOnceCalls, 0);
+    });
+
     test('stopSyncSession clears the running session', () async {
       await manager.startSyncSession(
         projectId: 'project-1',

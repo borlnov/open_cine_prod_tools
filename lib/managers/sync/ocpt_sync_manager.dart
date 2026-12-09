@@ -860,6 +860,15 @@ class OcptSyncManager extends AbsWithLifeCycle {
     return OcptSyncSessionStatus.ok;
   }
 
+  /// Push this replica's pending local edits right now, without the delay that lets a burst of
+  /// typing settle first: what a discrete gesture, whose effect the other devices have to follow
+  /// within a second, calls once it wrote. Does nothing when no session is running (a project that
+  /// is not paired, a read-only preview, no project open); see
+  /// `OcptSyncSession.pushLocalEditsNow`.
+  Future<void> pushLocalEditsNow() async {
+    await _syncSession?.pushLocalEditsNow();
+  }
+
   /// Tell the running presence service this replica's own [mode] just changed, so it reaches
   /// every peer on the very next heartbeat rather than waiting for the current one to age. Does
   /// nothing when no presence service is running.
