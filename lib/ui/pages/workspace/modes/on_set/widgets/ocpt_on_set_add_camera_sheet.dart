@@ -13,10 +13,13 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 /// The short sheet adding a camera to a take: the cameras the project already knows and the take
 /// lacks, as single-choice rows, then a new camera with a name field.
 class OcptOnSetAddCameraSheet extends StatefulWidget {
-  /// The cameras the project knows that the take has no line for.
+  /// The devices the project knows that the take has no line for.
   final List<OcptRecordingDevice> absentCameras;
 
-  /// The name proposed for a new camera: the next free letter.
+  /// Whether the sheet adds a sound recorder rather than a camera: the words and the names change.
+  final bool isRecorder;
+
+  /// The name proposed for a new device: the next free letter for a camera, `Son 2` for a recorder.
   final String suggestedLabel;
 
   /// Called with the id of the known camera chosen.
@@ -32,6 +35,7 @@ class OcptOnSetAddCameraSheet extends StatefulWidget {
   const OcptOnSetAddCameraSheet({
     super.key,
     required this.absentCameras,
+    this.isRecorder = false,
     required this.suggestedLabel,
     required this.onExistingChosen,
     required this.onNewCreated,
@@ -60,19 +64,22 @@ class _OcptOnSetAddCameraSheetState extends State<OcptOnSetAddCameraSheet> {
 
     return Column(
       children: [
-        OcptOnSetSheetHeader(title: tr.onSetAddCameraTitle, onClosed: widget.onClosed),
+        OcptOnSetSheetHeader(
+          title: widget.isRecorder ? tr.onSetAddRecorderTitle : tr.onSetAddCameraTitle,
+          onClosed: widget.onClosed,
+        ),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
             children: [
               for (final camera in widget.absentCameras)
                 _OcptOnSetChoiceRow(
-                  label: tr.onSetCameraName(camera.label),
+                  label: widget.isRecorder ? camera.label : tr.onSetCameraName(camera.label),
                   isChosen: _chosenId == camera.id,
                   onPressed: () => setState(() => _chosenId = camera.id),
                 ),
               _OcptOnSetChoiceRow(
-                label: tr.onSetAddCameraNew,
+                label: widget.isRecorder ? tr.onSetAddRecorderNew : tr.onSetAddCameraNew,
                 isChosen: isNew,
                 onPressed: () => setState(() => _chosenId = null),
               ),
@@ -81,7 +88,11 @@ class _OcptOnSetAddCameraSheetState extends State<OcptOnSetAddCameraSheet> {
                   padding: EdgeInsets.only(top: metrics.gap),
                   child: TextField(
                     controller: _controller,
-                    decoration: InputDecoration(labelText: tr.onSetCameraNameLabel),
+                    decoration: InputDecoration(
+                      labelText: widget.isRecorder
+                          ? tr.onSetRecorderNameLabel
+                          : tr.onSetCameraNameLabel,
+                    ),
                     onChanged: (_) => setState(() {}),
                   ),
                 ),

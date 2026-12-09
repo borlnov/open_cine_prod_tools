@@ -88,6 +88,9 @@ class OcptOnSetMediaState extends BlocStateForMixin<OcptOnSetMediaState> {
   /// The id of the device the short sheet is about, or null.
   final String? subSheetDeviceId;
 
+  /// The id of the microphone the short sheet edits, or null for a new one.
+  final String? subSheetInputId;
+
   /// The numbers corrected since the sheet opened, by the id of the corrected line.
   final Map<String, OcptOnSetMediaCorrection> corrections;
 
@@ -105,6 +108,7 @@ class OcptOnSetMediaState extends BlocStateForMixin<OcptOnSetMediaState> {
     required this.sheetTakeId,
     required this.subSheet,
     required this.subSheetDeviceId,
+    required this.subSheetInputId,
     required this.corrections,
     required this.shiftQuestions,
     required this.verification,
@@ -116,6 +120,7 @@ class OcptOnSetMediaState extends BlocStateForMixin<OcptOnSetMediaState> {
     : sheetTakeId = null,
       subSheet = OcptOnSetMediaSubSheet.none,
       subSheetDeviceId = null,
+      subSheetInputId = null,
       corrections = const {},
       shiftQuestions = const [],
       verification = null,
@@ -130,6 +135,8 @@ class OcptOnSetMediaState extends BlocStateForMixin<OcptOnSetMediaState> {
     OcptOnSetMediaSubSheet? subSheet,
     String? subSheetDeviceId,
     bool forceSubSheetDeviceIdValue = false,
+    String? subSheetInputId,
+    bool forceSubSheetInputIdValue = false,
     Map<String, OcptOnSetMediaCorrection>? corrections,
     List<OcptOnSetShiftQuestion>? shiftQuestions,
     OcptOnSetVerificationReport? verification,
@@ -141,6 +148,9 @@ class OcptOnSetMediaState extends BlocStateForMixin<OcptOnSetMediaState> {
     subSheetDeviceId: forceSubSheetDeviceIdValue
         ? subSheetDeviceId
         : (subSheetDeviceId ?? this.subSheetDeviceId),
+    subSheetInputId: forceSubSheetInputIdValue
+        ? subSheetInputId
+        : (subSheetInputId ?? this.subSheetInputId),
     corrections: corrections ?? this.corrections,
     shiftQuestions: shiftQuestions ?? this.shiftQuestions,
     verification: forceVerificationValue ? verification : (verification ?? this.verification),
@@ -152,6 +162,7 @@ class OcptOnSetMediaState extends BlocStateForMixin<OcptOnSetMediaState> {
     sheetTakeId: takeId,
     subSheet: OcptOnSetMediaSubSheet.none,
     forceSubSheetDeviceIdValue: true,
+    forceSubSheetInputIdValue: true,
     corrections: const {},
     shiftQuestions: const [],
     forceVerificationValue: true,
@@ -162,25 +173,33 @@ class OcptOnSetMediaState extends BlocStateForMixin<OcptOnSetMediaState> {
     forceSheetTakeIdValue: true,
     subSheet: OcptOnSetMediaSubSheet.none,
     forceSubSheetDeviceIdValue: true,
+    forceSubSheetInputIdValue: true,
     corrections: const {},
     shiftQuestions: const [],
     forceVerificationValue: true,
   );
 
-  /// Copy this state with the short sheet [subSheet] open over the cards, about [deviceId].
+  /// Copy this state with the short sheet [subSheet] open over the cards, about [deviceId] and, for
+  /// a microphone, about [inputId].
   OcptOnSetMediaState copyWithSubSheet({
     required OcptOnSetMediaSubSheet subSheet,
     required String? deviceId,
+    String? inputId,
   }) => copyWith(
     subSheet: subSheet,
     subSheetDeviceId: deviceId,
     forceSubSheetDeviceIdValue: true,
+    subSheetInputId: inputId,
+    forceSubSheetInputIdValue: true,
     forceVerificationValue: true,
   );
 
   /// Copy this state with the cards shown again.
-  OcptOnSetMediaState copyWithSubSheetClosed() =>
-      copyWith(subSheet: OcptOnSetMediaSubSheet.none, forceSubSheetDeviceIdValue: true);
+  OcptOnSetMediaState copyWithSubSheetClosed() => copyWith(
+    subSheet: OcptOnSetMediaSubSheet.none,
+    forceSubSheetDeviceIdValue: true,
+    forceSubSheetInputIdValue: true,
+  );
 
   /// Copy this state with the correction of the line [lineId] remembered, unless an earlier
   /// correction of it already is: the number it started from is the one that counts.
@@ -221,6 +240,7 @@ class OcptOnSetMediaState extends BlocStateForMixin<OcptOnSetMediaState> {
     sheetTakeId,
     subSheet,
     subSheetDeviceId,
+    subSheetInputId,
     corrections,
     shiftQuestions,
     verification,

@@ -7,6 +7,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_device_opinion_mark.dart';
 
@@ -17,8 +18,16 @@ class OcptOnSetDevicesLine extends StatelessWidget {
   /// The short names of the devices of the take, in order.
   final List<String> deviceLabels;
 
+  /// The kind of each device, in the order of [deviceLabels]: its square carries a camera or a
+  /// microphone.
+  final List<OcptRecordingDeviceKind> deviceKinds;
+
   /// The opinion given on each device's file, in the order of [deviceLabels].
   final List<OcptTakeVerdict> opinions;
+
+  /// Whether the take has no sound: the words `Without sound` then take the place of the square of
+  /// a sound recorder.
+  final bool isWithoutSound;
 
   /// How many file numbers of the take are still to be verified.
   final int toVerifyCount;
@@ -30,7 +39,9 @@ class OcptOnSetDevicesLine extends StatelessWidget {
   const OcptOnSetDevicesLine({
     super.key,
     required this.deviceLabels,
+    required this.deviceKinds,
     required this.opinions,
+    required this.isWithoutSound,
     required this.toVerifyCount,
     required this.onPressed,
   });
@@ -57,11 +68,14 @@ class OcptOnSetDevicesLine extends StatelessWidget {
         children: [
           for (var index = 0; index < deviceLabels.length; index++)
             OcptDeviceOpinionMark(
-              icon: Icons.videocam,
+              icon: deviceKinds[index] == OcptRecordingDeviceKind.soundRecorder
+                  ? Icons.mic
+                  : Icons.videocam,
               opinion: opinions[index],
               size: 40,
               label: deviceLabels[index],
             ),
+          if (isWithoutSound) Text(tr.onSetSoundWithout, style: ocptOnSetBoldLabel),
           Expanded(child: Text(sentence, maxLines: 2, overflow: TextOverflow.ellipsis)),
           const Icon(Icons.chevron_right),
         ],

@@ -20971,5 +20971,335 @@
     "context": "Sheet of the on-set mode",
     "type": "text",
     "placeholders": {}
+  },
+  "onSetSoundWith": "With sound",
+  "@onSetSoundWith": {
+    "description": "One of the two positions of the sound control of a take: the take has sound",
+    "context": "Button of the devices sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSoundWithout": "MOS (no sound)",
+  "@onSetSoundWithout": {
+    "description": "One of the two positions of the sound control of a take, and the word of the devices line when the take has no sound",
+    "context": "Button of the devices sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSoundPlanned": "planned in the shot list",
+  "@onSetSoundPlanned": {
+    "description": "Grey line under the sound control when the shot was planned without sound",
+    "context": "Line of the devices sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRecorderFolder": "Folder {label}",
+  "@onSetRecorderFolder": {
+    "description": "Name of the day folder of a sound recorder: the word, then its label",
+    "context": "Subtitle of a device card",
+    "type": "text",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetRecorderFolderNone": "No folder",
+  "@onSetRecorderFolderNone": {
+    "description": "Subtitle of a sound recorder card that names no folder",
+    "context": "Subtitle of a device card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetMicrophoneCount": "{count, plural, =1{1 mic} other{{count} mics}}",
+  "@onSetMicrophoneCount": {
+    "description": "How many microphones a sound recorder declares",
+    "context": "Subtitle of a device card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetDeviceMenuMicrophones": "Microphones…",
+  "@onSetDeviceMenuMicrophones": {
+    "description": "Entry of a sound recorder's menu that opens the list of its microphones",
+    "context": "Menu entry of a device card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDeviceMenuNumbering": "Numbering…",
+  "@onSetDeviceMenuNumbering": {
+    "description": "Entry of a device's menu that chooses how it names its files",
+    "context": "Menu entry of a device card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDeviceMenuNewFolder": "New folder",
+  "@onSetDeviceMenuNewFolder": {
+    "description": "Entry of a sound recorder's menu that opens a new folder, and the button that confirms it",
+    "context": "Menu entry of a device card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDevicesAddDevice": "Add a device",
+  "@onSetDevicesAddDevice": {
+    "description": "Button under the cards of the devices sheet, and title of the sheet asking which kind of device to add",
+    "context": "Button of the devices sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetAddDeviceCamera": "Camera",
+  "@onSetAddDeviceCamera": {
+    "description": "Choice of the kind of device to add: a camera",
+    "context": "Row of a sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetAddDeviceRecorder": "Recorder",
+  "@onSetAddDeviceRecorder": {
+    "description": "Choice of the kind of device to add: a sound recorder",
+    "context": "Row of a sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetAddRecorderTitle": "Add a recorder",
+  "@onSetAddRecorderTitle": {
+    "description": "Title of the sheet adding a sound recorder to a take",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetAddRecorderNew": "New recorder",
+  "@onSetAddRecorderNew": {
+    "description": "Row of the sheet adding a recorder that declares a new one",
+    "context": "Row of a sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRecorderNameLabel": "Recorder name",
+  "@onSetRecorderNameLabel": {
+    "description": "Label of the field naming a sound recorder",
+    "context": "Field of a sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRenameRecorderTitle": "Rename recorder {label}",
+  "@onSetRenameRecorderTitle": {
+    "description": "Title of the sheet renaming a sound recorder",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetNewFolderTitle": "New folder · {recorder}",
+  "@onSetNewFolderTitle": {
+    "description": "Title of the sheet opening a new folder of a sound recorder",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "recorder": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetNewFolderQuestion": "Does {label} start a new folder?",
+  "@onSetNewFolderQuestion": {
+    "description": "Question of the sheet opening a new folder of a sound recorder",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetNewFolderNote": "The next file continues the numbering.",
+  "@onSetNewFolderNote": {
+    "description": "Line under the label of a new folder: the file number does not restart",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNumberingTitle": "Numbering · {device}",
+  "@onSetNumberingTitle": {
+    "description": "Title of the sheet choosing how a device names its files",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetNumberingSequentialHint": "Each file continues the last number: C012, then C013.",
+  "@onSetNumberingSequentialHint": {
+    "description": "Explanation of the numbering in sequence",
+    "context": "Row of a sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNumberingSlateHint": "The name follows the slate: the shot, then the take. Nothing is shifted.",
+  "@onSetNumberingSlateHint": {
+    "description": "Explanation of the numbering after the slate",
+    "context": "Row of a sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetMicrophonesTitle": "Microphones · {recorder}",
+  "@onSetMicrophonesTitle": {
+    "description": "Title of the sheet listing the microphones of a sound recorder",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "recorder": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetMicrophonesEmpty": "No microphone declared. Not needed if the recorder has only one.",
+  "@onSetMicrophonesEmpty": {
+    "description": "Empty state of the list of the microphones of a sound recorder",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetMicrophonesAdd": "Add a microphone",
+  "@onSetMicrophonesAdd": {
+    "description": "Button of the list of microphones that declares a new one",
+    "context": "Button of a sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetMicrophoneNewTitle": "New microphone",
+  "@onSetMicrophoneNewTitle": {
+    "description": "Title of the sheet declaring a microphone",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetMicrophoneEditTitle": "Microphone",
+  "@onSetMicrophoneEditTitle": {
+    "description": "Title of the sheet editing a microphone",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetMicrophoneNameLabel": "Name",
+  "@onSetMicrophoneNameLabel": {
+    "description": "Label of the field naming a microphone",
+    "context": "Field of a sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetMicrophoneKindLabel": "Kind",
+  "@onSetMicrophoneKindLabel": {
+    "description": "Label of the choice of the kind of a microphone",
+    "context": "Field of a sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetMicrophoneWearerLabel": "Worn by",
+  "@onSetMicrophoneWearerLabel": {
+    "description": "Label of the choice of the role wearing a lavalier microphone",
+    "context": "Field of a sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetMicrophoneNoWearers": "The project has no role yet.",
+  "@onSetMicrophoneNoWearers": {
+    "description": "Line shown instead of the roles when the project has none",
+    "context": "Field of a sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetMicrophoneSuggestedName": "HF {role}",
+  "@onSetMicrophoneSuggestedName": {
+    "description": "Name proposed for a lavalier microphone worn by a role",
+    "context": "Field of a sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetMicrophoneRemoveTitle": "Remove {label}?",
+  "@onSetMicrophoneRemoveTitle": {
+    "description": "Title of the confirmation removing a microphone from its recorder",
+    "context": "Dialog of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetMicrophoneRemoveMessage": "The microphone leaves the recorder. The takes already recorded are not touched.",
+  "@onSetMicrophoneRemoveMessage": {
+    "description": "Message of the confirmation removing a microphone from its recorder",
+    "context": "Dialog of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetMicrophoneRemoveAction": "Remove",
+  "@onSetMicrophoneRemoveAction": {
+    "description": "Button that removes a microphone from its recorder",
+    "context": "Button of a sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetMicKindBoom": "Boom",
+  "@onSetMicKindBoom": {
+    "description": "Kind of microphone held on a pole",
+    "context": "Label of a kind of microphone",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetMicKindLavalier": "Lavalier (radio)",
+  "@onSetMicKindLavalier": {
+    "description": "Kind of microphone worn by a person and sent by radio",
+    "context": "Label of a kind of microphone",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetMicKindPlant": "Plant",
+  "@onSetMicKindPlant": {
+    "description": "Kind of microphone planted in the set",
+    "context": "Label of a kind of microphone",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetMicKindOther": "Other",
+  "@onSetMicKindOther": {
+    "description": "Kind of microphone that is none of the others",
+    "context": "Label of a kind of microphone",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindMicrophone": "Microphone",
+  "@conflictKindMicrophone": {
+    "description": "Kind of object a microphone of a recorder is, in the conflicts list",
+    "context": "Label of a kind of object",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldMicKind": "Microphone kind",
+  "@conflictFieldMicKind": {
+    "description": "Name of the field holding the kind of a microphone",
+    "context": "Label of a field in a conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldWearer": "Worn by",
+  "@conflictFieldWearer": {
+    "description": "Name of the field naming the role wearing a microphone",
+    "context": "Label of a field in a conflict",
+    "type": "text",
+    "placeholders": {}
   }
 }

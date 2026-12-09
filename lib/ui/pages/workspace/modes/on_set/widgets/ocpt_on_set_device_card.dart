@@ -9,6 +9,8 @@ import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recording_device.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_media.dart';
+import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_verdict_button.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_device_opinion_mark.dart';
@@ -26,8 +28,12 @@ class OcptOnSetDeviceCard extends StatelessWidget {
   /// What the camera recorded of the take.
   final OcptTakeMedia line;
 
-  /// The label of the reel the camera recorded on, or null when it names none.
+  /// The label of the reel the camera recorded on, or of the day folder of the recorder, or null
+  /// when it names none.
   final String? reelLabel;
+
+  /// How many microphones the device declares, which a sound recorder's subtitle counts.
+  final int microphoneCount;
 
   /// Called to lower the number, or null to withhold the gesture.
   final VoidCallback? onNumberLowered;
@@ -44,8 +50,14 @@ class OcptOnSetDeviceCard extends StatelessWidget {
   /// Called with the opinion pressed, or null to withhold the gesture.
   final ValueChanged<OcptTakeVerdict>? onOpinionSelected;
 
-  /// Called to open a new reel, or null to withhold the entry of the menu.
+  /// Called to open a new reel or a new folder, or null to withhold the entry of the menu.
   final VoidCallback? onNewReelRequested;
+
+  /// Called to choose how the device names its files, or null to withhold the entry of the menu.
+  final VoidCallback? onNumberingRequested;
+
+  /// Called to open the microphones of a sound recorder, or null to withhold the entry of the menu.
+  final VoidCallback? onMicrophonesRequested;
 
   /// Called to type the lens mounted, or null to withhold the entry of the menu.
   final VoidCallback? onLensRequested;
@@ -62,12 +74,15 @@ class OcptOnSetDeviceCard extends StatelessWidget {
     required this.device,
     required this.line,
     required this.reelLabel,
+    required this.microphoneCount,
     required this.onNumberLowered,
     required this.onNumberRaised,
     required this.onNumberTyping,
     required this.onLockPressed,
     required this.onOpinionSelected,
     required this.onNewReelRequested,
+    required this.onNumberingRequested,
+    required this.onMicrophonesRequested,
     required this.onLensRequested,
     required this.onRenameRequested,
     required this.onRemoveRequested,
@@ -83,10 +98,15 @@ class OcptOnSetDeviceCard extends StatelessWidget {
     final select = onOpinionSelected;
     final hasMenu =
         onNewReelRequested != null ||
+        onNumberingRequested != null ||
+        onMicrophonesRequested != null ||
         onLensRequested != null ||
         onRenameRequested != null ||
         onRemoveRequested != null;
+    final isRecorder = device.kind == OcptRecordingDeviceKind.soundRecorder;
     final isEditable = !line.isVerified && onNumberLowered != null && onNumberRaised != null;
+    final isStepped = isEditable && device.numbering == OcptFileNumbering.sequential;
+    final subtitle = _subtitle(tr, isRecorder);
     final squareStyle = ocptOnSetLargeButtonStyle(metrics, typography).copyWith(
       minimumSize: WidgetStatePropertyAll(Size(metrics.large, metrics.large)),
       maximumSize: WidgetStatePropertyAll(Size.square(metrics.large)),
@@ -106,7 +126,7 @@ class OcptOnSetDeviceCard extends StatelessWidget {
                 spacing: metrics.gap,
                 children: [
                   OcptDeviceOpinionMark(
-                    icon: Icons.videocam,
+                    icon: isRecorder ? Icons.mic : Icons.videocam,
                     opinion: line.verdict,
                     size: 40,
                     label: device.label,
@@ -117,13 +137,13 @@ class OcptOnSetDeviceCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          tr.onSetCameraName(device.label),
+                          isRecorder ? device.label : tr.onSetCameraName(device.label),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleMedium,
                         ),
                         Text(
-                          reelLabel == null ? tr.onSetReelNone : tr.onSetReelName(reelLabel!),
+                          subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall
@@ -143,12 +163,24 @@ class OcptOnSetDeviceCard extends StatelessWidget {
                         if (onNewReelRequested != null)
                           PopupMenuItem(
                             value: onNewReelRequested,
-                            child: Text(tr.onSetDeviceMenuNewReel),
+                            child: Text(
+                              isRecorder ? tr.onSetDeviceMenuNewFolder : tr.onSetDeviceMenuNewReel,
+                            ),
                           ),
                         if (onLensRequested != null)
                           PopupMenuItem(
                             value: onLensRequested,
                             child: Text(tr.onSetDeviceMenuLens),
+                          ),
+                        if (onNumberingRequested != null)
+                          PopupMenuItem(
+                            value: onNumberingRequested,
+                            child: Text(tr.onSetDeviceMenuNumbering),
+                          ),
+                        if (onMicrophonesRequested != null)
+                          PopupMenuItem(
+                            value: onMicrophonesRequested,
+                            child: Text(tr.onSetDeviceMenuMicrophones),
                           ),
                         if (onRenameRequested != null)
                           PopupMenuItem(
@@ -170,7 +202,7 @@ class OcptOnSetDeviceCard extends StatelessWidget {
               child: Row(
                 spacing: metrics.gap,
                 children: [
-                  if (isEditable)
+                  if (isStepped)
                     Tooltip(
                       message: tr.onSetFileNumberLessTooltip,
                       child: OutlinedButton(
@@ -194,7 +226,7 @@ class OcptOnSetDeviceCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (isEditable)
+                  if (isStepped)
                     Tooltip(
                       message: tr.onSetFileNumberMoreTooltip,
                       child: OutlinedButton(
@@ -234,5 +266,18 @@ class OcptOnSetDeviceCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// Get the grey line under the name: the reel of a camera, or the day folder of a recorder with
+  /// the count of its microphones.
+  String _subtitle(Tr tr, bool isRecorder) {
+    final reel = reelLabel;
+    if (!isRecorder) {
+      return reel == null ? tr.onSetReelNone : tr.onSetReelName(reel);
+    }
+
+    final folder = reel == null ? tr.onSetRecorderFolderNone : tr.onSetRecorderFolder(reel);
+
+    return microphoneCount == 0 ? folder : '$folder · ${tr.onSetMicrophoneCount(microphoneCount)}';
   }
 }

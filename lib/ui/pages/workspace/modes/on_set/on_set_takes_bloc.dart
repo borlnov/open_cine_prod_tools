@@ -118,7 +118,7 @@ class OcptOnSetTakesBloc
 
     final skipTo = state.skipToNumber;
     final written = await writeImmediately(
-      () => _writeNewTake(project.database, shot.id, dayId, skipTo),
+      () => _writeNewTake(project.database, shot.id, shot.code, dayId, skipTo),
     );
     if (written.isError) {
       emitter(state.copyToWriteFailed());
@@ -275,6 +275,7 @@ class OcptOnSetTakesBloc
   Future<OcptDatabaseOutcome> _writeNewTake(
     OcptProjectDatabase database,
     String shotId,
+    String shotCode,
     String dayId,
     int? skipTo,
   ) async {
@@ -283,6 +284,7 @@ class OcptOnSetTakesBloc
       shotId: shotId,
       shootingDayId: dayId,
       skipTo: skipTo,
+      slateCode: shotCode,
     );
 
     return OcptDatabaseOutcome(status: created.status, extraInfo: created.extraInfo);

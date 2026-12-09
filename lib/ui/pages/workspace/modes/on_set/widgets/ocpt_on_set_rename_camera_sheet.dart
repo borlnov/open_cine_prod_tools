@@ -12,8 +12,11 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 /// The short sheet renaming a camera: a name field and the button that applies it to the whole
 /// project.
 class OcptOnSetRenameCameraSheet extends StatefulWidget {
-  /// The current short name of the camera.
+  /// The current short name of the device.
   final String label;
+
+  /// Whether the device is a sound recorder rather than a camera: the words change.
+  final bool isRecorder;
 
   /// Called with the new name.
   final ValueChanged<String> onRenamed;
@@ -25,6 +28,7 @@ class OcptOnSetRenameCameraSheet extends StatefulWidget {
   const OcptOnSetRenameCameraSheet({
     super.key,
     required this.label,
+    this.isRecorder = false,
     required this.onRenamed,
     required this.onClosed,
   });
@@ -48,7 +52,9 @@ class _OcptOnSetRenameCameraSheetState extends State<OcptOnSetRenameCameraSheet>
     return Column(
       children: [
         OcptOnSetSheetHeader(
-          title: tr.onSetRenameCameraTitle(widget.label),
+          title: widget.isRecorder
+              ? tr.onSetRenameRecorderTitle(widget.label)
+              : tr.onSetRenameCameraTitle(widget.label),
           onClosed: widget.onClosed,
         ),
         Padding(
@@ -56,7 +62,9 @@ class _OcptOnSetRenameCameraSheetState extends State<OcptOnSetRenameCameraSheet>
           child: TextField(
             controller: _controller,
             autofocus: true,
-            decoration: InputDecoration(labelText: tr.onSetCameraNameLabel),
+            decoration: InputDecoration(
+              labelText: widget.isRecorder ? tr.onSetRecorderNameLabel : tr.onSetCameraNameLabel,
+            ),
             onChanged: (_) => setState(() {}),
             onSubmitted: (_) => _submit(),
           ),

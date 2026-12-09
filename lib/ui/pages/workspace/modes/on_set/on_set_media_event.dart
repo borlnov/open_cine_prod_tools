@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:act_flutter_utility/act_flutter_utility.dart';
+import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
+import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_media_sub_sheet.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
@@ -46,12 +48,15 @@ class OcptOnSetMediaSubSheetOpenedEvent extends OcptOnSetMediaEvent {
   /// The id of the device the short sheet is about, or null.
   final String? deviceId;
 
+  /// The id of the microphone the short sheet edits, or null.
+  final String? inputId;
+
   /// Class constructor
-  const OcptOnSetMediaSubSheetOpenedEvent({required this.subSheet, this.deviceId});
+  const OcptOnSetMediaSubSheetOpenedEvent({required this.subSheet, this.deviceId, this.inputId});
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, subSheet, deviceId];
+  List<Object?> get props => [...super.props, subSheet, deviceId, inputId];
 }
 
 /// Go back from a short sheet to the cards.
@@ -273,6 +278,121 @@ class OcptOnSetMediaShiftAnsweredEvent extends OcptOnSetMediaEvent {
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
   List<Object?> get props => [...super.props, isShifted];
+}
+
+/// Give the take a line for a sound recorder the project already knows.
+class OcptOnSetMediaRecorderAddedEvent extends OcptOnSetMediaEvent {
+  /// The id of the take.
+  final String takeId;
+
+  /// The id of the sound recorder.
+  final String deviceId;
+
+  /// Class constructor
+  const OcptOnSetMediaRecorderAddedEvent({required this.takeId, required this.deviceId});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, takeId, deviceId];
+}
+
+/// Declare a new sound recorder and give the take a line for it.
+class OcptOnSetMediaRecorderCreatedEvent extends OcptOnSetMediaEvent {
+  /// The id of the take.
+  final String takeId;
+
+  /// The short name of the sound recorder.
+  final String label;
+
+  /// Class constructor
+  const OcptOnSetMediaRecorderCreatedEvent({required this.takeId, required this.label});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, takeId, label];
+}
+
+/// Choose how a device names its files.
+class OcptOnSetMediaNumberingSetEvent extends OcptOnSetMediaEvent {
+  /// The id of the take the sheet is about.
+  final String takeId;
+
+  /// The id of the device.
+  final String deviceId;
+
+  /// The way the device names its files from now on.
+  final OcptFileNumbering numbering;
+
+  /// Class constructor
+  const OcptOnSetMediaNumberingSetEvent({
+    required this.takeId,
+    required this.deviceId,
+    required this.numbering,
+  });
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, takeId, deviceId, numbering];
+}
+
+/// Say whether the take has sound.
+class OcptOnSetMediaTakeSoundSetEvent extends OcptOnSetMediaEvent {
+  /// The id of the take.
+  final String takeId;
+
+  /// Whether the take has sound.
+  final bool hasSound;
+
+  /// Class constructor
+  const OcptOnSetMediaTakeSoundSetEvent({required this.takeId, required this.hasSound});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, takeId, hasSound];
+}
+
+/// Write a microphone of a sound recorder.
+class OcptOnSetMediaInputSavedEvent extends OcptOnSetMediaEvent {
+  /// The id of the sound recorder.
+  final String deviceId;
+
+  /// The id of the microphone, or null for a new one.
+  final String? inputId;
+
+  /// The name of the microphone.
+  final String label;
+
+  /// What the microphone is.
+  final OcptMicKind kind;
+
+  /// The id of the role wearing the microphone, or null.
+  final String? roleId;
+
+  /// Class constructor
+  const OcptOnSetMediaInputSavedEvent({
+    required this.deviceId,
+    required this.inputId,
+    required this.label,
+    required this.kind,
+    required this.roleId,
+  });
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, deviceId, inputId, label, kind, roleId];
+}
+
+/// Remove a microphone from its sound recorder.
+class OcptOnSetMediaInputRemovedEvent extends OcptOnSetMediaEvent {
+  /// The id of the microphone.
+  final String inputId;
+
+  /// Class constructor
+  const OcptOnSetMediaInputRemovedEvent({required this.inputId});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, inputId];
 }
 
 /// Dismiss the write error the view showed.

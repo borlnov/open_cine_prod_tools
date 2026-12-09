@@ -5,15 +5,22 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_recorder_numbering.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_prefill.dart';
+import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_media_sub_sheet.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_add_camera_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_add_device_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_microphone_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_microphones_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_new_reel_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_numbering_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_rename_camera_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shift_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_text_dialog.dart';
@@ -92,23 +99,66 @@ class _OcptOnSetDevicesPanelBody extends StatelessWidget {
       final tr = Tr.of(context);
       void closeSub() => bloc.add(const OcptOnSetMediaSubSheetClosedEvent());
 
+      void openSub(OcptOnSetMediaSubSheet subSheet, {String? deviceId, String? inputId}) =>
+          bloc.add(
+            OcptOnSetMediaSubSheetOpenedEvent(
+              subSheet: subSheet,
+              deviceId: deviceId,
+              inputId: inputId,
+            ),
+          );
+      final isRecorder = device?.kind == OcptRecordingDeviceKind.soundRecorder;
       switch (mediaState.subSheet) {
+        case OcptOnSetMediaSubSheet.addDevice:
+          return OcptOnSetAddDeviceSheet(
+            onKindChosen: (kind) => openSub(
+              kind == OcptRecordingDeviceKind.camera
+                  ? OcptOnSetMediaSubSheet.addCamera
+                  : OcptOnSetMediaSubSheet.addRecorder,
+            ),
+            onClosed: closeSub,
+          );
         case OcptOnSetMediaSubSheet.addCamera:
           return OcptOnSetAddCameraSheet(
             absentCameras: [
               for (final camera in media.devices)
-                if (media.lineOf(takeId, camera.id) == null) camera,
+                if (camera.kind == OcptRecordingDeviceKind.camera &&
+                    media.lineOf(takeId, camera.id) == null)
+                  camera,
             ],
-            suggestedLabel: ocptNextDeviceLabel([for (final camera in media.devices) camera.label]),
+            suggestedLabel: ocptNextDeviceLabel([
+              for (final camera in media.devices)
+                if (camera.kind == OcptRecordingDeviceKind.camera) camera.label,
+            ]),
             onExistingChosen: (id) =>
                 bloc.add(OcptOnSetMediaCameraAddedEvent(takeId: takeId, deviceId: id)),
             onNewCreated: (label) =>
                 bloc.add(OcptOnSetMediaCameraCreatedEvent(takeId: takeId, label: label)),
             onClosed: closeSub,
           );
+        case OcptOnSetMediaSubSheet.addRecorder:
+          return OcptOnSetAddCameraSheet(
+            isRecorder: true,
+            absentCameras: [
+              for (final recorder in media.devices)
+                if (recorder.kind == OcptRecordingDeviceKind.soundRecorder &&
+                    media.lineOf(takeId, recorder.id) == null)
+                  recorder,
+            ],
+            suggestedLabel: ocptNextRecorderLabel([
+              for (final recorder in media.devices)
+                if (recorder.kind == OcptRecordingDeviceKind.soundRecorder) recorder.label,
+            ]),
+            onExistingChosen: (id) =>
+                bloc.add(OcptOnSetMediaRecorderAddedEvent(takeId: takeId, deviceId: id)),
+            onNewCreated: (label) =>
+                bloc.add(OcptOnSetMediaRecorderCreatedEvent(takeId: takeId, label: label)),
+            onClosed: closeSub,
+          );
         case OcptOnSetMediaSubSheet.rename when device != null:
           return OcptOnSetRenameCameraSheet(
             label: device.label,
+            isRecorder: isRecorder,
             onRenamed: (label) =>
                 bloc.add(OcptOnSetMediaDeviceRenamedEvent(deviceId: device.id, label: label)),
             onClosed: closeSub,
@@ -116,12 +166,12 @@ class _OcptOnSetDevicesPanelBody extends StatelessWidget {
         case OcptOnSetMediaSubSheet.newReel when device != null:
           final line = media.lineOf(takeId, device.id);
           final current = media.loadOf(line?.loadId)?.label;
-
           return OcptOnSetNewReelSheet(
             cameraLabel: device.label,
-            proposedReelLabel: current == null
-                ? ocptFirstReelLabel(device.label)
-                : ocptNextReelLabel(current),
+            isRecorder: isRecorder,
+            proposedReelLabel: isRecorder
+                ? ocptNextDayFolderLabel(current ?? '')
+                : (current == null ? ocptFirstReelLabel(device.label) : ocptNextReelLabel(current)),
             firstClipNumber: ocptRestartedFileNumber(line?.fileNumber ?? ''),
             onConfirmed: (label) => bloc.add(
               OcptOnSetMediaNewReelStartedEvent(
@@ -132,6 +182,62 @@ class _OcptOnSetDevicesPanelBody extends StatelessWidget {
             ),
             onClosed: closeSub,
           );
+        case OcptOnSetMediaSubSheet.numbering when device != null:
+          return OcptOnSetNumberingSheet(
+            deviceName: isRecorder ? device.label : tr.onSetCameraName(device.label),
+            current: device.numbering,
+            onChosen: isEditable
+                ? (numbering) => bloc.add(
+                    OcptOnSetMediaNumberingSetEvent(
+                      takeId: takeId,
+                      deviceId: device.id,
+                      numbering: numbering,
+                    ),
+                  )
+                : null,
+            onClosed: closeSub,
+          );
+        case OcptOnSetMediaSubSheet.microphones when device != null:
+          return OcptOnSetMicrophonesSheet(
+            recorderLabel: device.label,
+            inputs: media.inputsOf(device.id),
+            wearerNameOf: media.wearerNameOf,
+            onInputPressed: isEditable
+                ? (input) => openSub(
+                    OcptOnSetMediaSubSheet.microphone,
+                    deviceId: device.id,
+                    inputId: input.id,
+                  )
+                : null,
+            onAddRequested: isEditable
+                ? () => openSub(OcptOnSetMediaSubSheet.microphone, deviceId: device.id)
+                : null,
+            onClosed: closeSub,
+          );
+        case OcptOnSetMediaSubSheet.microphone when device != null:
+          final inputId = mediaState.subSheetInputId;
+          final input = media.inputsOf(device.id).where((input) => input.id == inputId).firstOrNull;
+          return OcptOnSetMicrophoneSheet(
+            key: ValueKey(input?.id ?? 'new-microphone'),
+            initialLabel: input?.label ?? '',
+            initialKind: input?.kind ?? OcptMicKind.other,
+            initialRoleId: input?.roleId,
+            wearers: media.wearers,
+            isNew: input == null,
+            onSaved: (label, kind, roleId) => bloc.add(
+              OcptOnSetMediaInputSavedEvent(
+                deviceId: device.id,
+                inputId: input?.id,
+                label: label,
+                kind: kind,
+                roleId: roleId,
+              ),
+            ),
+            onRemoveRequested: isEditable && input != null
+                ? () => _requestMicrophoneRemoval(context, bloc, input.id, input.label)
+                : null,
+            onClosed: () => openSub(OcptOnSetMediaSubSheet.microphones, deviceId: device.id),
+          );
         case OcptOnSetMediaSubSheet.shift when mediaState.shiftQuestions.isNotEmpty:
           return OcptOnSetShiftSheet(
             laterCount: mediaState.shiftQuestions.first.laterCount,
@@ -141,16 +247,21 @@ class _OcptOnSetDevicesPanelBody extends StatelessWidget {
         case OcptOnSetMediaSubSheet.none:
         case OcptOnSetMediaSubSheet.rename:
         case OcptOnSetMediaSubSheet.newReel:
+        case OcptOnSetMediaSubSheet.numbering:
+        case OcptOnSetMediaSubSheet.microphones:
+        case OcptOnSetMediaSubSheet.microphone:
         case OcptOnSetMediaSubSheet.shift:
           break;
       }
-
+      final shot = state.plan?.shotsById[take.shotId];
       final report = mediaState.verification;
 
       return OcptOnSetDevicesSheet(
         takeNumber: take.takeNumber,
         takeId: takeId,
         media: media,
+        hasSound: !take.isMos,
+        isPlannedWithoutSound: shot?.isMos ?? false,
         verificationText: report == null ? null : tr.onSetVerificationReport(report.carriedCount),
         onNumberLowered: isEditable
             ? (id) =>
@@ -169,29 +280,25 @@ class _OcptOnSetDevicesPanelBody extends StatelessWidget {
                 OcptOnSetMediaVerdictSelectedEvent(takeId: takeId, deviceId: id, verdict: verdict),
               )
             : null,
+        onSoundChanged: isEditable
+            ? (hasSound) =>
+                  bloc.add(OcptOnSetMediaTakeSoundSetEvent(takeId: takeId, hasSound: hasSound))
+            : null,
         onNewReelRequested: isEditable
-            ? (id) => bloc.add(
-                OcptOnSetMediaSubSheetOpenedEvent(
-                  subSheet: OcptOnSetMediaSubSheet.newReel,
-                  deviceId: id,
-                ),
-              )
+            ? (id) => openSub(OcptOnSetMediaSubSheet.newReel, deviceId: id)
+            : null,
+        onNumberingRequested: isEditable
+            ? (id) => openSub(OcptOnSetMediaSubSheet.numbering, deviceId: id)
+            : null,
+        onMicrophonesRequested: isEditable
+            ? (id) => openSub(OcptOnSetMediaSubSheet.microphones, deviceId: id)
             : null,
         onLensRequested: isEditable ? (id) => _typeLens(context, bloc, takeId, id) : null,
         onRenameRequested: isEditable
-            ? (id) => bloc.add(
-                OcptOnSetMediaSubSheetOpenedEvent(
-                  subSheet: OcptOnSetMediaSubSheet.rename,
-                  deviceId: id,
-                ),
-              )
+            ? (id) => openSub(OcptOnSetMediaSubSheet.rename, deviceId: id)
             : null,
         onRemoveRequested: isEditable ? (id) => _requestRemoval(context, bloc, takeId, id) : null,
-        onAddCameraRequested: isEditable
-            ? () => bloc.add(
-                const OcptOnSetMediaSubSheetOpenedEvent(subSheet: OcptOnSetMediaSubSheet.addCamera),
-              )
-            : null,
+        onAddDeviceRequested: isEditable ? () => openSub(OcptOnSetMediaSubSheet.addDevice) : null,
         onVerificationUndone: isEditable
             ? () => bloc.add(const OcptOnSetMediaVerificationUndoneEvent())
             : null,
@@ -250,10 +357,13 @@ class _OcptOnSetDevicesPanelBody extends StatelessWidget {
     String deviceId,
   ) async {
     final tr = Tr.of(context);
-    final label = state.media.deviceOf(deviceId)?.label ?? '';
+    final device = state.media.deviceOf(deviceId);
+    final label = device?.label ?? '';
     final confirmed = await OcptConfirmDialog.show(
       context,
-      title: tr.onSetRemoveCameraTitle(tr.onSetCameraName(label)),
+      title: tr.onSetRemoveCameraTitle(
+        device?.kind == OcptRecordingDeviceKind.soundRecorder ? label : tr.onSetCameraName(label),
+      ),
       message: tr.onSetRemoveCameraMessage,
       cancelLabel: tr.onSetCancelAction,
       confirmLabel: tr.onSetRemoveCameraAction,
@@ -263,5 +373,28 @@ class _OcptOnSetDevicesPanelBody extends StatelessWidget {
     }
 
     bloc.add(OcptOnSetMediaRemovedFromTakeEvent(takeId: takeId, deviceId: deviceId));
+  }
+
+  /// Ask `OcptConfirmDialog` whether the microphone is really to leave its recorder, then tell the
+  /// bloc.
+  Future<void> _requestMicrophoneRemoval(
+    BuildContext context,
+    OcptOnSetMediaBloc bloc,
+    String inputId,
+    String label,
+  ) async {
+    final tr = Tr.of(context);
+    final confirmed = await OcptConfirmDialog.show(
+      context,
+      title: tr.onSetMicrophoneRemoveTitle(label),
+      message: tr.onSetMicrophoneRemoveMessage,
+      cancelLabel: tr.onSetCancelAction,
+      confirmLabel: tr.onSetMicrophoneRemoveAction,
+    );
+    if (confirmed != true) {
+      return;
+    }
+
+    bloc.add(OcptOnSetMediaInputRemovedEvent(inputId: inputId));
   }
 }

@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_number.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
@@ -393,7 +394,12 @@ class _OcptOnSetTakeDevicesLine extends StatelessWidget {
 
     return OcptOnSetDevicesLine(
       deviceLabels: [for (final line in lines) state.media.deviceOf(line.deviceId)?.label ?? ''],
+      deviceKinds: [
+        for (final line in lines)
+          state.media.deviceOf(line.deviceId)?.kind ?? OcptRecordingDeviceKind.camera,
+      ],
       opinions: [for (final line in lines) line.verdict],
+      isWithoutSound: take.isMos,
       toVerifyCount: lines.where((line) => !line.isVerified).length,
       onPressed: () =>
           context.read<OcptOnSetMediaBloc>().add(OcptOnSetMediaSheetOpenedEvent(takeId: take.id)),

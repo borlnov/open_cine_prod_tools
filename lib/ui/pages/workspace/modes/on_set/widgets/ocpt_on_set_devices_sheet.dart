@@ -6,9 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sound_control.dart';
 
 /// The sheet of the recording devices of a take: a card per camera, then the button adding one.
 ///
@@ -23,6 +25,12 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
 
   /// The devices, their reels and their lines.
   final OcptOnSetMedia media;
+
+  /// Whether the take has sound.
+  final bool hasSound;
+
+  /// Whether the shot of the take is planned without sound in the shot list.
+  final bool isPlannedWithoutSound;
 
   /// What the last verification did, as the line to show under the cards, or null.
   final String? verificationText;
@@ -42,8 +50,18 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
   /// Called with the device and the opinion pressed.
   final void Function(String deviceId, OcptTakeVerdict verdict)? onOpinionSelected;
 
-  /// Called to open a new reel of a device.
+  /// Called with `true` to give the take sound or `false` to take it away, or null to withhold the
+  /// control.
+  final ValueChanged<bool>? onSoundChanged;
+
+  /// Called to open a new reel, or a new folder, of a device.
   final ValueChanged<String>? onNewReelRequested;
+
+  /// Called to choose how a device names its files.
+  final ValueChanged<String>? onNumberingRequested;
+
+  /// Called to open the microphones of a sound recorder.
+  final ValueChanged<String>? onMicrophonesRequested;
 
   /// Called to type the lens of a device.
   final ValueChanged<String>? onLensRequested;
@@ -54,8 +72,8 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
   /// Called to take a device off the take.
   final ValueChanged<String>? onRemoveRequested;
 
-  /// Called to add a camera to the take, or null to withhold the button.
-  final VoidCallback? onAddCameraRequested;
+  /// Called to add a device to the take, or null to withhold the button.
+  final VoidCallback? onAddDeviceRequested;
 
   /// Called to take the last verification back.
   final VoidCallback? onVerificationUndone;
@@ -69,17 +87,22 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
     required this.takeNumber,
     required this.takeId,
     required this.media,
+    required this.hasSound,
+    required this.isPlannedWithoutSound,
     required this.verificationText,
     required this.onNumberLowered,
     required this.onNumberRaised,
     required this.onNumberTyping,
     required this.onLockPressed,
     required this.onOpinionSelected,
+    required this.onSoundChanged,
     required this.onNewReelRequested,
+    required this.onNumberingRequested,
+    required this.onMicrophonesRequested,
     required this.onLensRequested,
     required this.onRenameRequested,
     required this.onRemoveRequested,
-    required this.onAddCameraRequested,
+    required this.onAddDeviceRequested,
     required this.onVerificationUndone,
     required this.onClosed,
   });
@@ -100,6 +123,14 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
             children: [
+              Padding(
+                padding: EdgeInsets.only(bottom: metrics.gap),
+                child: OcptOnSetSoundControl(
+                  hasSound: hasSound,
+                  isPlannedWithoutSound: isPlannedWithoutSound,
+                  onChanged: onSoundChanged,
+                ),
+              ),
               if (lines.isEmpty)
                 Padding(
                   padding: EdgeInsets.symmetric(vertical: metrics.large),
@@ -120,6 +151,7 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
                       device: device,
                       line: line,
                       reelLabel: media.loadOf(line.loadId)?.label,
+                      microphoneCount: media.inputsOf(device.id).length,
                       onNumberLowered: _bind(onNumberLowered, device.id),
                       onNumberRaised: _bind(onNumberRaised, device.id),
                       onNumberTyping: _bind(onNumberTyping, device.id),
@@ -128,16 +160,22 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
                           ? null
                           : (verdict) => onOpinionSelected!(device.id, verdict),
                       onNewReelRequested: _bind(onNewReelRequested, device.id),
-                      onLensRequested: _bind(onLensRequested, device.id),
+                      onNumberingRequested: _bind(onNumberingRequested, device.id),
+                      onMicrophonesRequested: device.kind == OcptRecordingDeviceKind.soundRecorder
+                          ? _bind(onMicrophonesRequested, device.id)
+                          : null,
+                      onLensRequested: device.kind == OcptRecordingDeviceKind.camera
+                          ? _bind(onLensRequested, device.id)
+                          : null,
                       onRenameRequested: _bind(onRenameRequested, device.id),
                       onRemoveRequested: _bind(onRemoveRequested, device.id),
                     ),
                   ),
-              if (onAddCameraRequested != null)
+              if (onAddDeviceRequested != null)
                 OutlinedButton.icon(
-                  onPressed: onAddCameraRequested,
-                  icon: const Icon(Icons.videocam_outlined),
-                  label: Text(tr.onSetDevicesAddCamera),
+                  onPressed: onAddDeviceRequested,
+                  icon: const Icon(Icons.add),
+                  label: Text(tr.onSetDevicesAddDevice),
                 ),
             ],
           ),

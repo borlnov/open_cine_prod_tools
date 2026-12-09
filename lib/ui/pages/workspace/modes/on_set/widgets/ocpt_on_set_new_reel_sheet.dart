@@ -13,8 +13,12 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 /// The short sheet opening a new reel for a camera: the question, the label of the reel with a
 /// stepper to correct it, the first clip it starts at, and the button that opens it.
 class OcptOnSetNewReelSheet extends StatefulWidget {
-  /// The short name of the camera.
+  /// The short name of the device.
   final String cameraLabel;
+
+  /// Whether the device is a sound recorder: the sheet then opens a new day folder, whose label is
+  /// not stepped and whose file number does not restart.
+  final bool isRecorder;
 
   /// The label proposed for the new reel.
   final String proposedReelLabel;
@@ -32,6 +36,7 @@ class OcptOnSetNewReelSheet extends StatefulWidget {
   const OcptOnSetNewReelSheet({
     super.key,
     required this.cameraLabel,
+    this.isRecorder = false,
     required this.proposedReelLabel,
     required this.firstClipNumber,
     required this.onConfirmed,
@@ -63,29 +68,37 @@ class _OcptOnSetNewReelSheetState extends State<OcptOnSetNewReelSheet> {
     return Column(
       children: [
         OcptOnSetSheetHeader(
-          title: tr.onSetNewReelTitle(tr.onSetCameraName(widget.cameraLabel)),
+          title: widget.isRecorder
+              ? tr.onSetNewFolderTitle(widget.cameraLabel)
+              : tr.onSetNewReelTitle(tr.onSetCameraName(widget.cameraLabel)),
           onClosed: widget.onClosed,
         ),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
             children: [
-              Text(tr.onSetNewReelQuestion(widget.cameraLabel), style: theme.textTheme.titleMedium),
+              Text(
+                widget.isRecorder
+                    ? tr.onSetNewFolderQuestion(widget.cameraLabel)
+                    : tr.onSetNewReelQuestion(widget.cameraLabel),
+                style: theme.textTheme.titleMedium,
+              ),
               SizedBox(height: metrics.gap),
               SizedBox(
                 height: metrics.large,
                 child: Row(
                   spacing: metrics.gap,
                   children: [
-                    Tooltip(
-                      message: tr.onSetNewReelLessTooltip,
-                      child: OutlinedButton(
-                        style: squareStyle,
-                        onPressed: () =>
-                            setState(() => _label = ocptShiftTrailingNumber(_label, -1)),
-                        child: const Icon(Icons.remove),
+                    if (!widget.isRecorder)
+                      Tooltip(
+                        message: tr.onSetNewReelLessTooltip,
+                        child: OutlinedButton(
+                          style: squareStyle,
+                          onPressed: () =>
+                              setState(() => _label = ocptShiftTrailingNumber(_label, -1)),
+                          child: const Icon(Icons.remove),
+                        ),
                       ),
-                    ),
                     Expanded(
                       child: Center(
                         child: Text(
@@ -94,21 +107,24 @@ class _OcptOnSetNewReelSheetState extends State<OcptOnSetNewReelSheet> {
                         ),
                       ),
                     ),
-                    Tooltip(
-                      message: tr.onSetNewReelMoreTooltip,
-                      child: OutlinedButton(
-                        style: squareStyle,
-                        onPressed: () =>
-                            setState(() => _label = ocptShiftTrailingNumber(_label, 1)),
-                        child: const Icon(Icons.add),
+                    if (!widget.isRecorder)
+                      Tooltip(
+                        message: tr.onSetNewReelMoreTooltip,
+                        child: OutlinedButton(
+                          style: squareStyle,
+                          onPressed: () =>
+                              setState(() => _label = ocptShiftTrailingNumber(_label, 1)),
+                          child: const Icon(Icons.add),
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
               SizedBox(height: metrics.gap),
               Text(
-                tr.onSetNewReelFirstClip(widget.firstClipNumber),
+                widget.isRecorder
+                    ? tr.onSetNewFolderNote
+                    : tr.onSetNewReelFirstClip(widget.firstClipNumber),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -123,7 +139,7 @@ class _OcptOnSetNewReelSheetState extends State<OcptOnSetNewReelSheet> {
             child: FilledButton(
               style: ocptOnSetLargeButtonStyle(metrics, typography),
               onPressed: () => widget.onConfirmed(_label),
-              child: Text(tr.onSetNewReelAction),
+              child: Text(widget.isRecorder ? tr.onSetDeviceMenuNewFolder : tr.onSetNewReelAction),
             ),
           ),
         ),

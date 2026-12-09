@@ -4,6 +4,7 @@
 
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
+import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 /// Get the word of the verdict [verdict] of a take: `Good`, `No good`, or `No verdict`.
@@ -17,4 +18,12 @@ String ocptTakeVerdictLabel(Tr tr, OcptTakeVerdict verdict) => switch (verdict) 
 String ocptFileNumberingLabel(Tr tr, OcptFileNumbering numbering) => switch (numbering) {
   OcptFileNumbering.sequential => tr.onSetNumberingSequential,
   OcptFileNumbering.slate => tr.onSetNumberingSlate,
+};
+
+/// Get the word of a kind of microphone: `Boom`, `Lavalier (radio)`, `Plant` or `Other`.
+String ocptMicKindLabel(Tr tr, OcptMicKind kind) => switch (kind) {
+  OcptMicKind.boom => tr.onSetMicKindBoom,
+  OcptMicKind.lavalier => tr.onSetMicKindLavalier,
+  OcptMicKind.plant => tr.onSetMicKindPlant,
+  OcptMicKind.other => tr.onSetMicKindOther,
 };

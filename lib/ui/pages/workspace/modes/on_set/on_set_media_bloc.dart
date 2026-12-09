@@ -12,6 +12,8 @@ import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_media_verification.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_trailing_number.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_media_sub_sheet.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
@@ -81,6 +83,12 @@ class OcptOnSetMediaBloc
     on<OcptOnSetMediaRemovedFromTakeEvent>(_onRemovedFromTake);
     on<OcptOnSetMediaNewReelStartedEvent>(_onNewReelStarted);
     on<OcptOnSetMediaShiftAnsweredEvent>(_onShiftAnswered);
+    on<OcptOnSetMediaRecorderAddedEvent>(_onRecorderAdded);
+    on<OcptOnSetMediaRecorderCreatedEvent>(_onRecorderCreated);
+    on<OcptOnSetMediaNumberingSetEvent>(_onNumberingSet);
+    on<OcptOnSetMediaTakeSoundSetEvent>(_onTakeSoundSet);
+    on<OcptOnSetMediaInputSavedEvent>(_onInputSaved);
+    on<OcptOnSetMediaInputRemovedEvent>(_onInputRemoved);
     on<OcptOnSetMediaWriteErrorDismissedEvent>(_onWriteErrorDismissed);
   }
 
@@ -149,7 +157,13 @@ class OcptOnSetMediaBloc
     OcptOnSetMediaSubSheetOpenedEvent event,
     Emitter<OcptOnSetMediaState> emitter,
   ) async {
-    emitter(state.copyWithSubSheet(subSheet: event.subSheet, deviceId: event.deviceId));
+    emitter(
+      state.copyWithSubSheet(
+        subSheet: event.subSheet,
+        deviceId: event.deviceId,
+        inputId: event.inputId,
+      ),
+    );
   }
 
   /// Go back from the short sheet to the cards.
@@ -337,6 +351,7 @@ class OcptOnSetMediaBloc
         database: project.database,
         takeId: event.takeId,
         deviceId: event.deviceId,
+        slateCode: _slateCodeOf(event.takeId),
       ),
     )) {
       emitter(state.copyWithSubSheetClosed());
@@ -360,6 +375,7 @@ class OcptOnSetMediaBloc
         database: project.database,
         takeId: event.takeId,
         label: label,
+        slateCode: _slateCodeOf(event.takeId),
       ),
     )) {
       emitter(state.copyWithSubSheetClosed());
@@ -466,12 +482,172 @@ class OcptOnSetMediaBloc
     }
   }
 
+  /// Give the take a line for a sound recorder the project already knows.
+  Future<void> _onRecorderAdded(
+    OcptOnSetMediaRecorderAddedEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    if (project == null) {
+      return;
+    }
+
+    if (await _write(
+      emitter,
+      () => _mediaService.addRecorderToTake(
+        database: project.database,
+        takeId: event.takeId,
+        deviceId: event.deviceId,
+        slateCode: _slateCodeOf(event.takeId),
+      ),
+    )) {
+      emitter(state.copyWithSubSheetClosed());
+    }
+  }
+
+  /// Declare a new sound recorder and give the take a line for it.
+  Future<void> _onRecorderCreated(
+    OcptOnSetMediaRecorderCreatedEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    final label = event.label.trim();
+    if (project == null || label.isEmpty) {
+      return;
+    }
+
+    if (await _write(
+      emitter,
+      () => _mediaService.createRecorder(
+        database: project.database,
+        takeId: event.takeId,
+        label: label,
+        slateCode: _slateCodeOf(event.takeId),
+      ),
+    )) {
+      emitter(state.copyWithSubSheetClosed());
+    }
+  }
+
+  /// Write how the device names its files, and the number it now proposes for the take.
+  Future<void> _onNumberingSet(
+    OcptOnSetMediaNumberingSetEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    if (project == null) {
+      return;
+    }
+
+    if (modeBloc.state.media.deviceOf(event.deviceId)?.numbering == event.numbering) {
+      emitter(state.copyWithSubSheetClosed());
+      return;
+    }
+
+    if (await _write(
+      emitter,
+      () => _mediaService.setNumbering(
+        database: project.database,
+        takeId: event.takeId,
+        deviceId: event.deviceId,
+        numbering: event.numbering,
+        slateCode: _slateCodeOf(event.takeId),
+      ),
+    )) {
+      emitter(state.copyWithSubSheetClosed());
+    }
+  }
+
+  /// Say whether the take has sound: without it, no recorder counts the take.
+  Future<void> _onTakeSoundSet(
+    OcptOnSetMediaTakeSoundSetEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    if (project == null) {
+      return;
+    }
+
+    final _ = await _write(
+      emitter,
+      () => _mediaService.setTakeHasSound(
+        database: project.database,
+        takeId: event.takeId,
+        hasSound: event.hasSound,
+        slateCode: _slateCodeOf(event.takeId),
+      ),
+    );
+  }
+
+  /// Write a microphone of a sound recorder, then go back to the list of its microphones.
+  Future<void> _onInputSaved(
+    OcptOnSetMediaInputSavedEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    final label = event.label.trim();
+    if (project == null || label.isEmpty) {
+      return;
+    }
+
+    if (await _write(
+      emitter,
+      () => _mediaService.saveInput(
+        database: project.database,
+        recorderId: event.deviceId,
+        inputId: event.inputId,
+        label: label,
+        kind: event.kind,
+        roleId: event.roleId,
+      ),
+    )) {
+      emitter(
+        state.copyWithSubSheet(
+          subSheet: OcptOnSetMediaSubSheet.microphones,
+          deviceId: event.deviceId,
+        ),
+      );
+    }
+  }
+
+  /// Remove a microphone from its sound recorder, then go back to the list of its microphones.
+  Future<void> _onInputRemoved(
+    OcptOnSetMediaInputRemovedEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    if (project == null) {
+      return;
+    }
+
+    if (await _write(
+      emitter,
+      () => _mediaService.removeInput(database: project.database, inputId: event.inputId),
+    )) {
+      emitter(
+        state.copyWithSubSheet(
+          subSheet: OcptOnSetMediaSubSheet.microphones,
+          deviceId: state.subSheetDeviceId,
+        ),
+      );
+    }
+  }
+
   /// Dismiss the write error.
   Future<void> _onWriteErrorDismissed(
     OcptOnSetMediaWriteErrorDismissedEvent event,
     Emitter<OcptOnSetMediaState> emitter,
   ) async {
     emitter(state.copyWithWriteErrorDismissed());
+  }
+
+  /// Get the code of the shot of the take [takeId], which a device naming its files after the slate
+  /// writes in them, or an empty text when the shot is not known.
+  String _slateCodeOf(String takeId) {
+    final modeState = modeBloc.state;
+    final shotId = modeState.takeById(takeId)?.shotId;
+
+    return shotId == null ? '' : (modeState.plan?.shotsById[shotId]?.code ?? '');
   }
 
   /// Write the number [next] on the line, remembering the number it started from.
@@ -558,7 +734,10 @@ class OcptOnSetMediaBloc
     final questions = <OcptOnSetShiftQuestion>[];
     for (final correction in state.corrections.values) {
       final line = media.lineOf(correction.takeId, correction.deviceId);
-      if (line == null) {
+      // A device naming its files after the slate has nothing to shift: the name follows the shot
+      // and the take.
+      if (line == null ||
+          media.deviceOf(correction.deviceId)?.numbering == OcptFileNumbering.slate) {
         continue;
       }
 
