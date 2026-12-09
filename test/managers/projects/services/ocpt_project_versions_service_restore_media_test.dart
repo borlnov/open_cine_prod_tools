@@ -31,7 +31,8 @@ import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 import '../../../ocpt_result_expectations.dart';
 
-/// Run the tests of `restoreVersion` and of `hydratePreview` on the recording devices, their reels and the lines of the takes.
+/// Run the tests of `restoreVersion` and of `hydratePreview` on the recording devices, their reels
+/// and the lines of the takes.
 void main() {
   // Reading a version's stored summary logs through appLogger(), which requires a global manager
   // instance to be set; merely accessing it creates the (otherwise unused) singleton.
