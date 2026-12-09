@@ -2,10 +2,12 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
@@ -30,8 +32,16 @@ void main() {
   tearDown(harness.tearDown);
 
   /// Seed a day with a current shot holding [takeCount] takes and mount the mode.
-  Future<void> openWithTakes(WidgetTester tester, {required int takeCount}) async {
+  Future<void> openWithTakes(
+    WidgetTester tester, {
+    required int takeCount,
+    bool hasSound = false,
+  }) async {
     final shotIds = await harness.seedShots(1);
+    // Most scenarios are about the cameras: the shot is then shot without sound.
+    await (harness.database.update(harness.database.ocptShotsTable)
+          ..where((table) => table.id.equals(shotIds.first)))
+        .write(OcptShotsTableCompanion(isMos: Value(!hasSound)));
     final dayId = await harness.seedDayWithShots(_day, shotIds);
     await harness.designate(dayId, shotIds.first);
     for (var index = 0; index < takeCount; index++) {
@@ -145,7 +155,8 @@ void main() {
     await openWithTakes(tester, takeCount: 1);
     final tr = await openSheet(tester);
 
-    await harness.tap(tester, find.text(tr.onSetDevicesAddCamera));
+    await harness.tap(tester, find.text(tr.onSetDevicesAddDevice));
+    await harness.tap(tester, find.text(tr.onSetAddDeviceCamera));
     expect(find.text(tr.onSetAddCameraNew), findsOneWidget);
     expect(find.widgetWithText(TextField, 'B'), findsOneWidget);
 
@@ -168,6 +179,27 @@ void main() {
       return media.loads.any((load) => load.label == 'A002');
     });
     expect(find.text(tr.onSetReelName('A002')), findsOneWidget);
+  });
+
+  testWidgets("a take with sound shows the recorder, and Without sound takes its line away", (
+    tester,
+  ) async {
+    await openWithTakes(tester, takeCount: 1, hasSound: true);
+    final tr = await openSheet(tester);
+
+    expect(find.text(tr.onSetSoundWith), findsOneWidget);
+    expect(find.textContaining('0001'), findsWidgets);
+    expect(find.text('Son'), findsWidgets);
+
+    await tapUntil(tester, find.text(tr.onSetSoundWithout), () async {
+      final media = await readMedia();
+
+      return media.lines.length == 1;
+    });
+
+    final media = await readMedia();
+    expect(media.lines.single.deviceId, media.devices.first.id);
+    expect(find.textContaining('0001'), findsNothing);
   });
 
   testWidgets("correcting an earlier take asks once, on closing, whether to shift the others", (

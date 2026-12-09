@@ -36,6 +36,7 @@ void main() {
     'active_shots',
     'takes',
     'recording_devices',
+    'recording_inputs',
     'media_loads',
     'take_media',
     'scenes',

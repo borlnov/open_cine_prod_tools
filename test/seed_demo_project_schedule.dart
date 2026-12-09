@@ -9,6 +9,8 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_medi
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_slot_anchor_edge.dart';
@@ -216,8 +218,14 @@ Future<void> seedSchedule({
   // The crew checked the numbers up to the second take, and the cameras gave their opinion of the
   // third one: A is happy with it, B is not, which leaves the script supervisor's verdict alone.
   final media = await mediaService.loadMedia(database: database).valueOrFail;
-  final cameraA = media.devices.first.id;
-  final cameraB = media.devices.last.id;
+  final cameras = media.devices
+      .where((device) => device.kind == OcptRecordingDeviceKind.camera)
+      .toList();
+  final cameraA = cameras.first.id;
+  final cameraB = cameras.last.id;
+  final recorder = media.devices
+      .firstWhere((device) => device.kind == OcptRecordingDeviceKind.soundRecorder)
+      .id;
   await mediaService
       .verifyLine(database: database, takeId: takeIds[1], deviceId: cameraA)
       .valueOrFail;
@@ -236,6 +244,49 @@ Future<void> seedSchedule({
         deviceId: cameraB,
         verdict: OcptTakeVerdict.noGood,
       )
+      .okOrFail;
+
+  // The recorder, "Son", was born with the first take. It has three microphones: the boom and one
+  // radio microphone on each of the first two roles of the cast.
+  await mediaService
+      .saveInput(
+        database: database,
+        recorderId: recorder,
+        inputId: null,
+        label: "Boom",
+        kind: OcptMicKind.boom,
+        roleId: null,
+      )
+      .okOrFail;
+  for (final wearer in media.wearers.take(2)) {
+    await mediaService
+        .saveInput(
+          database: database,
+          recorderId: recorder,
+          inputId: null,
+          label: "HF ${wearer.name}",
+          kind: OcptMicKind.lavalier,
+          roleId: wearer.roleId,
+        )
+        .okOrFail;
+  }
+  await mediaService
+      .setVerdict(
+        database: database,
+        takeId: takeIds[2],
+        deviceId: recorder,
+        verdict: OcptTakeVerdict.good,
+      )
+      .okOrFail;
+
+  // A second shot of the day is shot without sound: its take has no line of the recorder, so the
+  // recorder's counter stays where it was.
+  await Future<void>.delayed(const Duration(milliseconds: 2));
+  final mosTakeId = await onSetService
+      .createTake(database: database, shotId: shotsByScene[0]![1], shootingDayId: day1)
+      .valueOrFail;
+  await mediaService
+      .setTakeHasSound(database: database, takeId: mosTakeId, hasSound: false, slateCode: "")
       .okOrFail;
 
   final day1Pier = (await scheduleService

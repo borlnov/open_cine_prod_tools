@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_version_codec.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_version_payload.dart';
+import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 import 'ocpt_project_version_codec_test_doubles.dart';
@@ -22,11 +23,12 @@ void main() {
   const codec = OcptProjectVersionCodec(logger: SilentLogger());
 
   group('OcptProjectVersionCodec contentDigest', () {
-    test("changes when a device, a reel or a line of a take changes", () {
+    test("changes when a device, a microphone, a reel or a line of a take changes", () {
       final payload = buildRichPayload();
       OcptProjectVersionPayload withMedia({
         List<OcptRecordingDeviceRow>? devices,
         List<OcptMediaLoadRow>? loads,
+        List<OcptRecordingInputRow>? inputs,
         List<OcptTakeMediaRow>? lines,
       }) => OcptProjectVersionPayload(
         screenplays: payload.screenplays,
@@ -64,6 +66,7 @@ void main() {
         floorPlanArrows: payload.floorPlanArrows,
         takes: payload.takes,
         recordingDevices: devices ?? payload.recordingDevices,
+        recordingInputs: inputs ?? payload.recordingInputs,
         mediaLoads: loads ?? payload.mediaLoads,
         takeMedia: lines ?? payload.takeMedia,
         assets: payload.assets,
@@ -133,6 +136,18 @@ void main() {
         ),
         isNot(digest),
       );
+      final input = payload.recordingInputs.first;
+      for (final changed in [
+        input.copyWith(label: "Perche"),
+        input.copyWith(kind: OcptMicKind.plant),
+        input.copyWith(roleId: const drift.Value("role-1")),
+        input.copyWith(isDeleted: true),
+      ]) {
+        expect(
+          codec.contentDigest(withMedia(inputs: [changed, ...payload.recordingInputs.skip(1)])),
+          isNot(digest),
+        );
+      }
     });
   });
 }

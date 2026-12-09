@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_version_codec.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_version_payload.dart';
 import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
+import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_version_payload_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
@@ -70,13 +71,24 @@ void main() {
       expect(result.value!.takes, isEmpty);
     });
 
-    test('every column of the recording devices, their reels and their lines round trips', () {
+    test('every column of the recording devices, their microphones, their reels and their lines round trips', () {
       final roundTripped = roundTrip(buildRichPayload());
 
       final recorder = roundTripped.recordingDevices.firstWhere((row) => row.id == "device-b");
       expect(recorder.kind, OcptRecordingDeviceKind.soundRecorder);
       expect(recorder.numbering, OcptFileNumbering.slate);
       expect(recorder.isDeleted, isTrue);
+
+      final boom = roundTripped.recordingInputs.firstWhere((row) => row.id == "input-1");
+      expect(boom.deviceId, "device-b");
+      expect(boom.label, "Boom");
+      expect(boom.kind, OcptMicKind.boom);
+      expect(boom.roleId, isNull);
+      expect(boom.sortKey, "a0");
+      final radio = roundTripped.recordingInputs.firstWhere((row) => row.id == "input-2");
+      expect(radio.kind, OcptMicKind.lavalier);
+      expect(radio.roleId, "role-1");
+      expect(radio.isDeleted, isTrue);
 
       final reel = roundTripped.mediaLoads.firstWhere((row) => row.id == "load-1");
       expect(reel.deviceId, "device-a");
@@ -108,7 +120,12 @@ void main() {
       final encoded = jsonDecode(codec.encode(buildRichPayload())) as Map<String, dynamic>;
       final legacy = {
         for (final entry in encoded.entries)
-          if (!["recordingDevices", "mediaLoads", "takeMedia"].contains(entry.key))
+          if (![
+            "recordingDevices",
+            "recordingInputs",
+            "mediaLoads",
+            "takeMedia",
+          ].contains(entry.key))
             entry.key: entry.value,
         "payloadFormat": 4,
       };
@@ -116,6 +133,7 @@ void main() {
       final result = codec.decode(jsonEncode(legacy));
 
       expect(result.value!.recordingDevices, isEmpty);
+      expect(result.value!.recordingInputs, isEmpty);
       expect(result.value!.mediaLoads, isEmpty);
       expect(result.value!.takeMedia, isEmpty);
     });

@@ -99,7 +99,7 @@ void main() {
   });
 
   test('a v6 database migrates to v7, keeping its shots and gaining the sound columns, the '
-      'active shots, the takes and the recording devices', () async {
+      'active shots, the takes, the recording devices and their microphones', () async {
     final tempDir = Directory.systemTemp.createTempSync('ocpt_migration_v6_to_v7_test_');
     addTearDown(() => tempDir.delete(recursive: true));
     final filePath = p.join(tempDir.path, 'movie.ocpt');
@@ -128,6 +128,7 @@ void main() {
       ..execute('ALTER TABLE shots DROP COLUMN sound_only_kind')
       ..execute('DROP TABLE take_media')
       ..execute('DROP TABLE media_loads')
+      ..execute('DROP TABLE recording_inputs')
       ..execute('DROP TABLE recording_devices')
       ..execute('DROP TABLE takes')
       ..execute('DROP TABLE active_shots')
@@ -149,6 +150,7 @@ void main() {
     expect(await migrated.select(migrated.ocptTakesTable).get(), isEmpty);
     // And so do the recording devices, their reels and the lines they wrote on the takes.
     expect(await migrated.select(migrated.ocptRecordingDevicesTable).get(), isEmpty);
+    expect(await migrated.select(migrated.ocptRecordingInputsTable).get(), isEmpty);
     expect(await migrated.select(migrated.ocptMediaLoadsTable).get(), isEmpty);
     expect(await migrated.select(migrated.ocptTakeMediaTable).get(), isEmpty);
 

@@ -553,6 +553,7 @@ void main() {
                   floorPlanArrows: payload.floorPlanArrows,
                   takes: payload.takes,
                   recordingDevices: payload.recordingDevices,
+                  recordingInputs: payload.recordingInputs,
                   mediaLoads: payload.mediaLoads,
                   takeMedia: payload.takeMedia,
                   rowFieldVersions: payload.rowFieldVersions,

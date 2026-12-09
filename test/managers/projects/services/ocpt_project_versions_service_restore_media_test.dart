@@ -24,6 +24,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_s
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_version.dart';
+import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_restore_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
@@ -227,6 +228,25 @@ void main() {
             ),
           );
       await database
+          .into(database.ocptRecordingDevicesTable)
+          .insert(
+            OcptRecordingDevicesTableCompanion.insert(
+              id: "device-s",
+              kind: OcptRecordingDeviceKind.soundRecorder,
+              label: const Value("Son"),
+            ),
+          );
+      await database
+          .into(database.ocptRecordingInputsTable)
+          .insert(
+            OcptRecordingInputsTableCompanion.insert(
+              id: "input-1",
+              deviceId: "device-s",
+              label: const Value("Boom"),
+              kind: const Value(OcptMicKind.boom),
+            ),
+          );
+      await database
           .into(database.ocptMediaLoadsTable)
           .insert(
             OcptMediaLoadsTableCompanion.insert(
@@ -281,6 +301,24 @@ void main() {
                 label: const Value("B"),
               ),
             );
+        await (database.update(
+          database.ocptRecordingInputsTable,
+        )..where((table) => table.id.equals("input-1"))).write(
+          const OcptRecordingInputsTableCompanion(
+            label: Value("Plant"),
+            kind: Value(OcptMicKind.plant),
+          ),
+        );
+        await database
+            .into(database.ocptRecordingInputsTable)
+            .insert(
+              OcptRecordingInputsTableCompanion.insert(
+                id: "input-2",
+                deviceId: "device-s",
+                label: const Value("HF"),
+                kind: const Value(OcptMicKind.lavalier),
+              ),
+            );
         await database
             .into(database.ocptMediaLoadsTable)
             .insert(
@@ -322,6 +360,15 @@ void main() {
           database.ocptRecordingDevicesTable,
         )..where((table) => table.id.equals("device-a"))).getSingle();
         expect(camera.label, "A");
+        final boom = await (database.select(
+          database.ocptRecordingInputsTable,
+        )..where((table) => table.id.equals("input-1"))).getSingle();
+        expect(boom.label, "Boom");
+        expect(boom.kind, OcptMicKind.boom);
+        final radio = await (database.select(
+          database.ocptRecordingInputsTable,
+        )..where((table) => table.id.equals("input-2"))).getSingle();
+        expect(radio.isDeleted, isTrue);
         // What the version never held is tombstoned, not deleted, like every other row.
         for (final (table, id) in [
           ("device", "device-b"),
@@ -368,11 +415,15 @@ void main() {
           )
           .okOrFail;
 
-      final device = await previewDatabase
-          .select(previewDatabase.ocptRecordingDevicesTable)
-          .getSingle();
-      expect(device.id, "device-a");
+      final devices = await previewDatabase.select(previewDatabase.ocptRecordingDevicesTable).get();
+      final device = devices.firstWhere((row) => row.id == "device-a");
       expect(device.kind, OcptRecordingDeviceKind.camera);
+      final input = await previewDatabase
+          .select(previewDatabase.ocptRecordingInputsTable)
+          .getSingle();
+      expect(input.id, "input-1");
+      expect(input.deviceId, "device-s");
+      expect(input.kind, OcptMicKind.boom);
       final load = await previewDatabase.select(previewDatabase.ocptMediaLoadsTable).getSingle();
       expect(load.label, "A001");
       final line = await previewDatabase.select(previewDatabase.ocptTakeMediaTable).getSingle();

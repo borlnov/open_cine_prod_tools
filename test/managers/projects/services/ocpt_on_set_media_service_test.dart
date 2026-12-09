@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:act_test_utility/act_test_utility.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
@@ -43,7 +44,13 @@ void main() {
     await database
         .into(database.ocptShotsTable)
         .insert(
-          OcptShotsTableCompanion.insert(id: "shot-1", screenplayId: "screenplay-1", position: 0),
+          OcptShotsTableCompanion.insert(
+            id: "shot-1",
+            screenplayId: "screenplay-1",
+            position: 0,
+            // Shot without sound: these tests are about the cameras alone.
+            isMos: const Value(true),
+          ),
         );
     dayId = await schedule.createDay(database: database, date: DateTime(2026, 8, 10)).valueOrFail;
   });

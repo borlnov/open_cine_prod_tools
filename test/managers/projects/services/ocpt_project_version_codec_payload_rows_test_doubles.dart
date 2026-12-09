@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_arrow_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_set_element_shape.dart';
+import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
@@ -683,6 +684,29 @@ List<OcptRecordingDeviceRow> richRecordingDevices() => const [
     kind: OcptRecordingDeviceKind.soundRecorder,
     label: "Zoom",
     numbering: OcptFileNumbering.slate,
+    sortKey: "a1",
+    isDeleted: true,
+  ),
+];
+
+/// The `recording_inputs` rows of the payload `buildRichPayload` builds.
+List<OcptRecordingInputRow> richRecordingInputs() => const [
+  // A boom with nobody wearing it.
+  OcptRecordingInputRow(
+    id: "input-1",
+    deviceId: "device-b",
+    label: "Boom",
+    kind: OcptMicKind.boom,
+    sortKey: "a0",
+    isDeleted: false,
+  ),
+  // A radio microphone worn by a role, tombstoned.
+  OcptRecordingInputRow(
+    id: "input-2",
+    deviceId: "device-b",
+    label: "HF Marc",
+    kind: OcptMicKind.lavalier,
+    roleId: "role-1",
     sortKey: "a1",
     isDeleted: true,
   ),

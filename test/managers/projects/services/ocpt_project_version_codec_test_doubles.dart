@@ -80,6 +80,7 @@ OcptProjectVersionPayload buildRichPayload() => OcptProjectVersionPayload(
   floorPlanArrows: richFloorPlanArrows(),
   takes: richTakes(),
   recordingDevices: richRecordingDevices(),
+  recordingInputs: richRecordingInputs(),
   mediaLoads: richMediaLoads(),
   takeMedia: richTakeMedia(),
   rowFieldVersions: richRowFieldVersions(),

@@ -60,6 +60,7 @@ void main() {
         floorPlanArrows: payload.floorPlanArrows,
         takes: takes,
         recordingDevices: payload.recordingDevices,
+        recordingInputs: payload.recordingInputs,
         mediaLoads: payload.mediaLoads,
         takeMedia: payload.takeMedia,
         assets: payload.assets,

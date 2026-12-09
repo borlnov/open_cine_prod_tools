@@ -218,6 +218,7 @@ void main() {
     floorPlanArrows: const [],
     takes: const [],
     recordingDevices: const [],
+    recordingInputs: const [],
     mediaLoads: const [],
     takeMedia: const [],
     rowFieldVersions: const [],

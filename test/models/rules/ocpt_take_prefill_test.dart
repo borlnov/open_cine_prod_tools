@@ -60,14 +60,15 @@ void main() {
       expect(proposed.single.fileNumber, 'C008');
     });
 
-    test('carries a number on for a device that names its files after the slate', () {
+    test('composes the number of a device that names its files after the slate', () {
       final proposed = ocptProposeMediaLines(
         lines: [_line('t1', 'a', 'S12')],
         recordedAtOf: at,
         numberingOf: const {'a': OcptFileNumbering.slate},
+        slateNumber: '2-3-T04',
       );
 
-      expect(proposed.single.fileNumber, 'S12');
+      expect(proposed.single.fileNumber, '2-3-T04');
     });
   });
 
