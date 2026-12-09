@@ -75,6 +75,7 @@ abstract final class OcptProjectVersionsPayloadOps {
     'floor_plan_arrows',
     'takes',
     'recording_devices',
+    'recording_inputs',
     'media_loads',
     'take_media',
   ];
@@ -139,6 +140,7 @@ abstract final class OcptProjectVersionsPayloadOps {
       floorPlanArrows: await database.select(database.ocptFloorPlanArrowsTable).get(),
       takes: await database.select(database.ocptTakesTable).get(),
       recordingDevices: await database.select(database.ocptRecordingDevicesTable).get(),
+      recordingInputs: await database.select(database.ocptRecordingInputsTable).get(),
       mediaLoads: await database.select(database.ocptMediaLoadsTable).get(),
       takeMedia: await database.select(database.ocptTakeMediaTable).get(),
       rowFieldVersions: await captureRowFieldVersions(database: database),
@@ -347,8 +349,10 @@ abstract final class OcptProjectVersionsPayloadOps {
       floorPlanArrows: payload.floorPlanArrows,
       // A take names a shot and a day, never a person, so it travels through unchanged.
       takes: payload.takes,
-      // The lines of the recording devices name a take, a device and a reel, never a person.
+      // The lines of the recording devices name a take, a device and a reel, and a microphone
+      // names a role, never a person.
       recordingDevices: payload.recordingDevices,
+      recordingInputs: payload.recordingInputs,
       mediaLoads: payload.mediaLoads,
       takeMedia: payload.takeMedia,
       rowFieldVersions: payload.rowFieldVersions,

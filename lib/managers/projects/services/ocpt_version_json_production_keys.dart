@@ -568,8 +568,12 @@ abstract final class OcptVersionJsonProductionKeys {
   static const recordedAtKey = "recordedAt";
 
   /// This is the key used to stringify or parse the `recording_devices` rows from a JSON object,
-  /// from payload format 5 on: the cameras of the crew.
+  /// from payload format 5 on: the cameras and recorders of the crew.
   static const recordingDevicesKey = "recordingDevices";
+
+  /// This is the key used to stringify or parse the `recording_inputs` rows from a JSON object,
+  /// from payload format 5 on: the microphones of the recorders.
+  static const recordingInputsKey = "recordingInputs";
 
   /// This is the key used to stringify or parse the `media_loads` rows from a JSON object, from
   /// payload format 5 on: the reels of the devices.

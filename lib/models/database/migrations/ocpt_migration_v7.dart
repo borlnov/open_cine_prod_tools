@@ -14,8 +14,9 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 /// - creates the synchronised `active_shots`, the shot being shot on each shooting day (out of the
 ///   version payload: it is the living state of the shoot, which a restore must not move);
 /// - creates the synchronised `takes`, the takes of each shot (in the version payload);
-/// - creates the synchronised `recording_devices`, `media_loads` and `take_media`, the cameras of
-///   the crew, their reels and what each recorded of a take (in the version payload).
+/// - creates the synchronised `recording_devices`, `recording_inputs`, `media_loads` and
+///   `take_media`, the cameras and recorders of the crew, the microphones of a recorder, their reels
+///   and what each recorded of a take (in the version payload).
 ///
 /// Additive for the data (`docs/adr/0007-schema-migration-policy.md`): the columns have a
 /// default and the table starts empty, so every existing row reads it at that default, and no row
@@ -30,6 +31,7 @@ Future<void> ocptMigrateToSchemaV7({
   await migrator.createTable(database.ocptActiveShotsTable);
   await migrator.createTable(database.ocptTakesTable);
   await migrator.createTable(database.ocptRecordingDevicesTable);
+  await migrator.createTable(database.ocptRecordingInputsTable);
   await migrator.createTable(database.ocptMediaLoadsTable);
   await migrator.createTable(database.ocptTakeMediaTable);
 }

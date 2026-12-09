@@ -203,8 +203,13 @@ class OcptProjectVersionPayload extends Equatable {
   /// The `takes` rows of the project: the takes of each shot, tombstones included.
   final List<OcptTakeRow> takes;
 
-  /// The `recording_devices` rows of the project: the cameras of the crew, tombstones included.
+  /// The `recording_devices` rows of the project: the cameras and recorders of the crew, tombstones
+  /// included.
   final List<OcptRecordingDeviceRow> recordingDevices;
+
+  /// The `recording_inputs` rows of the project: the microphones of the recorders, tombstones
+  /// included.
+  final List<OcptRecordingInputRow> recordingInputs;
 
   /// The `media_loads` rows of the project: the reels of the devices, tombstones included.
   final List<OcptMediaLoadRow> mediaLoads;
@@ -341,6 +346,7 @@ class OcptProjectVersionPayload extends Equatable {
     required this.floorPlanArrows,
     required this.takes,
     required this.recordingDevices,
+    required this.recordingInputs,
     required this.mediaLoads,
     required this.takeMedia,
     required this.rowFieldVersions,
@@ -390,6 +396,7 @@ class OcptProjectVersionPayload extends Equatable {
       "floorPlanArrows: ${floorPlanArrows.length}, "
       "takes: ${takes.length}, "
       "recordingDevices: ${recordingDevices.length}, "
+      "recordingInputs: ${recordingInputs.length}, "
       "mediaLoads: ${mediaLoads.length}, "
       "takeMedia: ${takeMedia.length}, "
       "rowFieldVersions: ${rowFieldVersions.length}, "
@@ -449,6 +456,7 @@ class OcptProjectVersionPayload extends Equatable {
     floorPlanArrows,
     takes,
     recordingDevices,
+    recordingInputs,
     mediaLoads,
     takeMedia,
     rowFieldVersions,

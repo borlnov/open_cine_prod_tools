@@ -46,7 +46,7 @@ import 'package:open_cine_prod_tools/types/ocpt_project_version_payload_status.d
 /// "Consequences" section, spell out why remapping was turned down). The 0.3.0 release froze format
 /// 4, which adds the storyboard and floor plan tables — additive, so a pre-4 payload decodes with
 /// its five new lists empty. Format 5, still open, adds the columns of the shot list to the `shots`
-/// rows and the `takes`, `recording_devices`, `media_loads` and `take_media` tables — additive, so
+/// rows and the `takes`, `recording_devices`, `recording_inputs`, `media_loads` and `take_media` tables — additive, so
 /// a pre-5 payload decodes with each of the columns at its default and the four tables empty. The
 /// retired format-1, format-2 and format-3 shapes are pinned
 /// in the digest-changes-budget-and-decoding test of the codec (under
@@ -243,6 +243,9 @@ class OcptProjectVersionCodec extends AbsOcptService {
     OcptVersionJsonProductionKeys.recordingDevicesKey: [
       for (final row in payload.recordingDevices) OcptVersionOnSetJson.recordingDeviceToJson(row),
     ],
+    OcptVersionJsonProductionKeys.recordingInputsKey: [
+      for (final row in payload.recordingInputs) OcptVersionOnSetJson.recordingInputToJson(row),
+    ],
     OcptVersionJsonProductionKeys.mediaLoadsKey: [
       for (final row in payload.mediaLoads) OcptVersionOnSetJson.mediaLoadToJson(row),
     ],
@@ -408,7 +411,8 @@ class OcptProjectVersionCodec extends AbsOcptService {
   ///   working-copy card claiming no drift and a restore over that work skipping the safety version
   ///   it owes. `takes` is the same case once more, from payload format 5 on: leave it out and a
   ///   whole day's takes, their verdicts and their circles, would hash identically to a shoot that
-  ///   never started, and so are `recording_devices`, `media_loads` and `take_media`: the numbers
+  ///   never started, and so are `recording_devices`, `recording_inputs`, `media_loads` and
+  ///   `take_media`: the microphones, the numbers
   ///   of the files and the opinions on them are part of what a version must be able to bring back;
   /// - **out**: `rowFieldVersions`, whose per-column stamps change on every restore without the
   ///   content changing, and `pageSetup.margins`, an app-wide rendering preference rather than
@@ -658,6 +662,11 @@ class OcptProjectVersionCodec extends AbsOcptService {
         payload.recordingDevices,
         primaryKeyOf: (row) => row.id,
         toJson: OcptVersionOnSetJson.recordingDeviceToJson,
+      ),
+      OcptVersionJsonProductionKeys.recordingInputsKey: _canonicalRows(
+        payload.recordingInputs,
+        primaryKeyOf: (row) => row.id,
+        toJson: OcptVersionOnSetJson.recordingInputToJson,
       ),
       OcptVersionJsonProductionKeys.mediaLoadsKey: _canonicalRows(
         payload.mediaLoads,

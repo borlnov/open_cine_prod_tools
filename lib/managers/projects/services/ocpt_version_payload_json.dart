@@ -350,6 +350,15 @@ abstract final class OcptVersionPayloadJson {
               ))
                 OcptVersionOnSetJson.recordingDeviceFromJson(row),
             ],
+      recordingInputs: payloadFormat < 5
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.recordingInputsKey,
+              ))
+                OcptVersionOnSetJson.recordingInputFromJson(row),
+            ],
       mediaLoads: payloadFormat < 5
           ? const []
           : [

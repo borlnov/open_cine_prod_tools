@@ -124,8 +124,9 @@ abstract final class OcptProjectVersionsRestoreOps {
   ///
   /// `takes` come after them: they reference `shots`, restored well above, and the shooting day
   /// they were made on, whose reference the deferred foreign keys of the whole restore settle; they
-  /// close no cycle either. The three tables of the recording devices follow the takes, in the
-  /// order they reference each other: `recording_devices`, then `media_loads` (which name a device
+  /// close no cycle either. The four tables of the recording devices follow the takes, in the
+  /// order they reference each other: `recording_devices`, then `recording_inputs` (which name a
+  /// recorder and a role) and `media_loads` (which name a device
   /// and a day), then `take_media` (which name a take, a device and a reel); none closes a cycle.
   ///
   /// [payload] arrives already scrubbed of every erased person:
@@ -603,6 +604,14 @@ abstract final class OcptProjectVersionsRestoreOps {
     );
     await restoreTable(
       database: database,
+      table: database.ocptRecordingInputsTable,
+      payloadRows: payload.recordingInputs,
+      rowIdOf: (row) => row.id,
+      tombstonedOf: (row) => row.copyWith(isDeleted: true),
+      stamps: stamps,
+    );
+    await restoreTable(
+      database: database,
       table: database.ocptMediaLoadsTable,
       payloadRows: payload.mediaLoads,
       rowIdOf: (row) => row.id,
@@ -777,6 +786,7 @@ abstract final class OcptProjectVersionsRestoreOps {
         ..insertAll(database.ocptTakesTable, payload.takes)
         // The devices and their reels come before the lines that name them.
         ..insertAll(database.ocptRecordingDevicesTable, payload.recordingDevices)
+        ..insertAll(database.ocptRecordingInputsTable, payload.recordingInputs)
         ..insertAll(database.ocptMediaLoadsTable, payload.mediaLoads)
         ..insertAll(database.ocptTakeMediaTable, payload.takeMedia)
         ..insertAll(database.ocptRowFieldVersionsTable, payload.rowFieldVersions);

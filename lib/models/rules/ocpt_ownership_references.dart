@@ -46,6 +46,7 @@ const ocptOwnershipReferences = <String, Set<String>>{
   'screenplay_revisions': {'screenplay_id'},
   'active_shots': {'id'},
   'takes': {'shot_id'},
+  'recording_inputs': {'device_id'},
   'media_loads': {'device_id'},
   'take_media': {'take_id'},
 };
@@ -83,6 +84,7 @@ const ocptLookupReferences = <String>{
   'active_shots.shot_id',
   'takes.shooting_day_id',
   'media_loads.shooting_day_id',
+  'recording_inputs.role_id',
   'take_media.device_id',
   'take_media.load_id',
   'storyboard_panels.image_asset_id',

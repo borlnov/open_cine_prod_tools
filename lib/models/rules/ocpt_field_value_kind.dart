@@ -109,6 +109,7 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
     'assets.path',
     'assets.label',
     'recording_devices.label',
+    'recording_inputs.label',
     'media_loads.card_id',
     'media_loads.offloaded_at',
     'media_loads.offloaded_by',
@@ -225,6 +226,7 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
     'shots.sound_only_kind',
     'takes.result',
     'recording_devices.numbering',
+    'recording_inputs.kind',
     'take_media.verdict',
     'people.image_rights_status',
     'person_unavailabilities.slot',
@@ -289,6 +291,7 @@ const _ocptFieldReferenceTargets = <String, String>{
   'budget_allowances.person_id': 'people',
   'storyboard_panels.image_asset_id': 'assets',
   'take_media.load_id': 'media_loads',
+  'recording_inputs.role_id': 'roles',
 };
 
 /// How a value is read: its kind, and for a reference the table of the row it names.

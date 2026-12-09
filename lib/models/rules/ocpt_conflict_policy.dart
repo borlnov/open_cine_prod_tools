@@ -147,6 +147,11 @@ const _ocptConflictPolicy = <String, _OcptTablePolicy>{
     short: {'label', 'numbering'},
     ignored: {'id', 'kind', 'sort_key', 'is_deleted'},
   ),
+  'recording_inputs': (
+    longText: <String>{},
+    short: {'label', 'kind', 'role_id'},
+    ignored: {'id', 'device_id', 'sort_key', 'is_deleted'},
+  ),
   'media_loads': (
     longText: {'notes'},
     short: {'card_id', 'offloaded_at', 'offloaded_by', 'backup_count'},

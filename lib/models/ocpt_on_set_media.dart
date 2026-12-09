@@ -4,11 +4,13 @@
 
 import 'package:equatable/equatable.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_load.dart';
+import 'package:open_cine_prod_tools/models/ocpt_mic_wearer.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recording_device.dart';
+import 'package:open_cine_prod_tools/models/ocpt_recording_input.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_media.dart';
 
-/// What the on-set mode knows of the recording devices: the devices, their reels and what each
-/// recorded of each take.
+/// What the on-set mode knows of the recording devices: the devices, the microphones of the
+/// recorders, their reels and what each recorded of each take.
 class OcptOnSetMedia extends Equatable {
   /// A project with no device yet.
   static const empty = OcptOnSetMedia(devices: [], loads: [], lines: []);
@@ -22,8 +24,20 @@ class OcptOnSetMedia extends Equatable {
   /// Every live line of every live take.
   final List<OcptTakeMedia> lines;
 
+  /// The live microphones of every recorder, in the order of their tracks.
+  final List<OcptRecordingInput> inputs;
+
+  /// The live roles of the project, which a lavalier microphone may be worn by.
+  final List<OcptMicWearer> wearers;
+
   /// Class constructor
-  const OcptOnSetMedia({required this.devices, required this.loads, required this.lines});
+  const OcptOnSetMedia({
+    required this.devices,
+    required this.loads,
+    required this.lines,
+    this.inputs = const [],
+    this.wearers = const [],
+  });
 
   /// Get the lines of the take [takeId], in the order of the devices.
   List<OcptTakeMedia> linesOf(String takeId) {
@@ -40,6 +54,23 @@ class OcptOnSetMedia extends Equatable {
     for (final line in lines) {
       if (line.takeId == takeId && line.deviceId == deviceId) {
         return line;
+      }
+    }
+
+    return null;
+  }
+
+  /// Get the microphones of the recorder [deviceId], in the order of its tracks.
+  List<OcptRecordingInput> inputsOf(String deviceId) => [
+    for (final input in inputs)
+      if (input.deviceId == deviceId) input,
+  ];
+
+  /// Get the name of the role [roleId], or null when it is none or is gone.
+  String? wearerNameOf(String? roleId) {
+    for (final wearer in wearers) {
+      if (wearer.roleId == roleId) {
+        return wearer.name;
       }
     }
 
@@ -74,9 +105,10 @@ class OcptOnSetMedia extends Equatable {
   /// Get a string representation of the object, useful for debugging and logging.
   @override
   String toString() =>
-      "OcptOnSetMedia(devices: ${devices.length}, loads: ${loads.length}, lines: ${lines.length})";
+      "OcptOnSetMedia(devices: ${devices.length}, loads: ${loads.length}, lines: ${lines.length}, "
+      "inputs: ${inputs.length})";
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [devices, loads, lines];
+  List<Object?> get props => [devices, loads, lines, inputs, wearers];
 }

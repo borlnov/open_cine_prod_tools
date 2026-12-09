@@ -338,6 +338,9 @@ class OcptRoleIndexService extends AbsOcptService {
   /// spoke in, and so is every **shot** a `shot_characters` row named: deleting a role empties the
   /// shot of that character rather than deleting the shot.
   ///
+  /// A **microphone** worn by the role (`recording_inputs`) stays on its recorder and loses its
+  /// wearer.
+  ///
   /// **`shooting_slot_cast` is deliberately left untouched** — decision 5's own scope: unlike
   /// [mergeRole], which must not drop a convocation, a deletion is the user saying the part is
   /// gone, and the convocation naming an uncast (or now-gone) role is reported by a schedule-side
@@ -408,6 +411,21 @@ class OcptRoleIndexService extends AbsOcptService {
           rowId: link.id,
           current: link,
           next: link.copyWith(isDeleted: true),
+          stamps: stamps,
+        );
+      }
+
+      // A microphone worn by the role stays on its recorder, without its wearer.
+      final wornInputRows = await (database.select(
+        database.ocptRecordingInputsTable,
+      )..where((table) => table.roleId.equals(roleId) & table.isDeleted.not())).get();
+      for (final row in wornInputRows) {
+        await OcptRowStampService.writeAndStamp(
+          database: database,
+          table: database.ocptRecordingInputsTable,
+          rowId: row.id,
+          current: row,
+          next: row.copyWith(roleId: const Value(null)),
           stamps: stamps,
         );
       }

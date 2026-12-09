@@ -42,11 +42,13 @@ abstract final class OcptRoleIndexMergeOps {
   ///   its `roleId`, unless *target* already has the equivalent link (same `elementId`, same
   ///   `personId`, same `screenplayId` respectively) live, in which case *source*'s link is
   ///   tombstoned instead.
+  /// - `recording_inputs` (own-id primary key, `roleId` a nullable column): a live microphone worn
+  ///   by *source* has its `roleId` updated to *target*.
   /// - `roles`: if *target*'s `personId` is null and *source*'s is not, *target* takes it; if
   ///   *target*'s `castingNotes` is empty and *source*'s is not, *target* takes it too. *Target*'s
   ///   `kind`, `sortKey`, `isFromScreenplay` and `orphanedName` are never touched by a merge.
   ///
-  /// No other table of this schema names a role beside these six and `roles` itself.
+  /// No other table of this schema names a role beside these seven and `roles` itself.
   ///
   /// One transaction, one [OcptRowStampService] seeded once and flushed once at the end, passed
   /// through every write above — the normal convention, never a nested seed/flush.
@@ -247,6 +249,21 @@ abstract final class OcptRoleIndexMergeOps {
             stamps: stamps,
           );
         }
+      }
+
+      // recording_inputs: a microphone worn by source is worn by target.
+      final sourceInputs = await (database.select(
+        database.ocptRecordingInputsTable,
+      )..where((table) => table.roleId.equals(sourceRoleId) & table.isDeleted.not())).get();
+      for (final row in sourceInputs) {
+        await OcptRowStampService.writeAndStamp(
+          database: database,
+          table: database.ocptRecordingInputsTable,
+          rowId: row.id,
+          current: row,
+          next: row.copyWith(roleId: Value(targetRoleId)),
+          stamps: stamps,
+        );
       }
 
       // roles: target carries source's personId/castingNotes where it lacks them of its own; kind,

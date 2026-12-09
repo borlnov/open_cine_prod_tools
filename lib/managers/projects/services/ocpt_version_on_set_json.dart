@@ -7,6 +7,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_jso
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_json_reader.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
+import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
@@ -80,6 +81,36 @@ abstract final class OcptVersionOnSetJson {
           json,
           OcptVersionJsonProductionKeys.numberingKey,
           OcptFileNumbering.values.asNameMap(),
+        ),
+        sortKey: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.sortKeyKey),
+        isDeleted: OcptVersionJsonReader.readBool(json, OcptVersionJsonKeys.isDeletedKey),
+      );
+
+  /// Serialize one `recording_inputs` row.
+  static Map<String, dynamic> recordingInputToJson(OcptRecordingInputRow row) => {
+    OcptVersionJsonKeys.idKey: row.id,
+    OcptVersionJsonProductionKeys.deviceIdKey: row.deviceId,
+    OcptVersionJsonKeys.labelKey: row.label,
+    OcptVersionJsonKeys.kindKey: row.kind.name,
+    OcptVersionJsonProductionKeys.roleIdKey: row.roleId,
+    OcptVersionJsonKeys.sortKeyKey: row.sortKey,
+    OcptVersionJsonKeys.isDeletedKey: row.isDeleted,
+  };
+
+  /// Parse one `recording_inputs` row.
+  static OcptRecordingInputRow recordingInputFromJson(Map<String, dynamic> json) =>
+      OcptRecordingInputRow(
+        id: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.idKey),
+        deviceId: OcptVersionJsonReader.readString(json, OcptVersionJsonProductionKeys.deviceIdKey),
+        label: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.labelKey),
+        kind: OcptVersionJsonReader.readEnum(
+          json,
+          OcptVersionJsonKeys.kindKey,
+          OcptMicKind.values.asNameMap(),
+        ),
+        roleId: OcptVersionJsonReader.readNullableString(
+          json,
+          OcptVersionJsonProductionKeys.roleIdKey,
         ),
         sortKey: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.sortKeyKey),
         isDeleted: OcptVersionJsonReader.readBool(json, OcptVersionJsonKeys.isDeletedKey),

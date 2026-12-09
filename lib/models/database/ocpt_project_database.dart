@@ -25,6 +25,7 @@ import 'package:open_cine_prod_tools/models/database/converters/ocpt_floor_plan_
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_floor_plan_set_element_shape_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_image_rights_status_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_location_availability_kind_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_mic_kind_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_page_format_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_parked_changeset_reason_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_permit_status_converter.dart';
@@ -78,6 +79,7 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_project_diction
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_project_info_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_project_versions_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_recording_devices_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_recording_inputs_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_role_candidates_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_role_elements_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_role_episodes_table.dart';
@@ -154,6 +156,7 @@ import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_set_element_shape.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_location_availability_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_permit_status.dart';
@@ -270,6 +273,7 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
     OcptActiveShotsTable,
     OcptTakesTable,
     OcptRecordingDevicesTable,
+    OcptRecordingInputsTable,
     OcptMediaLoadsTable,
     OcptTakeMediaTable,
     OcptLocalErasuresTable,
