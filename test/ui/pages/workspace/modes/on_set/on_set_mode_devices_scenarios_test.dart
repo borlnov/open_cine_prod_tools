@@ -7,7 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_line.dart';
@@ -204,5 +206,38 @@ void main() {
     // The question is answered: the sheet is gone, the take screen is back.
     expect(find.text(tr.onSetShiftQuestion(2)), findsNothing);
     expect(find.byType(OcptOnSetDevicesLine), findsOneWidget);
+  });
+
+  testWidgets("leaving the corrected sheet by another panel still asks whether to shift", (
+    tester,
+  ) async {
+    await openWithTakes(tester, takeCount: 3);
+    final takes = await harness.readTakes();
+    final mediaBloc = tester.element(find.byType(OcptOnSetDevicesLine)).read<OcptOnSetMediaBloc>();
+    final camera = (await readMedia()).devices.single.id;
+    final tr = harness.trOf(tester);
+
+    mediaBloc
+      ..add(OcptOnSetMediaSheetOpenedEvent(takeId: takes.first.id))
+      ..add(
+        OcptOnSetMediaNumberTypedEvent(
+          takeId: takes.first.id,
+          deviceId: camera,
+          fileNumber: 'C011',
+        ),
+      );
+    await harness.pumpUntil(tester, () => find.text('C011 ?').evaluate().isNotEmpty);
+
+    // The person goes to the takes from the bottom bar instead of closing the sheet.
+    mediaBloc.modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.takes));
+    await harness.pumpUntil(
+      tester,
+      () => find.text(tr.onSetShiftQuestion(2)).evaluate().isNotEmpty,
+    );
+
+    await harness.tap(tester, find.widgetWithText(OutlinedButton, tr.onSetShiftOnlyThisAction));
+
+    expect(find.text(tr.onSetShiftQuestion(2)), findsNothing);
+    expect((await readMedia()).lineOf(takes.last.id, camera)!.fileNumber, 'C003');
   });
 }

@@ -66,6 +66,7 @@ class OcptOnSetMediaBloc
     super.registerMixinEvents();
     on<OcptOnSetMediaSheetOpenedEvent>(_onSheetOpened);
     on<OcptOnSetMediaSheetCloseRequestedEvent>(_onSheetCloseRequested);
+    on<OcptOnSetMediaSheetLeftEvent>(_onSheetLeft);
     on<OcptOnSetMediaSubSheetOpenedEvent>(_onSubSheetOpened);
     on<OcptOnSetMediaSubSheetClosedEvent>(_onSubSheetClosed);
     on<OcptOnSetMediaNumberSteppedEvent>(_onNumberStepped);
@@ -83,7 +84,8 @@ class OcptOnSetMediaBloc
     on<OcptOnSetMediaWriteErrorDismissedEvent>(_onWriteErrorDismissed);
   }
 
-  /// Close the sheet when the take it was about is gone, and when a move of the selection left it.
+  /// Close the sheet when the take it was about is gone. When a move of the selection leaves it,
+  /// ask first what the corrected numbers owe the takes that follow, as its close button does.
   @override
   Future<void> onModeStateChanged(
     OcptViewModeStateChangedEvent<OcptOnSetState> event,
@@ -94,11 +96,13 @@ class OcptOnSetMediaBloc
       return;
     }
 
-    if (event.hasSelectionMoved || (event.hasReloaded && modeBloc.state.takeById(takeId) == null)) {
-      emitter(state.copyWithSheetClosed());
-      if (modeBloc.state.panel == OcptOnSetPanel.devices) {
-        modeBloc.add(const OcptOnSetPanelClosedEvent());
-      }
+    if (event.hasReloaded && modeBloc.state.takeById(takeId) == null) {
+      _closeSheet(emitter);
+      return;
+    }
+
+    if (event.hasSelectionMoved) {
+      _leaveSheet(emitter);
     }
   }
 
@@ -125,6 +129,19 @@ class OcptOnSetMediaBloc
     }
 
     emitter(state.copyWithQuestions(questions: questions));
+  }
+
+  /// Forget the sheet the mode stopped showing, or bring it back on what it still has to ask; a
+  /// sheet its own close button closed is forgotten already.
+  Future<void> _onSheetLeft(
+    OcptOnSetMediaSheetLeftEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    if (state.sheetTakeId == null || modeBloc.isClosed) {
+      return;
+    }
+
+    _leaveSheet(emitter);
   }
 
   /// Show the short sheet the event names over the cards.
@@ -514,7 +531,23 @@ class OcptOnSetMediaBloc
   /// Close the sheet and forget what it held.
   void _closeSheet(Emitter<OcptOnSetMediaState> emitter) {
     emitter(state.copyWithSheetClosed());
-    modeBloc.add(const OcptOnSetPanelClosedEvent());
+    if (modeBloc.state.panel == OcptOnSetPanel.devices) {
+      modeBloc.add(const OcptOnSetPanelClosedEvent());
+    }
+  }
+
+  /// Forget the sheet the person left, or bring it back on the questions its corrections still owe.
+  void _leaveSheet(Emitter<OcptOnSetMediaState> emitter) {
+    final questions = state.shiftQuestions.isNotEmpty ? state.shiftQuestions : _shiftQuestions();
+    if (questions.isEmpty) {
+      _closeSheet(emitter);
+      return;
+    }
+
+    emitter(state.copyWithQuestions(questions: questions));
+    if (modeBloc.state.panel != OcptOnSetPanel.devices) {
+      modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.devices));
+    }
   }
 
   /// List the questions the corrected numbers raise: for each line whose number moved, how many

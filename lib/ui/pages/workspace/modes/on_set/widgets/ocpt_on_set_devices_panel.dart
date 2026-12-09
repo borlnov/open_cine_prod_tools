@@ -24,13 +24,55 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 ///
 /// The mode opens the confirmation of a removal and the dialogs typing a number or a lens from
 /// here, so the widgets below only ask. Under a read-only preview every gesture that writes is
-/// withheld.
-class OcptOnSetDevicesPanel extends StatelessWidget {
+/// withheld. Leaving the panel by another route than its close button (the bottom bar, the day
+/// chip) tells the devices bloc, which still asks what the corrected numbers owe the takes that
+/// follow.
+class OcptOnSetDevicesPanel extends StatefulWidget {
   /// The mode's state.
   final OcptOnSetState state;
 
   /// Class constructor
   const OcptOnSetDevicesPanel({super.key, required this.state});
+
+  /// Create the state that tells the devices bloc when the panel leaves the tree.
+  @override
+  State<OcptOnSetDevicesPanel> createState() => _OcptOnSetDevicesPanelState();
+}
+
+/// The state of [OcptOnSetDevicesPanel]: it keeps the devices bloc to tell it, once the panel
+/// leaves the tree, where the context can no longer be read.
+class _OcptOnSetDevicesPanelState extends State<OcptOnSetDevicesPanel> {
+  /// The devices bloc, read once the panel is mounted.
+  late final OcptOnSetMediaBloc _bloc;
+
+  /// Read the devices bloc while the context can still be read.
+  @override
+  void initState() {
+    super.initState();
+    _bloc = context.read<OcptOnSetMediaBloc>();
+  }
+
+  /// Build the body of the panel.
+  @override
+  Widget build(BuildContext context) => _OcptOnSetDevicesPanelBody(state: widget.state);
+
+  /// Tell the devices bloc the panel is gone, unless the bloc is closing with the mode.
+  @override
+  void dispose() {
+    if (!_bloc.isClosed) {
+      _bloc.add(const OcptOnSetMediaSheetLeftEvent());
+    }
+    super.dispose();
+  }
+}
+
+/// The body of [OcptOnSetDevicesPanel]: the cards, or the short sheet open over them.
+class _OcptOnSetDevicesPanelBody extends StatelessWidget {
+  /// The mode's state.
+  final OcptOnSetState state;
+
+  /// Class constructor
+  const _OcptOnSetDevicesPanelBody({required this.state});
 
   /// Build the panel as a [BlocBuilder] over the devices bloc.
   @override

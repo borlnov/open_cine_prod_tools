@@ -31,6 +31,13 @@ class OcptOnSetMediaSheetCloseRequestedEvent extends OcptOnSetMediaEvent {
   const OcptOnSetMediaSheetCloseRequestedEvent();
 }
 
+/// Forget the sheet of the devices the mode stopped showing by another route than its close
+/// button, or bring it back on the questions its corrections still owe.
+class OcptOnSetMediaSheetLeftEvent extends OcptOnSetMediaEvent {
+  /// Class constructor
+  const OcptOnSetMediaSheetLeftEvent();
+}
+
 /// Show the short sheet [subSheet] over the cards, about the device [deviceId] when there is one.
 class OcptOnSetMediaSubSheetOpenedEvent extends OcptOnSetMediaEvent {
   /// The short sheet to show.
