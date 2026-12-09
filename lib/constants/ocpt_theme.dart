@@ -6,6 +6,7 @@ library;
 
 import 'package:act_themes_manager/act_themes_manager.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_font_families.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_take_marks_palette.dart';
@@ -97,20 +98,6 @@ const _lightShotStatusShot = Color(0xFF2E7D52);
 /// The light-theme counterpart of [_darkShotStatusRetake]: the same hue, darkened so it still
 /// carries against a near-white surface.
 const _lightShotStatusRetake = Color(0xFFB4601C);
-
-/// The fixed-pitch font family bundled with the app (see `pubspec.yaml`), used everywhere the
-/// screenplay itself is typeset — the raw source, the preview, the styled editor, the PDF — and
-/// for the shot codes the shot list derives from it, so a code reads as belonging to the
-/// screenplay rather than to the surrounding UI.
-const String ocptMonospaceFontFamily = "CourierPrime";
-
-/// The family of the app's interface text, bundled with it (see `pubspec.yaml`).
-const String ocptUiFontFamily = "Roboto";
-
-/// The monospaced family bundled with the app (see `pubspec.yaml`) for the codes and figures of the
-/// interface that must line up, as the on-set mode sets them: a shot code, a take number, a time.
-/// It is never used for the screenplay, which is [ocptMonospaceFontFamily]'s.
-const String ocptRobotoMonoFontFamily = "RobotoMono";
 
 /// The small corner radius: dropdowns/text fields, the scrollbar thumb and icon buttons.
 ///

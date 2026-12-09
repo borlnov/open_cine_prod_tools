@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_font_families.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_script_word_layout.dart';
@@ -189,7 +190,7 @@ class _OcptShotCoverageExtract extends StatelessWidget {
             Text(
               tr.shotListCoverageAlsoCoveredBy(otherCodes.join(" · ")),
               style: theme.textTheme.bodySmall?.copyWith(
-                fontFamily: ocpt_theme.ocptMonospaceFontFamily,
+                fontFamily: ocptMonospaceFontFamily,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),

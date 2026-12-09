@@ -5,7 +5,7 @@
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
+import 'package:open_cine_prod_tools/constants/ocpt_font_families.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
@@ -487,7 +487,7 @@ void main() {
 
     final text = tester.widget<Text>(find.text('Fixed shot on the window.'));
 
-    expect(text.style?.fontFamily, isNot(ocpt_theme.ocptMonospaceFontFamily));
+    expect(text.style?.fontFamily, isNot(ocptMonospaceFontFamily));
   });
 
   testWidgets('the cards read in French, with a sequence for a scene', (tester) async {

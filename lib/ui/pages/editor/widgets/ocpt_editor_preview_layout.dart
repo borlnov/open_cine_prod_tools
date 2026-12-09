@@ -5,7 +5,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/rendering.dart';
 import 'package:fountain_kit/fountain_kit.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
+import 'package:open_cine_prod_tools/constants/ocpt_font_families.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_wrapped_line_count.dart';
 
 /// Convert `FountainLayoutMetrics` character-column measurements into pixels for the preview.
@@ -33,7 +33,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_wrapped_line_count.dart';
 /// is lazy, so an unbuilt block has no render object to `ensureVisible`).
 class OcptEditorPreviewLayout {
   /// The font family the preview is typeset in, the app's one bundled fixed-pitch family.
-  static const fontFamily = ocpt_theme.ocptMonospaceFontFamily;
+  static const fontFamily = ocptMonospaceFontFamily;
 
   /// The preview's font size at 100 % zoom, in logical pixels.
   static const double baseFontSize = 13;

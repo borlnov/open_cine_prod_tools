@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_font_families.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 
 /// The text styles of the on-set mode: the codes and figures in Roboto Mono, the labels of its
 /// buttons in Roboto, sized by the pointer in use like [OcptOnSetMetrics] is.

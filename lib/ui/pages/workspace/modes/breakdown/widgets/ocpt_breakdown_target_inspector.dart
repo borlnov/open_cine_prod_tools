@@ -4,6 +4,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_breakdown_palette.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_font_families.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_breakdown_scene.dart';
@@ -599,7 +600,7 @@ class _Occurrences extends StatelessWidget {
                     Text(
                       "…${occurrences[i].extract}…",
                       style: theme.textTheme.bodySmall?.copyWith(
-                        fontFamily: ocpt_theme.ocptMonospaceFontFamily,
+                        fontFamily: ocptMonospaceFontFamily,
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
@@ -749,7 +750,7 @@ class _SuggestedOccurrenceRow extends StatelessWidget {
                   Text(
                     "…${suggestion.text}…",
                     style: theme.textTheme.bodySmall?.copyWith(
-                      fontFamily: ocpt_theme.ocptMonospaceFontFamily,
+                      fontFamily: ocptMonospaceFontFamily,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),

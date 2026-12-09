@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_font_families.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
@@ -379,7 +380,7 @@ class _ShotEntry extends StatelessWidget {
               Text(
                 ocptShotCodeLabelOf(tr, shot),
                 style: theme.textTheme.labelMedium?.copyWith(
-                  fontFamily: ocpt_theme.ocptMonospaceFontFamily,
+                  fontFamily: ocptMonospaceFontFamily,
                   color: isSelected
                       ? theme.colorScheme.onSurface
                       : theme.colorScheme.onSurfaceVariant,
