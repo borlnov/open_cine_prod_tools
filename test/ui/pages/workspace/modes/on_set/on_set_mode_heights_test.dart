@@ -21,7 +21,7 @@ import 'on_set_scenarios_test_doubles.dart';
 const _allowedHeights = <double>[48, 56, 64];
 
 /// The heights a control of the mode's centre may have with the pointer metrics.
-const _pointerHeights = <double>[28, 36, 40];
+const _pointerHeights = <double>[28, 36, 48];
 
 /// The height of the toolbar plus the status bar, as measured on the test theme.
 const _toolbarHeight = 44.0;
@@ -101,7 +101,7 @@ void main() {
     },
   );
 
-  testWidgets("with the pointer metrics every target is 28, 36 or 40 high", (tester) async {
+  testWidgets("with the pointer metrics every target is 28, 36 or 48 high", (tester) async {
     final shotIds = await harness.seedShots(2);
     await harness.seedDayWithShots(DateTime(2099, 3), shotIds);
     await harness.mount(tester, metrics: OcptOnSetMetrics.pointer);

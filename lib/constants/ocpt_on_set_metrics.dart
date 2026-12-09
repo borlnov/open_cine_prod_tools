@@ -15,11 +15,12 @@ class OcptOnSetMetrics extends ThemeExtension<OcptOnSetMetrics> {
   /// The metrics of a touch platform: targets a gloved finger does not miss.
   static const OcptOnSetMetrics touch = OcptOnSetMetrics(small: 48, medium: 56, large: 64, gap: 8);
 
-  /// The metrics of a pointer platform: the density of the rest of the app.
+  /// The metrics of a pointer platform: the density of the rest of the app, except for the buttons
+  /// that decide, whose round ones must still hold their word.
   static const OcptOnSetMetrics pointer = OcptOnSetMetrics(
     small: 28,
     medium: 36,
-    large: 40,
+    large: 48,
     gap: 8,
   );
 

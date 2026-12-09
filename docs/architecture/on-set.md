@@ -94,8 +94,9 @@ Following the shoot from the set: which shot is being shot today, and whether it
 - Three control heights only, which depend on the pointer and never on the width of the window.
   `OcptOnSetMetrics` (`lib/constants/ocpt_on_set_metrics.dart`, a `ThemeExtension`) holds two
   instances: `touch` (48 for a chip or an icon button, 56 for a list row, a secondary button or a
-  sheet header, 64 for the buttons that decide, gap 8), and `pointer` (28, 36 and 40, gap 8, the
-  density of the rest of the app). `OcptOnSetMode` picks `touch` when `PlatformManager.isMobile`
+  sheet header, 64 for the buttons that decide, gap 8), and `pointer` (28, 36 and 48, gap 8: the
+  density of the rest of the app, except for the buttons that decide, whose round ones must still
+  hold their word). `OcptOnSetMode` picks `touch` when `PlatformManager.isMobile`
   (a phone or a tablet) and `pointer` otherwise, and hands it to `OcptOnSetView`, whose
   `ocptOnSetThemeOf(base, metrics)` applies it to the mode's subtree and puts it in the theme's
   extensions; every widget reads it back with `OcptOnSetMetrics.of(context)`, and none declares a
