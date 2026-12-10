@@ -646,7 +646,8 @@ class OcptOnSetMediaBloc
   /// writes in them, or an empty text when the shot is not known.
   String _slateCodeOf(String takeId) {
     final modeState = modeBloc.state;
-    final shotId = modeState.takeById(takeId)?.shotId;
+    final take = modeState.takeById(takeId);
+    final shotId = take == null || take.isImprovisedSoundOnly ? null : take.shotId;
 
     return shotId == null ? '' : (modeState.plan?.shotsById[shotId]?.code ?? '');
   }
@@ -707,9 +708,16 @@ class OcptOnSetMediaBloc
 
   /// Close the sheet and forget what it held.
   void _closeSheet(Emitter<OcptOnSetMediaState> emitter) {
+    final take = state.sheetTakeId == null ? null : modeBloc.state.takeById(state.sheetTakeId!);
     emitter(state.copyWithSheetClosed());
     if (modeBloc.state.panel == OcptOnSetPanel.devices) {
-      modeBloc.add(const OcptOnSetPanelClosedEvent());
+      // The devices of a sound-only take improvised on set are opened from its own sheet, which
+      // they give back to.
+      modeBloc.add(
+        take?.isImprovisedSoundOnly == true
+            ? const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.soundOnly)
+            : const OcptOnSetPanelClosedEvent(),
+      );
     }
   }
 

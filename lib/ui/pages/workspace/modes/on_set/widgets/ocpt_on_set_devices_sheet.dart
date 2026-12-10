@@ -81,6 +81,10 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
   /// Called when the sheet is closed.
   final VoidCallback onClosed;
 
+  /// Whether the take records sound alone: the control giving it sound or taking it away is then
+  /// not shown.
+  final bool isSoundOnly;
+
   /// Class constructor
   const OcptOnSetDevicesSheet({
     super.key,
@@ -105,6 +109,7 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
     required this.onAddDeviceRequested,
     required this.onVerificationUndone,
     required this.onClosed,
+    this.isSoundOnly = false,
   });
 
   /// Build the sheet as a [Column]: the header, the scrolling cards and the transient line.
@@ -123,14 +128,15 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
             children: [
-              Padding(
-                padding: EdgeInsets.only(bottom: metrics.gap),
-                child: OcptOnSetSoundControl(
-                  hasSound: hasSound,
-                  isPlannedWithoutSound: isPlannedWithoutSound,
-                  onChanged: onSoundChanged,
+              if (!isSoundOnly)
+                Padding(
+                  padding: EdgeInsets.only(bottom: metrics.gap),
+                  child: OcptOnSetSoundControl(
+                    hasSound: hasSound,
+                    isPlannedWithoutSound: isPlannedWithoutSound,
+                    onChanged: onSoundChanged,
+                  ),
                 ),
-              ),
               if (lines.isEmpty)
                 Padding(
                   padding: EdgeInsets.symmetric(vertical: metrics.large),

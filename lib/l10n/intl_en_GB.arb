@@ -21322,5 +21322,291 @@
     "context": "Sync conflict",
     "type": "text",
     "placeholders": {}
+  },
+  "onSetTakesSegmentShot": "This shot",
+  "@onSetTakesSegmentShot": {
+    "description": "Segment of the takes sheet listing the takes of the shot shown",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTakesSegmentSequence": "The sequence",
+  "@onSetTakesSegmentSequence": {
+    "description": "Segment of the takes sheet listing the other shots of the sequence",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTakesSegmentSounds": "Sound only",
+  "@onSetTakesSegmentSounds": {
+    "description": "Segment of the takes sheet listing the sound-only takes of the day",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTakesSequenceEmpty": "No other shot of this sequence has a take yet.",
+  "@onSetTakesSequenceEmpty": {
+    "description": "Empty state of the sequence segment of the takes sheet",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTakesSequenceSummary": "{count, plural, =1{1 take} other{{count} takes}}",
+  "@onSetTakesSequenceSummary": {
+    "description": "Number of takes of a shot, in the sequence segment",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetTakesSequenceCircled": "{summary} · take {number} circled",
+  "@onSetTakesSequenceCircled": {
+    "description": "Number of takes of a shot and the circled one",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetNewSoundOnly": "New sound only",
+  "@onSetNewSoundOnly": {
+    "description": "Button creating a sound-only take",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSoundOnlyEmpty": "No sound only on this day yet.",
+  "@onSetSoundOnlyEmpty": {
+    "description": "Empty state of the sound-only segment",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSoundOnlyTitle": "Sound only {number}",
+  "@onSetSoundOnlyTitle": {
+    "description": "Title of an improvised sound-only take",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetSoundOnlyDayTitle": "{day} · Sound only {number}",
+  "@onSetSoundOnlyDayTitle": {
+    "description": "Title of an improvised sound-only take with its day tag",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetSoundOnlyTitleWithKind": "{title} · {kind}",
+  "@onSetSoundOnlyTitleWithKind": {
+    "description": "Title of a sound-only take with its nature",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetSoundOnlyKindsHintLines": "the actors, without a camera",
+  "@onSetSoundOnlyKindsHintLines": {
+    "description": "Subtitle of the lines button of the sound-only natures",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSoundOnlyTakeTitle": "{title} · take {number}",
+  "@onSetSoundOnlyTakeTitle": {
+    "description": "Title of a planned sound-only take in the body",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetSoundOnlyNoImage": "{kind} · no picture",
+  "@onSetSoundOnlyNoImage": {
+    "description": "Subtitle of a sound-only take",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetSoundOnlyAttachedTo": "Attached to",
+  "@onSetSoundOnlyAttachedTo": {
+    "description": "Label of the line of what a sound-only take is attached to",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSoundOnlyAttachedToNothing": "Attached to nothing",
+  "@onSetSoundOnlyAttachedToNothing": {
+    "description": "What a sound-only take shows when it is attached to nothing",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSoundOnlyAttach": "Attach…",
+  "@onSetSoundOnlyAttach": {
+    "description": "Chip opening the choices of what a sound is attached to",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSoundOnlyAttachSequences": "Sequences",
+  "@onSetSoundOnlyAttachSequences": {
+    "description": "Choice attaching a sound to sequences",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSoundOnlyAttachShot": "A shot",
+  "@onSetSoundOnlyAttachShot": {
+    "description": "Choice attaching a sound to a shot",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSoundOnlyAttachLocation": "A location",
+  "@onSetSoundOnlyAttachLocation": {
+    "description": "Choice attaching a sound to a location",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSoundOnlyAttachSet": "A set",
+  "@onSetSoundOnlyAttachSet": {
+    "description": "Choice attaching a sound to a set",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSoundOnlyAnyTake": "Any take",
+  "@onSetSoundOnlyAnyTake": {
+    "description": "Chip attaching a sound to a shot, not to one of its takes",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSoundOnlyTakeChip": "take {number}",
+  "@onSetSoundOnlyTakeChip": {
+    "description": "Chip of the attachment to a take of a shot",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetSoundOnlyConfirm": "OK",
+  "@onSetSoundOnlyConfirm": {
+    "description": "Button confirming the sequences ticked",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSoundOnlyLabelHint": "Label (optional)",
+  "@onSetSoundOnlyLabelHint": {
+    "description": "Hint of the label field of a sound-only take",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSoundOnlyValidate": "Validate sound only",
+  "@onSetSoundOnlyValidate": {
+    "description": "Button validating a planned sound-only take",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSoundOnlyGesture": "Sound only",
+  "@onSetSoundOnlyGesture": {
+    "description": "Gesture creating a take of the planned sound-only shot",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSoundOnlyRunning": "{title} in progress · {kind}",
+  "@onSetSoundOnlyRunning": {
+    "description": "Line opening the sound-only take being recorded",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetSoundOnlyNoShots": "The episode has no shot.",
+  "@onSetSoundOnlyNoShots": {
+    "description": "Empty state of the list of shots a sound is attached to",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSoundOnlyNoLocations": "The project has no location.",
+  "@onSetSoundOnlyNoLocations": {
+    "description": "Empty state of the list of locations",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSoundOnlyNoSets": "The project has no set.",
+  "@onSetSoundOnlyNoSets": {
+    "description": "Empty state of the list of sets",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSoundOnlyDeleteMessage": "Its time and its attachments are lost.",
+  "@onSetSoundOnlyDeleteMessage": {
+    "description": "Message asking to confirm the deletion of a sound-only take",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetSoundOnlyDeleteTitle": "Delete {title}?",
+  "@onSetSoundOnlyDeleteTitle": {
+    "description": "Title asking to confirm the deletion of a sound-only take",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   }
 }

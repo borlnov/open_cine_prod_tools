@@ -107,8 +107,21 @@ class _OcptOnSetNextUpRow extends StatelessWidget {
           title: Text.rich(
             TextSpan(
               children: [
+                if (shot.isSoundOnly)
+                  const WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Padding(
+                      padding: EdgeInsets.only(right: 4),
+                      child: Icon(Icons.mic_none, size: 18),
+                    ),
+                  ),
                 TextSpan(text: ocptShotCodeLabelOf(tr, shot), style: typography.listCode),
-                if (!shot.isSoundOnly && shot.shotSize.isNotEmpty)
+                if (shot.isSoundOnly && ocptShotSummaryOf(tr, shot).isNotEmpty)
+                  TextSpan(
+                    text: " · ${ocptShotSummaryOf(tr, shot)}",
+                    style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                  )
+                else if (!shot.isSoundOnly && shot.shotSize.isNotEmpty)
                   TextSpan(
                     text: " · ${shot.shotSize}",
                     style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
@@ -118,11 +131,7 @@ class _OcptOnSetNextUpRow extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          trailing: shot.isSoundOnly
-              ? const Icon(Icons.mic_none)
-              : shot.status == OcptShotStatus.shot
-              ? Text(tr.onSetStatusValidated)
-              : null,
+          trailing: shot.status == OcptShotStatus.shot ? Text(tr.onSetStatusValidated) : null,
           onTap: () => onShotSelected(shot.id),
         ),
       );

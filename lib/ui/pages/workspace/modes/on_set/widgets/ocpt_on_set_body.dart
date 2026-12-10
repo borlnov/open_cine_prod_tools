@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_round_button.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_elapsed.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_verdict_button.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_verdict_mark.dart';
@@ -88,6 +89,19 @@ class OcptOnSetBody extends StatelessWidget {
   /// Called to make the viewed shot the current one, or null to withhold the gesture.
   final VoidCallback? onMakeCurrentRequested;
 
+  /// The title of the take when the shot is a planned sound-only take (`Sound only 1 · take 1`), or
+  /// null for an image shot.
+  final String? soundOnlyTitle;
+
+  /// The line under the title of a planned sound-only take (`Ambience · no picture`), or null.
+  final String? soundOnlySubtitle;
+
+  /// Whether the take carries a script verdict: false for the sound-only takes that have none.
+  final bool hasVerdict;
+
+  /// What the take is attached to, shown under its devices, or null.
+  final Widget? attachments;
+
   /// Class constructor
   const OcptOnSetBody({
     super.key,
@@ -112,6 +126,10 @@ class OcptOnSetBody extends StatelessWidget {
     required this.onUndoRequested,
     required this.onRedoRequested,
     required this.onMakeCurrentRequested,
+    this.soundOnlyTitle,
+    this.soundOnlySubtitle,
+    this.hasVerdict = true,
+    this.attachments,
   });
 
   /// Build the body as a scrolling [Column].
@@ -145,6 +163,7 @@ class OcptOnSetBody extends StatelessWidget {
           else ...[
             _OcptOnSetTitleRow(
               take: current,
+              title: soundOnlyTitle,
               previousTakeNumber: previousTakeNumber,
               nextTakeNumber: nextTakeNumber,
               timerStartedAt: timerStartedAt,
@@ -156,16 +175,25 @@ class OcptOnSetBody extends StatelessWidget {
               onSkipRequested: onSkipRequested,
               onDeleteRequested: onDeleteRequested,
             ),
-            _OcptOnSetVerdictRow(
-              take: current,
-              onVerdictSelected: onVerdictSelected,
-              onCircledToggled: onCircledToggled,
-              onLegendRequested: onLegendRequested,
-            ),
+            if (soundOnlySubtitle != null)
+              Text(
+                soundOnlySubtitle!,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            if (hasVerdict)
+              _OcptOnSetVerdictRow(
+                take: current,
+                onVerdictSelected: onVerdictSelected,
+                onCircledToggled: onCircledToggled,
+                onLegendRequested: onLegendRequested,
+              ),
             if (devicesLine != null) devicesLine!,
+            if (attachments != null) attachments!,
           ],
           SizedBox(height: metrics.gap),
-          if (current != null && !hasCircledTake && !isValidated)
+          if (current != null && hasVerdict && !hasCircledTake && !isValidated)
             Text(
               tr.onSetNoCircledTake,
               textAlign: TextAlign.center,
@@ -176,7 +204,10 @@ class OcptOnSetBody extends StatelessWidget {
           if (isConsulted && onMakeCurrentRequested != null)
             _OcptOnSetLargeButton(label: tr.onSetMakeCurrent, onPressed: onMakeCurrentRequested!)
           else if (!isConsulted && !isValidated && onValidateRequested != null)
-            _OcptOnSetLargeButton(label: tr.onSetValidateShot, onPressed: onValidateRequested!),
+            _OcptOnSetLargeButton(
+              label: shot.isSoundOnly ? tr.onSetSoundOnlyValidate : tr.onSetValidateShot,
+              onPressed: onValidateRequested!,
+            ),
           if (!isConsulted && isValidated && onUndoRequested != null)
             OutlinedButton(onPressed: onUndoRequested, child: Text(tr.onSetUndoValidation)),
           if (!isConsulted && isValidated && onRedoRequested != null)
@@ -192,6 +223,9 @@ class OcptOnSetBody extends StatelessWidget {
 class _OcptOnSetTitleRow extends StatelessWidget {
   /// The take looked at.
   final OcptTake take;
+
+  /// The title replacing `Take 3`, or null.
+  final String? title;
 
   /// The number of the take before, or null.
   final int? previousTakeNumber;
@@ -226,6 +260,7 @@ class _OcptOnSetTitleRow extends StatelessWidget {
   /// Class constructor
   const _OcptOnSetTitleRow({
     required this.take,
+    required this.title,
     required this.previousTakeNumber,
     required this.nextTakeNumber,
     required this.timerStartedAt,
@@ -268,7 +303,7 @@ class _OcptOnSetTitleRow extends StatelessWidget {
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(
-                tr.onSetTakeTitle(take.takeNumber),
+                title ?? tr.onSetTakeTitle(take.takeNumber),
                 maxLines: 1,
                 style: theme.textTheme.headlineSmall?.merge(typography.takeTitle),
               ),
@@ -304,13 +339,13 @@ class _OcptOnSetTitleRow extends StatelessWidget {
             ],
           ),
           if (isTimed && onTimerStopRequested != null)
-            _OcptOnSetRoundButton(
+            OcptOnSetRoundButton(
               label: tr.onSetTimerStop,
               onPressed: onTimerStopRequested,
               isFilled: true,
             )
           else if (!isTimed && onTimerStartRequested != null)
-            _OcptOnSetRoundButton(
+            OcptOnSetRoundButton(
               label: tr.onSetTimerStart,
               onPressed: onTimerStartRequested,
               isFilled: false,
@@ -432,46 +467,6 @@ class _OcptOnSetReadOnlyMarks extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-/// The round timer button, [OcptOnSetMetrics.large] across, drawn as a stop while the timer runs.
-class _OcptOnSetRoundButton extends StatelessWidget {
-  /// The word inside the circle.
-  final String label;
-
-  /// Called when the button is pressed.
-  final VoidCallback? onPressed;
-
-  /// Whether the button is filled.
-  final bool isFilled;
-
-  /// Class constructor
-  const _OcptOnSetRoundButton({
-    required this.label,
-    required this.onPressed,
-    required this.isFilled,
-  });
-
-  /// Build the button.
-  @override
-  Widget build(BuildContext context) {
-    final metrics = OcptOnSetMetrics.of(context);
-    final typography = OcptOnSetTypography.of(context);
-    final style = isFilled
-        ? ocptOnSetTimerStopButtonStyle(Theme.of(context), metrics, typography)
-        : ocptOnSetRoundButtonStyle(metrics, typography);
-    final child = Padding(
-      padding: const EdgeInsets.all(4),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(label, maxLines: 1, style: ocptOnSetBoldLabel),
-      ),
-    );
-
-    return isFilled
-        ? FilledButton(style: style, onPressed: onPressed, child: child)
-        : OutlinedButton(style: style, onPressed: onPressed, child: child);
   }
 }
 

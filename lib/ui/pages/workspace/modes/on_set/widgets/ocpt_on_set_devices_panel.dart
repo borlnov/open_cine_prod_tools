@@ -253,7 +253,9 @@ class _OcptOnSetDevicesPanelBody extends StatelessWidget {
         case OcptOnSetMediaSubSheet.shift:
           break;
       }
-      final shot = state.plan?.shotsById[take.shotId];
+      final shot = take.shotId == null || take.isImprovisedSoundOnly
+          ? null
+          : state.plan?.shotsById[take.shotId];
       final report = mediaState.verification;
 
       return OcptOnSetDevicesSheet(
@@ -298,7 +300,14 @@ class _OcptOnSetDevicesPanelBody extends StatelessWidget {
             ? (id) => openSub(OcptOnSetMediaSubSheet.rename, deviceId: id)
             : null,
         onRemoveRequested: isEditable ? (id) => _requestRemoval(context, bloc, takeId, id) : null,
-        onAddDeviceRequested: isEditable ? () => openSub(OcptOnSetMediaSubSheet.addDevice) : null,
+        isSoundOnly: take.isSoundOnly,
+        onAddDeviceRequested: isEditable
+            ? () => openSub(
+                take.isSoundOnly
+                    ? OcptOnSetMediaSubSheet.addRecorder
+                    : OcptOnSetMediaSubSheet.addDevice,
+              )
+            : null,
         onVerificationUndone: isEditable
             ? () => bloc.add(const OcptOnSetMediaVerificationUndoneEvent())
             : null,

@@ -6,6 +6,7 @@ import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
+import 'package:open_cine_prod_tools/models/ocpt_on_set_places.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_plan_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
@@ -51,8 +52,16 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
   /// The shot being shot on each day, keyed by the day's id.
   final Map<String, OcptActiveShot> activeShots;
 
-  /// The live takes of each shot, keyed by the shot's id, in take number order.
+  /// The live takes of each shot, keyed by the shot's id, in take number order: the takes of its
+  /// picture and, for a planned sound-only shot, of its sound. A sound-only take improvised on set
+  /// is never one of them, whatever shot it is attached to ([soundOnlyTakes]).
   final Map<String, List<OcptTake>> takesByShotId;
+
+  /// The live sound-only takes improvised on set, whatever the day, in the order they were made.
+  final List<OcptTake> soundOnlyTakes;
+
+  /// The locations and sets a sound can be attached to.
+  final OcptOnSetPlaces places;
 
   /// The recording devices, their reels and what each recorded of each take.
   final OcptOnSetMedia media;
@@ -101,6 +110,12 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
   late final List<OcptOnSetLine> lines = selectedDayId == null || plan == null
       ? const []
       : ocptOnSetLinesOfDay(plan!, selectedDayId!);
+
+  /// Get the sound-only takes improvised on the selected day, in the order they were made.
+  List<OcptTake> get soundOnlyTakesOfDay => [
+    for (final take in soundOnlyTakes)
+      if (take.shootingDayId == selectedDayId) take,
+  ];
 
   /// Get the live shooting days, in day order.
   List<OcptShootingDay> get days => schedule?.days ?? const [];
@@ -152,6 +167,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     required this.episodes,
     required this.activeShots,
     required this.takesByShotId,
+    this.soundOnlyTakes = const [],
+    this.places = OcptOnSetPlaces.empty,
     required this.media,
     required this.selectedDayId,
     required this.consultedShotId,
@@ -172,6 +189,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
       episodes = const [],
       activeShots = const {},
       takesByShotId = const {},
+      soundOnlyTakes = const [],
+      places = OcptOnSetPlaces.empty,
       media = OcptOnSetMedia.empty,
       selectedDayId = null,
       consultedShotId = null,
@@ -188,6 +207,11 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
         if (take.id == takeId) {
           return take;
         }
+      }
+    }
+    for (final take in soundOnlyTakes) {
+      if (take.id == takeId) {
+        return take;
       }
     }
 
@@ -213,6 +237,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     List<OcptEpisode>? episodes,
     Map<String, OcptActiveShot>? activeShots,
     Map<String, List<OcptTake>>? takesByShotId,
+    List<OcptTake>? soundOnlyTakes,
+    OcptOnSetPlaces? places,
     OcptOnSetMedia? media,
     String? selectedDayId,
     bool forceSelectedDayIdValue = false,
@@ -232,6 +258,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     episodes: episodes ?? this.episodes,
     activeShots: activeShots ?? this.activeShots,
     takesByShotId: takesByShotId ?? this.takesByShotId,
+    soundOnlyTakes: soundOnlyTakes ?? this.soundOnlyTakes,
+    places: places ?? this.places,
     media: media ?? this.media,
     selectedDayId: forceSelectedDayIdValue ? selectedDayId : (selectedDayId ?? this.selectedDayId),
     consultedShotId: forceConsultedShotIdValue
@@ -256,6 +284,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     episodes,
     activeShots,
     takesByShotId,
+    soundOnlyTakes,
+    places,
     media,
     selectedDayId,
     consultedShotId,

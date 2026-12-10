@@ -8,27 +8,30 @@ import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_sound_only_take.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_take_duration_format.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_number.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
-import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_bloc.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_sound_only_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_sound_only_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_sound_only_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_attachments.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bottom_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_day_sheet.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_line.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_legend_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_live_band.dart';
@@ -36,6 +39,8 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_no_day_screen.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_skip_take_dialog.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sound_only_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_devices_line.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_takes_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
@@ -130,7 +135,9 @@ class _OcptOnSetDayColumn extends StatelessWidget {
         gestureIcon = null;
         onGesture = () => shotBloc.add(OcptOnSetShotDesignatedEvent(shotId: next.id));
       } else if (liveShot != null && !isReadOnly) {
-        gestureLabel = tr.onSetAddTake(nextTakeNumber);
+        gestureLabel = liveShot.isSoundOnly
+            ? tr.onSetSoundOnlyGesture
+            : tr.onSetAddTake(nextTakeNumber);
         gestureIcon = Icons.add;
         onGesture = () => takesBloc.add(const OcptOnSetTakeAddedEvent());
       } else {
@@ -162,6 +169,31 @@ class _OcptOnSetDayColumn extends StatelessWidget {
               OcptOnSetPanel.takes => OcptOnSetTakesSheet(
                 shotCode: state.shownShot == null ? '' : ocptShotCodeLabelOf(tr, state.shownShot!),
                 takes: state.shownShot == null ? const [] : state.takesOf(state.shownShot!.id),
+                sequenceRows: _sequenceRows(tr, state, modeBloc),
+                soundOnlyRows: [
+                  for (final take in state.soundOnlyTakesOfDay)
+                    (
+                      title: tr.onSetSoundOnlyTitleWithKind(
+                        tr.onSetSoundOnlyTitle(take.takeNumber),
+                        take.soundOnlyKind == null
+                            ? ''
+                            : ocptSoundOnlyKindLabel(tr, take.soundOnlyKind!),
+                      ),
+                      duration: take.durationMs == null
+                          ? null
+                          : ocptFormatTakeDuration(Duration(milliseconds: take.durationMs!)),
+                      attachedTo: ocptOnSetSoundOnlyAttachedLine(tr, state, take),
+                      label: take.label.isEmpty ? null : take.label,
+                      onTap: () => context.read<OcptOnSetSoundOnlyBloc>().add(
+                        OcptOnSetSoundOnlyOpenedEvent(takeId: take.id),
+                      ),
+                    ),
+                ],
+                onNewSoundOnlyRequested: isReadOnly
+                    ? null
+                    : () => context.read<OcptOnSetSoundOnlyBloc>().add(
+                        const OcptOnSetSoundOnlyKindsRequestedEvent(),
+                      ),
                 onTakeSelected: (takeNumber) {
                   takesBloc.add(OcptOnSetTakeReviewedEvent(takeNumber: takeNumber));
                   modeBloc.add(const OcptOnSetPanelClosedEvent());
@@ -174,6 +206,8 @@ class _OcptOnSetDayColumn extends StatelessWidget {
                 onClosed: () => modeBloc.add(const OcptOnSetPanelClosedEvent()),
               ),
               OcptOnSetPanel.devices => OcptOnSetDevicesPanel(state: state),
+              OcptOnSetPanel.soundOnlyKinds ||
+              OcptOnSetPanel.soundOnly => OcptOnSetSoundOnlyPanel(state: state),
               OcptOnSetPanel.none => _OcptOnSetShotArea(
                 state: state,
                 takesState: takesState,
@@ -197,6 +231,49 @@ class _OcptOnSetDayColumn extends StatelessWidget {
         ],
       );
     },
+  );
+}
+
+/// Get the other shots of the sequence of the shot shown that have takes, as lines of the takes
+/// sheet.
+List<OcptOnSetSequenceShotRow> _sequenceRows(Tr tr, OcptOnSetState state, OcptOnSetBloc modeBloc) {
+  final shown = state.shownShot;
+  final sceneId = shown?.sceneId;
+  if (shown == null || sceneId == null) {
+    return const [];
+  }
+
+  return [
+    for (final list in state.shotLists)
+      for (final sequence in list.sequences)
+        if (sequence is OcptSceneShotSequence && sequence.sceneId == sceneId)
+          for (final shot in sequence.shots)
+            if (shot.id != shown.id && state.takesOf(shot.id).isNotEmpty)
+              _sequenceRow(tr, state, modeBloc, shot),
+  ];
+}
+
+/// Build the line of [shot] for the sequence segment of the takes sheet.
+OcptOnSetSequenceShotRow _sequenceRow(
+  Tr tr,
+  OcptOnSetState state,
+  OcptOnSetBloc modeBloc,
+  OcptShot shot,
+) {
+  final takes = state.takesOf(shot.id);
+  final circled = takes.where((take) => take.isCircled).toList();
+  final count = tr.onSetTakesSequenceSummary(takes.length);
+
+  return (
+    code: ocptShotCodeLabelOf(tr, shot),
+    value: ocptShotSizeOrNatureOf(tr, shot),
+    status: switch (shot.status) {
+      OcptShotStatus.shot => tr.onSetStatusValidated,
+      OcptShotStatus.retake => tr.onSetRedoShot,
+      OcptShotStatus.toShoot => tr.onSetStatusInProgress,
+    },
+    summary: circled.isEmpty ? count : tr.onSetTakesSequenceCircled(count, circled.last.takeNumber),
+    onTap: () => modeBloc.add(OcptOnSetShotConsultedEvent(shotId: shot.id)),
   );
 }
 
@@ -270,6 +347,8 @@ class _OcptOnSetShotArea extends StatelessWidget {
               ? takes.length - 1
               : takes.indexWhere((take) => take.takeNumber == reviewedNumber));
     final take = index < 0 ? (takes.isEmpty ? null : takes.last) : takes[index];
+    final soundBloc = context.read<OcptOnSetSoundOnlyBloc>();
+    final soundKind = current.soundOnlyKind;
     final position = take == null ? -1 : takes.indexOf(take);
     final previous = position > 0 ? takes[position - 1] : null;
     final following = position >= 0 && position < takes.length - 1 ? takes[position + 1] : null;
@@ -282,6 +361,38 @@ class _OcptOnSetShotArea extends StatelessWidget {
             onRestored: () => modeBloc.add(const OcptOnSetLiveRestoredEvent()),
           ),
         OcptOnSetShotBanner(shot: current, isConsulted: state.isConsulting),
+        BlocBuilder<OcptOnSetSoundOnlyBloc, OcptOnSetSoundOnlyState>(
+          builder: (context, soundState) {
+            final running = state.soundOnlyTakesOfDay.where(
+              (candidate) =>
+                  candidate.durationMs == null &&
+                  soundState.startedAtByTakeId.containsKey(candidate.id),
+            );
+            final runningTake = running.isEmpty ? null : running.last;
+            if (runningTake == null) {
+              return const SizedBox.shrink();
+            }
+
+            return SizedBox(
+              height: OcptOnSetMetrics.of(context).medium,
+              child: ListTile(
+                leading: const Icon(Icons.mic_none),
+                title: Text(
+                  tr.onSetSoundOnlyRunning(
+                    ocptOnSetSoundOnlyListTitle(tr, state, runningTake),
+                    runningTake.soundOnlyKind == null
+                        ? ''
+                        : ocptSoundOnlyKindLabel(tr, runningTake.soundOnlyKind!),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => soundBloc.add(OcptOnSetSoundOnlyOpenedEvent(takeId: runningTake.id)),
+              ),
+            );
+          },
+        ),
         Expanded(
           child: OcptOnSetBody(
             shot: current,
@@ -291,7 +402,26 @@ class _OcptOnSetShotArea extends StatelessWidget {
             nextTakeNumber: following?.takeNumber,
             timerStartedAt: take == null ? null : takesState.startedAtByTakeId[take.id],
             hasCircledTake: takes.any((candidate) => candidate.isCircled),
-            devicesLine: take == null ? null : _OcptOnSetTakeDevicesLine(state: state, take: take),
+            devicesLine: take == null ? null : OcptOnSetTakeDevicesLine(state: state, take: take),
+            soundOnlyTitle: !current.isSoundOnly || take == null
+                ? null
+                : tr.onSetSoundOnlyTakeTitle(
+                    tr.onSetSoundOnlyTitle(take.takeNumber),
+                    take.takeNumber,
+                  ),
+            soundOnlySubtitle: !current.isSoundOnly || soundKind == null
+                ? null
+                : tr.onSetSoundOnlyNoImage(ocptSoundOnlyKindLabel(tr, soundKind)),
+            hasVerdict: !current.isSoundOnly || ocptSoundOnlyHasVerdict(soundKind),
+            attachments: !current.isSoundOnly || take == null
+                ? null
+                : OcptOnSetAttachments(
+                    chips: [
+                      for (final label in ocptOnSetSoundOnlyAttachmentTexts(tr, state, take))
+                        (label: label, onRemoved: null),
+                    ],
+                    onAttachRequested: null,
+                  ),
             onPreviousRequested: previous == null
                 ? null
                 : () => takesBloc.add(OcptOnSetTakeReviewedEvent(takeNumber: previous.takeNumber)),
@@ -375,37 +505,5 @@ class _OcptOnSetShotArea extends StatelessWidget {
     }
 
     takesBloc.add(OcptOnSetTakeDeletedEvent(takeId: take.id));
-  }
-}
-
-/// The line of the recording devices of a take, wired to the devices bloc: pressing it opens their
-/// sheet.
-class _OcptOnSetTakeDevicesLine extends StatelessWidget {
-  /// The mode's state.
-  final OcptOnSetState state;
-
-  /// The take the line is about.
-  final OcptTake take;
-
-  /// Class constructor
-  const _OcptOnSetTakeDevicesLine({required this.state, required this.take});
-
-  /// Build the line of the devices of [take].
-  @override
-  Widget build(BuildContext context) {
-    final lines = state.media.linesOf(take.id);
-
-    return OcptOnSetDevicesLine(
-      deviceLabels: [for (final line in lines) state.media.deviceOf(line.deviceId)?.label ?? ''],
-      deviceKinds: [
-        for (final line in lines)
-          state.media.deviceOf(line.deviceId)?.kind ?? OcptRecordingDeviceKind.camera,
-      ],
-      opinions: [for (final line in lines) line.verdict],
-      isWithoutSound: take.isMos,
-      toVerifyCount: lines.where((line) => !line.isVerified).length,
-      onPressed: () =>
-          context.read<OcptOnSetMediaBloc>().add(OcptOnSetMediaSheetOpenedEvent(takeId: take.id)),
-    );
   }
 }

@@ -22,4 +22,10 @@ enum OcptOnSetPanel {
 
   /// The recording devices of a take: a card per camera, with its reel and its file number.
   devices,
+
+  /// The nature of a sound-only take about to be recorded: the four choices.
+  soundOnlyKinds,
+
+  /// The sheet of a sound-only take improvised on set.
+  soundOnly,
 }

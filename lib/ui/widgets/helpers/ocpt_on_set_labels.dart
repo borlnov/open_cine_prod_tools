@@ -27,3 +27,9 @@ String ocptMicKindLabel(Tr tr, OcptMicKind kind) => switch (kind) {
   OcptMicKind.plant => tr.onSetMicKindPlant,
   OcptMicKind.other => tr.onSetMicKindOther,
 };
+
+/// Get the title of the sound-only take [takeNumber] improvised on set: `Sound only 3`, or
+/// `J2 · Sound only 3` when [dayTag] names the day (everywhere but in the take's own sheet).
+String ocptImprovisedSoundOnlyTitle(Tr tr, int takeNumber, {String? dayTag}) => dayTag == null
+    ? tr.onSetSoundOnlyTitle(takeNumber)
+    : tr.onSetSoundOnlyDayTitle(dayTag, takeNumber);

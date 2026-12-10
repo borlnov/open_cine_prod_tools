@@ -13,11 +13,13 @@ import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_sound_only_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
+import 'package:open_cine_prod_tools/models/ocpt_on_set_places.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
@@ -70,6 +72,9 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
   /// The service used to read the recording devices and what they recorded.
   final OcptOnSetMediaService _onSetMediaService;
 
+  /// The service used to read the locations and the sets a sound can be attached to.
+  final OcptOnSetSoundOnlyService _onSetSoundOnlyService;
+
   /// {@template open_cine_prod_tools.modeBlocConstructor}
   /// Class constructor, each collaborator defaulting to the one the global manager registered.
   /// {@endtemplate}
@@ -82,6 +87,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     OcptStoryboardService? storyboardService,
     OcptOnSetService? onSetService,
     OcptOnSetMediaService? onSetMediaService,
+    OcptOnSetSoundOnlyService? onSetSoundOnlyService,
   }) : _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
        _propertiesManager = propertiesManager ?? globalGetIt().get<OcptPropertiesManager>(),
        _routerManager = routerManager ?? globalGetIt().get<OcptRouterManager>(),
@@ -100,6 +106,9 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
        _onSetMediaService =
            onSetMediaService ??
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetMediaService,
+       _onSetSoundOnlyService =
+           onSetSoundOnlyService ??
+           (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetSoundOnlyService,
        super(OcptOnSetState.init());
 
   /// {@macro act_flutter_utility.BlocForMixin.registerMixinEvents}
@@ -164,6 +173,8 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     OcptShotListsRead? shotLists;
     Map<String, OcptActiveShot>? activeShots;
     Map<String, List<OcptTake>>? takesByShotId;
+    List<OcptTake>? soundOnlyTakes;
+    OcptOnSetPlaces? places;
     OcptOnSetMedia? media;
 
     // A switch statement over an enum must name every value: a scope added to the enum does not
@@ -195,8 +206,15 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
             return false;
           }
 
+          final placesRead = await _onSetSoundOnlyService.loadPlaces(database: project.database);
+          if (placesRead.isError) {
+            return false;
+          }
+
           activeShots = read.value;
           takesByShotId = _groupByShot(takesRead.value!);
+          soundOnlyTakes = _improvised(takesRead.value!);
+          places = placesRead.value;
           media = mediaRead.value;
       }
     }
@@ -226,6 +244,8 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
         state.copyWithReloadedOnSet(
           activeShots: activeShots,
           takesByShotId: takesByShotId,
+          soundOnlyTakes: soundOnlyTakes,
+          places: places,
           media: media,
         ),
       );
@@ -274,6 +294,11 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
         return false;
       }
 
+      final placesRead = await _onSetSoundOnlyService.loadPlaces(database: project.database);
+      if (placesRead.isError) {
+        return false;
+      }
+
       final schedule = scheduleRead.value!;
       final shotLists = shotListsRead.value!;
       emitter(
@@ -285,6 +310,8 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
           episodes: shotLists.episodes,
           activeShots: activeShotsRead.value!,
           takesByShotId: _groupByShot(takesRead.value!),
+          soundOnlyTakes: _improvised(takesRead.value!),
+          places: placesRead.value!,
           media: mediaRead.value!,
           selectedDayId: ocptOnSetDefaultDay(schedule.days, DateTime.now())?.id,
           textSize: textSize,
@@ -294,15 +321,30 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     });
   }
 
-  /// Group [takes], which come ordered by shot then by number, by the id of their shot.
+  /// Group [takes], which come ordered by shot then by number, by the id of their shot. A
+  /// sound-only take improvised on set is left out: it is never a take of the shot it names.
   Map<String, List<OcptTake>> _groupByShot(List<OcptTake> takes) {
     final byShot = <String, List<OcptTake>>{};
     for (final take in takes) {
-      byShot.putIfAbsent(take.shotId, () => []).add(take);
+      final shotId = take.shotId;
+      if (shotId != null && !take.isImprovisedSoundOnly) {
+        byShot.putIfAbsent(shotId, () => []).add(take);
+      }
     }
 
     return byShot;
   }
+
+  /// Get the sound-only takes improvised on set among [takes], in the order they were made.
+  List<OcptTake> _improvised(List<OcptTake> takes) =>
+      [
+        for (final take in takes)
+          if (take.isImprovisedSoundOnly) take,
+      ]..sort((a, b) {
+        final byDay = a.recordedAt.compareTo(b.recordedAt);
+
+        return byDay != 0 ? byDay : a.takeNumber.compareTo(b.takeNumber);
+      });
 
   /// Read every live episode's own whole shot list through the read every mode of the project
   /// shares.
