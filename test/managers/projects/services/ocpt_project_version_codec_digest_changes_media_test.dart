@@ -69,6 +69,7 @@ void main() {
         recordingInputs: inputs ?? payload.recordingInputs,
         mediaLoads: loads ?? payload.mediaLoads,
         takeMedia: lines ?? payload.takeMedia,
+        takeScenes: payload.takeScenes,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,

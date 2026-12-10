@@ -221,6 +221,7 @@ void main() {
     recordingInputs: const [],
     mediaLoads: const [],
     takeMedia: const [],
+    takeScenes: const [],
     rowFieldVersions: const [],
     pageSetup: const OcptPageSetup(
       format: OcptPageFormat.a4,

@@ -9,6 +9,8 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_version_codec.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_version_payload.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 import 'ocpt_project_version_codec_test_doubles.dart';
@@ -24,81 +26,121 @@ void main() {
   group('OcptProjectVersionCodec contentDigest', () {
     test("changes when a take's verdict, circling or timing changes", () {
       final payload = buildRichPayload();
-      OcptProjectVersionPayload withTakes(List<OcptTakeRow> takes) => OcptProjectVersionPayload(
-        screenplays: payload.screenplays,
-        scenes: payload.scenes,
-        shots: payload.shots,
-        shotCharacters: payload.shotCharacters,
-        shotCoverages: payload.shotCoverages,
-        people: payload.people,
-        personPositions: payload.personPositions,
-        personSkills: payload.personSkills,
-        personUnavailabilities: payload.personUnavailabilities,
-        roles: payload.roles,
-        roleEpisodes: payload.roleEpisodes,
-        locations: payload.locations,
-        locationAvailabilities: payload.locationAvailabilities,
-        sets: payload.sets,
-        sceneSets: payload.sceneSets,
-        elements: payload.elements,
-        sceneElements: payload.sceneElements,
-        roleElements: payload.roleElements,
-        roleCandidates: payload.roleCandidates,
-        budgetAccounts: payload.budgetAccounts,
-        budgetLines: payload.budgetLines,
-        budgetEntries: payload.budgetEntries,
-        budgetCommitments: payload.budgetCommitments,
-        budgetResources: payload.budgetResources,
-        budgetMileageRates: payload.budgetMileageRates,
-        budgetRevenues: payload.budgetRevenues,
-        budgetShares: payload.budgetShares,
-        budgetAllowances: payload.budgetAllowances,
-        storyboardPanels: payload.storyboardPanels,
-        storyboardAnnotations: payload.storyboardAnnotations,
-        floorPlanSets: payload.floorPlanSets,
-        floorPlanSymbols: payload.floorPlanSymbols,
-        floorPlanArrows: payload.floorPlanArrows,
-        takes: takes,
-        recordingDevices: payload.recordingDevices,
-        recordingInputs: payload.recordingInputs,
-        mediaLoads: payload.mediaLoads,
-        takeMedia: payload.takeMedia,
-        assets: payload.assets,
-        breakdownTags: payload.breakdownTags,
-        sceneBreakdowns: payload.sceneBreakdowns,
-        shootingDays: payload.shootingDays,
-        shootingSlots: payload.shootingSlots,
-        shootingSlotCrew: payload.shootingSlotCrew,
-        shootingSlotCast: payload.shootingSlotCast,
-        shootingDayBlocks: payload.shootingDayBlocks,
-        shootingSlotGuests: payload.shootingSlotGuests,
-        shootingDayEvents: payload.shootingDayEvents,
-        projectDictionaryWords: payload.projectDictionaryWords,
-        rowFieldVersions: payload.rowFieldVersions,
-        pageSetup: payload.pageSetup,
-        settingsJson: payload.settingsJson,
-        currencyCode: payload.currencyCode,
-        minimumRestMinutes: payload.minimumRestMinutes,
-        screenplayLanguage: payload.screenplayLanguage,
-        shootingBlockCandidates: payload.shootingBlockCandidates,
-        defaultVatRateBasisPoints: payload.defaultVatRateBasisPoints,
-        mealPriceCents: payload.mealPriceCents,
-        snackPriceCents: payload.snackPriceCents,
-        isBudgetSimplified: payload.isBudgetSimplified,
-      );
-
       final digest = codec.contentDigest(payload);
       final first = payload.takes.first;
 
-      expect(digest, isNot(codec.contentDigest(withTakes(const []))));
+      expect(digest, isNot(codec.contentDigest(_withTakes(payload, const []))));
       for (final changed in [
         first.copyWith(result: OcptTakeVerdict.noGood),
         first.copyWith(isCircled: !first.isCircled),
         first.copyWith(durationMs: const drift.Value(1)),
         first.copyWith(isDeleted: true),
+        first.copyWith(kind: OcptTakeKind.soundOnly),
+        first.copyWith(soundOnlyKind: const drift.Value(OcptSoundOnlyKind.effect)),
+        first.copyWith(relatedTakeId: const drift.Value("take-2")),
+        first.copyWith(locationId: const drift.Value("location-1")),
+        first.copyWith(setId: const drift.Value("set-1")),
+        first.copyWith(label: "Birds"),
       ]) {
-        expect(codec.contentDigest(withTakes([changed, ...payload.takes.skip(1)])), isNot(digest));
+        expect(
+          codec.contentDigest(_withTakes(payload, [changed, ...payload.takes.skip(1)])),
+          isNot(digest),
+        );
       }
+    });
+
+    test("changes when a link between a take and a sequence changes", () {
+      final payload = buildRichPayload();
+      final first = payload.takeScenes.first;
+      final digest = codec.contentDigest(payload);
+
+      expect(payload.takeScenes, isNotEmpty);
+      expect(
+        codec.contentDigest(
+          _withTakes(
+            payload,
+            payload.takes,
+            scenes: [
+              first.copyWith(isDeleted: !first.isDeleted),
+              ...payload.takeScenes.skip(1),
+            ],
+          ),
+        ),
+        isNot(digest),
+      );
+      expect(
+        codec.contentDigest(_withTakes(payload, payload.takes, scenes: const [])),
+        isNot(digest),
+      );
     });
   });
 }
+
+/// Copy [payload] with its takes, and its links to sequences when [scenes] is given.
+OcptProjectVersionPayload _withTakes(
+  OcptProjectVersionPayload payload,
+  List<OcptTakeRow> takes, {
+  List<OcptTakeSceneRow>? scenes,
+}) => OcptProjectVersionPayload(
+  screenplays: payload.screenplays,
+  scenes: payload.scenes,
+  shots: payload.shots,
+  shotCharacters: payload.shotCharacters,
+  shotCoverages: payload.shotCoverages,
+  people: payload.people,
+  personPositions: payload.personPositions,
+  personSkills: payload.personSkills,
+  personUnavailabilities: payload.personUnavailabilities,
+  roles: payload.roles,
+  roleEpisodes: payload.roleEpisodes,
+  locations: payload.locations,
+  locationAvailabilities: payload.locationAvailabilities,
+  sets: payload.sets,
+  sceneSets: payload.sceneSets,
+  elements: payload.elements,
+  sceneElements: payload.sceneElements,
+  roleElements: payload.roleElements,
+  roleCandidates: payload.roleCandidates,
+  budgetAccounts: payload.budgetAccounts,
+  budgetLines: payload.budgetLines,
+  budgetEntries: payload.budgetEntries,
+  budgetCommitments: payload.budgetCommitments,
+  budgetResources: payload.budgetResources,
+  budgetMileageRates: payload.budgetMileageRates,
+  budgetRevenues: payload.budgetRevenues,
+  budgetShares: payload.budgetShares,
+  budgetAllowances: payload.budgetAllowances,
+  storyboardPanels: payload.storyboardPanels,
+  storyboardAnnotations: payload.storyboardAnnotations,
+  floorPlanSets: payload.floorPlanSets,
+  floorPlanSymbols: payload.floorPlanSymbols,
+  floorPlanArrows: payload.floorPlanArrows,
+  takes: takes,
+  recordingDevices: payload.recordingDevices,
+  recordingInputs: payload.recordingInputs,
+  mediaLoads: payload.mediaLoads,
+  takeMedia: payload.takeMedia,
+  takeScenes: scenes ?? payload.takeScenes,
+  assets: payload.assets,
+  breakdownTags: payload.breakdownTags,
+  sceneBreakdowns: payload.sceneBreakdowns,
+  shootingDays: payload.shootingDays,
+  shootingSlots: payload.shootingSlots,
+  shootingSlotCrew: payload.shootingSlotCrew,
+  shootingSlotCast: payload.shootingSlotCast,
+  shootingDayBlocks: payload.shootingDayBlocks,
+  shootingSlotGuests: payload.shootingSlotGuests,
+  shootingDayEvents: payload.shootingDayEvents,
+  projectDictionaryWords: payload.projectDictionaryWords,
+  rowFieldVersions: payload.rowFieldVersions,
+  pageSetup: payload.pageSetup,
+  settingsJson: payload.settingsJson,
+  currencyCode: payload.currencyCode,
+  minimumRestMinutes: payload.minimumRestMinutes,
+  screenplayLanguage: payload.screenplayLanguage,
+  shootingBlockCandidates: payload.shootingBlockCandidates,
+  defaultVatRateBasisPoints: payload.defaultVatRateBasisPoints,
+  mealPriceCents: payload.mealPriceCents,
+  snackPriceCents: payload.snackPriceCents,
+  isBudgetSimplified: payload.isBudgetSimplified,
+);

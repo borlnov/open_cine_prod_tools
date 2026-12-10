@@ -18,7 +18,9 @@ import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_slot_anchor_edge.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 /// The `sceneBreakdowns` rows of the payload `buildRichPayload` builds.
@@ -651,6 +653,8 @@ List<OcptTakeRow> richTakes() => [
     durationMs: 42000,
     recordedAt: DateTime.utc(2026, 12, 8, 9, 30),
     sortKey: "a0",
+    kind: OcptTakeKind.picture,
+    label: "",
     isDeleted: false,
   ),
   // A take with no verdict, never timed, shot without sound, tombstoned.
@@ -664,8 +668,34 @@ List<OcptTakeRow> richTakes() => [
     isMos: true,
     recordedAt: DateTime.utc(2026, 12, 8, 9, 40),
     sortKey: "a1",
+    kind: OcptTakeKind.picture,
+    label: "",
     isDeleted: true,
   ),
+  // A sound-only take improvised on the day, attached to a shot, a set and a location.
+  OcptTakeRow(
+    id: "take-3",
+    shotId: "shot-1",
+    takeNumber: 1,
+    shootingDayId: "day-1",
+    result: OcptTakeVerdict.good,
+    isCircled: false,
+    isMos: false,
+    recordedAt: DateTime.utc(2026, 12, 8, 10),
+    sortKey: "a2",
+    kind: OcptTakeKind.soundOnly,
+    soundOnlyKind: OcptSoundOnlyKind.wildLines,
+    locationId: "location-1",
+    setId: "set-1",
+    label: "Wild lines",
+    isDeleted: false,
+  ),
+];
+
+/// The `take_scenes` rows of the payload `buildRichPayload` builds.
+List<OcptTakeSceneRow> richTakeScenes() => const [
+  OcptTakeSceneRow(id: "take-scene-1", takeId: "take-3", sceneId: "scene-1", isDeleted: false),
+  OcptTakeSceneRow(id: "take-scene-2", takeId: "take-3", sceneId: "scene-2", isDeleted: true),
 ];
 
 /// The `recording_devices` rows of the payload `buildRichPayload` builds.

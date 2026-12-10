@@ -83,6 +83,7 @@ OcptProjectVersionPayload buildRichPayload() => OcptProjectVersionPayload(
   recordingInputs: richRecordingInputs(),
   mediaLoads: richMediaLoads(),
   takeMedia: richTakeMedia(),
+  takeScenes: richTakeScenes(),
   rowFieldVersions: richRowFieldVersions(),
   pageSetup: const OcptPageSetup(
     format: OcptPageFormat.a4,

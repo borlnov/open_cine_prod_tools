@@ -556,6 +556,7 @@ void main() {
                   recordingInputs: payload.recordingInputs,
                   mediaLoads: payload.mediaLoads,
                   takeMedia: payload.takeMedia,
+                  takeScenes: payload.takeScenes,
                   rowFieldVersions: payload.rowFieldVersions,
                   pageSetup: payload.pageSetup,
                   settingsJson: payload.settingsJson,
