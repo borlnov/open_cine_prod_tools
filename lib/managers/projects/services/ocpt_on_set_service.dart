@@ -119,8 +119,9 @@ class OcptOnSetService extends AbsOcptService {
   /// Its number is the highest among the shot's live takes plus one, or [skipTo] when that is
   /// strictly higher ([ocptNextTakeNumber]). The take is a fresh row, with no verdict, not circled
   /// and not timed: when the row of that number exists as a tombstone (the take was deleted and its
-  /// number given back), that very row is rewritten, so nothing of the old take survives. It
-  /// inherits the shot's `isMos`, and the lines of the recording devices that the previous take
+  /// number given back), that very row is rewritten, so nothing of the old take survives. The first
+  /// take of a shot inherits the shot's `isMos`, a later one the `isMos` of the shot's last take,
+  /// so that sound put back or taken off on set holds for the takes that follow; and the lines of the recording devices that the previous take
   /// carries, each with its number proposed ([OcptTakeMediaOps.prefillTake]). [slateCode] is the
   /// shot's code (`2/3`), which a device that names its files after the slate composes with the
   /// take number.
@@ -166,6 +167,9 @@ class OcptOnSetService extends AbsOcptService {
             row,
       ];
       final isSoundOnly = shot.soundOnlyKind != null;
+      // The first take of a shot has sound as the shot list plans it; a later one follows the take
+      // before it, so a correction made on set holds for the takes that follow.
+      final isMos = liveTakes.isEmpty ? shot.isMos : liveTakes.last.isMos;
       final number = ocptNextTakeNumber(
         liveNumbers: [for (final take in liveTakes) take.takeNumber],
         skipTo: skipTo,
@@ -191,7 +195,7 @@ class OcptOnSetService extends AbsOcptService {
           shootingDayId: shootingDayId,
           result: OcptTakeVerdict.undecided,
           isCircled: false,
-          isMos: shot.isMos,
+          isMos: isMos,
           recordedAt: DateTime.now().toUtc(),
           sortKey: ocptFractionalKeyBetween(
             before: liveTakes.isEmpty ? null : liveTakes.last.sortKey,
@@ -223,7 +227,7 @@ class OcptOnSetService extends AbsOcptService {
           takeNumber: number,
           shootingDayId: shootingDayId,
           slateCode: slateCode,
-          hasSound: !shot.isMos,
+          hasSound: !isMos,
         );
       }
       await stamps.flush(database);

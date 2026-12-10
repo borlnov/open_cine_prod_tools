@@ -158,6 +158,22 @@ void main() {
       expect(takes.single.isMos, isTrue);
     });
 
+    test("a later take follows the sound of the shot's last take", () async {
+      await insertShot("shot-1");
+      await (database.update(database.ocptShotsTable)..where((row) => row.id.equals("shot-1")))
+          .write(const OcptShotsTableCompanion(isMos: Value(true)));
+      final dayId = await createDay();
+      final first = await createTake(dayId);
+      await (database.update(database.ocptTakesTable)..where((row) => row.id.equals(first))).write(
+        const OcptTakesTableCompanion(isMos: Value(false)),
+      );
+
+      await createTake(dayId);
+
+      final takes = await service.loadTakes(database: database).valueOrFail;
+      expect([for (final take in takes) take.isMos], [false, false]);
+    });
+
     test("deleting the last take gives its number back, as a fresh row", () async {
       await insertShot("shot-1");
       final dayId = await createDay();

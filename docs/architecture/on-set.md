@@ -138,8 +138,10 @@ Following the shoot from the set: which shot is being shot today, and whether it
   and puts them back to unverified, `This one only` leaves them. A `New reel` restarts the file
   number at the first clip of the reel and unverifies the line; the takes that follow carry the
   new reel.
-- **Sound** (`lib/models/rules/ocpt_recorder_numbering.dart`). `takes.isMos` is copied from the
-  shot, and the sheet's `With sound | Without sound` control changes it for that take alone: going
+- **Sound** (`lib/models/rules/ocpt_recorder_numbering.dart`). The first take of a shot copies
+  `takes.isMos` from the shot, and every later one from the shot's last take, so that sound put
+  back or taken off on set holds for the takes that follow while the shot list stays as planned.
+  The sheet's `With sound | Without sound` control changes it for that take alone: going
   to `Without sound` buries the take's recorder lines, coming back writes them again, proposed and
   unverified. A take with sound has a line per recorder; a take without sound has none, so the
   recorder's counter does not advance. The first recorder, `Son`, is born with the next take with
