@@ -40,6 +40,7 @@ void main() {
     'media_loads',
     'take_media',
     'take_scenes',
+    'take_tags',
     'scenes',
     'shots',
     'shot_characters',

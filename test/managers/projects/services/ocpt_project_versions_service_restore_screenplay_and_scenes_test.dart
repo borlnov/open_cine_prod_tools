@@ -557,6 +557,7 @@ void main() {
                   mediaLoads: payload.mediaLoads,
                   takeMedia: payload.takeMedia,
                   takeScenes: payload.takeScenes,
+                  takeTags: payload.takeTags,
                   rowFieldVersions: payload.rowFieldVersions,
                   pageSetup: payload.pageSetup,
                   settingsJson: payload.settingsJson,

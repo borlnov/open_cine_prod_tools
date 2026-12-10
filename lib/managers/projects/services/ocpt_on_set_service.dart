@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_media_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_scene_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_tag_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
@@ -121,10 +122,10 @@ class OcptOnSetService extends AbsOcptService {
   /// and not timed: when the row of that number exists as a tombstone (the take was deleted and its
   /// number given back), that very row is rewritten, so nothing of the old take survives. The first
   /// take of a shot inherits the shot's `isMos`, a later one the `isMos` of the shot's last take,
-  /// so that sound put back or taken off on set holds for the takes that follow; and the lines of the recording devices that the previous take
-  /// carries, each with its number proposed ([OcptTakeMediaOps.prefillTake]). [slateCode] is the
-  /// shot's code (`2/3`), which a device that names its files after the slate composes with the
-  /// take number.
+  /// so that sound put back or taken off on set holds for the takes that follow; and the lines of
+  /// the recording devices that the previous take carries, each with its number proposed
+  /// ([OcptTakeMediaOps.prefillTake]). [slateCode] is the shot's code (`2/3`), which a device that
+  /// names its files after the slate composes with the take number.
   ///
   /// The refusal of a preview, or a shot that no longer exists, is what makes the id nullable: null
   /// means no take was created.
@@ -286,8 +287,8 @@ class OcptOnSetService extends AbsOcptService {
   );
 
   /// Delete the take [takeId]: its row becomes a tombstone, and so do the lines its recording
-  /// devices wrote on it. When it was the highest numbered of its shot, its number is given back
-  /// to the next take.
+  /// devices wrote on it, its links to sequences and its tags. When it was the highest numbered of
+  /// its shot, its number is given back to the next take.
   ///
   /// {@macro open_cine_prod_tools.tombstones}
   ///
@@ -310,6 +311,11 @@ class OcptOnSetService extends AbsOcptService {
           stamps: stamps,
         );
         await OcptTakeSceneOps.tombstoneLinksOfTakes(
+          database: database,
+          takeIds: [takeId],
+          stamps: stamps,
+        );
+        await OcptTakeTagOps.tombstoneTagsOfTakes(
           database: database,
           takeIds: [takeId],
           stamps: stamps,

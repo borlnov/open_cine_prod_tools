@@ -587,6 +587,26 @@ abstract final class OcptVersionJsonProductionKeys {
   /// payload format 5 on: the sequences each sound-only take is attached to.
   static const takeScenesKey = "takeScenes";
 
+  /// This is the key used to stringify or parse the `take_tags` rows from a JSON object, from
+  /// payload format 5 on: the notes of each take, one row per tag.
+  static const takeTagsKey = "takeTags";
+
+  /// This is the key used to stringify or parse a `take_tags.phraseKey` column from a JSON object,
+  /// from payload format 5 on.
+  static const phraseKeyKey = "phraseKey";
+
+  /// This is the key used to stringify or parse a `take_tags.family` column from a JSON object,
+  /// from payload format 5 on.
+  static const familyKey = "family";
+
+  /// This is the key used to stringify or parse a `take_tags.createdAt` column from a JSON object,
+  /// from payload format 5 on.
+  static const createdAtKey = "createdAt";
+
+  /// This is the key used to stringify or parse a `take_tags.inputId` column from a JSON object,
+  /// from payload format 5 on.
+  static const inputIdKey = "inputId";
+
   /// This is the key used to stringify or parse a `takes.relatedTakeId` column from a JSON object,
   /// from payload format 5 on.
   static const relatedTakeIdKey = "relatedTakeId";

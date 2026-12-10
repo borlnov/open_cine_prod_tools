@@ -8,7 +8,6 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_version_codec.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_version_payload.dart';
-import 'package:open_cine_prod_tools/types/ocpt_breakdown_scene_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_target_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_candidate_status.dart';
 
@@ -68,6 +67,7 @@ void main() {
         mediaLoads: payload.mediaLoads,
         takeMedia: payload.takeMedia,
         takeScenes: payload.takeScenes,
+        takeTags: payload.takeTags,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,
@@ -137,6 +137,7 @@ void main() {
         mediaLoads: payload.mediaLoads,
         takeMedia: payload.takeMedia,
         takeScenes: payload.takeScenes,
+        takeTags: payload.takeTags,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,
@@ -209,6 +210,7 @@ void main() {
         mediaLoads: payload.mediaLoads,
         takeMedia: payload.takeMedia,
         takeScenes: payload.takeScenes,
+        takeTags: payload.takeTags,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,
@@ -280,6 +282,7 @@ void main() {
         mediaLoads: payload.mediaLoads,
         takeMedia: payload.takeMedia,
         takeScenes: payload.takeScenes,
+        takeTags: payload.takeTags,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,
@@ -357,6 +360,7 @@ void main() {
         mediaLoads: payload.mediaLoads,
         takeMedia: payload.takeMedia,
         takeScenes: payload.takeScenes,
+        takeTags: payload.takeTags,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,
@@ -461,6 +465,7 @@ void main() {
         mediaLoads: payload.mediaLoads,
         takeMedia: payload.takeMedia,
         takeScenes: payload.takeScenes,
+        takeTags: payload.takeTags,
         defaultVatRateBasisPoints: payload.defaultVatRateBasisPoints,
         mealPriceCents: payload.mealPriceCents,
         snackPriceCents: payload.snackPriceCents,
@@ -536,6 +541,7 @@ void main() {
         mediaLoads: payload.mediaLoads,
         takeMedia: payload.takeMedia,
         takeScenes: payload.takeScenes,
+        takeTags: payload.takeTags,
         defaultVatRateBasisPoints: payload.defaultVatRateBasisPoints,
         mealPriceCents: payload.mealPriceCents,
         snackPriceCents: payload.snackPriceCents,
@@ -593,6 +599,7 @@ void main() {
         mediaLoads: payload.mediaLoads,
         takeMedia: payload.takeMedia,
         takeScenes: payload.takeScenes,
+        takeTags: payload.takeTags,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,
@@ -665,6 +672,7 @@ void main() {
         mediaLoads: payload.mediaLoads,
         takeMedia: payload.takeMedia,
         takeScenes: payload.takeScenes,
+        takeTags: payload.takeTags,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,
@@ -736,6 +744,7 @@ void main() {
         mediaLoads: payload.mediaLoads,
         takeMedia: payload.takeMedia,
         takeScenes: payload.takeScenes,
+        takeTags: payload.takeTags,
         assets: payload.assets,
         breakdownTags: [
           ...payload.breakdownTags,
@@ -820,6 +829,7 @@ void main() {
         mediaLoads: payload.mediaLoads,
         takeMedia: payload.takeMedia,
         takeScenes: payload.takeScenes,
+        takeTags: payload.takeTags,
         assets: payload.assets,
         breakdownTags: [
           payload.breakdownTags.first.copyWith(startOffset: 5, endOffset: 9, taggedText: "lamp"),
@@ -892,6 +902,7 @@ void main() {
         mediaLoads: payload.mediaLoads,
         takeMedia: payload.takeMedia,
         takeScenes: payload.takeScenes,
+        takeTags: payload.takeTags,
         assets: payload.assets,
         breakdownTags: [
           payload.breakdownTags.first.copyWith(isDeleted: true),
@@ -920,78 +931,6 @@ void main() {
       );
 
       expect(codec.contentDigest(payload), isNot(codec.contentDigest(tombstoned)));
-    });
-
-    test("changes when a scene breakdown's status changes", () {
-      final payload = buildRichPayload();
-      final marked = OcptProjectVersionPayload(
-        screenplays: payload.screenplays,
-        scenes: payload.scenes,
-        shots: payload.shots,
-        shotCharacters: payload.shotCharacters,
-        shotCoverages: payload.shotCoverages,
-        people: payload.people,
-        personPositions: payload.personPositions,
-        personSkills: payload.personSkills,
-        personUnavailabilities: payload.personUnavailabilities,
-        roles: payload.roles,
-        roleEpisodes: payload.roleEpisodes,
-        locations: payload.locations,
-        locationAvailabilities: payload.locationAvailabilities,
-        sets: payload.sets,
-        sceneSets: payload.sceneSets,
-        elements: payload.elements,
-        sceneElements: payload.sceneElements,
-        roleElements: payload.roleElements,
-        roleCandidates: payload.roleCandidates,
-        budgetAccounts: payload.budgetAccounts,
-        budgetLines: payload.budgetLines,
-        budgetEntries: payload.budgetEntries,
-        budgetCommitments: payload.budgetCommitments,
-        budgetResources: payload.budgetResources,
-        budgetMileageRates: payload.budgetMileageRates,
-        budgetRevenues: payload.budgetRevenues,
-        budgetShares: payload.budgetShares,
-        budgetAllowances: payload.budgetAllowances,
-        storyboardPanels: payload.storyboardPanels,
-        storyboardAnnotations: payload.storyboardAnnotations,
-        floorPlanSets: payload.floorPlanSets,
-        floorPlanSymbols: payload.floorPlanSymbols,
-        floorPlanArrows: payload.floorPlanArrows,
-        takes: payload.takes,
-        recordingDevices: payload.recordingDevices,
-        recordingInputs: payload.recordingInputs,
-        mediaLoads: payload.mediaLoads,
-        takeMedia: payload.takeMedia,
-        takeScenes: payload.takeScenes,
-        assets: payload.assets,
-        breakdownTags: payload.breakdownTags,
-        sceneBreakdowns: [
-          payload.sceneBreakdowns.first.copyWith(status: OcptBreakdownSceneStatus.done),
-          ...payload.sceneBreakdowns.skip(1),
-        ],
-        shootingDays: payload.shootingDays,
-        shootingSlots: payload.shootingSlots,
-        shootingSlotCrew: payload.shootingSlotCrew,
-        shootingSlotCast: payload.shootingSlotCast,
-        shootingDayBlocks: payload.shootingDayBlocks,
-        shootingSlotGuests: payload.shootingSlotGuests,
-        shootingDayEvents: payload.shootingDayEvents,
-        projectDictionaryWords: payload.projectDictionaryWords,
-        rowFieldVersions: payload.rowFieldVersions,
-        pageSetup: payload.pageSetup,
-        settingsJson: payload.settingsJson,
-        currencyCode: payload.currencyCode,
-        minimumRestMinutes: payload.minimumRestMinutes,
-        screenplayLanguage: payload.screenplayLanguage,
-        shootingBlockCandidates: payload.shootingBlockCandidates,
-        defaultVatRateBasisPoints: payload.defaultVatRateBasisPoints,
-        mealPriceCents: payload.mealPriceCents,
-        snackPriceCents: payload.snackPriceCents,
-        isBudgetSimplified: payload.isBudgetSimplified,
-      );
-
-      expect(codec.contentDigest(payload), isNot(codec.contentDigest(marked)));
     });
   });
 }

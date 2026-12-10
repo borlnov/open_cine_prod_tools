@@ -70,6 +70,7 @@ void main() {
         mediaLoads: loads ?? payload.mediaLoads,
         takeMedia: lines ?? payload.takeMedia,
         takeScenes: payload.takeScenes,
+        takeTags: payload.takeTags,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,

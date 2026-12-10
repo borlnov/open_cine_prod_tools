@@ -21,6 +21,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shooting_slot_anchor_edge.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_tag_family.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 /// The `sceneBreakdowns` rows of the payload `buildRichPayload` builds.
@@ -696,6 +697,46 @@ List<OcptTakeRow> richTakes() => [
 List<OcptTakeSceneRow> richTakeScenes() => const [
   OcptTakeSceneRow(id: "take-scene-1", takeId: "take-3", sceneId: "scene-1", isDeleted: false),
   OcptTakeSceneRow(id: "take-scene-2", takeId: "take-3", sceneId: "scene-2", isDeleted: true),
+];
+
+/// The `take_tags` rows of the payload `buildRichPayload` builds.
+List<OcptTakeTagRow> richTakeTags() => [
+  // A seeded phrase on a take, naming a camera.
+  OcptTakeTagRow(
+    id: "take-tag-1",
+    takeId: "take-1",
+    phraseKey: "blur",
+    label: "",
+    family: OcptTakeTagFamily.image,
+    deviceId: "device-a",
+    createdAt: DateTime.utc(2026, 12, 8, 9, 35),
+    sortKey: "a0",
+    isDeleted: false,
+  ),
+  // A typed tag naming nobody, taken off again.
+  OcptTakeTagRow(
+    id: "take-tag-2",
+    takeId: "take-1",
+    phraseKey: "",
+    label: "Dog barking",
+    family: OcptTakeTagFamily.other,
+    createdAt: DateTime.utc(2026, 12, 8, 9, 36),
+    sortKey: "a1",
+    isDeleted: true,
+  ),
+  // A phrase of the text, naming a character, on a sound-only take.
+  OcptTakeTagRow(
+    id: "take-tag-3",
+    takeId: "take-3",
+    phraseKey: "textChanged",
+    label: "",
+    family: OcptTakeTagFamily.dialogue,
+    roleId: "role-1",
+    inputId: "input-1",
+    createdAt: DateTime.utc(2026, 12, 8, 10, 5),
+    sortKey: "a0",
+    isDeleted: false,
+  ),
 ];
 
 /// The `recording_devices` rows of the payload `buildRichPayload` builds.

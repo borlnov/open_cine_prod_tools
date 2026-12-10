@@ -21,6 +21,7 @@ const _ocptConflictModeByTable = <String, OcptWorkspaceMode>{
   'media_loads': OcptWorkspaceMode.onSet,
   'take_media': OcptWorkspaceMode.onSet,
   'take_scenes': OcptWorkspaceMode.onSet,
+  'take_tags': OcptWorkspaceMode.onSet,
   'storyboard_panels': OcptWorkspaceMode.shotList,
   'storyboard_annotations': OcptWorkspaceMode.shotList,
   'floor_plan_sets': OcptWorkspaceMode.shotList,

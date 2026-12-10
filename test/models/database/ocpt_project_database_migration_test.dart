@@ -126,6 +126,7 @@ void main() {
     sqlite3.open(filePath)
       ..execute('ALTER TABLE shots DROP COLUMN is_mos')
       ..execute('ALTER TABLE shots DROP COLUMN sound_only_kind')
+      ..execute('DROP TABLE take_tags')
       ..execute('DROP TABLE take_scenes')
       ..execute('DROP TABLE take_media')
       ..execute('DROP TABLE media_loads')
@@ -156,6 +157,8 @@ void main() {
     expect(await migrated.select(migrated.ocptTakeMediaTable).get(), isEmpty);
     // And the sequences a sound-only take is attached to.
     expect(await migrated.select(migrated.ocptTakeScenesTable).get(), isEmpty);
+    // And the notes of the takes.
+    expect(await migrated.select(migrated.ocptTakeTagsTable).get(), isEmpty);
 
     final userVersion = await migrated.customSelect('PRAGMA user_version').getSingle();
     expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);

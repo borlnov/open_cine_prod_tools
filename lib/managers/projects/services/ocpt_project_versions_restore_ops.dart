@@ -637,6 +637,16 @@ abstract final class OcptProjectVersionsRestoreOps {
       tombstonedOf: (row) => row.copyWith(isDeleted: true),
       stamps: stamps,
     );
+    // The notes of a take name a take, and optionally a role, a device and a microphone, all
+    // restored above.
+    await restoreTable(
+      database: database,
+      table: database.ocptTakeTagsTable,
+      payloadRows: payload.takeTags,
+      rowIdOf: (row) => row.id,
+      tombstonedOf: (row) => row.copyWith(isDeleted: true),
+      stamps: stamps,
+    );
 
     final hasWritten = stamps.hasStamps;
     await stamps.flush(database);
@@ -801,6 +811,7 @@ abstract final class OcptProjectVersionsRestoreOps {
         ..insertAll(database.ocptMediaLoadsTable, payload.mediaLoads)
         ..insertAll(database.ocptTakeMediaTable, payload.takeMedia)
         ..insertAll(database.ocptTakeScenesTable, payload.takeScenes)
+        ..insertAll(database.ocptTakeTagsTable, payload.takeTags)
         ..insertAll(database.ocptRowFieldVersionsTable, payload.rowFieldVersions);
     });
   });

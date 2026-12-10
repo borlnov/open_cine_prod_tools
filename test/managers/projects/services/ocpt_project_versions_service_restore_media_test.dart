@@ -28,6 +28,7 @@ import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_restore_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_tag_family.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 import '../../../ocpt_result_expectations.dart';
@@ -430,6 +431,95 @@ void main() {
       expect(line.fileNumber, "C001");
       expect(line.isVerified, isTrue);
       expect(line.isDeleted, isTrue);
+    });
+
+    /// Seeds a tag on the take of [seedCameraOnATake], naming the camera, and a typed one buried.
+    Future<void> seedTags() async {
+      await seedCameraOnATake();
+      await database
+          .into(database.ocptTakeTagsTable)
+          .insert(
+            OcptTakeTagsTableCompanion.insert(
+              id: "tag-1",
+              takeId: "take-1",
+              phraseKey: const Value("blur"),
+              family: const Value(OcptTakeTagFamily.image),
+              deviceId: const Value("device-a"),
+              createdAt: DateTime.utc(2026, 3, 10, 9, 5),
+              sortKey: const Value("a0"),
+            ),
+          );
+      await database
+          .into(database.ocptTakeTagsTable)
+          .insert(
+            OcptTakeTagsTableCompanion.insert(
+              id: "tag-2",
+              takeId: "take-1",
+              label: const Value("Dog"),
+              createdAt: DateTime.utc(2026, 3, 10, 9, 6),
+              sortKey: const Value("a1"),
+              isDeleted: const Value(true),
+            ),
+          );
+    }
+
+    test("the notes of a take come back, and what came since is buried", () async {
+      await seedTags();
+      final version = await createVersion();
+
+      await (database.update(database.ocptTakeTagsTable)
+            ..where((table) => table.id.equals("tag-1")))
+          .write(const OcptTakeTagsTableCompanion(isDeleted: Value(true)));
+      await database
+          .into(database.ocptTakeTagsTable)
+          .insert(
+            OcptTakeTagsTableCompanion.insert(
+              id: "tag-3",
+              takeId: "take-1",
+              label: const Value("Later"),
+              createdAt: DateTime.utc(2026, 3, 10, 10),
+            ),
+          );
+
+      final result = await service.restoreVersion(
+        database: database,
+        id: version.id,
+        safetyVersionName: "Before restoring",
+        appVersion: appVersion,
+        deviceId: deviceId,
+        pageMargins: margins,
+      );
+
+      expect(result.status, OcptProjectRestoreStatus.ok);
+
+      final rows = {
+        for (final row in await database.select(database.ocptTakeTagsTable).get()) row.id: row,
+      };
+      expect(rows["tag-1"]!.isDeleted, isFalse);
+      expect(rows["tag-1"]!.deviceId, "device-a");
+      expect(rows["tag-2"]!.isDeleted, isTrue);
+      expect(rows["tag-3"]!.isDeleted, isTrue);
+    });
+
+    test("previewing a version shows its notes, tombstones included", () async {
+      await seedTags();
+      final version = await createVersion();
+      final payload =
+          (await service.loadPayload(database: database, id: version.id).valueOrFail).value!;
+
+      final previewDatabase = OcptProjectDatabase.memory(isPreview: true);
+      addTearDown(previewDatabase.close);
+      await service
+          .hydratePreview(
+            database: previewDatabase,
+            projectInfo: await database.select(database.ocptProjectInfoTable).getSingle(),
+            payload: payload,
+          )
+          .okOrFail;
+
+      final rows = await previewDatabase.select(previewDatabase.ocptTakeTagsTable).get();
+      expect(rows.map((row) => row.id).toSet(), {"tag-1", "tag-2"});
+      expect(rows.firstWhere((row) => row.id == "tag-2").isDeleted, isTrue);
     });
   });
 }

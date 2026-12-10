@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/ocpt_project_version_payload.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_tag_family.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 import 'ocpt_project_version_codec_test_doubles.dart';
@@ -73,14 +74,37 @@ void main() {
         isNot(digest),
       );
     });
+
+    test("changes when a tag on a take changes", () {
+      final payload = buildRichPayload();
+      final first = payload.takeTags.first;
+      final digest = codec.contentDigest(payload);
+
+      expect(payload.takeTags, isNotEmpty);
+      for (final tags in [
+        [first.copyWith(isDeleted: !first.isDeleted), ...payload.takeTags.skip(1)],
+        [first.copyWith(phraseKey: "framing"), ...payload.takeTags.skip(1)],
+        [first.copyWith(label: "Blurry"), ...payload.takeTags.skip(1)],
+        [first.copyWith(family: OcptTakeTagFamily.sound), ...payload.takeTags.skip(1)],
+        [first.copyWith(deviceId: const drift.Value("device-b")), ...payload.takeTags.skip(1)],
+        [first.copyWith(roleId: const drift.Value("role-1")), ...payload.takeTags.skip(1)],
+        [first.copyWith(inputId: const drift.Value("input-2")), ...payload.takeTags.skip(1)],
+        [first.copyWith(createdAt: DateTime.utc(2026)), ...payload.takeTags.skip(1)],
+        const <OcptTakeTagRow>[],
+      ]) {
+        expect(codec.contentDigest(_withTakes(payload, payload.takes, tags: tags)), isNot(digest));
+      }
+    });
   });
 }
 
-/// Copy [payload] with its takes, and its links to sequences when [scenes] is given.
+/// Copy [payload] with its takes, its links to sequences when [scenes] is given and its tags when
+/// [tags] is.
 OcptProjectVersionPayload _withTakes(
   OcptProjectVersionPayload payload,
   List<OcptTakeRow> takes, {
   List<OcptTakeSceneRow>? scenes,
+  List<OcptTakeTagRow>? tags,
 }) => OcptProjectVersionPayload(
   screenplays: payload.screenplays,
   scenes: payload.scenes,
@@ -121,6 +145,7 @@ OcptProjectVersionPayload _withTakes(
   mediaLoads: payload.mediaLoads,
   takeMedia: payload.takeMedia,
   takeScenes: scenes ?? payload.takeScenes,
+  takeTags: tags ?? payload.takeTags,
   assets: payload.assets,
   breakdownTags: payload.breakdownTags,
   sceneBreakdowns: payload.sceneBreakdowns,

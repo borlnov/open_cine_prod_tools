@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_tag_family.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 /// The JSON shape of the rows the on-set mode keeps in a version's payload: one serializer and one
@@ -223,6 +224,46 @@ abstract final class OcptVersionOnSetJson {
     id: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.idKey),
     takeId: OcptVersionJsonReader.readString(json, OcptVersionJsonProductionKeys.takeIdKey),
     sceneId: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.sceneIdKey),
+    isDeleted: OcptVersionJsonReader.readBool(json, OcptVersionJsonKeys.isDeletedKey),
+  );
+
+  /// Serialize one `take_tags` row.
+  static Map<String, dynamic> takeTagToJson(OcptTakeTagRow row) => {
+    OcptVersionJsonKeys.idKey: row.id,
+    OcptVersionJsonProductionKeys.takeIdKey: row.takeId,
+    OcptVersionJsonProductionKeys.phraseKeyKey: row.phraseKey,
+    OcptVersionJsonKeys.labelKey: row.label,
+    OcptVersionJsonProductionKeys.familyKey: row.family.name,
+    OcptVersionJsonProductionKeys.roleIdKey: row.roleId,
+    OcptVersionJsonProductionKeys.deviceIdKey: row.deviceId,
+    OcptVersionJsonProductionKeys.inputIdKey: row.inputId,
+    OcptVersionJsonProductionKeys.createdAtKey: row.createdAt.toIso8601String(),
+    OcptVersionJsonKeys.sortKeyKey: row.sortKey,
+    OcptVersionJsonKeys.isDeletedKey: row.isDeleted,
+  };
+
+  /// Parse one `take_tags` row.
+  static OcptTakeTagRow takeTagFromJson(Map<String, dynamic> json) => OcptTakeTagRow(
+    id: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.idKey),
+    takeId: OcptVersionJsonReader.readString(json, OcptVersionJsonProductionKeys.takeIdKey),
+    phraseKey: OcptVersionJsonReader.readString(json, OcptVersionJsonProductionKeys.phraseKeyKey),
+    label: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.labelKey),
+    family: OcptVersionJsonReader.readEnum(
+      json,
+      OcptVersionJsonProductionKeys.familyKey,
+      OcptTakeTagFamily.values.asNameMap(),
+    ),
+    roleId: OcptVersionJsonReader.readNullableString(json, OcptVersionJsonProductionKeys.roleIdKey),
+    deviceId: OcptVersionJsonReader.readNullableString(
+      json,
+      OcptVersionJsonProductionKeys.deviceIdKey,
+    ),
+    inputId: OcptVersionJsonReader.readNullableString(
+      json,
+      OcptVersionJsonProductionKeys.inputIdKey,
+    ),
+    createdAt: OcptVersionJsonReader.readDateTime(json, OcptVersionJsonProductionKeys.createdAtKey),
+    sortKey: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.sortKeyKey),
     isDeleted: OcptVersionJsonReader.readBool(json, OcptVersionJsonKeys.isDeletedKey),
   );
 }

@@ -131,6 +131,7 @@ void main() {
       mediaLoads: const [],
       takeMedia: const [],
       takeScenes: const [],
+      takeTags: const [],
       rowFieldVersions: const [],
       pageSetup: const OcptPageSetup(
         format: OcptPageFormat.a4,
