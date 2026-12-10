@@ -218,6 +218,10 @@ class OcptProjectVersionPayload extends Equatable {
   /// included.
   final List<OcptTakeMediaRow> takeMedia;
 
+  /// The `take_scenes` rows of the project: the sequences each sound-only take is attached to,
+  /// tombstones included.
+  final List<OcptTakeSceneRow> takeScenes;
+
   /// The `row_field_versions` stamps of the rows this payload carries.
   ///
   /// A restore rewinds the data, so it has to rewind the per-column stamps a merge resolves
@@ -349,6 +353,7 @@ class OcptProjectVersionPayload extends Equatable {
     required this.recordingInputs,
     required this.mediaLoads,
     required this.takeMedia,
+    required this.takeScenes,
     required this.rowFieldVersions,
     required this.pageSetup,
     required this.settingsJson,
@@ -399,6 +404,7 @@ class OcptProjectVersionPayload extends Equatable {
       "recordingInputs: ${recordingInputs.length}, "
       "mediaLoads: ${mediaLoads.length}, "
       "takeMedia: ${takeMedia.length}, "
+      "takeScenes: ${takeScenes.length}, "
       "rowFieldVersions: ${rowFieldVersions.length}, "
       "pageSetup: $pageSetup, currencyCode: $currencyCode, "
       "minimumRestMinutes: $minimumRestMinutes, screenplayLanguage: $screenplayLanguage, "
@@ -459,6 +465,7 @@ class OcptProjectVersionPayload extends Equatable {
     recordingInputs,
     mediaLoads,
     takeMedia,
+    takeScenes,
     rowFieldVersions,
     pageSetup,
     settingsJson,

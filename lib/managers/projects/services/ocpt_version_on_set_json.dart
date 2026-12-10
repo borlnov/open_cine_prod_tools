@@ -9,6 +9,8 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
 import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 /// The JSON shape of the rows the on-set mode keeps in a version's payload: one serializer and one
@@ -17,7 +19,13 @@ abstract final class OcptVersionOnSetJson {
   /// Serialize one `takes` row.
   static Map<String, dynamic> takeToJson(OcptTakeRow row) => {
     OcptVersionJsonKeys.idKey: row.id,
+    OcptVersionJsonKeys.kindKey: row.kind.name,
+    OcptVersionJsonKeys.soundOnlyKindKey: row.soundOnlyKind?.name,
     OcptVersionJsonKeys.shotIdKey: row.shotId,
+    OcptVersionJsonProductionKeys.relatedTakeIdKey: row.relatedTakeId,
+    OcptVersionJsonKeys.locationIdKey: row.locationId,
+    OcptVersionJsonProductionKeys.setIdKey: row.setId,
+    OcptVersionJsonKeys.labelKey: row.label,
     OcptVersionJsonProductionKeys.takeNumberKey: row.takeNumber,
     OcptVersionJsonProductionKeys.shootingDayIdKey: row.shootingDayId,
     OcptVersionJsonProductionKeys.resultKey: row.result.name,
@@ -32,7 +40,24 @@ abstract final class OcptVersionOnSetJson {
   /// Parse one `takes` row.
   static OcptTakeRow takeFromJson(Map<String, dynamic> json) => OcptTakeRow(
     id: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.idKey),
+    kind: OcptVersionJsonReader.readEnum(
+      json,
+      OcptVersionJsonKeys.kindKey,
+      OcptTakeKind.values.asNameMap(),
+    ),
+    soundOnlyKind: OcptVersionJsonReader.readNullableEnum(
+      json,
+      OcptVersionJsonKeys.soundOnlyKindKey,
+      OcptSoundOnlyKind.values.asNameMap(),
+    ),
     shotId: OcptVersionJsonReader.readNullableString(json, OcptVersionJsonKeys.shotIdKey),
+    relatedTakeId: OcptVersionJsonReader.readNullableString(
+      json,
+      OcptVersionJsonProductionKeys.relatedTakeIdKey,
+    ),
+    locationId: OcptVersionJsonReader.readNullableString(json, OcptVersionJsonKeys.locationIdKey),
+    setId: OcptVersionJsonReader.readNullableString(json, OcptVersionJsonProductionKeys.setIdKey),
+    label: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.labelKey),
     takeNumber: OcptVersionJsonReader.readInt(json, OcptVersionJsonProductionKeys.takeNumberKey),
     shootingDayId: OcptVersionJsonReader.readString(
       json,
@@ -182,6 +207,22 @@ abstract final class OcptVersionOnSetJson {
       OcptVersionJsonProductionKeys.verdictKey,
       OcptTakeVerdict.values.asNameMap(),
     ),
+    isDeleted: OcptVersionJsonReader.readBool(json, OcptVersionJsonKeys.isDeletedKey),
+  );
+
+  /// Serialize one `take_scenes` row.
+  static Map<String, dynamic> takeSceneToJson(OcptTakeSceneRow row) => {
+    OcptVersionJsonKeys.idKey: row.id,
+    OcptVersionJsonProductionKeys.takeIdKey: row.takeId,
+    OcptVersionJsonKeys.sceneIdKey: row.sceneId,
+    OcptVersionJsonKeys.isDeletedKey: row.isDeleted,
+  };
+
+  /// Parse one `take_scenes` row.
+  static OcptTakeSceneRow takeSceneFromJson(Map<String, dynamic> json) => OcptTakeSceneRow(
+    id: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.idKey),
+    takeId: OcptVersionJsonReader.readString(json, OcptVersionJsonProductionKeys.takeIdKey),
+    sceneId: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.sceneIdKey),
     isDeleted: OcptVersionJsonReader.readBool(json, OcptVersionJsonKeys.isDeletedKey),
   );
 }

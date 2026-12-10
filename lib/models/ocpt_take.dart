@@ -4,15 +4,40 @@
 
 import 'package:equatable/equatable.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_sound_only_take.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
-/// One take of a shot, as the on-set mode reads it.
+/// One take, as the on-set mode reads it: a take of a shot, or a sound-only take.
 class OcptTake extends Equatable {
   /// The deterministic id of the take.
   final String id;
 
-  /// The id of the shot the take is a take of.
-  final String shotId;
+  /// What the take records: a picture, or sound alone.
+  final OcptTakeKind kind;
+
+  /// The nature of a sound-only take, or null for a picture take.
+  final OcptSoundOnlyKind? soundOnlyKind;
+
+  /// The id of the shot the take is a take of; for a sound-only take improvised on set, the shot it
+  /// is attached to, if any.
+  final String? shotId;
+
+  /// The id of the take an improvised sound-only take completes, or null.
+  final String? relatedTakeId;
+
+  /// The id of the location an improvised sound-only take is attached to, or null.
+  final String? locationId;
+
+  /// The id of the set an improvised sound-only take is attached to, or null.
+  final String? setId;
+
+  /// The free label of a sound-only take, or an empty text.
+  final String label;
+
+  /// The ids of the sequences a sound-only take is attached to.
+  final List<String> sceneIds;
 
   /// The number announced for the take.
   final int takeNumber;
@@ -35,10 +60,25 @@ class OcptTake extends Equatable {
   /// When the take was created.
   final DateTime recordedAt;
 
+  /// Tell whether the take records sound alone.
+  bool get isSoundOnly => kind == OcptTakeKind.soundOnly;
+
+  /// Tell whether the take is a sound-only take improvised on set: it is not a take of any shot,
+  /// whatever its [shotId] says.
+  bool get isImprovisedSoundOnly =>
+      ocptIsImprovisedSoundOnlyTake(kind: kind, id: id, shotId: shotId, takeNumber: takeNumber);
+
   /// Class constructor
   const OcptTake({
     required this.id,
+    this.kind = OcptTakeKind.picture,
+    this.soundOnlyKind,
     required this.shotId,
+    this.relatedTakeId,
+    this.locationId,
+    this.setId,
+    this.label = '',
+    this.sceneIds = const [],
     required this.takeNumber,
     required this.shootingDayId,
     required this.verdict,
@@ -48,10 +88,18 @@ class OcptTake extends Equatable {
     required this.recordedAt,
   });
 
-  /// Build an [OcptTake] from its stored [row], which must name a shot.
-  factory OcptTake.fromRow(OcptTakeRow row) => OcptTake(
+  /// Build an [OcptTake] from its stored [row] and the ids of the sequences [sceneIds] it is
+  /// attached to.
+  factory OcptTake.fromRow(OcptTakeRow row, {List<String> sceneIds = const []}) => OcptTake(
     id: row.id,
-    shotId: row.shotId!,
+    kind: row.kind,
+    soundOnlyKind: row.soundOnlyKind,
+    shotId: row.shotId,
+    relatedTakeId: row.relatedTakeId,
+    locationId: row.locationId,
+    setId: row.setId,
+    label: row.label,
+    sceneIds: sceneIds,
     takeNumber: row.takeNumber,
     shootingDayId: row.shootingDayId,
     verdict: row.result,
@@ -63,13 +111,21 @@ class OcptTake extends Equatable {
 
   /// Get a string representation of the object, useful for debugging and logging.
   @override
-  String toString() => "OcptTake(shotId: $shotId, takeNumber: $takeNumber, verdict: $verdict)";
+  String toString() =>
+      "OcptTake(kind: $kind, shotId: $shotId, takeNumber: $takeNumber, verdict: $verdict)";
 
   /// List the fields that decide equality.
   @override
   List<Object?> get props => [
     id,
+    kind,
+    soundOnlyKind,
     shotId,
+    relatedTakeId,
+    locationId,
+    setId,
+    label,
+    sceneIds,
     takeNumber,
     shootingDayId,
     verdict,

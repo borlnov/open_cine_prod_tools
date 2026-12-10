@@ -21301,5 +21301,26 @@
     "context": "Label of a field in a conflict",
     "type": "text",
     "placeholders": {}
+  },
+  "conflictKindTakeScene": "Sound sequence",
+  "@conflictKindTakeScene": {
+    "description": "Name of the kind of object a sound-only take attached to a sequence is, in a sync conflict",
+    "context": "Sync conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldRelatedTake": "Related take",
+  "@conflictFieldRelatedTake": {
+    "description": "Name of the field naming the take a sound-only take is attached to",
+    "context": "Sync conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldShot": "Shot",
+  "@conflictFieldShot": {
+    "description": "Name of the field naming the shot a take belongs to",
+    "context": "Sync conflict",
+    "type": "text",
+    "placeholders": {}
   }
 }

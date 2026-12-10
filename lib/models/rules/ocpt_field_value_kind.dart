@@ -115,6 +115,7 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
     'media_loads.offloaded_by',
     'take_media.file_number',
     'take_media.lens',
+    'takes.label',
     'breakdown_tags.tagged_text',
     'shooting_slots.label',
     'shooting_slot_crew.custom_label',
@@ -225,6 +226,7 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
     'shots.status',
     'shots.sound_only_kind',
     'takes.result',
+    'takes.sound_only_kind',
     'recording_devices.numbering',
     'recording_inputs.kind',
     'take_media.verdict',
@@ -291,6 +293,10 @@ const _ocptFieldReferenceTargets = <String, String>{
   'budget_allowances.person_id': 'people',
   'storyboard_panels.image_asset_id': 'assets',
   'take_media.load_id': 'media_loads',
+  'takes.shot_id': 'shots',
+  'takes.related_take_id': 'takes',
+  'takes.location_id': 'locations',
+  'takes.set_id': 'sets',
   'recording_inputs.role_id': 'roles',
 };
 

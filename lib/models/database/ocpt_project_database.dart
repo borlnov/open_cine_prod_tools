@@ -42,6 +42,7 @@ import 'package:open_cine_prod_tools/models/database/converters/ocpt_snapshot_re
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_sound_only_kind_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_storyboard_annotation_kind_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_sync_conflict_kind_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_take_kind_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_take_verdict_converter.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v3.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v4.dart';
@@ -118,6 +119,7 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_parked_cha
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_quiet_ticks_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_relay_cursors_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_take_media_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_take_scenes_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_takes_table.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_weekday_mask.dart';
 
@@ -173,6 +175,7 @@ import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:sqlite3/sqlite3.dart' show Database;
 
@@ -276,6 +279,7 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
     OcptRecordingInputsTable,
     OcptMediaLoadsTable,
     OcptTakeMediaTable,
+    OcptTakeScenesTable,
     OcptLocalErasuresTable,
     OcptBreakdownTagsTable,
     OcptSceneBreakdownsTable,

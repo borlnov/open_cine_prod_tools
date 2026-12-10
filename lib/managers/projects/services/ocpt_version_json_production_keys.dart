@@ -583,6 +583,14 @@ abstract final class OcptVersionJsonProductionKeys {
   /// payload format 5 on: what each device recorded of each take.
   static const takeMediaKey = "takeMedia";
 
+  /// This is the key used to stringify or parse the `take_scenes` rows from a JSON object, from
+  /// payload format 5 on: the sequences each sound-only take is attached to.
+  static const takeScenesKey = "takeScenes";
+
+  /// This is the key used to stringify or parse a `takes.relatedTakeId` column from a JSON object,
+  /// from payload format 5 on.
+  static const relatedTakeIdKey = "relatedTakeId";
+
   /// This is the key used to stringify or parse a `recording_devices.numbering` column from a JSON
   /// object, from payload format 5 on.
   static const numberingKey = "numbering";

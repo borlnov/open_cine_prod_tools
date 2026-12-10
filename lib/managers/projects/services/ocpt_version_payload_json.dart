@@ -377,6 +377,15 @@ abstract final class OcptVersionPayloadJson {
               ))
                 OcptVersionOnSetJson.takeMediaFromJson(row),
             ],
+      takeScenes: payloadFormat < 5
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.takeScenesKey,
+              ))
+                OcptVersionOnSetJson.takeSceneFromJson(row),
+            ],
       rowFieldVersions: [
         for (final row in OcptVersionJsonReader.readRows(
           json,

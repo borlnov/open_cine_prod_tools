@@ -126,8 +126,10 @@ abstract final class OcptProjectVersionsRestoreOps {
   /// they were made on, whose reference the deferred foreign keys of the whole restore settle; they
   /// close no cycle either. The four tables of the recording devices follow the takes, in the
   /// order they reference each other: `recording_devices`, then `recording_inputs` (which name a
-  /// recorder and a role) and `media_loads` (which name a device
-  /// and a day), then `take_media` (which name a take, a device and a reel); none closes a cycle.
+  /// recorder and a role) and `media_loads` (which name a device and a day), then `take_media`
+  /// (which name a take, a device and a reel) and `take_scenes` (which name a take and a scene);
+  /// none closes a cycle. A take also names, optionally, a location, a set and another take, which
+  /// the deferred foreign keys of the whole restore settle.
   ///
   /// [payload] arrives already scrubbed of every erased person:
   /// `OcptProjectVersionsService.loadPayload` is what does it, once, for every reader of a payload
@@ -626,6 +628,15 @@ abstract final class OcptProjectVersionsRestoreOps {
       tombstonedOf: (row) => row.copyWith(isDeleted: true),
       stamps: stamps,
     );
+    // The sequences of a sound-only take name a take and a scene, both restored above.
+    await restoreTable(
+      database: database,
+      table: database.ocptTakeScenesTable,
+      payloadRows: payload.takeScenes,
+      rowIdOf: (row) => row.id,
+      tombstonedOf: (row) => row.copyWith(isDeleted: true),
+      stamps: stamps,
+    );
 
     final hasWritten = stamps.hasStamps;
     await stamps.flush(database);
@@ -782,13 +793,14 @@ abstract final class OcptProjectVersionsRestoreOps {
         ..insertAll(database.ocptStoryboardAnnotationsTable, payload.storyboardAnnotations)
         ..insertAll(database.ocptFloorPlanSymbolsTable, payload.floorPlanSymbols)
         ..insertAll(database.ocptFloorPlanArrowsTable, payload.floorPlanArrows)
-        // `takes` references `shots` and `shooting_days`, both inserted above.
+        // `takes` references `shots`, `shooting_days`, `locations` and `sets`, all inserted above.
         ..insertAll(database.ocptTakesTable, payload.takes)
         // The devices and their reels come before the lines that name them.
         ..insertAll(database.ocptRecordingDevicesTable, payload.recordingDevices)
         ..insertAll(database.ocptRecordingInputsTable, payload.recordingInputs)
         ..insertAll(database.ocptMediaLoadsTable, payload.mediaLoads)
         ..insertAll(database.ocptTakeMediaTable, payload.takeMedia)
+        ..insertAll(database.ocptTakeScenesTable, payload.takeScenes)
         ..insertAll(database.ocptRowFieldVersionsTable, payload.rowFieldVersions);
     });
   });

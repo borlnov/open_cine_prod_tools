@@ -2844,5 +2844,8 @@
   "onSetMicKindOther": "Autre",
   "conflictKindMicrophone": "Micro",
   "conflictFieldMicKind": "Genre du micro",
-  "conflictFieldWearer": "Porté par"
+  "conflictFieldWearer": "Porté par",
+  "conflictKindTakeScene": "Séquence d'un son seul",
+  "conflictFieldRelatedTake": "Prise liée",
+  "conflictFieldShot": "Plan"
 }

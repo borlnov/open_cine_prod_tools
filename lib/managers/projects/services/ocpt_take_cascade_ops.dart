@@ -5,13 +5,19 @@
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_media_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_scene_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_sound_only_take.dart';
 
 /// What the deletion of shots owes the takes hanging off them, written inside the caller's own
 /// transaction.
 abstract final class OcptTakeCascadeOps {
-  /// Tombstone every live take of [shotIds], and the lines its recording devices wrote on each: a
-  /// take is a take of its shot and has no meaning without it, and a line belongs to its take.
+  /// Tombstone every live take of [shotIds], and the lines its recording devices wrote on each and
+  /// its links to sequences: a take is a take of its shot and has no meaning without it, and a line
+  /// belongs to its take.
+  ///
+  /// **A sound-only take improvised on set is not a take of the shot** it is attached to: it stays,
+  /// and only loses that attachment, and the one to a take that goes with the shot.
   ///
   /// **Unguarded**, exactly as `OcptStoryboardService.tombstonePanelsOfShot` is: its callers have
   /// already refused the write on a preview connection and are already inside the transaction that
@@ -30,18 +36,58 @@ abstract final class OcptTakeCascadeOps {
     final rows = await (database.select(
       database.ocptTakesTable,
     )..where((table) => table.shotId.isIn(shotIds) & table.isDeleted.not())).get();
+    bool isImprovised(OcptTakeRow row) => ocptIsImprovisedSoundOnlyTake(
+      kind: row.kind,
+      id: row.id,
+      shotId: row.shotId,
+      takeNumber: row.takeNumber,
+    );
+    final buried = [
+      for (final row in rows)
+        if (!isImprovised(row)) row,
+    ];
+    final buriedIds = [for (final row in buried) row.id];
     await OcptTakeMediaOps.tombstoneLinesOfTakes(
       database: database,
-      takeIds: [for (final row in rows) row.id],
+      takeIds: buriedIds,
       stamps: stamps,
     );
-    for (final row in rows) {
+    await OcptTakeSceneOps.tombstoneLinksOfTakes(
+      database: database,
+      takeIds: buriedIds,
+      stamps: stamps,
+    );
+    for (final row in buried) {
       await OcptRowStampService.writeAndStamp(
         database: database,
         table: database.ocptTakesTable,
         rowId: row.id,
         current: row,
         next: row.copyWith(isDeleted: true),
+        stamps: stamps,
+      );
+    }
+
+    await OcptTakeSceneOps.clearRelatedTakes(
+      database: database,
+      takeIds: buriedIds,
+      stamps: stamps,
+    );
+    for (final row in rows) {
+      if (!isImprovised(row)) {
+        continue;
+      }
+
+      // Read again: clearing the related take may have rewritten this very row.
+      final current = await (database.select(
+        database.ocptTakesTable,
+      )..where((table) => table.id.equals(row.id))).getSingle();
+      await OcptRowStampService.writeAndStamp(
+        database: database,
+        table: database.ocptTakesTable,
+        rowId: row.id,
+        current: current,
+        next: current.copyWith(shotId: const Value(null)),
         stamps: stamps,
       );
     }

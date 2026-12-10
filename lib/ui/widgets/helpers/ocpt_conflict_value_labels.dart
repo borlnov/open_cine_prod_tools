@@ -92,7 +92,7 @@ String? _enumLabel(Tr tr, String column, String raw) => switch (column) {
   ),
   'recording_inputs.kind' => _named(OcptMicKind.values, raw, (v) => ocptMicKindLabel(tr, v)),
   'shots.status' => _named(OcptShotStatus.values, raw, (v) => ocptShotStatusLabel(tr, v)),
-  'shots.soundOnlyKind' => _named(
+  'shots.soundOnlyKind' || 'takes.soundOnlyKind' => _named(
     OcptSoundOnlyKind.values,
     raw,
     (v) => ocptSoundOnlyKindLabel(tr, v),

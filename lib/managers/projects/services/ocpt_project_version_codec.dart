@@ -46,9 +46,9 @@ import 'package:open_cine_prod_tools/types/ocpt_project_version_payload_status.d
 /// "Consequences" section, spell out why remapping was turned down). The 0.3.0 release froze format
 /// 4, which adds the storyboard and floor plan tables — additive, so a pre-4 payload decodes with
 /// its five new lists empty. Format 5, still open, adds the columns of the shot list to the `shots`
-/// rows and the `takes`, `recording_devices`, `recording_inputs`, `media_loads` and `take_media`
-/// tables — additive, so a pre-5 payload decodes with each of the columns at its default and the
-/// five tables empty. The
+/// rows and the `takes`, `recording_devices`, `recording_inputs`, `media_loads`, `take_media` and
+/// `take_scenes` tables — additive, so a pre-5 payload decodes with each of the columns at its
+/// default and the six tables empty. The
 /// retired format-1, format-2 and format-3 shapes are pinned
 /// in the digest-changes-budget-and-decoding test of the codec (under
 /// `test/managers/projects/services/`), per the guidance below;
@@ -253,6 +253,9 @@ class OcptProjectVersionCodec extends AbsOcptService {
     OcptVersionJsonProductionKeys.takeMediaKey: [
       for (final row in payload.takeMedia) OcptVersionOnSetJson.takeMediaToJson(row),
     ],
+    OcptVersionJsonProductionKeys.takeScenesKey: [
+      for (final row in payload.takeScenes) OcptVersionOnSetJson.takeSceneToJson(row),
+    ],
     OcptVersionJsonProductionKeys.projectDictionaryWordsKey: [
       for (final row in payload.projectDictionaryWords)
         OcptVersionResourcesJson.projectDictionaryWordToJson(row),
@@ -414,7 +417,8 @@ class OcptProjectVersionCodec extends AbsOcptService {
   ///   whole day's takes, their verdicts and their circles, would hash identically to a shoot that
   ///   never started, and so are `recording_devices`, `recording_inputs`, `media_loads` and
   ///   `take_media`: the microphones, the numbers
-  ///   of the files and the opinions on them are part of what a version must be able to bring back;
+  ///   of the files and the opinions on them are part of what a version must be able to bring back,
+  ///   and so is `take_scenes`, the sequences a sound-only take is attached to;
   /// - **out**: `rowFieldVersions`, whose per-column stamps change on every restore without the
   ///   content changing, and `pageSetup.margins`, an app-wide rendering preference rather than
   ///   project state.
@@ -678,6 +682,11 @@ class OcptProjectVersionCodec extends AbsOcptService {
         payload.takeMedia,
         primaryKeyOf: (row) => row.id,
         toJson: OcptVersionOnSetJson.takeMediaToJson,
+      ),
+      OcptVersionJsonProductionKeys.takeScenesKey: _canonicalRows(
+        payload.takeScenes,
+        primaryKeyOf: (row) => row.id,
+        toJson: OcptVersionOnSetJson.takeSceneToJson,
       ),
       OcptVersionJsonProductionKeys.pageFormatKey: payload.pageSetup.format.name,
       OcptVersionJsonProductionKeys.settingsJsonKey: payload.settingsJson,

@@ -158,6 +158,7 @@ final Map<String, OcptPlaceSpec> _ocptPlaceSpecs = {
     parents: [('take_id', 'takes')],
     nameFrom: ('device_id', 'recording_devices'),
   ),
+  'take_scenes': _spec(parents: [('take_id', 'takes')], nameFrom: ('scene_id', 'scenes')),
   'project_dictionary_words': _spec(textColumns: ['word']),
 };
 
