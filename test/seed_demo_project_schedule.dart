@@ -7,13 +7,16 @@ import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_sound_only_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_sound_only_take.dart';
 import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_slot_anchor_edge.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 import 'ocpt_result_expectations.dart';
@@ -287,6 +290,43 @@ Future<void> seedSchedule({
       .valueOrFail;
   await mediaService
       .setTakeHasSound(database: database, takeId: mosTakeId, hasSound: false, slateCode: "")
+      .okOrFail;
+
+  // Two sounds improvised on set: an ambience of the pier, recorded between set-ups and attached
+  // to its set, and a line the actors repeated without the camera, attached to the shot of the day.
+  final soundOnlyService = OcptOnSetSoundOnlyService(
+    logger: const SilentLogger(),
+    deviceId: scheduleService.deviceId,
+  );
+  await Future<void>.delayed(const Duration(milliseconds: 2));
+  final ambienceId = await soundOnlyService
+      .createSoundOnly(
+        database: database,
+        shootingDayId: day1,
+        kind: OcptSoundOnlyKind.ambience,
+        attachments: OcptSoundOnlyAttachments(setId: pierSetId),
+      )
+      .valueOrFail;
+  await soundOnlyService
+      .setLabel(database: database, takeId: ambienceId, label: "Gulls and rigging")
+      .okOrFail;
+  await onSetService
+      .setTakeDuration(database: database, takeId: ambienceId, durationMs: 62000)
+      .okOrFail;
+  await Future<void>.delayed(const Duration(milliseconds: 2));
+  final linesId = await soundOnlyService
+      .createSoundOnly(
+        database: database,
+        shootingDayId: day1,
+        kind: OcptSoundOnlyKind.wildLines,
+        attachments: OcptSoundOnlyAttachments(shotId: shotOfTheDay),
+      )
+      .valueOrFail;
+  await onSetService
+      .setTakeVerdict(database: database, takeId: linesId, verdict: OcptTakeVerdict.good)
+      .okOrFail;
+  await onSetService
+      .setTakeDuration(database: database, takeId: linesId, durationMs: 18000)
       .okOrFail;
 
   final day1Pier = (await scheduleService
