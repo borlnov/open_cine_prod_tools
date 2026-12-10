@@ -8,9 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_sound_only_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_tags_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sound_only_take.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_take_tag_vocabulary.dart';
 import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
@@ -279,6 +281,39 @@ Future<void> seedSchedule({
         takeId: takeIds[2],
         deviceId: recorder,
         verdict: OcptTakeVerdict.good,
+      )
+      .okOrFail;
+
+  // The script supervisor noted the three takes: the first two are false starts, the second
+  // one also lost a line of the text said by the first wearer of a microphone, and the circled one
+  // is the one to keep.
+  final tagsService = OcptOnSetTagsService(
+    logger: const SilentLogger(),
+    deviceId: scheduleService.deviceId,
+  );
+  OcptTakeTagChoice phrase(String key) => OcptTakeTagChoice.phrase(ocptTakeTagPhraseOf(key)!);
+  await tagsService
+      .addTag(database: database, takeId: takeIds[0], choice: phrase(ocptFalseStartPhraseKey))
+      .okOrFail;
+  await tagsService
+      .addTag(database: database, takeId: takeIds[1], choice: phrase(ocptFalseStartPhraseKey))
+      .okOrFail;
+  await tagsService
+      .addTag(
+        database: database,
+        takeId: takeIds[1],
+        choice: phrase('textChanged'),
+        roleId: media.wearers.first.roleId,
+      )
+      .okOrFail;
+  await tagsService
+      .addTag(database: database, takeId: takeIds[2], choice: phrase('preferred'))
+      .okOrFail;
+  await tagsService
+      .addTag(
+        database: database,
+        takeId: takeIds[2],
+        choice: OcptTakeTagChoice.typed('Boat in the back'),
       )
       .okOrFail;
 
