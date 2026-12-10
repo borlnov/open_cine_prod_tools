@@ -7,12 +7,15 @@ import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_media_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_scene_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_sound_only_take.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_number.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 /// Reads and writes what the on-set mode keeps of the shoot itself: the shot being shot on each
@@ -21,6 +24,13 @@ import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 /// A shot's own status (validated, to redo) is not written here: it is the shot list's column, and
 /// `OcptShotListService.updateShot` writes it, so the shot list and the schedule follow without
 /// anything else to tell.
+///
+/// A **planned sound-only shot** (a shot with a `soundOnlyKind`) is shot like any other: its takes
+/// are keyed over the shot and the number, kind sound-only, with the nature and the label of the
+/// shot copied onto them and the sequence of the shot attached to them. They get recorder lines
+/// only. A sound-only take improvised on set is written by `OcptOnSetSoundOnlyService` and is never
+/// a take of a shot, whatever shot it is attached to: every count of the takes of a shot here
+/// leaves it out.
 ///
 /// **The number of a take is computed, never stored apart.** The next one is the highest number
 /// among the shot's live takes plus one ([ocptNextTakeNumber]), and a take's id is deterministic
@@ -85,20 +95,23 @@ class OcptOnSetService extends AbsOcptService {
     });
   });
 
-  /// Get every live take of the project, ordered by shot then by take number.
+  /// Get every live take of the project, ordered by shot then by take number: the takes of the
+  /// shots, the takes of the planned sound-only shots and the sound-only takes improvised on set,
+  /// which come first, with no shot or with the one they are attached to.
   @useResult
   Future<OcptDatabaseResult<List<OcptTake>>> loadTakes({required OcptProjectDatabase database}) =>
       guardResult("loadTakes", () async {
         final rows =
             await (database.select(database.ocptTakesTable)
-                  ..where((table) => table.isDeleted.equals(false) & table.shotId.isNotNull())
+                  ..where((table) => table.isDeleted.equals(false))
                   ..orderBy([
                     (table) => OrderingTerm.asc(table.shotId),
                     (table) => OrderingTerm.asc(table.takeNumber),
                   ]))
                 .get();
+        final sceneIds = await OcptTakeSceneOps.liveSceneIdsByTake(database);
 
-        return [for (final row in rows) OcptTake.fromRow(row)];
+        return [for (final row in rows) OcptTake.fromRow(row, sceneIds: sceneIds[row.id] ?? [])];
       });
 
   /// Create the next take of [shotId], made on the shooting day [shootingDayId], and return its id.
@@ -137,11 +150,22 @@ class OcptOnSetService extends AbsOcptService {
         return null;
       }
 
-      final liveTakes =
-          await (database.select(database.ocptTakesTable)
-                ..where((table) => table.shotId.equals(shotId) & table.isDeleted.equals(false))
-                ..orderBy([(table) => OrderingTerm.asc(table.takeNumber)]))
-              .get();
+      final liveTakes = [
+        for (final row
+            in await (database.select(database.ocptTakesTable)
+                  ..where((table) => table.shotId.equals(shotId) & table.isDeleted.equals(false))
+                  ..orderBy([(table) => OrderingTerm.asc(table.takeNumber)]))
+                .get())
+          // An improvised sound-only take attached to the shot is not one of its takes.
+          if (!ocptIsImprovisedSoundOnlyTake(
+            kind: row.kind,
+            id: row.id,
+            shotId: row.shotId,
+            takeNumber: row.takeNumber,
+          ))
+            row,
+      ];
+      final isSoundOnly = shot.soundOnlyKind != null;
       final number = ocptNextTakeNumber(
         liveNumbers: [for (final take in liveTakes) take.takeNumber],
         skipTo: skipTo,
@@ -159,7 +183,10 @@ class OcptOnSetService extends AbsOcptService {
         current: current,
         next: OcptTakeRow(
           id: id,
+          kind: isSoundOnly ? OcptTakeKind.soundOnly : OcptTakeKind.picture,
+          soundOnlyKind: shot.soundOnlyKind,
           shotId: shotId,
+          label: isSoundOnly ? shot.framing : '',
           takeNumber: number,
           shootingDayId: shootingDayId,
           result: OcptTakeVerdict.undecided,
@@ -173,15 +200,32 @@ class OcptOnSetService extends AbsOcptService {
         ),
         stamps: stamps,
       );
-      await OcptTakeMediaOps.prefillTake(
-        database: database,
-        stamps: stamps,
-        takeId: id,
-        takeNumber: number,
-        shootingDayId: shootingDayId,
-        slateCode: slateCode,
-        hasSound: !shot.isMos,
-      );
+      if (isSoundOnly) {
+        await OcptTakeMediaOps.prefillRecorders(
+          database: database,
+          stamps: stamps,
+          takeId: id,
+          takeNumber: number,
+          shootingDayId: shootingDayId,
+          slateCode: slateCode,
+        );
+        await OcptTakeSceneOps.writeSceneIds(
+          database: database,
+          stamps: stamps,
+          takeId: id,
+          sceneIds: {if (shot.sceneId != null) shot.sceneId!},
+        );
+      } else {
+        await OcptTakeMediaOps.prefillTake(
+          database: database,
+          stamps: stamps,
+          takeId: id,
+          takeNumber: number,
+          shootingDayId: shootingDayId,
+          slateCode: slateCode,
+          hasSound: !shot.isMos,
+        );
+      }
       await stamps.flush(database);
 
       return id;
@@ -255,11 +299,23 @@ class OcptOnSetService extends AbsOcptService {
       database,
       takeId,
       (row) => row.copyWith(isDeleted: true),
-      onWritten: (stamps) => OcptTakeMediaOps.tombstoneLinesOfTakes(
-        database: database,
-        takeIds: [takeId],
-        stamps: stamps,
-      ),
+      onWritten: (stamps) async {
+        await OcptTakeMediaOps.tombstoneLinesOfTakes(
+          database: database,
+          takeIds: [takeId],
+          stamps: stamps,
+        );
+        await OcptTakeSceneOps.tombstoneLinksOfTakes(
+          database: database,
+          takeIds: [takeId],
+          stamps: stamps,
+        );
+        await OcptTakeSceneOps.clearRelatedTakes(
+          database: database,
+          takeIds: [takeId],
+          stamps: stamps,
+        );
+      },
     ),
   );
 

@@ -283,7 +283,9 @@ abstract final class OcptTakeMediaOps {
   /// has none), or named after the slate when the recorder numbers that way.
   ///
   /// The last line of the recorder is the one of the other takes recorded last, whichever shot it
-  /// was on. A recorder that has a line on [takeId] already is left as it is.
+  /// was on. A recorder that has a line on [takeId] already is left as it is. A sound-only take
+  /// ([isSoundOnly]) has no slate: a recorder naming its files after it is proposed the prefix of
+  /// its last number and the rest is left to type.
   static Future<void> writeRecorderLine({
     required OcptProjectDatabase database,
     required OcptRowStampService stamps,
@@ -292,6 +294,7 @@ abstract final class OcptTakeMediaOps {
     required int takeNumber,
     required String shootingDayId,
     required String slateCode,
+    bool isSoundOnly = false,
   }) async {
     final recordedAt = await recordedAtOfLiveTakes(database);
     final own = [
@@ -322,7 +325,9 @@ abstract final class OcptTakeMediaOps {
       dayFolderLabel: dayLabel,
       lastFolderLabel: lastFolder,
       lastNumber: last?.fileNumber,
-      slateNumber: ocptSlateFileNumber(shotCode: slateCode, takeNumber: takeNumber),
+      slateNumber: isSoundOnly
+          ? ocptSoundOnlySlatePrefix(last?.fileNumber)
+          : ocptSlateFileNumber(shotCode: slateCode, takeNumber: takeNumber),
     );
     final folderId = proposed.continuesFolder && last?.loadId != null
         ? last!.loadId!
@@ -386,7 +391,8 @@ abstract final class OcptTakeMediaOps {
   }
 
   /// Give the take [takeId] the lines of the sound recorders (see [prefillTake]), declaring the
-  /// first recorder when the project has none.
+  /// first recorder when the project has none. A sound-only take ([isSoundOnly]) is given recorder
+  /// lines alone, and consumes the next number of each recorder like any take with sound.
   static Future<void> prefillRecorders({
     required OcptProjectDatabase database,
     required OcptRowStampService stamps,
@@ -394,6 +400,7 @@ abstract final class OcptTakeMediaOps {
     required int takeNumber,
     required String shootingDayId,
     required String slateCode,
+    bool isSoundOnly = false,
   }) async {
     var recorders = await liveDevices(database, OcptRecordingDeviceKind.soundRecorder);
     if (recorders.isEmpty) {
@@ -451,6 +458,7 @@ abstract final class OcptTakeMediaOps {
         takeNumber: takeNumber,
         shootingDayId: shootingDayId,
         slateCode: slateCode,
+        isSoundOnly: isSoundOnly,
       );
     }
   }

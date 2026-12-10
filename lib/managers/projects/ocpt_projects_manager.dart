@@ -34,6 +34,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_sound_only_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_dictionary_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_file_compatibility_service.dart';
@@ -89,18 +90,11 @@ class OcptProjectsManagerBuilder extends AbsLifeCycleFactory<OcptProjectsManager
 /// [currentProjectStream]. Everything specific to reading/writing a screenplay's text, its scene
 /// index, its shot list, its named versions, its resources catalogue (the address book, the cast,
 /// locations and elements), the breakdown pass tagging that catalogue against the screenplay, the
-/// shooting schedule, or the project's own spell-check lexicon is delegated to
-/// [screenplayService], [sceneIndexService], [shotListService], [shotCoverageService],
-/// [projectVersionsService], [peopleService], [roleIndexService], [roleCandidatesService],
-/// [locationsService], [elementsService], [breakdownService], [scheduleService], [assetsService],
-/// [storyboardService], [floorPlanService], [projectDictionaryService], [projectPackageService],
-/// [projectFileCompatibilityService], [budgetQuoteService], [budgetJournalService],
-/// [budgetFinancingService], [budgetAllowancesService] and [budgetSharingService], the
-/// twenty-three services this manager owns and wires together: this manager itself is only
-/// responsible for the lifecycle of the project file (create/open/move/close), for keeping the
-/// properties manager's recent-projects list in sync, and for handing those services the facts
-/// only it holds — the open project's database, the app version, this replica's device id and the
-/// app-wide page margins.
+/// shooting schedule, the takes shot on set or the project's own spell-check lexicon is delegated
+/// to the services this manager owns and wires together (the public `…Service` fields below): it
+/// is itself only responsible for the lifecycle of the project file (create/open/move/close), for
+/// keeping the recent-projects list in sync, and for handing those services what only it holds
+/// (the open database, the app version, the device id and the page margins).
 ///
 /// **No project file reaches drift before [probeProjectFile] has read it.** A file written by
 /// another build never opens as it comes: an older one is migrated in place only once the user has
@@ -221,6 +215,9 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
 
   /// The service used to read and write the cameras, their reels and the line of each take.
   final OcptOnSetMediaService onSetMediaService;
+
+  /// The service used to read and write the sound-only takes improvised on set.
+  final OcptOnSetSoundOnlyService onSetSoundOnlyService;
 
   /// The takes being timed and when each started, kept while the on-set mode is left.
   final OcptTakeTimers takeTimers;
@@ -370,6 +367,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
        breakdownService = services.breakdownService,
        onSetService = services.onSetService,
        onSetMediaService = services.onSetMediaService,
+       onSetSoundOnlyService = services.onSetSoundOnlyService,
        takeTimers = OcptTakeTimers(),
        scheduleService = services.scheduleService;
 
@@ -403,6 +401,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     await scheduleService.initLifeCycle();
     await onSetService.initLifeCycle();
     await onSetMediaService.initLifeCycle();
+    await onSetSoundOnlyService.initLifeCycle();
 
     _logger.i("The projects manager started");
   }
@@ -969,6 +968,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     }
 
     await _currentProject.disposeLifeCycle();
+    await onSetSoundOnlyService.disposeLifeCycle();
     await onSetMediaService.disposeLifeCycle();
     await onSetService.disposeLifeCycle();
     await scheduleService.disposeLifeCycle();

@@ -5,6 +5,7 @@
 import 'package:open_cine_prod_tools/models/ocpt_schedule_plan_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day_block.dart';
+import 'package:open_cine_prod_tools/models/ocpt_shooting_slot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 
@@ -130,4 +131,23 @@ OcptShot? ocptOnSetShotAfter(List<OcptOnSetLine> lines, String shotId) {
   final index = shots.indexWhere((shot) => shot.id == shotId);
 
   return index < 0 || index + 1 >= shots.length ? null : shots[index + 1];
+}
+
+/// Get the slot of day [dayId] the shot [shotId] is placed in, or null when no block of the day
+/// places it in a slot.
+OcptShootingSlot? ocptOnSetSlotOfShot(OcptSchedulePlanSnapshot plan, String dayId, String shotId) {
+  final blocks = plan.schedule.blocksByDayId[dayId] ?? const <OcptShootingDayBlock>[];
+  final slots = plan.schedule.slotsByDayId[dayId] ?? const <OcptShootingSlot>[];
+  for (final block in blocks) {
+    if (block.shotId != shotId) {
+      continue;
+    }
+    for (final slot in slots) {
+      if (slot.id == block.slotId) {
+        return slot;
+      }
+    }
+  }
+
+  return null;
 }

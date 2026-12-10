@@ -49,6 +49,15 @@ String ocptSlateFileNumber({required String shotCode, required int takeNumber}) 
   return code.isEmpty ? take : '$code-$take';
 }
 
+/// Get what a recorder naming its files after the slate is proposed for a sound-only take, which
+/// has no shot and no slate: the prefix of its [lastNumber] (`2-3-` of `2-3-T04`), whose rest is
+/// left to type, or nothing when it has none.
+String ocptSoundOnlySlatePrefix(String? lastNumber) {
+  final index = lastNumber?.lastIndexOf('-') ?? -1;
+
+  return index < 0 ? '' : lastNumber!.substring(0, index + 1);
+}
+
 /// Get the short name a new sound recorder is proposed: `Son`, then `Son 2`, `Son 3`… the first one
 /// that none of [usedLabels] has, case apart.
 String ocptNextRecorderLabel(Iterable<String> usedLabels) {
