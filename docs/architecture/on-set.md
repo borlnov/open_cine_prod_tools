@@ -63,6 +63,35 @@ Following the shoot from the set: which shot is being shot today, and whether it
   (`OcptOnSetMediaService.deleteDevice` answers false), and deleting a recorder buries its
   microphones. **The opinion of a device is its own**:
   it never changes the verdict of the script supervisor on the take.
+- **Sound-only takes.** A take is a `picture` or a `soundOnly` one (`takes.kind`, `OcptTakeKind`).
+  A sound-only take also carries its nature (`soundOnlyKind`: lines, ambience, room tone, effect),
+  a free `label`, and what it is attached to: a shot (`shotId`) and one of its takes
+  (`relatedTakeId`), a location (`locationId`), a set (`setId`) and any number of sequences, which
+  are the rows of the synchronised table **`take_scenes`** (a deterministic id on the take and the
+  sequence, `OcptTakeSceneOps`; a detached sequence is a tombstone). `take_scenes` follows
+  `take_media` everywhere: the version payload (format 5), its digest, `applyPayload`,
+  `hydratePreview`, the version JSON and the conflict registries.
+  - **Two kinds of sound-only take share the table.** The take of a *planned* sound-only shot (a
+    shot with a `soundOnlyKind`) is keyed like a picture take on its shot, copies the nature and
+    the title of the shot (its `framing`) and is proposed an attachment to the sequence of the
+    shot. A take *improvised* on set has the id `ocptSoundOnlyTakeId`, a hash of the day and its
+    number, numbered per day across every nature, and is attached to nothing by default. The two
+    are told apart without a column: a sound-only take whose id is not the one of its shot's take
+    is improvised (`ocptIsImprovisedSoundOnlyTake`).
+  - **An improvised take may name a shot and is still not a take of it.** Everything that counts
+    or lists the takes of a shot (the take body, the next number, the circled check, the status
+    bar, the validation, the camera lines) therefore reads `takesByShotId` of the mode state,
+    which holds the picture takes and the takes of a planned sound-only shot only; the improvised
+    ones are the separate `soundOnlyTakes` list. Deleting a shot buries its own takes and only
+    loses the improvised one's attachment, and a take it was related to loses that link too.
+  - A sound-only take has recorder lines only (`prefillRecorders` with `isSoundOnly`; the recorder
+    `Son` is born when there is none) and consumes the next number of each recorder. A recorder
+    numbering after the slate is proposed the prefix of its last number, the rest left to type.
+  - **The script verdict and `Circled` exist for lines only** (`ocptSoundOnlyHasVerdict`); an
+    ambience, a room tone and an effect carry neither. The attachments proposed at creation come
+    from `ocptProposeSoundOnlyAttachments`: lines go to the current shot (and to its last take when
+    a recorder said it was no good for sound), an ambience or a room tone to the set of the
+    shot's slot, else to its location, an effect to the current sequence.
 - `OcptOnSetService` (`lib/managers/projects/services/`) reads and writes both, answering an
   `OcptDatabaseStatus` like every project service, and refuses a write on a read-only preview.
 - **What validating a shot writes is the shot list's own `status` column**
@@ -257,8 +286,27 @@ when the push at once stops working and never because the machine was slow.
 - **The bottom bar** holds `Takes` (the log), the central gesture and `Next up`. The gesture is
   `+ Take n` unless another shot is looked at (`Live ▸`) or the shot is validated and a next one
   exists (`{done}/{total} ▸`); that precedence is the order of the sentence.
-- **The log** (`Takes`) lists the takes of the shot shown, most recent first: the circled number,
-  the verdict, the duration. Its header's `?` opens the legend. It is `This shot` only.
+- **The log** (`Takes`) has three 48-pixel segments. `This shot` lists the takes of the shot shown,
+  most recent first: the circled number, the verdict, the duration. `The sequence` lists the other
+  shots of its sequence that have takes, one 56-pixel line each (the code, the value, the status
+  and `3 takes · take 3 circled`); a tap makes the shot the one looked at. `Sound only` starts with
+  `New sound only` then lists the day's improvised takes (`Sound only 2 · Ambience`, the duration,
+  the label and what it is attached to). Its header's `?` opens the legend.
+- **A sound only improvised.** `New sound only` opens a short sheet of four 64-pixel buttons
+  (`Lines`, `Ambience`, `Set silence`, `Noise`); a tap creates the take, starts its timer and
+  shows its sheet. The sheet holds the timer, the verdict row (lines only), the devices line
+  (recorders only, with no `With sound` control), a one-line label field (written once the typing
+  pauses, like every typed edit of a view bloc) and `Attached to`: one chip with a cross per
+  attachment, or `Attached to nothing`, and `Attach…`, which offers sequences (a checklist, the
+  day's first), a shot (the episode's shots by sequence, then its takes as chips when it has
+  some), a location or a set. The `⋯` of its header deletes it, confirmed through
+  `OcptConfirmDialog` which `OcptOnSetSoundOnlyPanel` opens. While one runs and the live shot is
+  something else, a 56-pixel line `Sound only 3 in progress` at the head of the body reopens it.
+  Its view bloc is `OcptOnSetSoundOnlyBloc`. It is called `Sound only 1` in its own sheet and
+  `J2 · Sound only 1` everywhere else.
+- **A planned sound-only shot** is the live shot like any other: the banner shows a microphone,
+  the body reads `Sound only 1 · take 1` with `Ambience · no picture`, the central gesture is
+  `+ Sound only` and the validation button is `Validate sound only`.
 - **The marks** are three widgets of `lib/ui/widgets/`, never mistaken for each other: the verdict is
   a coloured rectangle carrying its word (`OcptVerdictMark`), a device's opinion is a square
   carrying an icon and never a word (`OcptDeviceOpinionMark`), and a circled take is its number in
@@ -268,7 +316,7 @@ when the push at once stops working and never because the machine was slow.
 
 ## What is not here
 
-Sound-only takes, a take's tags or notes naming a microphone, the cards table and the offload are
+A take's tags or notes naming a microphone, the cards table and the offload are
 absent, not greyed out; so are roles and card tracking in the day sheet,
 a `New shot` gesture, folds, the log of the other shots and of the day, and the screenplay text and
 continuity tabs.
