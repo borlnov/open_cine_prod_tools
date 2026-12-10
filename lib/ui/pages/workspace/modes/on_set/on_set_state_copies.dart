@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/models/ocpt_on_set_places.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
+import 'package:open_cine_prod_tools/models/ocpt_take_tag.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_selection_cause.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
@@ -29,6 +30,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     required Map<String, List<OcptTake>> takesByShotId,
     required List<OcptTake> soundOnlyTakes,
     required OcptOnSetPlaces places,
+    List<OcptTakeTag> tags = const [],
     required OcptOnSetMedia media,
     required String? selectedDayId,
     required OcptOnSetTextSize textSize,
@@ -43,6 +45,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     takesByShotId: takesByShotId,
     soundOnlyTakes: soundOnlyTakes,
     places: places,
+    tags: tags,
     media: media,
     selectedDayId: selectedDayId,
     forceSelectedDayIdValue: true,
@@ -99,12 +102,14 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     required Map<String, List<OcptTake>>? takesByShotId,
     required List<OcptTake>? soundOnlyTakes,
     required OcptOnSetPlaces? places,
+    List<OcptTakeTag>? tags,
     required OcptOnSetMedia? media,
   }) => copyWith(
     activeShots: activeShots,
     takesByShotId: takesByShotId,
     soundOnlyTakes: soundOnlyTakes,
     places: places,
+    tags: tags,
     media: media,
     reloadEpoch: reloadEpoch + 1,
   );

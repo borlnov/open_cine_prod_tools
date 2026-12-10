@@ -287,6 +287,7 @@ String? ocptConflictObjectKindLabel(Tr tr, String tableName) => switch (tableNam
   'media_loads' => tr.conflictKindReel,
   'take_media' => tr.conflictKindRecordedFile,
   'take_scenes' => tr.conflictKindTakeScene,
+  'take_tags' => tr.conflictKindTakeTag,
   'sync_devices' => tr.conflictKindDevice,
   'scenes' => tr.conflictKindScene,
   'shots' => tr.conflictKindShot,

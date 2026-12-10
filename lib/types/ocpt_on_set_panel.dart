@@ -28,4 +28,8 @@ enum OcptOnSetPanel {
 
   /// The sheet of a sound-only take improvised on set.
   soundOnly,
+
+  /// The notes of a take: the tags on it, the most used ones, the families and the field typing a
+  /// note.
+  notes,
 }

@@ -37,10 +37,12 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_live_band.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_next_up_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_no_day_screen.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_notes_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_skip_take_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sound_only_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_devices_line.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_notes.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_takes_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
@@ -169,6 +171,13 @@ class _OcptOnSetDayColumn extends StatelessWidget {
               OcptOnSetPanel.takes => OcptOnSetTakesSheet(
                 shotCode: state.shownShot == null ? '' : ocptShotCodeLabelOf(tr, state.shownShot!),
                 takes: state.shownShot == null ? const [] : state.takesOf(state.shownShot!.id),
+                tagTextsByTakeId: {
+                  for (final take
+                      in state.shownShot == null
+                          ? const <OcptTake>[]
+                          : state.takesOf(state.shownShot!.id))
+                    take.id: ocptOnSetTagsJoined(tr, state, take),
+                },
                 sequenceRows: _sequenceRows(tr, state, modeBloc),
                 soundOnlyRows: [
                   for (final take in state.soundOnlyTakesOfDay)
@@ -208,6 +217,7 @@ class _OcptOnSetDayColumn extends StatelessWidget {
               OcptOnSetPanel.devices => OcptOnSetDevicesPanel(state: state),
               OcptOnSetPanel.soundOnlyKinds ||
               OcptOnSetPanel.soundOnly => OcptOnSetSoundOnlyPanel(state: state),
+              OcptOnSetPanel.notes => OcptOnSetNotesPanel(state: state),
               OcptOnSetPanel.none => _OcptOnSetShotArea(
                 state: state,
                 takesState: takesState,
@@ -403,6 +413,7 @@ class _OcptOnSetShotArea extends StatelessWidget {
             timerStartedAt: take == null ? null : takesState.startedAtByTakeId[take.id],
             hasCircledTake: takes.any((candidate) => candidate.isCircled),
             devicesLine: take == null ? null : OcptOnSetTakeDevicesLine(state: state, take: take),
+            notes: take == null ? null : OcptOnSetTakeNotes(state: state, take: take),
             soundOnlyTitle: !current.isSoundOnly || take == null
                 ? null
                 : tr.onSetSoundOnlyTakeTitle(

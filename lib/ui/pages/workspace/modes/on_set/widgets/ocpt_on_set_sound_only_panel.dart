@@ -23,6 +23,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sound_only_kinds_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sound_only_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_devices_line.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_notes.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
@@ -196,6 +197,7 @@ class _OcptOnSetSoundOnlyBody extends StatelessWidget {
       hasVerdict: hasVerdict,
       initialLabel: soundState.pendingLabels[take.id] ?? take.label,
       devicesLine: OcptOnSetTakeDevicesLine(state: state, take: take),
+      notes: OcptOnSetTakeNotes(state: state, take: take),
       attachments: OcptOnSetAttachments(
         chips: [
           for (final chip in _attachmentLabels(tr, state, take))

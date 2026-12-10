@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dar
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_sound_only_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_tags_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
@@ -23,6 +24,7 @@ import 'package:open_cine_prod_tools/models/ocpt_on_set_places.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
+import 'package:open_cine_prod_tools/models/ocpt_take_tag.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -75,6 +77,9 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
   /// The service used to read the locations and the sets a sound can be attached to.
   final OcptOnSetSoundOnlyService _onSetSoundOnlyService;
 
+  /// The service used to read the notes of the takes.
+  final OcptOnSetTagsService _onSetTagsService;
+
   /// {@template open_cine_prod_tools.modeBlocConstructor}
   /// Class constructor, each collaborator defaulting to the one the global manager registered.
   /// {@endtemplate}
@@ -88,6 +93,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     OcptOnSetService? onSetService,
     OcptOnSetMediaService? onSetMediaService,
     OcptOnSetSoundOnlyService? onSetSoundOnlyService,
+    OcptOnSetTagsService? onSetTagsService,
   }) : _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
        _propertiesManager = propertiesManager ?? globalGetIt().get<OcptPropertiesManager>(),
        _routerManager = routerManager ?? globalGetIt().get<OcptRouterManager>(),
@@ -109,6 +115,9 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
        _onSetSoundOnlyService =
            onSetSoundOnlyService ??
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetSoundOnlyService,
+       _onSetTagsService =
+           onSetTagsService ??
+           (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetTagsService,
        super(OcptOnSetState.init());
 
   /// {@macro act_flutter_utility.BlocForMixin.registerMixinEvents}
@@ -175,6 +184,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     Map<String, List<OcptTake>>? takesByShotId;
     List<OcptTake>? soundOnlyTakes;
     OcptOnSetPlaces? places;
+    List<OcptTakeTag>? tags;
     OcptOnSetMedia? media;
 
     // A switch statement over an enum must name every value: a scope added to the enum does not
@@ -211,7 +221,13 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
             return false;
           }
 
+          final tagsRead = await _onSetTagsService.loadTags(database: project.database);
+          if (tagsRead.isError) {
+            return false;
+          }
+
           activeShots = read.value;
+          tags = tagsRead.value;
           takesByShotId = _groupByShot(takesRead.value!);
           soundOnlyTakes = _improvised(takesRead.value!);
           places = placesRead.value;
@@ -246,6 +262,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
           takesByShotId: takesByShotId,
           soundOnlyTakes: soundOnlyTakes,
           places: places,
+          tags: tags,
           media: media,
         ),
       );
@@ -299,6 +316,11 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
         return false;
       }
 
+      final tagsRead = await _onSetTagsService.loadTags(database: project.database);
+      if (tagsRead.isError) {
+        return false;
+      }
+
       final schedule = scheduleRead.value!;
       final shotLists = shotListsRead.value!;
       emitter(
@@ -312,6 +334,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
           takesByShotId: _groupByShot(takesRead.value!),
           soundOnlyTakes: _improvised(takesRead.value!),
           places: placesRead.value!,
+          tags: tagsRead.value!,
           media: mediaRead.value!,
           selectedDayId: ocptOnSetDefaultDay(schedule.days, DateTime.now())?.id,
           textSize: textSize,

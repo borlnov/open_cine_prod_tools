@@ -21608,5 +21608,538 @@
         "type": "String"
       }
     }
+  },
+  "onSetNotesAdd": "Add a note",
+  "@onSetNotesAdd": {
+    "description": "Button opening the notes sheet of a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNotesTitle": "Notes · {subject}",
+  "@onSetNotesTitle": {
+    "description": "Title of the notes sheet of a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetNotesOnThisTake": "On this take",
+  "@onSetNotesOnThisTake": {
+    "description": "Heading of the notes already put on the take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNotesNone": "No note yet",
+  "@onSetNotesNone": {
+    "description": "Text shown when a take has no note",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNotesFieldHint": "Type a note…",
+  "@onSetNotesFieldHint": {
+    "description": "Hint of the field typing a note",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNotesMostUsed": "Most used",
+  "@onSetNotesMostUsed": {
+    "description": "Heading of the chips of the most used notes",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNotesFamilies": "Families",
+  "@onSetNotesFamilies": {
+    "description": "Heading of the buttons of the families of notes",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNotesTyped": "Already typed",
+  "@onSetNotesTyped": {
+    "description": "Button listing the notes typed in the project",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNotesTypedEmpty": "Nothing has been typed in this project yet.",
+  "@onSetNotesTypedEmpty": {
+    "description": "Text shown when no note was ever typed in the project",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNotesList": "List",
+  "@onSetNotesList": {
+    "description": "Button going back from typing a note to the lists",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNotesOk": "OK",
+  "@onSetNotesOk": {
+    "description": "Button posting the note being typed",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNotesCreate": "Create \"{text}\"",
+  "@onSetNotesCreate": {
+    "description": "Line creating a note from the text typed",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetNotesWho": "Who?",
+  "@onSetNotesWho": {
+    "description": "Question asking which character a note is about",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNotesWhichCamera": "Which camera?",
+  "@onSetNotesWhichCamera": {
+    "description": "Question asking which camera a note is about",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNotesWhichMicrophone": "Which microphone?",
+  "@onSetNotesWhichMicrophone": {
+    "description": "Question asking which microphone a note is about",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNotesUnspecified": "Not specified",
+  "@onSetNotesUnspecified": {
+    "description": "Answer to a question of the notes sheet naming nobody and nothing",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNotesAllCameras": "All",
+  "@onSetNotesAllCameras": {
+    "description": "Answer naming every camera",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNotesBack": "Back",
+  "@onSetNotesBack": {
+    "description": "Tooltip of the button going back in the notes sheet",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNotesWithName": "{tag} · {name}",
+  "@onSetNotesWithName": {
+    "description": "A note followed by the character, camera or microphone it is about",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetTagFamilyImage": "Image",
+  "@onSetTagFamilyImage": {
+    "description": "Name of a family of notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagFamilySound": "Sound",
+  "@onSetTagFamilySound": {
+    "description": "Name of a family of notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagFamilyActing": "Acting",
+  "@onSetTagFamilyActing": {
+    "description": "Name of a family of notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagFamilyDialogue": "Text",
+  "@onSetTagFamilyDialogue": {
+    "description": "Name of a family of notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagFamilyContinuity": "Continuity",
+  "@onSetTagFamilyContinuity": {
+    "description": "Name of a family of notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagFamilyForm": "Form",
+  "@onSetTagFamilyForm": {
+    "description": "Name of a family of notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagFamilyDirecting": "Direction",
+  "@onSetTagFamilyDirecting": {
+    "description": "Name of a family of notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagFamilyOther": "Other",
+  "@onSetTagFamilyOther": {
+    "description": "Name of a family of notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseBlur": "Blur",
+  "@onSetTagPhraseBlur": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseLateFocus": "Late focus",
+  "@onSetTagPhraseLateFocus": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseBoomInFrame": "Boom in frame",
+  "@onSetTagPhraseBoomInFrame": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseBoomShadow": "Boom shadow",
+  "@onSetTagPhraseBoomShadow": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseColourCast": "Colour cast",
+  "@onSetTagPhraseColourCast": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseFraming": "Framing",
+  "@onSetTagPhraseFraming": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseLateMove": "Late move",
+  "@onSetTagPhraseLateMove": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseReflection": "Reflection",
+  "@onSetTagPhraseReflection": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseObjectInFrame": "Object in frame",
+  "@onSetTagPhraseObjectInFrame": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseBoomNoise": "Boom noise",
+  "@onSetTagPhraseBoomNoise": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhrasePlane": "Plane",
+  "@onSetTagPhrasePlane": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseStraySound": "Stray noise",
+  "@onSetTagPhraseStraySound": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseOverlap": "Overlap",
+  "@onSetTagPhraseOverlap": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseMicRustle": "Mic rustle",
+  "@onSetTagPhraseMicRustle": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseOffMic": "Off mic",
+  "@onSetTagPhraseOffMic": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseWildTrackNeeded": "Wild track needed",
+  "@onSetTagPhraseWildTrackNeeded": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseRadioInterference": "RF interference",
+  "@onSetTagPhraseRadioInterference": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseGreatPerformance": "Great performance",
+  "@onSetTagPhraseGreatPerformance": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseFlubbedLine": "Flubbed line",
+  "@onSetTagPhraseFlubbedLine": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseGiggles": "Giggles",
+  "@onSetTagPhraseGiggles": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhrasePace": "Pace",
+  "@onSetTagPhrasePace": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseEnergy": "Energy",
+  "@onSetTagPhraseEnergy": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseMissedMark": "Missed mark",
+  "@onSetTagPhraseMissedMark": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseVoiceLevel": "Voice level",
+  "@onSetTagPhraseVoiceLevel": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseTextChanged": "Text changed",
+  "@onSetTagPhraseTextChanged": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseLineForgotten": "Line forgotten",
+  "@onSetTagPhraseLineForgotten": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseAddedLine": "Added line",
+  "@onSetTagPhraseAddedLine": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseAdLib": "Ad-lib",
+  "@onSetTagPhraseAdLib": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseTextError": "Text error",
+  "@onSetTagPhraseTextError": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseContinuityError": "Continuity error",
+  "@onSetTagPhraseContinuityError": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseEyeline": "Eyeline",
+  "@onSetTagPhraseEyeline": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseLookAtCamera": "Look at camera",
+  "@onSetTagPhraseLookAtCamera": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseCrossedAxis": "Crossed axis",
+  "@onSetTagPhraseCrossedAxis": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseGestureOnLine": "Gesture on line",
+  "@onSetTagPhraseGestureOnLine": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseProp": "Prop",
+  "@onSetTagPhraseProp": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseCostume": "Costume",
+  "@onSetTagPhraseCostume": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseFalseStart": "False start",
+  "@onSetTagPhraseFalseStart": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseIncomplete": "Incomplete",
+  "@onSetTagPhraseIncomplete": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseRetakeWithinTake": "Retake within take",
+  "@onSetTagPhraseRetakeWithinTake": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseEndSlate": "End slate",
+  "@onSetTagPhraseEndSlate": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseSeries": "Series",
+  "@onSetTagPhraseSeries": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseNoSlate": "No slate",
+  "@onSetTagPhraseNoSlate": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhrasePreferred": "Preferred",
+  "@onSetTagPhrasePreferred": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseGoodForStart": "Good for the start",
+  "@onSetTagPhraseGoodForStart": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseGoodUntil": "Good until…",
+  "@onSetTagPhraseGoodUntil": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTagPhraseReserve": "Reserve",
+  "@onSetTagPhraseReserve": {
+    "description": "Seeded phrase of the notes on a take",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindTakeTag": "Take note",
+  "@conflictKindTakeTag": {
+    "description": "Name of the kind of object a note on a take is, in a sync conflict",
+    "context": "Notes on a take",
+    "type": "text",
+    "placeholders": {}
   }
 }

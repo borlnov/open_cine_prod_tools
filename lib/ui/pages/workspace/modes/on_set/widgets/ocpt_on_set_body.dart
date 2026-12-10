@@ -102,6 +102,9 @@ class OcptOnSetBody extends StatelessWidget {
   /// What the take is attached to, shown under its devices, or null.
   final Widget? attachments;
 
+  /// The notes of the take and the button adding one, shown under what it is attached to, or null.
+  final Widget? notes;
+
   /// Class constructor
   const OcptOnSetBody({
     super.key,
@@ -130,6 +133,7 @@ class OcptOnSetBody extends StatelessWidget {
     this.soundOnlySubtitle,
     this.hasVerdict = true,
     this.attachments,
+    this.notes,
   });
 
   /// Build the body as a scrolling [Column].
@@ -191,6 +195,7 @@ class OcptOnSetBody extends StatelessWidget {
               ),
             if (devicesLine != null) devicesLine!,
             if (attachments != null) attachments!,
+            if (notes != null) notes!,
           ],
           SizedBox(height: metrics.gap),
           if (current != null && hasVerdict && !hasCircledTake && !isValidated)

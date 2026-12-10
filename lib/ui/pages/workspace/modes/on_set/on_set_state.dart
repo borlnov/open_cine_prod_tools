@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
+import 'package:open_cine_prod_tools/models/ocpt_take_tag.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_selection_cause.dart';
@@ -62,6 +63,9 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
 
   /// The locations and sets a sound can be attached to.
   final OcptOnSetPlaces places;
+
+  /// Every live tag of every take, in the order they sit on their take.
+  final List<OcptTakeTag> tags;
 
   /// The recording devices, their reels and what each recorded of each take.
   final OcptOnSetMedia media;
@@ -169,6 +173,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     required this.takesByShotId,
     this.soundOnlyTakes = const [],
     this.places = OcptOnSetPlaces.empty,
+    this.tags = const [],
     required this.media,
     required this.selectedDayId,
     required this.consultedShotId,
@@ -191,6 +196,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
       takesByShotId = const {},
       soundOnlyTakes = const [],
       places = OcptOnSetPlaces.empty,
+      tags = const [],
       media = OcptOnSetMedia.empty,
       selectedDayId = null,
       consultedShotId = null,
@@ -218,6 +224,12 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     return null;
   }
 
+  /// Get the live tags of the take [takeId], in the order they sit on it.
+  List<OcptTakeTag> tagsOf(String takeId) => [
+    for (final tag in tags)
+      if (tag.takeId == takeId) tag,
+  ];
+
   /// Get when the take [takeId] was recorded, the epoch when it is gone.
   DateTime recordedAtOf(String takeId) =>
       takeById(takeId)?.recordedAt ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
@@ -239,6 +251,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     Map<String, List<OcptTake>>? takesByShotId,
     List<OcptTake>? soundOnlyTakes,
     OcptOnSetPlaces? places,
+    List<OcptTakeTag>? tags,
     OcptOnSetMedia? media,
     String? selectedDayId,
     bool forceSelectedDayIdValue = false,
@@ -260,6 +273,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     takesByShotId: takesByShotId ?? this.takesByShotId,
     soundOnlyTakes: soundOnlyTakes ?? this.soundOnlyTakes,
     places: places ?? this.places,
+    tags: tags ?? this.tags,
     media: media ?? this.media,
     selectedDayId: forceSelectedDayIdValue ? selectedDayId : (selectedDayId ?? this.selectedDayId),
     consultedShotId: forceConsultedShotIdValue
@@ -286,6 +300,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     takesByShotId,
     soundOnlyTakes,
     places,
+    tags,
     media,
     selectedDayId,
     consultedShotId,

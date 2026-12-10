@@ -52,6 +52,9 @@ class OcptOnSetTakesSheet extends StatefulWidget {
   /// The sound-only takes of the day, in the order they were made.
   final List<OcptOnSetSoundOnlyRow> soundOnlyRows;
 
+  /// The words of the tags of each take, by take id, as the rows show them under the verdict.
+  final Map<String, String> tagTextsByTakeId;
+
   /// Called to start a new sound-only take, or null to withhold the button.
   final VoidCallback? onNewSoundOnlyRequested;
 
@@ -71,6 +74,7 @@ class OcptOnSetTakesSheet extends StatefulWidget {
     required this.takes,
     this.sequenceRows = const [],
     this.soundOnlyRows = const [],
+    this.tagTextsByTakeId = const {},
     this.onNewSoundOnlyRequested,
     required this.onTakeSelected,
     required this.onLegendRequested,
@@ -148,7 +152,11 @@ class _OcptOnSetTakesSheetState extends State<OcptOnSetTakesSheet> {
                       itemBuilder: (context, index) {
                         final take = takes[takes.length - 1 - index];
 
-                        return _OcptOnSetTakeRow(take: take, onTakeSelected: onTakeSelected);
+                        return _OcptOnSetTakeRow(
+                          take: take,
+                          tagsText: widget.tagTextsByTakeId[take.id],
+                          onTakeSelected: onTakeSelected,
+                        );
                       },
                     ),
             _OcptOnSetTakesSegment.sequence =>
@@ -175,16 +183,25 @@ class _OcptOnSetTakeRow extends StatelessWidget {
   /// The take shown.
   final OcptTake take;
 
+  /// The words of the tags of the take, joined, or null when it has none.
+  final String? tagsText;
+
   /// Called with the number of the take when the row is tapped.
   final ValueChanged<int> onTakeSelected;
 
   /// Class constructor
-  const _OcptOnSetTakeRow({required this.take, required this.onTakeSelected});
+  const _OcptOnSetTakeRow({
+    required this.take,
+    required this.tagsText,
+    required this.onTakeSelected,
+  });
 
   /// Build the row as a [ListTile].
   @override
   Widget build(BuildContext context) {
     final durationMs = take.durationMs;
+    final theme = Theme.of(context);
+    final tags = tagsText;
 
     return ListTile(
       minVerticalPadding: 0,
@@ -193,9 +210,19 @@ class _OcptOnSetTakeRow extends StatelessWidget {
         isCircled: take.isCircled,
         style: OcptOnSetTypography.of(context).listCode,
       ),
-      title: Align(
-        alignment: Alignment.centerLeft,
-        child: OcptVerdictMark(verdict: take.verdict),
+      title: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          OcptVerdictMark(verdict: take.verdict),
+          if (tags != null && tags.isNotEmpty)
+            Text(
+              tags,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+        ],
       ),
       trailing: durationMs == null
           ? null

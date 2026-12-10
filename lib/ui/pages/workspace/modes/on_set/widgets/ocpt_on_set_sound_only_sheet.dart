@@ -38,6 +38,9 @@ class OcptOnSetSoundOnlySheet extends StatefulWidget {
   /// The "Attached to" line.
   final Widget attachments;
 
+  /// The notes of the take and the button adding one.
+  final Widget notes;
+
   /// Called to start the timer, or null.
   final VoidCallback? onTimerStartRequested;
 
@@ -69,6 +72,7 @@ class OcptOnSetSoundOnlySheet extends StatefulWidget {
     required this.initialLabel,
     required this.devicesLine,
     required this.attachments,
+    required this.notes,
     required this.onTimerStartRequested,
     required this.onTimerStopRequested,
     required this.onVerdictSelected,
@@ -199,6 +203,7 @@ class _OcptOnSetSoundOnlySheetState extends State<OcptOnSetSoundOnlySheet> {
                   ),
                 ),
                 widget.attachments,
+                widget.notes,
               ],
             ),
           ),

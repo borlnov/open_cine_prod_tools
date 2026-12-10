@@ -22,6 +22,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_soun
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_sound_only_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_sound_only_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_tags_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_tags_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_tags_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_state.dart';
@@ -70,6 +73,10 @@ class OcptOnSetMode extends StatelessWidget {
         lazy: false,
         create: (context) => OcptOnSetSoundOnlyBloc(modeBloc: context.read<OcptOnSetBloc>()),
       ),
+      BlocProvider(
+        lazy: false,
+        create: (context) => OcptOnSetTagsBloc(modeBloc: context.read<OcptOnSetBloc>()),
+      ),
     ],
     child: OcptOnSetConflictHost(
       request: objectRevealRequest,
@@ -98,6 +105,13 @@ class OcptOnSetMode extends StatelessWidget {
               context.read<OcptOnSetSoundOnlyBloc>().add(
                 const OcptOnSetSoundOnlyWriteErrorDismissedEvent(),
               );
+            },
+          ),
+          BlocListener<OcptOnSetTagsBloc, OcptOnSetTagsState>(
+            listenWhen: (previous, current) => !previous.hasWriteError && current.hasWriteError,
+            listener: (context, state) {
+              ocptShowNotice(context, Tr.of(context).onSetWriteError, isError: true);
+              context.read<OcptOnSetTagsBloc>().add(const OcptOnSetTagsWriteErrorDismissedEvent());
             },
           ),
           BlocListener<OcptOnSetMediaBloc, OcptOnSetMediaState>(
