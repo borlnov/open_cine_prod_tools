@@ -92,6 +92,37 @@ Following the shoot from the set: which shot is being shot today, and whether it
     from `ocptProposeSoundOnlyAttachments`: lines go to the current shot (and to its last take when
     a recorder said it was no good for sound), an ambience or a room tone to the set of the
     shot's slot, else to its location, an effect to the current sequence.
+- **Notes on a take are tags.** A note is a row of the synchronised table **`take_tags`**: the take,
+  a phrase of the seeded vocabulary stored by its **key** (`phraseKey`, worded in both ARB files; a
+  rewording never rewrites a project) or a text typed on set (`label`, kept as typed), the family
+  it is listed under (`OcptTakeTagFamily`: image, sound, acting, dialogue, continuity, form,
+  directing, other), and what it names when it needs to: a character (`roleId`), a camera
+  (`deviceId`) or a microphone (`inputId`). The id is deterministic on the take, the key (the
+  phrase key, or the typed text trimmed and lower-cased, under a `phrase:` or `text:` prefix so a
+  typed word never collides with a phrase), the role, the device and the input
+  (`ocptTakeTagId`): two devices that note the same thing write the same row, a cross is a
+  tombstone and adding the tag again revives that row. Every column is `ignored` in the conflict
+  policy, tombstone included, so a tag is never a conflict. "False start" and "Incomplete" are
+  ordinary tags of the form family. `take_tags` follows `take_scenes` everywhere (payload format
+  5, digest, `applyPayload`, `hydratePreview`, version JSON, registries, ownership references);
+  deleting a take, a shot or an episode buries its tags (`OcptTakeTagOps`). A role that is merged
+  or deleted is not rewritten in the tags that name it, since the id contains it: the tag keeps
+  its text and loses the name.
+  - **What the sheet offers.** `ocptMostUsedTakeTags` builds the six chips ("False start" and
+    "Incomplete", the two tags most placed in the project, the two placed most recently, a tag
+    never shown twice and a freed place filled by the next most placed, then the vocabulary order),
+    and `ocptSearchTakeTags` the proposals of a typed text (every phrase one of whose words starts
+    with it, in any family, and the tags typed in the project; case and accents ignored).
+  - **One question at most.** `OcptOnSetTagsBloc.questionFor` asks only when there is something to
+    hesitate about: "Who?" for a dialogue tag on a shot with characters, "Which camera?" for an
+    image tag on a take with two cameras or more, "Which microphone?" for a sound tag when the
+    recorders of the take carry two microphones or more; every question has its way out ("Without
+    saying", "All cameras"). Nothing is asked otherwise.
+  - **Where it shows.** The notes sheet is the `notes` panel of the mode; it opens from the take
+    screen and from the sound-only sheet, and closes back onto the one it came from. The take
+    screen lists the tags with their crosses under an "Add a note" button, and the takes journal
+    shows them in grey under each take. Under a read-only preview the crosses and the button are
+    withheld.
 - `OcptOnSetService` (`lib/managers/projects/services/`) reads and writes both, answering an
   `OcptDatabaseStatus` like every project service, and refuses a write on a read-only preview.
 - **What validating a shot writes is the shot list's own `status` column**
