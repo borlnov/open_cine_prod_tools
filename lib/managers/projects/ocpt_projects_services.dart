@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_s
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_sound_only_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_tags_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_dictionary_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_file_compatibility_service.dart';
@@ -124,6 +125,9 @@ class OcptProjectsServices {
   /// The service used to read and write the sound-only takes improvised on set: their numbers,
   /// their label and what each is attached to.
   final OcptOnSetSoundOnlyService onSetSoundOnlyService;
+
+  /// The service used to read and write the notes of the takes: one tag per row.
+  final OcptOnSetTagsService onSetTagsService;
 
   /// The service used to mint and tombstone the `assets` rows referencing a file — a headshot, a
   /// scouting photo, an element's photo, a signed release.
@@ -456,6 +460,10 @@ class OcptProjectsServices {
        ),
        onSetSoundOnlyService = OcptOnSetSoundOnlyService(
          logger: _sub(logger, 'on_set_sound_only'),
+         deviceId: _resolveDeviceId(propertiesManager),
+       ),
+       onSetTagsService = OcptOnSetTagsService(
+         logger: _sub(logger, 'on_set_tags'),
          deviceId: _resolveDeviceId(propertiesManager),
        ),
        scheduleService = OcptScheduleService(

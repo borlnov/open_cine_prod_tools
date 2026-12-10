@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/models/ocpt_mic_wearer.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recording_device.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recording_input.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_media.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 
 /// What the on-set mode knows of the recording devices: the devices, the microphones of the
 /// recorders, their reels and what each recorded of each take.
@@ -65,6 +66,33 @@ class OcptOnSetMedia extends Equatable {
     for (final input in inputs)
       if (input.deviceId == deviceId) input,
   ];
+
+  /// Get the cameras that have a line on the take [takeId], in the order of the devices.
+  List<OcptRecordingDevice> camerasOf(String takeId) => [
+    for (final line in linesOf(takeId))
+      if (deviceOf(line.deviceId) case final device?
+          when device.kind == OcptRecordingDeviceKind.camera)
+        device,
+  ];
+
+  /// Get the microphones of the sound recorders that have a line on the take [takeId].
+  List<OcptRecordingInput> microphonesOf(String takeId) => [
+    for (final line in linesOf(takeId))
+      if (deviceOf(line.deviceId) case final device?
+          when device.kind == OcptRecordingDeviceKind.soundRecorder)
+        ...inputsOf(device.id),
+  ];
+
+  /// Get the name of the microphone [inputId], or null when none is named or it is gone.
+  String? inputLabelOf(String? inputId) {
+    for (final input in inputs) {
+      if (input.id == inputId) {
+        return input.label;
+      }
+    }
+
+    return null;
+  }
 
   /// Get the name of the role [roleId], or null when it is none or is gone.
   String? wearerNameOf(String? roleId) {

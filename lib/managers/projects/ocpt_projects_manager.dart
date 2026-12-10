@@ -35,6 +35,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_s
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_sound_only_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_tags_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_dictionary_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_file_compatibility_service.dart';
@@ -163,12 +164,10 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// The service used to reconcile the cast against the screenplay's speaking characters.
   final OcptRoleIndexService roleIndexService;
 
-  /// The service used for CRUD over a screenplay's storyboard: its shots' panels and their
-  /// annotation layer.
+  /// The service used for CRUD over a screenplay's storyboard: its panels and annotations.
   final OcptStoryboardService storyboardService;
 
-  /// The service used for CRUD over a screenplay's floor plans: each Resources set's symbols and
-  /// arrows.
+  /// The service used for CRUD over a screenplay's floor plans: each set's symbols and arrows.
   final OcptFloorPlanService floorPlanService;
 
   /// The service used for CRUD over the people seen for a part, and for the one rule saying which
@@ -181,8 +180,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// The service used for CRUD over the physical elements catalogue.
   final OcptElementsService elementsService;
 
-  /// The service used for CRUD over the budget mode's quote: the `budget_postes` catalogue and the
-  /// `budget_lines` inside each one.
+  /// The service used for CRUD over the budget mode's quote: its accounts and their lines.
   final OcptBudgetQuoteService budgetQuoteService;
 
   /// The service used for CRUD over the budget mode's cash journal: the `budget_entries` movements
@@ -205,12 +203,10 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// track a scene's own breakdown status.
   final OcptBreakdownService breakdownService;
 
-  /// The service used for CRUD over the shooting schedule: its days, their convocation windows and
-  /// convocations, and each day's timetable.
+  /// The service used for CRUD over the shooting schedule: its days, convocations and timetables.
   final OcptScheduleService scheduleService;
 
-  /// The service used to read and write what the on-set mode keeps of the shoot itself: the shot
-  /// being shot on each shooting day, and its takes.
+  /// The service used to read and write the shot being shot each day, and its takes.
   final OcptOnSetService onSetService;
 
   /// The service used to read and write the cameras, their reels and the line of each take.
@@ -219,6 +215,9 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// The service used to read and write the sound-only takes improvised on set.
   final OcptOnSetSoundOnlyService onSetSoundOnlyService;
 
+  /// The service used to read and write the notes of the takes.
+  final OcptOnSetTagsService onSetTagsService;
+
   /// The takes being timed and when each started, kept while the on-set mode is left.
   final OcptTakeTimers takeTimers;
 
@@ -226,15 +225,13 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// scouting photo, an element's photo, a signed release.
   final OcptAssetsService assetsService;
 
-  /// The service used to learn, unlearn and read back the words this project's writer has taught
-  /// the spell checker.
+  /// The service used to learn, unlearn and read back the words taught to the spell checker.
   final OcptProjectDictionaryService projectDictionaryService;
 
   /// The service used to write the project out as a portable package, and to read one back.
   final OcptProjectPackageService projectPackageService;
 
-  /// The service reading a project file's own format before anything opens it, and keeping the
-  /// copy a migration is answered with.
+  /// The service reading a project file's format before it opens, and keeping a migration's copy.
   final OcptProjectFileCompatibilityService projectFileCompatibilityService;
 
   /// The logger this manager writes to, and the parent of every service's own.
@@ -368,6 +365,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
        onSetService = services.onSetService,
        onSetMediaService = services.onSetMediaService,
        onSetSoundOnlyService = services.onSetSoundOnlyService,
+       onSetTagsService = services.onSetTagsService,
        takeTimers = OcptTakeTimers(),
        scheduleService = services.scheduleService;
 
@@ -402,6 +400,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     await onSetService.initLifeCycle();
     await onSetMediaService.initLifeCycle();
     await onSetSoundOnlyService.initLifeCycle();
+    await onSetTagsService.initLifeCycle();
 
     _logger.i("The projects manager started");
   }
@@ -968,6 +967,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     }
 
     await _currentProject.disposeLifeCycle();
+    await onSetTagsService.disposeLifeCycle();
     await onSetSoundOnlyService.disposeLifeCycle();
     await onSetMediaService.disposeLifeCycle();
     await onSetService.disposeLifeCycle();
