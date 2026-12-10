@@ -298,7 +298,10 @@ class _OcptOnSetShotArea extends StatelessWidget {
             onNextRequested: following == null
                 ? null
                 : () => takesBloc.add(OcptOnSetTakeReviewedEvent(takeNumber: following.takeNumber)),
-            onTimerStartRequested: isReadOnly || take == null
+            // Starting a take timed already shoots the next take of the shot being shot, which a
+            // shot only looked at cannot do.
+            onTimerStartRequested:
+                isReadOnly || take == null || (state.isConsulting && take.durationMs != null)
                 ? null
                 : () => takesBloc.add(OcptOnSetTakeTimerStartedEvent(takeId: take.id)),
             onTimerStopRequested: isReadOnly || take == null

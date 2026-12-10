@@ -4,6 +4,7 @@
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
@@ -164,6 +165,47 @@ void main() {
 
     expect(harness.projectsManager.takeTimers.snapshot, isEmpty);
     expect((await harness.readTakes()).single.durationMs, 42000);
+  });
+
+  test("starting a take timed already times a new take and keeps the duration", () async {
+    final (modeBloc, bloc, shotIds, _) = await buildLoaded(takeCount: 1);
+    final first = (await harness.readTakes()).single;
+    bloc.add(OcptOnSetTakeTimerStartedEvent(takeId: first.id));
+    await waitFor<OcptOnSetTakesState>(bloc, (state) => state.startedAtByTakeId.isNotEmpty);
+    clock = clock.add(const Duration(seconds: 42));
+    bloc.add(OcptOnSetTakeTimerStoppedEvent(takeId: first.id));
+    await waitFor<OcptOnSetState>(
+      modeBloc,
+      (state) => state.takesOf(shotIds.first).single.durationMs == 42000,
+    );
+
+    bloc.add(OcptOnSetTakeTimerStartedEvent(takeId: first.id));
+    final state = await waitForTakes(modeBloc, shotIds.first, 2);
+    final second = state.takesOf(shotIds.first).last;
+    await waitFor<OcptOnSetTakesState>(
+      bloc,
+      (state) => state.startedAtByTakeId.containsKey(second.id),
+    );
+
+    expect(second.takeNumber, 2);
+    expect(bloc.state.startedAtByTakeId.keys, [second.id]);
+    expect(state.takesOf(shotIds.first).first.durationMs, 42000);
+  });
+
+  test("starting a timed take of another shot, looked at, creates nothing", () async {
+    final (modeBloc, bloc, shotIds, dayId) = await buildLoaded();
+    await harness.seedTake(dayId, shotIds.last);
+    final take = (await harness.readTakes()).single;
+    await harness.projectsManager.onSetService
+        .setTakeDuration(database: harness.database, takeId: take.id, durationMs: 42000)
+        .okOrFail;
+    final _ = await modeBloc.reload({OcptOnSetReloadScope.onSet});
+
+    bloc.add(OcptOnSetTakeTimerStartedEvent(takeId: take.id));
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+
+    expect(await harness.readTakes(), hasLength(1));
+    expect(bloc.state.startedAtByTakeId, isEmpty);
   });
 
   test("closing the project forgets the takes being timed", () async {

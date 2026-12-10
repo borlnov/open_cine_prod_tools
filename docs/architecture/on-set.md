@@ -129,7 +129,9 @@ Following the shoot from the set: which shot is being shot today, and whether it
   computed one is refused, and the request is dropped once the take exists.
 - **The timer** lives in `OcptTakeTimers`, held in memory by `OcptProjectsManager.takeTimers` and
   cleared when the project closes, so it keeps running when the mode is left and comes back. Only
-  the instants are held; the duration is written when the timer stops.
+  the instants are held; the duration is written when the timer stops. A take keeps the duration
+  it was given: `Start` on a take timed already creates the next take of the shot being shot and
+  times that one, and is withheld on a timed take of a shot only looked at.
 - A verdict button is a toggle: pressing the verdict a take already has sets it back to undecided.
 - Deleting a take is the one confirmed gesture of the mode: the mode opens `OcptConfirmDialog` from
   the `⋯` menu. Every other gesture is undone by the next one.

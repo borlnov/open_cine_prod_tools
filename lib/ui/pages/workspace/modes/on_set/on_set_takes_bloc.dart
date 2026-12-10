@@ -109,11 +109,17 @@ class OcptOnSetTakesBloc
 
   /// Create the next take of the shot being shot, with the number asked for if any.
   Future<void> _onAdded(OcptOnSetTakeAddedEvent event, Emitter<OcptOnSetTakesState> emitter) async {
+    final _ = await _addTake(emitter);
+  }
+
+  /// Create the next take of the shot being shot, with the number asked for if any, and answer it,
+  /// or null when none was created.
+  Future<OcptTake?> _addTake(Emitter<OcptOnSetTakesState> emitter) async {
     final project = _projectsManager.currentProject;
     final shot = modeBloc.state.liveShot;
     final dayId = modeBloc.state.selectedDayId;
     if (project == null || shot == null || dayId == null) {
-      return;
+      return null;
     }
 
     final skipTo = state.skipToNumber;
@@ -122,14 +128,17 @@ class OcptOnSetTakesBloc
     );
     if (written.isError) {
       emitter(state.copyToWriteFailed());
-      return;
+      return null;
     }
     unawaited(_gesturePush());
     if (!await modeBloc.reload({OcptOnSetReloadScope.onSet})) {
-      return;
+      return null;
     }
 
     emitter(state.copyWithTakeAdded());
+    final takes = modeBloc.state.takesOf(shot.id);
+
+    return takes.isEmpty ? null : takes.last;
   }
 
   /// Look at the take the event names.
@@ -141,11 +150,30 @@ class OcptOnSetTakesBloc
   }
 
   /// Start timing the take the event names, from now.
+  ///
+  /// A take that was timed already keeps its duration: starting again is shooting again, so the
+  /// next take of the shot being shot is created and timed instead. A take of another shot, looked
+  /// at while consulting, is left as it is.
   Future<void> _onTimerStarted(
     OcptOnSetTakeTimerStartedEvent event,
     Emitter<OcptOnSetTakesState> emitter,
   ) async {
-    final timers = _projectsManager.takeTimers..start(event.takeId, _now());
+    var takeId = event.takeId;
+    final take = _takeById(takeId);
+    if (take?.durationMs != null) {
+      if (take!.shotId != modeBloc.state.liveShot?.id) {
+        return;
+      }
+
+      final added = await _addTake(emitter);
+      if (added == null) {
+        return;
+      }
+
+      takeId = added.id;
+    }
+
+    final timers = _projectsManager.takeTimers..start(takeId, _now());
     emitter(state.copyWithTimers(startedAtByTakeId: timers.snapshot));
   }
 
