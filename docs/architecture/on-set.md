@@ -149,6 +149,8 @@ Following the shoot from the set: which shot is being shot today, and whether it
   the number the next take was asked to start at (`skipToNumber`) and the timers' start instants
   (`startedAtByTakeId`). A move of the selection forgets the first two; a reload forgets a reviewed
   take that is gone.
+- `OcptOnSetNewShotBloc` and `OcptOnSetShotSheetBloc` are the view blocs of the shot added on set
+  and of the shot sheet, described under the take body below.
 - `OcptOnSetMediaBloc` is the third view bloc, for the sheet of the devices (`OcptOnSetPanel.devices`,
   opened from the devices line of the take screen). It writes through `OcptOnSetMediaService`,
   asks the mode bloc to read the data again, and pushes each gesture at once
@@ -197,6 +199,50 @@ Following the shoot from the set: which shot is being shot today, and whether it
 - A verdict button is a toggle: pressing the verdict a take already has sets it back to undecided.
 - Deleting a take is the one confirmed gesture of the mode: the mode opens `OcptConfirmDialog` from
   the `⋯` menu. Every other gesture is undone by the next one.
+- **A shot added during the shoot.** `New shot`, at the foot of the `Next up` sheet, opens
+  `OcptOnSetPanel.newShot`, owned by `OcptOnSetNewShotBloc`. The sheet announces the code the shot
+  will get (`2/5`, the sequence's number and the next rank of its image shots), names the sequence
+  (a 56 px line that opens the day's sequences, the current shot's by default) and offers `Take
+  over the current shot (2/3)`, ticked by default only while the chosen sequence is the current
+  shot's and absent when there is no current shot. Two 64 px buttons close it: `For later` places
+  the shot after the current one and leaves the current shot as it is, `Shoot now` does the same
+  and then designates it through the shot view's own designation (`OcptOnSetShotDesignatedEvent`,
+  dispatched by the panel from `shotToDesignateId`, since a view bloc never knows a sibling). There
+  is no `Not today`. `OcptOnSetService.createShotOnSet` (`OcptOnSetShotOps`) does it in **one
+  transaction**: the shot is appended at the end of its sequence through the shot list's own
+  creation (`OcptShotListCreateOps.appendShot`), so nobody is renumbered, with `needsCheck` and the
+  check reason `addedOnSet`; the take-over copies the characters, the shot size, the abbreviation,
+  the lens, the recording format, the sound note and `isMos`, and never the coverage, the
+  storyboard, the estimated duration or the status; and a `shot` block is placed through
+  `OcptScheduleBlocksOps.placeShot` right after the current shot's last block of the day, in that
+  block's slot, or at the end of the day's first slot when there is no current shot. A preview
+  refuses it.
+- **The duplicate alert** is an alert, never a merge: two devices that add `a new shot` at once
+  make two shots. Who added a shot is the device id of the row stamp of its `checkReason` column
+  (`OcptOnSetShotOps.addedOnSetOrigins`), and the name comes from `sync_devices`
+  (`OcptSyncDeviceService.loadNames`, `another device` when there is none). A stamp carries a
+  Lamport tick and no clock, so *when* is the moment this device first read the shot: the first
+  read is a baseline that never alerts, and a shot of another device that then appears is an
+  arrival, dated by the bloc's clock. Before: while the sheet is open, an arrival in the chosen
+  sequence less than two minutes old puts an amber line under the code (`2/5 was just added by
+  Léa, 20 s ago`), and the announced code already counts it. After: an arrival in the same
+  sequence within two minutes after this device's own creation puts an amber banner at the top of
+  the body with `Keep both` and `Delete mine`; the second is confirmed by `OcptConfirmDialog`,
+  opened by the banner's host and not by the widget, then tombstones this device's shot through
+  `OcptShotListService.deleteShot` (and designates the other when this one was current). Without
+  sync nothing arrives, so the alert never shows. The rules are in
+  `lib/models/rules/ocpt_on_set_new_shot.dart`.
+- **The shot sheet.** Tapping the banner opens `OcptOnSetPanel.shotSheet`, owned by
+  `OcptOnSetShotSheetBloc`, for the shot shown (a dot on the banner says the shot still needs a
+  check, and the word `Without sound` follows its description). It edits every shot of the day,
+  planned or added on set, through `OcptShotListService`: the shot size, the framing, the camera
+  move, the characters (chips over the roles the project's shots hold), a `Without sound` switch
+  and a note, plus the first storyboard image, read only; a planned sound-only take shows its
+  nature, title, characters and sound note instead. A text field is written once the typing
+  pauses (600 ms) and its text waits in the bloc's `pendingFields`, which the flusher writes when
+  the sheet closes or the mode is left; the switch, a character, the nature and the completion are
+  gestures, written at once and pushed. A 64 px `Mark as complete` appears only on a shot flagged
+  `addedOnSet` and clears the flag. The sheet closes when its shot is deleted.
 - **Shown shot.** The banner and the body are about `OcptOnSetState.shownShot`: the shot looked at
   while there is one, else the current one. Looking at another shot never changes the current
   shot; `Make it the current shot` does, and `Live ▸` (the band, or the bottom bar) goes back.
@@ -351,5 +397,5 @@ when the push at once stops working and never because the machine was slow.
 
 A take's tags or notes naming a microphone, the cards table and the offload are
 absent, not greyed out; so are roles and card tracking in the day sheet,
-a `New shot` gesture, folds, the log of the other shots and of the day, and the screenplay text and
+folds, the log of the other shots and of the day, and the screenplay text and
 continuity tabs.

@@ -177,6 +177,15 @@ Two columns of `shots` (schema v7, payload format 5) record what a recording wit
   whose `Shot` and `Sound only` entries carry a camera and a microphone icon; the floating add
   button carries the same two entries), with the ambience nature, which the inspector's selector
   changes afterwards.
+- **Check reasons.** A shot that `needsCheck` carries an `OcptShotCheckReason`, which the inspector
+  words: the script moved under its coverage, or `addedOnSet`, a shot the on-set mode added during
+  the shoot and that is still to be completed. The latter's action reads `Mark as complete`
+  instead of `Mark as checked` and clears the flag the same way
+  (`OcptShotCoverageService.markAsChecked`).
+- **Ties on `sortKey`.** Two shots that two devices created at the end of the same sequence at the
+  same time share a `sortKey`, so every reader that orders shots by it breaks the tie on `id`
+  (`OcptShotListService.loadShotList`, `shotRowsOfGroup`): the numbering is then the same on every
+  replica. The schedule's block reads still order on `sortKey` alone.
 - **Two ranks.** A sequence holds two series: the image shots and the sound-only takes. Each is
   ranked among its own, in the group's `sortKey` order, by `ocptShotSeriesRanksOf` — computed at
   read time by `OcptShotListService.loadShotList` and never stored, so adding or moving a
