@@ -139,7 +139,12 @@ class OcptShotListService extends AbsOcptService {
     final shotRows =
         await (database.select(database.ocptShotsTable)
               ..where((table) => table.screenplayId.equals(screenplayId) & table.isDeleted.not())
-              ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
+              ..orderBy([
+                (table) => OrderingTerm.asc(table.sortKey),
+                // Two shots appended at once on two devices share a key: the id settles which
+                // comes first, so every device numbers them alike.
+                (table) => OrderingTerm.asc(table.id),
+              ]))
             .get();
 
     final shotIds = shotRows.map((row) => row.id).toList(growable: false);
