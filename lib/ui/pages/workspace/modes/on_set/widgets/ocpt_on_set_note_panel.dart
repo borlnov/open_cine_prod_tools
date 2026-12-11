@@ -52,7 +52,11 @@ class OcptOnSetNotePanel extends StatelessWidget {
       final shot = state.shownShot;
       final sequence = shot == null ? null : state.sequenceOfShot(shot.id);
       final names = ocptOnSetRoleNamesOf(state);
-      final rank = shot == null || sequence == null ? null : ocptOnSetShotRankIn(sequence, shot.id);
+      // A note about another shot of the sequence speaks of that shot, not of the one shown.
+      final segmentShotId = note?.shotId ?? shot?.id;
+      final rank = segmentShotId == null || sequence == null
+          ? null
+          : ocptOnSetShotRankIn(sequence, segmentShotId);
       final shotSegmentLabel = shot == null || sequence == null
           ? null
           : (rank == null

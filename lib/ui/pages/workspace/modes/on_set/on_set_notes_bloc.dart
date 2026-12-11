@@ -212,7 +212,8 @@ class OcptOnSetNotesBloc
     }
   }
 
-  /// Say what the note is about: the whole sequence or the shot shown.
+  /// Say what the note is about: the whole sequence or a shot, the one the note is about already or
+  /// else the shot shown.
   Future<void> _onScopeChanged(
     OcptOnSetNoteScopeChangedEvent event,
     Emitter<OcptOnSetNotesState> emitter,
@@ -234,7 +235,7 @@ class OcptOnSetNotesBloc
       (database) => _notesService.updateNote(
         database: database,
         noteId: noteId,
-        shotId: event.isWholeSequence ? null : shot.id,
+        shotId: event.isWholeSequence ? null : (_noteOf(noteId)?.shotId ?? shot.id),
         sceneId: event.isWholeSequence ? sequence.sceneId : null,
       ),
     );

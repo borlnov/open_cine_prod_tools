@@ -100,6 +100,21 @@ void main() {
     expect(find.text("Scarf on the left"), findsOneWidget);
   });
 
+  testWidgets('a note about another shot of the sequence names that shot in its segment', (
+    tester,
+  ) async {
+    await openWithNotes(tester);
+    final tr = harness.trOf(tester);
+    await harness.tap(tester, find.text(tr.onSetContinuityAccess));
+
+    await harness.tap(tester, find.text("Mug in the left hand"));
+
+    final segments = tester.widget<SegmentedButton<bool>>(find.byType(SegmentedButton<bool>));
+    expect(segments.selected, {false});
+    expect(find.text(tr.onSetNoteScopeShot(2, 2)), findsOneWidget);
+    expect(find.text(tr.onSetNoteScopeShot(1, 2)), findsNothing);
+  });
+
   testWidgets('a note is deleted only after the confirm dialog', (tester) async {
     await openWithNotes(tester);
     final tr = harness.trOf(tester);
