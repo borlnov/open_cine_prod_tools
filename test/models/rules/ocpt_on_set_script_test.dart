@@ -11,7 +11,11 @@ import 'ocpt_on_set_rules_test_doubles.dart';
 
 /// The two sequences of the screenplay the tests read.
 const _first = "INT. KITCHEN - DAY\n\nSam enters.\n\nSAM\nHello there.\n";
+
+/// The second sequence of the screenplay.
 const _second = "EXT. GARDEN - NIGHT\n\nAction two.\n";
+
+/// The whole screenplay.
 const _text = "$_first\n$_second";
 
 /// Run the tests of the rules recomposing an episode for the text reader.

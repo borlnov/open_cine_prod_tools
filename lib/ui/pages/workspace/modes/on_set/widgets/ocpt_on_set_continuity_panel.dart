@@ -51,6 +51,7 @@ class OcptOnSetContinuityPanel extends StatelessWidget {
     builder: (context, notesState) {
       final tr = Tr.of(context);
       final bloc = context.read<OcptOnSetNotesBloc>();
+      final allShotsBloc = context.read<OcptOnSetAllShotsBloc>();
       final shot = state.shownShot;
       final sequence = shot == null ? null : state.sequenceOfShot(shot.id);
       final names = ocptOnSetRoleNamesOf(state);
@@ -97,8 +98,7 @@ class OcptOnSetContinuityPanel extends StatelessWidget {
             ? (noteId) => bloc.add(OcptOnSetNoteSheetOpenedEvent(noteId: noteId))
             : null,
         onNoteRequested: isWritable ? () => bloc.add(const OcptOnSetNoteSheetOpenedEvent()) : null,
-        onAllShotsRequested: () =>
-            context.read<OcptOnSetAllShotsBloc>().add(const OcptOnSetAllShotsOpenedEvent()),
+        onAllShotsRequested: () => allShotsBloc.add(const OcptOnSetAllShotsOpenedEvent()),
         onClosed: () => bloc.add(const OcptOnSetNotesClosedEvent()),
       );
     },

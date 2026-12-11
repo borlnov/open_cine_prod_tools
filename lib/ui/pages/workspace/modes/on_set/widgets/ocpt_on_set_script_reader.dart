@@ -99,14 +99,6 @@ class _OcptOnSetScriptReaderState extends State<OcptOnSetScriptReader> {
     }
   }
 
-  /// Stop listening and release the controller.
-  @override
-  void dispose() {
-    widget.passageRequests?.removeListener(_scrollToPassage);
-    _controller.dispose();
-    super.dispose();
-  }
-
   /// Build the list, laying the text out for the width it is given.
   @override
   Widget build(BuildContext context) {
@@ -238,6 +230,14 @@ class _OcptOnSetScriptReaderState extends State<OcptOnSetScriptReader> {
       _lastView = view;
       widget.onViewChanged(view);
     }
+  }
+
+  /// Stop listening and release the controller.
+  @override
+  void dispose() {
+    widget.passageRequests?.removeListener(_scrollToPassage);
+    _controller.dispose();
+    super.dispose();
   }
 }
 

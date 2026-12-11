@@ -61,7 +61,7 @@ class OcptOnSetAllShotsBloc
     OcptOnSetAllShotsQueryChangedEvent event,
     Emitter<OcptOnSetAllShotsState> emitter,
   ) async {
-    emitter(state.copyWith(query: event.query));
+    emitter(state.copyWithQuery(query: event.query));
   }
 
   /// Switch the "Shot only" chip.
@@ -69,7 +69,7 @@ class OcptOnSetAllShotsBloc
     OcptOnSetAllShotsShotOnlyToggledEvent event,
     Emitter<OcptOnSetAllShotsState> emitter,
   ) async {
-    emitter(state.copyWith(isShotOnly: !state.isShotOnly));
+    emitter(state.copyWithShotOnlyToggled());
   }
 
   /// Narrow the list to the sequence the event names, or to all of them.
@@ -77,7 +77,7 @@ class OcptOnSetAllShotsBloc
     OcptOnSetAllShotsSequenceChosenEvent event,
     Emitter<OcptOnSetAllShotsState> emitter,
   ) async {
-    emitter(state.copyWith(sceneId: event.sceneId, forceSceneIdValue: true));
+    emitter(state.copyWithSequence(sceneId: event.sceneId));
   }
 
   /// Look at the shot the event names, then show the sheet the list was opened from again.

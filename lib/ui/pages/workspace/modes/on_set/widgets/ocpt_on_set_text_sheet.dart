@@ -74,13 +74,6 @@ class _OcptOnSetTextSheetState extends State<OcptOnSetTextSheet> {
   /// The requests of scrolling back to the passage.
   final ValueNotifier<int> _passageRequests = ValueNotifier(0);
 
-  /// Release the notifier.
-  @override
-  void dispose() {
-    _passageRequests.dispose();
-    super.dispose();
-  }
-
   /// Build the sheet as a [SizedBox] of the height it is dragged to.
   @override
   Widget build(BuildContext context) {
@@ -207,5 +200,12 @@ class _OcptOnSetTextSheetState extends State<OcptOnSetTextSheet> {
         );
       },
     );
+  }
+
+  /// Release the notifier.
+  @override
+  void dispose() {
+    _passageRequests.dispose();
+    super.dispose();
   }
 }

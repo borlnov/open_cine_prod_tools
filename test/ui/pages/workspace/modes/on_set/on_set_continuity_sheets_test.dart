@@ -53,6 +53,7 @@ OcptOnSetContinuitySheet _continuity({
   onClosed: () {},
 );
 
+/// Run the widget tests of the continuity sheet and of the note sheet.
 void main() {
   testWidgets('the continuity sheet shows its chips, its notes and a Note button', (tester) async {
     String? filtered = "none";

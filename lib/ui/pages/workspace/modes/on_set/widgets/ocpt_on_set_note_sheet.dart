@@ -100,13 +100,6 @@ class _OcptOnSetNoteSheetState extends State<OcptOnSetNoteSheet> {
   /// The controller of the field.
   late final TextEditingController _controller = TextEditingController(text: widget.initialBody);
 
-  /// Release the controller.
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
   /// Build the sheet as a [Column].
   @override
   Widget build(BuildContext context) {
@@ -241,6 +234,13 @@ class _OcptOnSetNoteSheetState extends State<OcptOnSetNoteSheet> {
         ),
       ],
     );
+  }
+
+  /// Release the controller.
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 }
 

@@ -434,8 +434,15 @@ class OcptOnSetNotesBloc
 
     return writeEachEdit<String, String>(
       edits,
-      (noteId, body) =>
-          _notesService.updateNote(database: project.database, noteId: noteId, body: body),
+      (noteId, body) => _writeBody(project.database, noteId, body),
     );
   }
+
+  /// Write the text [body] of the note [noteId] through `OcptOnSetNotesService.updateNote`.
+  @useResult
+  Future<OcptDatabaseOutcome> _writeBody(
+    OcptProjectDatabase database,
+    String noteId,
+    String body,
+  ) => _notesService.updateNote(database: database, noteId: noteId, body: body);
 }

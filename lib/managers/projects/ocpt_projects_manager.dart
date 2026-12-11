@@ -433,26 +433,18 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// That is Android/iOS, where `file_selector` has no save-file or folder dialog: the app's own
   /// documents directory. Desktop always shows a dialog instead; it gets
   /// [getDefaultProjectsDirectory] here only so this never answers with nothing.
-  Future<Directory> newProjectsDirectory() async {
-    if (_platformManager.isMobile) {
-      return getApplicationDocumentsDirectory();
-    }
-
-    return getDefaultProjectsDirectory();
-  }
+  Future<Directory> newProjectsDirectory() => _platformManager.isMobile
+      ? getApplicationDocumentsDirectory()
+      : getDefaultProjectsDirectory();
 
   /// Get the first free `.ocpt` path for a project named [name] inside [newProjectsDirectory] — see
   /// [ocptFreeFilePath] for the numbering a name already taken there is given.
-  Future<String> freeNewProjectFilePath(String name) async {
-    final directory = await newProjectsDirectory();
-
-    return ocptFreeFilePath(
-      directoryPath: directory.path,
-      baseName: name,
-      extension: projectFileExtension,
-      exists: (path) => File(path).existsSync(),
-    );
-  }
+  Future<String> freeNewProjectFilePath(String name) async => ocptFreeFilePath(
+    directoryPath: (await newProjectsDirectory()).path,
+    baseName: name,
+    extension: projectFileExtension,
+    exists: (path) => File(path).existsSync(),
+  );
 
   /// Delete the copy of the project at [projectFilePath] from this device, and its place in the
   /// recent projects.

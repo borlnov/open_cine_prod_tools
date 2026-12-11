@@ -107,6 +107,17 @@ class OcptOnSetScriptSequence extends Equatable {
 /// Every sequence is a heading item followed by its blocks; the heading line of the screenplay
 /// itself is not repeated, since the reader's own heading stands for it.
 class OcptOnSetScript extends Equatable {
+  /// The empty script of an episode with no sequence.
+  static const empty = OcptOnSetScript(
+    sequences: [],
+    items: [],
+    state: OcptOnSetScriptState.emptyEpisode,
+    passageItemIndex: null,
+    openingItemIndex: 0,
+    shotRank: null,
+    shotCount: 0,
+  );
+
   /// The sequences of the episode, in screenplay order.
   final List<OcptOnSetScriptSequence> sequences;
 
@@ -130,28 +141,6 @@ class OcptOnSetScript extends Equatable {
   /// How many image shots the sequence of the shot shown holds, or 0 when it has none.
   final int shotCount;
 
-  /// The empty script of an episode with no sequence.
-  static const empty = OcptOnSetScript(
-    sequences: [],
-    items: [],
-    state: OcptOnSetScriptState.emptyEpisode,
-    passageItemIndex: null,
-    openingItemIndex: 0,
-    shotRank: null,
-    shotCount: 0,
-  );
-
-  /// Class constructor
-  const OcptOnSetScript({
-    required this.sequences,
-    required this.items,
-    required this.state,
-    required this.passageItemIndex,
-    required this.openingItemIndex,
-    required this.shotRank,
-    required this.shotCount,
-  });
-
   /// Get the position in [items] of the last block of the passage, or null when there is none.
   int? get passageEndItemIndex {
     final start = passageItemIndex;
@@ -169,6 +158,17 @@ class OcptOnSetScript extends Equatable {
 
     return end;
   }
+
+  /// Class constructor
+  const OcptOnSetScript({
+    required this.sequences,
+    required this.items,
+    required this.state,
+    required this.passageItemIndex,
+    required this.openingItemIndex,
+    required this.shotRank,
+    required this.shotCount,
+  });
 
   /// Get the position in [items] of the heading of the sequence at [sequenceIndex], or null.
   int? headingItemIndexOf(int sequenceIndex) {
@@ -333,6 +333,13 @@ class OcptOnSetScriptGeometry extends Equatable {
   /// The height of the whole text.
   final double totalHeight;
 
+  /// Class constructor
+  const OcptOnSetScriptGeometry._({
+    required this.heights,
+    required this.offsets,
+    required this.totalHeight,
+  });
+
   /// Compute the geometry of [script] for a text [columns] wide, whose line is [lineHeight] high,
   /// with [blockGap] left under each block, a heading line [headingHeight] high, and
   /// [startLabelHeight] more over the block that starts the passage, for its label.
@@ -362,12 +369,6 @@ class OcptOnSetScriptGeometry extends Equatable {
 
     return OcptOnSetScriptGeometry._(heights: heights, offsets: offsets, totalHeight: offset);
   }
-
-  const OcptOnSetScriptGeometry._({
-    required this.heights,
-    required this.offsets,
-    required this.totalHeight,
-  });
 
   /// Get the offset of the item at [index], or 0 when there is none.
   double offsetOf(int index) => index >= 0 && index < offsets.length ? offsets[index] : 0;

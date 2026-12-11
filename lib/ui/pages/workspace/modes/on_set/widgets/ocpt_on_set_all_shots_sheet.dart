@@ -88,13 +88,6 @@ class _OcptOnSetAllShotsSheetState extends State<OcptOnSetAllShotsSheet> {
   /// The controller of the search field.
   late final TextEditingController _controller = TextEditingController(text: widget.initialQuery);
 
-  /// Release the controller.
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
   /// Build the sheet as a [Column].
   @override
   Widget build(BuildContext context) {
@@ -192,6 +185,13 @@ class _OcptOnSetAllShotsSheetState extends State<OcptOnSetAllShotsSheet> {
         ),
       ],
     );
+  }
+
+  /// Release the controller.
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 }
 

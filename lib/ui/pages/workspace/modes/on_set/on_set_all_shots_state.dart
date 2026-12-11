@@ -55,6 +55,16 @@ class OcptOnSetAllShotsState extends BlocStateForMixin<OcptOnSetAllShotsState> {
   OcptOnSetAllShotsState copyWithOpened({required OcptOnSetPanel returnPanel}) =>
       copyWith(returnPanel: returnPanel, query: "", isShotOnly: true, forceSceneIdValue: true);
 
+  /// Copy this state searching [query].
+  OcptOnSetAllShotsState copyWithQuery({required String query}) => copyWith(query: query);
+
+  /// Copy this state with the "Shot only" chip switched.
+  OcptOnSetAllShotsState copyWithShotOnlyToggled() => copyWith(isShotOnly: !isShotOnly);
+
+  /// Copy this state narrowed to the sequence [sceneId], or to all of them when it is null.
+  OcptOnSetAllShotsState copyWithSequence({required String? sceneId}) =>
+      copyWith(sceneId: sceneId, forceSceneIdValue: true);
+
   /// {@macro act_flutter_utility.BlocStateForMixin.props}
   @override
   List<Object?> get props => [...super.props, returnPanel, query, isShotOnly, sceneId];
