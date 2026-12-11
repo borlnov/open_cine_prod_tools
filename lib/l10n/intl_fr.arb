@@ -2973,5 +2973,9 @@
   "onSetDuplicateDeleteMine": "Supprimer le mien",
   "onSetDuplicateDeleteTitle": "Supprimer {code} ?",
   "onSetDuplicateDeleteMessage": "Le plan que vous avez ajouté est supprimé. Celui de {name} reste.",
-  "onSetDuplicateDeleteConfirm": "Supprimer"
+  "onSetDuplicateDeleteConfirm": "Supprimer",
+  "onSetShotSheetWithoutSound": "Sans son",
+  "onSetShotSheetNote": "Note",
+  "onSetShotSheetStoryboard": "Storyboard",
+  "onSetShotSheetCharacters": "Personnages"
 }

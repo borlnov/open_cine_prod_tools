@@ -50,6 +50,9 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
   /// The project's live episodes.
   final List<OcptEpisode> episodes;
 
+  /// The path of the image of the first storyboard panel of each shot that has one, by shot id.
+  final Map<String, String> storyboardThumbnailPathByShotId;
+
   /// The shot being shot on each day, keyed by the day's id.
   final Map<String, OcptActiveShot> activeShots;
 
@@ -169,6 +172,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     required this.schedule,
     required this.shotLists,
     required this.episodes,
+    this.storyboardThumbnailPathByShotId = const {},
     required this.activeShots,
     required this.takesByShotId,
     this.soundOnlyTakes = const [],
@@ -192,6 +196,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
       schedule = null,
       shotLists = const [],
       episodes = const [],
+      storyboardThumbnailPathByShotId = const {},
       activeShots = const {},
       takesByShotId = const {},
       soundOnlyTakes = const [],
@@ -247,6 +252,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     OcptScheduleSnapshot? schedule,
     List<OcptShotListSnapshot>? shotLists,
     List<OcptEpisode>? episodes,
+    Map<String, String>? storyboardThumbnailPathByShotId,
     Map<String, OcptActiveShot>? activeShots,
     Map<String, List<OcptTake>>? takesByShotId,
     List<OcptTake>? soundOnlyTakes,
@@ -269,6 +275,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     schedule: schedule ?? this.schedule,
     shotLists: shotLists ?? this.shotLists,
     episodes: episodes ?? this.episodes,
+    storyboardThumbnailPathByShotId:
+        storyboardThumbnailPathByShotId ?? this.storyboardThumbnailPathByShotId,
     activeShots: activeShots ?? this.activeShots,
     takesByShotId: takesByShotId ?? this.takesByShotId,
     soundOnlyTakes: soundOnlyTakes ?? this.soundOnlyTakes,
@@ -296,6 +304,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     schedule,
     shotLists,
     episodes,
+    storyboardThumbnailPathByShotId,
     activeShots,
     takesByShotId,
     soundOnlyTakes,

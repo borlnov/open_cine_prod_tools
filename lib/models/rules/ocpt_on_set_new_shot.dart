@@ -148,3 +148,24 @@ String? ocptOnSetNewShotSceneId({
 
   return sequences.firstOrNull?.sceneId;
 }
+
+/// A character a shot can be given: the role it comes from and the name it goes by.
+typedef OcptOnSetCharacter = ({String roleId, String name});
+
+/// Get the characters the shot sheet offers, among [shotLists]: every role a shot of the project
+/// has, once, by name.
+List<OcptOnSetCharacter> ocptOnSetKnownCharacters(List<OcptShotListSnapshot> shotLists) {
+  final namesByRoleId = <String, String>{};
+  for (final list in shotLists) {
+    for (final shot in list.shotsById.values) {
+      for (var index = 0; index < shot.characterRoleIds.length; index++) {
+        if (index < shot.characters.length) {
+          namesByRoleId.putIfAbsent(shot.characterRoleIds[index], () => shot.characters[index]);
+        }
+      }
+    }
+  }
+
+  return [for (final entry in namesByRoleId.entries) (roleId: entry.key, name: entry.value)]
+    ..sort((a, b) => a.name.compareTo(b.name));
+}

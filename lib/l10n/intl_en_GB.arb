@@ -22321,5 +22321,33 @@
     "context": "New shot sheet of the on-set mode",
     "type": "text",
     "placeholders": {}
+  },
+  "onSetShotSheetWithoutSound": "Without sound",
+  "@onSetShotSheetWithoutSound": {
+    "description": "Label of the switch saying a shot is shot without sound, and word of the shot banner when it is",
+    "context": "Shot sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetShotSheetNote": "Note",
+  "@onSetShotSheetNote": {
+    "description": "Label of the free note field of a shot",
+    "context": "Shot sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetShotSheetStoryboard": "Storyboard",
+  "@onSetShotSheetStoryboard": {
+    "description": "Title of the storyboard image shown, read only, on the sheet of a shot",
+    "context": "Shot sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetShotSheetCharacters": "Characters",
+  "@onSetShotSheetCharacters": {
+    "description": "Title of the characters of the shot on its sheet",
+    "context": "Shot sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
   }
 }

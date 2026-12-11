@@ -327,6 +327,18 @@ Future<void> seedSchedule({
       .setTakeHasSound(database: database, takeId: mosTakeId, hasSound: false, slateCode: "")
       .okOrFail;
 
+  // A shot the crew added during the shoot: it takes over the shot of the day, waits right after it
+  // in the day and carries the flag the shot list lists until somebody completes it.
+  await onSetService
+      .createShotOnSet(
+        database: database,
+        sceneId: sceneIds[0],
+        dayId: day1,
+        afterShotId: shotOfTheDay,
+        takeOverShotId: shotOfTheDay,
+      )
+      .maybeValueOrFail;
+
   // Two sounds improvised on set: an ambience of the pier, recorded between set-ups and attached
   // to its set, and a line the actors repeated without the camera, attached to the shot of the day.
   final soundOnlyService = OcptOnSetSoundOnlyService(

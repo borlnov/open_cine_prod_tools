@@ -24,6 +24,8 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_shot_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_sheet_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_sheet_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_sound_only_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_sound_only_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_sound_only_state.dart';
@@ -44,6 +46,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_no_day_screen.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_notes_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_banner.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_sheet_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_skip_take_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sound_only_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_devices_line.dart';
@@ -230,7 +233,7 @@ class _OcptOnSetDayColumn extends StatelessWidget {
               OcptOnSetPanel.soundOnly => OcptOnSetSoundOnlyPanel(state: state),
               OcptOnSetPanel.notes => OcptOnSetNotesPanel(state: state),
               OcptOnSetPanel.newShot => OcptOnSetNewShotPanel(state: state),
-              OcptOnSetPanel.shotSheet => const SizedBox.shrink(),
+              OcptOnSetPanel.shotSheet => OcptOnSetShotSheetPanel(state: state),
               OcptOnSetPanel.none => _OcptOnSetShotArea(
                 state: state,
                 takesState: takesState,
@@ -383,7 +386,13 @@ class _OcptOnSetShotArea extends StatelessWidget {
             liveShot: liveShot,
             onRestored: () => modeBloc.add(const OcptOnSetLiveRestoredEvent()),
           ),
-        OcptOnSetShotBanner(shot: current, isConsulted: state.isConsulting),
+        OcptOnSetShotBanner(
+          shot: current,
+          isConsulted: state.isConsulting,
+          onTap: () => context.read<OcptOnSetShotSheetBloc>().add(
+            OcptOnSetShotSheetOpenedEvent(shotId: current.id),
+          ),
+        ),
         OcptOnSetDuplicateAlert(state: state),
         BlocBuilder<OcptOnSetSoundOnlyBloc, OcptOnSetSoundOnlyState>(
           builder: (context, soundState) {
