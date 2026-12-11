@@ -6,12 +6,14 @@ import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
+import 'package:open_cine_prod_tools/models/ocpt_on_set_note.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_places.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_plan_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_tag.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
@@ -72,6 +74,12 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
 
   /// The recording devices, their reels and what each recorded of each take.
   final OcptOnSetMedia media;
+
+  /// Every live continuity note of the project, in the order they were written.
+  final List<OcptOnSetNote> notes;
+
+  /// The Fountain text of each episode, by the episode's id: what the text view reads.
+  final Map<String, String> scriptTexts;
 
   /// The id of the day the mode follows, or null while the project has none.
   final String? selectedDayId;
@@ -179,6 +187,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     this.places = OcptOnSetPlaces.empty,
     this.tags = const [],
     required this.media,
+    this.notes = const [],
+    this.scriptTexts = const {},
     required this.selectedDayId,
     required this.consultedShotId,
     required this.panel,
@@ -203,6 +213,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
       places = OcptOnSetPlaces.empty,
       tags = const [],
       media = OcptOnSetMedia.empty,
+      notes = const [],
+      scriptTexts = const {},
       selectedDayId = null,
       consultedShotId = null,
       panel = OcptOnSetPanel.none,
@@ -223,6 +235,31 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     for (final take in soundOnlyTakes) {
       if (take.id == takeId) {
         return take;
+      }
+    }
+
+    return null;
+  }
+
+  /// Get the sequence the shot [shotId] belongs to, or null when the shot is gone or its sequence
+  /// was deleted.
+  OcptSceneShotSequence? sequenceOfShot(String shotId) {
+    for (final list in shotLists) {
+      for (final sequence in list.sequences) {
+        if (sequence is OcptSceneShotSequence && sequence.shots.any((shot) => shot.id == shotId)) {
+          return sequence;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  /// Get the shot list, and so the episode, that holds the shot [shotId], or null when it is gone.
+  OcptShotListSnapshot? shotListOfShot(String shotId) {
+    for (final list in shotLists) {
+      if (list.shotsById.containsKey(shotId)) {
+        return list;
       }
     }
 
@@ -259,6 +296,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     OcptOnSetPlaces? places,
     List<OcptTakeTag>? tags,
     OcptOnSetMedia? media,
+    List<OcptOnSetNote>? notes,
+    Map<String, String>? scriptTexts,
     String? selectedDayId,
     bool forceSelectedDayIdValue = false,
     String? consultedShotId,
@@ -283,6 +322,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     places: places ?? this.places,
     tags: tags ?? this.tags,
     media: media ?? this.media,
+    notes: notes ?? this.notes,
+    scriptTexts: scriptTexts ?? this.scriptTexts,
     selectedDayId: forceSelectedDayIdValue ? selectedDayId : (selectedDayId ?? this.selectedDayId),
     consultedShotId: forceConsultedShotIdValue
         ? consultedShotId
@@ -311,6 +352,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     places,
     tags,
     media,
+    notes,
+    scriptTexts,
     selectedDayId,
     consultedShotId,
     panel,

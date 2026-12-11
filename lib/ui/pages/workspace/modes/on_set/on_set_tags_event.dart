@@ -21,12 +21,16 @@ class OcptOnSetTagsOpenedEvent extends OcptOnSetTagsEvent {
   /// The family to open the sheet on, or null for the list of the families.
   final OcptTakeTagFamily? family;
 
+  /// Whether the sheet is the one noting a change of the text, from the text view: titled for it,
+  /// and listing only the four phrases a change of the text takes.
+  final bool isTextChange;
+
   /// Class constructor
-  const OcptOnSetTagsOpenedEvent({required this.takeId, this.family});
+  const OcptOnSetTagsOpenedEvent({required this.takeId, this.family, this.isTextChange = false});
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, takeId, family];
+  List<Object?> get props => [...super.props, takeId, family, isTextChange];
 }
 
 /// Close the notes sheet and go back to the sheet it was opened from.

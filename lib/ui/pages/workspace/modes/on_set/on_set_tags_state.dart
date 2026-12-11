@@ -21,6 +21,9 @@ class OcptOnSetTagsState extends BlocStateForMixin<OcptOnSetTagsState> {
   /// The family whose phrases the sheet lists, or null for the list of the families.
   final OcptTakeTagFamily? openedFamily;
 
+  /// Whether the sheet is the one noting a change of the text, opened from the text view.
+  final bool isTextChange;
+
   /// Whether the person is typing a note.
   final bool isTyping;
 
@@ -38,6 +41,7 @@ class OcptOnSetTagsState extends BlocStateForMixin<OcptOnSetTagsState> {
     required this.openedTakeId,
     required this.returnPanel,
     required this.openedFamily,
+    required this.isTextChange,
     required this.isTyping,
     required this.pendingChoice,
     required this.question,
@@ -49,6 +53,7 @@ class OcptOnSetTagsState extends BlocStateForMixin<OcptOnSetTagsState> {
     : openedTakeId = null,
       returnPanel = OcptOnSetPanel.none,
       openedFamily = null,
+      isTextChange = false,
       isTyping = false,
       pendingChoice = null,
       question = OcptOnSetTagQuestion.none,
@@ -63,6 +68,7 @@ class OcptOnSetTagsState extends BlocStateForMixin<OcptOnSetTagsState> {
     OcptOnSetPanel? returnPanel,
     OcptTakeTagFamily? openedFamily,
     bool forceOpenedFamilyValue = false,
+    bool? isTextChange,
     bool? isTyping,
     OcptTakeTagChoice? pendingChoice,
     bool forcePendingChoiceValue = false,
@@ -72,6 +78,7 @@ class OcptOnSetTagsState extends BlocStateForMixin<OcptOnSetTagsState> {
     openedTakeId: forceOpenedTakeIdValue ? openedTakeId : (openedTakeId ?? this.openedTakeId),
     returnPanel: returnPanel ?? this.returnPanel,
     openedFamily: forceOpenedFamilyValue ? openedFamily : (openedFamily ?? this.openedFamily),
+    isTextChange: isTextChange ?? this.isTextChange,
     isTyping: isTyping ?? this.isTyping,
     pendingChoice: forcePendingChoiceValue ? pendingChoice : (pendingChoice ?? this.pendingChoice),
     question: question ?? this.question,
@@ -84,11 +91,13 @@ class OcptOnSetTagsState extends BlocStateForMixin<OcptOnSetTagsState> {
     required String takeId,
     required OcptOnSetPanel returnPanel,
     required OcptTakeTagFamily? family,
+    bool isTextChange = false,
   }) => copyWith(
     openedTakeId: takeId,
     returnPanel: returnPanel,
     openedFamily: family,
     forceOpenedFamilyValue: true,
+    isTextChange: isTextChange,
     isTyping: false,
     forcePendingChoiceValue: true,
     question: OcptOnSetTagQuestion.none,
@@ -99,6 +108,7 @@ class OcptOnSetTagsState extends BlocStateForMixin<OcptOnSetTagsState> {
     forceOpenedTakeIdValue: true,
     returnPanel: OcptOnSetPanel.none,
     forceOpenedFamilyValue: true,
+    isTextChange: false,
     isTyping: false,
     forcePendingChoiceValue: true,
     question: OcptOnSetTagQuestion.none,
@@ -140,6 +150,7 @@ class OcptOnSetTagsState extends BlocStateForMixin<OcptOnSetTagsState> {
     openedTakeId,
     returnPanel,
     openedFamily,
+    isTextChange,
     isTyping,
     pendingChoice,
     question,

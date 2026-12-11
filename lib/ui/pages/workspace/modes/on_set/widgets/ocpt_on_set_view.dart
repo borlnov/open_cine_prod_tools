@@ -18,10 +18,14 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_take_number.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_all_shots_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_all_shots_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_shot_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_shot_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_notes_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_notes_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_sheet_bloc.dart';
@@ -33,9 +37,11 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_stat
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_all_shots_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_attachments.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bottom_bar.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_continuity_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_day_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_duplicate_alert.dart';
@@ -44,6 +50,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_new_shot_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_next_up_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_no_day_screen.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_note_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_notes_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_sheet_panel.dart';
@@ -52,6 +59,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_devices_line.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_notes.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_takes_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_text_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
@@ -223,6 +231,8 @@ class _OcptOnSetDayColumn extends StatelessWidget {
                 },
                 onLegendRequested: () =>
                     modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.legend)),
+                onAllShotsRequested: () =>
+                    context.read<OcptOnSetAllShotsBloc>().add(const OcptOnSetAllShotsOpenedEvent()),
                 onClosed: () => modeBloc.add(const OcptOnSetPanelClosedEvent()),
               ),
               OcptOnSetPanel.legend => OcptOnSetLegendSheet(
@@ -234,6 +244,23 @@ class _OcptOnSetDayColumn extends StatelessWidget {
               OcptOnSetPanel.notes => OcptOnSetNotesPanel(state: state),
               OcptOnSetPanel.newShot => OcptOnSetNewShotPanel(state: state),
               OcptOnSetPanel.shotSheet => OcptOnSetShotSheetPanel(state: state),
+              OcptOnSetPanel.text => Stack(
+                children: [
+                  Positioned.fill(
+                    child: _OcptOnSetShotArea(
+                      state: state,
+                      takesState: takesState,
+                      shot: state.shownShot,
+                      liveShot: liveShot,
+                      isReadOnly: isReadOnly,
+                    ),
+                  ),
+                  OcptOnSetTextPanel(state: state),
+                ],
+              ),
+              OcptOnSetPanel.continuity => OcptOnSetContinuityPanel(state: state),
+              OcptOnSetPanel.note => OcptOnSetNotePanel(state: state),
+              OcptOnSetPanel.allShots => OcptOnSetAllShotsPanel(state: state),
               OcptOnSetPanel.none => _OcptOnSetShotArea(
                 state: state,
                 takesState: takesState,
@@ -250,6 +277,18 @@ class _OcptOnSetDayColumn extends StatelessWidget {
             isTakesOpen: state.panel == OcptOnSetPanel.takes,
             onTakesRequested: () =>
                 modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.takes)),
+            isTextOpen: state.panel == OcptOnSetPanel.text,
+            onTextRequested: () =>
+                modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.text)),
+            isContinuityOpen:
+                state.panel == OcptOnSetPanel.continuity || state.panel == OcptOnSetPanel.note,
+            onContinuityRequested: () {
+              final isOpen =
+                  state.panel == OcptOnSetPanel.continuity || state.panel == OcptOnSetPanel.note;
+              context.read<OcptOnSetNotesBloc>().add(
+                isOpen ? const OcptOnSetNotesClosedEvent() : const OcptOnSetNotesOpenedEvent(),
+              );
+            },
             isNextUpOpen: state.panel == OcptOnSetPanel.nextUp,
             onNextUpRequested: () =>
                 modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.nextUp)),

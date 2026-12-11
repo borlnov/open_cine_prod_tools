@@ -39,4 +39,17 @@ enum OcptOnSetPanel {
 
   /// The sheet of a shot of the day: what the shot list says of it, editable on set.
   shotSheet,
+
+  /// The text of the episode, a short sheet over the shot area that opens on the passage of the
+  /// shot shown.
+  text,
+
+  /// The continuity notes of the sequence of the shot shown.
+  continuity,
+
+  /// The sheet writing or editing one continuity note.
+  note,
+
+  /// Every shot of the project, to look at another one.
+  allShots,
 }

@@ -1,0 +1,233 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
+import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
+
+/// One note of the continuity sheet: its text, the code of its shot in grey when it is about a
+/// shot, and the character it names, if any.
+typedef OcptOnSetContinuityRow = ({String id, String body, String? shotCode, String? character});
+
+/// The notes of one topic, under the topic's name written in full.
+typedef OcptOnSetContinuitySection = ({String title, List<OcptOnSetContinuityRow> rows});
+
+/// A character the sheet can narrow the notes to.
+typedef OcptOnSetContinuityChip = ({String roleId, String name});
+
+/// The full-height continuity sheet of a sequence: what has to match from one shot to the next.
+///
+/// A header (the title, the magnifier opening the list of every shot, the cross), a row of chips
+/// (all, then each character of the sequence), the notes grouped by topic, and a fixed footer
+/// holding the "Note" button. The footer is absent (not greyed) when [onNoteRequested] is null, and
+/// a note is only a row to read when [onNoteTapped] is null. There is no place for photos.
+class OcptOnSetContinuitySheet extends StatelessWidget {
+  /// The title of the sheet (`Continuity · sequence 2`).
+  final String title;
+
+  /// The characters the notes can be narrowed to, in order.
+  final List<OcptOnSetContinuityChip> characters;
+
+  /// The id of the character the notes are narrowed to, or null for all.
+  final String? selectedRoleId;
+
+  /// The notes, grouped by topic.
+  final List<OcptOnSetContinuitySection> sections;
+
+  /// A line saying why there is nothing to list, or null to show the notes.
+  final String? emptyLine;
+
+  /// Called with the id of the character to narrow the notes to, or null for all.
+  final ValueChanged<String?> onFilterChanged;
+
+  /// Called with the id of the note whose row is tapped, or null to make the rows plain.
+  final ValueChanged<String>? onNoteTapped;
+
+  /// Called to open the sheet writing a note, or null to withhold the button.
+  final VoidCallback? onNoteRequested;
+
+  /// Called to open the list of every shot.
+  final VoidCallback onAllShotsRequested;
+
+  /// Called when the sheet is closed.
+  final VoidCallback onClosed;
+
+  /// Class constructor
+  const OcptOnSetContinuitySheet({
+    super.key,
+    required this.title,
+    required this.characters,
+    required this.selectedRoleId,
+    required this.sections,
+    required this.emptyLine,
+    required this.onFilterChanged,
+    required this.onNoteTapped,
+    required this.onNoteRequested,
+    required this.onAllShotsRequested,
+    required this.onClosed,
+  });
+
+  /// Build the sheet as a [Column].
+  @override
+  Widget build(BuildContext context) {
+    final tr = Tr.of(context);
+    final metrics = OcptOnSetMetrics.of(context);
+    final theme = Theme.of(context);
+
+    return Column(
+      children: [
+        OcptOnSetSheetHeader(
+          title: title,
+          onClosed: onClosed,
+          actions: [
+            IconButton(
+              tooltip: tr.onSetAllShotsTooltip,
+              onPressed: onAllShotsRequested,
+              icon: const Icon(Icons.search),
+            ),
+          ],
+        ),
+        if (characters.isNotEmpty)
+          SizedBox(
+            height: metrics.small + metrics.gap,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              children: [
+                _OcptOnSetContinuityFilterChip(
+                  label: tr.onSetContinuityAllChip,
+                  isSelected: selectedRoleId == null,
+                  onPressed: () => onFilterChanged(null),
+                ),
+                for (final character in characters)
+                  _OcptOnSetContinuityFilterChip(
+                    label: character.name,
+                    isSelected: selectedRoleId == character.roleId,
+                    onPressed: () => onFilterChanged(character.roleId),
+                  ),
+              ],
+            ),
+          ),
+        Expanded(
+          child: emptyLine != null
+              ? Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Center(
+                    child: Text(
+                      emptyLine!,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                )
+              : ListView(
+                  children: [
+                    for (final section in sections) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                        child: Text(section.title, style: theme.textTheme.titleSmall),
+                      ),
+                      for (final row in section.rows)
+                        _OcptOnSetContinuityRowTile(row: row, onTapped: onNoteTapped),
+                    ],
+                  ],
+                ),
+        ),
+        if (onNoteRequested != null)
+          SizedBox(
+            height: metrics.large + 2 * metrics.gap,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: metrics.gap),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: ocptOnSetLargeButtonStyle(metrics, OcptOnSetTypography.of(context)),
+                  onPressed: onNoteRequested,
+                  child: Text(tr.onSetContinuityNote, style: ocptOnSetBoldLabel),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A chip of the filter row, [OcptOnSetMetrics.small] high.
+class _OcptOnSetContinuityFilterChip extends StatelessWidget {
+  /// The words of the chip.
+  final String label;
+
+  /// Whether the notes are narrowed to what the chip stands for.
+  final bool isSelected;
+
+  /// Called when the chip is pressed.
+  final VoidCallback onPressed;
+
+  /// Class constructor
+  const _OcptOnSetContinuityFilterChip({
+    required this.label,
+    required this.isSelected,
+    required this.onPressed,
+  });
+
+  /// Build the chip as a [ChoiceChip] of the height of a small control.
+  @override
+  Widget build(BuildContext context) {
+    final metrics = OcptOnSetMetrics.of(context);
+
+    return Padding(
+      padding: EdgeInsets.only(right: metrics.gap),
+      child: SizedBox(
+        height: metrics.small,
+        child: ChoiceChip(
+          label: Text(label, maxLines: 1),
+          selected: isSelected,
+          showCheckmark: false,
+          onSelected: (_) => onPressed(),
+        ),
+      ),
+    );
+  }
+}
+
+/// One note of the sheet, [OcptOnSetMetrics.medium] high.
+class _OcptOnSetContinuityRowTile extends StatelessWidget {
+  /// The note.
+  final OcptOnSetContinuityRow row;
+
+  /// Called with the id of the note when the row is tapped, or null for a plain row.
+  final ValueChanged<String>? onTapped;
+
+  /// Class constructor
+  const _OcptOnSetContinuityRowTile({required this.row, required this.onTapped});
+
+  /// Build the row as a [ListTile] inside a [SizedBox] of one control height.
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final grey = theme.colorScheme.onSurfaceVariant;
+    final character = row.character;
+    final shotCode = row.shotCode;
+
+    return SizedBox(
+      height: OcptOnSetMetrics.of(context).medium,
+      child: ListTile(
+        onTap: onTapped == null ? null : () => onTapped!(row.id),
+        title: Text(row.body, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: character == null
+            ? null
+            : Text(character, maxLines: 1, overflow: TextOverflow.ellipsis),
+        trailing: shotCode == null
+            ? null
+            : Text(shotCode, style: theme.textTheme.bodyMedium?.copyWith(color: grey)),
+      ),
+    );
+  }
+}

@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_all_shots_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_bloc.dart';
@@ -18,6 +19,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_medi
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_shot_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_shot_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_shot_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_notes_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_notes_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_notes_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_sheet_bloc.dart';
@@ -91,6 +95,14 @@ class OcptOnSetMode extends StatelessWidget {
         lazy: false,
         create: (context) => OcptOnSetNewShotBloc(modeBloc: context.read<OcptOnSetBloc>()),
       ),
+      BlocProvider(
+        lazy: false,
+        create: (context) => OcptOnSetNotesBloc(modeBloc: context.read<OcptOnSetBloc>()),
+      ),
+      BlocProvider(
+        lazy: false,
+        create: (context) => OcptOnSetAllShotsBloc(modeBloc: context.read<OcptOnSetBloc>()),
+      ),
     ],
     child: OcptOnSetConflictHost(
       request: objectRevealRequest,
@@ -143,6 +155,15 @@ class OcptOnSetMode extends StatelessWidget {
               ocptShowNotice(context, Tr.of(context).onSetWriteError, isError: true);
               context.read<OcptOnSetNewShotBloc>().add(
                 const OcptOnSetNewShotWriteErrorDismissedEvent(),
+              );
+            },
+          ),
+          BlocListener<OcptOnSetNotesBloc, OcptOnSetNotesState>(
+            listenWhen: (previous, current) => !previous.hasWriteError && current.hasWriteError,
+            listener: (context, state) {
+              ocptShowNotice(context, Tr.of(context).onSetWriteError, isError: true);
+              context.read<OcptOnSetNotesBloc>().add(
+                const OcptOnSetNotesWriteErrorDismissedEvent(),
               );
             },
           ),

@@ -5,6 +5,7 @@
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
+import 'package:open_cine_prod_tools/models/ocpt_on_set_note.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_places.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
@@ -33,6 +34,8 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     required OcptOnSetPlaces places,
     List<OcptTakeTag> tags = const [],
     required OcptOnSetMedia media,
+    List<OcptOnSetNote> notes = const [],
+    Map<String, String> scriptTexts = const {},
     required String? selectedDayId,
     required OcptOnSetTextSize textSize,
   }) => copyWith(
@@ -49,6 +52,8 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     places: places,
     tags: tags,
     media: media,
+    notes: notes,
+    scriptTexts: scriptTexts,
     selectedDayId: selectedDayId,
     forceSelectedDayIdValue: true,
     forceConsultedShotIdValue: true,
@@ -79,6 +84,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     required List<OcptShotListSnapshot>? shotLists,
     required List<OcptEpisode>? episodes,
     required Map<String, String>? storyboardThumbnailPathByShotId,
+    Map<String, String>? scriptTexts,
     required String? replacementDayId,
     required bool isDayDropped,
     required bool isConsultedShotDropped,
@@ -90,6 +96,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
       shotLists: shotLists,
       episodes: episodes,
       storyboardThumbnailPathByShotId: storyboardThumbnailPathByShotId,
+      scriptTexts: scriptTexts,
       selectedDayId: replacementDayId,
       forceSelectedDayIdValue: isDayDropped,
       forceConsultedShotIdValue: isSelectionDropped,
@@ -108,6 +115,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     required OcptOnSetPlaces? places,
     List<OcptTakeTag>? tags,
     required OcptOnSetMedia? media,
+    List<OcptOnSetNote>? notes,
   }) => copyWith(
     activeShots: activeShots,
     takesByShotId: takesByShotId,
@@ -115,6 +123,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     places: places,
     tags: tags,
     media: media,
+    notes: notes,
     reloadEpoch: reloadEpoch + 1,
   );
 

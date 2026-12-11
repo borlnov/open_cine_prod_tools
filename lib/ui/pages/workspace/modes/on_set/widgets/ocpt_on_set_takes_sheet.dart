@@ -64,6 +64,10 @@ class OcptOnSetTakesSheet extends StatefulWidget {
   /// Called to open the legend of the marks.
   final VoidCallback onLegendRequested;
 
+  /// Called to open the list of every shot, to look at another one, or null to withhold the
+  /// magnifier.
+  final VoidCallback? onAllShotsRequested;
+
   /// Called when the sheet is closed.
   final VoidCallback onClosed;
 
@@ -78,6 +82,7 @@ class OcptOnSetTakesSheet extends StatefulWidget {
     this.onNewSoundOnlyRequested,
     required this.onTakeSelected,
     required this.onLegendRequested,
+    this.onAllShotsRequested,
     required this.onClosed,
   });
 
@@ -109,6 +114,12 @@ class _OcptOnSetTakesSheetState extends State<OcptOnSetTakesSheet> {
           title: tr.onSetTakesTitle(shotCode),
           onClosed: widget.onClosed,
           actions: [
+            if (widget.onAllShotsRequested != null)
+              IconButton(
+                tooltip: tr.onSetAllShotsTooltip,
+                onPressed: widget.onAllShotsRequested,
+                icon: const Icon(Icons.search),
+              ),
             IconButton(
               tooltip: tr.onSetMarksLegend,
               onPressed: widget.onLegendRequested,

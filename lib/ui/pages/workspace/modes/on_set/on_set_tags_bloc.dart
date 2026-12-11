@@ -137,7 +137,12 @@ class OcptOnSetTagsBloc extends AbsOcptViewBloc<OcptOnSetTagsState, OcptOnSetSta
 
     final returnPanel = mode.panel == OcptOnSetPanel.notes ? state.returnPanel : mode.panel;
     emitter(
-      state.copyWithOpened(takeId: event.takeId, returnPanel: returnPanel, family: event.family),
+      state.copyWithOpened(
+        takeId: event.takeId,
+        returnPanel: returnPanel,
+        family: event.family,
+        isTextChange: event.isTextChange,
+      ),
     );
     if (mode.panel != OcptOnSetPanel.notes) {
       addToMode(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.notes));

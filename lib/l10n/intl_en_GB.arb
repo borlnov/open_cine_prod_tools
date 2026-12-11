@@ -22426,5 +22426,258 @@
     "context": "Continuity notes of the on-set mode",
     "type": "text",
     "placeholders": {}
+  },
+  "onSetTextAccess": "Text",
+  "@onSetTextAccess": {
+    "description": "Label of the access, in the bottom bar of the on-set mode, that opens the text of the episode",
+    "context": "Text view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetContinuityAccess": "Continuity",
+  "@onSetContinuityAccess": {
+    "description": "Label of the access, in the bottom bar of the on-set mode, that opens the continuity notes",
+    "context": "Continuity view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetScriptShotOf": "Shot {rank}/{count}",
+  "@onSetScriptShotOf": {
+    "description": "Small label at the start of the passage of the shot shown in the text, and on the chip that scrolls back to it: the rank of the shot among the shots of its sequence",
+    "context": "Text view of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetScriptNoteTextChange": "Note a text change",
+  "@onSetScriptNoteTextChange": {
+    "description": "Button of the text sheet that notes a change of the text on the take shown",
+    "context": "Text view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetScriptNoPassage": "This shot is not attached to any passage",
+  "@onSetScriptNoPassage": {
+    "description": "Line shown at the top of the text sheet when the shot shown covers no passage of the screenplay",
+    "context": "Text view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetScriptSequenceDeleted": "The sequence of this shot was deleted",
+  "@onSetScriptSequenceDeleted": {
+    "description": "Line shown at the top of the text sheet when the sequence of the shot shown is gone from the screenplay",
+    "context": "Text view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetScriptEmpty": "This episode has no text yet",
+  "@onSetScriptEmpty": {
+    "description": "Line shown in the text sheet when the episode holds no sequence",
+    "context": "Text view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTextChangeTitle": "Text change · {take}",
+  "@onSetTextChangeTitle": {
+    "description": "Title of the notes sheet opened from the text sheet to note a change of the text, naming the take",
+    "context": "Text view of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "take": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetContinuityTitle": "Continuity · sequence {number}",
+  "@onSetContinuityTitle": {
+    "description": "Title of the continuity sheet, naming the sequence of the shot shown by its number",
+    "context": "Continuity view of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetContinuityAllChip": "All",
+  "@onSetContinuityAllChip": {
+    "description": "Chip of the continuity sheet that keeps the notes of every character",
+    "context": "Continuity view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetContinuityEmpty": "Nothing to match yet.",
+  "@onSetContinuityEmpty": {
+    "description": "Line shown in the continuity sheet when the sequence has no note",
+    "context": "Continuity view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetContinuityNoSequence": "This shot has no sequence, so there is nothing to match.",
+  "@onSetContinuityNoSequence": {
+    "description": "Line shown in the continuity sheet when the shot shown belongs to no sequence",
+    "context": "Continuity view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetContinuityNote": "Note",
+  "@onSetContinuityNote": {
+    "description": "Button of the continuity sheet that opens the sheet writing a note",
+    "context": "Continuity view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetAllShotsTooltip": "All shots",
+  "@onSetAllShotsTooltip": {
+    "description": "Tooltip of the magnifier that opens the sheet listing every shot",
+    "context": "All shots sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNoteSheetNewTitle": "New note",
+  "@onSetNoteSheetNewTitle": {
+    "description": "Title of the sheet writing a new continuity note",
+    "context": "Continuity view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNoteSheetEditTitle": "Edit note",
+  "@onSetNoteSheetEditTitle": {
+    "description": "Title of the sheet editing a continuity note",
+    "context": "Continuity view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNoteScopeShot": "This shot ({rank}/{count})",
+  "@onSetNoteScopeShot": {
+    "description": "Segment saying a continuity note is about the shot shown, with its rank among the shots of its sequence",
+    "context": "Continuity view of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetNoteScopeShotPlain": "This shot",
+  "@onSetNoteScopeShotPlain": {
+    "description": "Segment saying a continuity note is about the shot shown, when the shot has no rank",
+    "context": "Continuity view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNoteScopeSequence": "Whole sequence",
+  "@onSetNoteScopeSequence": {
+    "description": "Segment saying a continuity note is about the whole sequence",
+    "context": "Continuity view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNoteBodyHint": "What must match?",
+  "@onSetNoteBodyHint": {
+    "description": "Hint of the field typing a continuity note",
+    "context": "Continuity view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNoteSave": "Save",
+  "@onSetNoteSave": {
+    "description": "Button that writes a new continuity note",
+    "context": "Continuity view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNoteDone": "Done",
+  "@onSetNoteDone": {
+    "description": "Button that closes the sheet of a continuity note being edited",
+    "context": "Continuity view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNoteDelete": "Delete note",
+  "@onSetNoteDelete": {
+    "description": "Button of the sheet of a continuity note that deletes it",
+    "context": "Continuity view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDeleteNoteTitle": "Delete this note?",
+  "@onSetDeleteNoteTitle": {
+    "description": "Title of the dialog asking whether a continuity note is really to be deleted",
+    "context": "Continuity view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDeleteNoteMessage": "The note is taken off for every device of the crew.",
+  "@onSetDeleteNoteMessage": {
+    "description": "Message of the dialog asking whether a continuity note is really to be deleted",
+    "context": "Continuity view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDeleteNoteAction": "Delete",
+  "@onSetDeleteNoteAction": {
+    "description": "Button of the dialog that confirms the deletion of a continuity note",
+    "context": "Continuity view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetAllShotsTitle": "All shots",
+  "@onSetAllShotsTitle": {
+    "description": "Title of the sheet listing every shot of the project",
+    "context": "All shots sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetAllShotsSearchHint": "Search a shot",
+  "@onSetAllShotsSearchHint": {
+    "description": "Hint of the search field of the sheet listing every shot",
+    "context": "All shots sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetAllShotsShotOnly": "Shot only",
+  "@onSetAllShotsShotOnly": {
+    "description": "Chip of the sheet listing every shot that keeps only the shots already shot",
+    "context": "All shots sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetAllShotsSequenceChip": "Sequence",
+  "@onSetAllShotsSequenceChip": {
+    "description": "Chip of the sheet listing every shot that narrows the list to one sequence",
+    "context": "All shots sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetAllShotsAllSequences": "All sequences",
+  "@onSetAllShotsAllSequences": {
+    "description": "Choice of the sequence chip that lists the shots of every sequence",
+    "context": "All shots sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetAllShotsNoSequence": "No sequence",
+  "@onSetAllShotsNoSequence": {
+    "description": "Heading of the group of the shots whose sequence was deleted, in the sheet listing every shot",
+    "context": "All shots sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetAllShotsEmpty": "No shot matches.",
+  "@onSetAllShotsEmpty": {
+    "description": "Line shown in the sheet listing every shot when no shot matches what is asked",
+    "context": "All shots sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
   }
 }

@@ -18,6 +18,11 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sound_only_panel.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_take_tag_labels.dart';
 
+/// How many phrases of the dialogue family the sheet noting a change of the text lists: the four
+/// that say what happened to the text (changed, forgotten, added, improvised), the last phrase of
+/// the family (a mistake in the text itself) staying in the family's own list.
+const ocptOnSetTextChangePhraseCount = 4;
+
 /// The family of notes the script supervisor reaches first: the continuity of the shots.
 const ocptOnSetScriptSupervisorTagFamily = OcptTakeTagFamily.continuity;
 
@@ -60,14 +65,16 @@ class OcptOnSetNotesPanel extends StatelessWidget {
       final family = tagsState.openedFamily;
 
       return OcptOnSetNotesSheet(
-        title: ocptOnSetNotesTitle(tr, state, take),
+        title: tagsState.isTextChange
+            ? tr.onSetTextChangeTitle(tr.onSetTakeTitle(take.takeNumber))
+            : ocptOnSetNotesTitle(tr, state, take),
         placedTags: [
           for (final tag in placed) (id: tag.id, text: ocptTakeTagText(tr, tag, state.media)),
         ],
         mostUsed: [for (final choice in ocptMostUsedTakeTags(state.tags)) offerOf(choice)],
         roleFamily: ocptOnSetScriptSupervisorTagFamily,
         openedFamily: family,
-        familyLines: family == null ? const [] : _linesOf(family, offerOf),
+        familyLines: family == null ? const [] : _linesOf(family, offerOf, tagsState.isTextChange),
         isTyping: tagsState.isTyping,
         proposalsFor: (query) => [
           for (final choice in ocptSearchTakeTags(
@@ -108,10 +115,13 @@ class OcptOnSetNotesPanel extends StatelessWidget {
   List<OcptOnSetNotesOffer> _linesOf(
     OcptTakeTagFamily family,
     OcptOnSetNotesOffer Function(OcptTakeTagChoice choice) offerOf,
+    bool isTextChange,
   ) {
     if (family != OcptTakeTagFamily.other) {
+      final phrases = ocptTakeTagPhrasesOf(family);
+
       return [
-        for (final phrase in ocptTakeTagPhrasesOf(family))
+        for (final phrase in isTextChange ? phrases.take(ocptOnSetTextChangePhraseCount) : phrases)
           offerOf(OcptTakeTagChoice.phrase(phrase)),
       ];
     }

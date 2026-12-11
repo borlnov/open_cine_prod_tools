@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_notes_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_sound_only_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_tags_service.dart';
@@ -19,7 +20,9 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_se
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
+import 'package:open_cine_prod_tools/models/ocpt_on_set_note.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_places.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
@@ -80,6 +83,9 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
   /// The service used to read the notes of the takes.
   final OcptOnSetTagsService _onSetTagsService;
 
+  /// The service used to read the continuity notes.
+  final OcptOnSetNotesService _onSetNotesService;
+
   /// {@template open_cine_prod_tools.modeBlocConstructor}
   /// Class constructor, each collaborator defaulting to the one the global manager registered.
   /// {@endtemplate}
@@ -94,6 +100,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     OcptOnSetMediaService? onSetMediaService,
     OcptOnSetSoundOnlyService? onSetSoundOnlyService,
     OcptOnSetTagsService? onSetTagsService,
+    OcptOnSetNotesService? onSetNotesService,
   }) : _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
        _propertiesManager = propertiesManager ?? globalGetIt().get<OcptPropertiesManager>(),
        _routerManager = routerManager ?? globalGetIt().get<OcptRouterManager>(),
@@ -118,6 +125,9 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
        _onSetTagsService =
            onSetTagsService ??
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetTagsService,
+       _onSetNotesService =
+           onSetNotesService ??
+           (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetNotesService,
        super(OcptOnSetState.init());
 
   /// {@macro act_flutter_utility.BlocForMixin.registerMixinEvents}
@@ -186,6 +196,8 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     OcptOnSetPlaces? places;
     List<OcptTakeTag>? tags;
     OcptOnSetMedia? media;
+    List<OcptOnSetNote>? notes;
+    Map<String, String>? scriptTexts;
 
     // A switch statement over an enum must name every value: a scope added to the enum does not
     // compile until it is read here.
@@ -198,8 +210,14 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
             return false;
           }
 
+          final textsRead = await _loadScriptTexts(project, shotListsRead.value!.episodes);
+          if (textsRead == null) {
+            return false;
+          }
+
           schedule = scheduleRead.value;
           shotLists = shotListsRead.value;
+          scriptTexts = textsRead;
         case OcptOnSetReloadScope.onSet:
           final read = await _onSetService.loadActiveShots(database: project.database);
           if (read.isError) {
@@ -226,8 +244,14 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
             return false;
           }
 
+          final notesRead = await _onSetNotesService.loadNotes(database: project.database);
+          if (notesRead.isError) {
+            return false;
+          }
+
           activeShots = read.value;
           tags = tagsRead.value;
+          notes = notesRead.value;
           takesByShotId = _groupByShot(takesRead.value!);
           soundOnlyTakes = _improvised(takesRead.value!);
           places = placesRead.value;
@@ -249,6 +273,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
           shotLists: shotLists.shotLists,
           episodes: shotLists.episodes,
           storyboardThumbnailPathByShotId: shotLists.storyboardThumbnailPathByShotId,
+          scriptTexts: scriptTexts,
           replacementDayId: ocptOnSetDefaultDay(schedule.days, DateTime.now())?.id,
           isDayDropped: isDayDropped,
           isConsultedShotDropped: isConsultedShotDropped,
@@ -265,6 +290,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
           places: places,
           tags: tags,
           media: media,
+          notes: notes,
         ),
       );
     }
@@ -322,6 +348,16 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
         return false;
       }
 
+      final notesRead = await _onSetNotesService.loadNotes(database: project.database);
+      if (notesRead.isError) {
+        return false;
+      }
+
+      final scriptTexts = await _loadScriptTexts(project, shotListsRead.value!.episodes);
+      if (scriptTexts == null) {
+        return false;
+      }
+
       final schedule = scheduleRead.value!;
       final shotLists = shotListsRead.value!;
       emitter(
@@ -338,12 +374,36 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
           places: placesRead.value!,
           tags: tagsRead.value!,
           media: mediaRead.value!,
+          notes: notesRead.value!,
+          scriptTexts: scriptTexts,
           selectedDayId: ocptOnSetDefaultDay(schedule.days, DateTime.now())?.id,
           textSize: textSize,
         ),
       );
       return true;
     });
+  }
+
+  /// Read the Fountain text of each of [episodes], by the episode's id, or null when one could not
+  /// be read.
+  Future<Map<String, String>?> _loadScriptTexts(
+    OcptOpenProjectModel project,
+    List<OcptEpisode> episodes,
+  ) async {
+    final texts = <String, String>{};
+    for (final episode in episodes) {
+      final read = await _projectsManager.screenplayService.loadScreenplayText(
+        database: project.database,
+        screenplayId: episode.id,
+      );
+      if (read.isError) {
+        return null;
+      }
+
+      texts[episode.id] = read.value!;
+    }
+
+    return texts;
   }
 
   /// Group [takes], which come ordered by shot then by number, by the id of their shot. A
