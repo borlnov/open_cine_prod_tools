@@ -90,7 +90,7 @@ class OcptOnSetShotSheetBloc
     }
 
     if (modeBloc.state.plan?.shotsById.containsKey(shotId) != true) {
-      emitter(state.copyWith(forceOpenedShotIdValue: true));
+      emitter(state.copyWithClosed());
       if (modeBloc.state.panel == OcptOnSetPanel.shotSheet) {
         addToMode(const OcptOnSetPanelClosedEvent());
       }
@@ -108,7 +108,7 @@ class OcptOnSetShotSheetBloc
 
     final project = _projectsManager.currentProject;
     if (project == null) {
-      emitter(state.copyWith(pendingFields: const {}));
+      emitter(state.copyWithPending(pendingFields: const {}));
       return OcptPendingWritesStatus.ok;
     }
 
@@ -122,7 +122,7 @@ class OcptOnSetShotSheetBloc
     }
 
     emitter(
-      state.copyWith(
+      state.copyWithPending(
         pendingFields: ocptPendingEditsAfterWrite(current: state.pendingFields, written: pending),
       ),
     );
@@ -152,7 +152,7 @@ class OcptOnSetShotSheetBloc
     OcptOnSetShotSheetOpenedEvent event,
     Emitter<OcptOnSetShotSheetState> emitter,
   ) async {
-    emitter(state.copyWith(openedShotId: event.shotId));
+    emitter(state.copyWithOpened(shotId: event.shotId));
     if (modeBloc.state.panel != OcptOnSetPanel.shotSheet) {
       addToMode(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.shotSheet));
     }
@@ -164,7 +164,7 @@ class OcptOnSetShotSheetBloc
     Emitter<OcptOnSetShotSheetState> emitter,
   ) async {
     final _ = await flushPendingWrites();
-    emitter(state.copyWith(forceOpenedShotIdValue: true));
+    emitter(state.copyWithClosed());
     if (modeBloc.state.panel == OcptOnSetPanel.shotSheet) {
       addToMode(const OcptOnSetPanelClosedEvent());
     }
@@ -187,7 +187,7 @@ class OcptOnSetShotSheetBloc
       column: event.field.name,
       stored: () => _storedValue(event.shotId, event.field),
     );
-    emitter(state.copyWith(pendingFields: Map.of(state.pendingFields)..[key] = event.value));
+    emitter(state.copyWithPending(pendingFields: Map.of(state.pendingFields)..[key] = event.value));
     restartDebounce(_ocptShotSheetDebounce, const OcptOnSetShotSheetFlushRequestedEvent());
   }
 
@@ -235,20 +235,11 @@ class OcptOnSetShotSheetBloc
     }
 
     final isGiven = shot.characterRoleIds.contains(event.roleId);
-    await _write(
-      emitter,
-      () => isGiven
-          ? _shotListService.detachCharacter(
-              database: project.database,
-              shotId: shot.id,
-              roleId: event.roleId,
-            )
-          : _shotListService.attachCharacter(
-              database: project.database,
-              shotId: shot.id,
-              roleId: event.roleId,
-            ),
-    );
+    if (isGiven) {
+      await _write(emitter, () => _detach(project.database, shot.id, event.roleId));
+    } else {
+      await _write(emitter, () => _attach(project.database, shot.id, event.roleId));
+    }
   }
 
   /// Change the nature of the planned sound-only shot.
@@ -328,13 +319,31 @@ class OcptOnSetShotSheetBloc
     Map<OcptOnSetShotSheetFieldKey, String> edits,
   ) => writeEachEdit<OcptOnSetShotSheetFieldKey, String>(
     edits,
-    (key, value) => _shotListService.updateTextField(
-      database: database,
-      shotId: key.$1,
-      field: key.$2,
-      rawValue: value,
-    ),
+    (key, value) => _writeField(database, key, value),
   );
+
+  /// Write one text of the sheet through `OcptShotListService.updateTextField`.
+  @useResult
+  Future<OcptDatabaseOutcome> _writeField(
+    OcptProjectDatabase database,
+    OcptOnSetShotSheetFieldKey key,
+    String value,
+  ) => _shotListService.updateTextField(
+    database: database,
+    shotId: key.$1,
+    field: key.$2,
+    rawValue: value,
+  );
+
+  /// Give the role [roleId] to the shot [shotId] through `OcptShotListService.attachCharacter`.
+  @useResult
+  Future<OcptDatabaseOutcome> _attach(OcptProjectDatabase database, String shotId, String roleId) =>
+      _shotListService.attachCharacter(database: database, shotId: shotId, roleId: roleId);
+
+  /// Take the role [roleId] off the shot [shotId] through `OcptShotListService.detachCharacter`.
+  @useResult
+  Future<OcptDatabaseOutcome> _detach(OcptProjectDatabase database, String shotId, String roleId) =>
+      _shotListService.detachCharacter(database: database, shotId: shotId, roleId: roleId);
 
   /// Get the value the shot list holds for [field] of the shot [shotId], or null.
   String? _storedValue(String shotId, OcptShotListEditableField field) {

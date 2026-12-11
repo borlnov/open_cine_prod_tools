@@ -47,6 +47,18 @@ class OcptOnSetShotSheetState extends BlocStateForMixin<OcptOnSetShotSheetState>
     hasWriteError: hasWriteError ?? this.hasWriteError,
   );
 
+  /// Copy this state with the sheet of the shot [shotId] open.
+  OcptOnSetShotSheetState copyWithOpened({required String shotId}) =>
+      copyWith(openedShotId: shotId);
+
+  /// Copy this state with no sheet open.
+  OcptOnSetShotSheetState copyWithClosed() => copyWith(forceOpenedShotIdValue: true);
+
+  /// Copy this state with the text typed and not yet written.
+  OcptOnSetShotSheetState copyWithPending({
+    required Map<OcptOnSetShotSheetFieldKey, String> pendingFields,
+  }) => copyWith(pendingFields: pendingFields);
+
   /// Copy this state as one whose write failed.
   OcptOnSetShotSheetState copyToWriteFailed() => copyWith(hasWriteError: true);
 

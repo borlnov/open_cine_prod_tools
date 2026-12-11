@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
@@ -13,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_sync_device_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_new_shot.dart';
+import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_reload_scope.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
@@ -28,10 +30,10 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_stat
 /// when two devices added one at once.
 ///
 /// It writes through `OcptOnSetService.createShotOnSet` (the shot, its marker, what it takes over
-/// and its place in the day, in one transaction) and `OcptShotListService.deleteShot`, then asks the
-/// mode bloc to read the shot lists again. A shot is added by a gesture, so it pushes at once to the
-/// other devices ([OcptOnSetGesturePush]); the view holds no typed edit, so it has nothing to
-/// flush. That the new shot also becomes the current one is the view's to ask of the shot view
+/// and its place in the day, in one transaction) and `OcptShotListService.deleteShot`, then asks
+/// the mode bloc to read the shot lists again. A shot is added by a gesture, so it pushes at once
+/// to the other devices ([OcptOnSetGesturePush]); the view holds no typed edit, so it has nothing
+/// to flush. That the new shot also becomes the current one is the view's to ask of the shot view
 /// (`shotToDesignateId`): a view bloc never knows a sibling.
 ///
 /// **The alert is an alert, never a merge.** Two devices adding "a new shot" at once give two
@@ -144,7 +146,7 @@ class OcptOnSetNewShotBloc
     OcptOnSetNewShotSequencesToggledEvent event,
     Emitter<OcptOnSetNewShotState> emitter,
   ) async {
-    emitter(state.copyWith(isPickingSequence: event.isShown));
+    emitter(state.copyWithSequencesShown(isShown: event.isShown));
   }
 
   /// Add to the sequence picked from now on.
@@ -160,7 +162,7 @@ class OcptOnSetNewShotBloc
     OcptOnSetNewShotTakeOverToggledEvent event,
     Emitter<OcptOnSetNewShotState> emitter,
   ) async {
-    emitter(state.copyWith(isTakeOverChosen: !_isTakingOver()));
+    emitter(state.copyWithTakeOverChosen(isChosen: !_isTakingOver()));
   }
 
   /// Add the shot, then close the sheet, or hand the new shot over to become the current one.
@@ -200,10 +202,9 @@ class OcptOnSetNewShotBloc
 
     final creations = {...state.ownCreations, shotId: (sceneId: sceneId, createdAt: _now())};
     emitter(
-      state.copyWith(
+      state.copyWithCreated(
         ownCreations: creations,
         shotToDesignateId: event.isShotNow ? shotId : null,
-        forceShotToDesignateIdValue: true,
       ),
     );
     if (!event.isShotNow) {
@@ -242,10 +243,9 @@ class OcptOnSetNewShotBloc
     ];
 
     emitter(
-      state.copyWith(
+      state.copyWithOrigins(
         arrivals: arrivals,
         knownOtherShotIds: {...state.knownOtherShotIds, ...others},
-        hasBaseline: true,
         deviceNames: names ?? state.deviceNames,
       ),
     );
@@ -256,7 +256,7 @@ class OcptOnSetNewShotBloc
     OcptOnSetNewShotDuplicateKeptEvent event,
     Emitter<OcptOnSetNewShotState> emitter,
   ) async {
-    emitter(state.copyWith(dismissedShotIds: {...state.dismissedShotIds, event.shotId}));
+    emitter(state.copyWithDismissed(shotId: event.shotId));
   }
 
   /// Delete the shot this device added, and make the other one current when this one was.
@@ -271,9 +271,7 @@ class OcptOnSetNewShotBloc
     }
 
     final wasCurrent = modeBloc.state.liveShot?.id == event.ownShotId;
-    final deleted = await writeImmediately(
-      () => _shotListService.deleteShot(database: project.database, shotId: event.ownShotId),
-    );
+    final deleted = await writeImmediately(() => _deleteShot(project.database, event.ownShotId));
     if (deleted.isError) {
       emitter(state.copyToWriteFailed());
       return;
@@ -281,11 +279,7 @@ class OcptOnSetNewShotBloc
 
     if (wasCurrent && dayId != null) {
       final designated = await writeImmediately(
-        () => _onSetService.setActiveShot(
-          database: project.database,
-          dayId: dayId,
-          shotId: event.keptShotId,
-        ),
+        () => _designate(project.database, dayId, event.keptShotId),
       );
       if (designated.isError) {
         emitter(state.copyToWriteFailed());
@@ -297,12 +291,7 @@ class OcptOnSetNewShotBloc
       return;
     }
 
-    emitter(
-      state.copyWith(
-        ownCreations: Map.of(state.ownCreations)..remove(event.ownShotId),
-        dismissedShotIds: {...state.dismissedShotIds, event.keptShotId},
-      ),
-    );
+    emitter(state.copyWithOwnDeleted(ownShotId: event.ownShotId, keptShotId: event.keptShotId));
   }
 
   /// Dismiss the write error.
@@ -312,6 +301,19 @@ class OcptOnSetNewShotBloc
   ) async {
     emitter(state.copyWithWriteErrorDismissed());
   }
+
+  /// Delete the shot [shotId] through `OcptShotListService.deleteShot`.
+  @useResult
+  Future<OcptDatabaseOutcome> _deleteShot(OcptProjectDatabase database, String shotId) =>
+      _shotListService.deleteShot(database: database, shotId: shotId);
+
+  /// Make [shotId] the shot being shot on [dayId] through `OcptOnSetService.setActiveShot`.
+  @useResult
+  Future<OcptDatabaseOutcome> _designate(
+    OcptProjectDatabase database,
+    String dayId,
+    String shotId,
+  ) => _onSetService.setActiveShot(database: database, dayId: dayId, shotId: shotId);
 
   /// Get the id of the sequence the shot would be added to now, or null when the day holds none.
   String? _sceneId() {

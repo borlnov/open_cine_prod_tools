@@ -119,23 +119,44 @@ class _OcptOnSetShotSheetState extends State<OcptOnSetShotSheet> {
                       ? null
                       : (selection) => widget.onKindChanged!(selection.first),
                 ),
-                _field(
-                  _framing,
-                  tr.shotListInspectorSoundOnlyTitleLabel,
-                  OcptShotListEditableField.framing,
+                _OcptOnSetShotSheetField(
+                  controller: _framing,
+                  label: tr.shotListInspectorSoundOnlyTitleLabel,
+                  field: OcptShotListEditableField.framing,
+                  onChanged: widget.onFieldChanged,
                 ),
               ] else ...[
-                _field(_shotSize, tr.shotListColumnShotSize, OcptShotListEditableField.shotSize),
-                _field(_framing, tr.shotListColumnFraming, OcptShotListEditableField.framing),
-                _field(
-                  _cameraMove,
-                  tr.shotListColumnCameraMove,
-                  OcptShotListEditableField.cameraMove,
+                _OcptOnSetShotSheetField(
+                  controller: _shotSize,
+                  label: tr.shotListColumnShotSize,
+                  field: OcptShotListEditableField.shotSize,
+                  onChanged: widget.onFieldChanged,
+                ),
+                _OcptOnSetShotSheetField(
+                  controller: _framing,
+                  label: tr.shotListColumnFraming,
+                  field: OcptShotListEditableField.framing,
+                  onChanged: widget.onFieldChanged,
+                ),
+                _OcptOnSetShotSheetField(
+                  controller: _cameraMove,
+                  label: tr.shotListColumnCameraMove,
+                  field: OcptShotListEditableField.cameraMove,
+                  onChanged: widget.onFieldChanged,
                 ),
               ],
-              _characters(tr, metrics),
+              _OcptOnSetShotSheetCharacters(
+                shot: shot,
+                characters: widget.characters,
+                onToggled: widget.onCharacterToggled,
+              ),
               if (shot.isSoundOnly)
-                _field(_sound, tr.shotListColumnSound, OcptShotListEditableField.sound)
+                _OcptOnSetShotSheetField(
+                  controller: _sound,
+                  label: tr.shotListColumnSound,
+                  field: OcptShotListEditableField.sound,
+                  onChanged: widget.onFieldChanged,
+                )
               else ...[
                 SizedBox(
                   height: metrics.medium,
@@ -145,8 +166,15 @@ class _OcptOnSetShotSheetState extends State<OcptOnSetShotSheet> {
                     onChanged: widget.onMosToggled == null ? null : (_) => widget.onMosToggled!(),
                   ),
                 ),
-                _field(_notes, tr.onSetShotSheetNote, OcptShotListEditableField.notes, maxLines: 4),
-                if (widget.storyboardPath != null) _storyboard(tr, metrics),
+                _OcptOnSetShotSheetField(
+                  controller: _notes,
+                  label: tr.onSetShotSheetNote,
+                  field: OcptShotListEditableField.notes,
+                  onChanged: widget.onFieldChanged,
+                  maxLines: 4,
+                ),
+                if (widget.storyboardPath != null)
+                  _OcptOnSetShotSheetStoryboard(path: widget.storyboardPath),
               ],
             ],
           ),
@@ -167,33 +195,87 @@ class _OcptOnSetShotSheetState extends State<OcptOnSetShotSheet> {
     );
   }
 
-  /// Build a text field of the sheet at least [OcptOnSetMetrics.medium] high, left read only when
-  /// writes are withheld.
-  Widget _field(
-    TextEditingController controller,
-    String label,
-    OcptShotListEditableField field, {
-    int maxLines = 1,
-  }) {
-    final onChanged = widget.onFieldChanged;
+  /// Release the controllers.
+  @override
+  void dispose() {
+    _shotSize.dispose();
+    _framing.dispose();
+    _cameraMove.dispose();
+    _sound.dispose();
+    _notes.dispose();
+    super.dispose();
+  }
+}
+
+/// A text field of [OcptOnSetShotSheet], left read only when its writes are withheld.
+class _OcptOnSetShotSheetField extends StatelessWidget {
+  /// The controller holding the text, seeded once.
+  final TextEditingController controller;
+
+  /// The label of the field.
+  final String label;
+
+  /// The field of the shot the text is written to.
+  final OcptShotListEditableField field;
+
+  /// Called with the field and the text typed, or null to withhold the field.
+  final void Function(OcptShotListEditableField field, String value)? onChanged;
+
+  /// The most lines the field grows to.
+  final int maxLines;
+
+  /// Class constructor
+  const _OcptOnSetShotSheetField({
+    required this.controller,
+    required this.label,
+    required this.field,
+    required this.onChanged,
+    this.maxLines = 1,
+  });
+
+  /// Build the field as a [TextField].
+  @override
+  Widget build(BuildContext context) {
+    final write = onChanged;
 
     return Padding(
       padding: EdgeInsets.only(top: OcptOnSetMetrics.of(context).gap),
       child: TextField(
         controller: controller,
-        enabled: onChanged != null,
+        enabled: write != null,
         minLines: 1,
         maxLines: maxLines,
         decoration: InputDecoration(labelText: label),
-        onChanged: onChanged == null ? null : (value) => onChanged(field, value),
+        onChanged: write == null ? null : (value) => write(field, value),
       ),
     );
   }
+}
 
-  /// Build the characters of the shot as chips, each ticked when the shot has the character.
-  Widget _characters(Tr tr, OcptOnSetMetrics metrics) {
-    final shot = widget.shot;
-    final toggle = widget.onCharacterToggled;
+/// The characters of a shot as chips, each ticked when the shot has the character.
+class _OcptOnSetShotSheetCharacters extends StatelessWidget {
+  /// The shot the chips are about.
+  final OcptShot shot;
+
+  /// The characters the shot can be given.
+  final List<OcptOnSetCharacter> characters;
+
+  /// Called with a role to give or take off, or null to withhold the chips.
+  final ValueChanged<String>? onToggled;
+
+  /// Class constructor
+  const _OcptOnSetShotSheetCharacters({
+    required this.shot,
+    required this.characters,
+    required this.onToggled,
+  });
+
+  /// Build the chips under their title.
+  @override
+  Widget build(BuildContext context) {
+    final tr = Tr.of(context);
+    final metrics = OcptOnSetMetrics.of(context);
+    final toggle = onToggled;
 
     return Padding(
       padding: EdgeInsets.only(top: metrics.gap),
@@ -206,7 +288,7 @@ class _OcptOnSetShotSheetState extends State<OcptOnSetShotSheet> {
             spacing: metrics.gap,
             runSpacing: metrics.gap,
             children: [
-              for (final character in widget.characters)
+              for (final character in characters)
                 FilterChip(
                   label: Text(character.name),
                   selected: shot.characterRoleIds.contains(character.roleId),
@@ -218,40 +300,44 @@ class _OcptOnSetShotSheetState extends State<OcptOnSetShotSheet> {
       ),
     );
   }
+}
 
-  /// Build the first storyboard image of the shot, read only.
-  Widget _storyboard(Tr tr, OcptOnSetMetrics metrics) => Padding(
-    padding: EdgeInsets.only(top: metrics.gap),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: metrics.gap,
-      children: [
-        Text(tr.onSetShotSheetStoryboard, style: Theme.of(context).textTheme.labelLarge),
-        SizedBox(
-          height: 96,
-          child: AspectRatio(
-            aspectRatio: 16 / 9,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(ocptRadiusSmall),
-              child: OcptReferencedImage(
-                path: widget.storyboardPath,
-                fallbackBuilder: (context) => const SizedBox.shrink(),
+/// The first storyboard image of a shot, read only.
+class _OcptOnSetShotSheetStoryboard extends StatelessWidget {
+  /// The path of the image.
+  final String? path;
+
+  /// Class constructor
+  const _OcptOnSetShotSheetStoryboard({required this.path});
+
+  /// Build the image under its title.
+  @override
+  Widget build(BuildContext context) {
+    final tr = Tr.of(context);
+    final metrics = OcptOnSetMetrics.of(context);
+
+    return Padding(
+      padding: EdgeInsets.only(top: metrics.gap),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: metrics.gap,
+        children: [
+          Text(tr.onSetShotSheetStoryboard, style: Theme.of(context).textTheme.labelLarge),
+          SizedBox(
+            height: 96,
+            child: AspectRatio(
+              aspectRatio: 16 / 9,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(ocptRadiusSmall),
+                child: OcptReferencedImage(
+                  path: path,
+                  fallbackBuilder: (context) => const SizedBox.shrink(),
+                ),
               ),
             ),
           ),
-        ),
-      ],
-    ),
-  );
-
-  /// Release the controllers.
-  @override
-  void dispose() {
-    _shotSize.dispose();
-    _framing.dispose();
-    _cameraMove.dispose();
-    _sound.dispose();
-    _notes.dispose();
-    super.dispose();
+        ],
+      ),
+    );
   }
 }

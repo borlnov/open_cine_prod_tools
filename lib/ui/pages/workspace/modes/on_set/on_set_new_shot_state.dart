@@ -120,6 +120,51 @@ class OcptOnSetNewShotState extends BlocStateForMixin<OcptOnSetNewShotState> {
   OcptOnSetNewShotState copyWithSequencePicked({required String sceneId}) =>
       copyWith(chosenSceneId: sceneId, forceIsTakeOverChosenValue: true, isPickingSequence: false);
 
+  /// Copy this state with the list of sequences shown or hidden.
+  OcptOnSetNewShotState copyWithSequencesShown({required bool isShown}) =>
+      copyWith(isPickingSequence: isShown);
+
+  /// Copy this state with the take-over line ticked or unticked by hand.
+  OcptOnSetNewShotState copyWithTakeOverChosen({required bool isChosen}) =>
+      copyWith(isTakeOverChosen: isChosen);
+
+  /// Copy this state with the shots this device added, and the shot to make current, if any.
+  OcptOnSetNewShotState copyWithCreated({
+    required Map<String, OcptOnSetOwnCreation> ownCreations,
+    required String? shotToDesignateId,
+  }) => copyWith(
+    ownCreations: ownCreations,
+    shotToDesignateId: shotToDesignateId,
+    forceShotToDesignateIdValue: true,
+  );
+
+  /// Copy this state with what a read of the origins found: the arrivals, the shots of other
+  /// devices seen and the device names. Reading them once is the baseline.
+  OcptOnSetNewShotState copyWithOrigins({
+    required List<OcptOnSetArrival> arrivals,
+    required Set<String> knownOtherShotIds,
+    required Map<String, String> deviceNames,
+  }) => copyWith(
+    arrivals: arrivals,
+    knownOtherShotIds: knownOtherShotIds,
+    hasBaseline: true,
+    deviceNames: deviceNames,
+  );
+
+  /// Copy this state no longer warning about the shot [shotId] of another device.
+  OcptOnSetNewShotState copyWithDismissed({required String shotId}) =>
+      copyWith(dismissedShotIds: {...dismissedShotIds, shotId});
+
+  /// Copy this state once the shot [ownShotId] this device added is deleted in favour of
+  /// [keptShotId].
+  OcptOnSetNewShotState copyWithOwnDeleted({
+    required String ownShotId,
+    required String keptShotId,
+  }) => copyWith(
+    ownCreations: Map.of(ownCreations)..remove(ownShotId),
+    dismissedShotIds: {...dismissedShotIds, keptShotId},
+  );
+
   /// Copy this state as one whose write failed.
   OcptOnSetNewShotState copyToWriteFailed() => copyWith(hasWriteError: true);
 
