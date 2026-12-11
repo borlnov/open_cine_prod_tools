@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_index_
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_cascade_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_character_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_create_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_rows.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_suggestion_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
@@ -30,7 +31,6 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_difficulty_axis.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
-import 'package:uuid/uuid.dart';
 
 /// CRUD over a screenplay's shot list: its shots, their attached characters, and detaching them
 /// when the scene they belonged to is deleted from the screenplay.
@@ -254,56 +254,19 @@ class OcptShotListService extends AbsOcptService {
       return null;
     }
 
-    final existing = await OcptShotListRows.shotRowsOfGroup(
-      database: database,
-      screenplayId: screenplayId,
-      sceneId: sceneId,
-    );
-
-    final id = const Uuid().v4();
-    // Every column [OcptShotsTable] declares a default for is spelled out here to match it exactly:
-    // [OcptRowStampService.writeAndStamp] stamps a fresh insert from the full row it is handed,
-    // never from what SQLite would fill in on its own.
-    final row = OcptShotRow(
-      id: id,
-      screenplayId: screenplayId,
-      sceneId: sceneId,
-      position: existing.length,
-      sortKey: ocptFractionalKeyBetween(before: existing.isEmpty ? null : existing.last.sortKey),
-      shotSize: "",
-      abbreviation: "",
-      framing: "",
-      cameraMove: "",
-      lens: "",
-      recordingFormat: "",
-      sound: "",
-      status: OcptShotStatus.toShoot,
-      difficultySet: 1,
-      difficultyCamera: 1,
-      difficultyActing: 1,
-      difficultySound: 1,
-      isMos: false,
-      soundOnlyKind: soundOnlyKind,
-      notes: "",
-      locationNotes: "",
-      needsCheck: false,
-      isDeleted: false,
-    );
-
-    await database.transaction(() async {
+    return database.transaction(() async {
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-      await OcptRowStampService.writeAndStamp(
+      final id = await OcptShotListCreateOps.appendShot(
         database: database,
-        table: database.ocptShotsTable,
-        rowId: id,
-        current: null,
-        next: row,
         stamps: stamps,
+        screenplayId: screenplayId,
+        sceneId: sceneId,
+        soundOnlyKind: soundOnlyKind,
       );
       await stamps.flush(database);
-    });
 
-    return id;
+      return id;
+    });
   });
 
   /// Update the fields of the shot [shotId] in [database] that are passed as something other than

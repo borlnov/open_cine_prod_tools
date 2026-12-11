@@ -30,10 +30,9 @@ abstract final class OcptShotListRows {
   )..where((table) => table.id.equals(shotId) & table.isDeleted.not())).getSingleOrNull();
 
   /// Get every live shot row of screenplay [screenplayId] belonging to the group [sceneId]
-  /// identifies
-  /// (a real scene, or the orphan group when [sceneId] is null), ordered by `sortKey` and, where two
-  /// shots share one, by `id`: two devices that each append a shot to the end of a group write the
-  /// same key, and every device must number them the same way.
+  /// identifies (a real scene, or the orphan group when [sceneId] is null), ordered by `sortKey`
+  /// and, where two shots share one, by `id`: two devices that each append a shot to the end of a
+  /// group write the same key, and every device must number them the same way.
   static Future<List<OcptShotRow>> shotRowsOfGroup({
     required OcptProjectDatabase database,
     required String screenplayId,

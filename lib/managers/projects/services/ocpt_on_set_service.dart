@@ -5,12 +5,14 @@
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_shot_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_media_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_scene_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_tag_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_added_on_set_origins.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sound_only_take.dart';
@@ -95,6 +97,44 @@ class OcptOnSetService extends AbsOcptService {
       await stamps.flush(database);
     });
   });
+
+  /// Forward to [OcptOnSetShotOps.createShotOnSet]: add a shot to the sequence [sceneId] during the
+  /// shoot, marked as to be completed, optionally taking over [takeOverShotId], and enter it in the
+  /// shooting day [dayId] right after [afterShotId]. Answers the id of the new shot.
+  ///
+  /// The refusal of a preview, or a sequence that no longer exists, is what makes the id nullable:
+  /// null means no shot was created.
+  @useResult
+  Future<OcptDatabaseResult<String>> createShotOnSet({
+    required OcptProjectDatabase database,
+    required String sceneId,
+    required String dayId,
+    String? afterShotId,
+    String? takeOverShotId,
+  }) => guardResult(
+    "createShotOnSet",
+    () => OcptOnSetShotOps.createShotOnSet(
+      deviceId: deviceId,
+      database: database,
+      sceneId: sceneId,
+      dayId: dayId,
+      afterShotId: afterShotId,
+      takeOverShotId: takeOverShotId,
+    ),
+  );
+
+  /// Forward to [OcptOnSetShotOps.addedOnSetOrigins], and answer with it the id of this device, so
+  /// that a caller can tell the shots it added itself from the others'.
+  @useResult
+  Future<OcptDatabaseResult<OcptAddedOnSetOrigins>> loadAddedOnSetOrigins({
+    required OcptProjectDatabase database,
+  }) => guardResult(
+    "loadAddedOnSetOrigins",
+    () async => OcptAddedOnSetOrigins(
+      ownDeviceId: await deviceId(),
+      deviceIdByShotId: await OcptOnSetShotOps.addedOnSetOrigins(database: database),
+    ),
+  );
 
   /// Get every live take of the project, ordered by shot then by take number: the takes of the
   /// shots, the takes of the planned sound-only shots and the sound-only takes improvised on set,
