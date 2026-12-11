@@ -66,8 +66,9 @@ class OcptOnSetNotesPanel extends StatelessWidget {
 
       return OcptOnSetNotesSheet(
         title: tagsState.isTextChange
-            ? tr.onSetTextChangeTitle(tr.onSetTakeTitle(take.takeNumber))
+            ? tr.onSetTextChangeTitle(tr.onSetTakeTitle(take.takeNumber).toLowerCase())
             : ocptOnSetNotesTitle(tr, state, take),
+        isTitleKept: tagsState.isTextChange,
         placedTags: [
           for (final tag in placed) (id: tag.id, text: ocptTakeTagText(tr, tag, state.media)),
         ],

@@ -132,6 +132,18 @@ Following the shoot from the set: which shot is being shot today, and whether it
 - The size of the text is a preference of the device (`OcptPropertiesManager.onSetTextSize`),
   never shared.
 
+- **Continuity notes are rows of `on_set_notes`.** A note is a synchronised row holding a topic
+  (`OcptOnSetTopic`, stored by name: continuity, costume, hair and make-up, props, set dressing,
+  axis and eyelines, dialogue, editing), a text, an optional character (`roleId`) and what it is
+  about: one shot (`shotId`) or a whole sequence (`sceneId`), never both. Its ids are lookup
+  references, so a merged role or a deleted shot is not rewritten; deleting a shot or a take's
+  episode buries its notes (`OcptOnSetNoteOps`). The table follows `take_tags` everywhere: payload,
+  digest, `applyPayload`, `hydratePreview`, version JSON, conflict registries and ownership.
+  `OcptOnSetNotesService` writes it, and a note is ordered by `sortKey`.
+  The rules are in `lib/models/rules/ocpt_on_set_continuity.dart` (a sequence's notes grouped by
+  topic, its characters) and `ocpt_on_set_note_suggestions.dart` (earlier texts proposed while
+  typing, matched on the start of a word, accents and case ignored).
+
 ## The blocs
 
 - `OcptOnSetBloc` is the mode bloc (ADR 0034). It holds the data, the day followed
@@ -301,6 +313,27 @@ when the push at once stops working and never because the machine was slow.
 
 ## The screen
 
+- **Text, continuity and all shots.** The bottom bar reaches the `text`, `continuity` (with its
+  `note` sheet) and `allShots` panels. The text sheet (`OcptOnSetTextSheet`, 360 high over the
+  bar, draggable to full height) recomposes the whole episode of the shot shown with
+  `ocptOnSetScriptOf` (`lib/models/rules/ocpt_on_set_script.dart`): one 48 high heading per
+  sequence, the shot's passage marked by a 4 wide accent rule, a tint and a "Shot 2/3" label, and
+  opens on that passage through fixed-pitch geometry (`OcptOnSetScriptGeometry`) so a lazy list
+  can jump to it without laying out what precedes. A "back to the passage" chip shows only when it
+  is out of view. "Note a text change" opens the notes sheet of the reviewed take (else the last)
+  on the dialogue lines that concern the text, then asks "Who?"; it is withheld when the shot has
+  no take. A shot with no coverage opens at the start of its sequence and says so. The text view
+  has no bloc: it only reads, and writes through the tags bloc.
+  The continuity sheet (`OcptOnSetNotesBloc`) lists the notes of the sequence of the shot shown by
+  topic, narrowed by character chips; a note about a shot shows that shot's code in grey; the
+  "Note" sheet defaults to the shot shown and can be about the whole sequence; a body is written
+  as it is typed (debounced) when editing, and a removal is confirmed by `OcptConfirmDialog`.
+  "All shots" (`OcptOnSetAllShotsBloc`) is opened by the magnifier of the continuity sheet and of
+  the takes sheet: a search, a "Shot only" chip on by default (a shot validated or with takes), a
+  sequence menu, and the shots grouped by sequence; touching one consults it and reopens the
+  sheet it came from. The simple shot list of the sound-only attachment keeps its own sheet: it
+  picks a shot to attach a sound to, and has no use for search or sequences yet.
+
 - Three control heights only, which depend on the pointer and never on the width of the window.
   `OcptOnSetMetrics` (`lib/constants/ocpt_on_set_metrics.dart`, a `ThemeExtension`) holds two
   instances: `touch` (48 for a chip or an icon button, 56 for a list row, a secondary button or a
@@ -401,5 +434,4 @@ when the push at once stops working and never because the machine was slow.
 
 A take's tags or notes naming a microphone, the cards table and the offload are
 absent, not greyed out; so are roles and card tracking in the day sheet,
-folds, the log of the other shots and of the day, and the screenplay text and
-continuity tabs.
+folds, the log of the other shots and of the day, and the photos of the continuity view.

@@ -341,36 +341,41 @@ class _OcptOnSetScriptBlock extends StatelessWidget {
                 right: horizontalPadding,
                 bottom: blockGap,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (label != null)
-                    SizedBox(
-                      height: _ocptOnSetScriptLabelHeight,
-                      child: Text(
-                        label!,
-                        maxLines: 1,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: accent,
-                          fontWeight: FontWeight.bold,
+              child: OverflowBox(
+                alignment: Alignment.topLeft,
+                minHeight: 0,
+                maxHeight: double.infinity,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (label != null)
+                      SizedBox(
+                        height: _ocptOnSetScriptLabelHeight,
+                        child: Text(
+                          label!,
+                          maxLines: 1,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: accent,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          for (final run in runs)
+                            TextSpan(
+                              text: isUppercase ? run.text.toUpperCase() : run.text,
+                              style: ocptBreakdownRunStyleOf(run.style, base),
+                            ),
+                        ],
+                        style: base,
+                      ),
+                      textAlign: textAlign,
+                      textScaler: TextScaler.noScaling,
                     ),
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        for (final run in runs)
-                          TextSpan(
-                            text: isUppercase ? run.text.toUpperCase() : run.text,
-                            style: ocptBreakdownRunStyleOf(run.style, base),
-                          ),
-                      ],
-                      style: base,
-                    ),
-                    textAlign: textAlign,
-                    textScaler: TextScaler.noScaling,
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

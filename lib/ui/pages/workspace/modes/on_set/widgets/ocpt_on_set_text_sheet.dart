@@ -167,26 +167,33 @@ class _OcptOnSetTextSheetState extends State<OcptOnSetTextSheet> {
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 12, vertical: metrics.gap),
                     child: Row(
+                      spacing: metrics.gap,
                       children: [
                         if (hasPassage && !_isPassageInView && label != null)
-                          SizedBox(
-                            height: metrics.small,
-                            child: OutlinedButton.icon(
-                              onPressed: () => _passageRequests.value++,
-                              icon: const Icon(Icons.vertical_align_top),
-                              label: Text(label, maxLines: 1),
+                          Flexible(
+                            child: SizedBox(
+                              height: metrics.small,
+                              child: OutlinedButton.icon(
+                                onPressed: () => _passageRequests.value++,
+                                icon: const Icon(Icons.vertical_align_top),
+                                label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              ),
                             ),
                           ),
                         const Spacer(),
                         if (widget.onTextChangeRequested != null)
-                          SizedBox(
-                            height: metrics.medium,
-                            child: FilledButton(
-                              onPressed: widget.onTextChangeRequested,
-                              child: Text(
-                                tr.onSetScriptNoteTextChange,
-                                maxLines: 1,
-                                style: ocptOnSetBoldLabel,
+                          Flexible(
+                            flex: 2,
+                            child: SizedBox(
+                              height: metrics.medium,
+                              child: FilledButton(
+                                onPressed: widget.onTextChangeRequested,
+                                child: Text(
+                                  tr.onSetScriptNoteTextChange,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: ocptOnSetBoldLabel,
+                                ),
                               ),
                             ),
                           ),

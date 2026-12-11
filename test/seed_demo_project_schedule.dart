@@ -6,6 +6,7 @@ import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_notes_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_sound_only_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_tags_service.dart';
@@ -14,6 +15,7 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/rules/ocpt_sound_only_take.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_tag_vocabulary.dart';
 import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
@@ -314,6 +316,38 @@ Future<void> seedSchedule({
         database: database,
         takeId: takeIds[2],
         choice: OcptTakeTagChoice.typed('Boat in the back'),
+      )
+      .okOrFail;
+
+  // The script supervisor's continuity notes: one on the whole sequence, two on its shots (one of
+  // them naming the character it is about), under two different topics.
+  final notesService = OcptOnSetNotesService(
+    logger: const SilentLogger(),
+    deviceId: scheduleService.deviceId,
+  );
+  await notesService
+      .createNote(
+        database: database,
+        sceneId: sceneIds[0],
+        topic: OcptOnSetTopic.setDressing,
+        body: "Nets hang on the left of the pier",
+      )
+      .okOrFail;
+  await notesService
+      .createNote(
+        database: database,
+        shotId: shotOfTheDay,
+        topic: OcptOnSetTopic.props,
+        roleId: media.wearers.first.roleId,
+        body: "Rope held in the right hand",
+      )
+      .okOrFail;
+  await notesService
+      .createNote(
+        database: database,
+        shotId: shotsByScene[0]![1],
+        topic: OcptOnSetTopic.costume,
+        body: "Jacket open, collar up",
       )
       .okOrFail;
 

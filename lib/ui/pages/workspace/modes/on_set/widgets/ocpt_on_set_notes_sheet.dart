@@ -40,6 +40,10 @@ class OcptOnSetNotesSheet extends StatefulWidget {
   /// The title of the sheet (`Notes · take 4`).
   final String title;
 
+  /// Whether [title] stays the title of the sheet while a family's lines are shown, instead of
+  /// the family's name.
+  final bool isTitleKept;
+
   /// The tags on the take, in order.
   final List<OcptOnSetNotesPlacedTag> placedTags;
 
@@ -98,6 +102,7 @@ class OcptOnSetNotesSheet extends StatefulWidget {
   const OcptOnSetNotesSheet({
     super.key,
     required this.title,
+    this.isTitleKept = false,
     required this.placedTags,
     required this.mostUsed,
     required this.roleFamily,
@@ -150,7 +155,9 @@ class _OcptOnSetNotesSheetState extends State<OcptOnSetNotesSheet> {
       };
       onBack = widget.onQuestionDismissed;
     } else if (family != null) {
-      title = family == OcptTakeTagFamily.other
+      title = widget.isTitleKept
+          ? widget.title
+          : family == OcptTakeTagFamily.other
           ? tr.onSetNotesTyped
           : ocptTakeTagFamilyLabel(tr, family);
       onBack = () => widget.onFamilyOpened(null);
