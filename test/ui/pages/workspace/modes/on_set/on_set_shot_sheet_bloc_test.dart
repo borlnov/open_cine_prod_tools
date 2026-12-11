@@ -119,10 +119,11 @@ void main() {
     await waitFor<OcptOnSetShotSheetState>(bloc, (state) => state.openedShotId == addedId);
     await waitFor<OcptOnSetState>(modeBloc, (state) => state.panel == OcptOnSetPanel.shotSheet);
 
-    await harness.projectsManager.shotListService.deleteShot(
+    final deleted = await harness.projectsManager.shotListService.deleteShot(
       database: harness.database,
       shotId: addedId,
     );
+    expect(deleted.isSuccess, isTrue);
     await modeBloc.reload({OcptOnSetReloadScope.plan});
     await waitFor<OcptOnSetShotSheetState>(bloc, (state) => state.openedShotId == null);
 
