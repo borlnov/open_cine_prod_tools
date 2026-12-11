@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/types/ocpt_floor_plan_arrow_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_set_element_shape.dart';
 import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
@@ -736,6 +737,31 @@ List<OcptTakeTagRow> richTakeTags() => [
     createdAt: DateTime.utc(2026, 12, 8, 10, 5),
     sortKey: "a0",
     isDeleted: false,
+  ),
+];
+
+/// The `on_set_notes` rows of the payload `buildRichPayload` builds.
+List<OcptOnSetNoteRow> richOnSetNotes() => [
+  // A note about a whole sequence, naming nobody.
+  OcptOnSetNoteRow(
+    id: "note-1",
+    sceneId: "scene-1",
+    topic: OcptOnSetTopic.setDressing,
+    body: "The window is open.",
+    createdAt: DateTime.utc(2026, 12, 8, 9, 10),
+    sortKey: "a0",
+    isDeleted: false,
+  ),
+  // A note about a shot, naming a character, taken off again.
+  OcptOnSetNoteRow(
+    id: "note-2",
+    shotId: "shot-1",
+    topic: OcptOnSetTopic.costume,
+    roleId: "role-1",
+    body: "Red scarf, knotted on the left.",
+    createdAt: DateTime.utc(2026, 12, 8, 9, 20),
+    sortKey: "a1",
+    isDeleted: true,
   ),
 ];
 

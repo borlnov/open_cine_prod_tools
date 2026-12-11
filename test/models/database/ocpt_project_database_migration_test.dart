@@ -126,6 +126,7 @@ void main() {
     sqlite3.open(filePath)
       ..execute('ALTER TABLE shots DROP COLUMN is_mos')
       ..execute('ALTER TABLE shots DROP COLUMN sound_only_kind')
+      ..execute('DROP TABLE on_set_notes')
       ..execute('DROP TABLE take_tags')
       ..execute('DROP TABLE take_scenes')
       ..execute('DROP TABLE take_media')
@@ -159,6 +160,8 @@ void main() {
     expect(await migrated.select(migrated.ocptTakeScenesTable).get(), isEmpty);
     // And the notes of the takes.
     expect(await migrated.select(migrated.ocptTakeTagsTable).get(), isEmpty);
+    // And the continuity notes.
+    expect(await migrated.select(migrated.ocptOnSetNotesTable).get(), isEmpty);
 
     final userVersion = await migrated.customSelect('PRAGMA user_version').getSingle();
     expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);

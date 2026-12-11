@@ -591,6 +591,18 @@ abstract final class OcptVersionJsonProductionKeys {
   /// payload format 5 on: the notes of each take, one row per tag.
   static const takeTagsKey = "takeTags";
 
+  /// This is the key used to stringify or parse the `on_set_notes` rows from a JSON object, from
+  /// payload format 5 on: the continuity notes of the sequences and of the shots.
+  static const onSetNotesKey = "onSetNotes";
+
+  /// This is the key used to stringify or parse an `on_set_notes.topic` column from a JSON object,
+  /// from payload format 5 on.
+  static const topicKey = "topic";
+
+  /// This is the key used to stringify or parse an `on_set_notes.body` column from a JSON object,
+  /// from payload format 5 on.
+  static const bodyKey = "body";
+
   /// This is the key used to stringify or parse a `take_tags.phraseKey` column from a JSON object,
   /// from payload format 5 on.
   static const phraseKeyKey = "phraseKey";

@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_version_codec.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_version_payload.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_tag_family.dart';
@@ -95,16 +96,41 @@ void main() {
         expect(codec.contentDigest(_withTakes(payload, payload.takes, tags: tags)), isNot(digest));
       }
     });
+
+    test("changes when a continuity note changes", () {
+      final payload = buildRichPayload();
+      final first = payload.onSetNotes.first;
+      final digest = codec.contentDigest(payload);
+
+      expect(payload.onSetNotes, isNotEmpty);
+      for (final notes in [
+        [first.copyWith(isDeleted: !first.isDeleted), ...payload.onSetNotes.skip(1)],
+        [first.copyWith(body: "Another text"), ...payload.onSetNotes.skip(1)],
+        [first.copyWith(topic: OcptOnSetTopic.axis), ...payload.onSetNotes.skip(1)],
+        [first.copyWith(roleId: const drift.Value("role-1")), ...payload.onSetNotes.skip(1)],
+        [first.copyWith(shotId: const drift.Value("shot-1")), ...payload.onSetNotes.skip(1)],
+        [first.copyWith(sceneId: const drift.Value("scene-2")), ...payload.onSetNotes.skip(1)],
+        [first.copyWith(sortKey: "zz"), ...payload.onSetNotes.skip(1)],
+        [first.copyWith(createdAt: DateTime.utc(2026)), ...payload.onSetNotes.skip(1)],
+        const <OcptOnSetNoteRow>[],
+      ]) {
+        expect(
+          codec.contentDigest(_withTakes(payload, payload.takes, notes: notes)),
+          isNot(digest),
+        );
+      }
+    });
   });
 }
 
-/// Copy [payload] with its takes, its links to sequences when [scenes] is given and its tags when
-/// [tags] is.
+/// Copy [payload] with its takes, its links to sequences when [scenes] is given, its tags when
+/// [tags] is and its continuity notes when [notes] is.
 OcptProjectVersionPayload _withTakes(
   OcptProjectVersionPayload payload,
   List<OcptTakeRow> takes, {
   List<OcptTakeSceneRow>? scenes,
   List<OcptTakeTagRow>? tags,
+  List<OcptOnSetNoteRow>? notes,
 }) => OcptProjectVersionPayload(
   screenplays: payload.screenplays,
   scenes: payload.scenes,
@@ -146,6 +172,7 @@ OcptProjectVersionPayload _withTakes(
   takeMedia: payload.takeMedia,
   takeScenes: scenes ?? payload.takeScenes,
   takeTags: tags ?? payload.takeTags,
+  onSetNotes: notes ?? payload.onSetNotes,
   assets: payload.assets,
   breakdownTags: payload.breakdownTags,
   sceneBreakdowns: payload.sceneBreakdowns,

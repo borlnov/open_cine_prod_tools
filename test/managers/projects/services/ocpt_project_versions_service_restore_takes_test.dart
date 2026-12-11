@@ -26,6 +26,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_version.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_restore_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
@@ -309,6 +310,86 @@ void main() {
       expect(take.id, "take-1");
       expect(take.result, OcptTakeVerdict.noGood);
       expect(take.isDeleted, isTrue);
+    });
+
+    test("the continuity notes come back, and a note written since is tombstoned", () async {
+      await database
+          .into(database.ocptShotsTable)
+          .insert(
+            OcptShotsTableCompanion.insert(id: "shot-1", screenplayId: screenplayId, position: 0),
+          );
+      Future<void> insertNote(String id, String body) => database
+          .into(database.ocptOnSetNotesTable)
+          .insert(
+            OcptOnSetNotesTableCompanion.insert(
+              id: id,
+              shotId: const Value("shot-1"),
+              topic: const Value(OcptOnSetTopic.costume),
+              body: Value(body),
+              createdAt: DateTime.utc(2026, 3, 10, 9),
+              sortKey: Value("a$id"),
+            ),
+          );
+      await insertNote("note-1", "Red scarf");
+
+      final version = await createVersion();
+
+      await (database.update(database.ocptOnSetNotesTable)
+            ..where((table) => table.id.equals("note-1")))
+          .write(const OcptOnSetNotesTableCompanion(body: Value("Blue scarf")));
+      await insertNote("note-2", "Hat");
+
+      final result = await restore(version.id);
+
+      expect(result.status, OcptProjectRestoreStatus.ok);
+      final restored = await (database.select(
+        database.ocptOnSetNotesTable,
+      )..where((table) => table.id.equals("note-1"))).getSingle();
+      expect(restored.body, "Red scarf");
+      expect(restored.topic, OcptOnSetTopic.costume);
+      expect(restored.isDeleted, isFalse);
+      final later = await (database.select(
+        database.ocptOnSetNotesTable,
+      )..where((table) => table.id.equals("note-2"))).getSingle();
+      expect(later.isDeleted, isTrue);
+      expect(await readStamps(), contains("on_set_notes/note-1/body"));
+    });
+
+    test("previewing a version shows its continuity notes, tombstones included", () async {
+      await database
+          .into(database.ocptShotsTable)
+          .insert(
+            OcptShotsTableCompanion.insert(id: "shot-1", screenplayId: screenplayId, position: 0),
+          );
+      await database
+          .into(database.ocptOnSetNotesTable)
+          .insert(
+            OcptOnSetNotesTableCompanion.insert(
+              id: "note-1",
+              shotId: const Value("shot-1"),
+              body: const Value("Red scarf"),
+              createdAt: DateTime.utc(2026, 3, 10, 9),
+              isDeleted: const Value(true),
+            ),
+          );
+      final version = await createVersion();
+      final payload =
+          (await service.loadPayload(database: database, id: version.id).valueOrFail).value!;
+
+      final previewDatabase = OcptProjectDatabase.memory(isPreview: true);
+      addTearDown(previewDatabase.close);
+      await service
+          .hydratePreview(
+            database: previewDatabase,
+            projectInfo: await database.select(database.ocptProjectInfoTable).getSingle(),
+            payload: payload,
+          )
+          .okOrFail;
+
+      final note = await previewDatabase.select(previewDatabase.ocptOnSetNotesTable).getSingle();
+      expect(note.id, "note-1");
+      expect(note.body, "Red scarf");
+      expect(note.isDeleted, isTrue);
     });
   });
 }

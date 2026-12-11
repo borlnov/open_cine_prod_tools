@@ -22,7 +22,9 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 /// - creates the synchronised `take_scenes`, the sequences a sound-only take is attached to (in
 ///   the version payload);
 /// - creates the synchronised `take_tags`, the notes of a take, one row per tag (in the version
-///   payload).
+///   payload);
+/// - creates the synchronised `on_set_notes`, the continuity notes of a sequence or of a shot (in
+///   the version payload).
 ///
 /// Additive for the data (`docs/adr/0007-schema-migration-policy.md`): the columns have a
 /// default and the table starts empty, so every existing row reads it at that default, and no row
@@ -42,4 +44,5 @@ Future<void> ocptMigrateToSchemaV7({
   await migrator.createTable(database.ocptTakeMediaTable);
   await migrator.createTable(database.ocptTakeScenesTable);
   await migrator.createTable(database.ocptTakeTagsTable);
+  await migrator.createTable(database.ocptOnSetNotesTable);
 }

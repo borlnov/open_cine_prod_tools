@@ -223,6 +223,7 @@ void main() {
     takeMedia: const [],
     takeScenes: const [],
     takeTags: const [],
+    onSetNotes: const [],
     rowFieldVersions: const [],
     pageSetup: const OcptPageSetup(
       format: OcptPageFormat.a4,

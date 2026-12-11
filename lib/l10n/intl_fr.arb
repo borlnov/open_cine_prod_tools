@@ -2977,5 +2977,16 @@
   "onSetShotSheetWithoutSound": "Sans son",
   "onSetShotSheetNote": "Note",
   "onSetShotSheetStoryboard": "Storyboard",
-  "onSetShotSheetCharacters": "Personnages"
+  "onSetShotSheetCharacters": "Personnages",
+  "conflictKindOnSetNote": "Note de raccord",
+  "conflictFieldTopic": "Sujet",
+  "conflictFieldCharacter": "Personnage",
+  "onSetTopicContinuity": "Raccord",
+  "onSetTopicCostume": "Costume",
+  "onSetTopicHairMakeUp": "Coiffure et maquillage",
+  "onSetTopicProps": "Accessoires",
+  "onSetTopicSetDressing": "Décor",
+  "onSetTopicAxis": "Axe et regards",
+  "onSetTopicDialogue": "Texte",
+  "onSetTopicEditing": "Pour le montage"
 }

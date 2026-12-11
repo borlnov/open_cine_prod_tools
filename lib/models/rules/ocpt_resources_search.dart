@@ -97,3 +97,21 @@ bool ocptResourcesSearchMatches({required String query, required Iterable<String
 
   return false;
 }
+
+/// Tell whether a word of [text] starts with [needle], both already normalised through
+/// [ocptResourcesSearchNormalized]. A needle holding several words matches where its first word
+/// starts a word and the rest follows as written.
+bool ocptResourcesSearchHasWordStartingWith(String text, String needle) {
+  var from = 0;
+  while (true) {
+    final index = text.indexOf(needle, from);
+    if (index < 0) {
+      return false;
+    }
+    if (index == 0 || text[index - 1] == ' ' || text[index - 1] == "'") {
+      return true;
+    }
+
+    from = index + 1;
+  }
+}

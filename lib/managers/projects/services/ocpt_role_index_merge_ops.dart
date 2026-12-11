@@ -44,11 +44,13 @@ abstract final class OcptRoleIndexMergeOps {
   ///   tombstoned instead.
   /// - `recording_inputs` (own-id primary key, `roleId` a nullable column): a live microphone worn
   ///   by *source* has its `roleId` updated to *target*.
+  /// - `on_set_notes` (own-id primary key, `roleId` a nullable column): every live continuity note
+  ///   about *source* has its `roleId` updated to *target*.
   /// - `roles`: if *target*'s `personId` is null and *source*'s is not, *target* takes it; if
   ///   *target*'s `castingNotes` is empty and *source*'s is not, *target* takes it too. *Target*'s
   ///   `kind`, `sortKey`, `isFromScreenplay` and `orphanedName` are never touched by a merge.
   ///
-  /// No other table of this schema names a role beside these seven and `roles` itself.
+  /// No other table of this schema names a role beside these eight and `roles` itself.
   ///
   /// One transaction, one [OcptRowStampService] seeded once and flushed once at the end, passed
   /// through every write above — the normal convention, never a nested seed/flush.
@@ -259,6 +261,21 @@ abstract final class OcptRoleIndexMergeOps {
         await OcptRowStampService.writeAndStamp(
           database: database,
           table: database.ocptRecordingInputsTable,
+          rowId: row.id,
+          current: row,
+          next: row.copyWith(roleId: Value(targetRoleId)),
+          stamps: stamps,
+        );
+      }
+
+      // on_set_notes: a continuity note about source is about target.
+      final sourceNotes = await (database.select(
+        database.ocptOnSetNotesTable,
+      )..where((table) => table.roleId.equals(sourceRoleId) & table.isDeleted.not())).get();
+      for (final row in sourceNotes) {
+        await OcptRowStampService.writeAndStamp(
+          database: database,
+          table: database.ocptOnSetNotesTable,
           rowId: row.id,
           current: row,
           next: row.copyWith(roleId: Value(targetRoleId)),

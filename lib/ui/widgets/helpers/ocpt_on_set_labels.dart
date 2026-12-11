@@ -5,6 +5,7 @@
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
 import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 /// Get the word of the verdict [verdict] of a take: `Good`, `No good`, or `No verdict`.
@@ -33,3 +34,16 @@ String ocptMicKindLabel(Tr tr, OcptMicKind kind) => switch (kind) {
 String ocptImprovisedSoundOnlyTitle(Tr tr, int takeNumber, {String? dayTag}) => dayTag == null
     ? tr.onSetSoundOnlyTitle(takeNumber)
     : tr.onSetSoundOnlyDayTitle(dayTag, takeNumber);
+
+/// Get the word of the topic [topic] of a continuity note, in full: `Continuity`, `Costume`,
+/// `Hair and make-up`, `Props`, `Set dressing`, `Axis and eyelines`, `Text` or `For the edit`.
+String ocptOnSetTopicLabel(Tr tr, OcptOnSetTopic topic) => switch (topic) {
+  OcptOnSetTopic.continuity => tr.onSetTopicContinuity,
+  OcptOnSetTopic.costume => tr.onSetTopicCostume,
+  OcptOnSetTopic.hairMakeUp => tr.onSetTopicHairMakeUp,
+  OcptOnSetTopic.props => tr.onSetTopicProps,
+  OcptOnSetTopic.setDressing => tr.onSetTopicSetDressing,
+  OcptOnSetTopic.axis => tr.onSetTopicAxis,
+  OcptOnSetTopic.dialogue => tr.onSetTopicDialogue,
+  OcptOnSetTopic.editing => tr.onSetTopicEditing,
+};

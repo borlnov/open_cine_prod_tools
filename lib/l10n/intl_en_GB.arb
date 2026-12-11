@@ -22349,5 +22349,82 @@
     "context": "Shot sheet of the on-set mode",
     "type": "text",
     "placeholders": {}
+  },
+  "conflictKindOnSetNote": "Continuity note",
+  "@conflictKindOnSetNote": {
+    "description": "Name of the kind of object a continuity note is, in a sync conflict",
+    "context": "Continuity notes of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldTopic": "Topic",
+  "@conflictFieldTopic": {
+    "description": "Name of the field holding what a continuity note is about, in a sync conflict",
+    "context": "Continuity notes of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldCharacter": "Character",
+  "@conflictFieldCharacter": {
+    "description": "Name of the field holding the character a continuity note is about, in a sync conflict",
+    "context": "Continuity notes of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTopicContinuity": "Continuity",
+  "@onSetTopicContinuity": {
+    "description": "Name of the continuity note topic about what must match from one shot to the next",
+    "context": "Continuity notes of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTopicCostume": "Costume",
+  "@onSetTopicCostume": {
+    "description": "Name of the continuity note topic about what a character wears",
+    "context": "Continuity notes of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTopicHairMakeUp": "Hair and make-up",
+  "@onSetTopicHairMakeUp": {
+    "description": "Name of the continuity note topic about hair and make-up",
+    "context": "Continuity notes of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTopicProps": "Props",
+  "@onSetTopicProps": {
+    "description": "Name of the continuity note topic about what a character holds or handles",
+    "context": "Continuity notes of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTopicSetDressing": "Set dressing",
+  "@onSetTopicSetDressing": {
+    "description": "Name of the continuity note topic about what dresses the set",
+    "context": "Continuity notes of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTopicAxis": "Axis and eyelines",
+  "@onSetTopicAxis": {
+    "description": "Name of the continuity note topic about the axis of the action and where the characters look",
+    "context": "Continuity notes of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTopicDialogue": "Text",
+  "@onSetTopicDialogue": {
+    "description": "Name of the continuity note topic about what is said, against the screenplay",
+    "context": "Continuity notes of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetTopicEditing": "For the edit",
+  "@onSetTopicEditing": {
+    "description": "Name of the continuity note topic about what the editor must know",
+    "context": "Continuity notes of the on-set mode",
+    "type": "text",
+    "placeholders": {}
   }
 }

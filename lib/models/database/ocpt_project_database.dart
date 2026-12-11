@@ -26,6 +26,7 @@ import 'package:open_cine_prod_tools/models/database/converters/ocpt_floor_plan_
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_image_rights_status_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_location_availability_kind_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_mic_kind_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_on_set_topic_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_page_format_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_parked_changeset_reason_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_permit_status_converter.dart';
@@ -72,6 +73,7 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_local_erasures_
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_location_availabilities_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_locations_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_media_loads_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_on_set_notes_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_people_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_person_erasures_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_person_positions_table.dart';
@@ -124,7 +126,6 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_take_scenes_tab
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_take_tags_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_takes_table.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_weekday_mask.dart';
-
 // These are only used through the type converters declared in the table files above
 // (OcptPageFormatConverter, OcptSnapshotReasonConverter, OcptShotStatusConverter,
 // OcptShotCheckReasonConverter, OcptImageRightsStatusConverter, OcptRoleKindConverter,
@@ -161,6 +162,7 @@ import 'package:open_cine_prod_tools/types/ocpt_floor_plan_set_element_shape.dar
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_location_availability_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_permit_status.dart';
@@ -284,6 +286,7 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
     OcptTakeMediaTable,
     OcptTakeScenesTable,
     OcptTakeTagsTable,
+    OcptOnSetNotesTable,
     OcptLocalErasuresTable,
     OcptBreakdownTagsTable,
     OcptSceneBreakdownsTable,

@@ -395,6 +395,15 @@ abstract final class OcptVersionPayloadJson {
               ))
                 OcptVersionOnSetJson.takeTagFromJson(row),
             ],
+      onSetNotes: payloadFormat < 5
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.onSetNotesKey,
+              ))
+                OcptVersionOnSetJson.onSetNoteFromJson(row),
+            ],
       rowFieldVersions: [
         for (final row in OcptVersionJsonReader.readRows(
           json,

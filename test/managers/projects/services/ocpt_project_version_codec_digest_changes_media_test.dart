@@ -71,6 +71,7 @@ void main() {
         takeMedia: lines ?? payload.takeMedia,
         takeScenes: payload.takeScenes,
         takeTags: payload.takeTags,
+        onSetNotes: payload.onSetNotes,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,

@@ -15,6 +15,7 @@ const ocptSceneNamingTables = {
   'scene_sets',
   'scene_elements',
   'take_scenes',
+  'on_set_notes',
   'shooting_day_blocks',
   'floor_plan_symbols',
 };

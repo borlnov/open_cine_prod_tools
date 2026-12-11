@@ -226,6 +226,10 @@ class OcptProjectVersionPayload extends Equatable {
   /// included.
   final List<OcptTakeTagRow> takeTags;
 
+  /// The `on_set_notes` rows of the project: the continuity notes of the sequences and of the
+  /// shots, tombstones included.
+  final List<OcptOnSetNoteRow> onSetNotes;
+
   /// The `row_field_versions` stamps of the rows this payload carries.
   ///
   /// A restore rewinds the data, so it has to rewind the per-column stamps a merge resolves
@@ -359,6 +363,7 @@ class OcptProjectVersionPayload extends Equatable {
     required this.takeMedia,
     required this.takeScenes,
     required this.takeTags,
+    required this.onSetNotes,
     required this.rowFieldVersions,
     required this.pageSetup,
     required this.settingsJson,
@@ -411,6 +416,7 @@ class OcptProjectVersionPayload extends Equatable {
       "takeMedia: ${takeMedia.length}, "
       "takeScenes: ${takeScenes.length}, "
       "takeTags: ${takeTags.length}, "
+      "onSetNotes: ${onSetNotes.length}, "
       "rowFieldVersions: ${rowFieldVersions.length}, "
       "pageSetup: $pageSetup, currencyCode: $currencyCode, "
       "minimumRestMinutes: $minimumRestMinutes, screenplayLanguage: $screenplayLanguage, "
@@ -473,6 +479,7 @@ class OcptProjectVersionPayload extends Equatable {
     takeMedia,
     takeScenes,
     takeTags,
+    onSetNotes,
     rowFieldVersions,
     pageSetup,
     settingsJson,

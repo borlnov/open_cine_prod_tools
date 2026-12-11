@@ -195,6 +195,11 @@ const _ocptConflictPolicy = <String, _OcptTablePolicy>{
       'is_deleted',
     },
   ),
+  'on_set_notes': (
+    longText: {'body'},
+    short: {'topic', 'role_id'},
+    ignored: {'id', 'scene_id', 'shot_id', 'created_at', 'sort_key', 'is_deleted'},
+  ),
   'scenes': (
     longText: <String>{},
     short: <String>{},

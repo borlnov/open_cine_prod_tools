@@ -339,7 +339,8 @@ class OcptRoleIndexService extends AbsOcptService {
   /// shot of that character rather than deleting the shot.
   ///
   /// A **microphone** worn by the role (`recording_inputs`) stays on its recorder and loses its
-  /// wearer.
+  /// wearer, and a **continuity note** about it (`on_set_notes`) stays where it is, read without
+  /// the name.
   ///
   /// **`shooting_slot_cast` is deliberately left untouched** — decision 5's own scope: unlike
   /// [mergeRole], which must not drop a convocation, a deletion is the user saying the part is

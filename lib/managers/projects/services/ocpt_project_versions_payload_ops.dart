@@ -80,6 +80,7 @@ abstract final class OcptProjectVersionsPayloadOps {
     'take_media',
     'take_scenes',
     'take_tags',
+    'on_set_notes',
   ];
 
   /// Read the whole state of the project in [database] into a payload, at [pageMargins].
@@ -147,6 +148,7 @@ abstract final class OcptProjectVersionsPayloadOps {
       takeMedia: await database.select(database.ocptTakeMediaTable).get(),
       takeScenes: await database.select(database.ocptTakeScenesTable).get(),
       takeTags: await database.select(database.ocptTakeTagsTable).get(),
+      onSetNotes: await database.select(database.ocptOnSetNotesTable).get(),
       rowFieldVersions: await captureRowFieldVersions(database: database),
       pageSetup: OcptPageSetup(format: info.pageFormat, margins: pageMargins),
       settingsJson: info.settingsJson,
@@ -362,6 +364,8 @@ abstract final class OcptProjectVersionsPayloadOps {
       takeScenes: payload.takeScenes,
       // A tag names a take, and optionally a character, a camera and a microphone: never a person.
       takeTags: payload.takeTags,
+      // A note names a sequence or a shot, and optionally a character: never a person.
+      onSetNotes: payload.onSetNotes,
       rowFieldVersions: payload.rowFieldVersions,
       pageSetup: payload.pageSetup,
       settingsJson: payload.settingsJson,

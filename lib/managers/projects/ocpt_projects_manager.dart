@@ -33,6 +33,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_se
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_notes_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_sound_only_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_tags_service.dart';
@@ -218,6 +219,9 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// The service used to read and write the notes of the takes.
   final OcptOnSetTagsService onSetTagsService;
 
+  /// The service used to read and write the continuity notes.
+  final OcptOnSetNotesService onSetNotesService;
+
   /// The takes being timed and when each started, kept while the on-set mode is left.
   final OcptTakeTimers takeTimers;
 
@@ -366,6 +370,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
        onSetMediaService = services.onSetMediaService,
        onSetSoundOnlyService = services.onSetSoundOnlyService,
        onSetTagsService = services.onSetTagsService,
+       onSetNotesService = services.onSetNotesService,
        takeTimers = OcptTakeTimers(),
        scheduleService = services.scheduleService;
 
@@ -401,6 +406,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     await onSetMediaService.initLifeCycle();
     await onSetSoundOnlyService.initLifeCycle();
     await onSetTagsService.initLifeCycle();
+    await onSetNotesService.initLifeCycle();
 
     _logger.i("The projects manager started");
   }
@@ -967,6 +973,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     }
 
     await _currentProject.disposeLifeCycle();
+    await onSetNotesService.disposeLifeCycle();
     await onSetTagsService.disposeLifeCycle();
     await onSetSoundOnlyService.disposeLifeCycle();
     await onSetMediaService.disposeLifeCycle();

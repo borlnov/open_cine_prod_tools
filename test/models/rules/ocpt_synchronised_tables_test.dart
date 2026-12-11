@@ -41,6 +41,7 @@ void main() {
     'take_media',
     'take_scenes',
     'take_tags',
+    'on_set_notes',
     'scenes',
     'shots',
     'shot_characters',

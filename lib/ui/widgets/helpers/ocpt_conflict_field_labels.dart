@@ -247,6 +247,9 @@ String? ocptConflictFieldLabel(Tr tr, String tableName, String dartColumnName) =
       'takes.isMos' => tr.shotListInspectorMosLabel,
       'takes.durationMs' => tr.scheduleInspectorDurationLabel,
       'takes.soundOnlyKind' => tr.shotListInspectorSoundOnlyKindLabel,
+      'on_set_notes.topic' => tr.conflictFieldTopic,
+      'on_set_notes.roleId' => tr.conflictFieldCharacter,
+      'on_set_notes.body' => tr.conflictFieldText,
       'takes.shotId' => tr.conflictFieldShot,
       'takes.relatedTakeId' => tr.conflictFieldRelatedTake,
       'takes.locationId' => tr.conflictFieldLocation,
@@ -288,6 +291,7 @@ String? ocptConflictObjectKindLabel(Tr tr, String tableName) => switch (tableNam
   'take_media' => tr.conflictKindRecordedFile,
   'take_scenes' => tr.conflictKindTakeScene,
   'take_tags' => tr.conflictKindTakeTag,
+  'on_set_notes' => tr.conflictKindOnSetNote,
   'sync_devices' => tr.conflictKindDevice,
   'scenes' => tr.conflictKindScene,
   'shots' => tr.conflictKindShot,
@@ -339,6 +343,7 @@ String? ocptConflictObjectKindLabel(Tr tr, String tableName) => switch (tableNam
 /// The tables whose objects a French sentence makes feminine.
 const _ocptFeminineKindTables = {
   'takes',
+  'on_set_notes',
   'screenplay_revisions',
   'scenes',
   'shot_coverages',

@@ -47,8 +47,8 @@ import 'package:open_cine_prod_tools/types/ocpt_project_version_payload_status.d
 /// 4, which adds the storyboard and floor plan tables — additive, so a pre-4 payload decodes with
 /// its five new lists empty. Format 5, still open, adds the columns of the shot list to the `shots`
 /// rows and the `takes`, `recording_devices`, `recording_inputs`, `media_loads`, `take_media`,
-/// `take_scenes` and `take_tags` tables — additive, so a pre-5 payload decodes with each of the
-/// columns at its default and the seven tables empty. The
+/// `take_scenes`, `take_tags` and `on_set_notes` tables — additive, so a pre-5 payload decodes with
+/// each of the columns at its default and the eight tables empty. The
 /// retired format-1, format-2 and format-3 shapes are pinned
 /// in the digest-changes-budget-and-decoding test of the codec (under
 /// `test/managers/projects/services/`), per the guidance below;
@@ -259,6 +259,9 @@ class OcptProjectVersionCodec extends AbsOcptService {
     OcptVersionJsonProductionKeys.takeTagsKey: [
       for (final row in payload.takeTags) OcptVersionOnSetJson.takeTagToJson(row),
     ],
+    OcptVersionJsonProductionKeys.onSetNotesKey: [
+      for (final row in payload.onSetNotes) OcptVersionOnSetJson.onSetNoteToJson(row),
+    ],
     OcptVersionJsonProductionKeys.projectDictionaryWordsKey: [
       for (final row in payload.projectDictionaryWords)
         OcptVersionResourcesJson.projectDictionaryWordToJson(row),
@@ -422,7 +425,7 @@ class OcptProjectVersionCodec extends AbsOcptService {
   ///   `take_media`: the microphones, the numbers
   ///   of the files and the opinions on them are part of what a version must be able to bring back,
   ///   and so is `take_scenes`, the sequences a sound-only take is attached to, and `take_tags`,
-  ///   the notes of the takes;
+  ///   the notes of the takes, and `on_set_notes`, the continuity notes;
   /// - **out**: `rowFieldVersions`, whose per-column stamps change on every restore without the
   ///   content changing, and `pageSetup.margins`, an app-wide rendering preference rather than
   ///   project state.
@@ -696,6 +699,11 @@ class OcptProjectVersionCodec extends AbsOcptService {
         payload.takeTags,
         primaryKeyOf: (row) => row.id,
         toJson: OcptVersionOnSetJson.takeTagToJson,
+      ),
+      OcptVersionJsonProductionKeys.onSetNotesKey: _canonicalRows(
+        payload.onSetNotes,
+        primaryKeyOf: (row) => row.id,
+        toJson: OcptVersionOnSetJson.onSetNoteToJson,
       ),
       OcptVersionJsonProductionKeys.pageFormatKey: payload.pageSetup.format.name,
       OcptVersionJsonProductionKeys.settingsJsonKey: payload.settingsJson,

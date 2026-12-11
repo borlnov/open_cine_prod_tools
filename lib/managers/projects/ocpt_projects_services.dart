@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_se
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_notes_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_sound_only_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_tags_service.dart';
@@ -128,6 +129,9 @@ class OcptProjectsServices {
 
   /// The service used to read and write the notes of the takes: one tag per row.
   final OcptOnSetTagsService onSetTagsService;
+
+  /// The service used to read and write the continuity notes of the sequences and of the shots.
+  final OcptOnSetNotesService onSetNotesService;
 
   /// The service used to mint and tombstone the `assets` rows referencing a file — a headshot, a
   /// scouting photo, an element's photo, a signed release.
@@ -464,6 +468,10 @@ class OcptProjectsServices {
        ),
        onSetTagsService = OcptOnSetTagsService(
          logger: _sub(logger, 'on_set_tags'),
+         deviceId: _resolveDeviceId(propertiesManager),
+       ),
+       onSetNotesService = OcptOnSetNotesService(
+         logger: _sub(logger, 'on_set_notes'),
          deviceId: _resolveDeviceId(propertiesManager),
        ),
        scheduleService = OcptScheduleService(

@@ -109,7 +109,7 @@ List<OcptTakeTagChoice> ocptSearchTakeTags({
   var order = 0;
   for (final (choice, text) in candidates) {
     final normalised = ocptResourcesSearchNormalized(text);
-    if (_hasWordStartingWith(normalised, needle)) {
+    if (ocptResourcesSearchHasWordStartingWith(normalised, needle)) {
       matches.add((choice, normalised, order));
     }
     order++;
@@ -128,23 +128,6 @@ List<OcptTakeTagChoice> ocptSearchTakeTags({
   });
 
   return [for (final match in matches) match.$1];
-}
-
-/// Tell whether a word of [text] starts with [needle], both normalised. A needle holding several
-/// words matches where its first word starts a word and the rest follows as written.
-bool _hasWordStartingWith(String text, String needle) {
-  var from = 0;
-  while (true) {
-    final index = text.indexOf(needle, from);
-    if (index < 0) {
-      return false;
-    }
-    if (index == 0 || text[index - 1] == ' ' || text[index - 1] == "'") {
-      return true;
-    }
-
-    from = index + 1;
-  }
 }
 
 /// Count the live tags by key.

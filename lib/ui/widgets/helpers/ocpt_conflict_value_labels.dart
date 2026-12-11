@@ -21,6 +21,7 @@ import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_location_availability_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/types/ocpt_permit_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_candidate_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
@@ -91,6 +92,7 @@ String? _enumLabel(Tr tr, String column, String raw) => switch (column) {
     (v) => ocptFileNumberingLabel(tr, v),
   ),
   'recording_inputs.kind' => _named(OcptMicKind.values, raw, (v) => ocptMicKindLabel(tr, v)),
+  'on_set_notes.topic' => _named(OcptOnSetTopic.values, raw, (v) => ocptOnSetTopicLabel(tr, v)),
   'shots.status' => _named(OcptShotStatus.values, raw, (v) => ocptShotStatusLabel(tr, v)),
   'shots.soundOnlyKind' || 'takes.soundOnlyKind' => _named(
     OcptSoundOnlyKind.values,

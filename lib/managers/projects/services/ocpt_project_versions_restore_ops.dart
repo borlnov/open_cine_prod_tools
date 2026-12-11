@@ -648,6 +648,16 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
+    // A continuity note names a scene or a shot and optionally a role, all restored above.
+    await restoreTable(
+      database: database,
+      table: database.ocptOnSetNotesTable,
+      payloadRows: payload.onSetNotes,
+      rowIdOf: (row) => row.id,
+      tombstonedOf: (row) => row.copyWith(isDeleted: true),
+      stamps: stamps,
+    );
+
     final hasWritten = stamps.hasStamps;
     await stamps.flush(database);
 
@@ -812,6 +822,7 @@ abstract final class OcptProjectVersionsRestoreOps {
         ..insertAll(database.ocptTakeMediaTable, payload.takeMedia)
         ..insertAll(database.ocptTakeScenesTable, payload.takeScenes)
         ..insertAll(database.ocptTakeTagsTable, payload.takeTags)
+        ..insertAll(database.ocptOnSetNotesTable, payload.onSetNotes)
         ..insertAll(database.ocptRowFieldVersionsTable, payload.rowFieldVersions);
     });
   });

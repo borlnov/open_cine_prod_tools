@@ -159,6 +159,10 @@ final Map<String, OcptPlaceSpec> _ocptPlaceSpecs = {
     nameFrom: ('device_id', 'recording_devices'),
   ),
   'take_tags': _spec(textColumns: ['label'], parents: [('take_id', 'takes')]),
+  'on_set_notes': _spec(
+    textColumns: ['body'],
+    parents: [('shot_id', 'shots'), ('scene_id', 'scenes')],
+  ),
   'take_scenes': _spec(parents: [('take_id', 'takes')], nameFrom: ('scene_id', 'scenes')),
   'project_dictionary_words': _spec(textColumns: ['word']),
 };

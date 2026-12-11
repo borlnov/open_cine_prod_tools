@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_jso
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
 import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_kind.dart';
@@ -262,6 +263,36 @@ abstract final class OcptVersionOnSetJson {
       json,
       OcptVersionJsonProductionKeys.inputIdKey,
     ),
+    createdAt: OcptVersionJsonReader.readDateTime(json, OcptVersionJsonProductionKeys.createdAtKey),
+    sortKey: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.sortKeyKey),
+    isDeleted: OcptVersionJsonReader.readBool(json, OcptVersionJsonKeys.isDeletedKey),
+  );
+
+  /// Serialize one `on_set_notes` row.
+  static Map<String, dynamic> onSetNoteToJson(OcptOnSetNoteRow row) => {
+    OcptVersionJsonKeys.idKey: row.id,
+    OcptVersionJsonKeys.sceneIdKey: row.sceneId,
+    OcptVersionJsonKeys.shotIdKey: row.shotId,
+    OcptVersionJsonProductionKeys.topicKey: row.topic.name,
+    OcptVersionJsonProductionKeys.roleIdKey: row.roleId,
+    OcptVersionJsonProductionKeys.bodyKey: row.body,
+    OcptVersionJsonProductionKeys.createdAtKey: row.createdAt.toIso8601String(),
+    OcptVersionJsonKeys.sortKeyKey: row.sortKey,
+    OcptVersionJsonKeys.isDeletedKey: row.isDeleted,
+  };
+
+  /// Parse one `on_set_notes` row.
+  static OcptOnSetNoteRow onSetNoteFromJson(Map<String, dynamic> json) => OcptOnSetNoteRow(
+    id: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.idKey),
+    sceneId: OcptVersionJsonReader.readNullableString(json, OcptVersionJsonKeys.sceneIdKey),
+    shotId: OcptVersionJsonReader.readNullableString(json, OcptVersionJsonKeys.shotIdKey),
+    topic: OcptVersionJsonReader.readEnum(
+      json,
+      OcptVersionJsonProductionKeys.topicKey,
+      OcptOnSetTopic.values.asNameMap(),
+    ),
+    roleId: OcptVersionJsonReader.readNullableString(json, OcptVersionJsonProductionKeys.roleIdKey),
+    body: OcptVersionJsonReader.readString(json, OcptVersionJsonProductionKeys.bodyKey),
     createdAt: OcptVersionJsonReader.readDateTime(json, OcptVersionJsonProductionKeys.createdAtKey),
     sortKey: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.sortKeyKey),
     isDeleted: OcptVersionJsonReader.readBool(json, OcptVersionJsonKeys.isDeletedKey),
