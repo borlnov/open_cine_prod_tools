@@ -39,6 +39,9 @@ class OcptOnSetNewShotState extends BlocStateForMixin<OcptOnSetNewShotState> {
   /// The id of the shot just added that is to become the current shot, or null.
   final String? shotToDesignateId;
 
+  /// The id of the shot just added, whose sheet opens so that it can be filled in, or null.
+  final String? createdShotId;
+
   /// Whether a write failed and the view has not told the person yet.
   final bool hasWriteError;
 
@@ -54,6 +57,7 @@ class OcptOnSetNewShotState extends BlocStateForMixin<OcptOnSetNewShotState> {
     required this.dismissedShotIds,
     required this.deviceNames,
     required this.shotToDesignateId,
+    required this.createdShotId,
     required this.hasWriteError,
   });
 
@@ -69,6 +73,7 @@ class OcptOnSetNewShotState extends BlocStateForMixin<OcptOnSetNewShotState> {
       dismissedShotIds = const {},
       deviceNames = const {},
       shotToDesignateId = null,
+      createdShotId = null,
       hasWriteError = false;
 
   /// Copy this state, replacing the given fields. A nullable field is cleared by its `force…Value`
@@ -88,6 +93,8 @@ class OcptOnSetNewShotState extends BlocStateForMixin<OcptOnSetNewShotState> {
     Map<String, String>? deviceNames,
     String? shotToDesignateId,
     bool forceShotToDesignateIdValue = false,
+    String? createdShotId,
+    bool forceCreatedShotIdValue = false,
     bool? hasWriteError,
   }) => OcptOnSetNewShotState(
     chosenSceneId: forceChosenSceneIdValue ? chosenSceneId : (chosenSceneId ?? this.chosenSceneId),
@@ -104,16 +111,18 @@ class OcptOnSetNewShotState extends BlocStateForMixin<OcptOnSetNewShotState> {
     shotToDesignateId: forceShotToDesignateIdValue
         ? shotToDesignateId
         : (shotToDesignateId ?? this.shotToDesignateId),
+    createdShotId: forceCreatedShotIdValue ? createdShotId : (createdShotId ?? this.createdShotId),
     hasWriteError: hasWriteError ?? this.hasWriteError,
   );
 
   /// Copy this state with the sheet back to its proposals: the proposed sequence, the default of
-  /// the take-over line, no list shown and no shot waiting to become current.
+  /// the take-over line, no list shown, and no shot waiting to become current or to be filled in.
   OcptOnSetNewShotState copyWithSheetReset() => copyWith(
     forceChosenSceneIdValue: true,
     forceIsTakeOverChosenValue: true,
     isPickingSequence: false,
     forceShotToDesignateIdValue: true,
+    forceCreatedShotIdValue: true,
   );
 
   /// Copy this state adding to the sequence [sceneId], the take-over line back to its default.
@@ -128,12 +137,15 @@ class OcptOnSetNewShotState extends BlocStateForMixin<OcptOnSetNewShotState> {
   OcptOnSetNewShotState copyWithTakeOverChosen({required bool isChosen}) =>
       copyWith(isTakeOverChosen: isChosen);
 
-  /// Copy this state with the shots this device added, and the shot to make current, if any.
+  /// Copy this state with the shots this device added, the shot just added [createdShotId], and
+  /// the shot to make current, if any.
   OcptOnSetNewShotState copyWithCreated({
     required Map<String, OcptOnSetOwnCreation> ownCreations,
+    required String createdShotId,
     required String? shotToDesignateId,
   }) => copyWith(
     ownCreations: ownCreations,
+    createdShotId: createdShotId,
     shotToDesignateId: shotToDesignateId,
     forceShotToDesignateIdValue: true,
   );
@@ -185,6 +197,7 @@ class OcptOnSetNewShotState extends BlocStateForMixin<OcptOnSetNewShotState> {
     dismissedShotIds,
     deviceNames,
     shotToDesignateId,
+    createdShotId,
     hasWriteError,
   ];
 }

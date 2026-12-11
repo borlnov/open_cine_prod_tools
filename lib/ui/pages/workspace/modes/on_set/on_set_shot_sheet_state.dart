@@ -14,6 +14,9 @@ class OcptOnSetShotSheetState extends BlocStateForMixin<OcptOnSetShotSheetState>
   /// The id of the shot whose sheet is open, or null.
   final String? openedShotId;
 
+  /// The id of the shot whose sheet opens once it is the current shot, or null.
+  final String? awaitedLiveShotId;
+
   /// The text typed and not yet written, by shot and field.
   final Map<OcptOnSetShotSheetFieldKey, String> pendingFields;
 
@@ -23,6 +26,7 @@ class OcptOnSetShotSheetState extends BlocStateForMixin<OcptOnSetShotSheetState>
   /// Class constructor
   const OcptOnSetShotSheetState({
     required this.openedShotId,
+    required this.awaitedLiveShotId,
     required this.pendingFields,
     required this.hasWriteError,
   });
@@ -30,6 +34,7 @@ class OcptOnSetShotSheetState extends BlocStateForMixin<OcptOnSetShotSheetState>
   /// Build the state of a view with no sheet open.
   const OcptOnSetShotSheetState.init()
     : openedShotId = null,
+      awaitedLiveShotId = null,
       pendingFields = const {},
       hasWriteError = false;
 
@@ -39,17 +44,27 @@ class OcptOnSetShotSheetState extends BlocStateForMixin<OcptOnSetShotSheetState>
   OcptOnSetShotSheetState copyWith({
     String? openedShotId,
     bool forceOpenedShotIdValue = false,
+    String? awaitedLiveShotId,
+    bool forceAwaitedLiveShotIdValue = false,
     Map<OcptOnSetShotSheetFieldKey, String>? pendingFields,
     bool? hasWriteError,
   }) => OcptOnSetShotSheetState(
     openedShotId: forceOpenedShotIdValue ? openedShotId : (openedShotId ?? this.openedShotId),
+    awaitedLiveShotId: forceAwaitedLiveShotIdValue
+        ? awaitedLiveShotId
+        : (awaitedLiveShotId ?? this.awaitedLiveShotId),
     pendingFields: pendingFields ?? this.pendingFields,
     hasWriteError: hasWriteError ?? this.hasWriteError,
   );
 
   /// Copy this state with the sheet of the shot [shotId] open.
   OcptOnSetShotSheetState copyWithOpened({required String shotId}) =>
-      copyWith(openedShotId: shotId);
+      copyWith(openedShotId: shotId, forceAwaitedLiveShotIdValue: true);
+
+  /// Copy this state waiting for the shot [shotId], or for none when null, to be the current one
+  /// before its sheet opens.
+  OcptOnSetShotSheetState copyWithAwaitedLive({required String? shotId}) =>
+      copyWith(awaitedLiveShotId: shotId, forceAwaitedLiveShotIdValue: true);
 
   /// Copy this state with no sheet open.
   OcptOnSetShotSheetState copyWithClosed() => copyWith(forceOpenedShotIdValue: true);
@@ -67,5 +82,11 @@ class OcptOnSetShotSheetState extends BlocStateForMixin<OcptOnSetShotSheetState>
 
   /// {@macro act_flutter_utility.BlocStateForMixin.props}
   @override
-  List<Object?> get props => [...super.props, openedShotId, pendingFields, hasWriteError];
+  List<Object?> get props => [
+    ...super.props,
+    openedShotId,
+    awaitedLiveShotId,
+    pendingFields,
+    hasWriteError,
+  ];
 }

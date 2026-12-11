@@ -17,12 +17,16 @@ class OcptOnSetShotSheetOpenedEvent extends OcptOnSetShotSheetEvent {
   /// The id of the shot.
   final String shotId;
 
+  /// Whether the sheet waits for the shot to be the current one before it opens, since making a
+  /// shot the current one closes whatever is open.
+  final bool isOnceLive;
+
   /// Class constructor
-  const OcptOnSetShotSheetOpenedEvent({required this.shotId});
+  const OcptOnSetShotSheetOpenedEvent({required this.shotId, this.isOnceLive = false});
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, shotId];
+  List<Object?> get props => [...super.props, shotId, isOnceLive];
 }
 
 /// Close the sheet, writing what was typed first.

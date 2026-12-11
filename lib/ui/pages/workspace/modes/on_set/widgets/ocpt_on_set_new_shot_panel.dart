@@ -11,6 +11,8 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_shot_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_sheet_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_sheet_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_new_shot_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_pick_sheet.dart';
@@ -28,8 +30,10 @@ String ocptOnSetAgoLabel(Tr tr, DateTime arrivedAt, DateTime now) {
 /// The sheets of the shot added during the shoot: the sheet itself, and the list of the day's
 /// sequences it opens.
 ///
-/// It is where the shot that was just added, and that is to become the current one, is handed to
-/// the shot view (`OcptOnSetShotDesignatedEvent`), since a view bloc never knows a sibling.
+/// It is where the shot that was just added is handed to its siblings, since a view bloc never
+/// knows one: to the shot view when it is to become the current one
+/// (`OcptOnSetShotDesignatedEvent`), and to the shot sheet, which opens on it so that it is filled
+/// in at once (`OcptOnSetShotSheetOpenedEvent`), whichever button added it.
 class OcptOnSetNewShotPanel extends StatelessWidget {
   /// The mode's state.
   final OcptOnSetState state;
@@ -41,11 +45,19 @@ class OcptOnSetNewShotPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocConsumer<OcptOnSetNewShotBloc, OcptOnSetNewShotState>(
     listenWhen: (previous, current) =>
-        current.shotToDesignateId != null &&
-        previous.shotToDesignateId != current.shotToDesignateId,
-    listener: (context, newShotState) => context.read<OcptOnSetShotBloc>().add(
-      OcptOnSetShotDesignatedEvent(shotId: newShotState.shotToDesignateId!),
-    ),
+        current.createdShotId != null && previous.createdShotId != current.createdShotId,
+    listener: (context, newShotState) {
+      final designatedId = newShotState.shotToDesignateId;
+      if (designatedId != null) {
+        context.read<OcptOnSetShotBloc>().add(OcptOnSetShotDesignatedEvent(shotId: designatedId));
+      }
+      context.read<OcptOnSetShotSheetBloc>().add(
+        OcptOnSetShotSheetOpenedEvent(
+          shotId: newShotState.createdShotId!,
+          isOnceLive: designatedId != null,
+        ),
+      );
+    },
     builder: (context, newShotState) {
       final tr = Tr.of(context);
       final bloc = context.read<OcptOnSetNewShotBloc>();

@@ -6,11 +6,9 @@ import 'package:drift/drift.dart' hide isNull;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_shot_ops.dart';
-import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_check_reason.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_shot_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_shot_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_shot_state.dart';
@@ -78,16 +76,15 @@ void main() {
   }
 
   test("for later adds a flagged shot after the current one and keeps the current shot", () async {
-    final (modeBloc, bloc, dayId, shotIds, _) = await buildLoaded();
-    modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.newShot));
+    final (_, bloc, dayId, shotIds, _) = await buildLoaded();
 
     bloc.add(const OcptOnSetNewShotCreatedEvent(isShotNow: false));
     await waitFor<OcptOnSetNewShotState>(bloc, (state) => state.ownCreations.isNotEmpty);
-    await waitFor<OcptOnSetState>(modeBloc, (state) => state.panel == OcptOnSetPanel.none);
 
     final added = (await harness.readShots()).where((shot) => !shotIds.contains(shot.id)).single;
     expect(added.needsCheck, isTrue);
     expect(added.checkReason, OcptShotCheckReason.addedOnSet);
+    expect(bloc.state.createdShotId, added.id);
     expect(bloc.state.shotToDesignateId, isNull);
     expect((await harness.readActiveShots())[dayId]!.shotId, shotIds.first);
   });
@@ -105,6 +102,7 @@ void main() {
 
       expect(shotIds, isNot(contains(state.shotToDesignateId)));
       expect(state.ownCreations.keys, [state.shotToDesignateId]);
+      expect(state.createdShotId, state.shotToDesignateId);
     },
   );
 

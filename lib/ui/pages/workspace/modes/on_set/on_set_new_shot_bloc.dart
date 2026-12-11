@@ -34,7 +34,8 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_stat
 /// the mode bloc to read the shot lists again. A shot is added by a gesture, so it pushes at once
 /// to the other devices ([OcptOnSetGesturePush]); the view holds no typed edit, so it has nothing
 /// to flush. That the new shot also becomes the current one is the view's to ask of the shot view
-/// (`shotToDesignateId`): a view bloc never knows a sibling.
+/// (`shotToDesignateId`), and so is opening the new shot's sheet, where it is filled in
+/// (`createdShotId`): a view bloc never knows a sibling.
 ///
 /// **The alert is an alert, never a merge.** Two devices adding "a new shot" at once give two
 /// shots, since nothing says the two gestures aimed at one. Who added a shot is read off the stamp
@@ -204,12 +205,10 @@ class OcptOnSetNewShotBloc
     emitter(
       state.copyWithCreated(
         ownCreations: creations,
+        createdShotId: shotId,
         shotToDesignateId: event.isShotNow ? shotId : null,
       ),
     );
-    if (!event.isShotNow) {
-      addToMode(const OcptOnSetPanelClosedEvent());
-    }
   }
 
   /// Read who added the shots to be completed, and take the ones not seen before for arrivals.

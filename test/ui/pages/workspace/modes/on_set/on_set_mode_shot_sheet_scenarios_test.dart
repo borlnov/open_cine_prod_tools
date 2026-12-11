@@ -36,7 +36,7 @@ void main() {
     expect(find.byType(OcptOnSetShotSheet), findsNothing);
   });
 
-  testWidgets("a shot added on set is completed from its sheet", (tester) async {
+  testWidgets("a shot added on set opens its sheet, where it is completed", (tester) async {
     final shotIds = await harness.seedShots(1);
     final dayId = await harness.seedDayWithShots(DateTime(2099, 3), shotIds);
     await harness.designate(dayId, shotIds.first);
@@ -46,9 +46,12 @@ void main() {
     await harness.tap(tester, find.text(tr.onSetNewShotOpen));
     await harness.tap(tester, find.text(tr.onSetNewShotNow));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
-    await harness.pumpUntil(tester, () => find.text(tr.onSetNewShotNow).evaluate().isEmpty);
+    await harness.pumpUntil(
+      tester,
+      () => find.text(tr.shotListNeedsCheckMarkAsCompleteAction).evaluate().isNotEmpty,
+    );
 
-    await harness.tap(tester, find.byType(OcptOnSetShotBanner));
+    expect(find.text(tr.onSetNewShotNow), findsNothing);
     expect(find.text(tr.shotListNeedsCheckMarkAsCompleteAction), findsOneWidget);
     await harness.tap(tester, find.text(tr.shotListNeedsCheckMarkAsCompleteAction));
     await harness.pumpUntil(

@@ -208,9 +208,13 @@ Following the shoot from the set: which shot is being shot today, and whether it
   the shot after the current one and leaves the current shot as it is, `Shoot now` does the same
   and then designates it through the shot view's own designation (`OcptOnSetShotDesignatedEvent`,
   dispatched by the panel from `shotToDesignateId`, since a view bloc never knows a sibling). There
-  is no `Not today`. `OcptOnSetService.createShotOnSet` (`OcptOnSetShotOps`) does it in **one
-  transaction**: the shot is appended at the end of its sequence through the shot list's own
-  creation (`OcptShotListCreateOps.appendShot`), so nobody is renumbered, with `needsCheck` and the
+  is no `Not today`. Whichever button added it, the new shot's sheet opens at once, since the
+  creation sheet asks nothing of the shot itself and this is where it is filled in: the panel
+  hands `createdShotId` to the shot sheet view, which, after `Shoot now`, waits for the shot to be
+  the current one before it opens (`isOnceLive`), since a designation closes whatever is open.
+  `OcptOnSetService.createShotOnSet` (`OcptOnSetShotOps`) does it in **one transaction**: the shot
+  is appended at the end of its sequence through the shot list's own creation
+  (`OcptShotListCreateOps.appendShot`), so nobody is renumbered, with `needsCheck` and the
   check reason `addedOnSet`; the take-over copies the characters, the shot size, the abbreviation,
   the lens, the recording format, the sound note and `isMos`, and never the coverage, the
   storyboard, the estimated duration or the status; and a `shot` block is placed through

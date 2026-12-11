@@ -78,12 +78,23 @@ class OcptOnSetShotSheetBloc
     on<OcptOnSetShotSheetWriteErrorDismissedEvent>(_onWriteErrorDismissed);
   }
 
-  /// Forget the sheet when the shot it was about is gone.
+  /// Forget the sheet when the shot it was about is gone, and open the one awaited once its shot is
+  /// the current one.
   @override
   Future<void> onModeStateChanged(
     OcptViewModeStateChangedEvent<OcptOnSetState> event,
     Emitter<OcptOnSetShotSheetState> emitter,
   ) async {
+    final awaitedId = state.awaitedLiveShotId;
+    if (awaitedId != null && event.hasSelectionMoved) {
+      if (modeBloc.state.liveShot?.id == awaitedId && !modeBloc.state.isConsulting) {
+        _open(emitter, awaitedId);
+      } else {
+        emitter(state.copyWithAwaitedLive(shotId: null));
+      }
+      return;
+    }
+
     final shotId = state.openedShotId;
     if (shotId == null || !event.hasReloaded) {
       return;
@@ -147,12 +158,22 @@ class OcptOnSetShotSheetBloc
     );
   }
 
-  /// Open the sheet of the shot.
+  /// Open the sheet of the shot, at once or once it is the current shot.
   Future<void> _onOpened(
     OcptOnSetShotSheetOpenedEvent event,
     Emitter<OcptOnSetShotSheetState> emitter,
   ) async {
-    emitter(state.copyWithOpened(shotId: event.shotId));
+    if (event.isOnceLive && modeBloc.state.liveShot?.id != event.shotId) {
+      emitter(state.copyWithAwaitedLive(shotId: event.shotId));
+      return;
+    }
+
+    _open(emitter, event.shotId);
+  }
+
+  /// Open the sheet of the shot [shotId].
+  void _open(Emitter<OcptOnSetShotSheetState> emitter, String shotId) {
+    emitter(state.copyWithOpened(shotId: shotId));
     if (modeBloc.state.panel != OcptOnSetPanel.shotSheet) {
       addToMode(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.shotSheet));
     }

@@ -11,8 +11,10 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_shot
 import 'package:open_cine_prod_tools/types/ocpt_on_set_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_check_reason.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_sheet_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_duplicate_alert.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_new_shot_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_view.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 
@@ -56,16 +58,20 @@ void main() {
     expect(tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value, isFalse);
   });
 
-  testWidgets("for later adds the shot and leaves the current shot", (tester) async {
+  testWidgets("for later adds the shot, leaves the current shot and opens the new one's sheet", (
+    tester,
+  ) async {
     final seeded = await openSheet(tester);
     final tr = harness.trOf(tester);
 
     await harness.tap(tester, find.text(tr.onSetNewShotForLater));
-    await harness.pumpUntil(tester, () => find.byType(OcptOnSetNewShotSheet).evaluate().isEmpty);
+    await harness.pumpUntil(tester, () => find.byType(OcptOnSetShotSheet).evaluate().isNotEmpty);
 
     final added = (await harness.readShots()).where((s) => !seeded.shotIds.contains(s.id)).single;
     expect(added.checkReason, OcptShotCheckReason.addedOnSet);
     expect((await harness.readActiveShots())[seeded.dayId]!.shotId, seeded.shotIds.first);
+    expect(find.byType(OcptOnSetNewShotSheet), findsNothing);
+    expect(_openedSheetShotId(tester), added.id);
   });
 
   testWidgets("shoot now adds the shot and makes it the current one", (tester) async {
@@ -78,13 +84,20 @@ void main() {
 
     final added = (await harness.readShots()).where((s) => !seeded.shotIds.contains(s.id)).single;
     expect((await harness.readActiveShots())[seeded.dayId]!.shotId, added.id);
+    expect(find.byType(OcptOnSetShotSheet), findsOneWidget);
+    expect(_openedSheetShotId(tester), added.id);
   });
 
   testWidgets("deleting mine asks for a confirmation before deleting", (tester) async {
     final seeded = await openSheet(tester);
     final tr = harness.trOf(tester);
     await harness.tap(tester, find.text(tr.onSetNewShotForLater));
-    await harness.pumpUntil(tester, () => find.byType(OcptOnSetNewShotSheet).evaluate().isEmpty);
+    await harness.pumpUntil(tester, () => find.byType(OcptOnSetShotSheet).evaluate().isNotEmpty);
+    await harness.tap(
+      tester,
+      find.descendant(of: find.byType(OcptOnSetShotSheet), matching: find.byIcon(Icons.close)),
+    );
+    await harness.pumpUntil(tester, () => find.byType(OcptOnSetShotSheet).evaluate().isEmpty);
 
     await tester.runAsync(() async {
       await OcptOnSetShotOps.createShotOnSet(
@@ -113,3 +126,7 @@ void main() {
     expect((await tester.runAsync(harness.readShots))!.length, 3);
   });
 }
+
+/// Get the id of the shot whose sheet is open in the mode pumped by [tester].
+String? _openedSheetShotId(WidgetTester tester) =>
+    tester.element(find.byType(OcptOnSetView)).read<OcptOnSetShotSheetBloc>().state.openedShotId;
