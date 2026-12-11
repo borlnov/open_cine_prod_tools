@@ -185,7 +185,9 @@ Two columns of `shots` (schema v7, payload format 5) record what a recording wit
 - **Ties on `sortKey`.** Two shots that two devices created at the end of the same sequence at the
   same time share a `sortKey`, so every reader that orders shots by it breaks the tie on `id`
   (`OcptShotListService.loadShotList`, `shotRowsOfGroup`): the numbering is then the same on every
-  replica. The schedule's block reads still order on `sortKey` alone.
+  replica. The schedule's block reads (`OcptScheduleRows`, `OcptScheduleDaysOps.loadSchedule`) break
+  the same tie on `id`, since two devices adding a shot after the current one place their blocks
+  between the same two keys.
 - **Two ranks.** A sequence holds two series: the image shots and the sound-only takes. Each is
   ranked among its own, in the group's `sortKey` order, by `ocptShotSeriesRanksOf` — computed at
   read time by `OcptShotListService.loadShotList` and never stored, so adding or moving a
