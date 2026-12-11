@@ -2956,5 +2956,22 @@
   "onSetTagPhraseReserve": "Réserve",
   "conflictKindTakeTag": "Note de prise",
   "shotListNeedsCheckReasonAddedOnSet": "Ce plan a été ajouté pendant le tournage et reste à compléter.",
-  "shotListNeedsCheckMarkAsCompleteAction": "Marquer comme complet"
+  "shotListNeedsCheckMarkAsCompleteAction": "Marquer comme complet",
+  "onSetNewShotOpen": "Nouveau plan",
+  "onSetNewShotTitle": "Nouveau plan",
+  "onSetNewShotSequence": "Séquence {number} · {heading}",
+  "onSetNewShotSequencesTitle": "Séquence",
+  "onSetNewShotTakeOver": "Reprendre le plan en cours ({code})",
+  "onSetNewShotForLater": "Pour la suite",
+  "onSetNewShotNow": "Tourner maintenant",
+  "onSetAgoSeconds": "il y a {count} s",
+  "onSetAgoMinutes": "il y a {count} min",
+  "onSetNewShotJustAdded": "{code} vient d'être ajouté par {name}, {ago}",
+  "onSetAnotherDevice": "un autre appareil",
+  "onSetDuplicateBanner": "{name} a aussi ajouté un plan à la séquence {number} ({code}).",
+  "onSetDuplicateKeepBoth": "Garder les deux",
+  "onSetDuplicateDeleteMine": "Supprimer le mien",
+  "onSetDuplicateDeleteTitle": "Supprimer {code} ?",
+  "onSetDuplicateDeleteMessage": "Le plan que vous avez ajouté est supprimé. Celui de {name} reste.",
+  "onSetDuplicateDeleteConfirm": "Supprimer"
 }

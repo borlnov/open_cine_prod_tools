@@ -22155,5 +22155,171 @@
     "context": "Displayed in the shot inspector's Needs checking callout and in the shot sheet of the on-set mode",
     "type": "text",
     "placeholders": {}
+  },
+  "onSetNewShotOpen": "New shot",
+  "@onSetNewShotOpen": {
+    "description": "Button of the next up list opening the sheet that adds a shot during the shoot",
+    "context": "Next up sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNewShotTitle": "New shot",
+  "@onSetNewShotTitle": {
+    "description": "Title of the sheet adding a shot during the shoot",
+    "context": "New shot sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNewShotSequence": "Sequence {number} · {heading}",
+  "@onSetNewShotSequence": {
+    "description": "Line naming the sequence the new shot is added to, to change it",
+    "context": "New shot sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "heading": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetNewShotSequencesTitle": "Sequence",
+  "@onSetNewShotSequencesTitle": {
+    "description": "Title of the list of the sequences of the day, to pick the one the new shot is added to",
+    "context": "New shot sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNewShotTakeOver": "Take over the current shot ({code})",
+  "@onSetNewShotTakeOver": {
+    "description": "Checkbox line: the new shot takes over the characters and the technical fields of the current shot",
+    "context": "New shot sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetNewShotForLater": "For later",
+  "@onSetNewShotForLater": {
+    "description": "Button adding the shot after the current one without changing the current shot",
+    "context": "New shot sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetNewShotNow": "Shoot now",
+  "@onSetNewShotNow": {
+    "description": "Button adding the shot after the current one and making it the current shot",
+    "context": "New shot sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetAgoSeconds": "{count} s ago",
+  "@onSetAgoSeconds": {
+    "description": "How long ago something happened, in seconds, ending a sentence",
+    "context": "New shot sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetAgoMinutes": "{count} min ago",
+  "@onSetAgoMinutes": {
+    "description": "How long ago something happened, in minutes, ending a sentence",
+    "context": "New shot sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetNewShotJustAdded": "{code} was just added by {name}, {ago}",
+  "@onSetNewShotJustAdded": {
+    "description": "Amber line of the new shot sheet: another device added a shot to the same sequence a moment ago",
+    "context": "New shot sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetAnotherDevice": "another device",
+  "@onSetAnotherDevice": {
+    "description": "What another device is called when it has no name, in a sentence",
+    "context": "New shot sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDuplicateBanner": "{name} also added a shot to sequence {number} ({code}).",
+  "@onSetDuplicateBanner": {
+    "description": "Amber banner at the top of the on-set screen: another device added a shot to the same sequence as the one this device just added",
+    "context": "New shot sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetDuplicateKeepBoth": "Keep both",
+  "@onSetDuplicateKeepBoth": {
+    "description": "Button of the duplicate banner keeping the two shots",
+    "context": "New shot sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDuplicateDeleteMine": "Delete mine",
+  "@onSetDuplicateDeleteMine": {
+    "description": "Button of the duplicate banner deleting the shot this device added",
+    "context": "New shot sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDuplicateDeleteTitle": "Delete {code}?",
+  "@onSetDuplicateDeleteTitle": {
+    "description": "Title of the dialog confirming the deletion of the shot this device added",
+    "context": "New shot sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetDuplicateDeleteMessage": "The shot you added is deleted. The one of {name} stays.",
+  "@onSetDuplicateDeleteMessage": {
+    "description": "Message of the dialog confirming the deletion of the shot this device added",
+    "context": "New shot sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetDuplicateDeleteConfirm": "Delete",
+  "@onSetDuplicateDeleteConfirm": {
+    "description": "Button confirming the deletion of the shot this device added",
+    "context": "New shot sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
   }
 }

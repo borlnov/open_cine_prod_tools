@@ -28,6 +28,10 @@ class OcptOnSetNextUpSheet extends StatelessWidget {
   /// Called with the id of the shot to look at when a shot line is tapped.
   final ValueChanged<String> onShotSelected;
 
+  /// Called to open the sheet adding a shot, or null to withhold the line (a read-only preview, a
+  /// day with no sequence to add to).
+  final VoidCallback? onNewShotRequested;
+
   /// Called when the sheet is closed.
   final VoidCallback onClosed;
 
@@ -38,6 +42,7 @@ class OcptOnSetNextUpSheet extends StatelessWidget {
     required this.liveShotId,
     required this.onShotSelected,
     required this.onClosed,
+    this.onNewShotRequested,
   });
 
   /// Build the sheet as a [Column].
@@ -62,6 +67,18 @@ class OcptOnSetNextUpSheet extends StatelessWidget {
                   ),
                 ),
         ),
+        if (onNewShotRequested != null)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.add),
+                label: Text(tr.onSetNewShotOpen),
+                onPressed: onNewShotRequested,
+              ),
+            ),
+          ),
       ],
     );
   }

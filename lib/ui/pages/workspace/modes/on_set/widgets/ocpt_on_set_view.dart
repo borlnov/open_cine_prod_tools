@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_new_shot.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sound_only_take.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_duration_format.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_number.dart';
@@ -19,6 +20,8 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_shot_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_shot_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_sound_only_bloc.dart';
@@ -33,8 +36,10 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bottom_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_day_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_duplicate_alert.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_legend_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_live_band.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_new_shot_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_next_up_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_no_day_screen.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_notes_panel.dart';
@@ -166,6 +171,12 @@ class _OcptOnSetDayColumn extends StatelessWidget {
                 liveShotId: liveShot?.id,
                 onShotSelected: (shotId) =>
                     modeBloc.add(OcptOnSetShotConsultedEvent(shotId: shotId)),
+                onNewShotRequested:
+                    isReadOnly || ocptOnSetDaySequences(state.shotLists, state.lines).isEmpty
+                    ? null
+                    : () => context.read<OcptOnSetNewShotBloc>().add(
+                        const OcptOnSetNewShotRequestedEvent(),
+                      ),
                 onClosed: () => modeBloc.add(const OcptOnSetPanelClosedEvent()),
               ),
               OcptOnSetPanel.takes => OcptOnSetTakesSheet(
@@ -218,6 +229,8 @@ class _OcptOnSetDayColumn extends StatelessWidget {
               OcptOnSetPanel.soundOnlyKinds ||
               OcptOnSetPanel.soundOnly => OcptOnSetSoundOnlyPanel(state: state),
               OcptOnSetPanel.notes => OcptOnSetNotesPanel(state: state),
+              OcptOnSetPanel.newShot => OcptOnSetNewShotPanel(state: state),
+              OcptOnSetPanel.shotSheet => const SizedBox.shrink(),
               OcptOnSetPanel.none => _OcptOnSetShotArea(
                 state: state,
                 takesState: takesState,
@@ -371,6 +384,7 @@ class _OcptOnSetShotArea extends StatelessWidget {
             onRestored: () => modeBloc.add(const OcptOnSetLiveRestoredEvent()),
           ),
         OcptOnSetShotBanner(shot: current, isConsulted: state.isConsulting),
+        OcptOnSetDuplicateAlert(state: state),
         BlocBuilder<OcptOnSetSoundOnlyBloc, OcptOnSetSoundOnlyState>(
           builder: (context, soundState) {
             final running = state.soundOnlyTakesOfDay.where(

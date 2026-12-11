@@ -32,4 +32,11 @@ enum OcptOnSetPanel {
   /// The notes of a take: the tags on it, the most used ones, the families and the field typing a
   /// note.
   notes,
+
+  /// The sheet adding a shot during the shoot: the code it will get, its sequence, whether it takes
+  /// over the current shot, and the two ways to add it.
+  newShot,
+
+  /// The sheet of a shot of the day: what the shot list says of it, editable on set.
+  shotSheet,
 }

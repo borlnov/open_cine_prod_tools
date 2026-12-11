@@ -15,6 +15,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_even
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_shot_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_shot_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_shot_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_state.dart';
@@ -77,6 +80,10 @@ class OcptOnSetMode extends StatelessWidget {
         lazy: false,
         create: (context) => OcptOnSetTagsBloc(modeBloc: context.read<OcptOnSetBloc>()),
       ),
+      BlocProvider(
+        lazy: false,
+        create: (context) => OcptOnSetNewShotBloc(modeBloc: context.read<OcptOnSetBloc>()),
+      ),
     ],
     child: OcptOnSetConflictHost(
       request: objectRevealRequest,
@@ -112,6 +119,15 @@ class OcptOnSetMode extends StatelessWidget {
             listener: (context, state) {
               ocptShowNotice(context, Tr.of(context).onSetWriteError, isError: true);
               context.read<OcptOnSetTagsBloc>().add(const OcptOnSetTagsWriteErrorDismissedEvent());
+            },
+          ),
+          BlocListener<OcptOnSetNewShotBloc, OcptOnSetNewShotState>(
+            listenWhen: (previous, current) => !previous.hasWriteError && current.hasWriteError,
+            listener: (context, state) {
+              ocptShowNotice(context, Tr.of(context).onSetWriteError, isError: true);
+              context.read<OcptOnSetNewShotBloc>().add(
+                const OcptOnSetNewShotWriteErrorDismissedEvent(),
+              );
             },
           ),
           BlocListener<OcptOnSetMediaBloc, OcptOnSetMediaState>(
