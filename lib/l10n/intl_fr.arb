@@ -2954,5 +2954,7 @@
   "onSetTagPhraseGoodForStart": "Bonne pour le début",
   "onSetTagPhraseGoodUntil": "Bonne jusqu'à…",
   "onSetTagPhraseReserve": "Réserve",
-  "conflictKindTakeTag": "Note de prise"
+  "conflictKindTakeTag": "Note de prise",
+  "shotListNeedsCheckReasonAddedOnSet": "Ce plan a été ajouté pendant le tournage et reste à compléter.",
+  "shotListNeedsCheckMarkAsCompleteAction": "Marquer comme complet"
 }

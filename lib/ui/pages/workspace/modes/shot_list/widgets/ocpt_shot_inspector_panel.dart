@@ -577,7 +577,8 @@ class _EstimatedDurationField extends StatelessWidget {
 }
 
 /// The `Needs checking` callout shown at the top of [OcptShotInspectorPanel] whenever the selected
-/// shot's `OcptShot.needsCheck` is set: [reason], localised, and a `Mark as checked` button.
+/// shot's `OcptShot.needsCheck` is set: [reason], localised, and a `Mark as checked` button (`Mark
+/// as complete` for a shot added during the shoot).
 /// Tinted with [ocptWarningColor], the colour this mode marks everything needing
 /// attention with.
 class _OcptShotNeedsCheckCallout extends StatelessWidget {
@@ -631,7 +632,11 @@ class _OcptShotNeedsCheckCallout extends StatelessWidget {
                         backgroundColor: color,
                         foregroundColor: theme.colorScheme.surface,
                       ),
-                      child: Text(tr.shotListNeedsCheckMarkAsCheckedAction),
+                      child: Text(
+                        reason == OcptShotCheckReason.addedOnSet
+                            ? tr.shotListNeedsCheckMarkAsCompleteAction
+                            : tr.shotListNeedsCheckMarkAsCheckedAction,
+                      ),
                     ),
                   ),
                 ],
@@ -648,5 +653,6 @@ class _OcptShotNeedsCheckCallout extends StatelessWidget {
     OcptShotCheckReason.coveredTextChanged => tr.shotListNeedsCheckReasonCoveredTextChanged,
     OcptShotCheckReason.coverageOutOfBounds => tr.shotListNeedsCheckReasonCoverageOutOfBounds,
     OcptShotCheckReason.sceneDeleted => tr.shotListNeedsCheckReasonSceneDeleted,
+    OcptShotCheckReason.addedOnSet => tr.shotListNeedsCheckReasonAddedOnSet,
   };
 }

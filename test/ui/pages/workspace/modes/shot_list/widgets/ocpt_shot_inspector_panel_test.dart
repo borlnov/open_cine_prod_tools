@@ -443,6 +443,33 @@ void main() {
     expect(find.text("This shot's scene was removed from the screenplay."), findsOneWidget);
   });
 
+  testWidgets("the Needs checking callout of a shot added on set says so and can be cleared", (
+    tester,
+  ) async {
+    await _useTallSurface(tester);
+    var markedAsChecked = false;
+
+    await tester.pumpWidget(
+      _wrapInApp(
+        _buildPanel(
+          shot: _buildShot(needsCheck: true, checkReason: OcptShotCheckReason.addedOnSet),
+          onMarkAsChecked: () => markedAsChecked = true,
+        ),
+      ),
+    );
+
+    expect(
+      find.text("This shot was added during the shoot and is still to be completed."),
+      findsOneWidget,
+    );
+    expect(find.text("Mark as checked"), findsNothing);
+
+    await tester.tap(find.text("Mark as complete"));
+    await tester.pump();
+
+    expect(markedAsChecked, isTrue);
+  });
+
   testWidgets("Mark as checked is filled with the callout's own warning colour", (tester) async {
     await _useTallSurface(tester);
     await tester.pumpWidget(

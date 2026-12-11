@@ -22141,5 +22141,19 @@
     "context": "Notes on a take",
     "type": "text",
     "placeholders": {}
+  },
+  "shotListNeedsCheckReasonAddedOnSet": "This shot was added during the shoot and is still to be completed.",
+  "@shotListNeedsCheckReasonAddedOnSet": {
+    "description": "Reason a shot needs checking: it was added from the on-set mode and its details are still to be filled in",
+    "context": "Displayed in the shot inspector's Needs checking callout",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListNeedsCheckMarkAsCompleteAction": "Mark as complete",
+  "@shotListNeedsCheckMarkAsCompleteAction": {
+    "description": "Action clearing the flag of a shot added during the shoot, once its details are filled in",
+    "context": "Displayed in the shot inspector's Needs checking callout and in the shot sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
   }
 }
