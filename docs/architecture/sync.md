@@ -28,10 +28,11 @@ never reference their dependents), each a CI matrix row gated by `dart analyze` 
 
 - **`packages/ocpt_sync_protocol`** — the wire format alone, shared by the app and the relay and by
   nothing else: `OcptChangesetEnvelope`, `OcptStoredChangeset`, `OcptSequenceNumber`,
-  `OcptLamportStamp`, `OcptSnapshotDescriptor`, `OcptSyncError`, and their JSON codecs. It carries no
+  `OcptLamportStamp`, `OcptSnapshotDescriptor`, `OcptBlobId` (the shape of a blob id: a lowercase
+  hex SHA-256), `OcptSyncError`, and their JSON codecs. It carries no
   table name and no domain type.
 - **`packages/ocpt_sync_relay`** — the server: `shelf` + `shelf_router`, a `sqlite3` file of opaque
-  blobs, the five routes, token checking, snapshot pruning. It depends on `ocpt_sync_protocol`; **the
+  payloads, the routes, token checking, snapshot pruning. It depends on `ocpt_sync_protocol`; **the
   app never depends on it** — the client talks to it purely over HTTP and a WebSocket.
 
 ## The client — `OcptSyncManager`
@@ -781,14 +782,44 @@ Documented as schema in [`foundations.md`](foundations.md); its sync meaning:
 ## The relay server
 
 One binary, one port, one SQLite file, behind a TLS-terminating reverse proxy. `OcptRelayStore`
-holds three tables of nothing but opaque payloads — a project's token hash, its changesets keyed by
-an assigned per-project sequence, its snapshots. `OcptRelayServer` is a `shelf` handler over it with
-five routes: `POST/GET …/changesets` (append returns the assigned sequence; read is since a required
+holds four tables of nothing but opaque payloads — a project's token hash, its changesets keyed by
+an assigned per-project sequence, its snapshots, its blobs. `OcptRelayServer` is a `shelf` handler
+over it with nine routes — five for the log and the live socket, four for blobs (below):
+`POST/GET …/changesets` (append returns the assigned sequence; read is since a required
 `?since=`), `POST/GET …/snapshot` (a descriptor plus base64 bytes), and the `…/events` WebSocket,
 which is bidirectional: it pings a project's subscribers whenever a replica appends, and rebroadcasts
 any *other* frame a subscriber sends — a peer's opaque presence payload — to that project's other
 subscribers, never to the sender. It moves opaque bytes and never decodes a payload — **if a reviewer
 finds a table name or a domain type in this package, the design has drifted.**
+
+**Blobs are opaque bytes under a content-derived id.** `blobs(projectId, blobId, bytes)` holds a
+file the app wants to share without carrying it through the changeset log (a photo, today — the
+relay never learns that), keyed by `blobId`, the lowercase hex SHA-256 of the bytes
+(`OcptBlobId`). The table is created by `CREATE TABLE IF NOT EXISTS` like the others, so a database
+written before blobs gains it on its next start. The routes, behind the same bearer token and
+project authorisation as the rest, in the same error-body format:
+
+- `PUT …/blobs/<blobId>` — the body is the **raw bytes**, not JSON. The relay stops reading a body
+  once it passes the per-blob cap, never buffering more than one chunk beyond it, and refuses a
+  declared `Content-Length` over the cap before reading anything. `204` when stored and `204` again
+  when the project already held it (idempotent, even at its quota); `400 malformed` for a
+  malformed id or a body whose SHA-256 is not `<blobId>`; `413 payloadTooLarge` over the cap;
+  `507 quotaExceeded` when the project's blobs would pass its quota. A newly stored blob pings the
+  project's `events` subscribers, since a device waiting on a missing blob retries on a ping.
+- `GET …/blobs/<blobId>` — `200` with the raw bytes (`application/octet-stream`), or
+  `404 unknownBlob`.
+- `HEAD …/blobs/<blobId>` — `200`, or `404`, with no body. Every refusal of a `HEAD` carries an
+  `X-Ocpt-Error` header naming the code (`unknownBlob`, `unknownProject`, `badToken`), because
+  it has no body to say why — which is what lets a client tell "this relay does not hold the blob"
+  from "this relay has no such route".
+- `GET …/blobs` — `200` with the JSON array of the blob ids the project holds, ascending, for
+  reconciliation.
+
+**Limits**: 2 MiB per blob and 2 GiB per project, both held by `OcptRelayStore` (`maxBlobBytes`,
+`blobQuotaBytes`; the defaults `defaultRelayMaxBlobBytes` and `defaultRelayBlobQuotaBytes` are
+stated once, in `ocpt_relay_store.dart`) and configurable through `OCPT_RELAY_MAX_BLOB_BYTES` and
+`OCPT_RELAY_BLOB_QUOTA_BYTES`. The store enforces them, so a blob copied in by reconciliation obeys
+the same caps as one uploaded. There is no chunking: the size is capped at the source.
 
 **A snapshot lets the log below it be pruned.** A snapshot at sequence *N* is a complete,
 self-consistent state, so `uploadSnapshot` deletes every changeset at or below *N* in the same
@@ -815,7 +846,8 @@ nothing to provision by hand. The **per-project token** is minted by the client 
 opens exactly that project; the relay stores only a fast hash of it (the token is full-entropy
 machine output, not a password), and failed authentications are rate-limited per source, which
 doubles as the cheapest denial-of-service guard. `buildRelayServerFromEnvironment` reads the port,
-address, database path and the enrolment secret; `bin/ocpt_sync_relay.dart` serves it with a
+address, database path, the enrolment secret and the two blob limits;
+`bin/ocpt_sync_relay.dart` serves it with a
 clean SIGINT/SIGTERM shutdown. A multi-stage `Dockerfile` compiles the binary onto a slim runtime
 carrying only `libsqlite3`; the `docker-compose.yml` runs one relay, a second person being a second
 service — same image, its own secret and volume — never a second tenant inside one.
@@ -830,13 +862,18 @@ inside a changeset's payload are relay-independent (ADR 0010) — moving opaque 
 relays and letting *replicas* apply them later through the ordinary per-column merge **is** the
 reconciliation.
 
-- **`OcptRelayUpstreamClient`** (`packages/ocpt_sync_relay`) — a slim, pure-Dart client speaking two
+- **`OcptRelayUpstreamClient`** (`packages/ocpt_sync_relay`) — a slim, pure-Dart client speaking some
   of `OcptRelayServer`'s own routes against an upstream: `readChangesetsSince` and `appendChangeset`
   (carrying an optional `X-Ocpt-Enrolment-Secret` so the very first push can create the project on
   the upstream, exactly as a fresh pairing does). Snapshot routes are deliberately not spoken here —
   reconciliation never exchanges snapshots: the state a set relay's own morning snapshot covers is
   exactly what the prep relay already held when the project was handed to it, so the only new work a
-  reconciliation ever moves is the day's changesets, all sitting above that snapshot.
+  reconciliation ever moves is the day's changesets, all sitting above that snapshot. It also
+  speaks the blob routes (`putBlob`, `getBlob`, `hasBlob`, `listBlobs`), which answer an
+  `OcptRelayBlobStatus` instead of throwing: `ok`, `unknownBlob` (a relay that knows blobs does not
+  hold this one), `payloadTooLarge`, `quotaExceeded`, and `unsupported` — a `404` that is none of
+  this relay's own errors (no `OcptSyncError` body, no `X-Ocpt-Error` header), which is how an
+  older relay's router answers a route it does not have. Any other failure throws as before.
 - **`OcptRelayReconciler.reconcileProject`** — push then pull against one `OcptRelayStore` and one
   upstream, both directions deduped by `changesetId`. Per-upstream cursors
   (`reconcile_cursors(upstream, projectId, pushCursor, pullCursor)`, a relay-local table, never
@@ -844,13 +881,20 @@ reconciliation.
   dedup on both ends is the real safety net when a cursor is stale or absent, so reconciling twice,
   or against a cursor reset to zero, converges to the same state as reconciling once. It returns how
   many changesets were genuinely new on each side this run, careful not to double-count a changeset
-  this same run both pushed and then read back as an echo of its own push.
+  this same run both pushed and then read back as an echo of its own push. After the changesets it
+  reconciles **blobs**: it lists the blob ids each side holds, then copies each side's missing
+  ones across, both ways (`GET` then `PUT`; the bytes are re-hashed before a pulled blob is stored).
+  A blob a side refuses (over its cap or quota) is counted as refused and left for the next run
+  without stopping the others. An upstream that does not know blobs is skipped for blobs only —
+  the changesets reconcile as ever — and the result says so (`blobsSupported` false).
 - **The CLI** — `bin/ocpt_sync_relay.dart` gains a `reconcile` subcommand
   (`runReconcileCommand`/`parseReconcileInvite`): `--invite '<ocpt://join…>'` (the same invite string
   the sharing screen's QR carries, parsed locally since the app's own `OcptRelayInvite` is not
   reachable from this pure-Dart package) or the trio `--upstream/--project/--token`, plus `--db-path`
   (defaulting as `serve` does) and an optional `--enrolment-secret` for a project the upstream has
-  never seen. It opens the local store, runs the reconciler once, and prints `pushed N, pulled M`.
+  never seen. It opens the local store, runs the reconciler once, and prints
+  `pushed N, pulled M`, then a line for the blobs (`blobs pushed N, pulled M`, with a refused
+  count when there is one, or `blobs skipped` against an older upstream).
 
 ## Re-pointing to another relay
 
