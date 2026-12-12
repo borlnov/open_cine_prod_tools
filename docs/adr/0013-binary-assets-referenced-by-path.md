@@ -8,8 +8,8 @@ SPDX-License-Identifier: Apache-2.0
 
 ## Status
 
-Accepted. Amended by [0039](0039-owned-photos-next-to-the-project.md): an on-set photo is a file the app
-owns and writes beside the project; the files this record is about, the referenced ones, are still
+Accepted. Amended by [0039](0039-owned-photos-next-to-the-project.md): an on-set photo is a file
+the app owns and writes beside the project; the referenced files this record is about are still
 never touched.
 
 ## Context
