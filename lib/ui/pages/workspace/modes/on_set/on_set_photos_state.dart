@@ -4,6 +4,7 @@
 
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_encoder.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_asset_transfer_entry.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_photo_rejection.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 
@@ -40,6 +41,10 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
   /// Whether a write failed and the view has not told the person yet.
   final bool hasWriteError;
 
+  /// Where the files of each photo stand: on this device, on their way, waiting to be sent, or not
+  /// on the relay. Empty for a project that is not shared.
+  final OcptAssetTransferOverview transfers;
+
   /// Class constructor
   const OcptOnSetPhotosState({
     required this.isSheetOpen,
@@ -52,6 +57,7 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
     required this.viewedPhotoId,
     required this.rejection,
     required this.hasWriteError,
+    this.transfers = OcptAssetTransferOverview.none,
   });
 
   /// Build the state of a bloc with nothing open.
@@ -65,7 +71,8 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
       caption = "",
       viewedPhotoId = null,
       rejection = OcptOnSetPhotoRejection.none,
-      hasWriteError = false;
+      hasWriteError = false,
+      transfers = OcptAssetTransferOverview.none;
 
   /// Copy this state, replacing the given fields. A nullable field is cleared by its `force…Value`
   /// flag, since null alone means "keep".
@@ -84,6 +91,7 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
     bool forceViewedPhotoIdValue = false,
     OcptOnSetPhotoRejection? rejection,
     bool? hasWriteError,
+    OcptAssetTransferOverview? transfers,
   }) => OcptOnSetPhotosState(
     isSheetOpen: isSheetOpen ?? this.isSheetOpen,
     isProcessing: isProcessing ?? this.isProcessing,
@@ -95,6 +103,7 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
     viewedPhotoId: forceViewedPhotoIdValue ? viewedPhotoId : (viewedPhotoId ?? this.viewedPhotoId),
     rejection: rejection ?? this.rejection,
     hasWriteError: hasWriteError ?? this.hasWriteError,
+    transfers: transfers ?? this.transfers,
   );
 
   /// Copy this state with the sheet of a new photo open on its defaults, its picture being
@@ -146,6 +155,10 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
   /// Copy this state as one whose write failed.
   OcptOnSetPhotosState copyToWriteFailed() => copyWith(hasWriteError: true);
 
+  /// Copy this state with the files of the photos standing as [transfers] says.
+  OcptOnSetPhotosState copyWithTransfers({required OcptAssetTransferOverview transfers}) =>
+      copyWith(transfers: transfers);
+
   /// Copy this state with the write error told.
   OcptOnSetPhotosState copyWithWriteErrorDismissed() => copyWith(hasWriteError: false);
 
@@ -163,5 +176,6 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
     viewedPhotoId,
     rejection,
     hasWriteError,
+    transfers,
   ];
 }

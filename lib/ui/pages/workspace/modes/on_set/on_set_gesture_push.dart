@@ -26,17 +26,17 @@ class OcptOnSetGesturePush {
   /// The call starts the push before it first waits, so a caller that does not await it still has
   /// it under way.
   Future<void> call() async {
-    final manager = _resolve();
+    final manager = resolve();
     if (manager != null) {
       await manager.pushLocalEditsNow();
     }
   }
 
-  /// Get the sync manager to push through, or null when there is none.
+  /// Get the sync manager to push or to read the sharing through, or null when there is none.
   ///
   /// It is resolved at the push and not at construction, since the manager registered when the
   /// bloc is built may not be the one running when the gesture is made.
-  OcptSyncManager? _resolve() {
+  OcptSyncManager? resolve() {
     final handedIn = syncManager;
     if (handedIn != null) {
       return handedIn;

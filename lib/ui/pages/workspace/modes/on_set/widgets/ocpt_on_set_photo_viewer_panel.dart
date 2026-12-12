@@ -42,6 +42,8 @@ class OcptOnSetPhotoViewerPanel extends StatelessWidget {
         key: ValueKey(photo.id),
         imagePath: ocptAssetLocalPathOf(state.projectFilePath, photo.path),
         caption: photo.label,
+        thumbnailPath: ocptAssetLocalPathOf(state.projectFilePath, photo.thumbnailPath),
+        transfer: photosState.transfers.entryOf(photo.id),
         onClosed: () => bloc.add(const OcptOnSetPhotoViewerClosedEvent()),
         onDeleteRequested: state.isReadOnly
             ? null

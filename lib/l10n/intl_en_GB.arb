@@ -22789,6 +22789,66 @@
       }
     }
   },
+  "onSetPhotoOnItsWay": "On its way",
+  "@onSetPhotoOnItsWay": {
+    "description": "Caption under the grey tile of a photo whose thumbnail has not reached this device yet",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPhotoWaitingToUpload": "Waiting to be sent",
+  "@onSetPhotoWaitingToUpload": {
+    "description": "Tooltip of the badge of a photo that is on this device and has not reached the relay yet",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPhotoOnDeviceOf": "On {name}'s device",
+  "@onSetPhotoOnDeviceOf": {
+    "description": "Caption under the grey crossed tile of a photo the relay does not hold, naming the device that took it",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetPhotoOnAnotherDevice": "On another device",
+  "@onSetPhotoOnAnotherDevice": {
+    "description": "Caption under the grey crossed tile of a photo the relay does not hold, when the device that took it has no name",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPhotoNotOnRelayExplain": "This photo has not reached the relay yet. It appears here once the device that took it has sent it.",
+  "@onSetPhotoNotOnRelayExplain": {
+    "description": "Explanation shown when a grey crossed tile is tapped",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPhotoDownloading": "Downloading the full photo…",
+  "@onSetPhotoDownloading": {
+    "description": "Caption of the progress ring of the viewer while the full photo is downloaded",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPhotoImageNotOnRelay": "The full photo has not been sent to the relay yet.",
+  "@onSetPhotoImageNotOnRelay": {
+    "description": "Caption of the viewer when the relay does not hold the full photo",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPhotoRelayWithoutPhotos": "This relay does not carry photos yet",
+  "@onSetPhotoRelayWithoutPhotos": {
+    "description": "Banner at the top of the continuity gallery when the relay of the project is too old to carry photos",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
   "conflictValueAssetKindOnSetPhoto": "On-set photo",
   "@conflictValueAssetKindOnSetPhoto": {
     "description": "Wording of the conflict cards",

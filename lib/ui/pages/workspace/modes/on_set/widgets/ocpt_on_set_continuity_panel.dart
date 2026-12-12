@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_note
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_notes_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_photos_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_photos_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_photos_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_continuity_sheet.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
@@ -52,91 +53,101 @@ class OcptOnSetContinuityPanel extends StatelessWidget {
 
   /// Build the sheet of the sequence of the shot shown.
   @override
-  Widget build(BuildContext context) => BlocBuilder<OcptOnSetNotesBloc, OcptOnSetNotesState>(
-    builder: (context, notesState) {
-      final tr = Tr.of(context);
-      final bloc = context.read<OcptOnSetNotesBloc>();
-      final allShotsBloc = context.read<OcptOnSetAllShotsBloc>();
-      final photosBloc = context.read<OcptOnSetPhotosBloc>();
-      final shot = state.shownShot;
-      final sequence = shot == null ? null : state.sequenceOfShot(shot.id);
-      final names = ocptOnSetRoleNamesOf(state);
-      final isWritable = !state.isReadOnly && shot != null && sequence != null;
-      final notes = sequence == null
-          ? const <OcptOnSetNote>[]
-          : ocptOnSetNotesOfSequence(notes: state.notes, sequence: sequence);
-      final photos = sequence == null
-          ? const <OcptOnSetPhoto>[]
-          : ocptOnSetPhotosOfSequence(
-              photos: state.photos,
-              sequence: sequence,
-              takeShotIds: _takeShotIdsOf(state),
-            );
-      final characters = sequence == null
-          ? const <OcptOnSetContinuityCharacter>[]
-          : ocptOnSetSequenceCharacters(
-              sequence: sequence,
-              notes: notes,
-              photos: photos,
-              nameOfRole: (roleId) => names[roleId],
-            );
-      final groups = ocptOnSetContinuityGroups(
-        notes: notes,
-        photos: photos,
-        roleId: notesState.filterRoleId,
-      );
-      final emptyLine = sequence == null
-          ? tr.onSetContinuityNoSequence
-          : (groups.isEmpty ? tr.onSetContinuityEmpty : null);
+  Widget build(BuildContext context) => BlocBuilder<OcptOnSetPhotosBloc, OcptOnSetPhotosState>(
+    builder: (context, photosState) => BlocBuilder<OcptOnSetNotesBloc, OcptOnSetNotesState>(
+      builder: (context, notesState) {
+        final tr = Tr.of(context);
+        final bloc = context.read<OcptOnSetNotesBloc>();
+        final allShotsBloc = context.read<OcptOnSetAllShotsBloc>();
+        final photosBloc = context.read<OcptOnSetPhotosBloc>();
+        final shot = state.shownShot;
+        final sequence = shot == null ? null : state.sequenceOfShot(shot.id);
+        final names = ocptOnSetRoleNamesOf(state);
+        final isWritable = !state.isReadOnly && shot != null && sequence != null;
+        final notes = sequence == null
+            ? const <OcptOnSetNote>[]
+            : ocptOnSetNotesOfSequence(notes: state.notes, sequence: sequence);
+        final photos = sequence == null
+            ? const <OcptOnSetPhoto>[]
+            : ocptOnSetPhotosOfSequence(
+                photos: state.photos,
+                sequence: sequence,
+                takeShotIds: _takeShotIdsOf(state),
+              );
+        final characters = sequence == null
+            ? const <OcptOnSetContinuityCharacter>[]
+            : ocptOnSetSequenceCharacters(
+                sequence: sequence,
+                notes: notes,
+                photos: photos,
+                nameOfRole: (roleId) => names[roleId],
+              );
+        final groups = ocptOnSetContinuityGroups(
+          notes: notes,
+          photos: photos,
+          roleId: notesState.filterRoleId,
+        );
+        final emptyLine = sequence == null
+            ? tr.onSetContinuityNoSequence
+            : (groups.isEmpty ? tr.onSetContinuityEmpty : null);
 
-      return OcptOnSetContinuitySheet(
-        title: sequence == null
-            ? tr.onSetContinuityAccess
-            : tr.onSetContinuityTitle(sequence.displaySceneNumber),
-        characters: characters,
-        selectedRoleId: notesState.filterRoleId,
-        sections: [
-          for (final group in groups)
-            (
-              title: ocptOnSetTopicLabel(tr, group.topic),
-              photos: [
-                for (final photo in group.photos)
-                  (
-                    id: photo.id,
-                    caption: ocptOnSetPhotoCaption(
-                      characterName: photo.roleId == null ? null : names[photo.roleId],
-                      subject: _photoSubjectOf(tr, sequence, photo),
-                      label: photo.label,
+        return OcptOnSetContinuitySheet(
+          title: sequence == null
+              ? tr.onSetContinuityAccess
+              : tr.onSetContinuityTitle(sequence.displaySceneNumber),
+          characters: characters,
+          selectedRoleId: notesState.filterRoleId,
+          sections: [
+            for (final group in groups)
+              (
+                title: ocptOnSetTopicLabel(tr, group.topic),
+                photos: [
+                  for (final photo in group.photos)
+                    (
+                      id: photo.id,
+                      caption: ocptOnSetPhotoCaption(
+                        characterName: photo.roleId == null ? null : names[photo.roleId],
+                        subject: _photoSubjectOf(tr, sequence, photo),
+                        label: photo.label,
+                      ),
+                      thumbnailPath: ocptAssetLocalPathOf(
+                        state.projectFilePath,
+                        photo.thumbnailPath,
+                      ),
+                      transfer: photosState.transfers.entryOf(photo.id).state,
+                      deviceName: photosState.transfers.entryOf(photo.id).deviceName,
                     ),
-                    thumbnailPath: ocptAssetLocalPathOf(state.projectFilePath, photo.thumbnailPath),
-                  ),
-              ],
-              rows: [
-                for (final note in group.notes)
-                  (
-                    id: note.id,
-                    body: note.body,
-                    shotCode: _shotCodeOf(tr, sequence, note.shotId),
-                    character: note.roleId == null ? null : names[note.roleId],
-                  ),
-              ],
-            ),
-        ],
-        emptyLine: emptyLine,
-        onFilterChanged: (roleId) => bloc.add(OcptOnSetNotesFilterChangedEvent(roleId: roleId)),
-        onNoteTapped: isWritable
-            ? (noteId) => bloc.add(OcptOnSetNoteSheetOpenedEvent(noteId: noteId))
-            : null,
-        onNoteRequested: isWritable ? () => bloc.add(const OcptOnSetNoteSheetOpenedEvent()) : null,
-        onPhotoTapped: (photoId) =>
-            photosBloc.add(OcptOnSetPhotoViewerOpenedEvent(photoId: photoId)),
-        onPhotoRequested: isWritable
-            ? () => photosBloc.add(const OcptOnSetPhotoRequestedEvent())
-            : null,
-        onAllShotsRequested: () => allShotsBloc.add(const OcptOnSetAllShotsOpenedEvent()),
-        onClosed: () => bloc.add(const OcptOnSetNotesClosedEvent()),
-      );
-    },
+                ],
+                rows: [
+                  for (final note in group.notes)
+                    (
+                      id: note.id,
+                      body: note.body,
+                      shotCode: _shotCodeOf(tr, sequence, note.shotId),
+                      character: note.roleId == null ? null : names[note.roleId],
+                    ),
+                ],
+              ),
+          ],
+          emptyLine: emptyLine,
+          isRelayWithoutPhotos: photosState.transfers.isRelayWithoutBlobs,
+          onFilterChanged: (roleId) => bloc.add(OcptOnSetNotesFilterChangedEvent(roleId: roleId)),
+          onNoteTapped: isWritable
+              ? (noteId) => bloc.add(OcptOnSetNoteSheetOpenedEvent(noteId: noteId))
+              : null,
+          onNoteRequested: isWritable
+              ? () => bloc.add(const OcptOnSetNoteSheetOpenedEvent())
+              : null,
+          onPhotoTapped: (photoId) =>
+              photosBloc.add(OcptOnSetPhotoViewerOpenedEvent(photoId: photoId)),
+          onPhotoRequested: isWritable
+              ? () => photosBloc.add(const OcptOnSetPhotoRequestedEvent())
+              : null,
+          onAllShotsRequested: () => allShotsBloc.add(const OcptOnSetAllShotsOpenedEvent()),
+          onClosed: () => bloc.add(const OcptOnSetNotesClosedEvent()),
+        );
+      },
+    ),
   );
 
   /// Get the shot each take of the project belongs to, by the id of the take: what a photo about a

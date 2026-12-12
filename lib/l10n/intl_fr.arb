@@ -3037,5 +3037,13 @@
   "onSetPhotoPickFailed": "La photo n'a pas pu être prise. Vérifiez que l'application a le droit d'utiliser l'appareil photo et les photos.",
   "onSetPhotoNotAPicture": "Ce fichier n'est pas une image que l'application peut garder comme photo.",
   "onSetPhotoSequenceSubject": "Séquence {number}",
+  "onSetPhotoOnItsWay": "Sur le réseau",
+  "onSetPhotoWaitingToUpload": "En attente d'envoi",
+  "onSetPhotoOnDeviceOf": "Sur l'appareil de {name}",
+  "onSetPhotoOnAnotherDevice": "Sur un autre appareil",
+  "onSetPhotoNotOnRelayExplain": "Cette photo n'est pas encore arrivée sur le relais. Elle apparaîtra ici dès que l'appareil qui l'a prise l'aura envoyée.",
+  "onSetPhotoDownloading": "Téléchargement de la photo complète…",
+  "onSetPhotoImageNotOnRelay": "La photo complète n'a pas encore été envoyée au relais.",
+  "onSetPhotoRelayWithoutPhotos": "Ce relais ne transporte pas encore les photos",
   "conflictValueAssetKindOnSetPhoto": "Photo de plateau"
 }

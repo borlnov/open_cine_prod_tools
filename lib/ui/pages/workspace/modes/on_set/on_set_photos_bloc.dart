@@ -15,6 +15,8 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_phot
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_platform_on_set_photo_picker.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_continuity.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_transfer_state.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_photo_pick_status.dart';
@@ -60,6 +62,9 @@ class OcptOnSetPhotosBloc
   /// The push of a gesture to the other devices once it is written.
   final OcptOnSetGesturePush _gesturePush;
 
+  /// The subscription to the moves of the transfers of the files, or null until the bloc listens.
+  StreamSubscription<void>? _transfersSubscription;
+
   /// Whether the device is a phone or a tablet, which offers the camera and the gallery rather than
   /// a file chooser.
   final bool _isMobile;
@@ -102,6 +107,23 @@ class OcptOnSetPhotosBloc
     on<OcptOnSetPhotoRemovedEvent>(_onRemoved);
     on<OcptOnSetPhotoRejectionDismissedEvent>(_onRejectionDismissed);
     on<OcptOnSetPhotosWriteErrorDismissedEvent>(_onWriteErrorDismissed);
+    on<OcptOnSetPhotoTransfersChangedEvent>(_onTransfersChanged);
+
+    _transfersSubscription = _gesturePush.resolve()?.assetTransferChanges.listen((_) {
+      if (!isClosing) {
+        add(const OcptOnSetPhotoTransfersChangedEvent());
+      }
+    });
+    add(const OcptOnSetPhotoTransfersChangedEvent());
+  }
+
+  /// Stop listening to the transfers, then close.
+  @override
+  Future<void> close() async {
+    await _transfersSubscription?.cancel();
+    _transfersSubscription = null;
+
+    return super.close();
   }
 
   /// Close the viewer when the photo it shows is gone, and the sheet of a new photo when the shot
@@ -112,6 +134,9 @@ class OcptOnSetPhotosBloc
     Emitter<OcptOnSetPhotosState> emitter,
   ) async {
     final viewedId = state.viewedPhotoId;
+    if (event.hasReloaded) {
+      add(const OcptOnSetPhotoTransfersChangedEvent());
+    }
     if (event.hasReloaded &&
         viewedId != null &&
         !modeBloc.state.photos.any((photo) => photo.id == viewedId)) {
@@ -247,6 +272,7 @@ class OcptOnSetPhotosBloc
     final topic = state.topic;
     final roleId = state.roleId;
     final caption = state.caption;
+    String? addedId;
     final written = await writeImmediately(() async {
       final added = await _photosService.addPhoto(
         database: project.database,
@@ -258,6 +284,7 @@ class OcptOnSetPhotosBloc
         roleId: roleId,
         caption: caption,
       );
+      addedId = added.value;
 
       return OcptDatabaseOutcome(status: added.status, extraInfo: added.extraInfo);
     });
@@ -265,7 +292,14 @@ class OcptOnSetPhotosBloc
       emitter(state.copyToWriteFailed());
       return;
     }
-    unawaited(_gesturePush());
+    // The files go up before and after the row does: the manager pushes the row in between.
+    final manager = _gesturePush.resolve();
+    final id = addedId;
+    if (manager != null && id != null) {
+      unawaited(manager.announceAssetAdded(id));
+    } else {
+      unawaited(_gesturePush());
+    }
 
     if (!await modeBloc.reload({OcptOnSetReloadScope.onSet})) {
       return;
@@ -299,6 +333,67 @@ class OcptOnSetPhotosBloc
 
     emitter(state.copyWithViewing(photoId: event.photoId));
     addToMode(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.photoViewer));
+    final entry = state.transfers.entryOf(event.photoId);
+    if (entry.state == OcptAssetTransferState.thumbnailOnly) {
+      unawaited(_requestImage(event.photoId));
+    }
+  }
+
+  /// Ask for the image of the photo [photoId], then read again where the files stand.
+  Future<void> _requestImage(String photoId) async {
+    await _gesturePush.resolve()?.requestAssetImage(photoId);
+    if (!isClosing) {
+      add(const OcptOnSetPhotoTransfersChangedEvent());
+    }
+  }
+
+  /// Read again where the files of the photos stand, and ask for the images of the photos of the
+  /// day's sequences to be downloaded ahead.
+  Future<void> _onTransfersChanged(
+    OcptOnSetPhotoTransfersChangedEvent event,
+    Emitter<OcptOnSetPhotosState> emitter,
+  ) async {
+    final manager = _gesturePush.resolve();
+    final project = _projectsManager.currentProject;
+    if (manager == null || project == null) {
+      return;
+    }
+
+    manager.prefetchAssets(_photoIdsOfDay());
+    final overview = await manager.describeAssetTransfers(
+      database: project.fileDatabase,
+      projectFilePath: project.path,
+    );
+    if (!isClosing && overview != state.transfers) {
+      emitter(state.copyWithTransfers(transfers: overview));
+    }
+  }
+
+  /// Get the ids of the photos about the sequences of the shots of the day followed.
+  Set<String> _photoIdsOfDay() {
+    final mode = modeBloc.state;
+    final takeShotIds = {
+      for (final takes in mode.takesByShotId.entries)
+        for (final take in takes.value) take.id: takes.key,
+    };
+    final ids = <String>{};
+    final seen = <String>{};
+    for (final shot in mode.dayShots) {
+      final sequence = mode.sequenceOfShot(shot.id);
+      if (sequence == null || !seen.add(sequence.sceneId)) {
+        continue;
+      }
+
+      ids.addAll(
+        ocptOnSetPhotosOfSequence(
+          photos: mode.photos,
+          sequence: sequence,
+          takeShotIds: takeShotIds,
+        ).map((photo) => photo.id),
+      );
+    }
+
+    return ids;
   }
 
   /// Close the viewer and show the continuity view again.

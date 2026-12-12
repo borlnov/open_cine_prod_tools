@@ -53,6 +53,10 @@ class OcptOnSetContinuitySheet extends StatelessWidget {
   /// Called with the id of the character to narrow the notes to, or null for all.
   final ValueChanged<String?> onFilterChanged;
 
+  /// Whether the project is shared through a relay too old to carry photos, which the sheet says in
+  /// one banner above the photos.
+  final bool isRelayWithoutPhotos;
+
   /// Called with the id of the note whose row is tapped, or null to make the rows plain.
   final ValueChanged<String>? onNoteTapped;
 
@@ -79,6 +83,7 @@ class OcptOnSetContinuitySheet extends StatelessWidget {
     required this.selectedRoleId,
     required this.sections,
     required this.emptyLine,
+    this.isRelayWithoutPhotos = false,
     required this.onFilterChanged,
     required this.onNoteTapped,
     required this.onNoteRequested,
@@ -108,6 +113,31 @@ class OcptOnSetContinuitySheet extends StatelessWidget {
             ),
           ],
         ),
+        if (isRelayWithoutPhotos)
+          Material(
+            color: theme.colorScheme.secondaryContainer,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                spacing: 8,
+                children: [
+                  Icon(
+                    Icons.cloud_off_outlined,
+                    size: 18,
+                    color: theme.colorScheme.onSecondaryContainer,
+                  ),
+                  Expanded(
+                    child: Text(
+                      tr.onSetPhotoRelayWithoutPhotos,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSecondaryContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         if (characters.isNotEmpty)
           SizedBox(
             height: metrics.small + metrics.gap,

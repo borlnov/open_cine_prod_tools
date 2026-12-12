@@ -145,3 +145,10 @@ class OcptOnSetPhotosWriteErrorDismissedEvent extends OcptOnSetPhotosEvent {
   /// Class constructor
   const OcptOnSetPhotosWriteErrorDismissedEvent();
 }
+
+/// Read again where the files of the photos stand, because a file arrived, was sent or failed, the
+/// photos changed, or the sync session started or stopped.
+class OcptOnSetPhotoTransfersChangedEvent extends OcptOnSetPhotosEvent {
+  /// Class constructor
+  const OcptOnSetPhotoTransfersChangedEvent();
+}
