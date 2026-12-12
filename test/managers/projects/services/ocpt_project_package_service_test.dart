@@ -870,4 +870,92 @@ void main() {
       expect(Directory(p.join(importsParent.path, "Les Vagues")).existsSync(), isFalse);
     });
   });
+
+  group("the photos the app owns", () {
+    /// Write the two files of an owned photo `asset-photo` beside the project and add its row.
+    Future<String> addOwnedPhoto({bool hasThumbnail = true}) async {
+      const relative = "assets/asset-photo/0123456789abcdef.jpg";
+      final image = File(p.join(workspace.path, relative))..createSync(recursive: true);
+      image.writeAsStringSync("the photo bytes");
+      if (hasThumbnail) {
+        File(p.join(workspace.path, "assets/asset-photo/0123456789abcdef.thumb.jpg"))
+          ..createSync(recursive: true)
+          ..writeAsStringSync("the thumbnail bytes");
+      }
+      await database
+          .into(database.ocptAssetsTable)
+          .insert(
+            OcptAssetsTableCompanion.insert(
+              id: "asset-photo",
+              kind: OcptAssetKind.onSetPhoto,
+              path: relative,
+              addedAt: DateTime.utc(2026, 2, 2),
+            ),
+          );
+
+      return relative;
+    }
+
+    test("the image and its thumbnail travel at their relative path", () async {
+      final relative = await addOwnedPhoto();
+
+      final preflight = service.scanAssets(projectFilePath: projectPath)!;
+      final exported = await export();
+
+      expect(preflight.isComplete, isTrue);
+      expect(exported.status, OcptProjectPackageStatus.ok);
+      expect(exported.value!.packagedAssetCount, 1);
+      expect(
+        packagedEntries(),
+        containsAll([relative, "assets/asset-photo/0123456789abcdef.thumb.jpg"]),
+      );
+    });
+
+    test("the import leaves the row relative and the files beside the project", () async {
+      final relative = await addOwnedPhoto();
+      await export();
+      final importsParent = Directory(p.join(workspace.path, "imports"))
+        ..createSync(recursive: true);
+
+      final imported = await service.readPackage(
+        packageFilePath: packagePath,
+        parentDirectoryPath: importsParent.path,
+      );
+
+      expect(imported.status, OcptProjectPackageStatus.ok);
+      final importedDatabase = sqlite3.open(
+        imported.value!.projectFilePath,
+        mode: OpenMode.readOnly,
+      );
+      addTearDown(importedDatabase.dispose);
+      final path =
+          importedDatabase.select("SELECT path FROM assets WHERE id = 'asset-photo'").first["path"]
+              as String;
+      expect(path, relative);
+      final folder = p.dirname(imported.value!.projectFilePath);
+      expect(File(p.join(folder, relative)).readAsStringSync(), "the photo bytes");
+      expect(
+        File(p.join(folder, "assets/asset-photo/0123456789abcdef.thumb.jpg")).existsSync(),
+        isTrue,
+      );
+    });
+
+    test("a photo whose file is gone is reported missing, like any reference", () async {
+      await addOwnedPhoto();
+      File(p.join(workspace.path, "assets/asset-photo/0123456789abcdef.jpg")).deleteSync();
+
+      final preflight = service.scanAssets(projectFilePath: projectPath)!;
+
+      expect(preflight.missingAssets.map((asset) => asset.assetId), ["asset-photo"]);
+    });
+
+    test("a photo without a thumbnail still travels", () async {
+      await addOwnedPhoto(hasThumbnail: false);
+
+      await export();
+
+      expect(packagedEntries(), contains("assets/asset-photo/0123456789abcdef.jpg"));
+      expect(packagedEntries(), isNot(contains("assets/asset-photo/0123456789abcdef.thumb.jpg")));
+    });
+  });
 }
