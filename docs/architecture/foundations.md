@@ -841,6 +841,19 @@ the persistence, the project versions, the sync-ready data model and the read-on
   missing file being a state) and by `OcptAssetFileLine` (a document, read by its name, saying so
   out loud) — a photo silently falling back to initials and a list silently one item short are not
   the same failure.
+  **One kind is a file the app owns** (ADR 0039, which amends 0013): `OcptAssetKind.onSetPhoto`, a
+  continuity photo of the on-set mode (`on-set.md`). The app writes its two JPEG files once beside
+  the `.ocpt`, `assets/<assetId>/<short digest>.jpg` and the sibling `….thumb.jpg`, and the row's
+  `path` holds that **relative** path. `ocptAssetLocalPathOf(projectFilePath, path)`
+  (`lib/models/rules/ocpt_asset_local_path.dart`) is the one rule that resolves a path: an absolute
+  one is a reference and comes back as it is, so every other kind keeps working, a relative one is
+  resolved against the folder of the project file. The files are **never modified or deleted**:
+  removing a photo, or deleting its shot or its take, tombstones the row and leaves them, and a
+  file that is not on this device is a grey tile. The eight columns the table gained
+  (`sceneId`, `shotId`, `takeId`, `roleId`, `topic`, `contentDigest`, `thumbnailDigest`,
+  `byteLength`) are in the version payload, its digest, `applyPayload` and `hydratePreview` like the
+  others, the subject and the digests are `ignored` by the conflict policy, and a folded sequence
+  or a merged role re-points them. Only the rows travel in a version, never the files.
 
 - Erasing a person (`local_erasures`): deleting a person writes the tombstone **and blanks their
   personal columns**, so the file stops holding a phone number, a home address and an allergy for
@@ -905,7 +918,13 @@ the persistence, the project versions, the sync-ready data model and the read-on
   continuing records those rows in the manifest's `skippedAssets`, which the **import reports
   again** as the project lands. A packaged row is rewritten to its entry inside the archive and back
   to an absolute path on import; a skipped one keeps the path it always had, so either end can name
-  what is missing. `project_versions` travel **scrubbed**: on the staged copy alone, every stored
+  what is missing. **A file the app owns travels at its relative path**: the image and its
+  thumbnail of an on-set photo are added to the archive under the very path the row holds, the
+  manifest entry says `owned`, and the import leaves the row alone instead of rewiring it onto an
+  absolute path, since the files land beside the unpacked `.ocpt` exactly where the row points.
+  Moving a project (`OcptProjectMoveOps`) copies the asset folders its rows name to beside the new
+  file before anything is swapped, and removes the old ones once the move has succeeded.
+  `project_versions` travel **scrubbed**: on the staged copy alone, every stored
   payload is rewritten with the erased people taken back out
   (`ocptScrubErasedPeopleFromPayload`, `lib/models/rules/`, the third implementation of the erasure
   rule after `OcptPeopleService.deletePerson` and

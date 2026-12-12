@@ -144,6 +144,31 @@ Following the shoot from the set: which shot is being shot today, and whether it
   topic, its characters) and `ocpt_on_set_note_suggestions.dart` (earlier texts proposed while
   typing, matched on the start of a word, accents and case ignored).
 
+- **Continuity photos are rows of `assets`** that the app owns (ADR 0039). A photo is an asset of
+  kind `onSetPhoto` about exactly one of a sequence (`sceneId`), a shot (`shotId`) and a take
+  (`takeId`; the screens only offer the first two), under a topic (`OcptOnSetTopic`, the notes'),
+  naming a character (`roleId`) when it does, with `label` as its caption. Its two files are the
+  app's own, written once beside the `.ocpt` (`assets/<assetId>/<short digest>.jpg` and the sibling
+  `….thumb.jpg`), and the row carries the SHA-256 of each and the size of the image
+  (`contentDigest`, `thumbnailDigest`, `byteLength`). The columns follow the notes' everywhere
+  (payload, digest, `applyPayload`, `hydratePreview`, version JSON, conflict registries, ownership
+  references); a folded sequence and a merged role re-point `sceneId` and `roleId` like they do a
+  note's, and deleting a shot or a take buries its photos (`OcptOnSetPhotoOps`), a sequence's photos
+  staying. Removing a photo tombstones the row and **never deletes a file**.
+  - **Size.** 2048 px on the long side, JPEG quality 60, a 320 px thumbnail at quality 50 made from
+    the reduced image (`ocpt_on_set_photo_spec.dart`). On Android and iOS `image_picker` reduces at
+    capture and the encoder only makes the thumbnail, keeping the bytes when they are a JPEG of the
+    right size with no rotation to bake in; on a desktop, which has no camera, a file chooser (the
+    ACT `FileSelectorManager`) hands over any picture and `OcptOnSetPhotoEncoder` decodes it, rotates
+    it upright, resizes it and encodes it, in an isolate. **What is written must be a JPEG**: the
+    first bytes are read, and a picture that does not come out as one (a HEIC iOS did not convert)
+    is refused with a notice rather than stored in a format Linux and Windows cannot show.
+  - **Who does what.** `OcptOnSetPhotosService` writes the two files through `OcptOnSetPhotoStore`
+    (to a temporary name then renamed, an existing file left alone), then asks `OcptAssetsService`
+    for the row; the platform picker is the `OcptOnSetPhotoPicker` seam
+    (`OcptPlatformOnSetPhotoPicker`), which `OcptOnSetMode` takes from a test.
+    `ocptAssetLocalPathOf` resolves what a row's `path` names.
+
 ## The blocs
 
 - `OcptOnSetBloc` is the mode bloc (ADR 0034). It holds the data, the day followed
@@ -161,6 +186,12 @@ Following the shoot from the set: which shot is being shot today, and whether it
   the number the next take was asked to start at (`skipToNumber`) and the timers' start instants
   (`startedAtByTakeId`). A move of the selection forgets the first two; a reload forgets a reviewed
   take that is gone.
+- `OcptOnSetPhotosBloc` is the view bloc of the photos, apart from the notes' because it has a
+  selection of its own (the photo the viewer shows), a draft that lives while a picture is reduced
+  off the UI thread, and writes through another service. It holds the draft (the two encoded files,
+  the scope, the topic, the character and the caption), writes it on "Save" through
+  `OcptOnSetPhotosService`, pushes the gesture like the notes' bloc, and opens the three panels
+  `photoSource`, `photo` and `photoViewer`. The mode reads the photos with the `onSet` scope.
 - `OcptOnSetNewShotBloc` and `OcptOnSetShotSheetBloc` are the view blocs of the shot added on set
   and of the shot sheet, described under the take body below.
 - `OcptOnSetMediaBloc` is the third view bloc, for the sheet of the devices (`OcptOnSetPanel.devices`,
@@ -334,6 +365,20 @@ when the push at once stops working and never because the machine was slow.
   sheet it came from. The simple shot list of the sound-only attachment keeps its own sheet: it
   picks a shot to attach a sound to, and has no use for search or sequences yet.
 
+- **Photos in the continuity view.** In each topic group the photos come first, as a grid of three
+  (a square thumbnail, one line under it: the character if any, then the shot code or the sequence,
+  then the typed caption), then the notes. The footer (80 high) holds **Photo** beside **Note**,
+  both large. **Photo** opens, on a phone, a short sheet with `Take a photo` and `Choose from the
+  gallery`, and, on a desktop, the file chooser at once. Once the picture is chosen the sheet **What
+  does the photo show?** opens on a progress while the picture is reduced, then shows its
+  thumbnail, the two segments of the note sheet (`This shot (2/3)` by default, `Whole sequence`),
+  the topic buttons, the character chips, a caption field and **Save**. A tile opens the viewer: the
+  whole image in an `InteractiveViewer` that zooms up to four times, a close button and a delete
+  button, which the panel confirms through `OcptConfirmDialog`. A thumbnail or an image missing from
+  the device is a grey tile saying so. The empty line is `Nothing to match yet. Take a photo of what
+  must be identical in the next shot.` Under a read-only preview the two footer buttons and the
+  delete button are withheld; a photo can still be looked at. The viewer fills the mode's body, the
+  bottom bar and the shell staying visible, as every other sheet does.
 - Three control heights only, which depend on the pointer and never on the width of the window.
   `OcptOnSetMetrics` (`lib/constants/ocpt_on_set_metrics.dart`, a `ThemeExtension`) holds two
   instances: `touch` (48 for a chip or an icon button, 56 for a list row, a secondary button or a

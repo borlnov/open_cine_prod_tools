@@ -95,6 +95,7 @@ number is a stable identifier other documents and commits can reference.
 | [0036](0036-scene-identity-is-synchronised.md) | Scene identity is synchronised, and a changeset never blocks | Accepted |
 | [0037](0037-concurrent-edits-of-columns-are-detected.md) | Concurrent edits of columns are detected, and what loses is kept | Accepted |
 | [0038](0038-a-merge-prevents-meaningless-doubles-and-shows-the-rest.md) | A merge prevents meaningless doubles, and shows the rest | Accepted |
+| [0039](0039-owned-photos-next-to-the-project.md) | Owned photos next to the project | Accepted |
 
 ## Candidates
 
