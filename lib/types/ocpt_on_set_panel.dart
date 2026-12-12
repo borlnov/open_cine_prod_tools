@@ -52,4 +52,13 @@ enum OcptOnSetPanel {
 
   /// Every shot of the project, to look at another one.
   allShots,
+
+  /// The short choice between the camera and the gallery of a phone, which a photo starts with.
+  photoSource,
+
+  /// The sheet saying what a photo just taken or imported shows.
+  photo,
+
+  /// The full-screen viewer of a continuity photo, which zooms.
+  photoViewer,
 }

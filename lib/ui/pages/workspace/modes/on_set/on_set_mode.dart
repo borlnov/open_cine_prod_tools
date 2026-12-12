@@ -8,8 +8,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_encoder.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_picker.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_photo_rejection.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_all_shots_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
@@ -22,6 +25,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_notes_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_notes_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_notes_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_photos_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_photos_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_photos_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_sheet_bloc.dart';
@@ -57,8 +63,27 @@ class OcptOnSetMode extends StatelessWidget {
   /// a touch platform, the density of the rest of the app on a pointer one.
   final OcptOnSetMetrics? metrics;
 
+  /// What asks the platform for the picture of a photo, or null for the real picker: the seam a
+  /// test replaces so that no platform channel is reached.
+  final OcptOnSetPhotoPicker? photoPicker;
+
+  /// What reduces the picture of a photo, or null for the real encoder.
+  final OcptOnSetPhotoEncoder? photoEncoder;
+
+  /// Whether the device is a phone or a tablet, or null to ask the platform: it decides between
+  /// the choice of a camera and a gallery and a file chooser, and between the touch and the pointer
+  /// metrics.
+  final bool? isMobile;
+
   /// Create the on-set mode.
-  const OcptOnSetMode({super.key, this.objectRevealRequest, this.metrics});
+  const OcptOnSetMode({
+    super.key,
+    this.objectRevealRequest,
+    this.metrics,
+    this.photoPicker,
+    this.photoEncoder,
+    this.isMobile,
+  });
 
   /// Build the on-set mode as a [MultiBlocProvider].
   @override
@@ -98,6 +123,15 @@ class OcptOnSetMode extends StatelessWidget {
       BlocProvider(
         lazy: false,
         create: (context) => OcptOnSetNotesBloc(modeBloc: context.read<OcptOnSetBloc>()),
+      ),
+      BlocProvider(
+        lazy: false,
+        create: (context) => OcptOnSetPhotosBloc(
+          modeBloc: context.read<OcptOnSetBloc>(),
+          picker: photoPicker,
+          encoder: photoEncoder,
+          isMobile: isMobile,
+        ),
       ),
       BlocProvider(
         lazy: false,
@@ -167,6 +201,33 @@ class OcptOnSetMode extends StatelessWidget {
               );
             },
           ),
+          BlocListener<OcptOnSetPhotosBloc, OcptOnSetPhotosState>(
+            listenWhen: (previous, current) => !previous.hasWriteError && current.hasWriteError,
+            listener: (context, state) {
+              ocptShowNotice(context, Tr.of(context).onSetWriteError, isError: true);
+              context.read<OcptOnSetPhotosBloc>().add(
+                const OcptOnSetPhotosWriteErrorDismissedEvent(),
+              );
+            },
+          ),
+          BlocListener<OcptOnSetPhotosBloc, OcptOnSetPhotosState>(
+            listenWhen: (previous, current) =>
+                previous.rejection == OcptOnSetPhotoRejection.none &&
+                current.rejection != OcptOnSetPhotoRejection.none,
+            listener: (context, state) {
+              final tr = Tr.of(context);
+              ocptShowNotice(
+                context,
+                state.rejection == OcptOnSetPhotoRejection.pickFailed
+                    ? tr.onSetPhotoPickFailed
+                    : tr.onSetPhotoNotAPicture,
+                isError: true,
+              );
+              context.read<OcptOnSetPhotosBloc>().add(
+                const OcptOnSetPhotoRejectionDismissedEvent(),
+              );
+            },
+          ),
           BlocListener<OcptOnSetMediaBloc, OcptOnSetMediaState>(
             listenWhen: (previous, current) => !previous.hasWriteError && current.hasWriteError,
             listener: (context, state) {
@@ -180,7 +241,7 @@ class OcptOnSetMode extends StatelessWidget {
         child: _OnSetShell(
           metrics:
               metrics ??
-              (globalGetIt().get<PlatformManager>().isMobile
+              ((isMobile ?? globalGetIt().get<PlatformManager>().isMobile)
                   ? OcptOnSetMetrics.touch
                   : OcptOnSetMetrics.pointer),
         ),

@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_notes_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photos_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_sound_only_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_tags_service.dart';
@@ -23,6 +24,7 @@ import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_note.dart';
+import 'package:open_cine_prod_tools/models/ocpt_on_set_photo.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_places.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
@@ -86,6 +88,9 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
   /// The service used to read the continuity notes.
   final OcptOnSetNotesService _onSetNotesService;
 
+  /// The service used to read the continuity photos.
+  final OcptOnSetPhotosService _onSetPhotosService;
+
   /// {@template open_cine_prod_tools.modeBlocConstructor}
   /// Class constructor, each collaborator defaulting to the one the global manager registered.
   /// {@endtemplate}
@@ -101,6 +106,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     OcptOnSetSoundOnlyService? onSetSoundOnlyService,
     OcptOnSetTagsService? onSetTagsService,
     OcptOnSetNotesService? onSetNotesService,
+    OcptOnSetPhotosService? onSetPhotosService,
   }) : _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
        _propertiesManager = propertiesManager ?? globalGetIt().get<OcptPropertiesManager>(),
        _routerManager = routerManager ?? globalGetIt().get<OcptRouterManager>(),
@@ -128,6 +134,9 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
        _onSetNotesService =
            onSetNotesService ??
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetNotesService,
+       _onSetPhotosService =
+           onSetPhotosService ??
+           (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetPhotosService,
        super(OcptOnSetState.init());
 
   /// {@macro act_flutter_utility.BlocForMixin.registerMixinEvents}
@@ -197,6 +206,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     List<OcptTakeTag>? tags;
     OcptOnSetMedia? media;
     List<OcptOnSetNote>? notes;
+    List<OcptOnSetPhoto>? photos;
     Map<String, String>? scriptTexts;
 
     // A switch statement over an enum must name every value: a scope added to the enum does not
@@ -249,9 +259,15 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
             return false;
           }
 
+          final photosRead = await _onSetPhotosService.loadPhotos(database: project.database);
+          if (photosRead.isError) {
+            return false;
+          }
+
           activeShots = read.value;
           tags = tagsRead.value;
           notes = notesRead.value;
+          photos = photosRead.value;
           takesByShotId = _groupByShot(takesRead.value!);
           soundOnlyTakes = _improvised(takesRead.value!);
           places = placesRead.value;
@@ -291,6 +307,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
           tags: tags,
           media: media,
           notes: notes,
+          photos: photos,
         ),
       );
     }
@@ -353,6 +370,11 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
         return false;
       }
 
+      final photosRead = await _onSetPhotosService.loadPhotos(database: project.database);
+      if (photosRead.isError) {
+        return false;
+      }
+
       final scriptTexts = await _loadScriptTexts(project, shotListsRead.value!.episodes);
       if (scriptTexts == null) {
         return false;
@@ -375,6 +397,8 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
           tags: tagsRead.value!,
           media: mediaRead.value!,
           notes: notesRead.value!,
+          photos: photosRead.value!,
+          projectFilePath: project.path,
           scriptTexts: scriptTexts,
           selectedDayId: ocptOnSetDefaultDay(schedule.days, DateTime.now())?.id,
           textSize: textSize,

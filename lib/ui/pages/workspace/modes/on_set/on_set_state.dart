@@ -7,6 +7,7 @@ import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_note.dart';
+import 'package:open_cine_prod_tools/models/ocpt_on_set_photo.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_places.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_plan_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
@@ -77,6 +78,13 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
 
   /// Every live continuity note of the project, in the order they were written.
   final List<OcptOnSetNote> notes;
+
+  /// Every live on-set photo of the project, in the order they were added.
+  final List<OcptOnSetPhoto> photos;
+
+  /// The path of the project file, which the relative path of a photo is resolved against, or empty
+  /// when no project is open.
+  final String projectFilePath;
 
   /// The Fountain text of each episode, by the episode's id: what the text view reads.
   final Map<String, String> scriptTexts;
@@ -188,6 +196,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     this.tags = const [],
     required this.media,
     this.notes = const [],
+    this.photos = const [],
+    this.projectFilePath = "",
     this.scriptTexts = const {},
     required this.selectedDayId,
     required this.consultedShotId,
@@ -214,6 +224,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
       tags = const [],
       media = OcptOnSetMedia.empty,
       notes = const [],
+      photos = const [],
+      projectFilePath = "",
       scriptTexts = const {},
       selectedDayId = null,
       consultedShotId = null,
@@ -297,6 +309,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     List<OcptTakeTag>? tags,
     OcptOnSetMedia? media,
     List<OcptOnSetNote>? notes,
+    List<OcptOnSetPhoto>? photos,
+    String? projectFilePath,
     Map<String, String>? scriptTexts,
     String? selectedDayId,
     bool forceSelectedDayIdValue = false,
@@ -323,6 +337,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     tags: tags ?? this.tags,
     media: media ?? this.media,
     notes: notes ?? this.notes,
+    photos: photos ?? this.photos,
+    projectFilePath: projectFilePath ?? this.projectFilePath,
     scriptTexts: scriptTexts ?? this.scriptTexts,
     selectedDayId: forceSelectedDayIdValue ? selectedDayId : (selectedDayId ?? this.selectedDayId),
     consultedShotId: forceConsultedShotIdValue
@@ -353,6 +369,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     tags,
     media,
     notes,
+    photos,
+    projectFilePath,
     scriptTexts,
     selectedDayId,
     consultedShotId,

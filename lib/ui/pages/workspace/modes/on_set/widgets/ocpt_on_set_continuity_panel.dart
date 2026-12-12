@@ -6,13 +6,18 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_note.dart';
+import 'package:open_cine_prod_tools/models/ocpt_on_set_photo.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_continuity.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_photo_caption.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_all_shots_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_all_shots_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_notes_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_notes_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_notes_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_photos_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_photos_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_continuity_sheet.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
@@ -37,7 +42,7 @@ Map<String, String> ocptOnSetRoleNamesOf(OcptOnSetState state) {
 /// of the shot shown, builds what the sheet lists and hands each gesture to the notes bloc.
 ///
 /// Under a read-only preview the notes can be read but not touched: the rows are plain and the
-/// "Note" button is absent.
+/// "Photo" and "Note" buttons are absent. A photo can still be looked at.
 class OcptOnSetContinuityPanel extends StatelessWidget {
   /// The mode's state.
   final OcptOnSetState state;
@@ -52,6 +57,7 @@ class OcptOnSetContinuityPanel extends StatelessWidget {
       final tr = Tr.of(context);
       final bloc = context.read<OcptOnSetNotesBloc>();
       final allShotsBloc = context.read<OcptOnSetAllShotsBloc>();
+      final photosBloc = context.read<OcptOnSetPhotosBloc>();
       final shot = state.shownShot;
       final sequence = shot == null ? null : state.sequenceOfShot(shot.id);
       final names = ocptOnSetRoleNamesOf(state);
@@ -59,14 +65,26 @@ class OcptOnSetContinuityPanel extends StatelessWidget {
       final notes = sequence == null
           ? const <OcptOnSetNote>[]
           : ocptOnSetNotesOfSequence(notes: state.notes, sequence: sequence);
+      final photos = sequence == null
+          ? const <OcptOnSetPhoto>[]
+          : ocptOnSetPhotosOfSequence(
+              photos: state.photos,
+              sequence: sequence,
+              takeShotIds: _takeShotIdsOf(state),
+            );
       final characters = sequence == null
           ? const <OcptOnSetContinuityCharacter>[]
           : ocptOnSetSequenceCharacters(
               sequence: sequence,
               notes: notes,
+              photos: photos,
               nameOfRole: (roleId) => names[roleId],
             );
-      final groups = ocptOnSetContinuityGroups(notes: notes, roleId: notesState.filterRoleId);
+      final groups = ocptOnSetContinuityGroups(
+        notes: notes,
+        photos: photos,
+        roleId: notesState.filterRoleId,
+      );
       final emptyLine = sequence == null
           ? tr.onSetContinuityNoSequence
           : (groups.isEmpty ? tr.onSetContinuityEmpty : null);
@@ -81,6 +99,18 @@ class OcptOnSetContinuityPanel extends StatelessWidget {
           for (final group in groups)
             (
               title: ocptOnSetTopicLabel(tr, group.topic),
+              photos: [
+                for (final photo in group.photos)
+                  (
+                    id: photo.id,
+                    caption: ocptOnSetPhotoCaption(
+                      characterName: photo.roleId == null ? null : names[photo.roleId],
+                      subject: _photoSubjectOf(tr, sequence, photo),
+                      label: photo.label,
+                    ),
+                    thumbnailPath: ocptAssetLocalPathOf(state.projectFilePath, photo.thumbnailPath),
+                  ),
+              ],
               rows: [
                 for (final note in group.notes)
                   (
@@ -98,11 +128,34 @@ class OcptOnSetContinuityPanel extends StatelessWidget {
             ? (noteId) => bloc.add(OcptOnSetNoteSheetOpenedEvent(noteId: noteId))
             : null,
         onNoteRequested: isWritable ? () => bloc.add(const OcptOnSetNoteSheetOpenedEvent()) : null,
+        onPhotoTapped: (photoId) =>
+            photosBloc.add(OcptOnSetPhotoViewerOpenedEvent(photoId: photoId)),
+        onPhotoRequested: isWritable
+            ? () => photosBloc.add(const OcptOnSetPhotoRequestedEvent())
+            : null,
         onAllShotsRequested: () => allShotsBloc.add(const OcptOnSetAllShotsOpenedEvent()),
         onClosed: () => bloc.add(const OcptOnSetNotesClosedEvent()),
       );
     },
   );
+
+  /// Get the shot each take of the project belongs to, by the id of the take: what a photo about a
+  /// take is placed in its sequence by.
+  Map<String, String> _takeShotIdsOf(OcptOnSetState state) => {
+    for (final takes in state.takesByShotId.entries)
+      for (final take in takes.value) take.id: takes.key,
+  };
+
+  /// Get what a photo is about, for its caption: the code of its shot, or its sequence.
+  String? _photoSubjectOf(Tr tr, OcptSceneShotSequence? sequence, OcptOnSetPhoto photo) {
+    if (sequence == null) {
+      return null;
+    }
+
+    return photo.shotId != null
+        ? _shotCodeOf(tr, sequence, photo.shotId)
+        : tr.onSetPhotoSequenceSubject(sequence.displaySceneNumber);
+  }
 
   /// Get the code of the shot [shotId] of [sequence], or null for a note about the sequence.
   String? _shotCodeOf(Tr tr, OcptSceneShotSequence? sequence, String? shotId) {

@@ -10,7 +10,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_continuity_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
-import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_topic_button.dart';
 
 /// The sheet writing a continuity note, or editing one.
 ///
@@ -143,7 +143,7 @@ class _OcptOnSetNoteSheetState extends State<OcptOnSetNoteSheet> {
                 runSpacing: metrics.gap,
                 children: [
                   for (final topic in OcptOnSetTopic.values)
-                    _OcptOnSetTopicButton(
+                    OcptOnSetTopicButton(
                       topic: topic,
                       isSelected: topic == widget.topic,
                       onPressed: () => widget.onTopicChanged(topic),
@@ -242,56 +242,5 @@ class _OcptOnSetNoteSheetState extends State<OcptOnSetNoteSheet> {
   void dispose() {
     _controller.dispose();
     super.dispose();
-  }
-}
-
-/// A topic of the note: a button [OcptOnSetMetrics.large] high, half the width of the sheet.
-class _OcptOnSetTopicButton extends StatelessWidget {
-  /// The topic.
-  final OcptOnSetTopic topic;
-
-  /// Whether it is the topic of the note.
-  final bool isSelected;
-
-  /// Called when the button is pressed.
-  final VoidCallback onPressed;
-
-  /// Class constructor
-  const _OcptOnSetTopicButton({
-    required this.topic,
-    required this.isSelected,
-    required this.onPressed,
-  });
-
-  /// Build the button, half the width of the sheet less the space between two.
-  @override
-  Widget build(BuildContext context) {
-    final metrics = OcptOnSetMetrics.of(context);
-    final theme = Theme.of(context);
-    final label = Text(
-      ocptOnSetTopicLabel(Tr.of(context), topic),
-      maxLines: 2,
-      textAlign: TextAlign.center,
-    );
-    final width = (MediaQuery.sizeOf(context).width.clamp(0, 480) - 24 - metrics.gap) / 2;
-
-    return SizedBox(
-      width: width,
-      height: metrics.large,
-      child: isSelected
-          ? FilledButton(
-              style: ocptOnSetLargeButtonStyle(metrics, OcptOnSetTypography.of(context)),
-              onPressed: onPressed,
-              child: label,
-            )
-          : OutlinedButton(
-              style: ocptOnSetLargeButtonStyle(
-                metrics,
-                OcptOnSetTypography.of(context),
-              ).copyWith(foregroundColor: WidgetStatePropertyAll(theme.colorScheme.onSurface)),
-              onPressed: onPressed,
-              child: label,
-            ),
-    );
   }
 }

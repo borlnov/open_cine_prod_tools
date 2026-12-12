@@ -7,14 +7,22 @@ import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_tile.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 
 /// One note of the continuity sheet: its text, the code of its shot in grey when it is about a
 /// shot, and the character it names, if any.
 typedef OcptOnSetContinuityRow = ({String id, String body, String? shotCode, String? character});
 
-/// The notes of one topic, under the topic's name written in full.
-typedef OcptOnSetContinuitySection = ({String title, List<OcptOnSetContinuityRow> rows});
+/// The photos then the notes of one topic, under the topic's name written in full.
+typedef OcptOnSetContinuitySection = ({
+  String title,
+  List<OcptOnSetContinuityPhoto> photos,
+  List<OcptOnSetContinuityRow> rows,
+});
+
+/// How many photos a row of the grid holds.
+const _ocptOnSetPhotoColumns = 3;
 
 /// A character the sheet can narrow the notes to.
 typedef OcptOnSetContinuityChip = ({String roleId, String name});
@@ -22,9 +30,10 @@ typedef OcptOnSetContinuityChip = ({String roleId, String name});
 /// The full-height continuity sheet of a sequence: what has to match from one shot to the next.
 ///
 /// A header (the title, the magnifier opening the list of every shot, the cross), a row of chips
-/// (all, then each character of the sequence), the notes grouped by topic, and a fixed footer
-/// holding the "Note" button. The footer is absent (not greyed) when [onNoteRequested] is null, and
-/// a note is only a row to read when [onNoteTapped] is null. There is no place for photos.
+/// (all, then each character of the sequence), the photos (a grid of three, thumbnail and caption)
+/// then the notes of each topic, and a fixed footer holding the "Photo" and "Note" buttons. A
+/// button is absent (not greyed) when its callback is null, and a note or a photo is only a plain
+/// row to read when [onNoteTapped] or [onPhotoTapped] is null.
 class OcptOnSetContinuitySheet extends StatelessWidget {
   /// The title of the sheet (`Continuity · sequence 2`).
   final String title;
@@ -50,6 +59,12 @@ class OcptOnSetContinuitySheet extends StatelessWidget {
   /// Called to open the sheet writing a note, or null to withhold the button.
   final VoidCallback? onNoteRequested;
 
+  /// Called with the id of the photo whose tile is tapped, or null to make the tiles plain.
+  final ValueChanged<String>? onPhotoTapped;
+
+  /// Called to start a photo, or null to withhold the button.
+  final VoidCallback? onPhotoRequested;
+
   /// Called to open the list of every shot.
   final VoidCallback onAllShotsRequested;
 
@@ -67,6 +82,8 @@ class OcptOnSetContinuitySheet extends StatelessWidget {
     required this.onFilterChanged,
     required this.onNoteTapped,
     required this.onNoteRequested,
+    required this.onPhotoTapped,
+    required this.onPhotoRequested,
     required this.onAllShotsRequested,
     required this.onClosed,
   });
@@ -133,24 +150,43 @@ class OcptOnSetContinuitySheet extends StatelessWidget {
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                         child: Text(section.title, style: theme.textTheme.titleSmall),
                       ),
+                      if (section.photos.isNotEmpty)
+                        _OcptOnSetContinuityPhotoGrid(
+                          photos: section.photos,
+                          onTapped: onPhotoTapped,
+                        ),
                       for (final row in section.rows)
                         _OcptOnSetContinuityRowTile(row: row, onTapped: onNoteTapped),
                     ],
                   ],
                 ),
         ),
-        if (onNoteRequested != null)
+        if (onNoteRequested != null || onPhotoRequested != null)
           SizedBox(
             height: metrics.large + 2 * metrics.gap,
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 12, vertical: metrics.gap),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  style: ocptOnSetLargeButtonStyle(metrics, OcptOnSetTypography.of(context)),
-                  onPressed: onNoteRequested,
-                  child: Text(tr.onSetContinuityNote, style: ocptOnSetBoldLabel),
-                ),
+              child: Row(
+                spacing: metrics.gap,
+                children: [
+                  if (onPhotoRequested != null)
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: ocptOnSetLargeButtonStyle(metrics, OcptOnSetTypography.of(context)),
+                        onPressed: onPhotoRequested,
+                        icon: const Icon(Icons.photo_camera_outlined),
+                        label: Text(tr.onSetContinuityPhoto, style: ocptOnSetBoldLabel),
+                      ),
+                    ),
+                  if (onNoteRequested != null)
+                    Expanded(
+                      child: FilledButton(
+                        style: ocptOnSetLargeButtonStyle(metrics, OcptOnSetTypography.of(context)),
+                        onPressed: onNoteRequested,
+                        child: Text(tr.onSetContinuityNote, style: ocptOnSetBoldLabel),
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -228,6 +264,46 @@ class _OcptOnSetContinuityRowTile extends StatelessWidget {
         trailing: shotCode == null
             ? null
             : Text(shotCode, style: theme.textTheme.bodyMedium?.copyWith(color: grey)),
+      ),
+    );
+  }
+}
+
+/// The photos of one topic as a grid of three, each a square thumbnail with its caption under it.
+class _OcptOnSetContinuityPhotoGrid extends StatelessWidget {
+  /// The photos.
+  final List<OcptOnSetContinuityPhoto> photos;
+
+  /// Called with the id of the photo when a tile is tapped, or null for plain tiles.
+  final ValueChanged<String>? onTapped;
+
+  /// Class constructor
+  const _OcptOnSetContinuityPhotoGrid({required this.photos, required this.onTapped});
+
+  /// Build the grid as a [LayoutBuilder] over a [Wrap] of tiles one third wide.
+  @override
+  Widget build(BuildContext context) {
+    final gap = OcptOnSetMetrics.of(context).gap;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width =
+              (constraints.maxWidth - gap * (_ocptOnSetPhotoColumns - 1)) / _ocptOnSetPhotoColumns;
+
+          return Wrap(
+            spacing: gap,
+            runSpacing: gap,
+            children: [
+              for (final photo in photos)
+                SizedBox(
+                  width: width,
+                  child: OcptOnSetPhotoTile(photo: photo, onTapped: onTapped),
+                ),
+            ],
+          );
+        },
       ),
     );
   }

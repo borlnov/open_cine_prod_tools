@@ -26,6 +26,8 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_shot_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_notes_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_notes_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_photos_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_photos_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_sheet_bloc.dart';
@@ -52,6 +54,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_no_day_screen.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_note_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_notes_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_source_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_viewer_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_sheet_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_skip_take_dialog.dart';
@@ -260,6 +265,16 @@ class _OcptOnSetDayColumn extends StatelessWidget {
               ),
               OcptOnSetPanel.continuity => OcptOnSetContinuityPanel(state: state),
               OcptOnSetPanel.note => OcptOnSetNotePanel(state: state),
+              OcptOnSetPanel.photoSource => OcptOnSetPhotoSourceSheet(
+                onSourceSelected: (source) => context.read<OcptOnSetPhotosBloc>().add(
+                  OcptOnSetPhotoSourceChosenEvent(source: source),
+                ),
+                onClosed: () => context.read<OcptOnSetPhotosBloc>().add(
+                  const OcptOnSetPhotoSourceClosedEvent(),
+                ),
+              ),
+              OcptOnSetPanel.photo => OcptOnSetPhotoPanel(state: state),
+              OcptOnSetPanel.photoViewer => OcptOnSetPhotoViewerPanel(state: state),
               OcptOnSetPanel.allShots => OcptOnSetAllShotsPanel(state: state),
               OcptOnSetPanel.none => _OcptOnSetShotArea(
                 state: state,

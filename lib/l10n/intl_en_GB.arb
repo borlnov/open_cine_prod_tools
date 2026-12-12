@@ -22512,9 +22512,9 @@
     "type": "text",
     "placeholders": {}
   },
-  "onSetContinuityEmpty": "Nothing to match yet.",
+  "onSetContinuityEmpty": "Nothing to match yet. Take a photo of what must be identical in the next shot.",
   "@onSetContinuityEmpty": {
-    "description": "Line shown in the continuity sheet when the sequence has no note",
+    "description": "Line shown in the continuity sheet when the sequence has no note or photo",
     "context": "Continuity view of the on-set mode",
     "type": "text",
     "placeholders": {}
@@ -22677,6 +22677,122 @@
   "@onSetAllShotsEmpty": {
     "description": "Line shown in the sheet listing every shot when no shot matches what is asked",
     "context": "All shots sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetContinuityPhoto": "Photo",
+  "@onSetContinuityPhoto": {
+    "description": "Button of the continuity sheet that starts a photo",
+    "context": "Continuity view of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPhotoSourceTitle": "Photo",
+  "@onSetPhotoSourceTitle": {
+    "description": "Title of the short sheet asking where the picture of a photo comes from",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPhotoSourceCamera": "Take a photo",
+  "@onSetPhotoSourceCamera": {
+    "description": "Button taking a photo with the camera of the phone",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPhotoSourceGallery": "Choose from the gallery",
+  "@onSetPhotoSourceGallery": {
+    "description": "Button picking a photo in the gallery of the phone",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPhotoSheetTitle": "What does the photo show?",
+  "@onSetPhotoSheetTitle": {
+    "description": "Title of the sheet saying what a photo just taken shows",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPhotoCaptionHint": "Caption (optional)",
+  "@onSetPhotoCaptionHint": {
+    "description": "Hint of the field typing the caption of a photo",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPhotoSave": "Save",
+  "@onSetPhotoSave": {
+    "description": "Button that writes a new continuity photo",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPhotoProcessing": "Preparing the photo…",
+  "@onSetPhotoProcessing": {
+    "description": "Line shown while the picture of a photo is being reduced",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPhotoMissing": "Photo not found on this device",
+  "@onSetPhotoMissing": {
+    "description": "Description of the grey tile standing for a photo whose file is not on this device",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPhotoDeleteTooltip": "Delete photo",
+  "@onSetPhotoDeleteTooltip": {
+    "description": "Tooltip of the button deleting the photo the viewer shows",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDeletePhotoTitle": "Delete this photo?",
+  "@onSetDeletePhotoTitle": {
+    "description": "Title of the dialog asking whether a continuity photo is really to be deleted",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDeletePhotoMessage": "The photo is taken off for every device of the crew.",
+  "@onSetDeletePhotoMessage": {
+    "description": "Message of the dialog asking whether a continuity photo is really to be deleted",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPhotoPickFailed": "The photo could not be taken. Check that the app may use the camera and the photos.",
+  "@onSetPhotoPickFailed": {
+    "description": "Notice shown when the platform could not give a picture",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPhotoNotAPicture": "This is not a picture the app can keep as a photo.",
+  "@onSetPhotoNotAPicture": {
+    "description": "Notice shown when what was picked is not a picture or does not come out as a JPEG",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPhotoSequenceSubject": "Sequence {number}",
+  "@onSetPhotoSequenceSubject": {
+    "description": "Caption under the thumbnail of a photo about a whole sequence",
+    "context": "Photos of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictValueAssetKindOnSetPhoto": "On-set photo",
+  "@conflictValueAssetKindOnSetPhoto": {
+    "description": "Wording of the conflict cards",
+    "context": "Conflict card",
     "type": "text",
     "placeholders": {}
   }
