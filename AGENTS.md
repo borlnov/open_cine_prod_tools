@@ -211,8 +211,8 @@ What follows is the short list of rules that hold **everywhere**, and that a fil
   `isDeleted`, a "delete" is an update to it, and every read filters tombstones back out. The
   local tables — `project_versions`, `local_erasures`, `sync_relay_cursors`, `sync_pairings`,
   `sync_parked_changesets`, `sync_device_knowledge`, `sync_quiet_ticks`, `fold_typists`,
-  `screenplay_sync_heads` and `screenplay_text_checkpoints` — are the only exceptions, and
-  `screenplay_snapshots`, local to the device, which prunes by marking a row.
+  `screenplay_sync_heads`, `screenplay_text_checkpoints` and `asset_blob_transfers` — are the only
+  exceptions, and `screenplay_snapshots`, local to the device, which prunes by marking a row.
 - Ordering is `sortKey`, a fractional index (`lib/models/rules/ocpt_fractional_key.dart`), so a move
   writes exactly one row. On a table that has a `sortKey`, the legacy `position` column is never
   renumbered and nothing reads it. `scenes.position` is the exception: it is the scene's index in the

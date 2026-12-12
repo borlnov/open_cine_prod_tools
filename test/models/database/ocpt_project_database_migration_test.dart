@@ -148,6 +148,7 @@ void main() {
         ..execute('DROP TABLE recording_devices')
         ..execute('DROP TABLE takes')
         ..execute('DROP TABLE active_shots')
+        ..execute('DROP TABLE asset_blob_transfers')
         ..execute('PRAGMA user_version = 6')
         ..dispose();
 
@@ -205,6 +206,7 @@ void main() {
       ..execute('DROP TABLE recording_devices')
       ..execute('DROP TABLE takes')
       ..execute('DROP TABLE active_shots')
+      ..execute('DROP TABLE asset_blob_transfers')
       ..execute('PRAGMA user_version = 6')
       ..dispose();
 
@@ -230,6 +232,12 @@ void main() {
     expect(await migrated.select(migrated.ocptTakeScenesTable).get(), isEmpty);
     // And the notes of the takes.
     expect(await migrated.select(migrated.ocptTakeTagsTable).get(), isEmpty);
+    // And the local table of the transfer of the files of owned assets, which takes a row.
+    expect(await migrated.select(migrated.ocptAssetBlobTransfersTable).get(), isEmpty);
+    await migrated
+        .into(migrated.ocptAssetBlobTransfersTable)
+        .insert(OcptAssetBlobTransfersTableCompanion.insert(digest: 'abc'));
+    expect(await migrated.select(migrated.ocptAssetBlobTransfersTable).get(), hasLength(1));
     // And the continuity notes.
     expect(await migrated.select(migrated.ocptOnSetNotesTable).get(), isEmpty);
 

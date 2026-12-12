@@ -52,6 +52,7 @@ import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v6.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v7.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_active_shots_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_asset_blob_transfers_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_assets_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_breakdown_tags_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_budget_accounts_table.dart';
@@ -249,7 +250,7 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
 /// [OcptSyncParkedChangesetsTable], [OcptScreenplayRevisionsTable],
 /// [OcptScreenplaySyncHeadsTable], [OcptSyncConflictsTable], [OcptSyncDeviceKnowledgeTable] and
 /// [OcptSyncQuietTicksTable] (`ocptMigrateToSchemaV6`). Schema version 7 adds columns to
-/// [OcptShotsTable] (`ocptMigrateToSchemaV7`).
+/// [OcptShotsTable] and creates [OcptAssetBlobTransfersTable], local (`ocptMigrateToSchemaV7`).
 ///
 /// `OcptProjectsManager` owns the single instance open at a time.
 @DriftDatabase(
@@ -328,6 +329,7 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
     OcptSceneFoldsTable,
     OcptDismissedAlertsTable,
     OcptFoldTypistsTable,
+    OcptAssetBlobTransfersTable,
   ],
 )
 class OcptProjectDatabase extends _$OcptProjectDatabase {

@@ -115,6 +115,7 @@ void main() {
       'sync_device_knowledge',
       'sync_quiet_ticks',
       'fold_typists',
+      'asset_blob_transfers',
     };
 
     expect(names.intersection(localTableNames), isEmpty);

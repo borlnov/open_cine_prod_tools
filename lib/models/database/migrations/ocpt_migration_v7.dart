@@ -26,7 +26,10 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 /// - creates the synchronised `on_set_notes`, the continuity notes of a sequence or of a shot (in
 ///   the version payload);
 /// - adds the eight columns an on-set photo gives `assets` (its subject, its character, its topic,
-///   the digests of its two files and the size of its image), each only when the file lacks it.
+///   the digests of its two files and the size of its image), each only when the file lacks it;
+/// - creates the local `asset_blob_transfers`, where the transfer of the files of owned assets
+///   stands on this replica (out of the version payload and of the digest: it is no part of the
+///   project).
 ///
 /// Additive for the data (`docs/adr/0007-schema-migration-policy.md`): the columns have a
 /// default and the table starts empty, so every existing row reads it at that default, and no row
@@ -47,6 +50,7 @@ Future<void> ocptMigrateToSchemaV7({
   await migrator.createTable(database.ocptTakeScenesTable);
   await migrator.createTable(database.ocptTakeTagsTable);
   await migrator.createTable(database.ocptOnSetNotesTable);
+  await migrator.createTable(database.ocptAssetBlobTransfersTable);
   final assets = database.ocptAssetsTable;
   for (final column in [
     assets.sceneId,
