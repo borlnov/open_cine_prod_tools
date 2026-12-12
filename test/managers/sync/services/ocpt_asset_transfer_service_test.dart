@@ -110,7 +110,7 @@ void main() {
       final photo = TestPhoto('a1', 'cuff');
       storage.blobs[photo.thumbnailDigest] = photo.thumbnail;
       storage.blobs[photo.imageDigest] = photo.image;
-      final service = serviceOf()..start();
+      serviceOf().start();
 
       await device.addPhoto(photo, withFiles: false);
       await eventually(() => device.has(photo.thumbnailPath));

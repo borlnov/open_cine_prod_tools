@@ -129,6 +129,7 @@ class BlobMemoryStorage implements OcptRemoteStorage {
   final Map<String, Uint8List> corrupted = {};
 
   /// What announces new work.
+  // ignore: close_sinks, a test double that lives as long as its test
   final StreamController<void> pings = StreamController<void>.broadcast();
 
   /// Emit a ping each time the test asks for one.
