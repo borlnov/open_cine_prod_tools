@@ -755,7 +755,10 @@ Documented as schema in [`foundations.md`](foundations.md); its sync meaning:
   `sync_device_knowledge` and `sync_quiet_ticks` (what a replica applied of the others' writes, and
   which of its own versions were no person's edit, schema v6) and
   `screenplay_sync_heads` (where this replica stands in a screenplay's history, schema v6) and
-  `screenplay_text_checkpoints` (whole texts that spare a walk through it).
+  `screenplay_text_checkpoints` (whole texts that spare a walk through it) and
+  `asset_blob_transfers` (schema v7, see "Owned files travel as blobs": where each file of an owned
+  asset stands against the relay, which another replica can only disagree with, and which a restore
+  must not rewind).
   `project_versions` and `local_erasures` are local too. `screenplay_snapshots` keeps its
   `is_deleted` column, which pruning marks, and is local all the same
   (`ocptLocalTombstonedTables`): the safety copies of a device's own text, which a push no longer
@@ -895,6 +898,53 @@ reconciliation.
   never seen. It opens the local store, runs the reconciler once, and prints
   `pushed N, pulled M`, then a line for the blobs (`blobs pushed N, pulled M`, with a refused
   count when there is one, or `blobs skipped` against an older upstream).
+
+## Owned files travel as blobs
+
+The files an owned asset points at (`assets.path` relative, with `contentDigest` and
+`thumbnailDigest`: the continuity photos, ADR 0039) do not travel in a changeset: the row does, the
+bytes go through the transport's blob calls (`OcptRemoteStorage.putBlob`, `getBlob`, `hasBlob`,
+`listBlobs`, answering an `OcptBlobStatus`: `ok`, `unknownBlob`, `unsupported`, `payloadTooLarge`,
+`quotaExceeded`, `rejected`, `unreachable`). The blob id is the digest of the file.
+`OcptRelayRemoteStorage` speaks the relay routes above, telling the `404` of a relay that knows
+blobs and does not hold this one (`unknownBlob` in the body, or in `X-Ocpt-Error` for a `HEAD`)
+from the `404` of an older relay with no such route (`unsupported`); `OcptFolderRemoteStorage` keeps
+them in a `blobs/` folder, checking the digest as the relay does.
+
+`OcptAssetTransferService` (`lib/managers/sync/services/`) moves them and knows nothing of what a
+file shows. `OcptSyncManager.startSyncSession` builds one beside the session and the presence
+service when it is given the project file path, and stops it with them.
+
+- **On add** — `announceAssetAdded` (called by the mode once the row is written): the thumbnail
+  goes up, then the session's `pushLocalEditsNow` sends the row, then the image goes up, so that a
+  device receiving the row finds its thumbnail already on the relay.
+- **On receive** — the table of assets is watched: every thumbnail whose file is missing is
+  fetched. A relay that does not hold it yet answers `unknownBlob`; the fetch is tried again after
+  2, 5 and 15 s, then at each ping of new work (a stored blob pings the relay's subscribers).
+  Images are fetched ahead for the assets the mode names (`prefetchAssets`: the photos of the day's
+  sequences) and on demand (`requestAssetImage`: opening the viewer); an image asked for is wanted
+  again at each ping.
+- **On connection** — the manager runs `catchUp` each time the session reaches "in sync" after
+  not being so: the relay's `listBlobs` says which files it lacks, which are uploaded (thumbnails
+  first, by any device that holds them), and what is wanted and missing here is fetched. A listing
+  that is `unsupported` marks the relay as carrying no photos and stops every transfer until the
+  next catch-up.
+
+A downloaded file is kept only if it hashes to its digest (`OcptOnSetPhotoStore.writeDownloaded`:
+temporary name, then rename). Nothing blocks the interface and nothing is thrown: a failure is a
+row of `asset_blob_transfers` (`digest`, `uploadedAt`, `lastAttemptAt`, `attempts`, `failure`),
+local like the delivery cursors, out of the version payload and its digest. "Downloaded" is the
+presence of the file; "uploaded" is `uploadedAt`, which a catch-up resets for a blob a relay no
+longer lists, so a re-pointed project sends its files again.
+
+`OcptAssetTransferReader` turns files, rows and the service's live state into the
+`OcptAssetTransferOverview` a screen shows (`ocptAssetTransferStateOf` decides each state, see
+[`on-set.md`](on-set.md)); `OcptSyncManager.describeAssetTransfers` answers it, with "not shared"
+for a project that has no session, and `assetTransferChanges` announces that it moved.
+
+**A snapshot leaves these files out.** `OcptSnapshotService` asks the package service to skip the
+files of owned assets that carry a `contentDigest`: a joining device gets the rows, then downloads
+the files through its own transfer service. The portable `.ocptz` export still carries them.
 
 ## Re-pointing to another relay
 

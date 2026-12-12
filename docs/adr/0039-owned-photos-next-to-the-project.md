@@ -62,6 +62,11 @@ A photo taken or imported on set is **an asset the app owns**: an `assets` row o
   path (an `owned` flag on the manifest entry tells the import not to rewire the row onto an
   absolute path), and moving a project copies the asset folders its rows name before swapping,
   then removes the old ones once the move has succeeded.
+- **It travels between devices by digest.** A shared project sends the thumbnail, then the
+  image, as blobs named by their SHA-256 (`docs/architecture/sync.md`), and a receiving device
+  writes a download only when it hashes to the digest the row names. A snapshot therefore leaves
+  out the files of an owned asset that carries a `contentDigest`, while the portable package still
+  carries them. Where a transfer stands is a local table, `asset_blob_transfers`, never a payload.
 - **It never reaches the version payload as a file.** A version holds the rows (including the new
   columns), not the files, exactly as for every other asset: a restore can bring back a row whose
   files are on the disk or are not, and both are handled.

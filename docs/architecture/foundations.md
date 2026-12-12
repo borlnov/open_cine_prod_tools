@@ -682,7 +682,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   this replica and never synchronised (see [`sync.md`](sync.md)) — `screenplay_revisions` and
   `sync_conflicts` (the history of the texts and what the merges set aside, synchronised) and
   `sync_devices` (the name each device goes by, synchronised) and, local again,
-  `sync_device_knowledge` and `sync_quiet_ticks` — with
+  `sync_device_knowledge` and `sync_quiet_ticks`, and, schema v7, `asset_blob_transfers` (where
+  the transfer of the files of owned assets stands on this replica, local) — with
   `storeDateTimeAsText: true`,
   `beforeOpen` turning SQLite's `foreign_keys` pragma on, and scene reconciliation in 3 passes
   (explicit scene number → exact heading → relative order, the third pass for a user's save

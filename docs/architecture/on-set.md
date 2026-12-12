@@ -192,6 +192,12 @@ Following the shoot from the set: which shot is being shot today, and whether it
   the scope, the topic, the character and the caption), writes it on "Save" through
   `OcptOnSetPhotosService`, pushes the gesture like the notes' bloc, and opens the three panels
   `photoSource`, `photo` and `photoViewer`. The mode reads the photos with the `onSet` scope.
+  It also holds the **transfer overview** (`OcptAssetTransferOverview`) of the photos: it listens
+  to the sync manager's `assetTransferChanges`, asks it to prefetch the images of the day's
+  sequences, reads the overview back (`describeAssetTransfers`) and hands each tile its state. A
+  project with no sync manager or no running session simply has an empty overview, and every tile
+  shows the files as they are. Opening the viewer on a photo whose image is not here asks the
+  manager to fetch it.
 - `OcptOnSetNewShotBloc` and `OcptOnSetShotSheetBloc` are the view blocs of the shot added on set
   and of the shot sheet, described under the take body below.
 - `OcptOnSetMediaBloc` is the third view bloc, for the sheet of the devices (`OcptOnSetPanel.devices`,
@@ -375,8 +381,22 @@ when the push at once stops working and never because the machine was slow.
   the topic buttons, the character chips, a caption field and **Save**. A tile opens the viewer: the
   whole image in an `InteractiveViewer` that zooms up to four times, a close button and a delete
   button, which the panel confirms through `OcptConfirmDialog`. A thumbnail or an image missing from
-  the device is a grey tile saying so. The empty line is `Nothing to match yet. Take a photo of what
-  must be identical in the next shot.` Under a read-only preview the two footer buttons and the
+  the device is a grey tile saying so. The tile follows where the photo's files stand
+  (`OcptAssetTransferState`, decided by `ocptAssetTransferStateOf` from the files on the device,
+  the transfer records and the relay's answers):
+  - *on the device*: the thumbnail, and the sharp image in the viewer;
+  - *thumbnail only*: the thumbnail, and the viewer shows it enlarged and blurred under a progress
+    ring while the image downloads, then the image; if the relay was asked often enough and does
+    not hold the image, the ring gives way to a line saying so;
+  - *thumbnail on its way*: a grey tile with a cloud and `On its way`, a tap does nothing;
+  - *waiting to be sent*: the thumbnail with an upward arrow badge, the viewer works;
+  - *not on the relay*: a grey crossed tile, `On <device>'s device` (the device that wrote the
+    photo's path, named in the sync devices table, or `On another device`), a tap explains;
+  - *project not shared*: the thumbnail and the viewer, as before.
+
+  A relay too old to carry files is said once, in a banner at the top of the gallery (`This relay
+  does not carry photos yet`), and the tiles show the files as they are. The empty line is
+  `Nothing to match yet. Take a photo of what must be identical in the next shot.` Under a read-only preview the two footer buttons and the
   delete button are withheld; a photo can still be looked at. The viewer fills the mode's body, the
   bottom bar and the shell staying visible, as every other sheet does.
 - Three control heights only, which depend on the pointer and never on the width of the window.
