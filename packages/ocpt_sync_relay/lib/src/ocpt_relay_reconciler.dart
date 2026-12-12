@@ -47,7 +47,8 @@ class OcptRelayReconcileResult {
   });
 }
 
-/// Reconcile one project's changeset log and blobs between a local [OcptRelayStore] (a set relay's own,
+/// Reconcile one project's changeset log and blobs between a local [OcptRelayStore] (a set
+/// relay's own,
 /// gathered offline over a shoot) and an upstream relay reached through [upstream] (typically the
 /// production's prep relay) — the whole of the set relay's evening reconciliation.
 ///

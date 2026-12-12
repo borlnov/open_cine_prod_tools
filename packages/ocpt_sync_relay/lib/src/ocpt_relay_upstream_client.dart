@@ -137,7 +137,8 @@ class OcptRelayUpstreamClient {
   }
 
   /// Upload [bytes] as the blob [blobId] of [projectId] —
-  /// `PUT <baseUri>/projects/<projectId>/blobs/<blobId>` — and tell how the upstream answered: [OcptRelayBlobStatus.ok] (also when it already
+  /// `PUT <baseUri>/projects/<projectId>/blobs/<blobId>` — and tell how the upstream answered:
+  /// [OcptRelayBlobStatus.ok] (also when it already
   /// held it), [OcptRelayBlobStatus.payloadTooLarge], [OcptRelayBlobStatus.quotaExceeded] or
   /// [OcptRelayBlobStatus.unsupported] for a relay that has no blob routes. Any other answer throws
   /// [StateError] as [readChangesetsSince] does.
@@ -159,7 +160,8 @@ class OcptRelayUpstreamClient {
     return OcptRelayBlobStatus.ok;
   }
 
-  /// Download the blob [blobId] of [projectId] — `GET <baseUri>/projects/<projectId>/blobs/<blobId>`
+  /// Download the blob [blobId] of [projectId] —
+  /// `GET <baseUri>/projects/<projectId>/blobs/<blobId>`
   /// — answering its bytes with [OcptRelayBlobStatus.ok], or null bytes with
   /// [OcptRelayBlobStatus.unknownBlob] / [OcptRelayBlobStatus.unsupported]. Any other answer throws
   /// [StateError].
@@ -182,7 +184,8 @@ class OcptRelayUpstreamClient {
 
   /// Tell whether the upstream holds the blob [blobId] of [projectId] —
   /// `HEAD <baseUri>/projects/<projectId>/blobs/<blobId>` — answering [OcptRelayBlobStatus.ok],
-  /// [OcptRelayBlobStatus.unknownBlob] or [OcptRelayBlobStatus.unsupported]. Any other answer throws
+  /// [OcptRelayBlobStatus.unknownBlob] or [OcptRelayBlobStatus.unsupported]. Any other answer
+  /// throws
   /// [StateError].
   Future<OcptRelayBlobStatus> hasBlob(String projectId, String blobId) async {
     final response = await _httpClient.head(_blobUri(projectId, blobId), headers: _authHeaders());
@@ -217,7 +220,8 @@ class OcptRelayUpstreamClient {
     return (status: OcptRelayBlobStatus.ok, blobIds: const <String>[]);
   }
 
-  /// Get the status a `404`, `413` or `507` answer to an upload means, or null for any other answer.
+  /// Get the status a `404`, `413` or `507` answer to an upload means, or null for any other
+  /// answer.
   OcptRelayBlobStatus? _refusedBlobStatus(http.Response response) {
     switch (response.statusCode) {
       case 413:
@@ -229,7 +233,8 @@ class OcptRelayUpstreamClient {
     }
   }
 
-  /// Get the status a `404` answer to a download or a check means — [OcptRelayBlobStatus.unknownBlob]
+  /// Get the status a `404` answer to a download or a check means —
+  /// [OcptRelayBlobStatus.unknownBlob]
   /// from a relay that knows blobs, [OcptRelayBlobStatus.unsupported] from one that does not — or
   /// null when [response] is not a `404` of either kind.
   OcptRelayBlobStatus? _missingBlobStatus(http.Response response) {
@@ -269,18 +274,19 @@ class OcptRelayUpstreamClient {
   /// Get the [OcptSyncErrorCode] [response]'s body carries, or null when it is not an
   /// [OcptSyncError] document.
   OcptSyncErrorCode? _errorCodeOf(http.Response response) {
+    OcptSyncErrorCode? code;
     try {
       final decoded = jsonDecode(response.body);
       if (decoded is Map<String, dynamic>) {
-        return OcptSyncError.fromJson(decoded).code;
+        code = OcptSyncError.fromJson(decoded).code;
       }
     } on FormatException {
-      return null;
+      code = null;
     } on OcptSyncMalformedDataError {
-      return null;
+      code = null;
     }
 
-    return null;
+    return code;
   }
 
   /// Build `<baseUri>/projects/<projectId>/blobs`, joined like [_changesetsUri].

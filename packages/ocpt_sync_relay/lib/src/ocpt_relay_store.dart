@@ -8,8 +8,8 @@ import 'dart:typed_data';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:sqlite3/sqlite3.dart';
 
-/// The default per-blob cap, in bytes: 2 MiB. The one place this default is stated — the server, the
-/// store and `buildRelayServerFromEnvironment` all read it from here.
+/// The default per-blob cap, in bytes: 2 MiB. The one place this default is stated — the server,
+/// the store and `buildRelayServerFromEnvironment` all read it from here.
 const defaultRelayMaxBlobBytes = 2 * 1024 * 1024;
 
 /// The default per-project blob quota, in bytes: 2 GiB. The one place this default is stated.
@@ -46,21 +46,22 @@ enum OcptRelayBlobPutOutcome {
 /// that project's log, atomically with the snapshot write — see [uploadSnapshot] for why that is
 /// safe for a replica that has not read that far yet.
 ///
-/// It also holds each project's opaque blobs ([putBlob]/[getBlob]/[hasBlob]/[listBlobIds]), keyed by
-/// the SHA-256 of their bytes. The store never learns what a blob is — a photo, today — only that
-/// it is bytes under an id, capped per blob ([maxBlobBytes]) and per project ([blobQuotaBytes]).
+/// It also holds each project's opaque blobs ([putBlob]/[getBlob]/[hasBlob]/[listBlobIds]), keyed
+/// by the SHA-256 of their bytes. The store never learns what a blob is — a photo, today — only
+/// that it is bytes under an id, capped per blob ([maxBlobBytes]) and per project
+/// ([blobQuotaBytes]).
 class OcptRelayStore {
   /// The path that opens a private in-memory database instead of a file.
   static const _inMemoryPath = ':memory:';
-
-  /// The database holding the projects, their changesets, their snapshots and their blobs.
-  final Database _db;
 
   /// The largest blob, in bytes, [putBlob] accepts.
   final int maxBlobBytes;
 
   /// The most bytes of blobs one project may hold; [putBlob] refuses one that would exceed it.
   final int blobQuotaBytes;
+
+  /// The database holding the projects, their changesets, their snapshots and their blobs.
+  final Database _db;
 
   /// Open (creating if absent) the database at [path], and create the schema below if it is not
   /// already there. Pass the literal string `:memory:` to open a private, in-memory database — the
