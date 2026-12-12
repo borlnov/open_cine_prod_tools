@@ -12,6 +12,18 @@ outputs:
 runs:
   using: "composite"
   steps:
+    # flutter-action extracts the SDK with unzip, which Git for Windows no longer ships. To remove
+    # once the pinned flutter-action does without it (subosito/flutter-action#408).
+    - name: Install unzip (if missing)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+          choco install unzip -y
+        } else {
+          Write-Host "unzip already installed: $((Get-Command unzip).Source)"
+        }
+
     # -- Flutter SDK (cached) ----------------------------------------------
     # Project default: update here to change it for all workflows
     - name: Set up Flutter
