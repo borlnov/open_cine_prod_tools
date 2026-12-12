@@ -14,6 +14,7 @@ import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_transport_failure.dart';
+import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:web_socket_channel/io.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
@@ -40,6 +41,12 @@ typedef OcptWebSocketConnector = WebSocketChannel Function(Uri uri);
 ///   `{"descriptor": <OcptSnapshotDescriptor.toJson()>, "bytes": "<base64>"}`; `204`.
 /// - `GET /projects/<projectId>/snapshot` — `200` with the same shape as the upload body, or `404`
 ///   when the project has no snapshot yet.
+/// - `PUT /projects/<projectId>/blobs/<blobId>` — the raw bytes as the body; `204`, `413` when over
+///   the relay's cap for one blob, `507` when past the project's room.
+/// - `GET /projects/<projectId>/blobs/<blobId>` — `200` with the raw bytes, or `404` `unknownBlob`.
+/// - `HEAD /projects/<projectId>/blobs/<blobId>` — `200` or `404`, no body: the refusal is named by
+///   the `X-Ocpt-Error` header.
+/// - `GET /projects/<projectId>/blobs` — `200` with the JSON list of the blob ids held.
 /// - `GET /projects/<projectId>/events` — a WebSocket, bidirectional. An inbound message equal to
 ///   [_newWorkFrame] is an opaque "new work" ping, react to arrival only; any other inbound message
 ///   is a peer's opaque presence frame ([presenceStream]). Outbound, [sendPresence] writes an
@@ -62,6 +69,12 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
 
   /// The name of the HTTP header carrying the enrolment secret.
   static const _enrolmentSecretHeader = 'X-Ocpt-Enrolment-Secret';
+
+  /// The name of the HTTP header naming the error code of an answer with no body.
+  static const _errorHeader = 'x-ocpt-error';
+
+  /// The content type of a raw blob.
+  static const _contentTypeOctetStream = 'application/octet-stream';
 
   /// The name of the HTTP content type header.
   static const _contentTypeHeader = 'Content-Type';
@@ -284,6 +297,64 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     return const ResultWithStatus(status: OcptRemoteStorageStatus.ok);
   });
 
+  /// Put [bytes] to the relay's blob route as the blob [blobId].
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> putBlob(String blobId, Uint8List bytes) =>
+      _guardedBlob<Object>(() async {
+        final response = await _httpClient.put(
+          _projectUri('blobs/$blobId'),
+          headers: {..._authHeaders(), _contentTypeHeader: _contentTypeOctetStream},
+          body: bytes,
+        );
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          return const ResultWithStatus(status: OcptBlobStatus.ok);
+        }
+
+        return _blobRefusalOf(response);
+      });
+
+  /// Get the blob [blobId] from the relay's blob route.
+  @override
+  Future<ResultWithStatus<OcptBlobStatus, Uint8List>> getBlob(String blobId) => _guardedBlob(
+    () async {
+      final response = await _httpClient.get(_projectUri('blobs/$blobId'), headers: _authHeaders());
+      if (response.statusCode == 200) {
+        return ResultWithStatus(status: OcptBlobStatus.ok, value: response.bodyBytes);
+      }
+
+      return _blobRefusalOf(response);
+    },
+  );
+
+  /// Ask the relay's blob route whether it holds the blob [blobId], without its bytes.
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> hasBlob(String blobId) =>
+      _guardedBlob<Object>(() async {
+        final response = await _httpClient.head(
+          _projectUri('blobs/$blobId'),
+          headers: _authHeaders(),
+        );
+        if (response.statusCode == 200) {
+          return const ResultWithStatus(status: OcptBlobStatus.ok);
+        }
+
+        return _blobRefusalOf(response);
+      });
+
+  /// Get the ids of the blobs the relay holds, from its blobs route.
+  @override
+  Future<ResultWithStatus<OcptBlobStatus, List<String>>> listBlobs() => _guardedBlob(() async {
+    final response = await _httpClient.get(_projectUri('blobs'), headers: _authHeaders());
+    if (response.statusCode != 200) {
+      return _blobRefusalOf(response);
+    }
+
+    return ResultWithStatus(
+      status: OcptBlobStatus.ok,
+      value: (jsonDecode(response.body) as List<dynamic>).cast<String>(),
+    );
+  });
+
   /// Write [opaquePayload] to the `events` socket for the relay to rebroadcast to this project's
   /// other subscribers (`OcptRelayServer._rebroadcastToPeers`).
   ///
@@ -473,6 +544,81 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     }
 
     return result;
+  }
+
+  /// Run [call], answering [OcptBlobStatus.unreachable] with the failure it caught when it throws
+  /// anything at all, as [_guarded] does for the changeset calls.
+  Future<ResultWithStatus<OcptBlobStatus, T>> _guardedBlob<T>(
+    Future<ResultWithStatus<OcptBlobStatus, T>> Function() call,
+  ) async {
+    ResultWithStatus<OcptBlobStatus, T> result;
+    try {
+      result = await call();
+    } catch (error, stackTrace) {
+      result = ResultWithStatus(
+        status: OcptBlobStatus.unreachable,
+        extraInfo: OcptSyncTransportFailure(error: error, stackTrace: stackTrace),
+      );
+    }
+
+    return result;
+  }
+
+  /// Get what a non-2xx [response] of a blob route means.
+  ///
+  /// A `413` and a `507` are the two refusals of an upload. A `404` is told apart three ways: the
+  /// `unknownBlob` of a relay that knows blobs and does not hold this one (in the body, or, for a
+  /// `HEAD`, in the [_errorHeader]); a relay that has no blob route at all, whose router answers a
+  /// `404` that is none of this relay's own errors, no body of ours and no header, which is
+  /// [OcptBlobStatus.unsupported]; and any other sync error, the `unknownProject` of a project the
+  /// relay never heard of, which is a rejection.
+  ResultWithStatus<OcptBlobStatus, T> _blobRefusalOf<T>(http.Response response) {
+    if (response.statusCode == 413) {
+      return const ResultWithStatus(status: OcptBlobStatus.payloadTooLarge);
+    }
+    if (response.statusCode == 507) {
+      return const ResultWithStatus(status: OcptBlobStatus.quotaExceeded);
+    }
+
+    final headerCode = response.headers[_errorHeader];
+    final bodyError = _syncErrorOrNull(response);
+    final code = bodyError?.code.name ?? headerCode;
+    if (response.statusCode == 404 && code == OcptSyncErrorCode.unknownBlob.name) {
+      return const ResultWithStatus(status: OcptBlobStatus.unknownBlob);
+    }
+    if (response.statusCode == 404 && code == null) {
+      return const ResultWithStatus(status: OcptBlobStatus.unsupported);
+    }
+
+    return ResultWithStatus(
+      status: OcptBlobStatus.rejected,
+      extraInfo:
+          bodyError ??
+          OcptSyncError(
+            code: OcptSyncErrorCode.values.firstWhere(
+              (candidate) => candidate.name == code,
+              orElse: () => OcptSyncErrorCode.malformed,
+            ),
+            message: 'the relay refused the call with HTTP ${response.statusCode}',
+          ),
+    );
+  }
+
+  /// Get the [OcptSyncError] [response]'s body is, or null when it is not one.
+  OcptSyncError? _syncErrorOrNull(http.Response response) {
+    OcptSyncError? error;
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        error = OcptSyncError.fromJson(decoded);
+      }
+    } on FormatException {
+      error = null;
+    } on OcptSyncMalformedDataError {
+      error = null;
+    }
+
+    return error;
   }
 
   /// Get the [OcptSyncError] [response]'s body decodes to when [response] is not a 2xx, or null

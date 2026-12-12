@@ -23,6 +23,7 @@ import 'package:open_cine_prod_tools/models/sync/ocpt_sync_merge_failure.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_parked.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_transport_failure.dart';
+import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_session_status.dart';
@@ -70,6 +71,26 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
 
   /// Simulates the relay announcing another replica's own push.
   void pingNewWork() => _newWorkController.add(null);
+
+  /// Answer that the transport carries no blobs.
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> putBlob(String blobId, Uint8List bytes) async =>
+      const StatusWithExtraInfo(status: OcptBlobStatus.unsupported);
+
+  /// Answer that the transport carries no blobs.
+  @override
+  Future<ResultWithStatus<OcptBlobStatus, Uint8List>> getBlob(String blobId) async =>
+      const ResultWithStatus(status: OcptBlobStatus.unsupported);
+
+  /// Answer that the transport carries no blobs.
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> hasBlob(String blobId) async =>
+      const StatusWithExtraInfo(status: OcptBlobStatus.unsupported);
+
+  /// Answer that the transport carries no blobs.
+  @override
+  Future<ResultWithStatus<OcptBlobStatus, List<String>>> listBlobs() async =>
+      const ResultWithStatus(status: OcptBlobStatus.unsupported);
 
   /// Drop the payload.
   @override

@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_sync_session.da
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
@@ -75,6 +76,24 @@ class _SwitchableStorage implements OcptRemoteStorage {
   fetchLatestSnapshot() async => isOnline
       ? inner.fetchLatestSnapshot()
       : const ResultWithStatus(status: OcptRemoteStorageStatus.unreachable);
+
+  /// Forward the blob to the wrapped transport.
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> putBlob(String blobId, Uint8List bytes) =>
+      inner.putBlob(blobId, bytes);
+
+  /// Forward the read to the wrapped transport.
+  @override
+  Future<ResultWithStatus<OcptBlobStatus, Uint8List>> getBlob(String blobId) =>
+      inner.getBlob(blobId);
+
+  /// Forward the check to the wrapped transport.
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> hasBlob(String blobId) => inner.hasBlob(blobId);
+
+  /// Forward the listing to the wrapped transport.
+  @override
+  Future<ResultWithStatus<OcptBlobStatus, List<String>>> listBlobs() => inner.listBlobs();
 
   /// Forward the presence payload while online.
   @override
