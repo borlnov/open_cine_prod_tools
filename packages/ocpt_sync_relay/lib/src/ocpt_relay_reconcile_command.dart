@@ -144,6 +144,12 @@ Future<void> runReconcileCommand(
       enrolmentSecret: enrolmentSecret,
     );
     log('pushed ${result.pushed}, pulled ${result.pulled}');
+    if (!result.blobsSupported) {
+      log('blobs skipped: the upstream relay does not carry blobs');
+    } else {
+      final refused = result.blobsRefused == 0 ? '' : ', ${result.blobsRefused} refused';
+      log('blobs pushed ${result.blobsPushed}, pulled ${result.blobsPulled}$refused');
+    }
   } finally {
     store.close();
     upstream.close();

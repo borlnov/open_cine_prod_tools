@@ -90,5 +90,38 @@ void main() {
       // serving the socket, wired against the same store the test can inspect.
       expect(response.statusCode, 401);
     });
+
+    test('resolves the blob limits from the environment, and defaults them', () {
+      final defaults = buildRelayServerFromEnvironment({
+        relayEnrolmentSecretEnvVar: 'a-secret',
+        relayDbPathEnvVar: ':memory:',
+      });
+      addTearDown(defaults.store.close);
+      final custom = buildRelayServerFromEnvironment({
+        relayEnrolmentSecretEnvVar: 'a-secret',
+        relayDbPathEnvVar: ':memory:',
+        relayMaxBlobBytesEnvVar: '1000',
+        relayBlobQuotaBytesEnvVar: '5000',
+      });
+      addTearDown(custom.store.close);
+
+      expect(defaults.store.maxBlobBytes, defaultRelayMaxBlobBytes);
+      expect(defaults.store.blobQuotaBytes, defaultRelayBlobQuotaBytes);
+      expect(custom.store.maxBlobBytes, 1000);
+      expect(custom.store.blobQuotaBytes, 5000);
+    });
+
+    test('throws ArgumentError when a blob limit is not a positive integer', () {
+      for (final value in ['0', '-1', 'big']) {
+        expect(
+          () => buildRelayServerFromEnvironment({
+            relayEnrolmentSecretEnvVar: 'a-secret',
+            relayDbPathEnvVar: ':memory:',
+            relayMaxBlobBytesEnvVar: value,
+          }),
+          throwsArgumentError,
+        );
+      }
+    });
   });
 }

@@ -2,11 +2,52 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:ocpt_sync_relay/src/ocpt_relay_store.dart';
 import 'package:ocpt_sync_relay/src/ocpt_relay_upstream_client.dart';
 
-/// Reconcile one project's changeset log between a local [OcptRelayStore] (a set relay's own,
+/// What [OcptRelayReconciler.reconcileProject] moved in one run.
+///
+/// The changeset counts are what each side lacked of the other's log. The blob figures are the
+/// same for blobs: what was copied each way, what a side refused (past a cap or a quota), and
+/// whether the upstream knows blobs at all — an older upstream does not, and the run then skips
+/// blobs and says so in [blobsSupported], leaving the changeset reconciliation untouched.
+class OcptRelayReconcileResult {
+  /// How many changesets were genuinely new to the upstream.
+  final int pushed;
+
+  /// How many changesets were genuinely new to this relay.
+  final int pulled;
+
+  /// How many blobs were copied to the upstream.
+  final int blobsPushed;
+
+  /// How many blobs were copied from the upstream.
+  final int blobsPulled;
+
+  /// How many blobs a side refused (over its per-blob cap, or past the project's quota), in either
+  /// direction: they stay missing on that side and are tried again by the next run.
+  final int blobsRefused;
+
+  /// Whether the upstream knows the blob routes; false when it is an older relay, whose blobs were
+  /// then skipped.
+  final bool blobsSupported;
+
+  /// Create a result of the given counts.
+  const OcptRelayReconcileResult({
+    required this.pushed,
+    required this.pulled,
+    this.blobsPushed = 0,
+    this.blobsPulled = 0,
+    this.blobsRefused = 0,
+    this.blobsSupported = true,
+  });
+}
+
+/// Reconcile one project's changeset log and blobs between a local [OcptRelayStore] (a set relay's own,
 /// gathered offline over a shoot) and an upstream relay reached through [upstream] (typically the
 /// production's prep relay) — the whole of the set relay's evening reconciliation.
 ///
@@ -17,6 +58,11 @@ import 'package:ocpt_sync_relay/src/ocpt_relay_upstream_client.dart';
 /// happens here: this class only replicates opaque changeset logs between two relays, exactly as
 /// either relay replicates with any of its own replicas — the app's existing per-column merge is
 /// what makes the two crews' edits converge, once each side has read the other's log.
+///
+/// Blobs follow the changesets: each side lists the blob ids it holds, and the ones the other lacks
+/// are copied across (get, then put), the bytes re-hashed on the way in so a corrupt copy is never
+/// stored under an id that is not its digest. An upstream that does not know the blob routes is
+/// skipped for blobs and reported, never failing the changesets.
 ///
 /// Snapshots are never exchanged: the state a set relay's morning snapshot covers is exactly what
 /// the prep relay already held when the project was handed to it, so the only new work a
@@ -63,7 +109,7 @@ class OcptRelayReconciler {
   ///   upstream again. Skipping this step is harmless in principle
   ///   ([OcptRelayUpstreamClient.appendChangeset] is itself idempotent on `changesetId`) but would
   ///   otherwise report a nonzero `pushed` forever on an otherwise fully reconciled project.
-  Future<({int pushed, int pulled})> reconcileProject({
+  Future<OcptRelayReconcileResult> reconcileProject({
     required String projectId,
     String? enrolmentSecret,
   }) async {
@@ -114,6 +160,74 @@ class OcptRelayReconciler {
       pull: pullCursor,
     );
 
-    return (pushed: toPush.length, pulled: pulled);
+    final blobs = await _reconcileBlobs(projectId);
+
+    return OcptRelayReconcileResult(
+      pushed: toPush.length,
+      pulled: pulled,
+      blobsPushed: blobs.pushed,
+      blobsPulled: blobs.pulled,
+      blobsRefused: blobs.refused,
+      blobsSupported: blobs.supported,
+    );
   }
+
+  /// Copy to [upstream] the blobs of [projectId] it lacks, and from it the ones [store] lacks.
+  Future<({int pushed, int pulled, int refused, bool supported})> _reconcileBlobs(
+    String projectId,
+  ) async {
+    final remote = await upstream.listBlobs(projectId);
+    if (remote.status == OcptRelayBlobStatus.unsupported) {
+      return (pushed: 0, pulled: 0, refused: 0, supported: false);
+    }
+
+    final remoteIds = remote.blobIds.toSet();
+    final localIds = store.listBlobIds(projectId).toSet();
+    var pushed = 0;
+    var pulled = 0;
+    var refused = 0;
+
+    for (final blobId in localIds.difference(remoteIds)) {
+      final bytes = store.getBlob(projectId, blobId);
+      if (bytes == null) {
+        continue;
+      }
+      switch (await upstream.putBlob(projectId, blobId, bytes)) {
+        case OcptRelayBlobStatus.ok:
+          pushed += 1;
+        case OcptRelayBlobStatus.unsupported:
+          return (pushed: pushed, pulled: pulled, refused: refused, supported: false);
+        case OcptRelayBlobStatus.payloadTooLarge:
+        case OcptRelayBlobStatus.quotaExceeded:
+        case OcptRelayBlobStatus.unknownBlob:
+          refused += 1;
+      }
+    }
+
+    for (final blobId in remoteIds.difference(localIds)) {
+      final fetched = await upstream.getBlob(projectId, blobId);
+      final bytes = fetched.bytes;
+      if (fetched.status == OcptRelayBlobStatus.unsupported) {
+        return (pushed: pushed, pulled: pulled, refused: refused, supported: false);
+      }
+      if (bytes == null || !_hashesTo(bytes, blobId)) {
+        // Listed and gone by the time it was asked for, or not the bytes its id says: not copied.
+        continue;
+      }
+      switch (store.putBlob(projectId, blobId, bytes)) {
+        case OcptRelayBlobPutOutcome.stored:
+          pulled += 1;
+        case OcptRelayBlobPutOutcome.alreadyHeld:
+          break;
+        case OcptRelayBlobPutOutcome.tooLarge:
+        case OcptRelayBlobPutOutcome.quotaExceeded:
+          refused += 1;
+      }
+    }
+
+    return (pushed: pushed, pulled: pulled, refused: refused, supported: true);
+  }
+
+  /// Tell whether the SHA-256 of [bytes] is [blobId].
+  bool _hashesTo(Uint8List bytes, String blobId) => sha256.convert(bytes).toString() == blobId;
 }
