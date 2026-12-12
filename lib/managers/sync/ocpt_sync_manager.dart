@@ -14,11 +14,10 @@ import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.d
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_secrets_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_asset_transfer_hub.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_pending_edits_registry.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_file_probe_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_join_ops.dart';
-import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_reader.dart';
-import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_conflict_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_consistency_service.dart';
@@ -159,24 +158,10 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// [_presenceRoster], cancelled when the service stops.
   StreamSubscription<OcptPresenceRoster>? _presenceRosterForwarder;
 
-  /// The running transfer of the files of owned assets, or null when none is running.
-  OcptAssetTransferService? _assetTransfers;
-
-  /// The reader turning the files and the transfer rows into what a device shows, built on first
-  /// use.
-  OcptAssetTransferReader? _assetTransferReader;
-
-  /// Emits when the transfer of a file moved, or when the transfers started or stopped.
-  final StreamController<void> _assetTransferChanges = StreamController<void>.broadcast();
-
-  /// The subscription piping the running transfers' changes onto [_assetTransferChanges].
-  StreamSubscription<void>? _assetTransferForwarder;
-
-  /// The subscription to the running session's status, which makes the transfers catch up.
-  StreamSubscription<OcptSyncStatus>? _assetTransferStatusListener;
-
-  /// This replica's id as the running session was started with, or null when none is running.
-  String? _sessionDeviceId;
+  /// The transfer of the files of owned assets beside the running session.
+  late final OcptAssetTransferHub _assetTransfers = OcptAssetTransferHub(
+    logger: _logger.createSubLogger(subCategory: 'asset_transfers'),
+  );
 
   /// Get the service reading the conflicts of the open project and writing the decisions about
   /// them, built on first use for the same reason [pairingService] is: a caller with no conflict
@@ -253,7 +238,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
 
   /// Emit when a file of an owned asset arrived, was sent or failed, and when the transfers started
   /// or stopped with the session: whoever shows them reads [describeAssetTransfers] again.
-  Stream<void> get assetTransferChanges => _assetTransferChanges.stream;
+  Stream<void> get assetTransferChanges => _assetTransfers.changes;
 
   /// Get the running presence service's current roster, or null when none is running.
   /// [presenceRosterStream] never replays this to a new listener — read this first to seed a fresh
@@ -717,8 +702,8 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// hand); a caller syncing over an [OcptFolderRemoteStorage] instead picks its own stable id,
   /// since a directory has no URL to derive one from.
   ///
-  /// With [projectFilePath], the path of the project file, it also starts an
-  /// [OcptAssetTransferService] over the same [storage]: the files of the owned assets (the
+  /// With [projectFilePath], the path of the project file, it also starts the transfers of an
+  /// [OcptAssetTransferHub] over the same [storage]: the files of the owned assets (the
   /// continuity photos) move between this replica and the relay, and catch up each time the session
   /// is back in sync. See [announceAssetAdded], [prefetchAssets], [requestAssetImage] and
   /// [describeAssetTransfers].
@@ -789,7 +774,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
     _presenceRoster.value = presenceService.roster;
 
     if (projectFilePath != null) {
-      await _startAssetTransfers(
+      await _assetTransfers.start(
         session: session,
         database: database,
         projectFilePath: projectFilePath,
@@ -801,72 +786,19 @@ class OcptSyncManager extends AbsWithLifeCycle {
     _logger.i("A sync session started for project $projectId");
   }
 
-  /// Start the transfer of the files of the owned assets of the project behind [session], and make
-  /// it catch up now when the session is in sync and each time it comes back to it.
-  Future<void> _startAssetTransfers({
-    required OcptSyncSession session,
-    required OcptProjectDatabase database,
-    required String projectFilePath,
-    required OcptRemoteStorage storage,
-    required String deviceId,
-  }) async {
-    final transfers = OcptAssetTransferService(
-      logger: _logger.createSubLogger(subCategory: 'asset_transfer'),
-      database: database,
-      projectFilePath: projectFilePath,
-      storage: storage,
-      pushChangesets: session.pushLocalEditsNow,
-    );
-    _assetTransfers = transfers;
-    _sessionDeviceId = deviceId;
-    transfers.start();
-    _assetTransferForwarder = transfers.changes.listen((_) => _announceAssetTransferChange());
-
-    var hasCaughtUp = false;
-    void onStatus(OcptSyncStatus status) {
-      if (status is OcptSyncStatusInSync) {
-        if (!hasCaughtUp) {
-          hasCaughtUp = true;
-          unawaited(transfers.catchUp());
-        }
-      } else if (status is! OcptSyncStatusSyncing) {
-        hasCaughtUp = false;
-      }
-    }
-
-    onStatus(session.status);
-    _assetTransferStatusListener = session.statusStream.listen(onStatus);
-    _announceAssetTransferChange();
-  }
-
-  /// Tell [assetTransferChanges] that the state of the files moved.
-  void _announceAssetTransferChange() {
-    if (!_assetTransferChanges.isClosed) {
-      _assetTransferChanges.add(null);
-    }
-  }
-
   /// Send the files of the owned asset [assetId], whose row was just written: its thumbnail, then
   /// the changesets, then its image. Answers once they went or could not. Without transfers the
   /// changesets alone are pushed, and a project that is not shared pushes nothing. It never throws.
-  Future<void> announceAssetAdded(String assetId) async {
-    final transfers = _assetTransfers;
-    if (transfers == null) {
-      await pushLocalEditsNow();
-      return;
-    }
-
-    await transfers.noteAssetAdded(assetId);
-  }
+  Future<void> announceAssetAdded(String assetId) =>
+      _assetTransfers.announceAssetAdded(assetId, pushChangesets: pushLocalEditsNow);
 
   /// Fetch ahead the images of the owned assets [assetIds], replacing the ones named before: what a
   /// mode calls for the photos it is about to show. Does nothing for a project that is not shared.
-  void prefetchAssets(Set<String> assetIds) => _assetTransfers?.prefetch(assetIds);
+  void prefetchAssets(Set<String> assetIds) => _assetTransfers.prefetch(assetIds);
 
   /// Fetch the image of the owned asset [assetId] now, and answer how it came out. A project that
   /// is not shared answers [OcptBlobStatus.unsupported].
-  Future<OcptBlobStatus> requestAssetImage(String assetId) async =>
-      await _assetTransfers?.requestImage(assetId) ?? OcptBlobStatus.unsupported;
+  Future<OcptBlobStatus> requestAssetImage(String assetId) => _assetTransfers.requestImage(assetId);
 
   /// Describe what a device shows of the files of the owned assets of [database], the file of the
   /// project at [projectFilePath]: which are on it, which are on their way, which the relay does not
@@ -874,21 +806,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
   Future<OcptAssetTransferOverview> describeAssetTransfers({
     required OcptProjectDatabase database,
     required String projectFilePath,
-  }) {
-    final transfers = _assetTransfers;
-    final reader = _assetTransferReader ??= OcptAssetTransferReader(
-      logger: _logger.createSubLogger(subCategory: 'asset_reader'),
-    );
-
-    return reader.describe(
-      database: database,
-      projectFilePath: projectFilePath,
-      isShared: transfers != null,
-      isRelaySupported: transfers?.isRelaySupported ?? true,
-      downloadingImages: transfers?.downloadingImages ?? const {},
-      ownDeviceId: _sessionDeviceId,
-    );
-  }
+  }) => _assetTransfers.describe(database: database, projectFilePath: projectFilePath);
 
   /// Store [name] as the name of this device, once per app, and write it into the project the
   /// running session keeps in sync, when there is one. A blank [name] forgets the name.
@@ -967,17 +885,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
     await _presenceRosterForwarder?.cancel();
     _presenceRosterForwarder = null;
 
-    await _assetTransferStatusListener?.cancel();
-    _assetTransferStatusListener = null;
-    await _assetTransferForwarder?.cancel();
-    _assetTransferForwarder = null;
-    final transfers = _assetTransfers;
-    _assetTransfers = null;
-    _sessionDeviceId = null;
-    await transfers?.stop();
-    if (transfers != null) {
-      _announceAssetTransferChange();
-    }
+    await _assetTransfers.stop();
 
     final session = _syncSession;
     _syncSession = null;
@@ -1056,7 +964,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
     await _syncStatus.disposeLifeCycle();
     await _appliedChanges.close();
     await _localEdits.close();
-    await _assetTransferChanges.close();
+    await _assetTransfers.dispose();
     await _presenceRoster.disposeLifeCycle();
     await _pairingService?.disposeLifeCycle();
     await snapshotService.disposeLifeCycle();
