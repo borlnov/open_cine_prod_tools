@@ -42,6 +42,7 @@ OcptOnSetContinuitySheet _continuity({
   sections: const [
     (
       title: "Props",
+      photos: [],
       rows: [(id: "n1", body: "Mug in the left hand", shotCode: "2B", character: "Marc")],
     ),
   ],
@@ -49,6 +50,8 @@ OcptOnSetContinuitySheet _continuity({
   onFilterChanged: onFilterChanged ?? (_) {},
   onNoteTapped: onNoteTapped,
   onNoteRequested: onNoteRequested,
+  onPhotoRequested: null,
+  onPhotoTapped: null,
   onAllShotsRequested: () {},
   onClosed: () {},
 );

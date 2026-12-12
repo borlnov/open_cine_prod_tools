@@ -15,6 +15,8 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_encoder.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_picker.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
@@ -29,6 +31,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+import '../../../../../on_set_photo_test_doubles.dart';
 
 /// The screenplay every scenario starts from: two sequences.
 const onSetScenarioScreenplay =
@@ -219,6 +222,9 @@ class OnSetScenarioHarness {
     WidgetTester tester, {
     Size size = const Size(390, 844),
     OcptOnSetMetrics metrics = OcptOnSetMetrics.touch,
+    OcptOnSetPhotoPicker? photoPicker,
+    OcptOnSetPhotoEncoder? photoEncoder,
+    bool isMobile = true,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -226,7 +232,16 @@ class OnSetScenarioHarness {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     routerManager.isNavigatorMounted = true;
-    await tester.pumpWidget(wrap(OcptOnSetMode(metrics: metrics)));
+    await tester.pumpWidget(
+      wrap(
+        OcptOnSetMode(
+          metrics: metrics,
+          photoPicker: photoPicker ?? FakeOnSetPhotoPicker(),
+          photoEncoder: photoEncoder ?? FakeOnSetPhotoEncoder(),
+          isMobile: isMobile,
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 

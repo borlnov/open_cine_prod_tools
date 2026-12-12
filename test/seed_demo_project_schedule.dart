@@ -2,11 +2,17 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:typed_data';
+
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_notes_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_encoder.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photos_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_sound_only_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_tags_service.dart';
@@ -31,6 +37,7 @@ Future<void> seedSchedule({
   required String cafeSetId,
   required Map<String, String> crewIds,
   required OcptProjectDatabase database,
+  required String projectFilePath,
   required String harbourId,
   required String pierSetId,
   required Map<String, String> roleIdByName,
@@ -350,6 +357,73 @@ Future<void> seedSchedule({
         body: "Jacket open, collar up",
       )
       .okOrFail;
+
+  // Three continuity photos, small generated JPEGs written beside the project file the way the app
+  // writes the ones it takes: one on the whole sequence, two on the shot being shot.
+  final assetsService = OcptAssetsService(
+    logger: const SilentLogger(),
+    deviceId: scheduleService.deviceId,
+  );
+  final photosService = OcptOnSetPhotosService(
+    logger: const SilentLogger(),
+    deviceId: scheduleService.deviceId,
+    assetsService: assetsService,
+  );
+  Future<void> addPhoto({
+    String? sceneId,
+    String? shotId,
+    required OcptOnSetTopic topic,
+    String? roleId,
+    required String caption,
+    required int red,
+    required int green,
+    required int blue,
+  }) async {
+    final image = img.Image(width: 1600, height: 1200);
+    img.fill(image, color: img.ColorRgb8(red, green, blue));
+    final encoded = ocptEncodeOnSetPhoto(
+      Uint8List.fromList(img.encodeJpg(image, quality: 80)),
+      alreadyReduced: true,
+    )!;
+    await photosService
+        .addPhoto(
+          database: database,
+          projectFilePath: projectFilePath,
+          photo: encoded,
+          sceneId: sceneId,
+          shotId: shotId,
+          topic: topic,
+          roleId: roleId,
+          caption: caption,
+        )
+        .maybeValueOrFail;
+  }
+
+  await addPhoto(
+    sceneId: sceneIds[0],
+    topic: OcptOnSetTopic.setDressing,
+    caption: "Nets on the pier",
+    red: 70,
+    green: 110,
+    blue: 150,
+  );
+  await addPhoto(
+    shotId: shotOfTheDay,
+    topic: OcptOnSetTopic.props,
+    roleId: media.wearers.first.roleId,
+    caption: "Rope, right hand",
+    red: 150,
+    green: 120,
+    blue: 70,
+  );
+  await addPhoto(
+    shotId: shotOfTheDay,
+    topic: OcptOnSetTopic.costume,
+    caption: "Jacket, collar up",
+    red: 60,
+    green: 60,
+    blue: 80,
+  );
 
   // A second shot of the day is shot without sound: its take has no line of the recorder, so the
   // recorder's counter stays where it was.

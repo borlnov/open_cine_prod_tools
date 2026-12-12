@@ -1,0 +1,77 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_image_format.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_photo_caption.dart';
+import 'package:path/path.dart' as p;
+
+/// Run the tests of the rules that resolve and name a file the app owns.
+void main() {
+  group('ocptAssetLocalPathOf', () {
+    test('an absolute path is a reference and comes back as it is', () {
+      final absolute = p.join(p.separator, 'photos', 'marc.png');
+
+      expect(ocptAssetLocalPathOf(p.join(p.separator, 'work', 'movie.ocpt'), absolute), absolute);
+    });
+
+    test('a relative path is resolved beside the project file', () {
+      final project = p.join(p.separator, 'work', 'movie.ocpt');
+
+      expect(
+        ocptAssetLocalPathOf(project, 'assets/abc/0123.jpg'),
+        p.join(p.separator, 'work', 'assets', 'abc', '0123.jpg'),
+      );
+    });
+
+    test('an empty path stays empty', () {
+      expect(ocptAssetLocalPathOf(p.join(p.separator, 'work', 'movie.ocpt'), ''), '');
+    });
+
+    test('a windows absolute path is a reference', () {
+      expect(ocptIsOwnedAssetPath(r'C:\photos\marc.png'), isFalse);
+      expect(ocptIsOwnedAssetPath('assets/abc/0123.jpg'), isTrue);
+      expect(ocptIsOwnedAssetPath(''), isFalse);
+    });
+  });
+
+  group('ocptOnSetPhotoRelativePath', () {
+    test('names the file after the asset and the short digest', () {
+      final digest = 'a' * 64;
+
+      final path = ocptOnSetPhotoRelativePath(assetId: 'id-1', contentDigest: digest);
+
+      expect(path, 'assets/id-1/${'a' * ocptOnSetPhotoShortDigestLength}.jpg');
+      expect(
+        ocptOnSetPhotoThumbnailPathOf(path),
+        'assets/id-1/${'a' * ocptOnSetPhotoShortDigestLength}.thumb.jpg',
+      );
+    });
+  });
+
+  group('ocptIsJpeg', () {
+    test('reads the first bytes', () {
+      expect(ocptIsJpeg(Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0])), isTrue);
+      expect(ocptIsJpeg(Uint8List.fromList([0x89, 0x50, 0x4E, 0x47])), isFalse);
+      expect(ocptIsJpeg(Uint8List(0)), isFalse);
+    });
+  });
+
+  group('ocptOnSetPhotoCaption', () {
+    test('joins the character, the subject and the typed label', () {
+      expect(
+        ocptOnSetPhotoCaption(characterName: 'Marc', subject: '2B', label: ' left hand '),
+        'Marc · 2B · left hand',
+      );
+    });
+
+    test('leaves out what is empty', () {
+      expect(ocptOnSetPhotoCaption(subject: '2B'), '2B');
+      expect(ocptOnSetPhotoCaption(characterName: ' '), '');
+    });
+  });
+}
