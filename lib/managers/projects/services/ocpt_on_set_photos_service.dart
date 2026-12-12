@@ -23,8 +23,9 @@ import 'package:uuid/uuid.dart';
 ///
 /// A photo is about **exactly one of a sequence, a shot and a take**. Its files are written
 /// once and never modified or deleted (`OcptOnSetPhotoStore`); taking a photo off buries its row,
-/// and a shot or a take that is deleted buries its photos (`OcptOnSetPhotoOps`). The row itself is minted and
-/// buried by [OcptAssetsService], the only place that creates or tombstones an asset reference.
+/// and a shot or a take that is deleted buries its photos (`OcptOnSetPhotoOps`). The row itself is
+/// minted and buried by [OcptAssetsService], the only place that creates or tombstones an asset
+/// reference.
 class OcptOnSetPhotosService extends AbsOcptService {
   /// Resolves the device id every stamp this service makes carries — see [OcptDeviceIdGetter].
   final OcptDeviceIdGetter deviceId;

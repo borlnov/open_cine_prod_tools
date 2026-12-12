@@ -43,6 +43,9 @@ const permanentServiceExceptions = <String, String>{
   'catch:OcptOnSetPhotoEncoder.encode':
       'Answers null for a picture that cannot be decoded or that fails in its isolate, which the '
       'photos bloc turns into a refusal notice; it reads and writes no row.',
+  'catch:_decodeOrNull':
+      'Answers null for bytes a decoder throws on, which the encoder turns into a refusal; it '
+      'reads and writes no row.',
   'catch:OcptPlatformOnSetPhotoPicker.pick':
       'Answers a failed pick for a platform plugin that threw, which the photos bloc turns into a '
       'notice; it reads and writes no row.',

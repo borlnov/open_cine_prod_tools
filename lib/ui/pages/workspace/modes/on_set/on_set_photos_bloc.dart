@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:act_platform_manager/act_platform_manager.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_picker.dart';
@@ -312,6 +313,7 @@ class OcptOnSetPhotosBloc
   }
 
   /// Run [removal] on [database] as an immediate write, and answer what it answered.
+  @useResult
   Future<OcptDatabaseOutcome> _removeThrough(
     OcptProjectDatabase database,
     Future<OcptDatabaseOutcome> Function(OcptProjectDatabase database) removal,
