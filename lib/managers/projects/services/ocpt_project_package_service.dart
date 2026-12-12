@@ -124,6 +124,10 @@ class OcptProjectPackageService extends AbsOcptService {
   /// both handed in by the caller: this service reads the database for its rows, never for the
   /// facts a manager already holds.
   ///
+  /// With [leavesOutDigestedFiles], the files of the owned assets whose row carries a
+  /// `content_digest` are not packaged and not reported as missing: what a snapshot does, since a
+  /// device that joins downloads them by digest afterwards.
+  ///
   /// The archive is streamed to disk entry by entry, never assembled in memory. An existing file at
   /// [packageFilePath] is replaced — the caller got that path from a native save dialog, which has
   /// already asked.
@@ -133,6 +137,7 @@ class OcptProjectPackageService extends AbsOcptService {
     required String projectName,
     required String appVersion,
     required DateTime exportedAt,
+    bool leavesOutDigestedFiles = false,
   }) async {
     if (!File(projectFilePath).existsSync()) {
       logger.e("A project can't be packaged: no such file");
@@ -165,6 +170,7 @@ class OcptProjectPackageService extends AbsOcptService {
           projectFilePath: projectFilePath,
           packaged: packaged,
           skipped: skipped,
+          leavesOutDigestedFiles: leavesOutDigestedFiles,
         );
       } finally {
         staged.dispose();
@@ -719,8 +725,14 @@ class OcptProjectPackageService extends AbsOcptService {
     required String projectFilePath,
     required List<OcptPackagedAsset> packaged,
     required List<OcptSkippedAsset> skipped,
+    required bool leavesOutDigestedFiles,
   }) {
+    final digested = leavesOutDigestedFiles ? _digestedAssetIds(staged) : const <String>{};
     for (final row in _liveAssetRows(staged)) {
+      if (digested.contains(row.id) && ocptIsOwnedAssetPath(row.path)) {
+        continue;
+      }
+
       if (!_referencedFileExists(projectFilePath, row.path)) {
         skipped.add(OcptSkippedAsset(assetId: row.id, label: row.label, originalPath: row.path));
         continue;
@@ -737,6 +749,24 @@ class OcptProjectPackageService extends AbsOcptService {
       packaged.add(OcptPackagedAsset(assetId: row.id, entry: entry, originalPath: row.path));
       staged.execute("UPDATE assets SET path = ? WHERE id = ?", [entry, row.id]);
     }
+  }
+
+  /// Get the ids of the live assets of [database] whose row carries the digest of its file, or none
+  /// when the file predates the column.
+  Set<String> _digestedAssetIds(Database database) {
+    final hasColumn = database
+        .select("PRAGMA table_info('assets')")
+        .any((column) => column["name"] == "content_digest");
+    if (!hasColumn) {
+      return const {};
+    }
+
+    return {
+      for (final row in database.select(
+        "SELECT id FROM assets WHERE is_deleted = 0 AND content_digest IS NOT NULL",
+      ))
+        row["id"] as String,
+    };
   }
 
   /// Add the image of the owned asset [assetId] at [path], and its thumbnail when the file is
