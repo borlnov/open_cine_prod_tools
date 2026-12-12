@@ -117,15 +117,6 @@ class OcptOnSetPhotosBloc
     add(const OcptOnSetPhotoTransfersChangedEvent());
   }
 
-  /// Stop listening to the transfers, then close.
-  @override
-  Future<void> close() async {
-    await _transfersSubscription?.cancel();
-    _transfersSubscription = null;
-
-    return super.close();
-  }
-
   /// Close the viewer when the photo it shows is gone, and the sheet of a new photo when the shot
   /// it was about is.
   @override
@@ -284,7 +275,9 @@ class OcptOnSetPhotosBloc
         roleId: roleId,
         caption: caption,
       );
-      addedId = added.value;
+      if (!added.isError) {
+        addedId = added.value;
+      }
 
       return OcptDatabaseOutcome(status: added.status, extraInfo: added.extraInfo);
     });
@@ -457,5 +450,14 @@ class OcptOnSetPhotosBloc
     Emitter<OcptOnSetPhotosState> emitter,
   ) async {
     emitter(state.copyWithWriteErrorDismissed());
+  }
+
+  /// Stop listening to the transfers, then close.
+  @override
+  Future<void> close() async {
+    await _transfersSubscription?.cancel();
+    _transfersSubscription = null;
+
+    return super.close();
   }
 }

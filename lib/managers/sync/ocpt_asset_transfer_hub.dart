@@ -150,16 +150,16 @@ class OcptAssetTransferHub {
     );
   }
 
-  /// Stop the transfers and close [changes].
-  Future<void> dispose() async {
-    await stop();
-    await _changes.close();
-  }
-
   /// Tell [changes] that the state of the files moved.
   void _announce() {
     if (!_changes.isClosed) {
       _changes.add(null);
     }
+  }
+
+  /// Stop the transfers and close [changes].
+  Future<void> dispose() async {
+    await stop();
+    await _changes.close();
   }
 }

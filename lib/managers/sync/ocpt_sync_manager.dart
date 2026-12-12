@@ -801,8 +801,8 @@ class OcptSyncManager extends AbsWithLifeCycle {
   Future<OcptBlobStatus> requestAssetImage(String assetId) => _assetTransfers.requestImage(assetId);
 
   /// Describe what a device shows of the files of the owned assets of [database], the file of the
-  /// project at [projectFilePath]: which are on it, which are on their way, which the relay does not
-  /// hold. A project with no running session is described as not shared.
+  /// project at [projectFilePath]: which are on it, which are on their way, which the relay does
+  /// not hold. A project with no running session is described as not shared.
   Future<OcptAssetTransferOverview> describeAssetTransfers({
     required OcptProjectDatabase database,
     required String projectFilePath,

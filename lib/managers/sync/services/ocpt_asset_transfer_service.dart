@@ -35,8 +35,9 @@ const ocptDefaultAssetRetryDelays = [
 ///   finds its thumbnail already there.
 /// - **On receive**: a thumbnail is fetched as soon as the row of its asset is on this device (the
 ///   table of assets is watched). A relay that does not hold it yet answers "unknown blob", and the
-///   fetch is tried again after [retryDelays], then at each ping of [OcptRemoteStorage.newWorkStream].
-///   An image is fetched ahead for the assets [prefetch] names, and on demand for [requestImage].
+///   fetch is tried again after [retryDelays], then at each ping of
+///   [OcptRemoteStorage.newWorkStream]. An image is fetched ahead for the assets [prefetch] names,
+///   and on demand for [requestImage].
 /// - **On connection** ([catchUp]): the blobs the relay lacks are uploaded, and what is wanted and
 ///   missing here is fetched.
 ///
@@ -52,8 +53,8 @@ class OcptAssetTransferService extends AbsOcptService {
   /// How long a burst of changes waits before [changes] announces it.
   static const _announceDelay = Duration(milliseconds: 100);
 
-  /// How long a burst of writes to the assets, or of pings, waits before the files they call for are
-  /// looked for.
+  /// How long a burst of writes to the assets, or of pings, waits before the files they call for
+  /// are looked for.
   static const _scanDelay = Duration(milliseconds: 200);
 
   /// The project's writable file.
@@ -178,8 +179,8 @@ class OcptAssetTransferService extends AbsOcptService {
     }
   }
 
-  /// Send the files of the asset [assetId], which was just added: the thumbnail, then the changesets
-  /// ([pushChangesets]), then the image. Answers once the image went, or could not.
+  /// Send the files of the asset [assetId], which was just added: the thumbnail, then the
+  /// changesets ([pushChangesets]), then the image. Answers once the image went, or could not.
   ///
   /// What could not go (no connection, a relay that is full) stays to be sent by the next
   /// [catchUp]; an asset with no files to move is left alone.
@@ -385,7 +386,7 @@ class OcptAssetTransferService extends AbsOcptService {
     return status;
   }
 
-  /// Try the blob [digest] again after the delay its failures so far call for, if there is one left.
+  /// Try the blob [digest] again after the delay its failures so far call for, if one is left.
   Future<void> _scheduleRetry(String digest, String relativePath, {required bool isImage}) async {
     final records = await OcptAssetTransferOps.loadRecords(database);
     final attempts = records[digest]?.attempts ?? 0;
@@ -494,8 +495,8 @@ class OcptAssetTransferService extends AbsOcptService {
     });
   }
 
-  /// Run [body], logging by type what it throws: nothing a transfer does may reach the caller, since
-  /// the project is in use and a photo missing is a state to show, not an error.
+  /// Run [body], logging by type what it throws: nothing a transfer does may reach the caller,
+  /// since the project is in use and a photo missing is a state to show, not an error.
   Future<void> _guarded(String operation, Future<void> Function() body) async {
     try {
       await body();

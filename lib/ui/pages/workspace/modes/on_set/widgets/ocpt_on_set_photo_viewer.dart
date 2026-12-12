@@ -16,8 +16,8 @@ import 'package:open_cine_prod_tools/types/ocpt_asset_transfer_state.dart';
 ///
 /// The viewer asks to be closed and, when [onDeleteRequested] is not null, to delete the photo;
 /// the delete button is withheld under a read-only preview. An image missing from this device is
-/// a normal state: a grey screen says so. When only the thumbnail is on this device and the image is
-/// being downloaded (`transfer`), the viewer shows the thumbnail enlarged and blurred under a
+/// a normal state: a grey screen says so. When only the thumbnail is on this device and the image
+/// is being downloaded (`transfer`), the viewer shows the thumbnail enlarged and blurred under a
 /// progress ring, and the sharp image replaces it once it is there; when the relay does not hold
 /// the image yet, it says so instead of the ring.
 class OcptOnSetPhotoViewer extends StatelessWidget {

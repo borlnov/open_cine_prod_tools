@@ -64,13 +64,6 @@ class TestDevice {
   /// Class constructor
   TestDevice._(this.directory, this.database);
 
-  /// Create a device in a new temporary folder.
-  static Future<TestDevice> create() async {
-    final directory = await Directory.systemTemp.createTemp('ocpt_asset_transfer_');
-
-    return TestDevice._(directory, OcptProjectDatabase(File('${directory.path}/movie.ocpt')));
-  }
-
   /// Write the row of [photo], and its files when [withFiles].
   Future<void> addPhoto(TestPhoto photo, {bool withFiles = true}) async {
     await database
@@ -102,6 +95,13 @@ class TestDevice {
   /// Tell whether the file at [relativePath] is on this device.
   bool has(String relativePath) =>
       File(ocptAssetLocalPathOf(projectFilePath, relativePath)).existsSync();
+
+  /// Create a device in a new temporary folder.
+  static Future<TestDevice> create() async {
+    final directory = await Directory.systemTemp.createTemp('ocpt_asset_transfer_');
+
+    return TestDevice._(directory, OcptProjectDatabase(File('${directory.path}/movie.ocpt')));
+  }
 
   /// Close the project file and remove the folder.
   Future<void> close() async {
