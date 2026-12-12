@@ -396,9 +396,10 @@ when the push at once stops working and never because the machine was slow.
 
   A relay too old to carry files is said once, in a banner at the top of the gallery (`This relay
   does not carry photos yet`), and the tiles show the files as they are. The empty line is
-  `Nothing to match yet. Take a photo of what must be identical in the next shot.` Under a read-only preview the two footer buttons and the
-  delete button are withheld; a photo can still be looked at. The viewer fills the mode's body, the
-  bottom bar and the shell staying visible, as every other sheet does.
+  `Nothing to match yet. Take a photo of what must be identical in the next shot.` Under a
+  read-only preview the two footer buttons and the delete button are withheld; a photo can still
+  be looked at. The viewer fills the mode's body, the bottom bar and the shell staying visible, as
+  every other sheet does.
 - Three control heights only, which depend on the pointer and never on the width of the window.
   `OcptOnSetMetrics` (`lib/constants/ocpt_on_set_metrics.dart`, a `ThemeExtension`) holds two
   instances: `touch` (48 for a chip or an icon button, 56 for a list row, a secondary button or a
