@@ -55,6 +55,7 @@ class OcptOnSetTakeNotes extends StatelessWidget {
                 SizedBox(
                   height: metrics.small,
                   child: InputChip(
+                    visualDensity: ocptOnSetSmallDensity(metrics),
                     label: Text(ocptTakeTagText(tr, tag, state.media)),
                     onDeleted: isReadOnly
                         ? null

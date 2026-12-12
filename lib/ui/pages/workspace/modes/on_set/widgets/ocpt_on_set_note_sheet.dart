@@ -160,6 +160,7 @@ class _OcptOnSetNoteSheetState extends State<OcptOnSetNoteSheet> {
                       SizedBox(
                         height: metrics.small,
                         child: ChoiceChip(
+                          visualDensity: ocptOnSetSmallDensity(metrics),
                           label: Text(character.name, maxLines: 1),
                           selected: widget.roleId == character.roleId,
                           showCheckmark: false,

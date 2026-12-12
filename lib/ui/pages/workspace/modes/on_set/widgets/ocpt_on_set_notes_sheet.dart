@@ -254,6 +254,7 @@ class _OcptOnSetNotesPlaced extends StatelessWidget {
                   final tag = sheet.placedTags[index];
 
                   return InputChip(
+                    visualDensity: ocptOnSetSmallDensity(metrics),
                     label: Text(tag.text),
                     onDeleted: () => sheet.onTagRemoved(tag.id),
                   );
@@ -321,6 +322,7 @@ class _OcptOnSetNotesLists extends StatelessWidget {
                 SizedBox(
                   height: metrics.small,
                   child: ActionChip(
+                    visualDensity: ocptOnSetSmallDensity(metrics),
                     label: Text(offer.text),
                     onPressed: offer.isNoted ? null : () => sheet.onChoicePicked(offer.choice),
                   ),

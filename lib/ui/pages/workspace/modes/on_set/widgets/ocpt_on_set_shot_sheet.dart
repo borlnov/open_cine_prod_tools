@@ -290,6 +290,7 @@ class _OcptOnSetShotSheetCharacters extends StatelessWidget {
             children: [
               for (final character in characters)
                 FilterChip(
+                  visualDensity: ocptOnSetSmallDensity(metrics),
                   label: Text(character.name),
                   selected: shot.characterRoleIds.contains(character.roleId),
                   onSelected: toggle == null ? null : (_) => toggle(character.roleId),

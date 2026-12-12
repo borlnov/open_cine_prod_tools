@@ -133,7 +133,9 @@ const double ocptModeSwitcherHeight = 64;
 /// (`ocptOnSetLargeButtonStyle`), and their label is [OcptOnSetTypography.mediumLabel]. An outlined
 /// button, the ordinary one, is a raised surface with a 1 px outline, a filled button is the accent
 /// action and a text button stays transparent. Icon buttons are [OcptOnSetMetrics.small] square,
-/// and a list tile is [OcptOnSetMetrics.medium] high.
+/// and a list tile is [OcptOnSetMetrics.medium] high. A segmented button is
+/// [OcptOnSetMetrics.small] high through its density, which a chip, whose theme has none, takes
+/// from `ocptOnSetSmallDensity` itself.
 ThemeData ocptOnSetThemeOf(
   ThemeData base,
   OcptOnSetMetrics metrics, {
@@ -143,6 +145,11 @@ ThemeData ocptOnSetThemeOf(
   final medium = Size(metrics.medium, metrics.medium);
   final small = Size(metrics.small, metrics.small);
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+  // Below the interactive minimum, a chip or a segment padded to it would be squeezed back into
+  // its box and draw its label low; at or above it, the padding is what makes it that high.
+  final tapTarget = metrics.small < kMinInteractiveDimension
+      ? MaterialTapTargetSize.shrinkWrap
+      : MaterialTapTargetSize.padded;
 
   ButtonStyle? tall(ButtonStyle? style) => (style ?? const ButtonStyle()).copyWith(
     minimumSize: WidgetStatePropertyAll(medium),
@@ -172,7 +179,14 @@ ThemeData ocptOnSetThemeOf(
         visualDensity: VisualDensity.standard,
       ),
     ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: (base.segmentedButtonTheme.style ?? const ButtonStyle()).copyWith(
+        tapTargetSize: tapTarget,
+        visualDensity: ocptOnSetSmallDensity(metrics),
+      ),
+    ),
     listTileTheme: base.listTileTheme.copyWith(minTileHeight: metrics.medium),
+    materialTapTargetSize: tapTarget,
     visualDensity: VisualDensity.standard,
     extensions: [
       ...base.extensions.values.where((e) => e is! OcptOnSetMetrics && e is! OcptOnSetTypography),
@@ -181,6 +195,14 @@ ThemeData ocptOnSetThemeOf(
     ],
   );
 }
+
+/// Get the visual density that brings a chip or a segment of the on-set mode down to
+/// [OcptOnSetMetrics.small], so that its label stays centred: both are 40 px high at the standard
+/// density once shrink-wrapped (a chip counts half the adjustment from 34 px, which lands on the
+/// same height), and a fixed box smaller than that would push their label down. A touch platform,
+/// whose small height reaches the interactive minimum, keeps the standard density.
+VisualDensity ocptOnSetSmallDensity(OcptOnSetMetrics metrics) =>
+    VisualDensity(vertical: ((metrics.small - 40) / 4).clamp(VisualDensity.minimumDensity, 0));
 
 /// Get the style of a decision button of the on-set mode — one that decides or creates — which is
 /// [OcptOnSetMetrics.large] high, the one height [ocptOnSetThemeOf] leaves to be asked for, with

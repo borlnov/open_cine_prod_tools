@@ -187,6 +187,7 @@ class _OcptOnSetContinuityFilterChip extends StatelessWidget {
       child: SizedBox(
         height: metrics.small,
         child: ChoiceChip(
+          visualDensity: ocptOnSetSmallDensity(metrics),
           label: Text(label, maxLines: 1),
           selected: isSelected,
           showCheckmark: false,

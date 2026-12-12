@@ -5,6 +5,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 
@@ -126,6 +127,7 @@ class _OcptOnSetAllShotsSheetState extends State<OcptOnSetAllShotsSheet> {
               SizedBox(
                 height: metrics.small,
                 child: FilterChip(
+                  visualDensity: ocptOnSetSmallDensity(metrics),
                   label: Text(tr.onSetAllShotsShotOnly, maxLines: 1),
                   selected: widget.isShotOnly,
                   onSelected: (_) => widget.onShotOnlyToggled(),
@@ -147,6 +149,7 @@ class _OcptOnSetAllShotsSheetState extends State<OcptOnSetAllShotsSheet> {
                         PopupMenuItem(value: sequence.sceneId, child: Text(sequence.heading)),
                     ],
                     child: Chip(
+                      visualDensity: ocptOnSetSmallDensity(metrics),
                       label: Text(
                         chosen.isEmpty ? tr.onSetAllShotsSequenceChip : chosen.first.heading,
                         maxLines: 1,

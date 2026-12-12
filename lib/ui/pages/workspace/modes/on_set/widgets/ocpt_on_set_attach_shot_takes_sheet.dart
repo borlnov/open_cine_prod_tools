@@ -4,6 +4,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 
@@ -51,6 +52,7 @@ class OcptOnSetAttachShotTakesSheet extends StatelessWidget {
               SizedBox(
                 height: metrics.small,
                 child: ActionChip(
+                  visualDensity: ocptOnSetSmallDensity(metrics),
                   label: Text(tr.onSetSoundOnlyAnyTake),
                   onPressed: pick == null ? null : () => pick(null),
                 ),
@@ -59,6 +61,7 @@ class OcptOnSetAttachShotTakesSheet extends StatelessWidget {
                 SizedBox(
                   height: metrics.small,
                   child: ActionChip(
+                    visualDensity: ocptOnSetSmallDensity(metrics),
                     label: Text('$number'),
                     onPressed: pick == null ? null : () => pick(number),
                   ),
