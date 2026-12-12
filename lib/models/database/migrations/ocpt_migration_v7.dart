@@ -62,8 +62,9 @@ Future<void> ocptMigrateToSchemaV7({
   }
 }
 
-/// Add [column] to [table] unless the file already holds it: a file opened by an earlier build of
-/// this same schema version may have been given the column already.
+/// Add [column] to [table] unless the file already holds it: an older file built from the current
+/// table definitions and trimmed back to its own version, as the migration tests build theirs, may
+/// keep it.
 Future<void> _addColumnIfMissing(
   Migrator migrator,
   OcptProjectDatabase database,
