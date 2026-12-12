@@ -93,6 +93,7 @@ String? _enumLabel(Tr tr, String column, String raw) => switch (column) {
   ),
   'recording_inputs.kind' => _named(OcptMicKind.values, raw, (v) => ocptMicKindLabel(tr, v)),
   'on_set_notes.topic' => _named(OcptOnSetTopic.values, raw, (v) => ocptOnSetTopicLabel(tr, v)),
+  'assets.topic' => _named(OcptOnSetTopic.values, raw, (v) => ocptOnSetTopicLabel(tr, v)),
   'shots.status' => _named(OcptShotStatus.values, raw, (v) => ocptShotStatusLabel(tr, v)),
   'shots.soundOnlyKind' || 'takes.soundOnlyKind' => _named(
     OcptSoundOnlyKind.values,
@@ -208,6 +209,7 @@ String _assetKindLabel(Tr tr, OcptAssetKind kind) => switch (kind) {
   OcptAssetKind.receipt => tr.conflictValueAssetKindReceipt,
   OcptAssetKind.storyboardPanelImage => tr.conflictValueAssetKindStoryboardPanelImage,
   OcptAssetKind.floorPlanUnderlay => tr.conflictValueAssetKindFloorPlanUnderlay,
+  OcptAssetKind.onSetPhoto => tr.conflictValueAssetKindOnSetPhoto,
 };
 
 /// Get the grammatical gender the kind of object a row of [tableName] is takes in a sentence.

@@ -404,9 +404,15 @@ const _ocptConflictPolicy = <String, _OcptTablePolicy>{
     short: {'status', 'auditioned_on'},
     ignored: {'id', 'role_id', 'person_id', 'sort_key', 'is_deleted'},
   ),
+  // The columns an on-set photo adds follow the two rules the table already follows. What the
+  // person edits afterwards, the topic and the character it is listed under, is merged as
+  // `short`. What it is about (`scene_id`, `shot_id`, `take_id`) is the subject of the row, which never changes
+  // after it is created, like the owner columns before them, and the file's identity
+  // (`content_digest`, `thumbnail_digest`, `byte_length`) is written once with the row and names
+  // bytes nobody edits: both are `ignored`.
   'assets': (
     longText: <String>{},
-    short: {'kind', 'path', 'label', 'valid_from', 'valid_until'},
+    short: {'kind', 'path', 'label', 'valid_from', 'valid_until', 'topic', 'role_id'},
     ignored: {
       'id',
       'added_at',
@@ -415,6 +421,12 @@ const _ocptConflictPolicy = <String, _OcptTablePolicy>{
       'location_id',
       'element_id',
       'budget_entry_id',
+      'scene_id',
+      'shot_id',
+      'take_id',
+      'content_digest',
+      'thumbnail_digest',
+      'byte_length',
       'is_deleted',
     },
   ),

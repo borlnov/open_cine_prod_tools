@@ -36,4 +36,11 @@ enum OcptAssetKind {
   ///
   /// Sets none of the four owner columns either, for the same reason [storyboardPanelImage] does.
   floorPlanUnderlay,
+
+  /// A continuity photo taken or imported on set, a file the app owns and wrote next to the
+  /// project (`docs/adr/0039-owned-photos-next-to-the-project.md`).
+  ///
+  /// Sets none of the four owner columns: it is about one of `assets.sceneId`, `assets.shotId` and
+  /// `assets.takeId`, under an `assets.topic`.
+  onSetPhoto,
 }

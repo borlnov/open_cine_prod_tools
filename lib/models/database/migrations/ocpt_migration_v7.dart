@@ -24,7 +24,9 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 /// - creates the synchronised `take_tags`, the notes of a take, one row per tag (in the version
 ///   payload);
 /// - creates the synchronised `on_set_notes`, the continuity notes of a sequence or of a shot (in
-///   the version payload).
+///   the version payload);
+/// - adds the eight columns an on-set photo gives `assets` (its subject, its character, its topic,
+///   the digests of its two files and the size of its image), each only when the file lacks it.
 ///
 /// Additive for the data (`docs/adr/0007-schema-migration-policy.md`): the columns have a
 /// default and the table starts empty, so every existing row reads it at that default, and no row
@@ -45,4 +47,34 @@ Future<void> ocptMigrateToSchemaV7({
   await migrator.createTable(database.ocptTakeScenesTable);
   await migrator.createTable(database.ocptTakeTagsTable);
   await migrator.createTable(database.ocptOnSetNotesTable);
+  final assets = database.ocptAssetsTable;
+  for (final column in [
+    assets.sceneId,
+    assets.shotId,
+    assets.takeId,
+    assets.roleId,
+    assets.topic,
+    assets.contentDigest,
+    assets.thumbnailDigest,
+    assets.byteLength,
+  ]) {
+    await _addColumnIfMissing(migrator, database, assets, column);
+  }
+}
+
+/// Add [column] to [table] unless the file already holds it: a file opened by an earlier build of
+/// this same schema version may have been given the column already.
+Future<void> _addColumnIfMissing(
+  Migrator migrator,
+  OcptProjectDatabase database,
+  TableInfo<Table, dynamic> table,
+  GeneratedColumn<Object> column,
+) async {
+  final existing = await database
+      .customSelect('PRAGMA table_info("${table.actualTableName}")')
+      .get();
+  final hasColumn = existing.any((row) => row.read<String>('name') == column.name);
+  if (!hasColumn) {
+    await migrator.addColumn(table, column);
+  }
 }

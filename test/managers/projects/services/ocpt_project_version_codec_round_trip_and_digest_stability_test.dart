@@ -126,7 +126,14 @@ void main() {
       expect(roundTripped.sceneSets.map((row) => row.isDeleted), [false, true]);
       expect(roundTripped.elements.map((row) => row.isDeleted), [false, true]);
       expect(roundTripped.sceneElements.map((row) => row.isDeleted), [false, true]);
-      expect(roundTripped.assets.map((row) => row.isDeleted), [false, true, false, false, false]);
+      expect(roundTripped.assets.map((row) => row.isDeleted), [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+      ]);
       expect(roundTripped.storyboardPanels.map((row) => row.isDeleted), [false, true]);
       expect(roundTripped.storyboardAnnotations.map((row) => row.isDeleted), [false, true]);
       expect(roundTripped.floorPlanSets.map((row) => row.isDeleted), [false, true]);

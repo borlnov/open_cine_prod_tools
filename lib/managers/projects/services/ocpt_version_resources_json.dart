@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_location_availability_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/types/ocpt_permit_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_candidate_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
@@ -599,6 +600,14 @@ abstract final class OcptVersionResourcesJson {
     OcptVersionJsonProductionKeys.budgetEntryIdKey: row.budgetEntryId,
     OcptVersionJsonProductionKeys.validFromKey: row.validFrom?.toIso8601String(),
     OcptVersionJsonProductionKeys.validUntilKey: row.validUntil?.toIso8601String(),
+    OcptVersionJsonKeys.sceneIdKey: row.sceneId,
+    OcptVersionJsonKeys.shotIdKey: row.shotId,
+    OcptVersionJsonProductionKeys.takeIdKey: row.takeId,
+    OcptVersionJsonProductionKeys.roleIdKey: row.roleId,
+    OcptVersionJsonProductionKeys.topicKey: row.topic?.name,
+    OcptVersionJsonProductionKeys.contentDigestKey: row.contentDigest,
+    OcptVersionJsonProductionKeys.thumbnailDigestKey: row.thumbnailDigest,
+    OcptVersionJsonProductionKeys.byteLengthKey: row.byteLength,
   };
 
   /// Parse one `assets` row.
@@ -631,6 +640,27 @@ abstract final class OcptVersionResourcesJson {
     validUntil: OcptVersionJsonReader.readNullableDateTime(
       json,
       OcptVersionJsonProductionKeys.validUntilKey,
+    ),
+    sceneId: OcptVersionJsonReader.readNullableString(json, OcptVersionJsonKeys.sceneIdKey),
+    shotId: OcptVersionJsonReader.readNullableString(json, OcptVersionJsonKeys.shotIdKey),
+    takeId: OcptVersionJsonReader.readNullableString(json, OcptVersionJsonProductionKeys.takeIdKey),
+    roleId: OcptVersionJsonReader.readNullableString(json, OcptVersionJsonProductionKeys.roleIdKey),
+    topic: OcptVersionJsonReader.readNullableEnum(
+      json,
+      OcptVersionJsonProductionKeys.topicKey,
+      OcptOnSetTopic.values.asNameMap(),
+    ),
+    contentDigest: OcptVersionJsonReader.readNullableString(
+      json,
+      OcptVersionJsonProductionKeys.contentDigestKey,
+    ),
+    thumbnailDigest: OcptVersionJsonReader.readNullableString(
+      json,
+      OcptVersionJsonProductionKeys.thumbnailDigestKey,
+    ),
+    byteLength: OcptVersionJsonReader.readNullableInt(
+      json,
+      OcptVersionJsonProductionKeys.byteLengthKey,
     ),
   );
 

@@ -4,10 +4,14 @@
 
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_asset_kind_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_on_set_topic_converter.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_budget_entries_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_elements_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_locations_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_people_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_scenes_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_shots_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_takes_table.dart';
 
 /// A binary file the resources mode refers to — a headshot, a scouting photo, a signed release —
 /// **by path, never by embedding it**: see `docs/adr/0013-binary-assets-referenced-by-path.md` for
@@ -30,6 +34,14 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_people_table.da
 /// asset instead of the asset pointing back — `storyboard_panels.imageAssetId`,
 /// `floor_plan_sets.underlayAssetId` — so a row of either kind has nothing to list from the asset's
 /// side, and sets none of the four rather than gaining a fifth.
+///
+/// **One kind is a file the app owns**: `OcptAssetKind.onSetPhoto`, a continuity photo taken or
+/// imported on set (`docs/adr/0039-owned-photos-next-to-the-project.md`). Its [path] is **relative
+/// to the `.ocpt`** (`assets/<assetId>/<digest>.jpg`, its thumbnail the sibling `….thumb.jpg`), the
+/// app wrote the file once and never modifies or deletes it, and removing the photo tombstones the
+/// row and leaves the file. It sets none of the four owners above: it is about exactly one of
+/// [sceneId], [shotId] and [takeId], carries the topic and the character that tell the continuity
+/// view where to list it, and [label] is its caption.
 ///
 /// **Expect noise from `build_runner`.** The first three of those columns point back at tables that
 /// themselves point here (`people.photoAssetId`, `locations.permitAssetId`,
@@ -107,6 +119,37 @@ class OcptAssetsTable extends Table {
 
   /// Get the date this asset's document stops being valid, or null. See [validFrom].
   DateTimeColumn get validUntil => dateTime().nullable()();
+
+  /// Get the sequence this on-set photo is about, or null. Exactly one of [sceneId], [shotId] and
+  /// [takeId] is set on an `OcptAssetKind.onSetPhoto`, and none on any other kind.
+  ///
+  /// Added by schema version 7 (`ocptMigrateToSchemaV7`).
+  TextColumn get sceneId => text().nullable().references(OcptScenesTable, #id)();
+
+  /// Get the shot this on-set photo is about, or null. See [sceneId].
+  TextColumn get shotId => text().nullable().references(OcptShotsTable, #id)();
+
+  /// Get the take this on-set photo is about, or null. See [sceneId].
+  TextColumn get takeId => text().nullable().references(OcptTakesTable, #id)();
+
+  /// Get the character this on-set photo shows, or null when it names none.
+  ///
+  /// A plain column rather than a foreign key: the roles table already reaches this one through
+  /// its own photo, and drift leaves a reference that closes such a loop out of the schema.
+  TextColumn get roleId => text().nullable()();
+
+  /// Get the topic this on-set photo is listed under, or null on any other kind.
+  TextColumn get topic => text().nullable().map(const OcptOnSetTopicConverter())();
+
+  /// Get the SHA-256 of the image file of an on-set photo, as lowercase hex, or null on any other
+  /// kind. It names the file's bytes, whichever device holds them.
+  TextColumn get contentDigest => text().nullable()();
+
+  /// Get the SHA-256 of the thumbnail file of an on-set photo, as lowercase hex, or null.
+  TextColumn get thumbnailDigest => text().nullable()();
+
+  /// Get the size in bytes of the image file of an on-set photo, or null.
+  IntColumn get byteLength => integer().nullable()();
 
   /// {@macro drift.Table.primaryKey}
   @override

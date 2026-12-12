@@ -231,6 +231,7 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
     'recording_inputs.kind',
     'take_media.verdict',
     'on_set_notes.topic',
+    'assets.topic',
     'people.image_rights_status',
     'person_unavailabilities.slot',
     'roles.kind',
@@ -300,6 +301,7 @@ const _ocptFieldReferenceTargets = <String, String>{
   'takes.set_id': 'sets',
   'recording_inputs.role_id': 'roles',
   'on_set_notes.role_id': 'roles',
+  'assets.role_id': 'roles',
 };
 
 /// How a value is read: its kind, and for a reference the table of the row it names.

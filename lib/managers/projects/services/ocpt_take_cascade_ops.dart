@@ -4,6 +4,7 @@
 
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_note_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_media_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_scene_ops.dart';
@@ -16,7 +17,8 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_sound_only_take.dart';
 abstract final class OcptTakeCascadeOps {
   /// Tombstone every live take of [shotIds], and the lines its recording devices wrote on each and
   /// its links to sequences and its tags: a take is a take of its shot and has no meaning without
-  /// it, and a line belongs to its take. The continuity notes about those shots go with them.
+  /// it, and a line belongs to its take. The continuity notes and the on-set photos about
+  /// those shots go with them, and the photos about a buried take.
   ///
   /// **A sound-only take improvised on set is not a take of the shot** it is attached to: it stays,
   /// and only loses that attachment, and the one to a take that goes with the shot.
@@ -36,6 +38,12 @@ abstract final class OcptTakeCascadeOps {
     }
 
     await OcptOnSetNoteOps.tombstoneNotesOfShots(
+      database: database,
+      shotIds: shotIds,
+      stamps: stamps,
+    );
+
+    await OcptOnSetPhotoOps.tombstonePhotosOfShots(
       database: database,
       shotIds: shotIds,
       stamps: stamps,
@@ -66,6 +74,11 @@ abstract final class OcptTakeCascadeOps {
       stamps: stamps,
     );
     await OcptTakeTagOps.tombstoneTagsOfTakes(
+      database: database,
+      takeIds: buriedIds,
+      stamps: stamps,
+    );
+    await OcptOnSetPhotoOps.tombstonePhotosOfTakes(
       database: database,
       takeIds: buriedIds,
       stamps: stamps,

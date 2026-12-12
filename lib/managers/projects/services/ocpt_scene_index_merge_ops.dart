@@ -41,6 +41,8 @@ abstract final class OcptSceneIndexMergeOps {
   ///   `floor_plan_symbols`: each row is its own object, so each one is simply re-pointed.
   /// - `on_set_notes`: a continuity note about *source* (its `sceneId` set) is its own object too,
   ///   and is re-pointed.
+  /// - `assets`: an on-set photo about *source* (its `sceneId` set) is its own object too, and is
+  ///   re-pointed.
   ///
   /// The fold is also recorded, as a `scene_folds` row (*source* folded into *target*), so that a
   /// row another replica writes later under *source* follows *target*.
@@ -179,6 +181,20 @@ abstract final class OcptSceneIndexMergeOps {
       await _write(
         database: database,
         table: database.ocptOnSetNotesTable,
+        rowId: row.id,
+        current: row,
+        next: row.copyWith(sceneId: Value(targetSceneId)),
+        stamps: stamps,
+      );
+    }
+
+    final photos = await (database.select(
+      database.ocptAssetsTable,
+    )..where((table) => table.sceneId.equals(sourceSceneId) & table.isDeleted.not())).get();
+    for (final row in photos) {
+      await _write(
+        database: database,
+        table: database.ocptAssetsTable,
         rowId: row.id,
         current: row,
         next: row.copyWith(sceneId: Value(targetSceneId)),

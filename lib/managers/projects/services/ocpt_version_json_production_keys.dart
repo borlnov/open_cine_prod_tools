@@ -599,6 +599,18 @@ abstract final class OcptVersionJsonProductionKeys {
   /// from payload format 5 on.
   static const topicKey = "topic";
 
+  /// This is the key used to stringify or parse an `assets.contentDigest` column from a JSON
+  /// object, from payload format 5 on.
+  static const contentDigestKey = "contentDigest";
+
+  /// This is the key used to stringify or parse an `assets.thumbnailDigest` column from a JSON
+  /// object, from payload format 5 on.
+  static const thumbnailDigestKey = "thumbnailDigest";
+
+  /// This is the key used to stringify or parse an `assets.byteLength` column from a JSON object,
+  /// from payload format 5 on.
+  static const byteLengthKey = "byteLength";
+
   /// This is the key used to stringify or parse an `on_set_notes.body` column from a JSON object,
   /// from payload format 5 on.
   static const bodyKey = "body";

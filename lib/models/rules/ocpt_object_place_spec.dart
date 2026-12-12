@@ -97,6 +97,9 @@ final Map<String, OcptPlaceSpec> _ocptPlaceSpecs = {
       ('location_id', 'locations'),
       ('element_id', 'elements'),
       ('budget_entry_id', 'budget_entries'),
+      ('shot_id', 'shots'),
+      ('scene_id', 'scenes'),
+      ('take_id', 'takes'),
     ],
     reverseParents: [
       ('storyboard_panels', 'image_asset_id'),

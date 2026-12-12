@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_version_payload.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_weekday_mask.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_target_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_day_part_slot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
@@ -685,6 +686,23 @@ List<OcptAssetRow> richAssets() => [
     addedAt: DateTime.utc(2026, 4, 2),
     sortKey: "o",
     isDeleted: false,
+  ),
+  // An on-set photo the app owns: a path relative to the project file, its subject, its topic and
+  // character, and the identity of its two files.
+  OcptAssetRow(
+    id: "asset-6",
+    kind: OcptAssetKind.onSetPhoto,
+    path: "assets/asset-6/0123456789abcdef.jpg",
+    label: "Rope, right hand",
+    addedAt: DateTime.utc(2026, 4, 3),
+    sortKey: "p",
+    isDeleted: false,
+    sceneId: "scene-1",
+    roleId: "role-1",
+    topic: OcptOnSetTopic.props,
+    contentDigest: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    thumbnailDigest: "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+    byteLength: 123456,
   ),
 ];
 

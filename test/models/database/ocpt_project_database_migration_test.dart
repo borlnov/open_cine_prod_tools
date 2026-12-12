@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_role_id.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_key.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
@@ -97,6 +98,75 @@ void main() {
     final userVersion = await database.customSelect('PRAGMA user_version').getSingle();
     expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);
   });
+
+  test(
+    'a v6 database migrates to v7, gaining the eight columns of an on-set photo on assets',
+    () async {
+      final tempDir = Directory.systemTemp.createTempSync('ocpt_migration_v6_assets_test_');
+      addTearDown(() => tempDir.delete(recursive: true));
+      final filePath = p.join(tempDir.path, 'movie.ocpt');
+      final seeded = OcptProjectDatabase(File(filePath));
+      await seeded
+          .into(seeded.ocptAssetsTable)
+          .insert(
+            OcptAssetsTableCompanion.insert(
+              id: 'asset1',
+              kind: OcptAssetKind.locationPhoto,
+              path: '/photos/kitchen.jpg',
+              addedAt: DateTime(2026),
+            ),
+          );
+      await seeded.close();
+      // A v6 `assets` table is the current one without the eight columns.
+      final raw = sqlite3.open(filePath);
+      const added = {
+        'scene_id',
+        'shot_id',
+        'take_id',
+        'role_id',
+        'topic',
+        'content_digest',
+        'thumbnail_digest',
+        'byte_length',
+      };
+      final kept = [
+        for (final row in raw.select('PRAGMA table_info(assets)'))
+          if (!added.contains(row['name'])) row['name'] as String,
+      ];
+      raw
+        ..execute('CREATE TABLE assets_v6 AS SELECT ${kept.join(', ')} FROM assets')
+        ..execute('DROP TABLE assets')
+        ..execute('ALTER TABLE assets_v6 RENAME TO assets')
+        ..execute('ALTER TABLE shots DROP COLUMN is_mos')
+        ..execute('ALTER TABLE shots DROP COLUMN sound_only_kind')
+        ..execute('DROP TABLE on_set_notes')
+        ..execute('DROP TABLE take_tags')
+        ..execute('DROP TABLE take_scenes')
+        ..execute('DROP TABLE take_media')
+        ..execute('DROP TABLE media_loads')
+        ..execute('DROP TABLE recording_inputs')
+        ..execute('DROP TABLE recording_devices')
+        ..execute('DROP TABLE takes')
+        ..execute('DROP TABLE active_shots')
+        ..execute('PRAGMA user_version = 6')
+        ..dispose();
+
+      final migrated = OcptProjectDatabase(File(filePath));
+      addTearDown(migrated.close);
+
+      final asset = await migrated.select(migrated.ocptAssetsTable).getSingle();
+      expect(asset.id, 'asset1');
+      expect(asset.path, '/photos/kitchen.jpg');
+      expect(asset.sceneId, isNull);
+      expect(asset.shotId, isNull);
+      expect(asset.takeId, isNull);
+      expect(asset.roleId, isNull);
+      expect(asset.topic, isNull);
+      expect(asset.contentDigest, isNull);
+      expect(asset.thumbnailDigest, isNull);
+      expect(asset.byteLength, isNull);
+    },
+  );
 
   test('a v6 database migrates to v7, keeping its shots and gaining the sound columns, the '
       'active shots, the takes, the recording devices and their microphones', () async {
