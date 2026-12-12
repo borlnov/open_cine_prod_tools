@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_encoder.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 
@@ -33,6 +35,27 @@ class OcptOnSetPhotoStore {
       ocptAssetLocalPathOf(projectFilePath, ocptOnSetPhotoThumbnailPathOf(imagePath)),
       photo.thumbnailBytes,
     );
+  }
+
+  /// Write the [bytes] a relay sent as the file at [relativePath] of the project file
+  /// [projectFilePath], **only when they hash to [digest]**, and answer whether they were kept.
+  ///
+  /// A file already there is left alone and counts as kept, and a download that does not match its
+  /// digest is dropped, so that a file under a name is always the file that name stands for. The
+  /// write is the same as an added photo's: a temporary name, then a rename.
+  Future<bool> writeDownloaded({
+    required String projectFilePath,
+    required String relativePath,
+    required Uint8List bytes,
+    required String digest,
+  }) async {
+    if (sha256.convert(bytes).toString() != digest) {
+      return false;
+    }
+
+    await _writeOnce(ocptAssetLocalPathOf(projectFilePath, relativePath), bytes);
+
+    return true;
   }
 
   /// Write [bytes] at [target] unless a file is already there.

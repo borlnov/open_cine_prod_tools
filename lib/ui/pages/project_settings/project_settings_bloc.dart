@@ -473,6 +473,7 @@ class OcptProjectSettingsBloc extends BlocForMixin<OcptProjectSettingsState>
             deviceId: deviceId,
             relayId: OcptSyncManager.relayIdFor(pairing),
             storage: syncManager.openRelayRemoteStorage(pairing, row.projectId),
+            projectFilePath: project.path,
           );
         }
       }

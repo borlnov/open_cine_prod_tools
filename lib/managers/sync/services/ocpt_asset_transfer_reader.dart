@@ -1,0 +1,113 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_ops.dart';
+import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_transfer_state_of.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_asset_transfer_entry.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_transfer_failure.dart';
+
+/// Tell what a device shows of the files of every owned asset of a project: which files are on it,
+/// which the relay is known to hold, and which the relay was asked for and does not hold.
+///
+/// It reads and never writes, and holds nothing: whether the project is shared and what the running
+/// transfers are doing is handed in by the caller, so that a project with no session at all is
+/// described too (nothing travels, the files are shown as they are).
+class OcptAssetTransferReader extends AbsOcptService {
+  /// How many times the relay must have been asked for a thumbnail, and not held it, before the
+  /// thumbnail is told "not on the relay" rather than "on its way": the first try and the three
+  /// that follow it.
+  static const attemptsBeforeNotOnRelay = 4;
+
+  /// Class constructor
+  const OcptAssetTransferReader({required super.logger});
+
+  /// Describe the files of every owned asset of [database], whose project file is
+  /// [projectFilePath].
+  ///
+  /// [isShared] says a sync session is running and [isRelaySupported] that its relay carries files;
+  /// [downloadingImages] holds the digests of the images being downloaded and [ownDeviceId] is this
+  /// replica's id. The device that added an asset is read from the stamp of its path, and named by
+  /// `sync_devices` when it is another one and has a name.
+  Future<OcptAssetTransferOverview> describe({
+    required OcptProjectDatabase database,
+    required String projectFilePath,
+    required bool isShared,
+    required bool isRelaySupported,
+    required Set<String> downloadingImages,
+    required String? ownDeviceId,
+  }) async {
+    final isTransferring = isShared && isRelaySupported;
+    final files = await OcptAssetTransferOps.loadOwnedFiles(database);
+    final records = await OcptAssetTransferOps.loadRecords(database);
+    final authors = isTransferring ? await _authorsOf(database) : const <String, String>{};
+    final names = isTransferring ? await _deviceNames(database) : const <String, String>{};
+
+    final entries = <String, OcptAssetTransferEntry>{};
+    for (final asset in files) {
+      final isThumbnailOnDevice = _exists(projectFilePath, asset.thumbnailPath);
+      final isImageOnDevice = _exists(projectFilePath, asset.imagePath);
+      final thumbnailRecord = asset.thumbnailDigest == null ? null : records[asset.thumbnailDigest];
+      final imageRecord = records[asset.imageDigest];
+      final author = authors[asset.assetId];
+      entries[asset.assetId] = OcptAssetTransferEntry(
+        state: ocptAssetTransferStateOf(
+          isTransferring: isTransferring,
+          isThumbnailOnDevice: isThumbnailOnDevice,
+          isImageOnDevice: isImageOnDevice,
+          isImageOnRelay: imageRecord?.uploadedAt != null,
+          isThumbnailNotOnRelay: _isNotOnRelay(thumbnailRecord),
+        ),
+        isImageDownloading: downloadingImages.contains(asset.imageDigest),
+        isImageNotOnRelay: isTransferring && !isImageOnDevice && _isNotOnRelay(imageRecord),
+        isThumbnailOnDevice: isThumbnailOnDevice,
+        isImageOnDevice: isImageOnDevice,
+        deviceName: author == null || author == ownDeviceId ? null : names[author],
+      );
+    }
+
+    return OcptAssetTransferOverview(
+      isRelayWithoutBlobs: isShared && !isRelaySupported,
+      entries: entries,
+    );
+  }
+
+  /// Tell whether [record] says the relay was asked for the blob enough times and does not hold it.
+  bool _isNotOnRelay(OcptAssetBlobTransferRow? record) =>
+      record != null &&
+      record.failure == OcptAssetTransferFailure.unknownBlob.name &&
+      record.attempts >= attemptsBeforeNotOnRelay;
+
+  /// Tell whether the file at [relativePath] is on this device.
+  bool _exists(String projectFilePath, String relativePath) =>
+      File(ocptAssetLocalPathOf(projectFilePath, relativePath)).existsSync();
+
+  /// Get the id of the device that wrote the path of each asset, by asset id.
+  Future<Map<String, String>> _authorsOf(OcptProjectDatabase database) async {
+    final rows =
+        await (database.select(database.ocptRowFieldVersionsTable)..where(
+              (table) => table.targetTableName.equals('assets') & table.columnName.equals('path'),
+            ))
+            .get();
+
+    return {for (final row in rows) row.rowId: row.deviceId};
+  }
+
+  /// Get the name each device goes by, by device id, for those that have one.
+  Future<Map<String, String>> _deviceNames(OcptProjectDatabase database) async {
+    final rows = await (database.select(
+      database.ocptSyncDevicesTable,
+    )..where((table) => table.isDeleted.equals(false))).get();
+
+    return {
+      for (final row in rows)
+        if (row.displayName.isNotEmpty) row.deviceId: row.displayName,
+    };
+  }
+}
