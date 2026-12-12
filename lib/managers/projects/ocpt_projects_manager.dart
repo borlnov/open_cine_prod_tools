@@ -34,6 +34,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_notes_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photos_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_sound_only_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_tags_service.dart';
@@ -111,9 +112,8 @@ class OcptProjectsManagerBuilder extends AbsLifeCycleFactory<OcptProjectsManager
 class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings {
   /// The extension used by project files, without the leading dot.
   ///
-  /// The one definition lives in [ocptProjectFileExtension], which the package service reads too:
-  /// a service may not import this manager, and the extension restated on the way down is one that
-  /// could drift from the file this manager actually writes.
+  /// The one definition lives in [ocptProjectFileExtension], which the package service reads too: a
+  /// service may not import this manager, and a restated extension could drift from it.
   static const projectFileExtension = ocptProjectFileExtension;
 
   /// The logger category linked to this manager.
@@ -222,6 +222,9 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// The service used to read and write the continuity notes.
   final OcptOnSetNotesService onSetNotesService;
 
+  /// The service used to read and write the continuity photos taken or imported on set.
+  final OcptOnSetPhotosService onSetPhotosService;
+
   /// The takes being timed and when each started, kept while the on-set mode is left.
   final OcptTakeTimers takeTimers;
 
@@ -265,14 +268,11 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// be freely settable back to null whenever it's closed.
   late final ValueKeeperWithStream<OcptOpenProjectModel?> _currentProject;
 
-  /// Get the running build's own app version — see [_appVersion]'s own doc comment for where it
-  /// comes from and why it defaults the way it does.
+  /// Get the running build's own app version — see [_appVersion] for where it comes from.
   ///
-  /// Exposed alongside it rather than duplicated: the Partager screen's own pairing call
-  /// (`docs/architecture/sync.md`) stamps a freshly published snapshot with this same
-  /// version, through `OcptSyncManager.pairProjectToRelay`, and reading it here is what keeps that
-  /// one string from drifting out of step with what [createProject] and `_gateOnFileFormat` already
-  /// stamp into a project file.
+  /// Exposed rather than duplicated: the pairing call of `OcptSyncManager.pairProjectToRelay`
+  /// stamps its snapshot with this same string, which [createProject] and `_gateOnFileFormat`
+  /// stamp into a project file too (`docs/architecture/sync.md`).
   String get appVersion => _appVersion;
 
   /// Get the project currently open, or null if none is.
@@ -291,16 +291,14 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
 
   /// Class constructor
   ///
-  /// [appLanguageCode] is the injectable seam over reading the app's own UI language, defaulting to
-  /// [LocalesManager]'s `currentLocale`, and read only when a project is created
-  /// (`_defaultScreenplayLanguageForAppLocale`) — never when this manager is built, so a test only
-  /// needs to hand one in when it creates a project.
+  /// [appLanguageCode] is the injectable seam over the app's own UI language, defaulting to
+  /// [LocalesManager]'s `currentLocale` and read only when a project is created
+  /// (`_defaultScreenplayLanguageForAppLocale`), never when this manager is built.
   ///
-  /// [platformManager] is not resolved through [globalGetIt] like the managers above:
-  /// [PlatformManager]'s own constructor is a synchronous, side-effect-free read of the real
-  /// platform, so building one directly here is exactly as correct as the registered singleton
-  /// would be, and it keeps this manager's own tests from having to register it —
-  /// `OcptExportManager`'s own constructor follows the same reasoning.
+  /// [platformManager] is not resolved through [globalGetIt]: [PlatformManager]'s constructor is a
+  /// synchronous, side-effect-free read of the real platform, so building one here is as correct as
+  /// the registered singleton and spares this manager's tests from registering it, as
+  /// `OcptExportManager`'s constructor does.
   OcptProjectsManager({
     OcptPropertiesManager? propertiesManager,
     OcptAppLanguageCodeGetter? appLanguageCode,
@@ -371,6 +369,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
        onSetSoundOnlyService = services.onSetSoundOnlyService,
        onSetTagsService = services.onSetTagsService,
        onSetNotesService = services.onSetNotesService,
+       onSetPhotosService = services.onSetPhotosService,
        takeTimers = OcptTakeTimers(),
        scheduleService = services.scheduleService;
 
@@ -407,6 +406,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     await onSetSoundOnlyService.initLifeCycle();
     await onSetTagsService.initLifeCycle();
     await onSetNotesService.initLifeCycle();
+    await onSetPhotosService.initLifeCycle();
 
     _logger.i("The projects manager started");
   }
@@ -926,8 +926,8 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     },
   );
 
-  /// Update the recent-projects entry for the [currentProject] so it carries the episode count
-  /// the project holds right now. Does nothing when no project is open.
+  /// Update the recent-projects entry of the [currentProject] with its current episode count, doing
+  /// nothing when no project is open.
   @useResult
   Future<OcptDatabaseOutcome> recordCurrentProjectEpisodeCount() =>
       OcptProjectEpisodeOps.recordOpenProjectEpisodeCount(
@@ -965,6 +965,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     }
 
     await _currentProject.disposeLifeCycle();
+    await onSetPhotosService.disposeLifeCycle();
     await onSetNotesService.disposeLifeCycle();
     await onSetTagsService.disposeLifeCycle();
     await onSetSoundOnlyService.disposeLifeCycle();
