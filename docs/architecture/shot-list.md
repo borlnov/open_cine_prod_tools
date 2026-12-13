@@ -378,18 +378,21 @@ Two columns of `shots` (schema v7, payload format 5) record what a recording wit
   `OcptFloorPlanSetElementShape`) — plus every movement and camera-move arrow, straight or, once
   bent at its own handle, a quadratic bezier. `OcptFloorPlanCanvasPainter` (the screen) and
   `OcptFloorPlanPdfService` (the floor plans PDF) both only draw what the sheet says, so screen and
-  paper can never disagree about what a plan looks like. **Geometry is stored in metres**
-  (ADR 0031): every symbol's position, footprint and the underlay's own frame are real numbers of
-  metres, and the **default character footprint, 0.5 m, is the implicit ruler** — an always-visible
-  reference silhouette and a scale bar (`ocptFloorPlanScaleBarLengthM`, rounded to a "nice" `1 m`,
-  `2 m`, `5 m` and their decades) sit at the canvas's own corner, both reflecting the current zoom —
-  a **view concern kept out of the synchronised model entirely**: two replicas at different zooms
-  never generate a conflict over it. There is no calibration dialog: a room is sized against the
-  silhouette, and an imported underlay is dragged and resized until its own doors and tables match
-  it. A **metrics toggle** overlays the distance from the selected symbol to every other visible one
-  of the set (and camera-to-subject for a selected camera), from the very same pure rule
-  (`ocptFloorPlanDistanceM`), with its own inline help paragraph behind a real button rather than a
-  tooltip — a tooltip's tap trigger needs a long press once it sits behind a checkbox row, which
+  paper can never disagree about what a plan looks like. The painter, with the metric line and the
+  live override it reads, lives in `lib/ui/widgets/` rather than under this mode, since the on-set
+  mode paints a read-only plan with it and a mode never imports another mode's widgets.
+  **Geometry is stored in metres** (ADR 0031): every symbol's position, footprint and the
+  underlay's own frame are real numbers of metres, and the **default character footprint, 0.5 m,
+  is the implicit ruler** — an always-visible reference silhouette and a scale bar
+  (`ocptFloorPlanScaleBarLengthM`, rounded to a "nice" `1 m`, `2 m`, `5 m` and their decades) sit
+  at the canvas's own corner, both reflecting the current zoom — a **view concern kept out of the
+  synchronised model entirely**: two replicas at different zooms never generate a conflict over
+  it. There is no calibration dialog: a room is sized against the silhouette, and an imported
+  underlay is dragged and resized until its own doors and tables match it. A **metrics toggle**
+  overlays the distance from the selected symbol to every other visible one of the set (and
+  camera-to-subject for a selected camera), from the very same pure rule
+  (`ocptFloorPlanDistanceM`), with its own inline help paragraph behind a real button rather than
+  a tooltip — a tooltip's tap trigger needs a long press once it sits behind a checkbox row, which
   never reaches a touch device.
 
   **The Resources set line and the reveal.** A set's own sheet, in the resources mode's location

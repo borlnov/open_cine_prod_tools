@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_canvas_painter.dart'
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_floor_plan_canvas_painter.dart'
     show OcptFloorPlanCanvasPainter;
 
 /// A live, in-progress edit of one symbol's geometry — the drag preview `OcptFloorPlanCanvas` feeds
