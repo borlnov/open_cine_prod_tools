@@ -5,6 +5,8 @@
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
+import 'package:open_cine_prod_tools/models/ocpt_floor_plan_sheet.dart';
+import 'package:open_cine_prod_tools/models/ocpt_floor_plan_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_note.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_photo.dart';
@@ -18,7 +20,9 @@ import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_tag.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_floor_plan.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_selection_cause.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
@@ -55,6 +59,9 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
 
   /// The path of the image of the first storyboard panel of each shot that has one, by shot id.
   final Map<String, String> storyboardThumbnailPathByShotId;
+
+  /// The floor plan sets of each episode's sequences, in the order of [episodes].
+  final List<OcptFloorPlanSnapshot> floorPlans;
 
   /// The shot being shot on each day, keyed by the day's id.
   final Map<String, OcptActiveShot> activeShots;
@@ -100,6 +107,12 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
 
   /// The size of the text, a preference of this device.
   final OcptOnSetTextSize textSize;
+
+  /// The role the mode is shown for, a preference of this device.
+  final OcptOnSetRole role;
+
+  /// Whether the takes sheet, when it is the open one, opens on its sound-only segment.
+  final bool isTakesOnSounds;
 
   /// {@macro open_cine_prod_tools.MixinOcptModeState.reloadEpoch}
   @override
@@ -189,6 +202,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     required this.shotLists,
     required this.episodes,
     this.storyboardThumbnailPathByShotId = const {},
+    this.floorPlans = const [],
     required this.activeShots,
     required this.takesByShotId,
     this.soundOnlyTakes = const [],
@@ -203,6 +217,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     required this.consultedShotId,
     required this.panel,
     required this.textSize,
+    this.role = OcptOnSetRole.scriptSupervisor,
+    this.isTakesOnSounds = false,
     required this.reloadEpoch,
     required this.selectionEpoch,
     required this.selectionCause,
@@ -217,6 +233,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
       shotLists = const [],
       episodes = const [],
       storyboardThumbnailPathByShotId = const {},
+      floorPlans = const [],
       activeShots = const {},
       takesByShotId = const {},
       soundOnlyTakes = const [],
@@ -231,6 +248,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
       consultedShotId = null,
       panel = OcptOnSetPanel.none,
       textSize = OcptOnSetTextSize.normal,
+      role = OcptOnSetRole.scriptSupervisor,
+      isTakesOnSounds = false,
       reloadEpoch = 0,
       selectionEpoch = 0,
       selectionCause = OcptOnSetSelectionCause.none;
@@ -278,6 +297,23 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     return null;
   }
 
+  /// Get the floor plan drawn for the shot [shotId], or null when its sequence has none.
+  OcptFloorPlanSheet? floorPlanSheetOf(String shotId) {
+    final sequence = sequenceOfShot(shotId);
+    final shotList = shotListOfShot(shotId);
+    if (sequence == null || shotList == null) {
+      return null;
+    }
+
+    for (final snapshot in floorPlans) {
+      if (snapshot.screenplayId == shotList.screenplayId) {
+        return ocptOnSetFloorPlanSheetOf(snapshot: snapshot, sequence: sequence, shotId: shotId);
+      }
+    }
+
+    return null;
+  }
+
   /// Get the live tags of the take [takeId], in the order they sit on it.
   List<OcptTakeTag> tagsOf(String takeId) => [
     for (final tag in tags)
@@ -302,6 +338,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     List<OcptShotListSnapshot>? shotLists,
     List<OcptEpisode>? episodes,
     Map<String, String>? storyboardThumbnailPathByShotId,
+    List<OcptFloorPlanSnapshot>? floorPlans,
     Map<String, OcptActiveShot>? activeShots,
     Map<String, List<OcptTake>>? takesByShotId,
     List<OcptTake>? soundOnlyTakes,
@@ -318,6 +355,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     bool forceConsultedShotIdValue = false,
     OcptOnSetPanel? panel,
     OcptOnSetTextSize? textSize,
+    OcptOnSetRole? role,
+    bool? isTakesOnSounds,
     int? reloadEpoch,
     int? selectionEpoch,
     OcptOnSetSelectionCause? selectionCause,
@@ -330,6 +369,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     episodes: episodes ?? this.episodes,
     storyboardThumbnailPathByShotId:
         storyboardThumbnailPathByShotId ?? this.storyboardThumbnailPathByShotId,
+    floorPlans: floorPlans ?? this.floorPlans,
     activeShots: activeShots ?? this.activeShots,
     takesByShotId: takesByShotId ?? this.takesByShotId,
     soundOnlyTakes: soundOnlyTakes ?? this.soundOnlyTakes,
@@ -346,6 +386,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
         : (consultedShotId ?? this.consultedShotId),
     panel: panel ?? this.panel,
     textSize: textSize ?? this.textSize,
+    role: role ?? this.role,
+    isTakesOnSounds: isTakesOnSounds ?? this.isTakesOnSounds,
     reloadEpoch: reloadEpoch ?? this.reloadEpoch,
     selectionEpoch: selectionEpoch ?? this.selectionEpoch,
     selectionCause: selectionCause ?? this.selectionCause,
@@ -362,6 +404,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     shotLists,
     episodes,
     storyboardThumbnailPathByShotId,
+    floorPlans,
     activeShots,
     takesByShotId,
     soundOnlyTakes,
@@ -376,6 +419,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     consultedShotId,
     panel,
     textSize,
+    role,
+    isTakesOnSounds,
     reloadEpoch,
     selectionEpoch,
     selectionCause,

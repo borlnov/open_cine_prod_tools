@@ -57,7 +57,7 @@ void main() {
     final tr = harness.trOf(tester);
 
     // D1 is the long past day: the mode skips it for the first day still to come.
-    expect(find.text("${tr.scheduleDayTagPrefix}2"), findsOneWidget);
+    expect(find.textContaining("${tr.scheduleDayTagPrefix}2 · "), findsOneWidget);
     expect(find.text(tr.onSetNoCurrentShot), findsOneWidget);
     // Nothing is designated yet, so nothing can be validated.
     expect(find.text(tr.onSetValidateShot), findsNothing);
@@ -163,7 +163,7 @@ void main() {
     await harness.mount(tester);
     final tr = harness.trOf(tester);
 
-    await harness.tap(tester, find.text("${tr.scheduleDayTagPrefix}1"));
+    await harness.tap(tester, find.textContaining("${tr.scheduleDayTagPrefix}1 · "));
     expect(find.text(tr.onSetSheetDayTitle), findsOneWidget);
     await harness.tap(
       tester,
@@ -171,7 +171,7 @@ void main() {
     );
     // Picking a day closes the sheet and the chip now names the new day.
     expect(find.text(tr.onSetSheetDayTitle), findsNothing);
-    await harness.tap(tester, find.text("${tr.scheduleDayTagPrefix}2"));
+    await harness.tap(tester, find.textContaining("${tr.scheduleDayTagPrefix}2 · "));
     await harness.tap(tester, find.text(tr.onSetTextSizeLarge));
     await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
 

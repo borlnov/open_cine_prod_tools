@@ -156,7 +156,7 @@ void main() {
 
           // Every surface the mode shows: the day sheet, the next up sheet, then the banner of
           // a current shot and of a consulted one. A layout overflow fails the test on its own.
-          await harness.tap(tester, find.text("${tr.scheduleDayTagPrefix}1"));
+          await harness.tap(tester, find.textContaining("${tr.scheduleDayTagPrefix}1 · "));
           await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
           await harness.tap(tester, find.text(tr.onSetNextUpTitle));
           await harness.tap(tester, find.byType(ListTile).first);

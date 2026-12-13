@@ -18834,6 +18834,148 @@
     "type": "text",
     "placeholders": {}
   },
+  "onSetSheetRoleTitle": "Role",
+  "@onSetSheetRoleTitle": {
+    "description": "Title of the group choosing the role in the on-set day sheet",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRoleScriptSupervisor": "Script supervisor",
+  "@onSetRoleScriptSupervisor": {
+    "description": "Row of the role of the script supervisor",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRoleCinematographer": "Director of photography",
+  "@onSetRoleCinematographer": {
+    "description": "Row of the role of the director of photography",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRoleDirector": "Director / 1st AD",
+  "@onSetRoleDirector": {
+    "description": "Row of the role of the director and the first assistant director",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRoleSound": "Sound",
+  "@onSetRoleSound": {
+    "description": "Row of the role of the sound mixer",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRoleChipScriptSupervisor": "Script",
+  "@onSetRoleChipScriptSupervisor": {
+    "description": "Short name of the script supervisor role, in the toolbar chip",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRoleChipCinematographer": "DoP",
+  "@onSetRoleChipCinematographer": {
+    "description": "Short name of the director of photography role, in the toolbar chip",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRoleChipDirector": "Director",
+  "@onSetRoleChipDirector": {
+    "description": "Short name of the director role, in the toolbar chip",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRoleChipSound": "Sound",
+  "@onSetRoleChipSound": {
+    "description": "Short name of the sound role, in the toolbar chip",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDayChipLabel": "{day} · {role}",
+  "@onSetDayChipLabel": {
+    "description": "Label of the on-set toolbar chip: the day then the role",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetRoleNextShot": "Next shot: {shot} ›",
+  "@onSetRoleNextShot": {
+    "description": "Row opening the sheet of the shot that follows the current one",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "shot": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetRoleNumbers": "Numbers ›",
+  "@onSetRoleNumbers": {
+    "description": "Row opening the numbers of the files of the take",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRoleNumbersAndMics": "Numbers and mics ›",
+  "@onSetRoleNumbersAndMics": {
+    "description": "Row opening the numbers of the files and the microphones of the take",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRoleCameraNote": "Note on camera {camera}",
+  "@onSetRoleCameraNote": {
+    "description": "Tooltip of the button noting something about one camera of the take",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "camera": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetRoleNoNote": "No note",
+  "@onSetRoleNoNote": {
+    "description": "Line saying the take has no note",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRoleSoundOnlyOfDay": "Sound only of the day · {count} ›",
+  "@onSetRoleSoundOnlyOfDay": {
+    "description": "Row opening the sound-only takes of the day",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetFloorPlanTitle": "Floor plan · {set}",
+  "@onSetFloorPlanTitle": {
+    "description": "Title of the sheet showing the floor plan in full",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "set": {
+        "type": "String"
+      }
+    }
+  },
   "onSetSheetDayTitle": "Day",
   "@onSetSheetDayTitle": {
     "description": "Title of the day section of the on-set settings sheet",

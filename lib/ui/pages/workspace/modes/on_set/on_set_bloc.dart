@@ -22,6 +22,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_s
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
+import 'package:open_cine_prod_tools/models/ocpt_floor_plan_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_note.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_photo.dart';
@@ -34,6 +35,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_reload_scope.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_mode_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_shot_lists_read.dart';
@@ -150,6 +152,8 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     on<OcptOnSetShotConsultedEvent>(_onShotConsulted);
     onAwaited<OcptOnSetLiveRestoredEvent>(_onLiveRestored);
     on<OcptOnSetTextSizeSelectedEvent>(_onTextSizeSelected);
+    on<OcptOnSetRoleSelectedEvent>(_onRoleSelected);
+    on<OcptOnSetSoundOnlyListOpenedEvent>(_onSoundOnlyListOpened);
   }
 
   /// {@macro act_flutter_utility.MixinAsyncInitBloc.initAsyncBloc}
@@ -199,6 +203,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
 
     OcptScheduleSnapshot? schedule;
     OcptShotListsRead? shotLists;
+    List<OcptFloorPlanSnapshot>? floorPlans;
     Map<String, OcptActiveShot>? activeShots;
     Map<String, List<OcptTake>>? takesByShotId;
     List<OcptTake>? soundOnlyTakes;
@@ -225,8 +230,14 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
             return false;
           }
 
+          final floorPlansRead = await _loadFloorPlans(project, shotListsRead.value!.episodes);
+          if (floorPlansRead == null) {
+            return false;
+          }
+
           schedule = scheduleRead.value;
           shotLists = shotListsRead.value;
+          floorPlans = floorPlansRead;
           scriptTexts = textsRead;
         case OcptOnSetReloadScope.onSet:
           final read = await _onSetService.loadActiveShots(database: project.database);
@@ -289,6 +300,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
           shotLists: shotLists.shotLists,
           episodes: shotLists.episodes,
           storyboardThumbnailPathByShotId: shotLists.storyboardThumbnailPathByShotId,
+          floorPlans: floorPlans,
           scriptTexts: scriptTexts,
           replacementDayId: ocptOnSetDefaultDay(schedule.days, DateTime.now())?.id,
           isDayDropped: isDayDropped,
@@ -323,9 +335,10 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
   @useResult
   Future<bool> _load(Emitter<OcptOnSetState> emitter) async {
     final textSize = await _propertiesManager.onSetTextSize.load() ?? OcptOnSetTextSize.normal;
+    final role = await _propertiesManager.onSetRole.load() ?? OcptOnSetRole.scriptSupervisor;
     final project = _projectsManager.currentProject;
     if (project == null) {
-      emitter(state.copyToLoadedWithoutProject(textSize: textSize));
+      emitter(state.copyToLoadedWithoutProject(textSize: textSize, role: role));
       return true;
     }
 
@@ -337,6 +350,11 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
 
       final shotListsRead = await _loadShotLists(project);
       if (shotListsRead.isError) {
+        return false;
+      }
+
+      final floorPlansRead = await _loadFloorPlans(project, shotListsRead.value!.episodes);
+      if (floorPlansRead == null) {
         return false;
       }
 
@@ -390,6 +408,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
           shotLists: shotLists.shotLists,
           episodes: shotLists.episodes,
           storyboardThumbnailPathByShotId: shotLists.storyboardThumbnailPathByShotId,
+          floorPlans: floorPlansRead,
           activeShots: activeShotsRead.value!,
           takesByShotId: _groupByShot(takesRead.value!),
           soundOnlyTakes: _improvised(takesRead.value!),
@@ -402,10 +421,33 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
           scriptTexts: scriptTexts,
           selectedDayId: ocptOnSetDefaultDay(schedule.days, DateTime.now())?.id,
           textSize: textSize,
+          role: role,
         ),
       );
       return true;
     });
+  }
+
+  /// Read the floor plans of each of [episodes], in the same order, or null when one could not be
+  /// read.
+  Future<List<OcptFloorPlanSnapshot>?> _loadFloorPlans(
+    OcptOpenProjectModel project,
+    List<OcptEpisode> episodes,
+  ) async {
+    final floorPlans = <OcptFloorPlanSnapshot>[];
+    for (final episode in episodes) {
+      final read = await _shotListService.floorPlanService.loadFloorPlans(
+        database: project.database,
+        screenplayId: episode.id,
+      );
+      if (read.isError) {
+        return null;
+      }
+
+      floorPlans.add(read.value!);
+    }
+
+    return floorPlans;
   }
 
   /// Read the Fountain text of each of [episodes], by the episode's id, or null when one could not
@@ -535,5 +577,22 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
   ) async {
     await _propertiesManager.onSetTextSize.store(event.textSize);
     emitter(state.copyWithTextSize(textSize: event.textSize));
+  }
+
+  /// Store the role on this device and apply it. Nothing else changes: a role is a view.
+  Future<void> _onRoleSelected(
+    OcptOnSetRoleSelectedEvent event,
+    Emitter<OcptOnSetState> emitter,
+  ) async {
+    await _propertiesManager.onSetRole.store(event.role);
+    emitter(state.copyWithRole(role: event.role));
+  }
+
+  /// Open the takes sheet on its sound-only segment.
+  Future<void> _onSoundOnlyListOpened(
+    OcptOnSetSoundOnlyListOpenedEvent event,
+    Emitter<OcptOnSetState> emitter,
+  ) async {
+    emitter(state.copyWithTakesOnSounds());
   }
 }

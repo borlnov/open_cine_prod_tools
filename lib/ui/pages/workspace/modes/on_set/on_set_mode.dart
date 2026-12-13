@@ -48,6 +48,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_status_bar_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_shell.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 
@@ -285,7 +286,12 @@ class _OnSetShell extends StatelessWidget {
                     modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.day)),
                 icon: const Icon(Icons.arrow_drop_down),
                 iconAlignment: IconAlignment.end,
-                label: Text(ocptScheduleDayTagLabel(tr, day.dayNumber)),
+                label: Text(
+                  tr.onSetDayChipLabel(
+                    ocptScheduleDayTagLabel(tr, day.dayNumber),
+                    ocptOnSetRoleChipLabel(tr, state.role),
+                  ),
+                ),
               ),
             ),
         ],

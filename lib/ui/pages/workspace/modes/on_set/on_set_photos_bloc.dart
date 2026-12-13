@@ -131,9 +131,14 @@ class OcptOnSetPhotosBloc
     if (event.hasReloaded &&
         viewedId != null &&
         !modeBloc.state.photos.any((photo) => photo.id == viewedId)) {
+      final returnPanel = state.viewerReturnPanel;
       emitter(state.copyWithViewerClosed());
       if (modeBloc.state.panel == OcptOnSetPanel.photoViewer) {
-        addToMode(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.continuity));
+        addToMode(
+          returnPanel == OcptOnSetPanel.none
+              ? const OcptOnSetPanelClosedEvent()
+              : OcptOnSetPanelToggledEvent(panel: returnPanel),
+        );
       }
     }
   }
@@ -324,7 +329,13 @@ class OcptOnSetPhotosBloc
       return;
     }
 
-    emitter(state.copyWithViewing(photoId: event.photoId));
+    final from = modeBloc.state.panel;
+    emitter(
+      state.copyWithViewing(
+        photoId: event.photoId,
+        returnPanel: from == OcptOnSetPanel.none ? from : OcptOnSetPanel.continuity,
+      ),
+    );
     addToMode(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.photoViewer));
     final entry = state.transfers.entryOf(event.photoId);
     if (entry.state == OcptAssetTransferState.thumbnailOnly) {
@@ -394,9 +405,14 @@ class OcptOnSetPhotosBloc
     OcptOnSetPhotoViewerClosedEvent event,
     Emitter<OcptOnSetPhotosState> emitter,
   ) async {
+    final returnPanel = state.viewerReturnPanel;
     emitter(state.copyWithViewerClosed());
     if (modeBloc.state.panel == OcptOnSetPanel.photoViewer) {
-      addToMode(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.continuity));
+      addToMode(
+        returnPanel == OcptOnSetPanel.none
+            ? const OcptOnSetPanelClosedEvent()
+            : OcptOnSetPanelToggledEvent(panel: returnPanel),
+      );
     }
   }
 

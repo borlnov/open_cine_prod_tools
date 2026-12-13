@@ -489,6 +489,29 @@ when the push at once stops working and never because the machine was slow.
 - **A planned sound-only shot** is the live shot like any other: the banner shows a microphone,
   the body reads `Sound only 1 · take 1` with `Ambience · no picture`, the central gesture is
   `+ Sound only` and the validation button is `Validate sound only`.
+- **Roles.** The day sheet's "Role" group lists four roles (`OcptOnSetRole`: script supervisor,
+  director of photography, director / 1st AD, sound), stored per device by `OcptPropertiesManager`
+  (`onSetRole`) like the text size, and the toolbar chip shows the chosen one. A role is a view,
+  not a permission: changing it loses nothing and the four bottom-bar accesses stay for all. Each
+  role has its own body in the shot area, fed by the same state and writing through the same blocs:
+  - the director of photography (`OcptOnSetCinematographerBody`) shows one 64 high row per camera
+    of the take (opinion through the media bloc), a note button opening the notes sheet on the
+    image family with that camera already known, the take's image tags, a 96 high strip of the
+    shot's photos (opening the photo viewer), a 200 high read-only floor plan opening full screen
+    (the `floorPlan` panel), "Next shot" (shot sheet) and "Numbers" (devices sheet). The central
+    gesture is the photo flow.
+  - the director (`OcptOnSetDirectorBody`) shows the read-only verdict and device squares, the
+    circled toggle, the take's notes with their crosses or "No note", "Validate shot" and "New
+    shot". The central gesture is the script supervisor's.
+  - the sound mixer (`OcptOnSetSoundBody`) shows the with/without sound control, one row per
+    recorder, a note button on the sound family, the take's sound tags, the shot's sound note,
+    "Sound only of the day" (the takes sheet opened on its sound-only segment) and "Numbers and
+    mics". The central gesture is the sound-only one.
+  Before the first take the verdict rows give way to "No take for this shot"; what depends on no
+  take stays. "Numbers" and "Numbers and mics" need a take, as the devices sheet is a take's, so
+  they are withheld without one. Each body follows the latest take of the shot, or the past one
+  reviewed. The floor plan is the shared painter of `lib/ui/widgets/`, read only, for the first
+  set linked to the sequence that holds a drawing (`ocptOnSetFloorPlanSheetOf`).
 - **The marks** are three widgets of `lib/ui/widgets/`, never mistaken for each other: the verdict is
   a coloured rectangle carrying its word (`OcptVerdictMark`), a device's opinion is a square
   carrying an icon and never a word (`OcptDeviceOpinionMark`), and a circled take is its number in
@@ -499,5 +522,5 @@ when the push at once stops working and never because the machine was slow.
 ## What is not here
 
 A take's tags or notes naming a microphone, the cards table and the offload are
-absent, not greyed out; so are roles and card tracking in the day sheet,
+absent, not greyed out; so are card tracking in the day sheet,
 folds, the log of the other shots and of the day, and the photos of the continuity view.

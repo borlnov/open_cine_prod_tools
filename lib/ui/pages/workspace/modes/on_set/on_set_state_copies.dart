@@ -4,6 +4,7 @@
 
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
+import 'package:open_cine_prod_tools/models/ocpt_floor_plan_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_note.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_photo.dart';
@@ -13,6 +14,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_tag.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_selection_cause.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
@@ -29,6 +31,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     required List<OcptShotListSnapshot> shotLists,
     required List<OcptEpisode> episodes,
     required Map<String, String> storyboardThumbnailPathByShotId,
+    List<OcptFloorPlanSnapshot> floorPlans = const [],
     required Map<String, OcptActiveShot> activeShots,
     required Map<String, List<OcptTake>> takesByShotId,
     required List<OcptTake> soundOnlyTakes,
@@ -41,6 +44,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     Map<String, String> scriptTexts = const {},
     required String? selectedDayId,
     required OcptOnSetTextSize textSize,
+    required OcptOnSetRole role,
   }) => copyWith(
     isLoading: false,
     title: title,
@@ -49,6 +53,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     shotLists: shotLists,
     episodes: episodes,
     storyboardThumbnailPathByShotId: storyboardThumbnailPathByShotId,
+    floorPlans: floorPlans,
     activeShots: activeShots,
     takesByShotId: takesByShotId,
     soundOnlyTakes: soundOnlyTakes,
@@ -63,17 +68,22 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     forceSelectedDayIdValue: true,
     forceConsultedShotIdValue: true,
     textSize: textSize,
+    role: role,
     reloadEpoch: reloadEpoch + 1,
     selectionEpoch: selectionEpoch + 1,
     selectionCause: OcptOnSetSelectionCause.load,
   );
 
   /// Copy this state as loaded when no project is open: nothing to follow.
-  OcptOnSetState copyToLoadedWithoutProject({required OcptOnSetTextSize textSize}) => copyWith(
+  OcptOnSetState copyToLoadedWithoutProject({
+    required OcptOnSetTextSize textSize,
+    required OcptOnSetRole role,
+  }) => copyWith(
     isLoading: false,
     forceSelectedDayIdValue: true,
     forceConsultedShotIdValue: true,
     textSize: textSize,
+    role: role,
     reloadEpoch: reloadEpoch + 1,
     selectionEpoch: selectionEpoch + 1,
     selectionCause: OcptOnSetSelectionCause.load,
@@ -89,6 +99,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     required List<OcptShotListSnapshot>? shotLists,
     required List<OcptEpisode>? episodes,
     required Map<String, String>? storyboardThumbnailPathByShotId,
+    List<OcptFloorPlanSnapshot>? floorPlans,
     Map<String, String>? scriptTexts,
     required String? replacementDayId,
     required bool isDayDropped,
@@ -101,6 +112,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
       shotLists: shotLists,
       episodes: episodes,
       storyboardThumbnailPathByShotId: storyboardThumbnailPathByShotId,
+      floorPlans: floorPlans,
       scriptTexts: scriptTexts,
       selectedDayId: replacementDayId,
       forceSelectedDayIdValue: isDayDropped,
@@ -136,10 +148,15 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
 
   /// Copy this state with [panel] open, or no sheet when it is already the open one.
   OcptOnSetState copyWithPanelToggled({required OcptOnSetPanel panel}) =>
-      copyWith(panel: this.panel == panel ? OcptOnSetPanel.none : panel);
+      copyWith(panel: this.panel == panel ? OcptOnSetPanel.none : panel, isTakesOnSounds: false);
+
+  /// Copy this state with the takes sheet open on its sound-only segment.
+  OcptOnSetState copyWithTakesOnSounds() =>
+      copyWith(panel: OcptOnSetPanel.takes, isTakesOnSounds: true);
 
   /// Copy this state with no sheet open.
-  OcptOnSetState copyWithPanelClosed() => copyWith(panel: OcptOnSetPanel.none);
+  OcptOnSetState copyWithPanelClosed() =>
+      copyWith(panel: OcptOnSetPanel.none, isTakesOnSounds: false);
 
   /// Copy this state following day [dayId], nothing looked at and no sheet open.
   OcptOnSetState copyWithDaySelected({required String dayId}) => copyWith(
@@ -170,4 +187,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
   /// Copy this state with the text size chosen.
   OcptOnSetState copyWithTextSize({required OcptOnSetTextSize textSize}) =>
       copyWith(textSize: textSize);
+
+  /// Copy this state with the role chosen.
+  OcptOnSetState copyWithRole({required OcptOnSetRole role}) => copyWith(role: role);
 }

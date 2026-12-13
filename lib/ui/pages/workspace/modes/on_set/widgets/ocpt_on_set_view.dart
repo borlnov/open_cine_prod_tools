@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_sound_only_take.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_duration_format.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_number.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_all_shots_bloc.dart';
@@ -43,10 +44,13 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_attachments.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bottom_bar.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_cinematographer_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_continuity_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_day_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_director_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_duplicate_alert.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_floor_plan_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_legend_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_live_band.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_new_shot_panel.dart';
@@ -60,6 +64,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_sheet_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_skip_take_dialog.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sound_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sound_only_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_devices_line.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_notes.dart';
@@ -153,16 +158,34 @@ class _OcptOnSetDayColumn extends StatelessWidget {
         gestureLabel = tr.onSetBackToLive;
         gestureIcon = null;
         onGesture = () => modeBloc.add(const OcptOnSetLiveRestoredEvent());
-      } else if (isProgressOffered && !isReadOnly) {
+      } else if (isProgressOffered &&
+          !isReadOnly &&
+          (state.role == OcptOnSetRole.scriptSupervisor || state.role == OcptOnSetRole.director)) {
         gestureLabel = tr.onSetProgressGesture(state.validatedShotCount, state.dayShots.length);
         gestureIcon = null;
         onGesture = () => shotBloc.add(OcptOnSetShotDesignatedEvent(shotId: next.id));
       } else if (liveShot != null && !isReadOnly) {
-        gestureLabel = liveShot.isSoundOnly
-            ? tr.onSetSoundOnlyGesture
-            : tr.onSetAddTake(nextTakeNumber);
-        gestureIcon = Icons.add;
-        onGesture = () => takesBloc.add(const OcptOnSetTakeAddedEvent());
+        switch (state.role) {
+          case OcptOnSetRole.scriptSupervisor || OcptOnSetRole.director:
+            gestureLabel = liveShot.isSoundOnly
+                ? tr.onSetSoundOnlyGesture
+                : tr.onSetAddTake(nextTakeNumber);
+            gestureIcon = Icons.add;
+            onGesture = () => takesBloc.add(const OcptOnSetTakeAddedEvent());
+          case OcptOnSetRole.cinematographer:
+            gestureLabel = tr.onSetContinuityPhoto;
+            gestureIcon = Icons.photo_camera_outlined;
+            onGesture = () =>
+                context.read<OcptOnSetPhotosBloc>().add(const OcptOnSetPhotoRequestedEvent());
+          case OcptOnSetRole.sound:
+            gestureLabel = tr.onSetSoundOnlyGesture;
+            gestureIcon = Icons.mic_none;
+            onGesture = liveShot.isSoundOnly
+                ? () => takesBloc.add(const OcptOnSetTakeAddedEvent())
+                : () => context.read<OcptOnSetSoundOnlyBloc>().add(
+                    const OcptOnSetSoundOnlyKindsRequestedEvent(),
+                  );
+        }
       } else {
         gestureLabel = null;
         gestureIcon = null;
@@ -176,8 +199,10 @@ class _OcptOnSetDayColumn extends StatelessWidget {
               OcptOnSetPanel.day => OcptOnSetDaySheet(
                 days: state.days,
                 selectedDayId: state.selectedDayId,
+                role: state.role,
                 textSize: state.textSize,
                 onDaySelected: (dayId) => modeBloc.add(OcptOnSetDaySelectedEvent(dayId: dayId)),
+                onRoleSelected: (role) => modeBloc.add(OcptOnSetRoleSelectedEvent(role: role)),
                 onTextSizeSelected: (size) =>
                     modeBloc.add(OcptOnSetTextSizeSelectedEvent(textSize: size)),
                 onClosed: () => modeBloc.add(const OcptOnSetPanelClosedEvent()),
@@ -196,6 +221,7 @@ class _OcptOnSetDayColumn extends StatelessWidget {
                 onClosed: () => modeBloc.add(const OcptOnSetPanelClosedEvent()),
               ),
               OcptOnSetPanel.takes => OcptOnSetTakesSheet(
+                isOpenedOnSounds: state.isTakesOnSounds,
                 shotCode: state.shownShot == null ? '' : ocptShotCodeLabelOf(tr, state.shownShot!),
                 takes: state.shownShot == null ? const [] : state.takesOf(state.shownShot!.id),
                 tagTextsByTakeId: {
@@ -276,6 +302,7 @@ class _OcptOnSetDayColumn extends StatelessWidget {
               OcptOnSetPanel.photo => OcptOnSetPhotoPanel(state: state),
               OcptOnSetPanel.photoViewer => OcptOnSetPhotoViewerPanel(state: state),
               OcptOnSetPanel.allShots => OcptOnSetAllShotsPanel(state: state),
+              OcptOnSetPanel.floorPlan => OcptOnSetFloorPlanPanel(state: state),
               OcptOnSetPanel.none => _OcptOnSetShotArea(
                 state: state,
                 takesState: takesState,
@@ -433,6 +460,26 @@ class _OcptOnSetShotArea extends StatelessWidget {
     final previous = position > 0 ? takes[position - 1] : null;
     final following = position >= 0 && position < takes.length - 1 ? takes[position + 1] : null;
 
+    final onValidate = isReadOnly
+        ? null
+        : () => shotBloc.add(OcptOnSetShotValidatedEvent(shotId: current.id));
+    final onUndo = isReadOnly
+        ? null
+        : () => shotBloc.add(OcptOnSetShotValidationUndoneEvent(shotId: current.id));
+    final onRedo = isReadOnly
+        ? null
+        : () => shotBloc.add(OcptOnSetShotRedoRequestedEvent(shotId: current.id));
+    final onMakeCurrent = isReadOnly
+        ? null
+        : () => shotBloc.add(OcptOnSetShotDesignatedEvent(shotId: current.id));
+    final onCircled = isReadOnly || take == null
+        ? null
+        : () => takesBloc.add(OcptOnSetTakeCircledToggledEvent(takeId: take.id));
+    void onLegend() => modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.legend));
+    final onNext = following == null
+        ? null
+        : () => takesBloc.add(OcptOnSetTakeReviewedEvent(takeNumber: following.takeNumber));
+
     return Column(
       children: [
         if (state.isConsulting)
@@ -481,79 +528,104 @@ class _OcptOnSetShotArea extends StatelessWidget {
           },
         ),
         Expanded(
-          child: OcptOnSetBody(
-            shot: current,
-            isConsulted: state.isConsulting,
-            take: take,
-            previousTakeNumber: previous?.takeNumber,
-            nextTakeNumber: following?.takeNumber,
-            timerStartedAt: take == null ? null : takesState.startedAtByTakeId[take.id],
-            hasCircledTake: takes.any((candidate) => candidate.isCircled),
-            devicesLine: take == null ? null : OcptOnSetTakeDevicesLine(state: state, take: take),
-            notes: take == null ? null : OcptOnSetTakeNotes(state: state, take: take),
-            soundOnlyTitle: !current.isSoundOnly || take == null
-                ? null
-                : tr.onSetSoundOnlyTakeTitle(
-                    tr.onSetSoundOnlyTitle(take.takeNumber),
-                    take.takeNumber,
-                  ),
-            soundOnlySubtitle: !current.isSoundOnly || soundKind == null
-                ? null
-                : tr.onSetSoundOnlyNoImage(ocptSoundOnlyKindLabel(tr, soundKind)),
-            hasVerdict: !current.isSoundOnly || ocptSoundOnlyHasVerdict(soundKind),
-            attachments: !current.isSoundOnly || take == null
-                ? null
-                : OcptOnSetAttachments(
-                    chips: [
-                      for (final label in ocptOnSetSoundOnlyAttachmentTexts(tr, state, take))
-                        (label: label, onRemoved: null),
-                    ],
-                    onAttachRequested: null,
-                  ),
-            onPreviousRequested: previous == null
-                ? null
-                : () => takesBloc.add(OcptOnSetTakeReviewedEvent(takeNumber: previous.takeNumber)),
-            onNextRequested: following == null
-                ? null
-                : () => takesBloc.add(OcptOnSetTakeReviewedEvent(takeNumber: following.takeNumber)),
-            // Starting a take timed already shoots the next take of the shot being shot, which a
-            // shot only looked at cannot do.
-            onTimerStartRequested:
-                isReadOnly || take == null || (state.isConsulting && take.durationMs != null)
-                ? null
-                : () => takesBloc.add(OcptOnSetTakeTimerStartedEvent(takeId: take.id)),
-            onTimerStopRequested: isReadOnly || take == null
-                ? null
-                : () => takesBloc.add(OcptOnSetTakeTimerStoppedEvent(takeId: take.id)),
-            onVerdictSelected: isReadOnly || take == null
-                ? null
-                : (verdict) => takesBloc.add(
-                    OcptOnSetTakeVerdictSelectedEvent(takeId: take.id, verdict: verdict),
-                  ),
-            onCircledToggled: isReadOnly || take == null
-                ? null
-                : () => takesBloc.add(OcptOnSetTakeCircledToggledEvent(takeId: take.id)),
-            onLegendRequested: () =>
-                modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.legend)),
-            onSkipRequested: isReadOnly || state.isConsulting
-                ? null
-                : () => _requestSkip(context, takes, takesBloc),
-            onDeleteRequested: isReadOnly || take == null
-                ? null
-                : () => _requestDeletion(context, take, takesBloc),
-            onValidateRequested: isReadOnly
-                ? null
-                : () => shotBloc.add(OcptOnSetShotValidatedEvent(shotId: current.id)),
-            onUndoRequested: isReadOnly
-                ? null
-                : () => shotBloc.add(OcptOnSetShotValidationUndoneEvent(shotId: current.id)),
-            onRedoRequested: isReadOnly
-                ? null
-                : () => shotBloc.add(OcptOnSetShotRedoRequestedEvent(shotId: current.id)),
-            onMakeCurrentRequested: isReadOnly
-                ? null
-                : () => shotBloc.add(OcptOnSetShotDesignatedEvent(shotId: current.id)),
-          ),
+          child: switch (state.role) {
+            OcptOnSetRole.scriptSupervisor => OcptOnSetBody(
+              shot: current,
+              isConsulted: state.isConsulting,
+              take: take,
+              previousTakeNumber: previous?.takeNumber,
+              nextTakeNumber: following?.takeNumber,
+              timerStartedAt: take == null ? null : takesState.startedAtByTakeId[take.id],
+              hasCircledTake: takes.any((candidate) => candidate.isCircled),
+              devicesLine: take == null ? null : OcptOnSetTakeDevicesLine(state: state, take: take),
+              notes: take == null ? null : OcptOnSetTakeNotes(state: state, take: take),
+              soundOnlyTitle: !current.isSoundOnly || take == null
+                  ? null
+                  : tr.onSetSoundOnlyTakeTitle(
+                      tr.onSetSoundOnlyTitle(take.takeNumber),
+                      take.takeNumber,
+                    ),
+              soundOnlySubtitle: !current.isSoundOnly || soundKind == null
+                  ? null
+                  : tr.onSetSoundOnlyNoImage(ocptSoundOnlyKindLabel(tr, soundKind)),
+              hasVerdict: !current.isSoundOnly || ocptSoundOnlyHasVerdict(soundKind),
+              attachments: !current.isSoundOnly || take == null
+                  ? null
+                  : OcptOnSetAttachments(
+                      chips: [
+                        for (final label in ocptOnSetSoundOnlyAttachmentTexts(tr, state, take))
+                          (label: label, onRemoved: null),
+                      ],
+                      onAttachRequested: null,
+                    ),
+              onPreviousRequested: previous == null
+                  ? null
+                  : () =>
+                        takesBloc.add(OcptOnSetTakeReviewedEvent(takeNumber: previous.takeNumber)),
+              onNextRequested: onNext,
+              // Starting a take timed already shoots the next take of the shot being shot, which a
+              // shot only looked at cannot do.
+              onTimerStartRequested:
+                  isReadOnly || take == null || (state.isConsulting && take.durationMs != null)
+                  ? null
+                  : () => takesBloc.add(OcptOnSetTakeTimerStartedEvent(takeId: take.id)),
+              onTimerStopRequested: isReadOnly || take == null
+                  ? null
+                  : () => takesBloc.add(OcptOnSetTakeTimerStoppedEvent(takeId: take.id)),
+              onVerdictSelected: isReadOnly || take == null
+                  ? null
+                  : (verdict) => takesBloc.add(
+                      OcptOnSetTakeVerdictSelectedEvent(takeId: take.id, verdict: verdict),
+                    ),
+              onCircledToggled: onCircled,
+              onLegendRequested: onLegend,
+              onSkipRequested: isReadOnly || state.isConsulting
+                  ? null
+                  : () => _requestSkip(context, takes, takesBloc),
+              onDeleteRequested: isReadOnly || take == null
+                  ? null
+                  : () => _requestDeletion(context, take, takesBloc),
+              onValidateRequested: onValidate,
+              onUndoRequested: onUndo,
+              onRedoRequested: onRedo,
+              onMakeCurrentRequested: onMakeCurrent,
+            ),
+            OcptOnSetRole.cinematographer => OcptOnSetCinematographerBody(
+              state: state,
+              shot: current,
+              take: take,
+              nextTakeNumber: following?.takeNumber,
+              onNextRequested: onNext,
+            ),
+            OcptOnSetRole.director => OcptOnSetDirectorBody(
+              state: state,
+              shot: current,
+              isConsulted: state.isConsulting,
+              take: take,
+              nextTakeNumber: following?.takeNumber,
+              timerStartedAt: take == null ? null : takesState.startedAtByTakeId[take.id],
+              onNextRequested: onNext,
+              onCircledToggled: onCircled,
+              onLegendRequested: onLegend,
+              onValidateRequested: onValidate,
+              onUndoRequested: onUndo,
+              onRedoRequested: onRedo,
+              onMakeCurrentRequested: onMakeCurrent,
+              onNewShotRequested:
+                  isReadOnly || ocptOnSetDaySequences(state.shotLists, state.lines).isEmpty
+                  ? null
+                  : () => context.read<OcptOnSetNewShotBloc>().add(
+                      const OcptOnSetNewShotRequestedEvent(),
+                    ),
+            ),
+            OcptOnSetRole.sound => OcptOnSetSoundBody(
+              state: state,
+              shot: current,
+              take: take,
+              nextTakeNumber: following?.takeNumber,
+              onNextRequested: onNext,
+            ),
+          },
         ),
       ],
     );

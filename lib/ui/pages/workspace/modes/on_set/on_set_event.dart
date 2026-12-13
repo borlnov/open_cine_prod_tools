@@ -4,6 +4,7 @@
 
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
 
 /// The events of the on-set mode's own bloc: the shared selection, the chrome and the way back.
@@ -82,4 +83,23 @@ class OcptOnSetTextSizeSelectedEvent extends OcptOnSetEvent {
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
   List<Object?> get props => [...super.props, textSize];
+}
+
+/// Choose the role the mode is shown for, on this device.
+class OcptOnSetRoleSelectedEvent extends OcptOnSetEvent {
+  /// The role chosen.
+  final OcptOnSetRole role;
+
+  /// Class constructor
+  const OcptOnSetRoleSelectedEvent({required this.role});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, role];
+}
+
+/// Open the takes sheet on its sound-only segment, the sound-only takes of the day.
+class OcptOnSetSoundOnlyListOpenedEvent extends OcptOnSetEvent {
+  /// Class constructor
+  const OcptOnSetSoundOnlyListOpenedEvent();
 }

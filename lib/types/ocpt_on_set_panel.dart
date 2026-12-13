@@ -61,4 +61,7 @@ enum OcptOnSetPanel {
 
   /// The full-screen viewer of a continuity photo, which zooms.
   photoViewer,
+
+  /// The floor plan of the shot shown, in full.
+  floorPlan,
 }

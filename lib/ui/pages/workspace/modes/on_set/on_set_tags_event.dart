@@ -25,12 +25,20 @@ class OcptOnSetTagsOpenedEvent extends OcptOnSetTagsEvent {
   /// and listing only the four phrases a change of the text takes.
   final bool isTextChange;
 
+  /// The camera every note of the sheet is about, which then never asks which camera, or null.
+  final String? cameraId;
+
   /// Class constructor
-  const OcptOnSetTagsOpenedEvent({required this.takeId, this.family, this.isTextChange = false});
+  const OcptOnSetTagsOpenedEvent({
+    required this.takeId,
+    this.family,
+    this.isTextChange = false,
+    this.cameraId,
+  });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, takeId, family, isTextChange];
+  List<Object?> get props => [...super.props, takeId, family, isTextChange, cameraId];
 }
 
 /// Close the notes sheet and go back to the sheet it was opened from.

@@ -12,7 +12,9 @@ import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_circled_button.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_round_button.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_decision.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_elapsed.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_verdict_button.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_verdict_mark.dart';
@@ -144,6 +146,14 @@ class OcptOnSetBody extends StatelessWidget {
     final metrics = OcptOnSetMetrics.of(context);
     final current = take;
     final isValidated = shot.status == OcptShotStatus.shot;
+    final decision = OcptOnSetShotDecision(
+      shot: shot,
+      isConsulted: isConsulted,
+      onValidateRequested: onValidateRequested,
+      onUndoRequested: onUndoRequested,
+      onRedoRequested: onRedoRequested,
+      onMakeCurrentRequested: onMakeCurrentRequested,
+    );
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
@@ -206,17 +216,7 @@ class OcptOnSetBody extends StatelessWidget {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-          if (isConsulted && onMakeCurrentRequested != null)
-            _OcptOnSetLargeButton(label: tr.onSetMakeCurrent, onPressed: onMakeCurrentRequested!)
-          else if (!isConsulted && !isValidated && onValidateRequested != null)
-            _OcptOnSetLargeButton(
-              label: shot.isSoundOnly ? tr.onSetSoundOnlyValidate : tr.onSetValidateShot,
-              onPressed: onValidateRequested!,
-            ),
-          if (!isConsulted && isValidated && onUndoRequested != null)
-            OutlinedButton(onPressed: onUndoRequested, child: Text(tr.onSetUndoValidation)),
-          if (!isConsulted && isValidated && onRedoRequested != null)
-            OutlinedButton(onPressed: onRedoRequested, child: Text(tr.onSetRedoShot)),
+          if (decision.isOffered) decision,
         ],
       ),
     );
@@ -386,8 +386,6 @@ class _OcptOnSetVerdictRow extends StatelessWidget {
   /// Build the row.
   @override
   Widget build(BuildContext context) {
-    final tr = Tr.of(context);
-    final theme = Theme.of(context);
     final metrics = OcptOnSetMetrics.of(context);
     final select = onVerdictSelected;
     if (select == null || onCircledToggled == null) {
@@ -405,22 +403,10 @@ class _OcptOnSetVerdictRow extends StatelessWidget {
               onPressed: () => select(verdict),
             ),
           ),
-        OutlinedButton(
-          style: ocptOnSetCircledButtonStyle(
-            theme,
-            metrics,
-            OcptOnSetTypography.of(context),
-            isCircled: take.isCircled,
-          ),
+        OcptOnSetCircledButton(
+          isCircled: take.isCircled,
           onPressed: onCircledToggled,
-          onLongPress: onLegendRequested,
-          child: Padding(
-            padding: const EdgeInsets.all(4),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(tr.onSetCircled, maxLines: 1, style: ocptOnSetBoldLabel),
-            ),
-          ),
+          onLongPressed: onLegendRequested,
         ),
       ],
     );
@@ -473,30 +459,4 @@ class _OcptOnSetReadOnlyMarks extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The full-width decision button of the on-set body, [OcptOnSetMetrics.large] high.
-class _OcptOnSetLargeButton extends StatelessWidget {
-  /// The label of the button.
-  final String label;
-
-  /// Called when the button is pressed.
-  final VoidCallback onPressed;
-
-  /// Class constructor
-  const _OcptOnSetLargeButton({required this.label, required this.onPressed});
-
-  /// Build the button as a [FilledButton] stretched to the width of its parent.
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    child: FilledButton(
-      style: ocptOnSetLargeButtonStyle(
-        OcptOnSetMetrics.of(context),
-        OcptOnSetTypography.of(context),
-      ),
-      onPressed: onPressed,
-      child: Text(label),
-    ),
-  );
 }

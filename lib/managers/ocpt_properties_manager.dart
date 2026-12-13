@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/types/ocpt_breakdown_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
 import 'package:open_cine_prod_tools/types/ocpt_first_weekday.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
 import 'package:open_cine_prod_tools/types/ocpt_schedule_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_centre_view.dart';
@@ -95,6 +96,12 @@ class OcptPropertiesManager extends AbstractPropertiesManager
   /// Loading it returns null if nothing has been stored yet, which is equivalent to
   /// [OcptOnSetTextSize.normal].
   final SharedPrefsItemWithParser<OcptOnSetTextSize, String> onSetTextSize;
+
+  /// This is the key used to store the role the on-set mode is shown for, on this device only.
+  ///
+  /// Loading it returns null if nothing has been stored yet, which is equivalent to
+  /// [OcptOnSetRole.scriptSupervisor].
+  final SharedPrefsItemWithParser<OcptOnSetRole, String> onSetRole;
 
   /// This is the key used to store which day a week starts on, app-wide.
   ///
@@ -313,6 +320,11 @@ class OcptPropertiesManager extends AbstractPropertiesManager
         parser: _parseOnSetTextSize,
         castTo: (value) => value.name,
       ),
+      onSetRole = SharedPrefsItemWithParser<OcptOnSetRole, String>(
+        "ON_SET_ROLE",
+        parser: _parseOnSetRole,
+        castTo: (value) => value.name,
+      ),
       firstWeekday = SharedPrefsItemWithParser<OcptFirstWeekday, String>(
         "FIRST_WEEKDAY",
         parser: _parseFirstWeekday,
@@ -527,6 +539,22 @@ class OcptPropertiesManager extends AbstractPropertiesManager
     _logger.w(
       "The editor mode stored in the local storage: $value, isn't a known editor "
       "mode, we can't convert it",
+    );
+    return null;
+  }
+
+  /// Parse the [value] stored in the local storage to the wanted [OcptOnSetRole].
+  ///
+  /// Returns null if the [value] doesn't match any of the [OcptOnSetRole] values.
+  static OcptOnSetRole? _parseOnSetRole(String value) {
+    for (final role in OcptOnSetRole.values) {
+      if (role.name == value) {
+        return role;
+      }
+    }
+
+    _logger.w(
+      "The on-set role stored in the local storage: $value, isn't a known role, can't convert it",
     );
     return null;
   }

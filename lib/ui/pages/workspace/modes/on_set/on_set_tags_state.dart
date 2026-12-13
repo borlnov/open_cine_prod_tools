@@ -27,6 +27,9 @@ class OcptOnSetTagsState extends BlocStateForMixin<OcptOnSetTagsState> {
   /// Whether the person is typing a note.
   final bool isTyping;
 
+  /// The camera every note of the sheet is about, or null when the sheet asks which camera.
+  final String? knownCameraId;
+
   /// The tag waiting for the answer to [question], or null.
   final OcptTakeTagChoice? pendingChoice;
 
@@ -43,6 +46,7 @@ class OcptOnSetTagsState extends BlocStateForMixin<OcptOnSetTagsState> {
     required this.openedFamily,
     required this.isTextChange,
     required this.isTyping,
+    this.knownCameraId,
     required this.pendingChoice,
     required this.question,
     required this.hasWriteError,
@@ -55,6 +59,7 @@ class OcptOnSetTagsState extends BlocStateForMixin<OcptOnSetTagsState> {
       openedFamily = null,
       isTextChange = false,
       isTyping = false,
+      knownCameraId = null,
       pendingChoice = null,
       question = OcptOnSetTagQuestion.none,
       hasWriteError = false;
@@ -70,6 +75,8 @@ class OcptOnSetTagsState extends BlocStateForMixin<OcptOnSetTagsState> {
     bool forceOpenedFamilyValue = false,
     bool? isTextChange,
     bool? isTyping,
+    String? knownCameraId,
+    bool forceKnownCameraIdValue = false,
     OcptTakeTagChoice? pendingChoice,
     bool forcePendingChoiceValue = false,
     OcptOnSetTagQuestion? question,
@@ -80,20 +87,24 @@ class OcptOnSetTagsState extends BlocStateForMixin<OcptOnSetTagsState> {
     openedFamily: forceOpenedFamilyValue ? openedFamily : (openedFamily ?? this.openedFamily),
     isTextChange: isTextChange ?? this.isTextChange,
     isTyping: isTyping ?? this.isTyping,
+    knownCameraId: forceKnownCameraIdValue ? knownCameraId : (knownCameraId ?? this.knownCameraId),
     pendingChoice: forcePendingChoiceValue ? pendingChoice : (pendingChoice ?? this.pendingChoice),
     question: question ?? this.question,
     hasWriteError: hasWriteError ?? this.hasWriteError,
   );
 
   /// Copy this state with the notes sheet of [takeId] open, opened from [returnPanel], on
-  /// [family] or on the list of the families.
+  /// [family] or on the list of the families, about [cameraId] when it is known.
   OcptOnSetTagsState copyWithOpened({
     required String takeId,
     required OcptOnSetPanel returnPanel,
     required OcptTakeTagFamily? family,
     bool isTextChange = false,
+    String? cameraId,
   }) => copyWith(
     openedTakeId: takeId,
+    knownCameraId: cameraId,
+    forceKnownCameraIdValue: true,
     returnPanel: returnPanel,
     openedFamily: family,
     forceOpenedFamilyValue: true,
@@ -106,6 +117,7 @@ class OcptOnSetTagsState extends BlocStateForMixin<OcptOnSetTagsState> {
   /// Copy this state with no notes sheet open.
   OcptOnSetTagsState copyWithClosed() => copyWith(
     forceOpenedTakeIdValue: true,
+    forceKnownCameraIdValue: true,
     returnPanel: OcptOnSetPanel.none,
     forceOpenedFamilyValue: true,
     isTextChange: false,
@@ -152,6 +164,7 @@ class OcptOnSetTagsState extends BlocStateForMixin<OcptOnSetTagsState> {
     openedFamily,
     isTextChange,
     isTyping,
+    knownCameraId,
     pendingChoice,
     question,
     hasWriteError,

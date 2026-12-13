@@ -22,6 +22,7 @@ import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_mode.dart';
@@ -104,6 +105,7 @@ class OnSetScenarioHarness {
   /// Reset the preferences, then create a fresh project holding the scenario screenplay.
   Future<void> setUp() async {
     await propertiesManager.onSetTextSize.store(OcptOnSetTextSize.normal);
+    await propertiesManager.onSetRole.store(OcptOnSetRole.scriptSupervisor);
     routerManager.popCount = 0;
     routerManager.isNavigatorMounted = false;
 

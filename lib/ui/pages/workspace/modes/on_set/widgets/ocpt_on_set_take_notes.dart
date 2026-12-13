@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_tags_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_tags_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_tag_chips.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_take_tag_labels.dart';
 
 /// Get the words of the tags of [take], one after the other, as a line of the takes journal shows
@@ -46,24 +47,7 @@ class OcptOnSetTakeNotes extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: metrics.gap,
       children: [
-        if (tags.isNotEmpty)
-          Wrap(
-            spacing: metrics.gap,
-            runSpacing: metrics.gap,
-            children: [
-              for (final tag in tags)
-                SizedBox(
-                  height: metrics.small,
-                  child: InputChip(
-                    visualDensity: ocptOnSetSmallDensity(metrics),
-                    label: Text(ocptTakeTagText(tr, tag, state.media)),
-                    onDeleted: isReadOnly
-                        ? null
-                        : () => bloc.add(OcptOnSetTagsRemovedEvent(tagId: tag.id)),
-                  ),
-                ),
-            ],
-          ),
+        if (tags.isNotEmpty) OcptOnSetTakeTagChips(state: state, take: take),
         if (!isReadOnly)
           OutlinedButton.icon(
             style: ocptOnSetLargeButtonStyle(metrics, OcptOnSetTypography.of(context)),

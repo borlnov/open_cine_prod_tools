@@ -40,6 +40,9 @@ typedef OcptOnSetSoundOnlyRow = ({
 /// rectangle carrying the word, and how long it ran; tapping it looks at that take. The "?" in the
 /// header opens the legend of the marks.
 class OcptOnSetTakesSheet extends StatefulWidget {
+  /// Whether the sheet opens on its sound-only segment rather than on the takes of the shot.
+  final bool isOpenedOnSounds;
+
   /// The code of the shot, as the title says it.
   final String shotCode;
 
@@ -74,6 +77,7 @@ class OcptOnSetTakesSheet extends StatefulWidget {
   /// Class constructor
   const OcptOnSetTakesSheet({
     super.key,
+    this.isOpenedOnSounds = false,
     required this.shotCode,
     required this.takes,
     this.sequenceRows = const [],
@@ -97,7 +101,9 @@ enum _OcptOnSetTakesSegment { shot, sequence, sounds }
 /// The state of [OcptOnSetTakesSheet]: the segment chosen.
 class _OcptOnSetTakesSheetState extends State<OcptOnSetTakesSheet> {
   /// The segment chosen.
-  _OcptOnSetTakesSegment _segment = _OcptOnSetTakesSegment.shot;
+  late _OcptOnSetTakesSegment _segment = widget.isOpenedOnSounds
+      ? _OcptOnSetTakesSegment.sounds
+      : _OcptOnSetTakesSegment.shot;
 
   /// Build the sheet as a [Column].
   @override

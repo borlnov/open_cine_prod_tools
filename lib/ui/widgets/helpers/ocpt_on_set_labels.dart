@@ -5,6 +5,7 @@
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
 import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
@@ -13,6 +14,22 @@ String ocptTakeVerdictLabel(Tr tr, OcptTakeVerdict verdict) => switch (verdict) 
   OcptTakeVerdict.good => tr.onSetVerdictGood,
   OcptTakeVerdict.noGood => tr.onSetVerdictNoGood,
   OcptTakeVerdict.undecided => tr.onSetVerdictUndecided,
+};
+
+/// Get the name of the role [role], in full, as the day sheet lists it.
+String ocptOnSetRoleLabel(Tr tr, OcptOnSetRole role) => switch (role) {
+  OcptOnSetRole.scriptSupervisor => tr.onSetRoleScriptSupervisor,
+  OcptOnSetRole.cinematographer => tr.onSetRoleCinematographer,
+  OcptOnSetRole.director => tr.onSetRoleDirector,
+  OcptOnSetRole.sound => tr.onSetRoleSound,
+};
+
+/// Get the short name of the role [role], as the toolbar chip shows it.
+String ocptOnSetRoleChipLabel(Tr tr, OcptOnSetRole role) => switch (role) {
+  OcptOnSetRole.scriptSupervisor => tr.onSetRoleChipScriptSupervisor,
+  OcptOnSetRole.cinematographer => tr.onSetRoleChipCinematographer,
+  OcptOnSetRole.director => tr.onSetRoleChipDirector,
+  OcptOnSetRole.sound => tr.onSetRoleChipSound,
 };
 
 /// Get the word of the way a device numbers its files: `In sequence`, or `By the slate`.

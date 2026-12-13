@@ -142,6 +142,7 @@ class OcptOnSetTagsBloc extends AbsOcptViewBloc<OcptOnSetTagsState, OcptOnSetSta
         returnPanel: returnPanel,
         family: event.family,
         isTextChange: event.isTextChange,
+        cameraId: event.cameraId,
       ),
     );
     if (mode.panel != OcptOnSetPanel.notes) {
@@ -198,6 +199,11 @@ class OcptOnSetTagsBloc extends AbsOcptViewBloc<OcptOnSetTagsState, OcptOnSetSta
     }
 
     final question = questionFor(take, event.choice);
+    final cameraId = state.knownCameraId;
+    if (question == OcptOnSetTagQuestion.camera && cameraId != null) {
+      await _add(emitter, take.id, event.choice, cameraId: cameraId);
+      return;
+    }
     if (question != OcptOnSetTagQuestion.none) {
       emitter(state.copyWithQuestion(choice: event.choice, question: question));
       return;
@@ -213,7 +219,12 @@ class OcptOnSetTagsBloc extends AbsOcptViewBloc<OcptOnSetTagsState, OcptOnSetSta
       return;
     }
 
-    await _add(emitter, take.id, OcptTakeTagChoice.typed(event.text));
+    await _add(
+      emitter,
+      take.id,
+      OcptTakeTagChoice.typed(event.text),
+      cameraId: state.knownCameraId,
+    );
   }
 
   /// Put the tag that was waiting for its answer on the take, naming what the answer names.
