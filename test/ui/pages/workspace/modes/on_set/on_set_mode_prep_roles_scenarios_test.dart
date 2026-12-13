@@ -335,11 +335,26 @@ void main() {
             )
             .okOrFail,
       );
+      // A later photo of a prop the character holds is not the department's.
+      await tester.runAsync(
+        () => harness.projectsManager.onSetPhotosService
+            .addPhoto(
+              database: harness.database,
+              projectFilePath: harness.projectsManager.currentProject!.path,
+              photo: testEncodedPhoto()!,
+              sceneId: ids.firstSceneId,
+              topic: OcptOnSetTopic.props,
+              roleId: ids.roleId,
+              caption: 'Rope in hand',
+            )
+            .okOrFail,
+      );
       await harness.mount(tester);
       final tr = harness.trOf(tester);
 
       expect(find.byType(OcptOnSetPhotoTile), findsOneWidget);
       expect(find.text('Scarf up'), findsOneWidget);
+      expect(find.text('Rope in hand'), findsNothing);
 
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump();

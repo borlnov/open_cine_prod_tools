@@ -23,6 +23,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_prep_parts.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_role_parts.dart';
 
+/// The topics of the photos the department reads beside a character.
+const _ocptOnSetHairMakeUpTopics = {OcptOnSetTopic.costume, OcptOnSetTopic.hairMakeUp};
+
 /// How wide the photo beside a character is, in logical pixels.
 const double _ocptOnSetCharacterPhotoWidth = 96;
 
@@ -96,11 +99,7 @@ class _OcptOnSetHairMakeUpPrepare extends StatelessWidget {
                   state: state,
                 ),
               if (sequence.unassignedItems.isNotEmpty) ...[
-                Text(
-                  tr.onSetPrepWithoutCharacter,
-                  style: Theme.of(context).textTheme.labelLarge
-                      ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-                ),
+                Text(tr.onSetPrepWithoutCharacter, style: Theme.of(context).textTheme.titleSmall),
                 for (final item in sequence.unassignedItems) OcptOnSetPrepItemRow(item: item),
               ],
             ],
@@ -111,11 +110,14 @@ class _OcptOnSetHairMakeUpPrepare extends StatelessWidget {
     );
   }
 
-  /// Get the latest photo that names the role [roleId], or null when none does.
+  /// Get the latest photo of the costume or of the hair and make-up that names the role [roleId],
+  /// or null when none does.
   OcptOnSetPhoto? _latestPhotoOf(String roleId) {
     OcptOnSetPhoto? latest;
     for (final photo in state.photos) {
-      if (photo.roleId == roleId && (latest == null || !photo.addedAt.isBefore(latest.addedAt))) {
+      if (photo.roleId == roleId &&
+          _ocptOnSetHairMakeUpTopics.contains(photo.topic) &&
+          (latest == null || !photo.addedAt.isBefore(latest.addedAt))) {
         latest = photo;
       }
     }
