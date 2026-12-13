@@ -108,13 +108,6 @@ class OcptOnSetPrepSequence extends Equatable {
   /// The costume and make-up elements of the sequence no present character is linked to.
   final List<OcptOnSetPrepItem> unassignedItems;
 
-  /// Get the elements of the sequence that belong to one of [categories], in the order of the
-  /// breakdown.
-  List<OcptOnSetPrepItem> itemsOf(Iterable<OcptElementCategory> categories) => [
-    for (final item in items)
-      if (categories.contains(item.category)) item,
-  ];
-
   /// Class constructor
   const OcptOnSetPrepSequence({
     required this.sceneId,
@@ -124,6 +117,13 @@ class OcptOnSetPrepSequence extends Equatable {
     required this.characters,
     required this.unassignedItems,
   });
+
+  /// Get the elements of the sequence that belong to one of [categories], in the order of the
+  /// breakdown.
+  List<OcptOnSetPrepItem> itemsOf(Iterable<OcptElementCategory> categories) => [
+    for (final item in items)
+      if (categories.contains(item.category)) item,
+  ];
 
   /// List the fields that decide equality.
   @override
@@ -156,6 +156,9 @@ class OcptOnSetPrepBlock extends Equatable {
 /// What a trade prepares for the rest of the day: the sequences that follow the current shot and
 /// the next blocks of the day that are not shots.
 class OcptOnSetPrep extends Equatable {
+  /// The prep of a day with nothing ahead.
+  static const empty = OcptOnSetPrep(sequences: [], nextMeal: null, nextTravel: null, wrap: null);
+
   /// The sequences that follow, the next one first, at most [ocptOnSetPrepSequenceCount].
   final List<OcptOnSetPrepSequence> sequences;
 
@@ -167,9 +170,6 @@ class OcptOnSetPrep extends Equatable {
 
   /// The wrap of the day, or null when none is left.
   final OcptOnSetPrepBlock? wrap;
-
-  /// The prep of a day with nothing ahead.
-  static const empty = OcptOnSetPrep(sequences: [], nextMeal: null, nextTravel: null, wrap: null);
 
   /// Class constructor
   const OcptOnSetPrep({

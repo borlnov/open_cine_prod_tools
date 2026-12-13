@@ -4,6 +4,7 @@
 
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_element.dart';
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_sheet.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_snapshot.dart';
@@ -14,6 +15,8 @@ import 'package:open_cine_prod_tools/models/ocpt_on_set_places.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_plan_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
+import 'package:open_cine_prod_tools/models/ocpt_shooting_day_block.dart';
+import 'package:open_cine_prod_tools/models/ocpt_shooting_slot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
@@ -21,7 +24,10 @@ import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_tag.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_floor_plan.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_prep.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_progress.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_prep_segment.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_selection_cause.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
@@ -66,6 +72,9 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
 
   /// The floor plan sets of each episode's sequences, in the order of [episodes].
   final List<OcptFloorPlanSnapshot> floorPlans;
+
+  /// Every live element of the breakdown, with the sequences and the characters it is linked to.
+  final List<OcptElement> elements;
 
   /// The shot being shot on each day, keyed by the day's id.
   final Map<String, OcptActiveShot> activeShots;
@@ -115,6 +124,10 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
   /// The role the mode is shown for, a preference of this device.
   final OcptOnSetRole role;
 
+  /// The segment of the preparation body of the hair, make-up and costume and the set and props
+  /// roles, a choice of this view that is never stored.
+  final OcptOnSetPrepSegment prepSegment;
+
   /// Whether the takes sheet, when it is the open one, opens on its sound-only segment.
   final bool isTakesOnSounds;
 
@@ -153,6 +166,27 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
   late final List<OcptOnSetLine> lines = selectedDayId == null || plan == null
       ? const []
       : ocptOnSetLinesOfDay(plan!, selectedDayId!);
+
+  /// What the selected day has done: the shots it shot, retook, must redo and complete.
+  late final OcptOnSetDayProgress progress = ocptOnSetDayProgress(
+    dayShots: dayShots,
+    takesByShotId: takesByShotId,
+    dayId: selectedDayId ?? "",
+    dayRankById: {for (final (index, day) in days.indexed) day.id: index},
+  );
+
+  /// What the trades prepare after the shot being shot: the following sequences and the next
+  /// blocks that are not shots.
+  late final OcptOnSetPrep prep = plan == null || selectedDayId == null
+      ? OcptOnSetPrep.empty
+      : ocptOnSetPrep(
+          lines: lines,
+          currentShotId: liveShot?.id,
+          sequenceBySceneId: plan!.sceneSequenceBySceneId,
+          elements: elements,
+          blocks: plan!.schedule.blocksByDayId[selectedDayId] ?? const <OcptShootingDayBlock>[],
+          slots: plan!.schedule.slotsByDayId[selectedDayId] ?? const <OcptShootingSlot>[],
+        );
 
   /// Get the sound-only takes improvised on the selected day, in the order they were made.
   List<OcptTake> get soundOnlyTakesOfDay => [
@@ -211,6 +245,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     this.storyboardThumbnailPathByShotId = const {},
     this.storyboardPanelPathsByShotId = const {},
     this.floorPlans = const [],
+    this.elements = const [],
     required this.activeShots,
     required this.takesByShotId,
     this.soundOnlyTakes = const [],
@@ -226,6 +261,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     required this.panel,
     required this.textSize,
     this.role = OcptOnSetRole.scriptSupervisor,
+    this.prepSegment = OcptOnSetPrepSegment.prepare,
     this.isTakesOnSounds = false,
     this.viewedStoryboardIndex = 0,
     required this.reloadEpoch,
@@ -244,6 +280,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
       storyboardThumbnailPathByShotId = const {},
       storyboardPanelPathsByShotId = const {},
       floorPlans = const [],
+      elements = const [],
       activeShots = const {},
       takesByShotId = const {},
       soundOnlyTakes = const [],
@@ -259,6 +296,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
       panel = OcptOnSetPanel.none,
       textSize = OcptOnSetTextSize.normal,
       role = OcptOnSetRole.scriptSupervisor,
+      prepSegment = OcptOnSetPrepSegment.prepare,
       isTakesOnSounds = false,
       viewedStoryboardIndex = 0,
       reloadEpoch = 0,
@@ -351,6 +389,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     Map<String, String>? storyboardThumbnailPathByShotId,
     Map<String, List<String>>? storyboardPanelPathsByShotId,
     List<OcptFloorPlanSnapshot>? floorPlans,
+    List<OcptElement>? elements,
     Map<String, OcptActiveShot>? activeShots,
     Map<String, List<OcptTake>>? takesByShotId,
     List<OcptTake>? soundOnlyTakes,
@@ -368,6 +407,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     OcptOnSetPanel? panel,
     OcptOnSetTextSize? textSize,
     OcptOnSetRole? role,
+    OcptOnSetPrepSegment? prepSegment,
     bool? isTakesOnSounds,
     int? viewedStoryboardIndex,
     int? reloadEpoch,
@@ -384,6 +424,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
         storyboardThumbnailPathByShotId ?? this.storyboardThumbnailPathByShotId,
     storyboardPanelPathsByShotId: storyboardPanelPathsByShotId ?? this.storyboardPanelPathsByShotId,
     floorPlans: floorPlans ?? this.floorPlans,
+    elements: elements ?? this.elements,
     activeShots: activeShots ?? this.activeShots,
     takesByShotId: takesByShotId ?? this.takesByShotId,
     soundOnlyTakes: soundOnlyTakes ?? this.soundOnlyTakes,
@@ -401,6 +442,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     panel: panel ?? this.panel,
     textSize: textSize ?? this.textSize,
     role: role ?? this.role,
+    prepSegment: prepSegment ?? this.prepSegment,
     isTakesOnSounds: isTakesOnSounds ?? this.isTakesOnSounds,
     viewedStoryboardIndex: viewedStoryboardIndex ?? this.viewedStoryboardIndex,
     reloadEpoch: reloadEpoch ?? this.reloadEpoch,
@@ -421,6 +463,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     storyboardThumbnailPathByShotId,
     storyboardPanelPathsByShotId,
     floorPlans,
+    elements,
     activeShots,
     takesByShotId,
     soundOnlyTakes,
@@ -436,6 +479,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     panel,
     textSize,
     role,
+    prepSegment,
     isTakesOnSounds,
     viewedStoryboardIndex,
     reloadEpoch,

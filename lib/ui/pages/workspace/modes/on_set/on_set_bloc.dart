@@ -11,6 +11,7 @@ import 'package:meta/meta.dart' show protected, useResult;
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_notes_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photos_service.dart';
@@ -21,6 +22,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_se
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_element.dart';
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
@@ -93,6 +95,9 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
   /// The service used to read the continuity photos.
   final OcptOnSetPhotosService _onSetPhotosService;
 
+  /// The service used to read the breakdown's elements, which the trades prepare from.
+  final OcptElementsService _elementsService;
+
   /// {@template open_cine_prod_tools.modeBlocConstructor}
   /// Class constructor, each collaborator defaulting to the one the global manager registered.
   /// {@endtemplate}
@@ -109,6 +114,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     OcptOnSetTagsService? onSetTagsService,
     OcptOnSetNotesService? onSetNotesService,
     OcptOnSetPhotosService? onSetPhotosService,
+    OcptElementsService? elementsService,
   }) : _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
        _propertiesManager = propertiesManager ?? globalGetIt().get<OcptPropertiesManager>(),
        _routerManager = routerManager ?? globalGetIt().get<OcptRouterManager>(),
@@ -139,6 +145,9 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
        _onSetPhotosService =
            onSetPhotosService ??
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetPhotosService,
+       _elementsService =
+           elementsService ??
+           (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).elementsService,
        super(OcptOnSetState.init());
 
   /// {@macro act_flutter_utility.BlocForMixin.registerMixinEvents}
@@ -153,6 +162,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     onAwaited<OcptOnSetLiveRestoredEvent>(_onLiveRestored);
     on<OcptOnSetTextSizeSelectedEvent>(_onTextSizeSelected);
     on<OcptOnSetRoleSelectedEvent>(_onRoleSelected);
+    on<OcptOnSetPrepSegmentSelectedEvent>(_onPrepSegmentSelected);
     on<OcptOnSetSoundOnlyListOpenedEvent>(_onSoundOnlyListOpened);
     on<OcptOnSetStoryboardViewedEvent>(_onStoryboardViewed);
   }
@@ -205,6 +215,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     OcptScheduleSnapshot? schedule;
     OcptShotListsRead? shotLists;
     List<OcptFloorPlanSnapshot>? floorPlans;
+    List<OcptElement>? elements;
     Map<String, OcptActiveShot>? activeShots;
     Map<String, List<OcptTake>>? takesByShotId;
     List<OcptTake>? soundOnlyTakes;
@@ -236,9 +247,15 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
             return false;
           }
 
+          final elementsRead = await _elementsService.loadElements(database: project.database);
+          if (elementsRead.isError) {
+            return false;
+          }
+
           schedule = scheduleRead.value;
           shotLists = shotListsRead.value;
           floorPlans = floorPlansRead;
+          elements = elementsRead.value;
           scriptTexts = textsRead;
         case OcptOnSetReloadScope.onSet:
           final read = await _onSetService.loadActiveShots(database: project.database);
@@ -303,6 +320,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
           storyboardThumbnailPathByShotId: shotLists.storyboardThumbnailPathByShotId,
           storyboardPanelPathsByShotId: shotLists.storyboardPanelPathsByShotId,
           floorPlans: floorPlans,
+          elements: elements,
           scriptTexts: scriptTexts,
           replacementDayId: ocptOnSetDefaultDay(schedule.days, DateTime.now())?.id,
           isDayDropped: isDayDropped,
@@ -395,6 +413,11 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
         return false;
       }
 
+      final elementsRead = await _elementsService.loadElements(database: project.database);
+      if (elementsRead.isError) {
+        return false;
+      }
+
       final scriptTexts = await _loadScriptTexts(project, shotListsRead.value!.episodes);
       if (scriptTexts == null) {
         return false;
@@ -412,6 +435,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
           storyboardThumbnailPathByShotId: shotLists.storyboardThumbnailPathByShotId,
           storyboardPanelPathsByShotId: shotLists.storyboardPanelPathsByShotId,
           floorPlans: floorPlansRead,
+          elements: elementsRead.value!,
           activeShots: activeShotsRead.value!,
           takesByShotId: _groupByShot(takesRead.value!),
           soundOnlyTakes: _improvised(takesRead.value!),
@@ -589,6 +613,14 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
   ) async {
     await _propertiesManager.onSetRole.store(event.role);
     emitter(state.copyWithRole(role: event.role));
+  }
+
+  /// Choose the segment of the preparation body, which is kept by the state alone.
+  Future<void> _onPrepSegmentSelected(
+    OcptOnSetPrepSegmentSelectedEvent event,
+    Emitter<OcptOnSetState> emitter,
+  ) async {
+    emitter(state.copyWithPrepSegment(segment: event.segment));
   }
 
   /// Open the takes sheet on its sound-only segment.

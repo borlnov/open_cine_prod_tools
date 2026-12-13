@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_continuity.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_photo_caption.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_all_shots_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_all_shots_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_notes_bloc.dart';
@@ -44,12 +45,26 @@ Map<String, String> ocptOnSetRoleNamesOf(OcptOnSetState state) {
 ///
 /// Under a read-only preview the notes can be read but not touched: the rows are plain and the
 /// "Photo" and "Note" buttons are absent. A photo can still be looked at.
+///
+/// With [topics] only the notes and photos of those topics are listed, and an [isEmbedded] panel is
+/// drawn inside the body of a role, with no header and no footer.
 class OcptOnSetContinuityPanel extends StatelessWidget {
   /// The mode's state.
   final OcptOnSetState state;
 
+  /// The topics the notes and the photos are narrowed to, or null for all of them.
+  final Set<OcptOnSetTopic>? topics;
+
+  /// Whether the panel sits in the body of a role rather than over it.
+  final bool isEmbedded;
+
   /// Class constructor
-  const OcptOnSetContinuityPanel({super.key, required this.state});
+  const OcptOnSetContinuityPanel({
+    super.key,
+    required this.state,
+    this.topics,
+    this.isEmbedded = false,
+  });
 
   /// Build the sheet of the sequence of the shot shown.
   @override
@@ -82,11 +97,14 @@ class OcptOnSetContinuityPanel extends StatelessWidget {
                 photos: photos,
                 nameOfRole: (roleId) => names[roleId],
               );
-        final groups = ocptOnSetContinuityGroups(
-          notes: notes,
-          photos: photos,
-          roleId: notesState.filterRoleId,
-        );
+        final groups = [
+          for (final group in ocptOnSetContinuityGroups(
+            notes: notes,
+            photos: photos,
+            roleId: notesState.filterRoleId,
+          ))
+            if (topics == null || topics!.contains(group.topic)) group,
+        ];
         final emptyLine = sequence == null
             ? tr.onSetContinuityNoSequence
             : (groups.isEmpty ? tr.onSetContinuityEmpty : null);
@@ -130,6 +148,7 @@ class OcptOnSetContinuityPanel extends StatelessWidget {
               ),
           ],
           emptyLine: emptyLine,
+          isEmbedded: isEmbedded,
           isRelayWithoutPhotos: photosState.transfers.isRelayWithoutBlobs,
           onFilterChanged: (roleId) => bloc.add(OcptOnSetNotesFilterChangedEvent(roleId: roleId)),
           onNoteTapped: isWritable

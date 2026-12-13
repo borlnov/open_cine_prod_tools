@@ -51,6 +51,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_director_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_duplicate_alert.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_floor_plan_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_hair_makeup_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_legend_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_live_band.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_new_shot_panel.dart';
@@ -61,6 +62,8 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_source_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_viewer_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_production_body.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_set_props_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_sheet_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_skip_take_dialog.dart';
@@ -173,7 +176,10 @@ class _OcptOnSetDayColumn extends StatelessWidget {
                 : tr.onSetAddTake(nextTakeNumber);
             gestureIcon = Icons.add;
             onGesture = () => takesBloc.add(const OcptOnSetTakeAddedEvent());
-          case OcptOnSetRole.cinematographer:
+          case OcptOnSetRole.cinematographer ||
+              OcptOnSetRole.production ||
+              OcptOnSetRole.hairMakeUpCostume ||
+              OcptOnSetRole.setAndProps:
             gestureLabel = tr.onSetContinuityPhoto;
             gestureIcon = Icons.photo_camera_outlined;
             onGesture = () =>
@@ -386,6 +392,33 @@ OcptOnSetSequenceShotRow _sequenceRow(
   );
 }
 
+/// Tell whether [role] prepares what follows (production, costume, hair and make-up, set and
+/// props) rather than following the take.
+bool _isPreparationRole(OcptOnSetRole role) => switch (role) {
+  OcptOnSetRole.production || OcptOnSetRole.hairMakeUpCostume || OcptOnSetRole.setAndProps => true,
+  OcptOnSetRole.scriptSupervisor ||
+  OcptOnSetRole.cinematographer ||
+  OcptOnSetRole.director ||
+  OcptOnSetRole.sound => false,
+};
+
+/// The body of a role that prepares what follows, which needs no shot.
+class _OcptOnSetPreparationBody extends StatelessWidget {
+  /// The mode's state.
+  final OcptOnSetState state;
+
+  /// Class constructor
+  const _OcptOnSetPreparationBody({required this.state});
+
+  /// Build the body of the role of the state.
+  @override
+  Widget build(BuildContext context) => switch (state.role) {
+    OcptOnSetRole.hairMakeUpCostume => OcptOnSetHairMakeUpBody(state: state),
+    OcptOnSetRole.setAndProps => OcptOnSetSetPropsBody(state: state),
+    _ => OcptOnSetProductionBody(state: state),
+  };
+}
+
 /// The shot area: the live band while another shot is viewed, the banner and the body.
 class _OcptOnSetShotArea extends StatelessWidget {
   /// The mode's state.
@@ -423,6 +456,11 @@ class _OcptOnSetShotArea extends StatelessWidget {
     final current = shot;
 
     if (current == null) {
+      // What the trades prepare starts from the first sequence of the day: it needs no shot.
+      if (_isPreparationRole(state.role)) {
+        return _OcptOnSetPreparationBody(state: state);
+      }
+
       return Padding(
         padding: const EdgeInsets.all(24),
         child: Center(
@@ -627,6 +665,9 @@ class _OcptOnSetShotArea extends StatelessWidget {
               nextTakeNumber: following?.takeNumber,
               onNextRequested: onNext,
             ),
+            OcptOnSetRole.production ||
+            OcptOnSetRole.hairMakeUpCostume ||
+            OcptOnSetRole.setAndProps => _OcptOnSetPreparationBody(state: state),
           },
         ),
       ],

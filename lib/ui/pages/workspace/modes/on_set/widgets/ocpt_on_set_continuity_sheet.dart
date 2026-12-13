@@ -34,6 +34,9 @@ typedef OcptOnSetContinuityChip = ({String roleId, String name});
 /// then the notes of each topic, and a fixed footer holding the "Photo" and "Note" buttons. A
 /// button is absent (not greyed) when its callback is null, and a note or a photo is only a plain
 /// row to read when [onNoteTapped] or [onPhotoTapped] is null.
+///
+/// An [isEmbedded] sheet sits in the body of a role: it keeps the chips and the notes and drops the
+/// header and the footer, which belong to the sheet that opens over the body.
 class OcptOnSetContinuitySheet extends StatelessWidget {
   /// The title of the sheet (`Continuity · sequence 2`).
   final String title;
@@ -75,6 +78,9 @@ class OcptOnSetContinuitySheet extends StatelessWidget {
   /// Called when the sheet is closed.
   final VoidCallback onClosed;
 
+  /// Whether the sheet is a part of a body rather than a sheet of its own.
+  final bool isEmbedded;
+
   /// Class constructor
   const OcptOnSetContinuitySheet({
     super.key,
@@ -91,6 +97,7 @@ class OcptOnSetContinuitySheet extends StatelessWidget {
     required this.onPhotoRequested,
     required this.onAllShotsRequested,
     required this.onClosed,
+    this.isEmbedded = false,
   });
 
   /// Build the sheet as a [Column].
@@ -102,17 +109,18 @@ class OcptOnSetContinuitySheet extends StatelessWidget {
 
     return Column(
       children: [
-        OcptOnSetSheetHeader(
-          title: title,
-          onClosed: onClosed,
-          actions: [
-            IconButton(
-              tooltip: tr.onSetAllShotsTooltip,
-              onPressed: onAllShotsRequested,
-              icon: const Icon(Icons.search),
-            ),
-          ],
-        ),
+        if (!isEmbedded)
+          OcptOnSetSheetHeader(
+            title: title,
+            onClosed: onClosed,
+            actions: [
+              IconButton(
+                tooltip: tr.onSetAllShotsTooltip,
+                onPressed: onAllShotsRequested,
+                icon: const Icon(Icons.search),
+              ),
+            ],
+          ),
         if (isRelayWithoutPhotos)
           Material(
             color: theme.colorScheme.secondaryContainer,
@@ -191,7 +199,7 @@ class OcptOnSetContinuitySheet extends StatelessWidget {
                   ],
                 ),
         ),
-        if (onNoteRequested != null || onPhotoRequested != null)
+        if (!isEmbedded && (onNoteRequested != null || onPhotoRequested != null))
           SizedBox(
             height: metrics.large + 2 * metrics.gap,
             child: Padding(

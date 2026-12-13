@@ -23011,5 +23011,200 @@
     "context": "Conflict card",
     "type": "text",
     "placeholders": {}
+  },
+  "onSetRoleProduction": "Production / unit",
+  "@onSetRoleProduction": {
+    "description": "Row of the role of the production and the unit manager",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRoleHairMakeUpCostume": "Costume, hair and make-up",
+  "@onSetRoleHairMakeUpCostume": {
+    "description": "Row of the role of the costume, hair and make-up department",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRoleSetAndProps": "Set, props and effects",
+  "@onSetRoleSetAndProps": {
+    "description": "Row of the role of the set decoration, props and effects department",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRoleChipProduction": "Production",
+  "@onSetRoleChipProduction": {
+    "description": "Short name of the production role, in the toolbar chip",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRoleChipHairMakeUpCostume": "HMC",
+  "@onSetRoleChipHairMakeUpCostume": {
+    "description": "Short name of the costume, hair and make-up role, in the toolbar chip",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetRoleChipSetAndProps": "Set",
+  "@onSetRoleChipSetAndProps": {
+    "description": "Short name of the set and props role, in the toolbar chip",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetProdNextMeal": "Next meal · {time}",
+  "@onSetProdNextMeal": {
+    "description": "Row giving the hour of the next meal of the day",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetProdNextTravel": "Next move · {time}",
+  "@onSetProdNextTravel": {
+    "description": "Row giving the hour of the next move of the day",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetProdNextTravelTo": "Next move · {time}, {place}",
+  "@onSetProdNextTravelTo": {
+    "description": "Row giving the hour of the next move of the day and the place it leads to",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetProdWrap": "Expected wrap · {time}",
+  "@onSetProdWrap": {
+    "description": "Row giving the hour the day is expected to end",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetProdProgress": "{shot, plural, =1{1 shot} other{{shot} shots}} shot out of {total} ›",
+  "@onSetProdProgress": {
+    "description": "Row opening the list of the day's shots, with how many were shot",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "shot": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetProdToComplete": "{count, plural, =1{1 shot to complete ›} other{{count} shots to complete ›}}",
+  "@onSetProdToComplete": {
+    "description": "Alert row opening the list of the shots still to complete",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetProdBringTitle": "To bring for what follows",
+  "@onSetProdBringTitle": {
+    "description": "Heading of the elements production brings for the next sequences",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetProdNothingToBring": "Nothing to bring is planned for the next sequences.",
+  "@onSetProdNothingToBring": {
+    "description": "Line saying the breakdown holds nothing for production in the next sequences",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPrepSegmentPrepare": "To prepare",
+  "@onSetPrepSegmentPrepare": {
+    "description": "Segment of the preparation body listing what the next sequences need",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPrepSegmentContinuity": "Continuity",
+  "@onSetPrepSegmentContinuity": {
+    "description": "Segment of the preparation body showing the continuity of the department's topics",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPrepSequenceTitle": "Sequence {number} · {heading}",
+  "@onSetPrepSequenceTitle": {
+    "description": "Heading of a following sequence in a preparation body",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "heading": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetPrepNoBreakdown": "Nothing in the breakdown for this sequence.",
+  "@onSetPrepNoBreakdown": {
+    "description": "Line saying the breakdown holds nothing for a sequence",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPrepNoSequence": "No sequence follows today.",
+  "@onSetPrepNoSequence": {
+    "description": "Line saying no other sequence is left in the day",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPrepWithoutCharacter": "Without a character",
+  "@onSetPrepWithoutCharacter": {
+    "description": "Heading of the costume and make-up elements no character is linked to",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPrepCharacterNothing": "Nothing planned",
+  "@onSetPrepCharacterNothing": {
+    "description": "Line saying the breakdown plans no costume or make-up for a character",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPrepQuantity": "× {quantity}",
+  "@onSetPrepQuantity": {
+    "description": "Quantity of an element a sequence needs",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
   }
 }

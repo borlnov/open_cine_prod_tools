@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
 /// The sheet listing what the day still holds, in the order the schedule runs it.
 ///
@@ -130,6 +131,14 @@ class _OcptOnSetNextUpRow extends StatelessWidget {
                     child: Padding(
                       padding: EdgeInsets.only(right: 4),
                       child: Icon(Icons.mic_none, size: 18),
+                    ),
+                  ),
+                if (shot.needsCheck)
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: Icon(Icons.circle, size: 12, color: ocptWarningColor(context)),
                     ),
                   ),
                 TextSpan(text: ocptShotCodeLabelOf(tr, shot), style: typography.listCode),

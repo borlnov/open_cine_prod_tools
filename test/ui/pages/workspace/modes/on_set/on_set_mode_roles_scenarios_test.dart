@@ -111,7 +111,7 @@ void main() {
   }
 
   group('the role', () {
-    testWidgets('is chosen in the day sheet among the four roles delivered, and loses nothing', (
+    testWidgets('is chosen in the day sheet among the seven roles, and loses nothing', (
       tester,
     ) async {
       await open(tester, role: OcptOnSetRole.scriptSupervisor);
@@ -125,10 +125,14 @@ void main() {
         tr.onSetRoleCinematographer,
         tr.onSetRoleDirector,
         tr.onSetRoleSound,
+        tr.onSetRoleProduction,
+        tr.onSetRoleHairMakeUpCostume,
+        tr.onSetRoleSetAndProps,
       ]) {
+        await tester.ensureVisible(find.text(label));
         expect(find.text(label), findsOneWidget);
       }
-      expect(OcptOnSetRole.values, hasLength(4));
+      expect(OcptOnSetRole.values, hasLength(7));
 
       await harness.tap(tester, find.text(tr.onSetRoleCinematographer));
       expect(await harness.propertiesManager.onSetRole.load(), OcptOnSetRole.cinematographer);

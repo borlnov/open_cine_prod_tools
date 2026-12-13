@@ -4,6 +4,7 @@
 
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_prep_segment.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
 
@@ -96,6 +97,19 @@ class OcptOnSetRoleSelectedEvent extends OcptOnSetEvent {
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
   List<Object?> get props => [...super.props, role];
+}
+
+/// Choose the segment of the preparation body of the role, for as long as the mode is open.
+class OcptOnSetPrepSegmentSelectedEvent extends OcptOnSetEvent {
+  /// The segment chosen.
+  final OcptOnSetPrepSegment segment;
+
+  /// Class constructor
+  const OcptOnSetPrepSegmentSelectedEvent({required this.segment});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, segment];
 }
 
 /// Open the takes sheet on its sound-only segment, the sound-only takes of the day.

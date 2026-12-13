@@ -22,6 +22,9 @@ String ocptOnSetRoleLabel(Tr tr, OcptOnSetRole role) => switch (role) {
   OcptOnSetRole.cinematographer => tr.onSetRoleCinematographer,
   OcptOnSetRole.director => tr.onSetRoleDirector,
   OcptOnSetRole.sound => tr.onSetRoleSound,
+  OcptOnSetRole.production => tr.onSetRoleProduction,
+  OcptOnSetRole.hairMakeUpCostume => tr.onSetRoleHairMakeUpCostume,
+  OcptOnSetRole.setAndProps => tr.onSetRoleSetAndProps,
 };
 
 /// Get the short name of the role [role], as the toolbar chip shows it.
@@ -30,6 +33,9 @@ String ocptOnSetRoleChipLabel(Tr tr, OcptOnSetRole role) => switch (role) {
   OcptOnSetRole.cinematographer => tr.onSetRoleChipCinematographer,
   OcptOnSetRole.director => tr.onSetRoleChipDirector,
   OcptOnSetRole.sound => tr.onSetRoleChipSound,
+  OcptOnSetRole.production => tr.onSetRoleChipProduction,
+  OcptOnSetRole.hairMakeUpCostume => tr.onSetRoleChipHairMakeUpCostume,
+  OcptOnSetRole.setAndProps => tr.onSetRoleChipSetAndProps,
 };
 
 /// Get the word of the way a device numbers its files: `In sequence`, or `By the slate`.

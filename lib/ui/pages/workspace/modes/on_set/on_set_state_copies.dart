@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_element.dart';
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
@@ -14,6 +15,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_tag.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_prep_segment.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_selection_cause.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
@@ -33,6 +35,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     required Map<String, String> storyboardThumbnailPathByShotId,
     required Map<String, List<String>> storyboardPanelPathsByShotId,
     List<OcptFloorPlanSnapshot> floorPlans = const [],
+    List<OcptElement> elements = const [],
     required Map<String, OcptActiveShot> activeShots,
     required Map<String, List<OcptTake>> takesByShotId,
     required List<OcptTake> soundOnlyTakes,
@@ -56,6 +59,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     storyboardThumbnailPathByShotId: storyboardThumbnailPathByShotId,
     storyboardPanelPathsByShotId: storyboardPanelPathsByShotId,
     floorPlans: floorPlans,
+    elements: elements,
     activeShots: activeShots,
     takesByShotId: takesByShotId,
     soundOnlyTakes: soundOnlyTakes,
@@ -103,6 +107,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     required Map<String, String>? storyboardThumbnailPathByShotId,
     required Map<String, List<String>>? storyboardPanelPathsByShotId,
     List<OcptFloorPlanSnapshot>? floorPlans,
+    List<OcptElement>? elements,
     Map<String, String>? scriptTexts,
     required String? replacementDayId,
     required bool isDayDropped,
@@ -117,6 +122,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
       storyboardThumbnailPathByShotId: storyboardThumbnailPathByShotId,
       storyboardPanelPathsByShotId: storyboardPanelPathsByShotId,
       floorPlans: floorPlans,
+      elements: elements,
       scriptTexts: scriptTexts,
       selectedDayId: replacementDayId,
       forceSelectedDayIdValue: isDayDropped,
@@ -198,4 +204,9 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
 
   /// Copy this state with the role chosen.
   OcptOnSetState copyWithRole({required OcptOnSetRole role}) => copyWith(role: role);
+
+  /// Copy this state with the segment chosen in the body of a department that prepares the
+  /// sequences to come.
+  OcptOnSetState copyWithPrepSegment({required OcptOnSetPrepSegment segment}) =>
+      copyWith(prepSegment: segment);
 }
