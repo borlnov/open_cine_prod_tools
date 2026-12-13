@@ -324,7 +324,12 @@ class OcptOnSetPhotosBloc
       return;
     }
 
-    emitter(state.copyWithViewing(photoId: event.photoId));
+    emitter(
+      state.copyWithViewing(
+        photoId: event.photoId,
+        isFromContinuity: modeBloc.state.panel == OcptOnSetPanel.continuity,
+      ),
+    );
     addToMode(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.photoViewer));
     final entry = state.transfers.entryOf(event.photoId);
     if (entry.state == OcptAssetTransferState.thumbnailOnly) {
@@ -389,15 +394,22 @@ class OcptOnSetPhotosBloc
     return ids;
   }
 
-  /// Close the viewer and show the continuity view again.
+  /// Close the viewer and go back to where it was opened: the continuity view, or the body.
   Future<void> _onViewerClosed(
     OcptOnSetPhotoViewerClosedEvent event,
     Emitter<OcptOnSetPhotosState> emitter,
   ) async {
+    final isFromContinuity = state.isViewerFromContinuity;
     emitter(state.copyWithViewerClosed());
-    if (modeBloc.state.panel == OcptOnSetPanel.photoViewer) {
-      addToMode(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.continuity));
+    if (modeBloc.state.panel != OcptOnSetPanel.photoViewer) {
+      return;
     }
+
+    addToMode(
+      isFromContinuity
+          ? const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.continuity)
+          : const OcptOnSetPanelClosedEvent(),
+    );
   }
 
   /// Run [removal] on [database] as an immediate write, and answer what it answered.

@@ -151,6 +151,13 @@ void main() {
     expect(find.byType(OcptOnSetPhotoViewer), findsOneWidget);
     expect(tester.widget<InteractiveViewer>(find.byType(InteractiveViewer)).maxScale, 4);
 
+    // Opened from the continuity view, the viewer goes back to it when closed.
+    await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip).last);
+    expect(find.byType(OcptOnSetPhotoViewer), findsNothing);
+    expect(find.text(tr.onSetContinuityPhoto), findsWidgets);
+    await harness.tap(tester, find.byType(Image).first);
+    expect(find.byType(OcptOnSetPhotoViewer), findsOneWidget);
+
     await harness.tap(tester, find.byTooltip(tr.onSetPhotoDeleteTooltip));
     expect(find.text(tr.onSetDeletePhotoTitle), findsOneWidget);
     await harness.tap(tester, find.text(tr.onSetCancelAction));

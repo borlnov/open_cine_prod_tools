@@ -35,6 +35,10 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
   /// The id of the photo the viewer shows, or null when it is closed.
   final String? viewedPhotoId;
 
+  /// Whether the viewer was opened from the continuity sheet, which closing it goes back to;
+  /// otherwise it goes back to the role's body.
+  final bool isViewerFromContinuity;
+
   /// What was refused last, until the view has said it.
   final OcptOnSetPhotoRejection rejection;
 
@@ -56,6 +60,7 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
     required this.caption,
     required this.viewedPhotoId,
     required this.rejection,
+    this.isViewerFromContinuity = false,
     required this.hasWriteError,
     this.transfers = OcptAssetTransferOverview.none,
   });
@@ -70,6 +75,7 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
       roleId = null,
       caption = "",
       viewedPhotoId = null,
+      isViewerFromContinuity = false,
       rejection = OcptOnSetPhotoRejection.none,
       hasWriteError = false,
       transfers = OcptAssetTransferOverview.none;
@@ -89,6 +95,7 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
     String? caption,
     String? viewedPhotoId,
     bool forceViewedPhotoIdValue = false,
+    bool? isViewerFromContinuity,
     OcptOnSetPhotoRejection? rejection,
     bool? hasWriteError,
     OcptAssetTransferOverview? transfers,
@@ -101,6 +108,7 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
     roleId: forceRoleIdValue ? roleId : (roleId ?? this.roleId),
     caption: caption ?? this.caption,
     viewedPhotoId: forceViewedPhotoIdValue ? viewedPhotoId : (viewedPhotoId ?? this.viewedPhotoId),
+    isViewerFromContinuity: isViewerFromContinuity ?? this.isViewerFromContinuity,
     rejection: rejection ?? this.rejection,
     hasWriteError: hasWriteError ?? this.hasWriteError,
     transfers: transfers ?? this.transfers,
@@ -141,9 +149,14 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
     caption: caption,
   );
 
-  /// Copy this state with the viewer open on [photoId].
-  OcptOnSetPhotosState copyWithViewing({required String photoId}) =>
-      copyWith(viewedPhotoId: photoId, forceViewedPhotoIdValue: true);
+  /// Copy this state with the viewer open on [photoId], opened from the continuity sheet when
+  /// [isFromContinuity] is true.
+  OcptOnSetPhotosState copyWithViewing({required String photoId, required bool isFromContinuity}) =>
+      copyWith(
+        viewedPhotoId: photoId,
+        forceViewedPhotoIdValue: true,
+        isViewerFromContinuity: isFromContinuity,
+      );
 
   /// Copy this state with the viewer closed.
   OcptOnSetPhotosState copyWithViewerClosed() => copyWith(forceViewedPhotoIdValue: true);
@@ -174,6 +187,7 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
     roleId,
     caption,
     viewedPhotoId,
+    isViewerFromContinuity,
     rejection,
     hasWriteError,
     transfers,
