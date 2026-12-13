@@ -20,4 +20,13 @@ enum OcptOnSetRole {
 
   /// The sound mixer, who judges the sound of each recorder.
   sound,
+
+  /// The production manager and the unit manager, who follow what is coming up the day.
+  production,
+
+  /// The hair, make-up and costume department, who prepare the characters of the next sequences.
+  hairMakeUpCostume,
+
+  /// The set decoration, props and effects department, who prepare the next sequences' dressing.
+  setAndProps,
 }

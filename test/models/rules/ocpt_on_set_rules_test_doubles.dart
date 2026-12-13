@@ -20,6 +20,7 @@ OcptShot onSetRuleShot({
   OcptSoundOnlyKind? soundOnlyKind,
   String shotSize = "Wide shot",
   String framing = "Eye level",
+  bool needsCheck = false,
 }) => OcptShot(
   id: id,
   screenplayId: "screenplay-1",
@@ -44,7 +45,7 @@ OcptShot onSetRuleShot({
   soundOnlyKind: soundOnlyKind,
   notes: "",
   locationNotes: "",
-  needsCheck: false,
+  needsCheck: needsCheck,
   checkReason: null,
   characters: characters,
   characterRoleIds: roleIds,
