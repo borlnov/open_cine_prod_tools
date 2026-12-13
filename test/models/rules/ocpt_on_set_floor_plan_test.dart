@@ -91,6 +91,44 @@ void main() {
       expect(sheet.symbols.firstWhere((symbol) => symbol.symbolId == "camera-1").cameraLabel, "2");
     });
 
+    test("prefers the linked set holding the shot's own cameras over an earlier one", () {
+      final snapshot = OcptFloorPlanSnapshot.build(
+        screenplayId: "screenplay",
+        setsBySceneId: {
+          "scene": [
+            caseOf(
+              symbols: [testSymbol(id: "first-table", layer: OcptFloorPlanLayer.set)],
+            ),
+            caseOf(
+              symbols: [
+                testSymbol(id: "second-table", layer: OcptFloorPlanLayer.set),
+                testSymbol(
+                  id: "second-camera",
+                  shotId: "shot-1",
+                  layer: OcptFloorPlanLayer.cameras,
+                ),
+              ],
+            ),
+          ],
+        },
+      );
+
+      final sheet = ocptOnSetFloorPlanSheetOf(
+        snapshot: snapshot,
+        sequence: _sequence(),
+        shotId: "shot-1",
+      );
+      final other = ocptOnSetFloorPlanSheetOf(
+        snapshot: snapshot,
+        sequence: _sequence(),
+        shotId: "shot-0",
+      );
+
+      expect(sheet!.symbols.map((symbol) => symbol.symbolId), contains("second-camera"));
+      // A shot with no symbol of its own falls back on the first set that has anything to draw.
+      expect(other!.symbols.map((symbol) => symbol.symbolId), contains("first-table"));
+    });
+
     test("answers nothing when the sequence has no set, or the set holds nothing to draw", () {
       final empty = OcptFloorPlanSnapshot.build(
         screenplayId: "screenplay",

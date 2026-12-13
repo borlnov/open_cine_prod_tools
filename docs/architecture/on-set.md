@@ -497,7 +497,8 @@ when the push at once stops working and never because the machine was slow.
   - the director of photography (`OcptOnSetCinematographerBody`) shows one 64 high row per camera
     of the take (opinion through the media bloc), a note button opening the notes sheet on the
     image family with that camera already known, the take's image tags, a 96 high strip of the
-    shot's photos (opening the photo viewer), a 200 high read-only floor plan opening full screen
+    shot's storyboard panels in order (each opening full screen, read only, in the `storyboard`
+    panel; absent when the shot has none), a 200 high read-only floor plan opening full screen
     (the `floorPlan` panel), "Next shot" (shot sheet) and "Numbers" (devices sheet). The central
     gesture is the photo flow.
   - the director (`OcptOnSetDirectorBody`) shows the read-only verdict and device squares, the
@@ -510,8 +511,9 @@ when the push at once stops working and never because the machine was slow.
   Before the first take the verdict rows give way to "No take for this shot"; what depends on no
   take stays. "Numbers" and "Numbers and mics" need a take, as the devices sheet is a take's, so
   they are withheld without one. Each body follows the latest take of the shot, or the past one
-  reviewed. The floor plan is the shared painter of `lib/ui/widgets/`, read only, for the first
-  set linked to the sequence that holds a drawing (`ocptOnSetFloorPlanSheetOf`).
+  reviewed. The floor plan is the shared painter of `lib/ui/widgets/`, read only, for the
+  set linked to the sequence that holds a symbol of the shot itself (its cameras, characters or
+  lights), else the first one that holds any drawing (`ocptOnSetFloorPlanSheetOf`).
 - **The marks** are three widgets of `lib/ui/widgets/`, never mistaken for each other: the verdict is
   a coloured rectangle carrying its word (`OcptVerdictMark`), a device's opinion is a square
   carrying an icon and never a word (`OcptDeviceOpinionMark`), and a circled take is its number in

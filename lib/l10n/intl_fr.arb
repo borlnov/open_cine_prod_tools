@@ -2549,6 +2549,7 @@
   "onSetRoleNoNote": "Aucune note",
   "onSetRoleSoundOnlyOfDay": "Sons seuls du jour · {count} ›",
   "onSetFloorPlanTitle": "Plan au sol · {set}",
+  "onSetStoryboardTitle": "Storyboard · {index}/{count}",
   "onSetSheetDayTitle": "Journée",
   "onSetSheetTextSizeTitle": "Taille du texte",
   "onSetTextSizeNormal": "Normal",

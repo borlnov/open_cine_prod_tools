@@ -31,6 +31,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     required List<OcptShotListSnapshot> shotLists,
     required List<OcptEpisode> episodes,
     required Map<String, String> storyboardThumbnailPathByShotId,
+    required Map<String, List<String>> storyboardPanelPathsByShotId,
     List<OcptFloorPlanSnapshot> floorPlans = const [],
     required Map<String, OcptActiveShot> activeShots,
     required Map<String, List<OcptTake>> takesByShotId,
@@ -53,6 +54,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     shotLists: shotLists,
     episodes: episodes,
     storyboardThumbnailPathByShotId: storyboardThumbnailPathByShotId,
+    storyboardPanelPathsByShotId: storyboardPanelPathsByShotId,
     floorPlans: floorPlans,
     activeShots: activeShots,
     takesByShotId: takesByShotId,
@@ -99,6 +101,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     required List<OcptShotListSnapshot>? shotLists,
     required List<OcptEpisode>? episodes,
     required Map<String, String>? storyboardThumbnailPathByShotId,
+    required Map<String, List<String>>? storyboardPanelPathsByShotId,
     List<OcptFloorPlanSnapshot>? floorPlans,
     Map<String, String>? scriptTexts,
     required String? replacementDayId,
@@ -112,6 +115,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
       shotLists: shotLists,
       episodes: episodes,
       storyboardThumbnailPathByShotId: storyboardThumbnailPathByShotId,
+      storyboardPanelPathsByShotId: storyboardPanelPathsByShotId,
       floorPlans: floorPlans,
       scriptTexts: scriptTexts,
       selectedDayId: replacementDayId,
@@ -153,6 +157,10 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
   /// Copy this state with the takes sheet open on its sound-only segment.
   OcptOnSetState copyWithTakesOnSounds() =>
       copyWith(panel: OcptOnSetPanel.takes, isTakesOnSounds: true);
+
+  /// Copy this state with the full-screen storyboard open on the panel [index].
+  OcptOnSetState copyWithStoryboardViewed({required int index}) =>
+      copyWith(panel: OcptOnSetPanel.storyboard, viewedStoryboardIndex: index);
 
   /// Copy this state with no sheet open.
   OcptOnSetState copyWithPanelClosed() =>

@@ -13,6 +13,8 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_new_shot_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_notes_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_storyboard_strip.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_referenced_image.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
 import 'on_set_scenarios_test_doubles.dart';
@@ -44,6 +46,7 @@ void main() {
     int cameras = 1,
     String soundNote = '',
     List<String> tagKeys = const [],
+    int panels = 0,
   }) async {
     await harness.propertiesManager.onSetRole.store(role);
     final shotIds = await harness.seedShots(shotCount);
@@ -69,6 +72,18 @@ void main() {
             .createCamera(database: harness.database, takeId: takeId, label: 'Cam $camera')
             .okOrFail;
       }
+    }
+    for (var index = 0; index < panels; index++) {
+      final panelId = await harness.projectsManager.storyboardService
+          .addPanel(database: harness.database, shotId: shotIds.first)
+          .valueOrFail;
+      await harness.projectsManager.storyboardService
+          .replacePanelImage(
+            database: harness.database,
+            panelId: panelId,
+            path: '/missing/panel-$index.png',
+          )
+          .okOrFail;
     }
     await harness.mount(tester);
 
@@ -189,6 +204,29 @@ void main() {
 
       await harness.tap(tester, find.textContaining(_nextShotWords(tr)));
       expect(find.text(tr.onSetShotSheetNote), findsWidgets);
+    });
+
+    testWidgets('shows the storyboard panels of the shot, and each opens full screen', (
+      tester,
+    ) async {
+      await open(tester, role: OcptOnSetRole.cinematographer, panels: 2);
+      final tr = harness.trOf(tester);
+
+      expect(find.byType(OcptOnSetStoryboardStrip), findsOneWidget);
+      expect(find.byType(OcptReferencedImage), findsNWidgets(2));
+      expect(tester.getSize(find.byType(OcptOnSetStoryboardStrip)).height, 96);
+
+      await harness.tap(tester, find.byType(OcptReferencedImage).last);
+      expect(find.text(tr.onSetStoryboardTitle(2, 2)), findsOneWidget);
+      await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
+      expect(find.text(tr.onSetStoryboardTitle(2, 2)), findsNothing);
+      expect(find.byType(OcptOnSetStoryboardStrip), findsOneWidget);
+    });
+
+    testWidgets('has no strip when the shot has no storyboard panel', (tester) async {
+      await open(tester, role: OcptOnSetRole.cinematographer);
+
+      expect(find.byType(OcptReferencedImage), findsNothing);
     });
 
     testWidgets('keeps what needs no take before the first take of the shot', (tester) async {

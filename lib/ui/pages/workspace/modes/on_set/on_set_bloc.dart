@@ -154,6 +154,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     on<OcptOnSetTextSizeSelectedEvent>(_onTextSizeSelected);
     on<OcptOnSetRoleSelectedEvent>(_onRoleSelected);
     on<OcptOnSetSoundOnlyListOpenedEvent>(_onSoundOnlyListOpened);
+    on<OcptOnSetStoryboardViewedEvent>(_onStoryboardViewed);
   }
 
   /// {@macro act_flutter_utility.MixinAsyncInitBloc.initAsyncBloc}
@@ -300,6 +301,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
           shotLists: shotLists.shotLists,
           episodes: shotLists.episodes,
           storyboardThumbnailPathByShotId: shotLists.storyboardThumbnailPathByShotId,
+          storyboardPanelPathsByShotId: shotLists.storyboardPanelPathsByShotId,
           floorPlans: floorPlans,
           scriptTexts: scriptTexts,
           replacementDayId: ocptOnSetDefaultDay(schedule.days, DateTime.now())?.id,
@@ -408,6 +410,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
           shotLists: shotLists.shotLists,
           episodes: shotLists.episodes,
           storyboardThumbnailPathByShotId: shotLists.storyboardThumbnailPathByShotId,
+          storyboardPanelPathsByShotId: shotLists.storyboardPanelPathsByShotId,
           floorPlans: floorPlansRead,
           activeShots: activeShotsRead.value!,
           takesByShotId: _groupByShot(takesRead.value!),
@@ -594,5 +597,13 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     Emitter<OcptOnSetState> emitter,
   ) async {
     emitter(state.copyWithTakesOnSounds());
+  }
+
+  /// Open the storyboard of the shot shown, full screen, on the panel the event names.
+  Future<void> _onStoryboardViewed(
+    OcptOnSetStoryboardViewedEvent event,
+    Emitter<OcptOnSetState> emitter,
+  ) async {
+    emitter(state.copyWithStoryboardViewed(index: event.index));
   }
 }

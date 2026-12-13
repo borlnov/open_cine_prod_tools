@@ -18976,6 +18976,20 @@
       }
     }
   },
+  "onSetStoryboardTitle": "Storyboard · {index}/{count}",
+  "@onSetStoryboardTitle": {
+    "description": "Title of the sheet showing a storyboard panel in full: its rank among the shot's panels",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "onSetSheetDayTitle": "Day",
   "@onSetSheetDayTitle": {
     "description": "Title of the day section of the on-set settings sheet",

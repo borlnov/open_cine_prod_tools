@@ -36,16 +36,8 @@ class OcptOnSetPhotoTile extends StatelessWidget {
   /// Called with the id of the photo when the tile is tapped, or null to make it plain.
   final ValueChanged<String>? onTapped;
 
-  /// Whether the caption is written under the thumbnail: false for a strip with no room for it.
-  final bool hasCaption;
-
   /// Class constructor
-  const OcptOnSetPhotoTile({
-    super.key,
-    required this.photo,
-    required this.onTapped,
-    this.hasCaption = true,
-  });
+  const OcptOnSetPhotoTile({super.key, required this.photo, required this.onTapped});
 
   /// Build the tile as a [Column]: the square thumbnail, then the caption.
   @override
@@ -129,16 +121,15 @@ class OcptOnSetPhotoTile extends StatelessWidget {
             ),
           ),
         ),
-        if (hasCaption)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              isPending || isNotOnRelay ? unavailableCaption : photo.caption,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(color: grey),
-            ),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            isPending || isNotOnRelay ? unavailableCaption : photo.caption,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(color: grey),
           ),
+        ),
       ],
     );
   }

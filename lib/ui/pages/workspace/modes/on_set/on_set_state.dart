@@ -60,6 +60,10 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
   /// The path of the image of the first storyboard panel of each shot that has one, by shot id.
   final Map<String, String> storyboardThumbnailPathByShotId;
 
+  /// The paths of the images of the storyboard panels of each shot that has some, in the panels'
+  /// order, by shot id.
+  final Map<String, List<String>> storyboardPanelPathsByShotId;
+
   /// The floor plan sets of each episode's sequences, in the order of [episodes].
   final List<OcptFloorPlanSnapshot> floorPlans;
 
@@ -113,6 +117,9 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
 
   /// Whether the takes sheet, when it is the open one, opens on its sound-only segment.
   final bool isTakesOnSounds;
+
+  /// The index of the storyboard panel the full-screen view opens on.
+  final int viewedStoryboardIndex;
 
   /// {@macro open_cine_prod_tools.MixinOcptModeState.reloadEpoch}
   @override
@@ -202,6 +209,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     required this.shotLists,
     required this.episodes,
     this.storyboardThumbnailPathByShotId = const {},
+    this.storyboardPanelPathsByShotId = const {},
     this.floorPlans = const [],
     required this.activeShots,
     required this.takesByShotId,
@@ -219,6 +227,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     required this.textSize,
     this.role = OcptOnSetRole.scriptSupervisor,
     this.isTakesOnSounds = false,
+    this.viewedStoryboardIndex = 0,
     required this.reloadEpoch,
     required this.selectionEpoch,
     required this.selectionCause,
@@ -233,6 +242,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
       shotLists = const [],
       episodes = const [],
       storyboardThumbnailPathByShotId = const {},
+      storyboardPanelPathsByShotId = const {},
       floorPlans = const [],
       activeShots = const {},
       takesByShotId = const {},
@@ -250,6 +260,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
       textSize = OcptOnSetTextSize.normal,
       role = OcptOnSetRole.scriptSupervisor,
       isTakesOnSounds = false,
+      viewedStoryboardIndex = 0,
       reloadEpoch = 0,
       selectionEpoch = 0,
       selectionCause = OcptOnSetSelectionCause.none;
@@ -338,6 +349,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     List<OcptShotListSnapshot>? shotLists,
     List<OcptEpisode>? episodes,
     Map<String, String>? storyboardThumbnailPathByShotId,
+    Map<String, List<String>>? storyboardPanelPathsByShotId,
     List<OcptFloorPlanSnapshot>? floorPlans,
     Map<String, OcptActiveShot>? activeShots,
     Map<String, List<OcptTake>>? takesByShotId,
@@ -357,6 +369,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     OcptOnSetTextSize? textSize,
     OcptOnSetRole? role,
     bool? isTakesOnSounds,
+    int? viewedStoryboardIndex,
     int? reloadEpoch,
     int? selectionEpoch,
     OcptOnSetSelectionCause? selectionCause,
@@ -369,6 +382,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     episodes: episodes ?? this.episodes,
     storyboardThumbnailPathByShotId:
         storyboardThumbnailPathByShotId ?? this.storyboardThumbnailPathByShotId,
+    storyboardPanelPathsByShotId: storyboardPanelPathsByShotId ?? this.storyboardPanelPathsByShotId,
     floorPlans: floorPlans ?? this.floorPlans,
     activeShots: activeShots ?? this.activeShots,
     takesByShotId: takesByShotId ?? this.takesByShotId,
@@ -388,6 +402,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     textSize: textSize ?? this.textSize,
     role: role ?? this.role,
     isTakesOnSounds: isTakesOnSounds ?? this.isTakesOnSounds,
+    viewedStoryboardIndex: viewedStoryboardIndex ?? this.viewedStoryboardIndex,
     reloadEpoch: reloadEpoch ?? this.reloadEpoch,
     selectionEpoch: selectionEpoch ?? this.selectionEpoch,
     selectionCause: selectionCause ?? this.selectionCause,
@@ -404,6 +419,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     shotLists,
     episodes,
     storyboardThumbnailPathByShotId,
+    storyboardPanelPathsByShotId,
     floorPlans,
     activeShots,
     takesByShotId,
@@ -421,6 +437,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     textSize,
     role,
     isTakesOnSounds,
+    viewedStoryboardIndex,
     reloadEpoch,
     selectionEpoch,
     selectionCause,

@@ -28,7 +28,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_tags
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_verdict_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_floor_plan.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_role_parts.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_photos.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_storyboard_strip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_tag_chips.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
 
@@ -93,7 +93,7 @@ class OcptOnSetCinematographerBody extends StatelessWidget {
           if (state.tagsOf(current.id).any((tag) => tag.family == OcptTakeTagFamily.image))
             OcptOnSetTakeTagChips(state: state, take: current, family: OcptTakeTagFamily.image),
         ],
-        OcptOnSetShotPhotos(state: state, shotId: shot.id),
+        OcptOnSetStoryboardStrip(state: state, shotId: shot.id),
         if (sheet != null)
           SizedBox(
             height: OcptOnSetCinematographerBody.floorPlanHeight,

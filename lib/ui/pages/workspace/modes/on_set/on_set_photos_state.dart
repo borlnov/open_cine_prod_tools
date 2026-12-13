@@ -5,7 +5,6 @@
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_encoder.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_asset_transfer_entry.dart';
-import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_photo_rejection.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 
@@ -36,9 +35,6 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
   /// The id of the photo the viewer shows, or null when it is closed.
   final String? viewedPhotoId;
 
-  /// The sheet the viewer was opened from, which closing it goes back to.
-  final OcptOnSetPanel viewerReturnPanel;
-
   /// What was refused last, until the view has said it.
   final OcptOnSetPhotoRejection rejection;
 
@@ -59,7 +55,6 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
     required this.roleId,
     required this.caption,
     required this.viewedPhotoId,
-    this.viewerReturnPanel = OcptOnSetPanel.continuity,
     required this.rejection,
     required this.hasWriteError,
     this.transfers = OcptAssetTransferOverview.none,
@@ -75,7 +70,6 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
       roleId = null,
       caption = "",
       viewedPhotoId = null,
-      viewerReturnPanel = OcptOnSetPanel.continuity,
       rejection = OcptOnSetPhotoRejection.none,
       hasWriteError = false,
       transfers = OcptAssetTransferOverview.none;
@@ -95,7 +89,6 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
     String? caption,
     String? viewedPhotoId,
     bool forceViewedPhotoIdValue = false,
-    OcptOnSetPanel? viewerReturnPanel,
     OcptOnSetPhotoRejection? rejection,
     bool? hasWriteError,
     OcptAssetTransferOverview? transfers,
@@ -108,7 +101,6 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
     roleId: forceRoleIdValue ? roleId : (roleId ?? this.roleId),
     caption: caption ?? this.caption,
     viewedPhotoId: forceViewedPhotoIdValue ? viewedPhotoId : (viewedPhotoId ?? this.viewedPhotoId),
-    viewerReturnPanel: viewerReturnPanel ?? this.viewerReturnPanel,
     rejection: rejection ?? this.rejection,
     hasWriteError: hasWriteError ?? this.hasWriteError,
     transfers: transfers ?? this.transfers,
@@ -149,15 +141,9 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
     caption: caption,
   );
 
-  /// Copy this state with the viewer open on [photoId], opened from [returnPanel].
-  OcptOnSetPhotosState copyWithViewing({
-    required String photoId,
-    required OcptOnSetPanel returnPanel,
-  }) => copyWith(
-    viewedPhotoId: photoId,
-    forceViewedPhotoIdValue: true,
-    viewerReturnPanel: returnPanel,
-  );
+  /// Copy this state with the viewer open on [photoId].
+  OcptOnSetPhotosState copyWithViewing({required String photoId}) =>
+      copyWith(viewedPhotoId: photoId, forceViewedPhotoIdValue: true);
 
   /// Copy this state with the viewer closed.
   OcptOnSetPhotosState copyWithViewerClosed() => copyWith(forceViewedPhotoIdValue: true);
@@ -188,7 +174,6 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
     roleId,
     caption,
     viewedPhotoId,
-    viewerReturnPanel,
     rejection,
     hasWriteError,
     transfers,

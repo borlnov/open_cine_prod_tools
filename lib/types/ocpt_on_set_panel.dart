@@ -64,4 +64,7 @@ enum OcptOnSetPanel {
 
   /// The floor plan of the shot shown, in full.
   floorPlan,
+
+  /// The storyboard panels of the shot shown, in full, one at a time.
+  storyboard,
 }

@@ -103,3 +103,12 @@ class OcptOnSetSoundOnlyListOpenedEvent extends OcptOnSetEvent {
   /// Class constructor
   const OcptOnSetSoundOnlyListOpenedEvent();
 }
+
+/// Open the storyboard panel [index] of the shot shown, full screen.
+class OcptOnSetStoryboardViewedEvent extends OcptOnSetEvent {
+  /// The index of the panel, in the order of the shot's panels.
+  final int index;
+
+  /// Class constructor
+  const OcptOnSetStoryboardViewedEvent({required this.index});
+}
