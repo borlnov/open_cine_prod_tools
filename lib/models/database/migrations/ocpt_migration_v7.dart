@@ -16,9 +16,12 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 /// - creates the synchronised `takes`, the takes of each shot and the sound-only takes improvised
 ///   on set, with their nature, their label and what they are attached to (in the version
 ///   payload);
-/// - creates the synchronised `recording_devices`, `recording_inputs`, `media_loads` and
-///   `take_media`, the cameras and recorders of the crew, the microphones of a recorder, their
-///   reels and what each recorded of a take (in the version payload);
+/// - creates the synchronised `recording_devices`, `recording_inputs`, `media_cards`,
+///   `media_loads` and `take_media`, the cameras and recorders of the crew, the microphones of a
+///   recorder, the physical cards, their reels and what each recorded of a take (in the version
+///   payload);
+/// - creates the synchronised `on_set_settings`, the one row of the crew's choices about the
+///   on-set mode (in the version payload);
 /// - creates the synchronised `take_scenes`, the sequences a sound-only take is attached to (in
 ///   the version payload);
 /// - creates the synchronised `take_tags`, the notes of a take, one row per tag (in the version
@@ -45,6 +48,8 @@ Future<void> ocptMigrateToSchemaV7({
   await migrator.createTable(database.ocptTakesTable);
   await migrator.createTable(database.ocptRecordingDevicesTable);
   await migrator.createTable(database.ocptRecordingInputsTable);
+  await migrator.createTable(database.ocptMediaCardsTable);
+  await migrator.createTable(database.ocptOnSetSettingsTable);
   await migrator.createTable(database.ocptMediaLoadsTable);
   await migrator.createTable(database.ocptTakeMediaTable);
   await migrator.createTable(database.ocptTakeScenesTable);

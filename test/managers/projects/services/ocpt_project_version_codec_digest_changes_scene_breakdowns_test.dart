@@ -59,6 +59,8 @@ void main() {
         takes: payload.takes,
         recordingDevices: payload.recordingDevices,
         recordingInputs: payload.recordingInputs,
+        mediaCards: payload.mediaCards,
+        onSetSettings: payload.onSetSettings,
         mediaLoads: payload.mediaLoads,
         takeMedia: payload.takeMedia,
         takeScenes: payload.takeScenes,

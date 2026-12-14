@@ -18,6 +18,8 @@ const _ocptConflictModeByTable = <String, OcptWorkspaceMode>{
   'takes': OcptWorkspaceMode.onSet,
   'recording_devices': OcptWorkspaceMode.onSet,
   'recording_inputs': OcptWorkspaceMode.onSet,
+  'media_cards': OcptWorkspaceMode.onSet,
+  'on_set_settings': OcptWorkspaceMode.onSet,
   'media_loads': OcptWorkspaceMode.onSet,
   'take_media': OcptWorkspaceMode.onSet,
   'take_scenes': OcptWorkspaceMode.onSet,

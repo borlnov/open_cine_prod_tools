@@ -124,9 +124,10 @@ abstract final class OcptProjectVersionsRestoreOps {
   ///
   /// `takes` come after them: they reference `shots`, restored well above, and the shooting day
   /// they were made on, whose reference the deferred foreign keys of the whole restore settle; they
-  /// close no cycle either. The four tables of the recording devices follow the takes, in the
+  /// close no cycle either. The tables of the recording devices follow the takes, in the
   /// order they reference each other: `recording_devices`, then `recording_inputs` (which name a
-  /// recorder and a role) and `media_loads` (which name a device and a day), then `take_media`
+  /// recorder and a role), `media_cards` and `on_set_settings` (which name nothing) and
+  /// `media_loads` (which name a device, a day and a card), then `take_media`
   /// (which name a take, a device and a reel) and `take_scenes` (which name a take and a scene);
   /// none closes a cycle. A take also names, optionally, a location, a set and another take, which
   /// the deferred foreign keys of the whole restore settle.
@@ -612,6 +613,24 @@ abstract final class OcptProjectVersionsRestoreOps {
       tombstonedOf: (row) => row.copyWith(isDeleted: true),
       stamps: stamps,
     );
+    // The cards and the one row of the crew's choices reference nothing; the reels come after
+    // the cards they sit on.
+    await restoreTable(
+      database: database,
+      table: database.ocptMediaCardsTable,
+      payloadRows: payload.mediaCards,
+      rowIdOf: (row) => row.id,
+      tombstonedOf: (row) => row.copyWith(isDeleted: true),
+      stamps: stamps,
+    );
+    await restoreTable(
+      database: database,
+      table: database.ocptOnSetSettingsTable,
+      payloadRows: payload.onSetSettings,
+      rowIdOf: (row) => row.id,
+      tombstonedOf: (row) => row.copyWith(isDeleted: true),
+      stamps: stamps,
+    );
     await restoreTable(
       database: database,
       table: database.ocptMediaLoadsTable,
@@ -818,6 +837,8 @@ abstract final class OcptProjectVersionsRestoreOps {
         // The devices and their reels come before the lines that name them.
         ..insertAll(database.ocptRecordingDevicesTable, payload.recordingDevices)
         ..insertAll(database.ocptRecordingInputsTable, payload.recordingInputs)
+        ..insertAll(database.ocptMediaCardsTable, payload.mediaCards)
+        ..insertAll(database.ocptOnSetSettingsTable, payload.onSetSettings)
         ..insertAll(database.ocptMediaLoadsTable, payload.mediaLoads)
         ..insertAll(database.ocptTakeMediaTable, payload.takeMedia)
         ..insertAll(database.ocptTakeScenesTable, payload.takeScenes)

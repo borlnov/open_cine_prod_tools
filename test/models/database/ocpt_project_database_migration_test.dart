@@ -144,6 +144,8 @@ void main() {
         ..execute('DROP TABLE take_scenes')
         ..execute('DROP TABLE take_media')
         ..execute('DROP TABLE media_loads')
+        ..execute('DROP TABLE media_cards')
+        ..execute('DROP TABLE on_set_settings')
         ..execute('DROP TABLE recording_inputs')
         ..execute('DROP TABLE recording_devices')
         ..execute('DROP TABLE takes')
@@ -202,6 +204,8 @@ void main() {
       ..execute('DROP TABLE take_scenes')
       ..execute('DROP TABLE take_media')
       ..execute('DROP TABLE media_loads')
+      ..execute('DROP TABLE media_cards')
+      ..execute('DROP TABLE on_set_settings')
       ..execute('DROP TABLE recording_inputs')
       ..execute('DROP TABLE recording_devices')
       ..execute('DROP TABLE takes')
@@ -227,6 +231,8 @@ void main() {
     expect(await migrated.select(migrated.ocptRecordingDevicesTable).get(), isEmpty);
     expect(await migrated.select(migrated.ocptRecordingInputsTable).get(), isEmpty);
     expect(await migrated.select(migrated.ocptMediaLoadsTable).get(), isEmpty);
+    expect(await migrated.select(migrated.ocptMediaCardsTable).get(), isEmpty);
+    expect(await migrated.select(migrated.ocptOnSetSettingsTable).get(), isEmpty);
     expect(await migrated.select(migrated.ocptTakeMediaTable).get(), isEmpty);
     // And the sequences a sound-only take is attached to.
     expect(await migrated.select(migrated.ocptTakeScenesTable).get(), isEmpty);

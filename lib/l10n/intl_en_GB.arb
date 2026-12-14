@@ -20685,6 +20685,27 @@
     "type": "text",
     "placeholders": {}
   },
+  "conflictKindMediaCard": "Card",
+  "@conflictKindMediaCard": {
+    "description": "Kind of object a physical card of the crew is, in the conflicts list",
+    "context": "Label of a kind of object",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindOnSetSettings": "On-set settings",
+  "@conflictKindOnSetSettings": {
+    "description": "Kind of object the crew choices about the on-set mode are, in the conflicts list",
+    "context": "Label of a kind of object",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldTracksMediaOffload": "Card offload tracking",
+  "@conflictFieldTracksMediaOffload": {
+    "description": "Name of the field telling whether the crew tracks the offload of its cards",
+    "context": "Label of a field in a conflict",
+    "type": "text",
+    "placeholders": {}
+  },
   "conflictKindReel": "Reel",
   "@conflictKindReel": {
     "description": "Kind of object a reel of a device is, in the conflicts list",

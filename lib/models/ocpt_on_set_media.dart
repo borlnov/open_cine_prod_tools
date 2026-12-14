@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:equatable/equatable.dart';
+import 'package:open_cine_prod_tools/models/ocpt_media_card.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_load.dart';
 import 'package:open_cine_prod_tools/models/ocpt_mic_wearer.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recording_device.dart';
@@ -31,6 +32,12 @@ class OcptOnSetMedia extends Equatable {
   /// The live roles of the project, which a lavalier microphone may be worn by.
   final List<OcptMicWearer> wearers;
 
+  /// The live physical cards of the crew, in the order they were declared.
+  final List<OcptMediaCard> cards;
+
+  /// Whether the crew notes the offload of its cards in the application: off until it says so.
+  final bool tracksMediaOffload;
+
   /// Class constructor
   const OcptOnSetMedia({
     required this.devices,
@@ -38,6 +45,8 @@ class OcptOnSetMedia extends Equatable {
     required this.lines,
     this.inputs = const [],
     this.wearers = const [],
+    this.cards = const [],
+    this.tracksMediaOffload = false,
   });
 
   /// Get the lines of the take [takeId], in the order of the devices.
@@ -116,6 +125,20 @@ class OcptOnSetMedia extends Equatable {
     return null;
   }
 
+  /// Get the card [cardId], or null when none is named or it is gone.
+  OcptMediaCard? cardOf(String? cardId) {
+    if (cardId == null) {
+      return null;
+    }
+    for (final card in cards) {
+      if (card.id == cardId) {
+        return card;
+      }
+    }
+
+    return null;
+  }
+
   /// Get the reel [loadId], or null when none is named or it is gone.
   OcptMediaLoad? loadOf(String? loadId) {
     if (loadId == null) {
@@ -134,9 +157,10 @@ class OcptOnSetMedia extends Equatable {
   @override
   String toString() =>
       "OcptOnSetMedia(devices: ${devices.length}, loads: ${loads.length}, lines: ${lines.length}, "
-      "inputs: ${inputs.length})";
+      "inputs: ${inputs.length}, cards: ${cards.length}, "
+      "tracksMediaOffload: $tracksMediaOffload)";
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [devices, loads, lines, inputs, wearers];
+  List<Object?> get props => [devices, loads, lines, inputs, wearers, cards, tracksMediaOffload];
 }

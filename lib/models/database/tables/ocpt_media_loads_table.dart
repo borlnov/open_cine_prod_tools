@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:drift/drift.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_media_cards_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_recording_devices_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_shooting_days_table.dart';
 
@@ -14,9 +15,10 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_shooting_days_t
 /// table, the device and the label), so two devices of the crew that each open reel "A004" of the
 /// same camera write the same row.
 ///
-/// [cardId] is meant to name a physical card, a table that does not exist yet: it stays a plain
-/// nullable text column, with no foreign key behind it, until that table is created. The columns
-/// about the offload (`offloadedAt`, `offloadedBy`, `backupCount`) are read by nothing yet.
+/// [cardId] names the physical card the reel sits on (`media_cards`), when the crew tracks its
+/// cards. The columns about the offload ([offloadedAt], [offloadedBy], [backupCount]) are written
+/// when the crew notes the offload of a card, and stay empty otherwise; a reel that is offloaded is
+/// no longer the reel in progress of its device.
 @DataClassName('OcptMediaLoadRow')
 class OcptMediaLoadsTable extends Table {
   /// {@macro open_cine_prod_tools.OcptMediaLoadsTable}
@@ -33,9 +35,7 @@ class OcptMediaLoadsTable extends Table {
   TextColumn get label => text().withDefault(const Constant(''))();
 
   /// Get the id of the physical card this reel sits on, or null when the crew does not track cards.
-  ///
-  /// No foreign key: the table of the cards does not exist yet.
-  TextColumn get cardId => text().nullable()();
+  TextColumn get cardId => text().nullable().references(OcptMediaCardsTable, #id)();
 
   /// Get the shooting day of the first take of this reel, or null when it is not known.
   TextColumn get shootingDayId => text().nullable().references(OcptShootingDaysTable, #id)();

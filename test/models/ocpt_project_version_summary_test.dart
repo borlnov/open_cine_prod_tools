@@ -71,6 +71,8 @@ void main() {
     takes: const [],
     recordingDevices: const [],
     recordingInputs: const [],
+    mediaCards: const [],
+    onSetSettings: const [],
     mediaLoads: const [],
     takeMedia: const [],
     takeScenes: const [],

@@ -19,17 +19,46 @@ class OcptMediaLoad extends Equatable {
   /// When the medium entered the device.
   final DateTime mountedAt;
 
+  /// The id of the physical card the reel sits on, or null when the crew does not track cards.
+  final String? cardId;
+
+  /// The id of the shooting day of the first take of the reel, or null when it is not known.
+  final String? shootingDayId;
+
+  /// When the reel was offloaded, or null while it was not.
+  final DateTime? offloadedAt;
+
+  /// Who offloaded the reel: empty while nobody did.
+  final String offloadedBy;
+
+  /// How many copies of the reel were made.
+  final int backupCount;
+
   /// Class constructor
   const OcptMediaLoad({
     required this.id,
     required this.deviceId,
     required this.label,
     required this.mountedAt,
+    this.cardId,
+    this.shootingDayId,
+    this.offloadedAt,
+    this.offloadedBy = '',
+    this.backupCount = 0,
   });
 
   /// Build an [OcptMediaLoad] from its stored [row].
-  factory OcptMediaLoad.fromRow(OcptMediaLoadRow row) =>
-      OcptMediaLoad(id: row.id, deviceId: row.deviceId, label: row.label, mountedAt: row.mountedAt);
+  factory OcptMediaLoad.fromRow(OcptMediaLoadRow row) => OcptMediaLoad(
+    id: row.id,
+    deviceId: row.deviceId,
+    label: row.label,
+    mountedAt: row.mountedAt,
+    cardId: row.cardId,
+    shootingDayId: row.shootingDayId,
+    offloadedAt: row.offloadedAt,
+    offloadedBy: row.offloadedBy,
+    backupCount: row.backupCount,
+  );
 
   /// Get a string representation of the object, useful for debugging and logging.
   @override
@@ -37,5 +66,15 @@ class OcptMediaLoad extends Equatable {
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [id, deviceId, label, mountedAt];
+  List<Object?> get props => [
+    id,
+    deviceId,
+    label,
+    mountedAt,
+    cardId,
+    shootingDayId,
+    offloadedAt,
+    offloadedBy,
+    backupCount,
+  ];
 }

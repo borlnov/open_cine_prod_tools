@@ -92,6 +92,7 @@ const ocptLookupReferences = <String>{
   'takes.location_id',
   'takes.set_id',
   'media_loads.shooting_day_id',
+  'media_loads.card_id',
   'recording_inputs.role_id',
   'take_tags.role_id',
   'take_tags.device_id',

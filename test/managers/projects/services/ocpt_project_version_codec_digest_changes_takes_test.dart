@@ -168,6 +168,8 @@ OcptProjectVersionPayload _withTakes(
   takes: takes,
   recordingDevices: payload.recordingDevices,
   recordingInputs: payload.recordingInputs,
+  mediaCards: payload.mediaCards,
+  onSetSettings: payload.onSetSettings,
   mediaLoads: payload.mediaLoads,
   takeMedia: payload.takeMedia,
   takeScenes: scenes ?? payload.takeScenes,

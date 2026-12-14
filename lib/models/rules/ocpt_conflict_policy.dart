@@ -163,6 +163,16 @@ const _ocptConflictPolicy = <String, _OcptTablePolicy>{
     short: {'label', 'kind', 'role_id'},
     ignored: {'id', 'device_id', 'sort_key', 'is_deleted'},
   ),
+  'media_cards': (
+    longText: <String>{},
+    short: {'label'},
+    ignored: {'id', 'kind', 'sort_key', 'is_deleted'},
+  ),
+  'on_set_settings': (
+    longText: <String>{},
+    short: {'tracks_media_offload'},
+    ignored: {'id', 'is_deleted'},
+  ),
   'media_loads': (
     longText: {'notes'},
     short: {'card_id', 'offloaded_at', 'offloaded_by', 'backup_count'},

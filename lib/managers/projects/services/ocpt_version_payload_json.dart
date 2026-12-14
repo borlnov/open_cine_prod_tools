@@ -359,6 +359,28 @@ abstract final class OcptVersionPayloadJson {
               ))
                 OcptVersionOnSetJson.recordingInputFromJson(row),
             ],
+      // These two tables joined format 5 while it was still open: a payload of that format written
+      // before them holds neither key, and reads as no card and the option off.
+      mediaCards:
+          payloadFormat < 5 || !json.containsKey(OcptVersionJsonProductionKeys.mediaCardsKey)
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.mediaCardsKey,
+              ))
+                OcptVersionOnSetJson.mediaCardFromJson(row),
+            ],
+      onSetSettings:
+          payloadFormat < 5 || !json.containsKey(OcptVersionJsonProductionKeys.onSetSettingsKey)
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.onSetSettingsKey,
+              ))
+                OcptVersionOnSetJson.onSetSettingsFromJson(row),
+            ],
       mediaLoads: payloadFormat < 5
           ? const []
           : [

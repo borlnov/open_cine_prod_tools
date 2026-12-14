@@ -46,9 +46,9 @@ import 'package:open_cine_prod_tools/types/ocpt_project_version_payload_status.d
 /// "Consequences" section, spell out why remapping was turned down). The 0.3.0 release froze format
 /// 4, which adds the storyboard and floor plan tables — additive, so a pre-4 payload decodes with
 /// its five new lists empty. Format 5, still open, adds the columns of the shot list to the `shots`
-/// rows and the `takes`, `recording_devices`, `recording_inputs`, `media_loads`, `take_media`,
-/// `take_scenes`, `take_tags` and `on_set_notes` tables — additive, so a pre-5 payload decodes with
-/// each of the columns at its default and the eight tables empty. The
+/// rows and the `takes`, `recording_devices`, `recording_inputs`, `media_cards`, `on_set_settings`,
+/// `media_loads`, `take_media`, `take_scenes`, `take_tags` and `on_set_notes` tables — additive, so
+/// a pre-5 payload decodes with each of the columns at its default and the ten tables empty. The
 /// retired format-1, format-2 and format-3 shapes are pinned
 /// in the digest-changes-budget-and-decoding test of the codec (under
 /// `test/managers/projects/services/`), per the guidance below;
@@ -247,6 +247,12 @@ class OcptProjectVersionCodec extends AbsOcptService {
     OcptVersionJsonProductionKeys.recordingInputsKey: [
       for (final row in payload.recordingInputs) OcptVersionOnSetJson.recordingInputToJson(row),
     ],
+    OcptVersionJsonProductionKeys.mediaCardsKey: [
+      for (final row in payload.mediaCards) OcptVersionOnSetJson.mediaCardToJson(row),
+    ],
+    OcptVersionJsonProductionKeys.onSetSettingsKey: [
+      for (final row in payload.onSetSettings) OcptVersionOnSetJson.onSetSettingsToJson(row),
+    ],
     OcptVersionJsonProductionKeys.mediaLoadsKey: [
       for (final row in payload.mediaLoads) OcptVersionOnSetJson.mediaLoadToJson(row),
     ],
@@ -421,8 +427,9 @@ class OcptProjectVersionCodec extends AbsOcptService {
   ///   working-copy card claiming no drift and a restore over that work skipping the safety version
   ///   it owes. `takes` is the same case once more, from payload format 5 on: leave it out and a
   ///   whole day's takes, their verdicts and their circles, would hash identically to a shoot that
-  ///   never started, and so are `recording_devices`, `recording_inputs`, `media_loads` and
-  ///   `take_media`: the microphones, the numbers
+  ///   never started, and so are `recording_devices`, `recording_inputs`, `media_cards`,
+  ///   `on_set_settings`, `media_loads` and `take_media`: the microphones, the cards, the choice of
+  ///   tracking their offload, the numbers
   ///   of the files and the opinions on them are part of what a version must be able to bring back,
   ///   and so is `take_scenes`, the sequences a sound-only take is attached to, and `take_tags`,
   ///   the notes of the takes, and `on_set_notes`, the continuity notes;
@@ -679,6 +686,16 @@ class OcptProjectVersionCodec extends AbsOcptService {
         payload.recordingInputs,
         primaryKeyOf: (row) => row.id,
         toJson: OcptVersionOnSetJson.recordingInputToJson,
+      ),
+      OcptVersionJsonProductionKeys.mediaCardsKey: _canonicalRows(
+        payload.mediaCards,
+        primaryKeyOf: (row) => row.id,
+        toJson: OcptVersionOnSetJson.mediaCardToJson,
+      ),
+      OcptVersionJsonProductionKeys.onSetSettingsKey: _canonicalRows(
+        payload.onSetSettings,
+        primaryKeyOf: (row) => row.id,
+        toJson: OcptVersionOnSetJson.onSetSettingsToJson,
       ),
       OcptVersionJsonProductionKeys.mediaLoadsKey: _canonicalRows(
         payload.mediaLoads,

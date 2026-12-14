@@ -82,6 +82,8 @@ OcptProjectVersionPayload buildRichPayload() => OcptProjectVersionPayload(
   takes: richTakes(),
   recordingDevices: richRecordingDevices(),
   recordingInputs: richRecordingInputs(),
+  mediaCards: richMediaCards(),
+  onSetSettings: richOnSetSettings(),
   mediaLoads: richMediaLoads(),
   takeMedia: richTakeMedia(),
   takeScenes: richTakeScenes(),

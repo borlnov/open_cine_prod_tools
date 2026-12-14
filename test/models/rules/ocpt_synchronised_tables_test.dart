@@ -37,6 +37,8 @@ void main() {
     'takes',
     'recording_devices',
     'recording_inputs',
+    'media_cards',
+    'on_set_settings',
     'media_loads',
     'take_media',
     'take_scenes',

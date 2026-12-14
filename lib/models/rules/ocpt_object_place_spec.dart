@@ -156,6 +156,8 @@ final Map<String, OcptPlaceSpec> _ocptPlaceSpecs = {
   'takes': _spec(naming: OcptPlaceNaming.siblingRank, parents: [('shot_id', 'shots')]),
   'recording_devices': _spec(textColumns: ['label']),
   'recording_inputs': _spec(textColumns: ['label'], parents: [('device_id', 'recording_devices')]),
+  'media_cards': _spec(textColumns: ['label']),
+  'on_set_settings': _spec(),
   'media_loads': _spec(textColumns: ['label'], parents: [('device_id', 'recording_devices')]),
   'take_media': _spec(
     parents: [('take_id', 'takes')],

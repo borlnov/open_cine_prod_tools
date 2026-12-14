@@ -575,6 +575,14 @@ abstract final class OcptVersionJsonProductionKeys {
   /// from payload format 5 on: the microphones of the recorders.
   static const recordingInputsKey = "recordingInputs";
 
+  /// This is the key used to stringify or parse the `media_cards` rows from a JSON object, from
+  /// payload format 5 on: the physical cards of the crew.
+  static const mediaCardsKey = "mediaCards";
+
+  /// This is the key used to stringify or parse the `on_set_settings` rows from a JSON object, from
+  /// payload format 5 on: the crew's choices about the on-set mode.
+  static const onSetSettingsKey = "onSetSettings";
+
   /// This is the key used to stringify or parse the `media_loads` rows from a JSON object, from
   /// payload format 5 on: the reels of the devices.
   static const mediaLoadsKey = "mediaLoads";
@@ -646,6 +654,10 @@ abstract final class OcptVersionJsonProductionKeys {
   /// This is the key used to stringify or parse a `take_media.loadId` column from a JSON object,
   /// from payload format 5 on.
   static const loadIdKey = "loadId";
+
+  /// This is the key used to stringify or parse an `on_set_settings.tracksMediaOffload` column from
+  /// a JSON object, from payload format 5 on.
+  static const tracksMediaOffloadKey = "tracksMediaOffload";
 
   /// This is the key used to stringify or parse a `media_loads.cardId` column from a JSON object,
   /// from payload format 5 on.

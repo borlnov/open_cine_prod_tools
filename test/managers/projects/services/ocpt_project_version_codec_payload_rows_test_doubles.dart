@@ -809,6 +809,30 @@ List<OcptRecordingInputRow> richRecordingInputs() => const [
   ),
 ];
 
+/// The `media_cards` rows of the payload `buildRichPayload` builds.
+List<OcptMediaCardRow> richMediaCards() => const [
+  OcptMediaCardRow(
+    id: "card-1",
+    kind: OcptRecordingDeviceKind.camera,
+    label: "Carte 1",
+    sortKey: "a0",
+    isDeleted: false,
+  ),
+  // A sound card, tombstoned.
+  OcptMediaCardRow(
+    id: "card-2",
+    kind: OcptRecordingDeviceKind.soundRecorder,
+    label: "Carte 2",
+    sortKey: "a1",
+    isDeleted: true,
+  ),
+];
+
+/// The `on_set_settings` rows of the payload `buildRichPayload` builds: the option turned on.
+List<OcptOnSetSettingsRow> richOnSetSettings() => const [
+  OcptOnSetSettingsRow(id: "settings-1", tracksMediaOffload: true, isDeleted: false),
+];
+
 /// The `media_loads` rows of the payload `buildRichPayload` builds.
 List<OcptMediaLoadRow> richMediaLoads() => [
   OcptMediaLoadRow(

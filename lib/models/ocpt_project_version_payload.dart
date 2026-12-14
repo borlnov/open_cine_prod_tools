@@ -211,6 +211,13 @@ class OcptProjectVersionPayload extends Equatable {
   /// included.
   final List<OcptRecordingInputRow> recordingInputs;
 
+  /// The `media_cards` rows of the project: the physical cards of the crew, tombstones included.
+  final List<OcptMediaCardRow> mediaCards;
+
+  /// The `on_set_settings` rows of the project: the crew's choices about the on-set mode (none, or
+  /// the one row), tombstones included.
+  final List<OcptOnSetSettingsRow> onSetSettings;
+
   /// The `media_loads` rows of the project: the reels of the devices, tombstones included.
   final List<OcptMediaLoadRow> mediaLoads;
 
@@ -359,6 +366,8 @@ class OcptProjectVersionPayload extends Equatable {
     required this.takes,
     required this.recordingDevices,
     required this.recordingInputs,
+    required this.mediaCards,
+    required this.onSetSettings,
     required this.mediaLoads,
     required this.takeMedia,
     required this.takeScenes,
@@ -412,6 +421,8 @@ class OcptProjectVersionPayload extends Equatable {
       "takes: ${takes.length}, "
       "recordingDevices: ${recordingDevices.length}, "
       "recordingInputs: ${recordingInputs.length}, "
+      "mediaCards: ${mediaCards.length}, "
+      "onSetSettings: ${onSetSettings.length}, "
       "mediaLoads: ${mediaLoads.length}, "
       "takeMedia: ${takeMedia.length}, "
       "takeScenes: ${takeScenes.length}, "
@@ -475,6 +486,8 @@ class OcptProjectVersionPayload extends Equatable {
     takes,
     recordingDevices,
     recordingInputs,
+    mediaCards,
+    onSetSettings,
     mediaLoads,
     takeMedia,
     takeScenes,

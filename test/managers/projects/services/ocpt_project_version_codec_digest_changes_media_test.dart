@@ -10,9 +10,87 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_ver
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_version_payload.dart';
 import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 import 'ocpt_project_version_codec_test_doubles.dart';
+
+/// Get [payload] with the given recording-device tables swapped in, the rest kept.
+OcptProjectVersionPayload _withMedia(
+  OcptProjectVersionPayload payload, {
+  List<OcptRecordingDeviceRow>? devices,
+  List<OcptMediaLoadRow>? loads,
+  List<OcptRecordingInputRow>? inputs,
+  List<OcptTakeMediaRow>? lines,
+  List<OcptMediaCardRow>? cards,
+  List<OcptOnSetSettingsRow>? settings,
+}) => OcptProjectVersionPayload(
+  screenplays: payload.screenplays,
+  scenes: payload.scenes,
+  shots: payload.shots,
+  shotCharacters: payload.shotCharacters,
+  shotCoverages: payload.shotCoverages,
+  people: payload.people,
+  personPositions: payload.personPositions,
+  personSkills: payload.personSkills,
+  personUnavailabilities: payload.personUnavailabilities,
+  roles: payload.roles,
+  roleEpisodes: payload.roleEpisodes,
+  locations: payload.locations,
+  locationAvailabilities: payload.locationAvailabilities,
+  sets: payload.sets,
+  sceneSets: payload.sceneSets,
+  elements: payload.elements,
+  sceneElements: payload.sceneElements,
+  roleElements: payload.roleElements,
+  roleCandidates: payload.roleCandidates,
+  budgetAccounts: payload.budgetAccounts,
+  budgetLines: payload.budgetLines,
+  budgetEntries: payload.budgetEntries,
+  budgetCommitments: payload.budgetCommitments,
+  budgetResources: payload.budgetResources,
+  budgetMileageRates: payload.budgetMileageRates,
+  budgetRevenues: payload.budgetRevenues,
+  budgetShares: payload.budgetShares,
+  budgetAllowances: payload.budgetAllowances,
+  storyboardPanels: payload.storyboardPanels,
+  storyboardAnnotations: payload.storyboardAnnotations,
+  floorPlanSets: payload.floorPlanSets,
+  floorPlanSymbols: payload.floorPlanSymbols,
+  floorPlanArrows: payload.floorPlanArrows,
+  takes: payload.takes,
+  recordingDevices: devices ?? payload.recordingDevices,
+  recordingInputs: inputs ?? payload.recordingInputs,
+  mediaCards: cards ?? payload.mediaCards,
+  onSetSettings: settings ?? payload.onSetSettings,
+  mediaLoads: loads ?? payload.mediaLoads,
+  takeMedia: lines ?? payload.takeMedia,
+  takeScenes: payload.takeScenes,
+  takeTags: payload.takeTags,
+  onSetNotes: payload.onSetNotes,
+  assets: payload.assets,
+  breakdownTags: payload.breakdownTags,
+  sceneBreakdowns: payload.sceneBreakdowns,
+  shootingDays: payload.shootingDays,
+  shootingSlots: payload.shootingSlots,
+  shootingSlotCrew: payload.shootingSlotCrew,
+  shootingSlotCast: payload.shootingSlotCast,
+  shootingDayBlocks: payload.shootingDayBlocks,
+  shootingSlotGuests: payload.shootingSlotGuests,
+  shootingDayEvents: payload.shootingDayEvents,
+  projectDictionaryWords: payload.projectDictionaryWords,
+  rowFieldVersions: payload.rowFieldVersions,
+  pageSetup: payload.pageSetup,
+  settingsJson: payload.settingsJson,
+  currencyCode: payload.currencyCode,
+  minimumRestMinutes: payload.minimumRestMinutes,
+  screenplayLanguage: payload.screenplayLanguage,
+  shootingBlockCandidates: payload.shootingBlockCandidates,
+  defaultVatRateBasisPoints: payload.defaultVatRateBasisPoints,
+  mealPriceCents: payload.mealPriceCents,
+  snackPriceCents: payload.snackPriceCents,
+  isBudgetSimplified: payload.isBudgetSimplified,
+);
 
 /// Run the tests of the project version codec digest changes of the recording devices.
 void main() {
@@ -30,70 +108,16 @@ void main() {
         List<OcptMediaLoadRow>? loads,
         List<OcptRecordingInputRow>? inputs,
         List<OcptTakeMediaRow>? lines,
-      }) => OcptProjectVersionPayload(
-        screenplays: payload.screenplays,
-        scenes: payload.scenes,
-        shots: payload.shots,
-        shotCharacters: payload.shotCharacters,
-        shotCoverages: payload.shotCoverages,
-        people: payload.people,
-        personPositions: payload.personPositions,
-        personSkills: payload.personSkills,
-        personUnavailabilities: payload.personUnavailabilities,
-        roles: payload.roles,
-        roleEpisodes: payload.roleEpisodes,
-        locations: payload.locations,
-        locationAvailabilities: payload.locationAvailabilities,
-        sets: payload.sets,
-        sceneSets: payload.sceneSets,
-        elements: payload.elements,
-        sceneElements: payload.sceneElements,
-        roleElements: payload.roleElements,
-        roleCandidates: payload.roleCandidates,
-        budgetAccounts: payload.budgetAccounts,
-        budgetLines: payload.budgetLines,
-        budgetEntries: payload.budgetEntries,
-        budgetCommitments: payload.budgetCommitments,
-        budgetResources: payload.budgetResources,
-        budgetMileageRates: payload.budgetMileageRates,
-        budgetRevenues: payload.budgetRevenues,
-        budgetShares: payload.budgetShares,
-        budgetAllowances: payload.budgetAllowances,
-        storyboardPanels: payload.storyboardPanels,
-        storyboardAnnotations: payload.storyboardAnnotations,
-        floorPlanSets: payload.floorPlanSets,
-        floorPlanSymbols: payload.floorPlanSymbols,
-        floorPlanArrows: payload.floorPlanArrows,
-        takes: payload.takes,
-        recordingDevices: devices ?? payload.recordingDevices,
-        recordingInputs: inputs ?? payload.recordingInputs,
-        mediaLoads: loads ?? payload.mediaLoads,
-        takeMedia: lines ?? payload.takeMedia,
-        takeScenes: payload.takeScenes,
-        takeTags: payload.takeTags,
-        onSetNotes: payload.onSetNotes,
-        assets: payload.assets,
-        breakdownTags: payload.breakdownTags,
-        sceneBreakdowns: payload.sceneBreakdowns,
-        shootingDays: payload.shootingDays,
-        shootingSlots: payload.shootingSlots,
-        shootingSlotCrew: payload.shootingSlotCrew,
-        shootingSlotCast: payload.shootingSlotCast,
-        shootingDayBlocks: payload.shootingDayBlocks,
-        shootingSlotGuests: payload.shootingSlotGuests,
-        shootingDayEvents: payload.shootingDayEvents,
-        projectDictionaryWords: payload.projectDictionaryWords,
-        rowFieldVersions: payload.rowFieldVersions,
-        pageSetup: payload.pageSetup,
-        settingsJson: payload.settingsJson,
-        currencyCode: payload.currencyCode,
-        minimumRestMinutes: payload.minimumRestMinutes,
-        screenplayLanguage: payload.screenplayLanguage,
-        shootingBlockCandidates: payload.shootingBlockCandidates,
-        defaultVatRateBasisPoints: payload.defaultVatRateBasisPoints,
-        mealPriceCents: payload.mealPriceCents,
-        snackPriceCents: payload.snackPriceCents,
-        isBudgetSimplified: payload.isBudgetSimplified,
+        List<OcptMediaCardRow>? cards,
+        List<OcptOnSetSettingsRow>? settings,
+      }) => _withMedia(
+        payload,
+        devices: devices,
+        loads: loads,
+        inputs: inputs,
+        lines: lines,
+        cards: cards,
+        settings: settings,
       );
 
       final digest = codec.contentDigest(payload);
@@ -148,6 +172,53 @@ void main() {
       ]) {
         expect(
           codec.contentDigest(withMedia(inputs: [changed, ...payload.recordingInputs.skip(1)])),
+          isNot(digest),
+        );
+      }
+    });
+
+    test("changes when a card, the option to track them or the offload of a reel changes", () {
+      final payload = buildRichPayload();
+      OcptProjectVersionPayload withMedia({
+        List<OcptMediaLoadRow>? loads,
+        List<OcptMediaCardRow>? cards,
+        List<OcptOnSetSettingsRow>? settings,
+      }) => _withMedia(payload, loads: loads, cards: cards, settings: settings);
+
+      final digest = codec.contentDigest(payload);
+
+      expect(digest, isNot(codec.contentDigest(withMedia(cards: const []))));
+      expect(digest, isNot(codec.contentDigest(withMedia(settings: const []))));
+      final card = payload.mediaCards.first;
+      for (final changed in [
+        card.copyWith(label: "Carte 9"),
+        card.copyWith(kind: OcptRecordingDeviceKind.soundRecorder),
+        card.copyWith(sortKey: "b0"),
+        card.copyWith(isDeleted: true),
+      ]) {
+        expect(
+          codec.contentDigest(withMedia(cards: [changed, ...payload.mediaCards.skip(1)])),
+          isNot(digest),
+        );
+      }
+      final settings = payload.onSetSettings.first;
+      expect(
+        codec.contentDigest(
+          withMedia(
+            settings: [settings.copyWith(tracksMediaOffload: !settings.tracksMediaOffload)],
+          ),
+        ),
+        isNot(digest),
+      );
+      final load = payload.mediaLoads.first;
+      for (final changed in [
+        load.copyWith(cardId: const drift.Value("card-2")),
+        load.copyWith(offloadedAt: const drift.Value(null)),
+        load.copyWith(offloadedBy: "Marc"),
+        load.copyWith(backupCount: 1),
+      ]) {
+        expect(
+          codec.contentDigest(withMedia(loads: [changed, ...payload.mediaLoads.skip(1)])),
           isNot(digest),
         );
       }

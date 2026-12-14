@@ -73,8 +73,10 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_fold_typists_ta
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_local_erasures_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_location_availabilities_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_locations_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_media_cards_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_media_loads_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_on_set_notes_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_on_set_settings_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_people_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_person_erasures_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_person_positions_table.dart';
@@ -283,6 +285,8 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
     OcptTakesTable,
     OcptRecordingDevicesTable,
     OcptRecordingInputsTable,
+    OcptMediaCardsTable,
+    OcptOnSetSettingsTable,
     OcptMediaLoadsTable,
     OcptTakeMediaTable,
     OcptTakeScenesTable,

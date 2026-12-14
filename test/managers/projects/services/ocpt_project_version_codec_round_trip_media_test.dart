@@ -137,5 +137,39 @@ void main() {
       expect(result.value!.mediaLoads, isEmpty);
       expect(result.value!.takeMedia, isEmpty);
     });
+
+    test('every column of the cards and of the crew choices round trips', () {
+      final roundTripped = roundTrip(buildRichPayload());
+
+      final card = roundTripped.mediaCards.firstWhere((row) => row.id == "card-1");
+      expect(card.kind, OcptRecordingDeviceKind.camera);
+      expect(card.label, "Carte 1");
+      expect(card.sortKey, "a0");
+      expect(card.isDeleted, isFalse);
+      final buried = roundTripped.mediaCards.firstWhere((row) => row.id == "card-2");
+      expect(buried.kind, OcptRecordingDeviceKind.soundRecorder);
+      expect(buried.isDeleted, isTrue);
+
+      final settings = roundTripped.onSetSettings.single;
+      expect(settings.id, "settings-1");
+      expect(settings.tracksMediaOffload, isTrue);
+      expect(settings.isDeleted, isFalse);
+    });
+
+    test('a version written before the cards existed reads as no card and the option off', () {
+      final encoded = jsonDecode(codec.encode(buildRichPayload())) as Map<String, dynamic>;
+      // Still format 5: the two tables joined it while it was open, so the keys are simply absent.
+      final earlier = {
+        for (final entry in encoded.entries)
+          if (!["mediaCards", "onSetSettings"].contains(entry.key)) entry.key: entry.value,
+      };
+
+      final result = codec.decode(jsonEncode(earlier));
+
+      expect(result.status, OcptProjectVersionPayloadStatus.ok);
+      expect(result.value!.mediaCards, isEmpty);
+      expect(result.value!.onSetSettings, isEmpty);
+      expect(result.value!.mediaLoads, isNotEmpty);
+    });
   });
 }

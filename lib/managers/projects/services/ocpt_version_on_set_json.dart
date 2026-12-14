@@ -143,6 +143,46 @@ abstract final class OcptVersionOnSetJson {
         isDeleted: OcptVersionJsonReader.readBool(json, OcptVersionJsonKeys.isDeletedKey),
       );
 
+  /// Serialize one `media_cards` row.
+  static Map<String, dynamic> mediaCardToJson(OcptMediaCardRow row) => {
+    OcptVersionJsonKeys.idKey: row.id,
+    OcptVersionJsonKeys.kindKey: row.kind.name,
+    OcptVersionJsonKeys.labelKey: row.label,
+    OcptVersionJsonKeys.sortKeyKey: row.sortKey,
+    OcptVersionJsonKeys.isDeletedKey: row.isDeleted,
+  };
+
+  /// Parse one `media_cards` row.
+  static OcptMediaCardRow mediaCardFromJson(Map<String, dynamic> json) => OcptMediaCardRow(
+    id: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.idKey),
+    kind: OcptVersionJsonReader.readEnum(
+      json,
+      OcptVersionJsonKeys.kindKey,
+      OcptRecordingDeviceKind.values.asNameMap(),
+    ),
+    label: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.labelKey),
+    sortKey: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.sortKeyKey),
+    isDeleted: OcptVersionJsonReader.readBool(json, OcptVersionJsonKeys.isDeletedKey),
+  );
+
+  /// Serialize one `on_set_settings` row.
+  static Map<String, dynamic> onSetSettingsToJson(OcptOnSetSettingsRow row) => {
+    OcptVersionJsonKeys.idKey: row.id,
+    OcptVersionJsonProductionKeys.tracksMediaOffloadKey: row.tracksMediaOffload,
+    OcptVersionJsonKeys.isDeletedKey: row.isDeleted,
+  };
+
+  /// Parse one `on_set_settings` row.
+  static OcptOnSetSettingsRow onSetSettingsFromJson(Map<String, dynamic> json) =>
+      OcptOnSetSettingsRow(
+        id: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.idKey),
+        tracksMediaOffload: OcptVersionJsonReader.readBool(
+          json,
+          OcptVersionJsonProductionKeys.tracksMediaOffloadKey,
+        ),
+        isDeleted: OcptVersionJsonReader.readBool(json, OcptVersionJsonKeys.isDeletedKey),
+      );
+
   /// Serialize one `media_loads` row.
   static Map<String, dynamic> mediaLoadToJson(OcptMediaLoadRow row) => {
     OcptVersionJsonKeys.idKey: row.id,

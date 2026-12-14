@@ -522,4 +522,166 @@ void main() {
       expect(rows.firstWhere((row) => row.id == "tag-2").isDeleted, isTrue);
     });
   });
+  group("media cards", () {
+    /// Seeds a camera, a card that is on its reel, a buried card and the option turned on.
+    Future<void> seedCards() async {
+      await database
+          .into(database.ocptRecordingDevicesTable)
+          .insert(
+            OcptRecordingDevicesTableCompanion.insert(
+              id: "device-a",
+              kind: OcptRecordingDeviceKind.camera,
+              label: const Value("A"),
+            ),
+          );
+      await database
+          .into(database.ocptMediaCardsTable)
+          .insert(
+            OcptMediaCardsTableCompanion.insert(
+              id: "card-1",
+              kind: OcptRecordingDeviceKind.camera,
+              label: const Value("Carte 1"),
+              sortKey: const Value("a0"),
+            ),
+          );
+      await database
+          .into(database.ocptMediaCardsTable)
+          .insert(
+            OcptMediaCardsTableCompanion.insert(
+              id: "card-2",
+              kind: OcptRecordingDeviceKind.camera,
+              label: const Value("Carte 2"),
+              sortKey: const Value("a1"),
+              isDeleted: const Value(true),
+            ),
+          );
+      await database
+          .into(database.ocptOnSetSettingsTable)
+          .insert(
+            OcptOnSetSettingsTableCompanion.insert(
+              id: "settings-1",
+              tracksMediaOffload: const Value(true),
+            ),
+          );
+      await database
+          .into(database.ocptMediaLoadsTable)
+          .insert(
+            OcptMediaLoadsTableCompanion.insert(
+              id: "load-1",
+              deviceId: "device-a",
+              label: const Value("A001"),
+              cardId: const Value("card-1"),
+              mountedAt: DateTime.utc(2026, 3, 10, 7),
+              offloadedAt: Value(DateTime.utc(2026, 3, 10, 19)),
+              offloadedBy: const Value("DIT"),
+              backupCount: const Value(2),
+            ),
+          );
+    }
+
+    test("the cards, the option and the offload of a reel come back", () async {
+      await seedCards();
+      final version = await createVersion();
+
+      // Diverge: a card renamed, the option turned off, the offload undone, a card declared.
+      await (database.update(database.ocptMediaCardsTable)
+            ..where((table) => table.id.equals("card-1")))
+          .write(const OcptMediaCardsTableCompanion(label: Value("Renamed")));
+      await database
+          .update(database.ocptOnSetSettingsTable)
+          .write(const OcptOnSetSettingsTableCompanion(tracksMediaOffload: Value(false)));
+      await database
+          .update(database.ocptMediaLoadsTable)
+          .write(
+            const OcptMediaLoadsTableCompanion(
+              offloadedAt: Value(null),
+              offloadedBy: Value(""),
+              backupCount: Value(0),
+            ),
+          );
+      await database
+          .into(database.ocptMediaCardsTable)
+          .insert(
+            OcptMediaCardsTableCompanion.insert(
+              id: "card-3",
+              kind: OcptRecordingDeviceKind.camera,
+              label: const Value("Carte 3"),
+            ),
+          );
+
+      final result = await service.restoreVersion(
+        database: database,
+        id: version.id,
+        safetyVersionName: "Before restoring",
+        appVersion: appVersion,
+        deviceId: deviceId,
+        pageMargins: margins,
+      );
+
+      expect(result.status, OcptProjectRestoreStatus.ok);
+      final cards = {
+        for (final row in await database.select(database.ocptMediaCardsTable).get()) row.id: row,
+      };
+      expect(cards["card-1"]!.label, "Carte 1");
+      expect(cards["card-2"]!.isDeleted, isTrue);
+      // A card the version never held is tombstoned, not deleted.
+      expect(cards["card-3"]!.isDeleted, isTrue);
+      final settings = await database.select(database.ocptOnSetSettingsTable).getSingle();
+      expect(settings.tracksMediaOffload, isTrue);
+      final load = await database.select(database.ocptMediaLoadsTable).getSingle();
+      expect(load.cardId, "card-1");
+      expect(load.offloadedAt, DateTime.utc(2026, 3, 10, 19));
+      expect(load.offloadedBy, "DIT");
+      expect(load.backupCount, 2);
+    });
+
+    test("restoring a version written before the cards existed switches the option off", () async {
+      final version = await createVersion();
+      await seedCards();
+      await database
+          .update(database.ocptMediaLoadsTable)
+          .write(const OcptMediaLoadsTableCompanion(cardId: Value(null)));
+
+      final result = await service.restoreVersion(
+        database: database,
+        id: version.id,
+        safetyVersionName: "Before restoring",
+        appVersion: appVersion,
+        deviceId: deviceId,
+        pageMargins: margins,
+      );
+
+      expect(result.status, OcptProjectRestoreStatus.ok);
+      final settings = await database.select(database.ocptOnSetSettingsTable).getSingle();
+      expect(settings.isDeleted, isTrue);
+      final cards = await database.select(database.ocptMediaCardsTable).get();
+      expect(cards.every((row) => row.isDeleted), isTrue);
+    });
+
+    test("previewing a version shows its cards and its option, tombstones included", () async {
+      await seedCards();
+      final version = await createVersion();
+      final payload =
+          (await service.loadPayload(database: database, id: version.id).valueOrFail).value!;
+
+      final previewDatabase = OcptProjectDatabase.memory(isPreview: true);
+      addTearDown(previewDatabase.close);
+      await service
+          .hydratePreview(
+            database: previewDatabase,
+            projectInfo: await database.select(database.ocptProjectInfoTable).getSingle(),
+            payload: payload,
+          )
+          .okOrFail;
+
+      final cards = await previewDatabase.select(previewDatabase.ocptMediaCardsTable).get();
+      expect(cards.map((row) => row.id).toSet(), {"card-1", "card-2"});
+      expect(cards.firstWhere((row) => row.id == "card-2").isDeleted, isTrue);
+      final settings = await previewDatabase.select(previewDatabase.ocptOnSetSettingsTable).get();
+      expect(settings.single.tracksMediaOffload, isTrue);
+      final load = await previewDatabase.select(previewDatabase.ocptMediaLoadsTable).getSingle();
+      expect(load.cardId, "card-1");
+      expect(load.backupCount, 2);
+    });
+  });
 }
