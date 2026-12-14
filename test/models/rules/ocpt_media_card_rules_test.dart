@@ -4,13 +4,16 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_card.dart';
+import 'package:open_cine_prod_tools/models/ocpt_media_card_alert.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_load.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recording_device.dart';
+import 'package:open_cine_prod_tools/models/ocpt_take_media.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_media_card_rules.dart';
 import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
 import 'package:open_cine_prod_tools/types/ocpt_media_card_alert_level.dart';
 import 'package:open_cine_prod_tools/types/ocpt_media_card_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 /// Run the tests of the rules about the physical cards.
 void main() {
@@ -498,6 +501,217 @@ void main() {
         ),
         'A4',
       );
+    });
+  });
+
+  group('ocptIsMediaCardLabelTaken', () {
+    test('compares the trimmed label case apart, all kinds together', () {
+      final cards = [card('Card 1'), card('Card S1', kind: OcptRecordingDeviceKind.soundRecorder)];
+
+      expect(ocptIsMediaCardLabelTaken(' card 1 ', cards), isTrue);
+      expect(ocptIsMediaCardLabelTaken('CARD S1', cards), isTrue);
+      expect(ocptIsMediaCardLabelTaken('Card 2', cards), isFalse);
+    });
+
+    test('lets a card keep its own name', () {
+      expect(ocptIsMediaCardLabelTaken('c1', [card('c1')], exceptCardId: 'c1'), isFalse);
+    });
+  });
+
+  group('ocptReelProposedForCardChange', () {
+    const recorder = OcptRecordingDevice(
+      id: 'rec',
+      kind: OcptRecordingDeviceKind.soundRecorder,
+      label: 'S',
+      numbering: OcptFileNumbering.sequential,
+      sortKey: 'a2',
+    );
+
+    OcptTakeMedia line(String loadId) => OcptTakeMedia(
+      id: 'line-$loadId',
+      takeId: 'take-1',
+      deviceId: 'cam-a',
+      loadId: loadId,
+      fileNumber: 'A001C001',
+      lens: '',
+      isVerified: false,
+      verdict: OcptTakeVerdict.undecided,
+    );
+
+    test('is the first reel of a camera that has none', () {
+      expect(
+        ocptReelProposedForCardChange(
+          device: cameraA,
+          loads: const [],
+          lines: const [],
+          isBetweenTakes: true,
+        ),
+        'A001',
+      );
+    });
+
+    test('keeps the current reel when it has no card', () {
+      final loads = [reel('A001')];
+
+      expect(
+        ocptReelProposedForCardChange(
+          device: cameraA,
+          loads: loads,
+          lines: [line('A001')],
+          isBetweenTakes: false,
+        ),
+        'A001',
+      );
+    });
+
+    test('keeps a reel with a card that holds no line between two takes', () {
+      final loads = [reel('A001', cardId: 'c1')];
+
+      expect(
+        ocptReelProposedForCardChange(
+          device: cameraA,
+          loads: loads,
+          lines: const [],
+          isBetweenTakes: true,
+        ),
+        'A001',
+      );
+    });
+
+    test('goes to the next free label when the reel with a card holds a line', () {
+      final loads = [reel('A001', cardId: 'c1'), reel('A002', hour: 9, deviceId: 'cam-b')];
+
+      expect(
+        ocptReelProposedForCardChange(
+          device: cameraA,
+          loads: loads,
+          lines: [line('A001')],
+          isBetweenTakes: true,
+        ),
+        'A002',
+      );
+      expect(
+        ocptReelProposedForCardChange(
+          device: cameraA,
+          loads: loads,
+          lines: const [],
+          isBetweenTakes: false,
+        ),
+        'A002',
+      );
+    });
+
+    test('passes over the labels the device already carries', () {
+      final loads = [
+        reel('A001', cardId: 'c1', hour: 6),
+        reel('A002', cardId: 'c2', hour: 5),
+        reel('A003', cardId: 'c3', hour: 7),
+      ];
+
+      expect(
+        ocptReelProposedForCardChange(
+          device: cameraA,
+          loads: loads,
+          lines: [line('A003')],
+          isBetweenTakes: false,
+        ),
+        'A004',
+      );
+    });
+
+    test('takes the folder of the day for a recorder on a new day', () {
+      final loads = [
+        OcptMediaLoad(
+          id: 'f1',
+          deviceId: 'rec',
+          label: '261207',
+          mountedAt: DateTime.utc(2026, 12, 7, 8),
+          cardId: 'c1',
+          shootingDayId: 'day-1',
+          offloadedAt: DateTime.utc(2026, 12, 7, 20),
+          backupCount: 2,
+        ),
+      ];
+
+      expect(
+        ocptReelProposedForCardChange(
+          device: recorder,
+          loads: loads,
+          lines: const [],
+          isBetweenTakes: true,
+          dayFolderLabel: '261208',
+        ),
+        '261208',
+      );
+    });
+
+    test('takes the next folder of the day for a recorder already on it', () {
+      final loads = [
+        OcptMediaLoad(
+          id: 'f1',
+          deviceId: 'rec',
+          label: '261208',
+          mountedAt: DateTime.utc(2026, 12, 8, 8),
+          cardId: 'c1',
+          shootingDayId: 'day-2',
+        ),
+      ];
+
+      expect(
+        ocptReelProposedForCardChange(
+          device: recorder,
+          loads: loads,
+          lines: [line('f1')],
+          isBetweenTakes: false,
+          dayFolderLabel: '261208',
+        ),
+        '261208-2',
+      );
+    });
+  });
+
+  group('ocptIsMediaCardAlertFromYesterday', () {
+    final today = DateTime.utc(2026, 12, 9);
+    final dates = {...dayDates, 'day-0': DateTime.utc(2026, 12, 1)};
+
+    test('is true when every reel is of the day before the one followed', () {
+      final alert = OcptMediaCardAlert(
+        level: OcptMediaCardAlertLevel.earlierDay,
+        reels: [reel('a1', dayId: 'day-2')],
+      );
+
+      expect(ocptIsMediaCardAlertFromYesterday(alert, today, dates), isTrue);
+    });
+
+    test('is false as soon as one reel is older, or has no day', () {
+      final older = OcptMediaCardAlert(
+        level: OcptMediaCardAlertLevel.earlierDay,
+        reels: [
+          reel('a1', dayId: 'day-2'),
+          reel('a2', dayId: 'day-0'),
+        ],
+      );
+      final noDay = OcptMediaCardAlert(
+        level: OcptMediaCardAlertLevel.earlierDay,
+        reels: [reel('a1', dayId: null)],
+      );
+
+      expect(ocptIsMediaCardAlertFromYesterday(older, today, dates), isFalse);
+      expect(ocptIsMediaCardAlertFromYesterday(noDay, today, dates), isFalse);
+    });
+
+    test('counts the distinct cards the reels sit on', () {
+      final alert = OcptMediaCardAlert(
+        level: OcptMediaCardAlertLevel.earlierDay,
+        reels: [
+          reel('a1', cardId: 'c1'),
+          reel('a2', cardId: 'c1'),
+          reel('a3', cardId: 'c2'),
+        ],
+      );
+
+      expect(alert.count, 3);
+      expect(alert.cardCount, 2);
     });
   });
 }

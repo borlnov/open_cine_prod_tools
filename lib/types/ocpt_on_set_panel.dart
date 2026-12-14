@@ -67,4 +67,10 @@ enum OcptOnSetPanel {
 
   /// The storyboard panels of the shot shown, in full, one at a time.
   storyboard,
+
+  /// The option tracking the offload of the physical cards, opened from the day sheet.
+  cardTracking,
+
+  /// The physical cards: the list of them, the record of one, the change of the card of a device.
+  cards,
 }

@@ -17,6 +17,10 @@ class OcptMediaCardAlert extends Equatable {
   /// Get how many reels raise the alert.
   int get count => reels.length;
 
+  /// Get how many distinct cards the reels that raise the alert sit on: a card whose reels are
+  /// several counts once.
+  int get cardCount => {for (final reel in reels) reel.cardId ?? reel.id}.length;
+
   /// Class constructor
   const OcptMediaCardAlert({required this.level, required this.reels});
 

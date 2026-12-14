@@ -7,6 +7,9 @@ import 'package:open_cine_prod_tools/models/ocpt_media_card_alert.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_card_state.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_load.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recording_device.dart';
+import 'package:open_cine_prod_tools/models/ocpt_take_media.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_recorder_numbering.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_take_prefill.dart';
 import 'package:open_cine_prod_tools/types/ocpt_media_card_alert_level.dart';
 import 'package:open_cine_prod_tools/types/ocpt_media_card_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
@@ -36,6 +39,10 @@ OcptMediaLoad? ocptLatestReel(Iterable<OcptMediaLoad> loads) {
 
   return latest;
 }
+
+/// Get the reels of [loads] from the latest to the earliest.
+List<OcptMediaLoad> ocptReelsLatestFirst(Iterable<OcptMediaLoad> loads) =>
+    loads.toList()..sort((a, b) => _ocptReelIsLater(a, b) ? -1 : 1);
 
 /// Get the latest reel the device [deviceId] has among [loads], offloaded or not, or null when it
 /// has none.
@@ -249,3 +256,94 @@ String ocptNextMediaCardLabel(
 
   return labelOf(number);
 }
+
+/// Tell whether the trimmed [label] is the label of a card of [cards] other than [exceptCardId],
+/// case apart: a label is unique among the live cards of the project, whatever their kind.
+bool ocptIsMediaCardLabelTaken(
+  String label,
+  Iterable<OcptMediaCard> cards, {
+  String? exceptCardId,
+}) {
+  final wanted = label.trim().toLowerCase();
+
+  return cards.any((card) => card.id != exceptCardId && card.label.trim().toLowerCase() == wanted);
+}
+
+/// Get the label of the reel a card is proposed to be put on in [device], once it was changed.
+///
+/// The reel the device is shooting ([ocptCurrentReelOf] among [loads]) is kept when it has no card
+/// or, when the card is changed [isBetweenTakes] (from the list of cards, no take at hand), when no
+/// live line of [lines] sits on it yet: changing the card of an empty reel corrects it. Otherwise
+/// it is the next free label after the device's latest reel, passing over the labels the device
+/// already carries ([ocptNextFreeReelLabel]); the first reel of a camera when it has none.
+///
+/// A recorder's reels are the folders of the day, labelled from [dayFolderLabel] (empty when the
+/// day is not known): the folder of the day when it has none yet, the next of the day otherwise.
+String ocptReelProposedForCardChange({
+  required OcptRecordingDevice device,
+  required Iterable<OcptMediaLoad> loads,
+  required Iterable<OcptTakeMedia> lines,
+  required bool isBetweenTakes,
+  String dayFolderLabel = '',
+}) {
+  final isRecorder = device.kind == OcptRecordingDeviceKind.soundRecorder;
+  final own = loads.where((load) => load.deviceId == device.id).toList();
+  final current = ocptCurrentReelOf(device.id, own);
+  if (current != null &&
+      (current.cardId == null ||
+          (isBetweenTakes && !lines.any((line) => line.loadId == current.id)))) {
+    return current.label;
+  }
+
+  final latest = ocptLatestReel(own);
+  if (latest == null) {
+    return isRecorder ? dayFolderLabel : ocptFirstReelLabel(device.label);
+  }
+
+  final used = [for (final load in own) load.label];
+  if (!isRecorder) {
+    return ocptNextFreeReelLabel(
+      latestLabel: latest.label,
+      usedLabels: used,
+      nextLabelOf: ocptNextReelLabel,
+    );
+  }
+
+  final isOfTheDay = ocptDayFolderBase(latest.label) == dayFolderLabel;
+  if (!isOfTheDay && dayFolderLabel.isNotEmpty && !used.contains(dayFolderLabel)) {
+    return dayFolderLabel;
+  }
+
+  return ocptNextFreeReelLabel(
+    latestLabel: isOfTheDay || dayFolderLabel.isEmpty ? latest.label : dayFolderLabel,
+    usedLabels: used,
+    nextLabelOf: ocptNextDayFolderLabel,
+  );
+}
+
+/// Tell whether the reel [load] was opened on the calendar day before [currentDate], the date of
+/// the day followed. [dayDates] gives the date of each shooting day by id.
+bool ocptIsReelOfYesterday(
+  OcptMediaLoad load,
+  DateTime currentDate,
+  Map<String, DateTime> dayDates,
+) {
+  final dayId = load.shootingDayId;
+  final date = dayId == null ? null : dayDates[dayId];
+  if (date == null) {
+    return false;
+  }
+
+  final reelDay = DateTime.utc(date.year, date.month, date.day);
+  final today = DateTime.utc(currentDate.year, currentDate.month, currentDate.day);
+
+  return today.difference(reelDay).inDays == 1;
+}
+
+/// Tell whether every reel of [alert] was opened on the calendar day before [currentDate]: the
+/// alert then says "yesterday" rather than "a past day".
+bool ocptIsMediaCardAlertFromYesterday(
+  OcptMediaCardAlert alert,
+  DateTime currentDate,
+  Map<String, DateTime> dayDates,
+) => alert.reels.every((load) => ocptIsReelOfYesterday(load, currentDate, dayDates));
