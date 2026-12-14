@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/models/ocpt_on_set_places.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recording_device.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_plan_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_script_report_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day_block.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_slot.dart';
@@ -382,3 +383,75 @@ OcptScriptReportSource reportSource({
     places: places,
   );
 }
+
+/// The words the document is rendered with: each one is its own field name, which no assertion
+/// reads since a content stream holds glyph indices and not readable characters.
+final reportLabels = OcptScriptReportLabels(
+  fileNameSuffix: "script report",
+  documentTitle: "Script report",
+  versionLabel: "Version",
+  dayTagPrefix: "D",
+  headerNumber: "headerNumber",
+  headerTime: "headerTime",
+  headerLength: "headerLength",
+  headerScript: "headerScript",
+  headerDay: "headerDay",
+  headerNotes: "headerNotes",
+  wordGood: "G",
+  wordNoGood: "NG",
+  legendCircled: "legendCircled",
+  legendVerdict: "legendVerdict",
+  legendUnverified: "legendUnverified",
+  legendNoSound: "legendNoSound",
+  wordNoSound: "no sound",
+  wordAddedOnSet: "wordAddedOnSet",
+  wordRetaken: "wordRetaken",
+  wordContinued: "wordContinued",
+  wordUseful: "wordUseful",
+  wordPlanned: "wordPlanned",
+  wordSequence: "wordSequence",
+  wordShot: "wordShot",
+  wordLocation: "wordLocation",
+  wordSet: "wordSet",
+  wordReel: "wordReel",
+  wordFolder: "wordFolder",
+  wordNotAttached: "wordNotAttached",
+  partScriptOrder: "partScriptOrder",
+  partShootingOrder: "partShootingOrder",
+  headingContinuity: "headingContinuity",
+  headingClosing: "headingClosing",
+  soundHeaderTake: "soundHeaderTake",
+  soundHeaderNature: "soundHeaderNature",
+  soundHeaderLabel: "soundHeaderLabel",
+  soundHeaderAttachment: "soundHeaderAttachment",
+  soundHeaderFile: "soundHeaderFile",
+  summaryFirstTake: "summaryFirstTake",
+  summaryLastTake: "summaryLastTake",
+  summaryShotsShot: "summaryShotsShot",
+  summaryShotsRetaken: "summaryShotsRetaken",
+  summaryShotsToRedo: "summaryShotsToRedo",
+  summaryShotsStarted: "summaryShotsStarted",
+  summaryPlannedNotShot: "summaryPlannedNotShot",
+  summarySequencesFinished: "summarySequencesFinished",
+  summarySequencesStarted: "summarySequencesStarted",
+  summaryUsefulTime: "summaryUsefulTime",
+  summaryTakes: "summaryTakes",
+  summaryFalseStarts: "summaryFalseStarts",
+  summaryIncompletes: "summaryIncompletes",
+  summarySoundOnly: "summarySoundOnly",
+  summaryAddedOnSet: "summaryAddedOnSet",
+  summaryUnverified: "summaryUnverified",
+  summaryReels: "summaryReels",
+  reelInDevice: "reelInDevice",
+  reelToOffload: "reelToOffload",
+  reelOffloaded: "reelOffloaded",
+  emptyDayNote: "emptyDayNote",
+  emptyDocumentNote: "emptyDocumentNote",
+  photosLabel: (count) => "$count photos",
+  reelCopiesLabel: (count) => "offloaded $count",
+  reelAlertLabel: (count) => "$count to offload",
+  dateLabel: (date) => "${date.day}/${date.month}",
+  soundOnlyKindLabels: {for (final kind in OcptSoundOnlyKind.values) kind: kind.name},
+  topicLabels: const {},
+  statusLabels: {for (final status in OcptShotStatus.values) status: status.name},
+);

@@ -4,6 +4,9 @@
 
 import 'dart:ui';
 
+import 'package:act_dart_result/act_dart_result.dart';
+import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
+import 'package:act_logger_manager/act_logger_manager.dart';
 import 'package:fountain_kit/fountain_kit.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_breakdown_sheets_pdf_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_breakdown_xlsx_export_service.dart';
@@ -14,6 +17,7 @@ import 'package:open_cine_prod_tools/managers/export/services/ocpt_fountain_io_s
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_pdf_export_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_resources_xlsx_export_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_scenario_coverage_pdf_service.dart';
+import 'package:open_cine_prod_tools/managers/export/services/ocpt_script_import_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_shot_list_xlsx_export_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_storyboard_pdf_service.dart';
 import 'package:open_cine_prod_tools/models/ocpt_breakdown_sheets_labels.dart';
@@ -23,6 +27,7 @@ import 'package:open_cine_prod_tools/models/ocpt_contact_list_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_export_outcome.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_snapshot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_imported_fountain_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
 import 'package:open_cine_prod_tools/models/ocpt_resources_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_resources_xlsx_labels.dart';
@@ -31,6 +36,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_xlsx_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_snapshot.dart';
+import 'package:open_cine_prod_tools/types/ocpt_screenplay_import_status.dart';
 
 /// The export of the screenplay, the shot list, the storyboard and floor plans, the resources and
 /// the script breakdown: each one renders its document and hands the bytes to the write funnel.
@@ -443,4 +449,51 @@ abstract final class OcptDocumentExportOps {
     ),
     shareAnchor: shareAnchor,
   );
+
+  /// Show the native open dialog through [fileSelectorManager], read the picked screenplay file
+  /// with [scriptImportService] and return it as Fountain text.
+  ///
+  /// The outcome is a status rather than a nullable model: a file that is not the screenplay its
+  /// name claims has to be told apart from a cancelled dialog. [fileTypeLabel] is the localized
+  /// label of the dialog's type filter, and failures are logged to [logger].
+  static Future<ResultWithStatus<OcptScreenplayImportStatus, OcptImportedFountainModel>>
+  pickAndReadScreenplay({
+    required String fileTypeLabel,
+    required FileSelectorManager fileSelectorManager,
+    required OcptScriptImportService scriptImportService,
+    required LogsHelper logger,
+  }) async {
+    final selection = await fileSelectorManager.openSelector(
+      allowedExtensions: OcptScriptImportService.importableExtensions,
+      label: fileTypeLabel,
+    );
+
+    final selectedFile = selection.value;
+    if (!selection.status.isSuccess || selectedFile == null) {
+      // The user cancelled the dialog, or the selection failed; the latter is a soft failure
+      // deliberately not surfaced as an error, since the OS dialog itself already reported it.
+      return const ResultWithStatus(status: OcptScreenplayImportStatus.cancelled);
+    }
+
+    final bytes = await XFileUtilities.getBinaryFileContent(xFile: selectedFile);
+    if (bytes == null) {
+      logger.e("A problem occurred when tried to read the picked file");
+      return const ResultWithStatus(status: OcptScreenplayImportStatus.ioError);
+    }
+
+    final read = scriptImportService.readScreenplay(bytes: bytes, fileName: selectedFile.name);
+    final fountainText = read.value;
+    if (!read.status.isSuccess || fountainText == null) {
+      logger.w("The picked file could not be read as a screenplay: ${read.status}");
+      return ResultWithStatus(status: read.status);
+    }
+
+    return ResultWithStatus(
+      status: OcptScreenplayImportStatus.ok,
+      value: OcptImportedFountainModel(
+        fountainText: fountainText,
+        sourceFileName: selectedFile.name,
+      ),
+    );
+  }
 }
