@@ -1,0 +1,420 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:open_cine_prod_tools/models/ocpt_media_card.dart';
+import 'package:open_cine_prod_tools/models/ocpt_media_load.dart';
+import 'package:open_cine_prod_tools/models/ocpt_recording_device.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_media_card_rules.dart';
+import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
+import 'package:open_cine_prod_tools/types/ocpt_media_card_alert_level.dart';
+import 'package:open_cine_prod_tools/types/ocpt_media_card_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
+
+/// Run the tests of the rules about the physical cards.
+void main() {
+  const cameraA = OcptRecordingDevice(
+    id: 'cam-a',
+    kind: OcptRecordingDeviceKind.camera,
+    label: 'A',
+    numbering: OcptFileNumbering.sequential,
+    sortKey: 'a0',
+  );
+  const cameraB = OcptRecordingDevice(
+    id: 'cam-b',
+    kind: OcptRecordingDeviceKind.camera,
+    label: 'B',
+    numbering: OcptFileNumbering.sequential,
+    sortKey: 'a1',
+  );
+
+  OcptMediaCard card(
+    String id, {
+    String sortKey = 'a0',
+    OcptRecordingDeviceKind kind = OcptRecordingDeviceKind.camera,
+  }) => OcptMediaCard(id: id, kind: kind, label: id, sortKey: sortKey);
+
+  OcptMediaLoad reel(
+    String id, {
+    String deviceId = 'cam-a',
+    int hour = 7,
+    String? cardId,
+    String? dayId = 'day-2',
+    bool offloaded = false,
+    int copies = 0,
+  }) => OcptMediaLoad(
+    id: id,
+    deviceId: deviceId,
+    label: id,
+    mountedAt: DateTime.utc(2026, 12, 8, hour),
+    cardId: cardId,
+    shootingDayId: dayId,
+    offloadedAt: offloaded ? DateTime.utc(2026, 12, 8, 20) : null,
+    backupCount: copies,
+  );
+
+  final dayDates = {'day-1': DateTime.utc(2026, 12, 7), 'day-2': DateTime.utc(2026, 12, 8)};
+
+  group('ocptCurrentReelOf', () {
+    test('is the latest reel of the device', () {
+      final loads = [
+        reel('A001', hour: 7),
+        reel('A002', hour: 11),
+        reel('B001', deviceId: 'cam-b'),
+      ];
+
+      expect(ocptCurrentReelOf('cam-a', loads)?.id, 'A002');
+      expect(ocptCurrentReelOf('cam-b', loads)?.id, 'B001');
+    });
+
+    test('is nothing when the latest reel is offloaded', () {
+      final loads = [reel('A001', hour: 7), reel('A002', hour: 11, offloaded: true, copies: 1)];
+
+      expect(ocptCurrentReelOf('cam-a', loads), isNull);
+      expect(ocptLatestReelOf('cam-a', loads)?.id, 'A002');
+    });
+
+    test('ignores an earlier reel that was offloaded, and a device with no reel', () {
+      final loads = [reel('A001', hour: 7, offloaded: true, copies: 2), reel('A002', hour: 11)];
+
+      expect(ocptCurrentReelOf('cam-a', loads)?.id, 'A002');
+      expect(ocptCurrentReelOf('cam-b', loads), isNull);
+    });
+  });
+
+  group('ocptMediaCardStateOf', () {
+    OcptMediaCardStatus statusOf(List<OcptMediaLoad> loads, {OcptMediaCard? of}) =>
+        ocptMediaCardStateOf(
+          card: of ?? card('c1'),
+          loads: loads,
+          devices: [cameraA, cameraB],
+        ).status;
+
+    test('a card that never held a reel is reusable, with no reel and no device', () {
+      final state = ocptMediaCardStateOf(card: card('c1'), loads: const [], devices: [cameraA]);
+
+      expect(state.status, OcptMediaCardStatus.reusable);
+      expect(state.reel, isNull);
+      expect(state.device, isNull);
+    });
+
+    test('a card on the reel its device shoots is in the device, and names both', () {
+      final state = ocptMediaCardStateOf(
+        card: card('c1'),
+        loads: [reel('A001', cardId: 'c1')],
+        devices: [cameraA],
+      );
+
+      expect(state.status, OcptMediaCardStatus.inDevice);
+      expect(state.reel?.id, 'A001');
+      expect(state.device?.id, 'cam-a');
+    });
+
+    test('a card whose device moved on to another reel is to be offloaded', () {
+      expect(
+        statusOf([reel('A001', hour: 7, cardId: 'c1'), reel('A002', hour: 11, cardId: 'c2')]),
+        OcptMediaCardStatus.toOffload,
+      );
+      expect(
+        statusOf([reel('A001', hour: 7, cardId: 'c1'), reel('A002', hour: 11)]),
+        OcptMediaCardStatus.toOffload,
+      );
+    });
+
+    test('a card in a device that is gone is to be offloaded', () {
+      final state = ocptMediaCardStateOf(
+        card: card('c1'),
+        loads: [reel('A001', cardId: 'c1')],
+        devices: [cameraB],
+      );
+
+      expect(state.status, OcptMediaCardStatus.toOffload);
+      expect(state.device, isNull);
+    });
+
+    test('an offloaded reel makes the card a single copy, then reusable from two copies', () {
+      expect(
+        statusOf([reel('A001', cardId: 'c1', offloaded: true, copies: 1)]),
+        OcptMediaCardStatus.singleCopy,
+      );
+      expect(
+        statusOf([reel('A001', cardId: 'c1', offloaded: true, copies: 2)]),
+        OcptMediaCardStatus.reusable,
+      );
+      expect(
+        statusOf([reel('A001', cardId: 'c1', offloaded: true, copies: 3)]),
+        OcptMediaCardStatus.reusable,
+      );
+    });
+
+    test('the state is read from the latest reel of the card, not from an earlier one', () {
+      expect(
+        statusOf([
+          reel('A001', hour: 7, cardId: 'c1', offloaded: true, copies: 2),
+          reel('B001', deviceId: 'cam-b', hour: 12, cardId: 'c1'),
+        ]),
+        OcptMediaCardStatus.inDevice,
+      );
+    });
+
+    test('a reel with no card is never read as the state of a card', () {
+      expect(statusOf([reel('A001')]), OcptMediaCardStatus.reusable);
+    });
+  });
+
+  group('ocptMediaCardStates', () {
+    test('lists to offload first, then a single copy, then in a device, then reusable', () {
+      final cards = [
+        card('reusable', sortKey: 'a0'),
+        card('inDevice', sortKey: 'a1'),
+        card('single', sortKey: 'a2'),
+        card('late', sortKey: 'a3'),
+        card('early', sortKey: 'a4'),
+      ];
+      final loads = [
+        reel('A001', hour: 7, cardId: 'single', offloaded: true, copies: 1),
+        reel('A002', hour: 9, cardId: 'late'),
+        reel('A003', hour: 10, cardId: 'early'),
+        reel('A004', hour: 11),
+        reel('B001', deviceId: 'cam-b', hour: 9, cardId: 'inDevice'),
+      ];
+
+      final states = ocptMediaCardStates(cards: cards, loads: loads, devices: [cameraA, cameraB]);
+
+      expect(states.map((state) => state.card.id), [
+        'late',
+        'early',
+        'single',
+        'inDevice',
+        'reusable',
+      ]);
+      expect(states.map((state) => state.status), [
+        OcptMediaCardStatus.toOffload,
+        OcptMediaCardStatus.toOffload,
+        OcptMediaCardStatus.singleCopy,
+        OcptMediaCardStatus.inDevice,
+        OcptMediaCardStatus.reusable,
+      ]);
+    });
+
+    test('breaks ties by the sort key, then by the id', () {
+      final states = ocptMediaCardStates(
+        cards: [
+          card('z', sortKey: 'a0'),
+          card('b', sortKey: 'a1'),
+          card('a', sortKey: 'a1'),
+        ],
+        loads: const [],
+        devices: const [],
+      );
+
+      expect(states.map((state) => state.card.id), ['z', 'a', 'b']);
+    });
+  });
+
+  group('ocptMediaCardsToOffloadCount', () {
+    test('counts the cards to offload, for a kind or for all', () {
+      final cards = [
+        card('c1'),
+        card('c2'),
+        card('s1', kind: OcptRecordingDeviceKind.soundRecorder),
+        card('c3'),
+      ];
+      final loads = [
+        reel('A001', hour: 7, cardId: 'c1'),
+        reel('A002', hour: 9, cardId: 'c2'),
+        reel('A003', hour: 11, cardId: 'c3'),
+        reel('S001', deviceId: 'rec', hour: 8, cardId: 's1'),
+        reel('S002', deviceId: 'rec', hour: 12),
+      ];
+      final states = ocptMediaCardStates(
+        cards: cards,
+        loads: loads,
+        devices: [
+          cameraA,
+          const OcptRecordingDevice(
+            id: 'rec',
+            kind: OcptRecordingDeviceKind.soundRecorder,
+            label: 'Son',
+            numbering: OcptFileNumbering.sequential,
+            sortKey: 'a2',
+          ),
+        ],
+      );
+
+      expect(ocptMediaCardsToOffloadCount(states), 3);
+      expect(ocptMediaCardsToOffloadCount(states, kind: OcptRecordingDeviceKind.camera), 2);
+      expect(ocptMediaCardsToOffloadCount(states, kind: OcptRecordingDeviceKind.soundRecorder), 1);
+    });
+  });
+
+  group('ocptMediaCardAlert', () {
+    test('is nothing while the option is off', () {
+      expect(
+        ocptMediaCardAlert(
+          tracksMediaOffload: false,
+          loads: [reel('A001', cardId: 'c1', dayId: 'day-1')],
+          currentDayId: 'day-2',
+          dayDates: dayDates,
+          isLastShotValidated: true,
+        ),
+        isNull,
+      );
+    });
+
+    test('is red when a reel of an earlier day is not offloaded, without waiting for the end', () {
+      final alert = ocptMediaCardAlert(
+        tracksMediaOffload: true,
+        loads: [
+          reel('A001', hour: 7, cardId: 'c1', dayId: 'day-1'),
+          reel('A002', hour: 9, cardId: 'c2', dayId: 'day-1', offloaded: true, copies: 1),
+        ],
+        currentDayId: 'day-2',
+        dayDates: dayDates,
+        isLastShotValidated: false,
+      );
+
+      expect(alert?.level, OcptMediaCardAlertLevel.earlierDay);
+      expect(alert?.count, 1);
+      expect(alert?.reels.single.id, 'A001');
+    });
+
+    test('is amber when the last shot is validated and a reel of the day is not offloaded', () {
+      final alert = ocptMediaCardAlert(
+        tracksMediaOffload: true,
+        loads: [
+          reel('A001', hour: 7, cardId: 'c1'),
+          reel('A002', hour: 11, cardId: 'c2'),
+          reel('A003', hour: 12, cardId: 'c3', offloaded: true, copies: 1),
+        ],
+        currentDayId: 'day-2',
+        dayDates: dayDates,
+        isLastShotValidated: true,
+      );
+
+      expect(alert?.level, OcptMediaCardAlertLevel.endOfDay);
+      expect(alert?.reels.map((load) => load.id), ['A001', 'A002']);
+    });
+
+    test('counts a card still in its device once the last shot is validated', () {
+      final alert = ocptMediaCardAlert(
+        tracksMediaOffload: true,
+        loads: [reel('A001', cardId: 'c1')],
+        currentDayId: 'day-2',
+        dayDates: dayDates,
+        isLastShotValidated: true,
+      );
+
+      expect(alert?.level, OcptMediaCardAlertLevel.endOfDay);
+    });
+
+    test('is nothing during the shoot: a card in the camera is no alert', () {
+      expect(
+        ocptMediaCardAlert(
+          tracksMediaOffload: true,
+          loads: [reel('A001', cardId: 'c1')],
+          currentDayId: 'day-2',
+          dayDates: dayDates,
+          isLastShotValidated: false,
+        ),
+        isNull,
+      );
+    });
+
+    test('an earlier day wins over the end of the day', () {
+      final alert = ocptMediaCardAlert(
+        tracksMediaOffload: true,
+        loads: [
+          reel('A001', hour: 7, cardId: 'c1', dayId: 'day-1'),
+          reel('A002', hour: 9, cardId: 'c2'),
+        ],
+        currentDayId: 'day-2',
+        dayDates: dayDates,
+        isLastShotValidated: true,
+      );
+
+      expect(alert?.level, OcptMediaCardAlertLevel.earlierDay);
+      expect(alert?.count, 1);
+    });
+
+    test('is nothing once everything is offloaded', () {
+      expect(
+        ocptMediaCardAlert(
+          tracksMediaOffload: true,
+          loads: [
+            reel('A001', hour: 7, cardId: 'c1', dayId: 'day-1', offloaded: true, copies: 1),
+            reel('A002', hour: 9, cardId: 'c2', offloaded: true, copies: 2),
+          ],
+          currentDayId: 'day-2',
+          dayDates: dayDates,
+          isLastShotValidated: true,
+        ),
+        isNull,
+      );
+    });
+
+    test('only counts the reels that carry a card, so turning the option on mid-shoot is calm', () {
+      expect(
+        ocptMediaCardAlert(
+          tracksMediaOffload: true,
+          loads: [
+            reel('A001', dayId: 'day-1'),
+            reel('A002', hour: 9),
+          ],
+          currentDayId: 'day-2',
+          dayDates: dayDates,
+          isLastShotValidated: true,
+        ),
+        isNull,
+      );
+    });
+
+    test('is nothing with no current day, or for a reel of an unknown day', () {
+      final loads = [reel('A001', cardId: 'c1', dayId: 'day-9')];
+
+      expect(
+        ocptMediaCardAlert(
+          tracksMediaOffload: true,
+          loads: loads,
+          currentDayId: null,
+          dayDates: dayDates,
+          isLastShotValidated: true,
+        ),
+        isNull,
+      );
+      expect(
+        ocptMediaCardAlert(
+          tracksMediaOffload: true,
+          loads: loads,
+          currentDayId: 'day-2',
+          dayDates: dayDates,
+          isLastShotValidated: true,
+        ),
+        isNull,
+      );
+    });
+  });
+
+  group('ocptNextMediaCardLabel', () {
+    test('is the number alone with no pattern', () {
+      expect(ocptNextMediaCardLabel(const []), '1');
+      expect(ocptNextMediaCardLabel(const ['1', '2']), '3');
+    });
+
+    test('writes the number in the translated pattern, at the first free one', () {
+      expect(ocptNextMediaCardLabel(const [], pattern: 'Carte {number}'), 'Carte 1');
+      expect(
+        ocptNextMediaCardLabel(const ['Carte 1', 'carte 2', 'Carte 4'], pattern: 'Carte {number}'),
+        'Carte 3',
+      );
+    });
+
+    test('keeps counting past the labels the crew gave itself', () {
+      expect(
+        ocptNextMediaCardLabel(const ['Rouge', 'Carte 1'], pattern: 'Carte {number}'),
+        'Carte 2',
+      );
+    });
+  });
+}

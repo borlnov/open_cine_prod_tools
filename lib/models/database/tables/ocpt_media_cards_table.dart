@@ -15,7 +15,7 @@ import 'package:open_cine_prod_tools/models/database/converters/ocpt_recording_d
 /// and is never reused: a card is reused, and holds one reel after another.
 ///
 /// A card **stores no state**. Where it is, whether it is to be offloaded and whether it may be
-/// reused are all read from its latest reel (`OcptMediaCardRules`).
+/// reused are all read from its latest reel (`ocptMediaCardStateOf`).
 @DataClassName('OcptMediaCardRow')
 class OcptMediaCardsTable extends Table {
   /// {@macro open_cine_prod_tools.OcptMediaCardsTable}

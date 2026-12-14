@@ -9,7 +9,7 @@ import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 /// A physical card the crew holds in hand, as the on-set mode reads it.
 ///
 /// A card carries no state: where it is and whether it may be reused are read from its latest reel
-/// (`OcptMediaCardRules`).
+/// (`ocptMediaCardStateOf`).
 class OcptMediaCard extends Equatable {
   /// The deterministic id of the card.
   final String id;
