@@ -208,8 +208,8 @@ void main() {
       final reel = reels.firstWhere((OcptMediaLoad load) => load.label == 'A001');
       expect(reel.offloadedAt, isNotNull);
       expect(reel.backupCount, 1);
-      // The name offloading the reel is pre-filled with this device's.
-      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isNotEmpty);
+      // This device was given no name, so nobody is named for the offload.
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
       expect(find.text(tr.onSetCardsActionAddCopy), findsOneWidget);
     });
 

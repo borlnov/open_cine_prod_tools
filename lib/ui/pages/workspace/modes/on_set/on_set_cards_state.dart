@@ -230,6 +230,50 @@ class OcptOnSetCardsState extends BlocStateForMixin<OcptOnSetCardsState> {
     forceCardIdValue: true,
   );
 
+  /// Copy this state with the cards of [kind] listed.
+  OcptOnSetCardsState copyWithSegment(OcptRecordingDeviceKind kind) => copyWith(segment: kind);
+
+  /// Copy this state with the sheet declaring a card open from the change of card.
+  OcptOnSetCardsState copyWithAddingFromChange() =>
+      copyWith(subSheet: OcptOnSetCardsSubSheet.add, isAddingFromChange: true);
+
+  /// Copy this state back on the change of card, the sheet declaring a card closed.
+  OcptOnSetCardsState copyWithAddingClosed() =>
+      copyWith(subSheet: OcptOnSetCardsSubSheet.change, isAddingFromChange: false);
+
+  /// Copy this state with the card [cardId] chosen in the change of card, formatted until said
+  /// otherwise.
+  OcptOnSetCardsState copyWithCardChosen(String? cardId) => copyWith(
+    chosenCardId: cardId,
+    forceChosenCardIdValue: true,
+    isNoCardChosen: false,
+    isNotFormatted: false,
+  );
+
+  /// Copy this state with no card at all chosen in the change of card.
+  OcptOnSetCardsState copyWithNoCardChosen() =>
+      copyWith(forceChosenCardIdValue: true, isNoCardChosen: true, isNotFormatted: false);
+
+  /// Copy this state with the chosen card said to be formatted or not.
+  OcptOnSetCardsState copyWithNotFormatted({required bool isNotFormatted}) =>
+      copyWith(isNotFormatted: isNotFormatted);
+
+  /// Copy this state with the cards that are not to be reused unfolded, or folded again.
+  OcptOnSetCardsState copyWithOthersToggled() => copyWith(isOthersOpen: !isOthersOpen);
+
+  /// Copy this state with [pending] as the names typed and not written yet.
+  OcptOnSetCardsState copyWithPendingOffloadedBy(Map<String, String> pending) =>
+      copyWith(pendingOffloadedBy: pending);
+
+  /// Copy this state with the card that just left its device, or with none to tell about.
+  OcptOnSetCardsState copyWithDeparture(OcptOnSetCardDeparture? departure) =>
+      copyWith(departure: departure, forceDepartureValue: true);
+
+  /// Copy this state with the id of this device and the names of the devices of the crew, kept as
+  /// they are when they could not be read.
+  OcptOnSetCardsState copyWithDevices({String? ownDeviceId, Map<String, String>? deviceNames}) =>
+      copyWith(ownDeviceId: ownDeviceId, deviceNames: deviceNames);
+
   /// Copy this state with the write failed.
   OcptOnSetCardsState copyToWriteFailed() => copyWith(hasWriteError: true);
 

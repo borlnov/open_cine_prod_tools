@@ -147,7 +147,7 @@ class OcptOnSetCardsBloc
 
     final project = _projectsManager.currentProject;
     if (project == null) {
-      emitter(state.copyWith(pendingOffloadedBy: const {}));
+      emitter(state.copyWithPendingOffloadedBy(const {}));
       return OcptPendingWritesStatus.ok;
     }
 
@@ -161,11 +161,8 @@ class OcptOnSetCardsBloc
     }
 
     emitter(
-      state.copyWith(
-        pendingOffloadedBy: ocptPendingEditsAfterWrite(
-          current: state.pendingOffloadedBy,
-          written: pending,
-        ),
+      state.copyWithPendingOffloadedBy(
+        ocptPendingEditsAfterWrite(current: state.pendingOffloadedBy, written: pending),
       ),
     );
 
@@ -225,7 +222,7 @@ class OcptOnSetCardsBloc
       return;
     }
 
-    emitter(state.copyWith(ownDeviceId: ownDeviceId, deviceNames: names));
+    emitter(state.copyWithDevices(ownDeviceId: ownDeviceId, deviceNames: names));
   }
 
   /// Show the cards of the kind the event names.
@@ -233,7 +230,7 @@ class OcptOnSetCardsBloc
     OcptOnSetCardsSegmentSelectedEvent event,
     Emitter<OcptOnSetCardsState> emitter,
   ) async {
-    emitter(state.copyWith(segment: event.kind));
+    emitter(state.copyWithSegment(event.kind));
   }
 
   /// Close the sheet of the cards and forget what it held.
@@ -242,7 +239,7 @@ class OcptOnSetCardsBloc
     Emitter<OcptOnSetCardsState> emitter,
   ) async {
     await onFlushRequested(emitter);
-    emitter(state.copyWithSheetClosed().copyWith(forceDepartureValue: true));
+    emitter(state.copyWithSheetClosed().copyWithDeparture(null));
     if (modeBloc.state.panel == OcptOnSetPanel.cards) {
       addToMode(const OcptOnSetPanelClosedEvent());
     }
@@ -260,7 +257,7 @@ class OcptOnSetCardsBloc
         await onFlushRequested(emitter);
         emitter(state.copyWithSheetClosed());
       case OcptOnSetCardsSubSheet.add when state.isAddingFromChange:
-        emitter(state.copyWith(subSheet: OcptOnSetCardsSubSheet.change, isAddingFromChange: false));
+        emitter(state.copyWithAddingClosed());
       case OcptOnSetCardsSubSheet.add:
       case OcptOnSetCardsSubSheet.rename:
       case OcptOnSetCardsSubSheet.pickDevice:
@@ -293,7 +290,7 @@ class OcptOnSetCardsBloc
       return;
     }
 
-    emitter(state.copyWithSheetClosed().copyWith(forceDepartureValue: true));
+    emitter(state.copyWithSheetClosed().copyWithDeparture(null));
   }
 
   /// Open the record of the card the event names.
@@ -308,7 +305,7 @@ class OcptOnSetCardsBloc
     emitter(
       state
           .copyWithSubSheet(subSheet: OcptOnSetCardsSubSheet.record, cardId: event.cardId)
-          .copyWith(forceDepartureValue: true),
+          .copyWithDeparture(null),
     );
   }
 
@@ -368,16 +365,7 @@ class OcptOnSetCardsBloc
     final created = modeBloc.state.media.cards.where((card) => !known.contains(card.id));
     final createdId = created.isEmpty ? null : created.first.id;
     if (isFromChange) {
-      emitter(
-        state.copyWith(
-          subSheet: OcptOnSetCardsSubSheet.change,
-          isAddingFromChange: false,
-          chosenCardId: createdId,
-          forceChosenCardIdValue: true,
-          isNoCardChosen: false,
-          isNotFormatted: false,
-        ),
-      );
+      emitter(state.copyWithAddingClosed().copyWithCardChosen(createdId));
       return;
     }
 
@@ -483,7 +471,7 @@ class OcptOnSetCardsBloc
     }
 
     cancelDebounce();
-    emitter(state.copyWith(pendingOffloadedBy: const {}));
+    emitter(state.copyWithPendingOffloadedBy(const {}));
     final _ = await _write(
       emitter,
       () => _cardsService.undoLastReelAction(database: project.database, reelId: event.reelId),
@@ -507,8 +495,8 @@ class OcptOnSetCardsBloc
       stored: () => modeBloc.state.media.loadOf(event.reelId)?.offloadedBy,
     );
     emitter(
-      state.copyWith(
-        pendingOffloadedBy: Map.of(state.pendingOffloadedBy)..[event.reelId] = event.offloadedBy,
+      state.copyWithPendingOffloadedBy(
+        Map.of(state.pendingOffloadedBy)..[event.reelId] = event.offloadedBy,
       ),
     );
     restartDebounce(_ocptOffloadedByDebounce, const OcptOnSetCardsOffloadedByFlushRequestedEvent());
@@ -569,7 +557,7 @@ class OcptOnSetCardsBloc
       final ownDeviceId = await _loadOwnDeviceId();
       final names = await _loadNames(project.database);
       if (!isClosing) {
-        emitter(state.copyWith(ownDeviceId: ownDeviceId, deviceNames: names));
+        emitter(state.copyWithDevices(ownDeviceId: ownDeviceId, deviceNames: names));
       }
     }
   }
@@ -585,14 +573,7 @@ class OcptOnSetCardsBloc
       return;
     }
 
-    emitter(
-      state.copyWith(
-        chosenCardId: event.cardId,
-        forceChosenCardIdValue: true,
-        isNoCardChosen: false,
-        isNotFormatted: false,
-      ),
-    );
+    emitter(state.copyWithCardChosen(event.cardId));
   }
 
   /// Choose no card at all for the device whose card is changed.
@@ -600,9 +581,7 @@ class OcptOnSetCardsBloc
     OcptOnSetCardsNoCardChosenEvent event,
     Emitter<OcptOnSetCardsState> emitter,
   ) async {
-    emitter(
-      state.copyWith(forceChosenCardIdValue: true, isNoCardChosen: true, isNotFormatted: false),
-    );
+    emitter(state.copyWithNoCardChosen());
   }
 
   /// Say whether the card chosen went back in its device not formatted.
@@ -610,7 +589,7 @@ class OcptOnSetCardsBloc
     OcptOnSetCardsNotFormattedSetEvent event,
     Emitter<OcptOnSetCardsState> emitter,
   ) async {
-    emitter(state.copyWith(isNotFormatted: event.isNotFormatted));
+    emitter(state.copyWithNotFormatted(isNotFormatted: event.isNotFormatted));
   }
 
   /// Unfold or fold the cards that are not to be reused.
@@ -618,7 +597,7 @@ class OcptOnSetCardsBloc
     OcptOnSetCardsOthersToggledEvent event,
     Emitter<OcptOnSetCardsState> emitter,
   ) async {
-    emitter(state.copyWith(isOthersOpen: !state.isOthersOpen));
+    emitter(state.copyWithOthersToggled());
   }
 
   /// Open the sheet declaring a card from the change of card.
@@ -626,7 +605,7 @@ class OcptOnSetCardsBloc
     OcptOnSetCardsNewCardRequestedEvent event,
     Emitter<OcptOnSetCardsState> emitter,
   ) async {
-    emitter(state.copyWith(subSheet: OcptOnSetCardsSubSheet.add, isAddingFromChange: true));
+    emitter(state.copyWithAddingFromChange());
   }
 
   /// Confirm the change of card: write the choice, then say when a card left un-offloaded.
@@ -664,7 +643,8 @@ class OcptOnSetCardsBloc
       return;
     }
 
-    // An empty card that left has nothing to offload: its state says so once the data is read again.
+    // An empty card that left has nothing to offload: its state says so once the data is read
+    // again.
     final isToOffload = modeBloc.state.mediaCardStates.any(
       (card) => card.card.id == leavingCardId && card.status == OcptMediaCardStatus.toOffload,
     );
@@ -676,7 +656,7 @@ class OcptOnSetCardsBloc
             takeId: takeId,
           )
         : null;
-    emitter(state.copyWithSheetClosed().copyWith(departure: departure, forceDepartureValue: true));
+    emitter(state.copyWithSheetClosed().copyWithDeparture(departure));
   }
 
   /// Dismiss the write error.
@@ -697,7 +677,7 @@ class OcptOnSetCardsBloc
     emitter(
       state
           .copyWithChange(deviceId: deviceId, takeId: takeId, cardId: cardId)
-          .copyWith(forceDepartureValue: true),
+          .copyWithDeparture(null),
     );
   }
 
