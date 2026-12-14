@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_card_state.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_load.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_device_label.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_media_card_rules.dart';
 import 'package:open_cine_prod_tools/types/ocpt_media_card_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_cards_sub_sheet.dart';
@@ -220,13 +219,8 @@ class _OcptOnSetCardRecord extends StatelessWidget {
     }
     final isEditable = !state.isReadOnly;
     final isOffloaded = latest != null && latest.offloadedAt != null;
-    final ownLabel = cardsState.ownDeviceId.isEmpty
-        ? ''
-        : ocptDeviceLabel(
-            deviceId: cardsState.ownDeviceId,
-            names: cardsState.deviceNames,
-            unnamedLabel: tr.deviceUnnamedLabel,
-          );
+    // A device nobody named says nothing about who holds it: the field is then left to type.
+    final ownLabel = cardsState.deviceNames[cardsState.ownDeviceId] ?? '';
     final status = cardState.status;
     final device = cardState.device;
 

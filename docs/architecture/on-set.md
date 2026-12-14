@@ -149,7 +149,7 @@ Following the shoot from the set: which shot is being shot today, and whether it
     for a reusable one (a grey sentence when no device is declared, a device being born with the
     first take; a pick sheet when there are several), `Change card…` with a secondary `Offloaded`
     for a card in a device. Under them, once the latest reel is offloaded, the field `By`
-    (pre-filled on the mark with this device's label, `ocptDeviceLabel`, written through a
+    (pre-filled on the mark with the name of this device when it has one, written through a
     debounce and flushed on submit or blur) and `Undo the last action`, then the history of its
     reels, `Rename`, and `Delete` for a card that never held a reel, confirmed through
     `OcptConfirmDialog`.

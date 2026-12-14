@@ -163,7 +163,9 @@ class OcptOnSetCardRecordSheet extends StatelessWidget {
                     child: ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(
-                        ocptOnSetReelPlaceOf(tr, state.card.kind, reel.label),
+                        toBeginningOfSentenceCase(
+                          ocptOnSetReelPlaceOf(tr, state.card.kind, reel.label),
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
