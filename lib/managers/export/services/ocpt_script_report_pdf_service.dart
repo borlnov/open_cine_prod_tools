@@ -308,6 +308,7 @@ class OcptScriptReportPdfService extends AbsOcptService {
           columns: order.columns,
           hasDayColumn: order.hasDayColumn,
           dayTagOf: (number) => "${layout.labels.dayTagPrefix}$number",
+          isUnderSequence: true,
           sequenceLine: index == 0
               ? [
                   "${layout.labels.wordSequence} ${sequence.number}",

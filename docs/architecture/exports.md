@@ -197,19 +197,21 @@ sit.
   bloc words with its own failed-export notice, where a null stays a silent cancellation.
 
 - The script supervisor's report is the on-set mode's one document (`on-set.md` for what it holds).
-  `OcptScriptReportPdfService` (`lib/managers/export/services/`, helped by the `ocpt_script_report_*`
-  files beside it) sets a model built beforehand, `OcptScriptReport` (`lib/models/rules/`), and
-  takes no data of its own: the mode's export bloc builds the model from what the mode holds with
-  `ocptBuildScriptReport`, and the manager only types it. It is **landscape and black on white**
-  whatever the theme, one `MultiPage` per shooting day with a running head and a footer counting
-  pages across the whole document, title page included. A shot is a heading above a table; a long
-  one is cut into chunks, each wrapped in `pw.Inseparable` (a `Padding` forwards `canSpan` to its
-  child, so only `Inseparable` keeps a heading with its first rows) and headed `code · continued`
-  on the next page. The ring of a circled take is a drawn shape, since Courier Prime has no
-  `○`. `OcptOnSetExportOps.exportScriptReport` writes it through the save dialog like every other
-  PDF, and `scriptReportFileName` appends the day tag when a single day is printed. Every word
-  comes in through `OcptScriptReportLabels` and `OcptScriptReportWording`, built by the mode from
-  `Tr`.
+  `OcptScriptReportPdfService` (`lib/managers/export/services/`, helped by the
+  `ocpt_script_report_*` files beside it) sets a model built beforehand, `OcptScriptReport`
+  (`lib/models/rules/`), and takes no data of its own: the mode's export bloc builds the model from
+  what the mode holds with `ocptBuildScriptReport`, and the manager only types it. It is **landscape
+  and black on white** whatever the theme, one `MultiPage` per shooting day with a running head and
+  a footer counting pages across the whole document, title page included. A shot is a heading above
+  a table; a long one is cut into chunks, each wrapped in `pw.Inseparable` (a `Padding` forwards
+  `canSpan` to its child, so only `Inseparable` keeps a heading with its first rows) and headed
+  `code · continued` on the next page. The height of a block is estimated generously, the wrapped
+  file names and notes included, because a `pw.Inseparable` taller than a page makes the whole
+  document fail: a block that would be is handed over part by part instead and left to split. The
+  ring of a circled take is a drawn shape, since Courier Prime has no `○`.
+  `OcptOnSetExportOps.exportScriptReport` writes it through the save dialog like every other PDF,
+  and `scriptReportFileName` appends the day tag when a single day is printed. Every word comes in
+  through `OcptScriptReportLabels` and `OcptScriptReportWording`, built by the mode from `Tr`.
 
 - **Dual dialogue** is set side by side by the painter and the coverage alike (ADR 0035):
   `OcptScriptPagePainter` draws every cell of a row (`FountainScriptLine.cells`) at the box of its

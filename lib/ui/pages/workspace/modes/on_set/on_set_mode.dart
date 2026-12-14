@@ -442,7 +442,12 @@ class _OnSetShell extends StatelessWidget {
               tr,
               locale: Localizations.localeOf(context).toString(),
             ),
-            wording: ocptScriptReportWordingOf(tr, tags: state.tags, media: state.media),
+            // The takes may have moved on while the dialog was open.
+            wording: ocptScriptReportWordingOf(
+              tr,
+              tags: modeBloc.state.tags,
+              media: modeBloc.state.media,
+            ),
             fileTypeLabel: tr.scheduleExportFileTypeLabel,
             shareAnchor: anchor,
           ),

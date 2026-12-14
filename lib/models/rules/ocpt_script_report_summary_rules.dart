@@ -75,15 +75,14 @@ OcptScriptReportSummary ocptScriptReportSummaryOf({
         .length,
     tracksMediaOffload: source.media.tracksMediaOffload,
     reels: reels,
-    reelsToOffloadCount: source.media.tracksMediaOffload
-        ? {
-            for (final device in reels)
-              for (final reel in device.reels)
-                if (reel.state == OcptScriptReportReelState.inDevice ||
-                    reel.state == OcptScriptReportReelState.toOffload)
-                  "${device.deviceLabel}/${reel.label}",
-          }.length
-        : 0,
+    reelsToOffloadCount: [
+      for (final device in reels)
+        ...device.reels.where(
+          (reel) =>
+              reel.state == OcptScriptReportReelState.inDevice ||
+              reel.state == OcptScriptReportReelState.toOffload,
+        ),
+    ].length,
     unverifiedCount: [
       for (final take in data.allTakes)
         ...source.media.linesOf(take.id).where((line) => !line.isVerified),

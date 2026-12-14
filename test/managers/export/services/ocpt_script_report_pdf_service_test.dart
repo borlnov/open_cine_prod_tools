@@ -155,6 +155,50 @@ void main() {
       expect(_pageCount(await render(reportOf(source, const ["day-1"]))), greaterThan(2));
     });
 
+    test("file names far longer than their column do not push a block out of its page", () async {
+      final cameras = [
+        for (var i = 0; i < 4; i++) reportDevice("cam-$i", OcptRecordingDeviceKind.camera),
+      ];
+      final source = reportSource(
+        days: [reportDay("day-1", 1)],
+        episodes: [
+          [
+            reportSequence("scene-1", "1", [reportShot("a")]),
+          ],
+        ],
+        takes: [for (var n = 1; n <= 30; n++) reportTake("a", n, minute: n)],
+        devices: cameras,
+        lines: [
+          for (var n = 1; n <= 30; n++)
+            for (final camera in cameras)
+              reportLine(
+                "a-t$n",
+                camera.id,
+                "A001C0${n}_260311_R1AB_PRORES4444XQ_OPENGATE_ANAMORPHIC",
+                lens: "Cooke Anamorphic/i Full Frame Plus 50 mm T2.3",
+              ),
+        ],
+      );
+
+      expect(_pageCount(await render(reportOf(source, const ["day-1"]))), greaterThan(2));
+    });
+
+    test("a shot whose description and notes are taller than a page still renders", () async {
+      final words = List.filled(1200, "framing").join(" ");
+      final source = reportSource(
+        days: [reportDay("day-1", 1)],
+        episodes: [
+          [
+            reportSequence("scene-1", "1", [reportShot("a", framing: words)]),
+          ],
+        ],
+        takes: [reportTake("a", 1)],
+        notes: [for (var i = 0; i < 80; i++) reportNote("note $i", shotId: "a")],
+      );
+
+      expect(_pageCount(await render(reportOf(source, const ["day-1"]))), greaterThan(2));
+    });
+
     test("both orders print the days, then the script order on a page of its own", () async {
       final source = sourceOf();
       final shootingOnly = reportOf(source, const ["day-1"]);

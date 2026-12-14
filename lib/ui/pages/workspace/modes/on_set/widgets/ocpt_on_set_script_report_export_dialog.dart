@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_report_days_choice.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_report_days_choice.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
 
 /// The options dialog of the script supervisor's report: which days, in which order, on which
 /// page, with or without a title page.
@@ -127,6 +128,11 @@ class _OcptOnSetScriptReportExportDialogState extends State<OcptOnSetScriptRepor
                 pickedDayIds: _pickedDayIds,
                 onChoiceChanged: (choice) => setState(() => _daysChoice = choice),
                 onPickedChanged: (next) => setState(() => _pickedDayIds = next),
+              )
+            else if (widget.days.singleOrNull case final day?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Text(tr.scriptReportDaysDay(ocptScheduleDayTagLabel(tr, day.dayNumber))),
               ),
             Text(tr.scriptReportOrderLabel, style: Theme.of(context).textTheme.labelLarge),
             CheckboxListTile(

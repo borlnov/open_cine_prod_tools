@@ -441,7 +441,6 @@ final reportLabels = OcptScriptReportLabels(
   summarySoundOnly: "summarySoundOnly",
   summaryAddedOnSet: "summaryAddedOnSet",
   summaryUnverified: "summaryUnverified",
-  summaryReels: "summaryReels",
   reelInDevice: "reelInDevice",
   reelToOffload: "reelToOffload",
   reelOffloaded: "reelOffloaded",

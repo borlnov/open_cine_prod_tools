@@ -77,33 +77,53 @@ abstract final class OcptScriptReportTakeCells {
       );
     }
 
-    final opinion = ocptScriptReportVerdictText(layout.labels, device.opinion);
-    final second = [if (device.lens.isNotEmpty) device.lens, if (opinion.isNotEmpty) opinion];
+    return cell(_file(layout, device));
+  }
+
+  /// Build the cell of the [files] of a sound-only take, one under the other, each the way
+  /// [deviceCell] prints a file.
+  static pw.Widget filesCell(
+    OcptScriptReportLayout layout,
+    List<OcptScriptReportDeviceCell> files,
+  ) => cell(
+    pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [for (final file in files) _file(layout, file)],
+    ),
+  );
+
+  /// Get the second line of a file: the lens, then the opinion of the device, in letters.
+  static String fileDetails(OcptScriptReportLayout layout, OcptScriptReportDeviceCell device) => [
+    device.lens,
+    ocptScriptReportVerdictText(layout.labels, device.opinion),
+  ].where((part) => part.isNotEmpty).join(" · ");
+
+  /// Build the two lines of the file [device] names.
+  static pw.Widget _file(OcptScriptReportLayout layout, OcptScriptReportDeviceCell device) {
+    final details = fileDetails(layout, device);
     final body = layout.style(ocptScriptReportBodyFontSizePt);
 
-    return cell(
-      pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: [
-          pw.RichText(
-            text: pw.TextSpan(
-              style: body,
-              children: [
-                if (device.reel.isNotEmpty) pw.TextSpan(text: "${device.reel} "),
-                if (device.number.isNotEmpty)
-                  pw.TextSpan(
-                    text: device.isVerified ? device.number : "${device.number}?",
-                    style: device.isVerified
-                        ? null
-                        : layout.style(ocptScriptReportBodyFontSizePt, isItalic: true),
-                  ),
-              ],
-            ),
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.RichText(
+          text: pw.TextSpan(
+            style: body,
+            children: [
+              if (device.reel.isNotEmpty) pw.TextSpan(text: "${device.reel} "),
+              if (device.number.isNotEmpty)
+                pw.TextSpan(
+                  text: device.isVerified ? device.number : "${device.number}?",
+                  style: device.isVerified
+                      ? null
+                      : layout.style(ocptScriptReportBodyFontSizePt, isItalic: true),
+                ),
+            ],
           ),
-          if (second.isNotEmpty)
-            pw.Text(second.join(" · "), style: layout.style(ocptScriptReportSmallFontSizePt)),
-        ],
-      ),
+        ),
+        if (details.isNotEmpty)
+          pw.Text(details, style: layout.style(ocptScriptReportSmallFontSizePt)),
+      ],
     );
   }
 }

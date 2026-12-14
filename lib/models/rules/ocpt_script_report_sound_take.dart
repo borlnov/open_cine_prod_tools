@@ -4,6 +4,7 @@
 
 import 'package:equatable/equatable.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_script_report_attachment.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_script_report_device_cell.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
@@ -24,17 +25,14 @@ class OcptScriptReportSoundTake extends Equatable {
   /// What the take is attached to.
   final OcptScriptReportAttachment attachment;
 
-  /// The files the recorders wrote, each as its folder then its number.
-  final List<String> files;
+  /// The files the recorders wrote, one entry per recorder, with its own opinion of it.
+  final List<OcptScriptReportDeviceCell> files;
 
   /// How long the take ran in milliseconds, or null while it was not timed.
   final int? durationMs;
 
   /// The verdict of the script supervisor, which only lines carry.
   final OcptTakeVerdict verdict;
-
-  /// What the recorders think of their files, put together: no good when one of them says so.
-  final OcptTakeVerdict recorderOpinion;
 
   /// Whether the take is circled.
   final bool isCircled;
@@ -61,7 +59,6 @@ class OcptScriptReportSoundTake extends Equatable {
     required this.files,
     required this.durationMs,
     required this.verdict,
-    required this.recorderOpinion,
     required this.isCircled,
     required this.tags,
     required this.photoCount,
@@ -84,7 +81,6 @@ class OcptScriptReportSoundTake extends Equatable {
     files,
     durationMs,
     verdict,
-    recorderOpinion,
     isCircled,
     tags,
     photoCount,

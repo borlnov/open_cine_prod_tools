@@ -78,7 +78,6 @@ void main() {
           labels.summarySoundOnly,
           labels.summaryAddedOnSet,
           labels.summaryUnverified,
-          labels.summaryReels,
           labels.reelInDevice,
           labels.reelToOffload,
           labels.reelOffloaded,

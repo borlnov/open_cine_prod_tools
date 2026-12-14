@@ -690,12 +690,12 @@ document, the script supervisor's report: a landscape PDF, one part per shooting
 take of every shot in the order it was shot. The card is greyed with its reason while the project
 holds no take at all, and stays offered under a read-only preview, an export only reading.
 
-- **The options dialog** asks for the days (`Day D2`, the day the mode follows and the default;
-  `All days`, every day that has a take; `Choose days`, a list, the export disabled while none is
-  ticked; a project with a single day shows no choice), the order of the shots (`Shooting order`,
-  ticked, and `Script order`, unticked, the export disabled while neither is), the page format and
-  the title page. The title page follows the days until the user touches it: off for one day, on
-  for several.
+- **The options dialog** asks for the days (`Day D2`, the day the mode follows and the default; `All
+  days`, every day that has a take; `Choose days`, a list, the export disabled while none is ticked;
+  while a single day holds a take the dialog names it and offers no choice), the order of the shots
+  (`Shooting order`, ticked, and `Script order`, unticked, the export disabled while neither is),
+  the page format and the title page. The title page follows the days until the user touches it: off
+  for one day, on for several.
 - **The model** is pure (`lib/models/rules/ocpt_script_report*.dart`, entered through
   `ocptBuildScriptReport`) and reads an `OcptScriptReportSource` made of what the mode holds. Set
   names come from `OcptOnSetPlaces`, the plan snapshot of this mode having empty catalogues. A shot

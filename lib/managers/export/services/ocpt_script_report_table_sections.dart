@@ -9,7 +9,9 @@ import 'package:open_cine_prod_tools/managers/export/services/ocpt_script_report
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_script_report_take_cells.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_script_report_text_rules.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recording_device.dart';
+import 'package:open_cine_prod_tools/models/ocpt_script_report_labels.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_script_report_attachment.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_script_report_device_cell.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_script_report_note.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_script_report_shot.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_script_report_sound_take.dart';
@@ -29,6 +31,12 @@ abstract final class OcptScriptReportTableSections {
   /// The height, in points, a block adds around its heading and its column headers, rounded up.
   static const double _blockOverheadPt = 44;
 
+  /// The height, in points, of a line of a cell or of a note, rounded up.
+  static const double _bodyLineHeightPt = 11;
+
+  /// The height, in points, between a shot's takes and the sound-only takes under them.
+  static const double _soundTableGapPt = 8;
+
   /// Build what a shot prints: its heading, its table of takes, then the sound-only takes and the
   /// continuity notes that belong under it.
   ///
@@ -37,23 +45,24 @@ abstract final class OcptScriptReportTableSections {
   /// is never split: it goes to the next page whole, so a heading never stands alone at the foot of
   /// a page and a take row is never cut. A shot with more takes than a page holds comes as several
   /// chunks, each under the heading again (marked as a continuation) and its own column headers.
-  /// [sequenceLine], the sub-heading of a sequence, is the line above the heading of the first shot
-  /// of a sequence. [hasDayColumn] adds a day column, named through [dayTagOf].
+  /// [isUnderSequence] tells that the sequence is named by a sub-heading, which the heading of the
+  /// shot then does not repeat, and [sequenceLine] is that sub-heading, given with the first shot
+  /// of the sequence. [hasDayColumn] adds a day column, named through [dayTagOf].
   static List<pw.Widget> shotBlock({
     required OcptScriptReportLayout layout,
     required OcptScriptReportShot shot,
     required List<OcptRecordingDevice> columns,
     required bool hasDayColumn,
     required String Function(int dayNumber) dayTagOf,
+    bool isUnderSequence = false,
     String? sequenceLine,
   }) {
     final limit = layout.contentHeightPt * _atomicShareOfPage;
-    final notesChars = _notesCharsOf(layout, columns.length, hasDayColumn);
     final headingChars = ocptScriptReportCharsIn(
       layout.contentWidthPt,
       ocptScriptReportHeadingFontSizePt,
     );
-    final headingText = _headingText(layout, shot, hasSequenceLine: sequenceLine != null);
+    final headingText = _headingText(layout, shot, isUnderSequence: isUnderSequence);
     final firstHeadingHeight =
         ocptScriptReportWrap(headingText, headingChars).length * _headingLineHeightPt +
         (sequenceLine == null ? 0 : ocptScriptReportWrap(sequenceLine, headingChars).length) *
@@ -61,38 +70,38 @@ abstract final class OcptScriptReportTableSections {
         _blockOverheadPt;
 
     final chunks = <List<OcptScriptReportTakeRow>>[[]];
-    var chunkHeight = firstHeadingHeight;
+    final heights = [firstHeadingHeight];
     for (final take in shot.takes) {
-      final rowHeight = _rowHeightPt(layout, take, notesChars);
-      if (chunks.last.isNotEmpty && chunkHeight + rowHeight > limit) {
+      final rowHeight = _rowHeightPt(layout, take, columns.length, hasDayColumn);
+      if (chunks.last.isNotEmpty && heights.last + rowHeight > limit) {
         chunks.add([]);
-        chunkHeight = _blockOverheadPt + _headingLineHeightPt;
+        heights.add(_blockOverheadPt + _headingLineHeightPt);
       }
       chunks.last.add(take);
-      chunkHeight += rowHeight;
+      heights.last += rowHeight;
     }
 
     final extras = [
       if (shot.soundTakes.isNotEmpty) ...[
-        pw.SizedBox(height: 4),
+        pw.SizedBox(height: _soundTableGapPt),
         soundTable(layout, shot.soundTakes, isDetailed: false),
       ],
       ..._notesBlock(layout, shot.notes),
       if (shot.sequenceSoundTakes.isNotEmpty) ...[
-        pw.SizedBox(height: 4),
+        pw.SizedBox(height: _soundTableGapPt),
         soundTable(layout, shot.sequenceSoundTakes, isDetailed: false),
       ],
       ..._notesBlock(layout, shot.sequenceNotes),
     ];
-    final extrasHeight =
-        (shot.soundTakes.length + shot.sequenceSoundTakes.length) * 32.0 +
-        (shot.soundTakes.isNotEmpty || shot.sequenceSoundTakes.isNotEmpty ? 24 : 0) +
-        (shot.notes.length + shot.sequenceNotes.length) * 24.0;
-    final extrasFitLast = chunkHeight + extrasHeight <= limit;
+    final extrasHeight = _extrasHeightPt(layout, shot);
+    final extrasFitLast = heights.last + extrasHeight <= limit;
+    if (extrasFitLast) {
+      heights.last += extrasHeight;
+    }
 
     return [
       for (final (index, rows) in chunks.indexed)
-        _atomic([
+        ..._block(isAtomic: heights[index] <= layout.contentHeightPt, [
           if (index == 0 && sequenceLine != null)
             pw.Padding(
               padding: const pw.EdgeInsets.only(bottom: 2),
@@ -102,13 +111,13 @@ abstract final class OcptScriptReportTableSections {
             padding: const pw.EdgeInsets.only(bottom: 2),
             child: pw.Text(
               index == 0 ? headingText : "${shot.code} · ${layout.labels.wordContinued}",
+              overflow: pw.TextOverflow.span,
               style: layout.style(ocptScriptReportHeadingFontSizePt, isBold: true),
             ),
           ),
           _takesTable(layout, rows, columns, hasDayColumn, dayTagOf),
           if (index == chunks.length - 1 && extrasFitLast) ...extras,
         ]),
-      if (!extrasFitLast && extras.isNotEmpty) pw.SizedBox(height: 4),
       if (!extrasFitLast) ...extras,
     ];
   }
@@ -176,11 +185,11 @@ abstract final class OcptScriptReportTableSections {
                   _attachmentText(layout, take.attachment),
                 ),
               ],
-              OcptScriptReportTakeCells.textCell(layout, take.files.join(", ")),
+              OcptScriptReportTakeCells.filesCell(layout, take.files),
               OcptScriptReportTakeCells.textCell(layout, _lengthText(take.durationMs)),
               OcptScriptReportTakeCells.textCell(
                 layout,
-                ocptScriptReportVerdictText(labels, take.recorderOpinion),
+                ocptScriptReportVerdictText(labels, take.verdict),
               ),
               OcptScriptReportTakeCells.textCell(
                 layout,
@@ -192,15 +201,20 @@ abstract final class OcptScriptReportTableSections {
     );
   }
 
-  /// Build [parts] as one widget a page break never goes through, standing 8 points under what
-  /// precedes it. It is a `pw.Inseparable`: a padding alone would pass on the splitting of its
-  /// column.
-  static pw.Widget _atomic(List<pw.Widget> parts) => pw.Inseparable(
-    child: pw.Padding(
-      padding: const pw.EdgeInsets.only(top: 8),
-      child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: parts),
-    ),
-  );
+  /// Build [parts] 8 points under what precedes them, as one widget a page break never goes through
+  /// while [isAtomic]. It is then a `pw.Inseparable`: a padding alone would pass on the splitting
+  /// of its column. The parts of a block taller than a page are handed over one by one instead,
+  /// since such a block would fit nowhere and the document could not be written at all.
+  static List<pw.Widget> _block(List<pw.Widget> parts, {required bool isAtomic}) => isAtomic
+      ? [
+          pw.Inseparable(
+            child: pw.Padding(
+              padding: const pw.EdgeInsets.only(top: 8),
+              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: parts),
+            ),
+          ),
+        ]
+      : [pw.SizedBox(height: 8), ...parts];
 
   /// Build the table of [rows]: the column headers, then a row per take.
   static pw.Widget _takesTable(
@@ -261,32 +275,38 @@ abstract final class OcptScriptReportTableSections {
         pw.Padding(
           padding: const pw.EdgeInsets.only(top: 1),
           child: pw.Text(
-            [
-              if (note.isOfSequence) labels.wordSequence,
-              labels.topicLabels[note.topic] ?? "",
-              if (note.characterName != null) note.characterName!,
-              note.body,
-            ].where((part) => part.isNotEmpty).join(" · "),
+            _noteText(labels, note),
+            overflow: pw.TextOverflow.span,
             style: layout.style(ocptScriptReportBodyFontSizePt),
           ),
         ),
     ];
   }
 
+  /// Get the text of a continuity note: whether it is of the sequence, its topic, the character it
+  /// is about, then what it says.
+  static String _noteText(OcptScriptReportLabels labels, OcptScriptReportNote note) => [
+    if (note.isOfSequence) labels.wordSequence,
+    labels.topicLabels[note.topic] ?? "",
+    if (note.characterName != null) note.characterName!,
+    note.body,
+  ].where((part) => part.isNotEmpty).join(" · ");
+
   /// Get the heading of a shot: its code, then what is known of it, joined by dots.
   static String _headingText(
     OcptScriptReportLayout layout,
     OcptScriptReportShot shot, {
-    required bool hasSequenceLine,
+    required bool isUnderSequence,
   }) {
     final labels = layout.labels;
 
     final rest = [
+      if (shot.soundOnlyKind != null) labels.soundOnlyKindLabels[shot.soundOnlyKind!] ?? "",
       shot.shotSize,
       shot.description,
-      if (!hasSequenceLine && shot.sceneNumber.isNotEmpty)
+      if (!isUnderSequence && shot.sceneNumber.isNotEmpty)
         "${labels.wordSequence} ${shot.sceneNumber}",
-      if (!hasSequenceLine && shot.sceneHeading.isNotEmpty) shot.sceneHeading,
+      if (!isUnderSequence && shot.sceneHeading.isNotEmpty) shot.sceneHeading,
       if (shot.setName != null) shot.setName!,
       if (shot.plannedLens.isNotEmpty) shot.plannedLens,
       if (shot.isMos) labels.wordNoSound,
@@ -300,8 +320,16 @@ abstract final class OcptScriptReportTableSections {
     return [shot.code, ...rest].join(" · ");
   }
 
-  /// Get how many characters of the notes column of a shot's table fit on a line.
-  static int _notesCharsOf(OcptScriptReportLayout layout, int deviceCount, bool hasDayColumn) {
+  /// Get a generous estimate, in points, of the height of the row of [take], in a table of
+  /// [deviceCount] devices: more than it will take, never less, since a block thought to fit a page
+  /// that does not could not be printed. The notes and the files both wrap: a camera may write
+  /// names far longer than its column.
+  static double _rowHeightPt(
+    OcptScriptReportLayout layout,
+    OcptScriptReportTakeRow take,
+    int deviceCount,
+    bool hasDayColumn,
+  ) {
     final fixed =
         ocptScriptReportNumberWidthPt +
         (hasDayColumn ? ocptScriptReportDayWidthPt : 0) +
@@ -309,26 +337,69 @@ abstract final class OcptScriptReportTableSections {
         ocptScriptReportLengthWidthPt +
         ocptScriptReportScriptWidthPt;
     final notesFlex = _notesFlexOf(deviceCount);
-    final notesWidth = (layout.contentWidthPt - fixed) * notesFlex / (deviceCount + notesFlex);
+    final flexWidth = (layout.contentWidthPt - fixed) / (deviceCount + notesFlex);
+    final notes = _notesText(layout, take.tags, take.photoCount, noSound: take.isNoSoundInNotes);
 
-    return ocptScriptReportCharsIn(
-      notesWidth - 2 * ocptScriptReportCellPaddingPt,
+    return [
+              2,
+              _linesOf(notes, flexWidth * notesFlex),
+              for (final file in take.cells.nonNulls) _fileLinesOf(layout, file, flexWidth),
+            ].reduce(math.max) *
+            _bodyLineHeightPt +
+        10;
+  }
+
+  /// Get a generous estimate, in points, of the height of what prints under the takes of [shot].
+  static double _extrasHeightPt(OcptScriptReportLayout layout, OcptScriptReportShot shot) {
+    final flexWidth =
+        (layout.contentWidthPt - ocptScriptReportLengthWidthPt - ocptScriptReportScriptWidthPt) / 8;
+
+    return [
+      for (final takes in [shot.soundTakes, shot.sequenceSoundTakes])
+        if (takes.isNotEmpty) ...[
+          _soundTableGapPt + 2 * _bodyLineHeightPt,
+          for (final take in takes)
+            [
+                      2,
+                      _linesOf(take.title, flexWidth * 3 - 12),
+                      _linesOf(_notesText(layout, take.tags, take.photoCount), flexWidth * 3),
+                      take.files.fold(
+                        0,
+                        (sum, file) => sum + _fileLinesOf(layout, file, flexWidth * 2),
+                      ),
+                    ].reduce(math.max) *
+                    _bodyLineHeightPt +
+                10,
+        ],
+      for (final notes in [shot.notes, shot.sequenceNotes])
+        if (notes.isNotEmpty) ...[
+          2 * _bodyLineHeightPt,
+          for (final note in notes)
+            _linesOf(_noteText(layout.labels, note), layout.contentWidthPt) * _bodyLineHeightPt + 1,
+        ],
+    ].fold(0, (sum, height) => sum + height);
+  }
+
+  /// Get how many lines [text] takes in a cell of [widthPt] points, its line breaks included.
+  static int _linesOf(String text, double widthPt) {
+    final chars = ocptScriptReportCharsIn(
+      widthPt - 2 * ocptScriptReportCellPaddingPt,
       ocptScriptReportBodyFontSizePt,
     );
+
+    return text
+        .split("\n")
+        .fold(0, (sum, line) => sum + math.max(1, ocptScriptReportWrap(line, chars).length));
   }
 
-  /// Get a generous estimate, in points, of the height of the row of [take]: more than it will
-  /// take, never less, since a chunk thought to fit a page that does not would lose its last rows.
-  static double _rowHeightPt(
+  /// Get how many lines [file] takes in a cell of [widthPt] points: its name, then its details.
+  static int _fileLinesOf(
     OcptScriptReportLayout layout,
-    OcptScriptReportTakeRow take,
-    int notesChars,
-  ) {
-    final notes = _notesText(layout, take.tags, take.photoCount, noSound: take.isNoSoundInNotes);
-    final lines = math.max(2, ocptScriptReportWrap(notes, notesChars).length);
-
-    return lines * 11.0 + 10;
-  }
+    OcptScriptReportDeviceCell file,
+    double widthPt,
+  ) =>
+      _linesOf("${file.reel} ${file.number}?", widthPt) +
+      _linesOf(OcptScriptReportTakeCells.fileDetails(layout, file), widthPt);
 
   /// Build the row of [take]: its number (in a ring when circled), the time, the length, the
   /// verdict, one cell per device and the notes.
@@ -371,7 +442,7 @@ abstract final class OcptScriptReportTableSections {
           ? pw.Container(
               padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: pw.BoxDecoration(
-                borderRadius: pw.BorderRadius.circular(9),
+                borderRadius: pw.BorderRadius.circular(6),
                 border: pw.Border.all(width: 0.9),
               ),
               child: text,

@@ -173,9 +173,6 @@ class OcptScriptReportLabels {
   /// Summary item: the numbers not verified.
   final String summaryUnverified;
 
-  /// Summary item: the reels of the day.
-  final String summaryReels;
-
   /// State of a reel still in its device.
   final String reelInDevice;
 
@@ -268,7 +265,6 @@ class OcptScriptReportLabels {
     required this.summarySoundOnly,
     required this.summaryAddedOnSet,
     required this.summaryUnverified,
-    required this.summaryReels,
     required this.reelInDevice,
     required this.reelToOffload,
     required this.reelOffloaded,

@@ -71,7 +71,8 @@ void main() {
     final tr = harness.trOf(tester);
 
     await pickReport(tester);
-    // A single day: the days choice is not shown, and the title page is off.
+    // A single day: it is named, the days choice is not shown, and the title page is off.
+    expect(find.text(tr.scriptReportDaysDay("${tr.scheduleDayTagPrefix}1")), findsOneWidget);
     expect(find.text(tr.scriptReportDaysAll), findsNothing);
     expect(find.text(tr.scriptReportOrderShooting), findsOneWidget);
     expect(find.text(tr.scriptReportOrderScript), findsOneWidget);

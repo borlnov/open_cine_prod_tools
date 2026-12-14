@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/models/ocpt_on_set_places.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_script_report.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_script_report_builder.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_script_report_device_cell.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_script_report_source.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
@@ -365,7 +366,16 @@ void main() {
         ],
         devices: [recorder],
         loads: [reportLoad("261209", "rec")],
-        lines: [reportLine("sound-day-1-1", "rec", "0004", loadId: "load-261209")],
+        lines: [
+          reportLine(
+            "sound-day-1-1",
+            "rec",
+            "0004",
+            loadId: "load-261209",
+            isVerified: false,
+            verdict: OcptTakeVerdict.noGood,
+          ),
+        ],
         tags: [reportTag("tag-blur", "sound-day-1-1")],
       );
 
@@ -373,7 +383,15 @@ void main() {
       final sound = shot.soundTakes.single;
 
       expect(sound.title, "J1 · Son seul 1");
-      expect(sound.files, ["261209 0004"]);
+      expect(sound.files, const [
+        OcptScriptReportDeviceCell(
+          reel: "261209",
+          number: "0004",
+          isVerified: false,
+          lens: "",
+          opinion: OcptTakeVerdict.noGood,
+        ),
+      ]);
       expect(sound.verdict, OcptTakeVerdict.good);
       expect(sound.isCircled, isTrue);
       expect(sound.durationMs, 5000);

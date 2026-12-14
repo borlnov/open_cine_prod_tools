@@ -74,7 +74,6 @@ OcptScriptReportLabels ocptScriptReportLabelsOf(Tr tr, {required String locale})
       summarySoundOnly: tr.scriptReportSummarySoundOnly,
       summaryAddedOnSet: tr.scriptReportSummaryAddedOnSet,
       summaryUnverified: tr.scriptReportSummaryUnverified,
-      summaryReels: tr.scriptReportSummaryReels,
       reelInDevice: tr.scriptReportReelInDevice,
       reelToOffload: tr.scriptReportReelToOffload,
       reelOffloaded: tr.scriptReportReelOffloaded,
@@ -94,7 +93,9 @@ OcptScriptReportLabels ocptScriptReportLabelsOf(Tr tr, {required String locale})
           topic: ocptOnSetTopicLabel(tr, topic),
       },
       statusLabels: {
-        for (final status in OcptShotStatus.values) status: ocptShotStatusLabel(tr, status),
+        OcptShotStatus.toShoot: tr.scriptReportWordNotValidated,
+        OcptShotStatus.shot: tr.onSetStatusValidated,
+        OcptShotStatus.retake: tr.onSetRedoShot,
       },
     );
 

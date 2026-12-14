@@ -131,32 +131,13 @@ OcptScriptReportSoundTake ocptScriptReportSoundTakeOf({
       locationName: places.locationNameOf(take.locationId),
       setName: places.setNameOf(take.setId),
     ),
-    files: [
-      for (final line in lines)
-        [
-          media.loadOf(line.loadId)?.label ?? "",
-          line.fileNumber,
-        ].where((part) => part.isNotEmpty).join(" "),
-    ],
+    files: [for (final line in lines) _cellOfLine(media, line)],
     durationMs: take.durationMs,
     verdict: take.verdict,
-    recorderOpinion: _opinionOf(lines),
     isCircled: take.isCircled,
     tags: context.tagTextsOf(take),
     photoCount: context.photoCountOf(take),
     dayNumber: context.dayNumberOf(take.shootingDayId),
     recordedAt: take.recordedAt.toLocal(),
   );
-}
-
-/// Put the opinions of [lines] together: no good when one of them says so, otherwise good when one
-/// does, otherwise undecided.
-OcptTakeVerdict _opinionOf(List<OcptTakeMedia> lines) {
-  if (lines.any((line) => line.verdict == OcptTakeVerdict.noGood)) {
-    return OcptTakeVerdict.noGood;
-  }
-
-  return lines.any((line) => line.verdict == OcptTakeVerdict.good)
-      ? OcptTakeVerdict.good
-      : OcptTakeVerdict.undecided;
 }

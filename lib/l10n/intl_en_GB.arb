@@ -23997,7 +23997,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "scriptReportLegendNoSound": "shot without sound (MOS)",
+  "scriptReportLegendNoSound": "no sound: shot without sound (MOS)",
   "@scriptReportLegendNoSound": {
     "description": "Legend line of the no sound mention",
     "context": "Script supervisor's report of the on-set mode",
@@ -24021,6 +24021,13 @@
   "scriptReportWordRetaken": "retaken",
   "@scriptReportWordRetaken": {
     "description": "Mention of a shot retaken",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportWordNotValidated": "Not validated",
+  "@scriptReportWordNotValidated": {
+    "description": "Status of a shot that has takes but is neither validated nor to redo",
     "context": "Script supervisor's report of the on-set mode",
     "type": "text",
     "placeholders": {}
@@ -24265,13 +24272,6 @@
   },
   "scriptReportSummaryUnverified": "Numbers not verified",
   "@scriptReportSummaryUnverified": {
-    "description": "Summary item",
-    "context": "Script supervisor's report of the on-set mode",
-    "type": "text",
-    "placeholders": {}
-  },
-  "scriptReportSummaryReels": "Reels",
-  "@scriptReportSummaryReels": {
     "description": "Summary item",
     "context": "Script supervisor's report of the on-set mode",
     "type": "text",
