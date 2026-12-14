@@ -58,25 +58,21 @@ void main() {
 
   group('ocptCurrentReelOf', () {
     test('is the latest reel of the device', () {
-      final loads = [
-        reel('A001', hour: 7),
-        reel('A002', hour: 11),
-        reel('B001', deviceId: 'cam-b'),
-      ];
+      final loads = [reel('A001'), reel('A002', hour: 11), reel('B001', deviceId: 'cam-b')];
 
       expect(ocptCurrentReelOf('cam-a', loads)?.id, 'A002');
       expect(ocptCurrentReelOf('cam-b', loads)?.id, 'B001');
     });
 
     test('is nothing when the latest reel is offloaded', () {
-      final loads = [reel('A001', hour: 7), reel('A002', hour: 11, offloaded: true, copies: 1)];
+      final loads = [reel('A001'), reel('A002', hour: 11, offloaded: true, copies: 1)];
 
       expect(ocptCurrentReelOf('cam-a', loads), isNull);
       expect(ocptLatestReelOf('cam-a', loads)?.id, 'A002');
     });
 
     test('ignores an earlier reel that was offloaded, and a device with no reel', () {
-      final loads = [reel('A001', hour: 7, offloaded: true, copies: 2), reel('A002', hour: 11)];
+      final loads = [reel('A001', offloaded: true, copies: 2), reel('A002', hour: 11)];
 
       expect(ocptCurrentReelOf('cam-a', loads)?.id, 'A002');
       expect(ocptCurrentReelOf('cam-b', loads), isNull);
@@ -113,11 +109,11 @@ void main() {
 
     test('a card whose device moved on to another reel is to be offloaded', () {
       expect(
-        statusOf([reel('A001', hour: 7, cardId: 'c1'), reel('A002', hour: 11, cardId: 'c2')]),
+        statusOf([reel('A001', cardId: 'c1'), reel('A002', hour: 11, cardId: 'c2')]),
         OcptMediaCardStatus.toOffload,
       );
       expect(
-        statusOf([reel('A001', hour: 7, cardId: 'c1'), reel('A002', hour: 11)]),
+        statusOf([reel('A001', cardId: 'c1'), reel('A002', hour: 11)]),
         OcptMediaCardStatus.toOffload,
       );
     });
@@ -151,7 +147,7 @@ void main() {
     test('the state is read from the latest reel of the card, not from an earlier one', () {
       expect(
         statusOf([
-          reel('A001', hour: 7, cardId: 'c1', offloaded: true, copies: 2),
+          reel('A001', cardId: 'c1', offloaded: true, copies: 2),
           reel('B001', deviceId: 'cam-b', hour: 12, cardId: 'c1'),
         ]),
         OcptMediaCardStatus.inDevice,
@@ -166,14 +162,14 @@ void main() {
   group('ocptMediaCardStates', () {
     test('lists to offload first, then a single copy, then in a device, then reusable', () {
       final cards = [
-        card('reusable', sortKey: 'a0'),
+        card('reusable'),
         card('inDevice', sortKey: 'a1'),
         card('single', sortKey: 'a2'),
         card('late', sortKey: 'a3'),
         card('early', sortKey: 'a4'),
       ];
       final loads = [
-        reel('A001', hour: 7, cardId: 'single', offloaded: true, copies: 1),
+        reel('A001', cardId: 'single', offloaded: true, copies: 1),
         reel('A002', hour: 9, cardId: 'late'),
         reel('A003', hour: 10, cardId: 'early'),
         reel('A004', hour: 11),
@@ -201,7 +197,7 @@ void main() {
     test('breaks ties by the sort key, then by the id', () {
       final states = ocptMediaCardStates(
         cards: [
-          card('z', sortKey: 'a0'),
+          card('z'),
           card('b', sortKey: 'a1'),
           card('a', sortKey: 'a1'),
         ],
@@ -222,7 +218,7 @@ void main() {
         card('c3'),
       ];
       final loads = [
-        reel('A001', hour: 7, cardId: 'c1'),
+        reel('A001', cardId: 'c1'),
         reel('A002', hour: 9, cardId: 'c2'),
         reel('A003', hour: 11, cardId: 'c3'),
         reel('S001', deviceId: 'rec', hour: 8, cardId: 's1'),
@@ -267,7 +263,7 @@ void main() {
       final alert = ocptMediaCardAlert(
         tracksMediaOffload: true,
         loads: [
-          reel('A001', hour: 7, cardId: 'c1', dayId: 'day-1'),
+          reel('A001', cardId: 'c1', dayId: 'day-1'),
           reel('A002', hour: 9, cardId: 'c2', dayId: 'day-1', offloaded: true, copies: 1),
         ],
         currentDayId: 'day-2',
@@ -284,7 +280,7 @@ void main() {
       final alert = ocptMediaCardAlert(
         tracksMediaOffload: true,
         loads: [
-          reel('A001', hour: 7, cardId: 'c1'),
+          reel('A001', cardId: 'c1'),
           reel('A002', hour: 11, cardId: 'c2'),
           reel('A003', hour: 12, cardId: 'c3', offloaded: true, copies: 1),
         ],
@@ -326,7 +322,7 @@ void main() {
       final alert = ocptMediaCardAlert(
         tracksMediaOffload: true,
         loads: [
-          reel('A001', hour: 7, cardId: 'c1', dayId: 'day-1'),
+          reel('A001', cardId: 'c1', dayId: 'day-1'),
           reel('A002', hour: 9, cardId: 'c2'),
         ],
         currentDayId: 'day-2',
@@ -343,7 +339,7 @@ void main() {
         ocptMediaCardAlert(
           tracksMediaOffload: true,
           loads: [
-            reel('A001', hour: 7, cardId: 'c1', dayId: 'day-1', offloaded: true, copies: 1),
+            reel('A001', cardId: 'c1', dayId: 'day-1', offloaded: true, copies: 1),
             reel('A002', hour: 9, cardId: 'c2', offloaded: true, copies: 2),
           ],
           currentDayId: 'day-2',
