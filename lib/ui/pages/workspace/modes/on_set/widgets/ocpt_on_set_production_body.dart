@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_cards_rows.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_prep_parts.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_role_parts.dart';
 
@@ -69,6 +70,7 @@ class OcptOnSetProductionBody extends StatelessWidget {
             icon: Icons.flag_outlined,
             text: tr.onSetProdWrap(_hourOf(wrap)),
           ),
+        OcptOnSetCardsProductionRow(state: state),
         if (progress.plannedCount > 0)
           OcptOnSetRoleRow(
             label: tr.onSetProdProgress(progress.shotCount, progress.plannedCount),

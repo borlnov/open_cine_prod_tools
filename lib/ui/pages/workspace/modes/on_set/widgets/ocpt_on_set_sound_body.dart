@@ -19,6 +19,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_medi
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_tags_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_tags_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_cards_rows.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_verdict_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_role_parts.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sound_control.dart';
@@ -141,6 +142,7 @@ class OcptOnSetSoundBody extends StatelessWidget {
               OcptOnSetMediaSheetOpenedEvent(takeId: current.id),
             ),
           ),
+        OcptOnSetCardsRoleRow(state: state, kind: OcptRecordingDeviceKind.soundRecorder),
       ],
     );
   }

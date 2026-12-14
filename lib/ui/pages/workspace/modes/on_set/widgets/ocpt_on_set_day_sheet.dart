@@ -41,6 +41,12 @@ class OcptOnSetDaySheet extends StatelessWidget {
   /// Called with the size of the text to use.
   final ValueChanged<OcptOnSetTextSize> onTextSizeSelected;
 
+  /// Whether the crew tracks the offload of its cards, which the last row says.
+  final bool isTrackingCards;
+
+  /// Called to open the option tracking the offload of the cards, or null to leave the row out.
+  final VoidCallback? onCardTrackingRequested;
+
   /// Called when the sheet is closed.
   final VoidCallback onClosed;
 
@@ -55,6 +61,8 @@ class OcptOnSetDaySheet extends StatelessWidget {
     required this.onRoleSelected,
     required this.onTextSizeSelected,
     required this.onClosed,
+    this.isTrackingCards = false,
+    this.onCardTrackingRequested,
   });
 
   /// Build the sheet as a [Column].

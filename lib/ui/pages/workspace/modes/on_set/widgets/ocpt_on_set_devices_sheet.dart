@@ -85,6 +85,17 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
   /// not shown.
   final bool isSoundOnly;
 
+  /// The label of the card a device's reel sits on, by the reel's id, when the crew tracks its
+  /// cards; empty otherwise.
+  final Map<String, String> cardLabelByReelId;
+
+  /// Called with a device's id to change its card, replacing the entry opening a new reel, or null
+  /// when the crew does not track its cards or the gesture is withheld.
+  final ValueChanged<String>? onChangeCardRequested;
+
+  /// The transient line saying a card left its device before it was offloaded, or null.
+  final String? departureText;
+
   /// Class constructor
   const OcptOnSetDevicesSheet({
     super.key,
@@ -110,6 +121,9 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
     required this.onVerificationUndone,
     required this.onClosed,
     this.isSoundOnly = false,
+    this.cardLabelByReelId = const {},
+    this.onChangeCardRequested,
+    this.departureText,
   });
 
   /// Build the sheet as a [Column]: the header, the scrolling cards and the transient line.
@@ -119,7 +133,7 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
     final theme = Theme.of(context);
     final metrics = OcptOnSetMetrics.of(context);
     final lines = media.linesOf(takeId);
-    final text = verificationText;
+    final text = verificationText ?? departureText;
 
     return Column(
       children: [
@@ -165,7 +179,11 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
                       onOpinionSelected: onOpinionSelected == null
                           ? null
                           : (verdict) => onOpinionSelected!(device.id, verdict),
-                      onNewReelRequested: _bind(onNewReelRequested, device.id),
+                      onNewReelRequested: onChangeCardRequested == null
+                          ? _bind(onNewReelRequested, device.id)
+                          : null,
+                      onChangeCardRequested: _bind(onChangeCardRequested, device.id),
+                      cardLabel: line.loadId == null ? null : cardLabelByReelId[line.loadId],
                       onNumberingRequested: _bind(onNumberingRequested, device.id),
                       onMicrophonesRequested: device.kind == OcptRecordingDeviceKind.soundRecorder
                           ? _bind(onMicrophonesRequested, device.id)
@@ -196,7 +214,7 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis)),
-                    if (onVerificationUndone != null)
+                    if (verificationText != null && onVerificationUndone != null)
                       TextButton(
                         onPressed: onVerificationUndone,
                         child: Text(tr.onSetVerificationUndo),

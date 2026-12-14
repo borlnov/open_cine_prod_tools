@@ -8,14 +8,18 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_recorder_numbering.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_prefill.dart';
 import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_cards_sub_sheet.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_media_sub_sheet.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_cards_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_cards_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_add_camera_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_add_device_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_card_change_flow.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_microphone_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_microphones_sheet.dart';
@@ -24,6 +28,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_rename_camera_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shift_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_text_dialog.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_card_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 
 /// The panel of the recording devices of a take: the sheet of the cards, or the short sheet the
@@ -52,22 +57,30 @@ class _OcptOnSetDevicesPanelState extends State<OcptOnSetDevicesPanel> {
   /// The devices bloc, read once the panel is mounted.
   late final OcptOnSetMediaBloc _bloc;
 
+  /// The cards bloc, read once the panel is mounted.
+  late final OcptOnSetCardsBloc _cardsBloc;
+
   /// Read the devices bloc while the context can still be read.
   @override
   void initState() {
     super.initState();
     _bloc = context.read<OcptOnSetMediaBloc>();
+    _cardsBloc = context.read<OcptOnSetCardsBloc>();
   }
 
   /// Build the body of the panel.
   @override
   Widget build(BuildContext context) => _OcptOnSetDevicesPanelBody(state: widget.state);
 
-  /// Tell the devices bloc the panel is gone, unless the bloc is closing with the mode.
+  /// Tell the devices bloc and the cards bloc the panel is gone, unless the blocs are closing with
+  /// the mode.
   @override
   void dispose() {
     if (!_bloc.isClosed) {
       _bloc.add(const OcptOnSetMediaSheetLeftEvent());
+    }
+    if (!_cardsBloc.isClosed) {
+      _cardsBloc.add(const OcptOnSetCardsDeviceSheetLeftEvent());
     }
     super.dispose();
   }
@@ -89,6 +102,14 @@ class _OcptOnSetDevicesPanelBody extends StatelessWidget {
       final take = takeId == null ? null : state.takeById(takeId);
       if (takeId == null || take == null) {
         return const SizedBox.shrink();
+      }
+
+      final cardsState = context.watch<OcptOnSetCardsBloc>().state;
+      if (cardsState.takeId == takeId &&
+          (cardsState.subSheet == OcptOnSetCardsSubSheet.change ||
+              (cardsState.subSheet == OcptOnSetCardsSubSheet.add &&
+                  cardsState.isAddingFromChange))) {
+        return OcptOnSetCardChangeFlow(state: state, cardsState: cardsState);
       }
 
       final bloc = context.read<OcptOnSetMediaBloc>();
@@ -257,6 +278,7 @@ class _OcptOnSetDevicesPanelBody extends StatelessWidget {
           ? null
           : state.plan?.shotsById[take.shotId];
       final report = mediaState.verification;
+      final departure = cardsState.departure;
 
       return OcptOnSetDevicesSheet(
         takeNumber: take.takeNumber,
@@ -289,6 +311,24 @@ class _OcptOnSetDevicesPanelBody extends StatelessWidget {
         onNewReelRequested: isEditable
             ? (id) => openSub(OcptOnSetMediaSubSheet.newReel, deviceId: id)
             : null,
+        cardLabelByReelId: state.tracksMediaOffload
+            ? {
+                for (final reel in media.loads)
+                  if (reel.cardId != null && media.cardOf(reel.cardId) != null)
+                    reel.id: media.cardOf(reel.cardId)!.label,
+              }
+            : const {},
+        onChangeCardRequested: isEditable && state.tracksMediaOffload
+            ? (id) => context.read<OcptOnSetCardsBloc>().add(
+                OcptOnSetCardsChangeRequestedEvent(deviceId: id, takeId: takeId),
+              )
+            : null,
+        departureText: departure == null || departure.takeId != takeId
+            ? null
+            : tr.onSetCardsDeparture(
+                departure.cardLabel,
+                ocptOnSetReelPlaceOf(tr, departure.kind, departure.reelLabel),
+              ),
         onNumberingRequested: isEditable
             ? (id) => openSub(OcptOnSetMediaSubSheet.numbering, deviceId: id)
             : null,

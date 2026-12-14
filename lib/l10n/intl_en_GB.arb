@@ -23227,5 +23227,669 @@
         "type": "String"
       }
     }
+  },
+  "onSetCardsOptionOff": "Card tracking · off ›",
+  "@onSetCardsOptionOff": {
+    "description": "Last row of the day sheet, saying the card tracking is off",
+    "context": "Row of the day sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsOptionOn": "Card tracking · on ›",
+  "@onSetCardsOptionOn": {
+    "description": "Last row of the day sheet, saying the card tracking is on",
+    "context": "Row of the day sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsOptionTitle": "Card tracking",
+  "@onSetCardsOptionTitle": {
+    "description": "Title of the sheet holding the option tracking the offload of the cards",
+    "context": "Header of a sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsOptionSwitch": "Track the offload of the cards",
+  "@onSetCardsOptionSwitch": {
+    "description": "Label of the switch turning the card tracking on and off",
+    "context": "Switch row",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsOptionHint": "Turn on if the camera and sound departments use the app to note their offloads. Applies to the whole crew.",
+  "@onSetCardsOptionHint": {
+    "description": "Sentence under the switch of the card tracking",
+    "context": "Text of a short sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsTitle": "Cards",
+  "@onSetCardsTitle": {
+    "description": "Title of the sheet listing the physical cards",
+    "context": "Header of a sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsSegmentPicture": "Picture",
+  "@onSetCardsSegmentPicture": {
+    "description": "Segment of the cards sheet listing the cards of the cameras",
+    "context": "Segment of a sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsSegmentSound": "Sound",
+  "@onSetCardsSegmentSound": {
+    "description": "Segment of the cards sheet listing the cards of the sound recorders",
+    "context": "Segment of a sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsEmpty": "No card declared yet. Add the ones the crew holds in hand.",
+  "@onSetCardsEmpty": {
+    "description": "Sentence of the cards sheet when no card is declared",
+    "context": "Text of a sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsReelWord": "reel {label}",
+  "@onSetCardsReelWord": {
+    "description": "Name of a reel inside a sentence, in lower case",
+    "context": "Text of a card state",
+    "type": "text",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetCardsFolderWord": "folder {label}",
+  "@onSetCardsFolderWord": {
+    "description": "Name of the day folder of a recorder inside a sentence, in lower case",
+    "context": "Text of a card state",
+    "type": "text",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetCardsPlaceYesterday": "{place}, yesterday",
+  "@onSetCardsPlaceYesterday": {
+    "description": "A reel or folder of the day before",
+    "context": "Text of a card state",
+    "type": "text",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetCardsPlaceEarlier": "{place}, an earlier day",
+  "@onSetCardsPlaceEarlier": {
+    "description": "A reel or folder of a day before yesterday",
+    "context": "Text of a card state",
+    "type": "text",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetCardsReasonToOffload": "to offload",
+  "@onSetCardsReasonToOffload": {
+    "description": "State of a card out of its device whose reel is not offloaded",
+    "context": "Text of a card state",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsReasonSingleCopy": "single copy",
+  "@onSetCardsReasonSingleCopy": {
+    "description": "State of a card whose reel was offloaded once",
+    "context": "Text of a card state",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsReasonInCamera": "in camera {label}",
+  "@onSetCardsReasonInCamera": {
+    "description": "State of a card in a camera",
+    "context": "Text of a card state",
+    "type": "text",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetCardsReasonInRecorder": "in the recorder",
+  "@onSetCardsReasonInRecorder": {
+    "description": "State of a card in a sound recorder",
+    "context": "Text of a card state",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsReasonReusable": "reusable",
+  "@onSetCardsReasonReusable": {
+    "description": "State of a card that can be used again",
+    "context": "Text of a card state",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsReasonNeverUsed": "never used",
+  "@onSetCardsReasonNeverUsed": {
+    "description": "State of a card that never held a reel",
+    "context": "Text of a card state",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsReasonBackedUp": "backed up",
+  "@onSetCardsReasonBackedUp": {
+    "description": "State of a card whose reel has two copies or more",
+    "context": "Text of a card state",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsStateLine": "{reason} · {place}",
+  "@onSetCardsStateLine": {
+    "description": "The state of a card then the reel it is about",
+    "context": "Text of a card state",
+    "type": "text",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetCardsChoiceLine": "{card} · {reason}",
+  "@onSetCardsChoiceLine": {
+    "description": "A card then why it can or cannot be chosen",
+    "context": "Row of the change of card",
+    "type": "text",
+    "placeholders": {
+      "card": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetCardsAdd": "Add a card",
+  "@onSetCardsAdd": {
+    "description": "Button declaring a physical card",
+    "context": "Button of the cards sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsAddTitle": "New card",
+  "@onSetCardsAddTitle": {
+    "description": "Title of the sheet declaring a card",
+    "context": "Header of a sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsNameLabel": "Name",
+  "@onSetCardsNameLabel": {
+    "description": "Label of the field holding the name of a card",
+    "context": "Field of a short sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsNameTaken": "Another card already has this name.",
+  "@onSetCardsNameTaken": {
+    "description": "Line under the name field when a card of that name exists",
+    "context": "Field of a short sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsAddAction": "Add",
+  "@onSetCardsAddAction": {
+    "description": "Button declaring the card",
+    "context": "Button of a short sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsLabelPattern": "Card {number}",
+  "@onSetCardsLabelPattern": {
+    "description": "Pattern of the name proposed for a new camera card",
+    "context": "Field of a short sheet",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetCardsSoundLabelPattern": "Card S{number}",
+  "@onSetCardsSoundLabelPattern": {
+    "description": "Pattern of the name proposed for a new sound card",
+    "context": "Field of a short sheet",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetCardsRecordReel": "{reel} · {day} · {count}",
+  "@onSetCardsRecordReel": {
+    "description": "The latest reel of a card, the day it was opened and what it holds",
+    "context": "Line of the record of a card",
+    "type": "text",
+    "placeholders": {
+      "reel": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetCardsClipCount": "{count, plural, =0{no clip} =1{1 clip} other{{count} clips}}",
+  "@onSetCardsClipCount": {
+    "description": "How many clips a reel of a camera holds",
+    "context": "Line of the record of a card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetCardsFileCount": "{count, plural, =0{no file} =1{1 file} other{{count} files}}",
+  "@onSetCardsFileCount": {
+    "description": "How many files a folder of a recorder holds",
+    "context": "Line of the record of a card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetCardsRecordNeverUsed": "This card has never held a reel.",
+  "@onSetCardsRecordNeverUsed": {
+    "description": "Line of the record of a card that was never used",
+    "context": "Line of the record of a card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsActionOffloaded": "Offloaded",
+  "@onSetCardsActionOffloaded": {
+    "description": "Button noting the first copy of the reel of a card",
+    "context": "Button of the record of a card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsActionAddCopy": "+ 1 copy",
+  "@onSetCardsActionAddCopy": {
+    "description": "Button noting one more copy of the reel of a card",
+    "context": "Button of the record of a card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsActionPutInCamera": "Put in a camera…",
+  "@onSetCardsActionPutInCamera": {
+    "description": "Button putting a card in a camera",
+    "context": "Button of the record of a card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsActionPutInRecorder": "Put in the recorder…",
+  "@onSetCardsActionPutInRecorder": {
+    "description": "Button putting a card in a sound recorder",
+    "context": "Button of the record of a card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsActionChange": "Change card…",
+  "@onSetCardsActionChange": {
+    "description": "Button changing the card of the device a card is in",
+    "context": "Button of the record of a card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsNoCamera": "No camera declared yet. A camera is born with the first take.",
+  "@onSetCardsNoCamera": {
+    "description": "Grey sentence replacing the button putting a card in a camera when none is declared",
+    "context": "Line of the record of a card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsNoRecorder": "No recorder declared yet. A recorder is born with the first take.",
+  "@onSetCardsNoRecorder": {
+    "description": "Grey sentence replacing the button putting a card in a recorder when none is declared",
+    "context": "Line of the record of a card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsOffloadedBy": "By",
+  "@onSetCardsOffloadedBy": {
+    "description": "Label of the field holding who offloaded the reel",
+    "context": "Field of the record of a card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsUndoLast": "Undo the last action",
+  "@onSetCardsUndoLast": {
+    "description": "Button taking back the last note about the offload of a reel",
+    "context": "Button of the record of a card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsHistoryTitle": "History",
+  "@onSetCardsHistoryTitle": {
+    "description": "Heading of the list of the reels a card held",
+    "context": "Heading of the record of a card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsHistoryNotOffloaded": "not offloaded",
+  "@onSetCardsHistoryNotOffloaded": {
+    "description": "A reel of the history that was not offloaded",
+    "context": "Row of the history of a card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsHistoryCopies": "{count, plural, =1{1 copy} other{{count} copies}}",
+  "@onSetCardsHistoryCopies": {
+    "description": "How many copies of a reel were made",
+    "context": "Row of the history of a card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetCardsHistoryRow": "{day} · {count} · {state}",
+  "@onSetCardsHistoryRow": {
+    "description": "The day, the content and the state of a reel of the history",
+    "context": "Row of the history of a card",
+    "type": "text",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetCardsRename": "Rename",
+  "@onSetCardsRename": {
+    "description": "Button renaming a card",
+    "context": "Button of the record of a card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsRenameTitle": "Rename the card",
+  "@onSetCardsRenameTitle": {
+    "description": "Title of the sheet renaming a card",
+    "context": "Header of a sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsDelete": "Delete",
+  "@onSetCardsDelete": {
+    "description": "Button deleting a card that never held a reel",
+    "context": "Button of the record of a card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsDeleteTitle": "Delete {label}?",
+  "@onSetCardsDeleteTitle": {
+    "description": "Title of the dialog confirming the deletion of a card",
+    "context": "Dialog",
+    "type": "text",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetCardsDeleteMessage": "This card has never held a reel: nothing else is lost.",
+  "@onSetCardsDeleteMessage": {
+    "description": "Message of the dialog confirming the deletion of a card",
+    "context": "Dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsPickCameraTitle": "Which camera?",
+  "@onSetCardsPickCameraTitle": {
+    "description": "Title of the sheet asking in which camera a card is put",
+    "context": "Header of a sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsPickRecorderTitle": "Which recorder?",
+  "@onSetCardsPickRecorderTitle": {
+    "description": "Title of the sheet asking in which recorder a card is put",
+    "context": "Header of a sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsChangeTitle": "Change card · {device}",
+  "@onSetCardsChangeTitle": {
+    "description": "Title of the sheet changing the card of a device",
+    "context": "Header of a sheet",
+    "type": "text",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetCardsChangeQuestionCamera": "Which card is now in camera {label}?",
+  "@onSetCardsChangeQuestionCamera": {
+    "description": "Question of the change of the card of a camera",
+    "context": "Text of a sheet",
+    "type": "text",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetCardsChangeQuestionRecorder": "Which card is now in the recorder {label}?",
+  "@onSetCardsChangeQuestionRecorder": {
+    "description": "Question of the change of the card of a recorder",
+    "context": "Text of a sheet",
+    "type": "text",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetCardsOthers": "{count, plural, =1{1 other card} other{{count} other cards}}",
+  "@onSetCardsOthers": {
+    "description": "Row unfolding the cards that are not to be reused",
+    "context": "Row of the change of card",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetCardsNewCard": "New card…",
+  "@onSetCardsNewCard": {
+    "description": "Row declaring a card and choosing it",
+    "context": "Row of the change of card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsNoCard": "Do not track the card",
+  "@onSetCardsNoCard": {
+    "description": "Row choosing no card for the device",
+    "context": "Row of the change of card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsFormatted": "Formatted",
+  "@onSetCardsFormatted": {
+    "description": "Segment saying the card was formatted before it went back in",
+    "context": "Segment of the change of card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsNotFormatted": "Not formatted: carry on {place}",
+  "@onSetCardsNotFormatted": {
+    "description": "Segment saying the card went back in with its files",
+    "context": "Segment of the change of card",
+    "type": "text",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetCardsChanged": "Card changed",
+  "@onSetCardsChanged": {
+    "description": "Button confirming the change of card",
+    "context": "Button of the change of card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsConfirmTitle": "Put the card back in service",
+  "@onSetCardsConfirmTitle": {
+    "description": "Title of the dialog asking whether a card not to reuse goes back in service",
+    "context": "Dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsConfirmSingleCopy": "{card}: the {place} has only one copy. Put it back in service?",
+  "@onSetCardsConfirmSingleCopy": {
+    "description": "Message of the dialog asking whether a card with a single copy goes back in service",
+    "context": "Dialog",
+    "type": "text",
+    "placeholders": {
+      "card": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetCardsConfirmToOffload": "{card}: the {place} is not offloaded. Put it back in service?",
+  "@onSetCardsConfirmToOffload": {
+    "description": "Message of the dialog asking whether a card not offloaded goes back in service",
+    "context": "Dialog",
+    "type": "text",
+    "placeholders": {
+      "card": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetCardsConfirmAction": "Put back in service",
+  "@onSetCardsConfirmAction": {
+    "description": "Button of the dialog putting a card back in service",
+    "context": "Dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsDeparture": "{card} ({place}) goes to the offload.",
+  "@onSetCardsDeparture": {
+    "description": "Line saying a card left its device before it was offloaded",
+    "context": "Transient line",
+    "type": "text",
+    "placeholders": {
+      "card": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetCardsMenuChange": "Change card",
+  "@onSetCardsMenuChange": {
+    "description": "Entry of the device menu changing its card",
+    "context": "Menu entry",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsRow": "{count, plural, =0{Cards ›} other{Cards · {count} to offload ›}}",
+  "@onSetCardsRow": {
+    "description": "Row of the camera and sound bodies opening the cards, with how many are to be offloaded",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetCardsProductionRow": "{count, plural, =1{1 reel to offload ›} other{{count} reels to offload ›}}",
+  "@onSetCardsProductionRow": {
+    "description": "Alert row of the production body opening the list of the cards",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetCardsAlertYesterday": "{count, plural, =1{1 card from yesterday is not offloaded} other{{count} cards from yesterday are not offloaded}}",
+  "@onSetCardsAlertYesterday": {
+    "description": "Red alert of the script supervisor about the cards of the day before",
+    "context": "Alert row",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetCardsAlertEarlier": "{count, plural, =1{1 card from a past day is not offloaded} other{{count} cards from a past day are not offloaded}}",
+  "@onSetCardsAlertEarlier": {
+    "description": "Red alert of the script supervisor about the cards of days before yesterday",
+    "context": "Alert row",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetCardsAlertEndOfDay": "{count, plural, =1{1 card to offload before leaving} other{{count} cards to offload before leaving}}",
+  "@onSetCardsAlertEndOfDay": {
+    "description": "Amber alert of the script supervisor once the last shot of the day is validated",
+    "context": "Alert row",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetCardsOptionStateOn": "On",
+  "@onSetCardsOptionStateOn": {
+    "description": "State of the card tracking when its switch is withheld",
+    "context": "Row of a short sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsOptionStateOff": "Off",
+  "@onSetCardsOptionStateOff": {
+    "description": "State of the card tracking when its switch is withheld",
+    "context": "Row of a short sheet",
+    "type": "text",
+    "placeholders": {}
   }
 }

@@ -68,6 +68,14 @@ class OcptOnSetDeviceCard extends StatelessWidget {
   /// Called to take the camera off the take, or null to withhold the entry of the menu.
   final VoidCallback? onRemoveRequested;
 
+  /// The label of the card the reel sits on, said before the reel, or null when the crew does not
+  /// track its cards or the reel has none.
+  final String? cardLabel;
+
+  /// Called to change the card of the device, replacing the entry opening a new reel, or null when
+  /// the crew does not track its cards or the gesture is withheld.
+  final VoidCallback? onChangeCardRequested;
+
   /// Class constructor
   const OcptOnSetDeviceCard({
     super.key,
@@ -86,6 +94,8 @@ class OcptOnSetDeviceCard extends StatelessWidget {
     required this.onLensRequested,
     required this.onRenameRequested,
     required this.onRemoveRequested,
+    this.cardLabel,
+    this.onChangeCardRequested,
   });
 
   /// Build the card as a [Column] of its three rows.
@@ -98,6 +108,7 @@ class OcptOnSetDeviceCard extends StatelessWidget {
     final select = onOpinionSelected;
     final hasMenu =
         onNewReelRequested != null ||
+        onChangeCardRequested != null ||
         onNumberingRequested != null ||
         onMicrophonesRequested != null ||
         onLensRequested != null ||
@@ -166,6 +177,11 @@ class OcptOnSetDeviceCard extends StatelessWidget {
                             child: Text(
                               isRecorder ? tr.onSetDeviceMenuNewFolder : tr.onSetDeviceMenuNewReel,
                             ),
+                          ),
+                        if (onChangeCardRequested != null)
+                          PopupMenuItem(
+                            value: onChangeCardRequested,
+                            child: Text(tr.onSetCardsMenuChange),
                           ),
                         if (onLensRequested != null)
                           PopupMenuItem(
@@ -272,12 +288,14 @@ class OcptOnSetDeviceCard extends StatelessWidget {
   /// the count of its microphones.
   String _subtitle(Tr tr, bool isRecorder) {
     final reel = reelLabel;
+    final card = cardLabel == null ? '' : '$cardLabel · ';
     if (!isRecorder) {
-      return reel == null ? tr.onSetReelNone : tr.onSetReelName(reel);
+      return card + (reel == null ? tr.onSetReelNone : tr.onSetReelName(reel));
     }
 
     final folder = reel == null ? tr.onSetRecorderFolderNone : tr.onSetRecorderFolder(reel);
 
-    return microphoneCount == 0 ? folder : '$folder · ${tr.onSetMicrophoneCount(microphoneCount)}';
+    return card +
+        (microphoneCount == 0 ? folder : '$folder · ${tr.onSetMicrophoneCount(microphoneCount)}');
   }
 }

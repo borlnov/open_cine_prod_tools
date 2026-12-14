@@ -288,10 +288,6 @@ class OcptOnSetCardsBloc
     OcptOnSetCardsDeviceSheetLeftEvent event,
     Emitter<OcptOnSetCardsState> emitter,
   ) async {
-    if (state.takeId == null && state.departure == null) {
-      return;
-    }
-
     if (isClosing) {
       return;
     }

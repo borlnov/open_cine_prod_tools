@@ -7,7 +7,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_trailing_number.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_reel_stepper.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 
 /// The short sheet opening a new reel for a camera: the question, the label of the reel with a
@@ -60,11 +60,6 @@ class _OcptOnSetNewReelSheetState extends State<OcptOnSetNewReelSheet> {
     final theme = Theme.of(context);
     final metrics = OcptOnSetMetrics.of(context);
     final typography = OcptOnSetTypography.of(context);
-    final squareStyle = ocptOnSetLargeButtonStyle(metrics, typography).copyWith(
-      maximumSize: WidgetStatePropertyAll(Size.square(metrics.large)),
-      padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-    );
-
     return Column(
       children: [
         OcptOnSetSheetHeader(
@@ -84,50 +79,13 @@ class _OcptOnSetNewReelSheetState extends State<OcptOnSetNewReelSheet> {
                 style: theme.textTheme.titleMedium,
               ),
               SizedBox(height: metrics.gap),
-              SizedBox(
-                height: metrics.large,
-                child: Row(
-                  spacing: metrics.gap,
-                  children: [
-                    if (!widget.isRecorder)
-                      Tooltip(
-                        message: tr.onSetNewReelLessTooltip,
-                        child: OutlinedButton(
-                          style: squareStyle,
-                          onPressed: () =>
-                              setState(() => _label = ocptShiftTrailingNumber(_label, -1)),
-                          child: const Icon(Icons.remove),
-                        ),
-                      ),
-                    Expanded(
-                      child: Center(
-                        child: Text(
-                          _label,
-                          style: theme.textTheme.headlineSmall?.merge(typography.takeTitle),
-                        ),
-                      ),
-                    ),
-                    if (!widget.isRecorder)
-                      Tooltip(
-                        message: tr.onSetNewReelMoreTooltip,
-                        child: OutlinedButton(
-                          style: squareStyle,
-                          onPressed: () =>
-                              setState(() => _label = ocptShiftTrailingNumber(_label, 1)),
-                          child: const Icon(Icons.add),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              SizedBox(height: metrics.gap),
-              Text(
-                widget.isRecorder
+              OcptOnSetReelStepper(
+                label: _label,
+                hasStepper: !widget.isRecorder,
+                note: widget.isRecorder
                     ? tr.onSetNewFolderNote
                     : tr.onSetNewReelFirstClip(widget.firstClipNumber),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+                onChanged: (label) => setState(() => _label = label),
               ),
             ],
           ),

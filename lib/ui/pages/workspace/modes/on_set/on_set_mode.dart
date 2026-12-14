@@ -15,6 +15,9 @@ import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_photo_rejection.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_all_shots_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_cards_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_cards_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_cards_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_event.dart';
@@ -104,6 +107,10 @@ class OcptOnSetMode extends StatelessWidget {
       BlocProvider(
         lazy: false,
         create: (context) => OcptOnSetMediaBloc(modeBloc: context.read<OcptOnSetBloc>()),
+      ),
+      BlocProvider(
+        lazy: false,
+        create: (context) => OcptOnSetCardsBloc(modeBloc: context.read<OcptOnSetBloc>()),
       ),
       BlocProvider(
         lazy: false,
@@ -235,6 +242,15 @@ class OcptOnSetMode extends StatelessWidget {
               ocptShowNotice(context, Tr.of(context).onSetWriteError, isError: true);
               context.read<OcptOnSetMediaBloc>().add(
                 const OcptOnSetMediaWriteErrorDismissedEvent(),
+              );
+            },
+          ),
+          BlocListener<OcptOnSetCardsBloc, OcptOnSetCardsState>(
+            listenWhen: (previous, current) => !previous.hasWriteError && current.hasWriteError,
+            listener: (context, state) {
+              ocptShowNotice(context, Tr.of(context).onSetWriteError, isError: true);
+              context.read<OcptOnSetCardsBloc>().add(
+                const OcptOnSetCardsWriteErrorDismissedEvent(),
               );
             },
           ),

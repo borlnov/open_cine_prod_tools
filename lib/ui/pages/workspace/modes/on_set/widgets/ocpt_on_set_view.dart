@@ -44,6 +44,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_attachments.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bottom_bar.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_card_tracking_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_cards_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_cards_rows.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_cinematographer_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_continuity_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_day_sheet.dart';
@@ -212,6 +215,10 @@ class _OcptOnSetDayColumn extends StatelessWidget {
                 onRoleSelected: (role) => modeBloc.add(OcptOnSetRoleSelectedEvent(role: role)),
                 onTextSizeSelected: (size) =>
                     modeBloc.add(OcptOnSetTextSizeSelectedEvent(textSize: size)),
+                isTrackingCards: state.tracksMediaOffload,
+                onCardTrackingRequested: () => modeBloc.add(
+                  const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.cardTracking),
+                ),
                 onClosed: () => modeBloc.add(const OcptOnSetPanelClosedEvent()),
               ),
               OcptOnSetPanel.nextUp => OcptOnSetNextUpSheet(
@@ -311,6 +318,8 @@ class _OcptOnSetDayColumn extends StatelessWidget {
               OcptOnSetPanel.allShots => OcptOnSetAllShotsPanel(state: state),
               OcptOnSetPanel.floorPlan => OcptOnSetFloorPlanPanel(state: state),
               OcptOnSetPanel.storyboard => OcptOnSetStoryboardPanel(state: state),
+              OcptOnSetPanel.cardTracking => OcptOnSetCardTrackingPanel(state: state),
+              OcptOnSetPanel.cards => OcptOnSetCardsPanel(state: state),
               OcptOnSetPanel.none => _OcptOnSetShotArea(
                 state: state,
                 takesState: takesState,
@@ -454,6 +463,9 @@ class _OcptOnSetShotArea extends StatelessWidget {
     final shotBloc = context.read<OcptOnSetShotBloc>();
     final takesBloc = context.read<OcptOnSetTakesBloc>();
     final current = shot;
+    final hasAlert =
+        state.mediaCardAlert != null &&
+        (state.role == OcptOnSetRole.scriptSupervisor || state.role == OcptOnSetRole.director);
 
     if (current == null) {
       // What the trades prepare starts from the first sequence of the day: it needs no shot.
@@ -461,7 +473,7 @@ class _OcptOnSetShotArea extends StatelessWidget {
         return _OcptOnSetPreparationBody(state: state);
       }
 
-      return Padding(
+      final noShot = Padding(
         padding: const EdgeInsets.all(24),
         child: Center(
           child: Column(
@@ -484,6 +496,15 @@ class _OcptOnSetShotArea extends StatelessWidget {
           ),
         ),
       );
+
+      return hasAlert
+          ? Column(
+              children: [
+                OcptOnSetCardAlertRow(state: state),
+                Expanded(child: noShot),
+              ],
+            )
+          : noShot;
     }
 
     final takes = state.takesOf(current.id);
@@ -534,9 +555,14 @@ class _OcptOnSetShotArea extends StatelessWidget {
             OcptOnSetShotSheetOpenedEvent(shotId: current.id),
           ),
         ),
+        if (hasAlert) OcptOnSetCardAlertRow(state: state),
         OcptOnSetDuplicateAlert(state: state),
         BlocBuilder<OcptOnSetSoundOnlyBloc, OcptOnSetSoundOnlyState>(
           builder: (context, soundState) {
+            if (hasAlert) {
+              return const SizedBox.shrink();
+            }
+
             final running = state.soundOnlyTakesOfDay.where(
               (candidate) =>
                   candidate.durationMs == null &&

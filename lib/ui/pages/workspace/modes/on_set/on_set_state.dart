@@ -8,6 +8,8 @@ import 'package:open_cine_prod_tools/models/ocpt_element.dart';
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_sheet.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_snapshot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_media_card_alert.dart';
+import 'package:open_cine_prod_tools/models/ocpt_media_card_state.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_note.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_photo.dart';
@@ -22,6 +24,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_tag.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_media_card_rules.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_floor_plan.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_prep.dart';
@@ -31,6 +34,7 @@ import 'package:open_cine_prod_tools/types/ocpt_on_set_prep_segment.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_selection_cause.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_mode_state.dart';
 
@@ -187,6 +191,41 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
           blocks: plan!.schedule.blocksByDayId[selectedDayId] ?? const <OcptShootingDayBlock>[],
           slots: plan!.schedule.slotsByDayId[selectedDayId] ?? const <OcptShootingSlot>[],
         );
+
+  /// Where every physical card stands, in the order the list of the cards shows them.
+  late final List<OcptMediaCardState> mediaCardStates = ocptMediaCardStates(
+    cards: media.cards,
+    loads: media.loads,
+    devices: media.devices,
+  );
+
+  /// The date of each shooting day, by the day's id.
+  late final Map<String, DateTime> dayDates = {for (final day in days) day.id: day.date};
+
+  /// Get the date of the day followed, or null when no day is.
+  DateTime? get followedDate => selectedDayId == null ? null : dayDates[selectedDayId];
+
+  /// Whether the last shot of the selected day, in the order the schedule runs it, is validated.
+  late final bool isLastShotValidated =
+      lines.whereType<OcptOnSetShotLine>().lastOrNull?.shot.status == OcptShotStatus.shot;
+
+  /// What the script supervisor and the director are alerted of about the offload of the cards, or
+  /// null when there is nothing to say or the crew does not track its cards.
+  late final OcptMediaCardAlert? mediaCardAlert = ocptMediaCardAlert(
+    tracksMediaOffload: media.tracksMediaOffload,
+    loads: media.loads,
+    currentDayId: selectedDayId,
+    dayDates: dayDates,
+    isLastShotValidated: isLastShotValidated,
+  );
+
+  /// Get whether the crew notes the offload of its cards in the application.
+  bool get tracksMediaOffload => media.tracksMediaOffload;
+
+  /// Get how many cards are to be offloaded: those of [kind] when it is given, all of them
+  /// otherwise.
+  int toOffloadCount({OcptRecordingDeviceKind? kind}) =>
+      ocptMediaCardsToOffloadCount(mediaCardStates, kind: kind);
 
   /// Get the sound-only takes improvised on the selected day, in the order they were made.
   List<OcptTake> get soundOnlyTakesOfDay => [
