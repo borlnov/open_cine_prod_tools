@@ -165,6 +165,20 @@ class OcptOnSetDaySheet extends StatelessWidget {
                   ),
                 ),
               ),
+              if (onCardTrackingRequested != null)
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: metrics.medium,
+                    child: ListTile(
+                      title: Text(
+                        isTrackingCards ? tr.onSetCardsOptionOn : tr.onSetCardsOptionOff,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onTap: onCardTrackingRequested,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
