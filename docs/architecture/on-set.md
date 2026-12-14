@@ -65,7 +65,7 @@ Following the shoot from the set: which shot is being shot today, and whether it
   (`OcptOnSetMediaService.deleteDevice` answers false), and deleting a recorder buries its
   microphones. **The opinion of a device is its own**:
   it never changes the verdict of the script supervisor on the take.
-- **The physical cards and the offload tracking** (data only; no screen reads them yet).
+- **The physical cards and the offload tracking** (the screens are described in the next bullets).
   - **`media_cards`** is a physical card the crew holds in hand (`OcptMediaCardsTable`): a `kind`
     (camera or sound recorder, as the devices), the `label` stuck on it ("Card 2") and a `sortKey`.
     Its id is deterministic on the kind and an ordinal (`OcptOnSetMediaCardsService.cardId`). **A
@@ -130,6 +130,55 @@ Following the shoot from the set: which shot is being shot today, and whether it
     the take** (`OcptTakeMediaOps.claimReelDay`), so an empty reel counts in no alert, and a card
     whose latest reel has no day and is out of its device is *reusable*, not to offload. With the
     option off every pre-fill is unchanged.
+- **The cards screens.** Everything about a card is **absent, not greyed out** while the option is
+  off: the one exception is the last row of the day sheet, `Card tracking · off ›` (`on ›`), which
+  opens the short sheet of the option (`OcptOnSetPanel.cardTracking`): a switch row and the
+  sentence saying it applies to the whole crew. Under a read-only preview the row reads and the
+  switch is withheld. The option turned off keeps its data. With it on:
+  - **The cards sheet** (`OcptOnSetPanel.cards`, `OcptOnSetCardsSheet`) has two segments, `Picture`
+    and `Sound`, and one 56-pixel row per card in the order of `ocptMediaCardStates`: its label and
+    one sentence naming the reel (`to offload · reel B001, yesterday`, `single copy · reel A002`,
+    `in camera A · reel A003`, `reusable`, `never used`; `folder 261208` for a recorder). The first
+    two states wear a triangle, red then amber, and nothing is ever green. `Add a card` proposes
+    the next name from `ocptNextMediaCardLabel` (`Card 3`, `Card S1` for sound); a name is unique
+    among the live cards of the project, case apart (`ocptIsMediaCardLabelTaken`). **Read only** (the
+    list the alert and the production row open, and a preview): the same rows, none opens, no add
+    button.
+  - **The record of a card** shows its latest reel (`Reel B001 · D1 · 8 clips`) and what its state
+    asks for: `Offloaded` for a card to offload, `+ 1 copy` for a single copy, `Put in a camera…`
+    for a reusable one (a grey sentence when no device is declared, a device being born with the
+    first take; a pick sheet when there are several), `Change card…` with a secondary `Offloaded`
+    for a card in a device. Under them, once the latest reel is offloaded, the field `By`
+    (pre-filled on the mark with this device's label, `ocptDeviceLabel`, written through a
+    debounce and flushed on submit or blur) and `Undo the last action`, then the history of its
+    reels, `Rename`, and `Delete` for a card that never held a reel, confirmed through
+    `OcptConfirmDialog`.
+  - **The change of card** (`OcptOnSetCardChangeSheet`, full height) asks which card is now in the
+    device. Cards that can be reused are single-choice rows with why (`Card 4 · never used`, `Card 1
+    · backed up`); `N other cards` unfolds the rest with the reason, one in a device shown and not
+    choosable; then `New card…` (declares it and chooses it) and `Do not track the card`. A card
+    whose reel has one copy or is not offloaded is asked about first through `OcptConfirmDialog`,
+    then offers `Formatted` (the default) and `Not formatted: carry on reel A002`; the reel stepper
+    (`OcptOnSetReelStepper`, shared with the new reel sheet; a recorder has none) is hidden for the
+    second. The proposed reel is `ocptReelProposedForCardChange`: the device's current reel when
+    it has no card or, between takes, no live line yet, otherwise the next free label. It is
+    reached from the `⋯` menu of a device in the devices sheet of a take, where `Change card`
+    replaces `New reel` and the card passes that take, and from the record of a card, which passes
+    none (`putCardInDevice` with `takeId: null`) and preselects the card. A card that left its
+    device before it was offloaded is told once in a transient line (`Card 2 (reel A003) goes to
+    the offload.`), in the devices sheet or in the list. The devices sheet's device card reads
+    `Card 2 · Reel A003`.
+  - **The rows and the alert.** The bodies of the director of photography and of the sound end with
+    `Cards · 1 to offload ›` (`Cards ›` at zero, counting their own kind), present before the first
+    take; the production body has `1 reel to offload ›` when any is to offload, over every kind,
+    opening the list read only. The script supervisor and the director get the alert as the first
+    row of their body (`OcptOnSetCardAlertRow`, a triangle and one sentence from
+    `ocptMediaCardAlert`: red `1 card from yesterday is not offloaded` — `from a past day` when a
+    reel is older than the day before the day followed — or amber `2 cards to offload before
+    leaving` once the last shot of the day, in running order, is validated), opening the list read
+    only. When it shows, the line of a sound-only take in progress is not shown. The alert and the
+    states are computed once in `OcptOnSetState` (`mediaCardAlert`, `mediaCardStates`), not in a
+    `build`.
 - **Sound-only takes.** A take is a `picture` or a `soundOnly` one (`takes.kind`, `OcptTakeKind`).
   A sound-only take also carries its nature (`soundOnlyKind`: lines, ambience, room tone, effect),
   a free `label`, and what it is attached to: a shot (`shotId`) and one of its takes
@@ -273,6 +322,13 @@ Following the shoot from the set: which shot is being shot today, and whether it
   (`OcptOnSetGesturePush`). It holds the take the sheet is about, the short sheet open over the
   cards (`OcptOnSetMediaSubSheet`: add a camera, rename, new reel, the shift question), the numbers
   corrected since the sheet opened and what the last verification did.
+- `OcptOnSetCardsBloc` is the cards view bloc: the option, the sheet of the cards
+  (`OcptOnSetPanel.cards`), the option sheet (`OcptOnSetPanel.cardTracking`) and the change of card
+  that the devices sheet of a take also shows in its own place. It owns every write of
+  `OcptOnSetMediaCardsService`, and holds the segment, the sheet over the list
+  (`OcptOnSetCardsSubSheet`), the card and the device it is about, the choice made in the change of
+  card, who offloaded a reel as typed (a debounce, a flush, `flushPendingWritesWithoutState`) and
+  the card that just left a device. It never references the other view blocs.
 - **File numbers** (`lib/models/rules/ocpt_take_prefill.dart`, `ocpt_trailing_number.dart`,
   `ocpt_media_verification.dart`). A new take is born with one line per device that had a line on
   the previous take of the project, all shots together: the number follows the device, not the
@@ -516,22 +572,22 @@ when the push at once stops working and never because the machine was slow.
   40-pixel square per camera (its letter, coloured by its opinion), one sentence (`N numbers to
   check` or `Numbers verified`) and `›`. It opens the sheet `Devices · take N`: a card per camera
   (header with the square, `Camera A`, the grey `Reel A003` and `⋯`; a number row with `−`, the
-  number in Roboto Mono, `+` and the lock; a row `Good` / `No good`, where a second tap clears
-  the opinion), then `Add a device`. The number is framed dashed while it is to be checked, solid
-  with a closed lock once verified (`OcptFileNumberMark`, the fourth mark of the legend). `⋯`
-  offers `New reel` (`New folder` for a recorder), `Numbering`, `Mounted lens` (cameras only),
-  `Microphones…` (recorders only), `Rename` and `Remove from this take` (confirmed through
-  `OcptConfirmDialog`, which `OcptOnSetDevicesPanel` opens). `Add a camera` lists the cameras
-  the take lacks as 56-pixel single-choice rows, then `New camera` with a name field proposed with
-  the next free letter; `Add a device` first asks `Camera` or `Recorder`. The sheet opens with the
-  64-pixel two-position control `With sound | Without sound`, with a grey `planned in the shot
-  list` line when the shot was planned without sound. The recorder card reads `Son`, the grey
-  `Folder 261209 · 3 microphones`, a number row and an opinion row. `Microphones…` opens a list
-  sheet (`No microphone declared. Not needed if the recorder has only one.` when empty) and a short
-  sheet with the name, the four kinds and, for a lavalier, the roles of the project as chips,
-  suggesting `HF <role>`; `Remove` is confirmed through `OcptConfirmDialog`. The devices line
-  shows `Without sound` in place of the `Son` square on a take without sound. Under a read-only
-  preview the cards only show.
+  number in Roboto Mono, `+` and the lock; a row `Good` / `No good`, where a second tap clears the
+  opinion), then `Add a device`. The number is framed dashed while it is to be checked, solid with a
+  closed lock once verified (`OcptFileNumberMark`, the fourth mark of the legend). `⋯` offers `New
+  reel` (`New folder` for a recorder), `Numbering`, `Mounted lens` (cameras only), `Microphones…`
+  (recorders only), `Rename` and `Remove from this take` (confirmed through `OcptConfirmDialog`,
+  which `OcptOnSetDevicesPanel` opens; with the card tracking on `Change card` stands in for `New
+  reel`, and the grey line reads `Card 2 · Reel A003`). `Add a camera` lists the cameras the take
+  lacks as 56-pixel single-choice rows, then `New camera` with a name field proposed with the next
+  free letter; `Add a device` first asks `Camera` or `Recorder`. The sheet opens with the 64-pixel
+  two-position control `With sound | Without sound`, with a grey `planned in the shot list` line
+  when the shot was planned without sound. The recorder card reads `Son`, the grey `Folder 261209 ·
+  3 microphones`, a number row and an opinion row. `Microphones…` opens a list sheet (`No microphone
+  declared. Not needed if the recorder has only one.` when empty) and a short sheet with the name,
+  the four kinds and, for a lavalier, the roles of the project as chips, suggesting `HF <role>`;
+  `Remove` is confirmed through `OcptConfirmDialog`. The devices line shows `Without sound` in place
+  of the `Son` square on a take without sound. Under a read-only preview the cards only show.
 - **The bottom bar** holds `Takes` (the log), the central gesture and `Next up`. The gesture is
   `+ Take n` unless another shot is looked at (`Live ▸`) or the shot is validated and a next one
   exists (`{done}/{total} ▸`); that precedence is the order of the sentence.
@@ -622,7 +678,5 @@ when the push at once stops working and never because the machine was slow.
 
 ## What is not here
 
-A take's tags or notes naming a microphone are absent, not greyed out; so are the screens of the
-card tracking (the option in the day sheet, the list of cards, the change of card, the alert), whose
-data is described above and whose service nothing calls yet, folds, the log of the other shots and
-of the day, and the photos of the continuity view.
+A take's tags or notes naming a microphone are absent, not greyed out; so are the folds, the log of
+the other shots and of the day, and the photos of the continuity view.
