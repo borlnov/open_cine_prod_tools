@@ -400,8 +400,9 @@ class OcptOnSetMediaCardsService extends AbsOcptService {
   }
 
   /// Mount the latest reel of [card] again, between two takes, inside the caller's transaction, and
-  /// answer whether something was written: its own device takes it back as its latest reel, offload
-  /// cleared, and another device opens a reel of the same label. A card with no reel writes nothing.
+  /// answer whether something was written: its own device takes it back as its latest reel,
+  /// offload cleared, and another device opens a reel of the same label. A card with no reel writes
+  /// nothing.
   Future<bool> _remountLatestReel(
     OcptProjectDatabase database,
     OcptRowStampService stamps,

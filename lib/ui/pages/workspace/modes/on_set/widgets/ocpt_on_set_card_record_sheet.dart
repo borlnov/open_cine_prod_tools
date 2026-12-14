@@ -201,14 +201,20 @@ class OcptOnSetCardRecordSheet extends StatelessWidget {
   /// Get the buttons the state of the card asks for, one large button each.
   List<Widget> _actions(BuildContext context, Tr tr, ButtonStyle largeStyle, TextStyle? grey) {
     final isRecorder = state.card.kind == OcptRecordingDeviceKind.soundRecorder;
-    Widget filled(String label, VoidCallback? onPressed) => Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: FilledButton(style: largeStyle, onPressed: onPressed, child: Text(label)),
-    );
-    Widget outlined(String label, VoidCallback? onPressed) => Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: OutlinedButton(style: largeStyle, onPressed: onPressed, child: Text(label)),
-    );
+    _OcptOnSetCardActionButton filled(String label, VoidCallback? onPressed) =>
+        _OcptOnSetCardActionButton(
+          label: label,
+          style: largeStyle,
+          isFilled: true,
+          onPressed: onPressed,
+        );
+    _OcptOnSetCardActionButton outlined(String label, VoidCallback? onPressed) =>
+        _OcptOnSetCardActionButton(
+          label: label,
+          style: largeStyle,
+          isFilled: false,
+          onPressed: onPressed,
+        );
 
     switch (state.status) {
       case OcptMediaCardStatus.toOffload:
@@ -334,4 +340,36 @@ class _OcptOnSetOffloadedByFieldState extends State<_OcptOnSetOffloadedByField> 
     _focusNode.dispose();
     super.dispose();
   }
+}
+
+/// A large action button of the record of a card, with the space under it.
+class _OcptOnSetCardActionButton extends StatelessWidget {
+  /// The words of the button.
+  final String label;
+
+  /// The large style of the on-set buttons.
+  final ButtonStyle style;
+
+  /// Whether the button is the filled, accent one.
+  final bool isFilled;
+
+  /// Called when the button is pressed.
+  final VoidCallback? onPressed;
+
+  /// Class constructor
+  const _OcptOnSetCardActionButton({
+    required this.label,
+    required this.style,
+    required this.isFilled,
+    required this.onPressed,
+  });
+
+  /// Build the button with the space under it.
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: isFilled
+        ? FilledButton(style: style, onPressed: onPressed, child: Text(label))
+        : OutlinedButton(style: style, onPressed: onPressed, child: Text(label)),
+  );
 }

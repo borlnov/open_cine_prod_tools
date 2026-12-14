@@ -724,8 +724,19 @@ class OcptOnSetCardsBloc
     Map<String, String> edits,
   ) => writeEachEdit<String, String>(
     edits,
-    (reelId, name) =>
-        _cardsService.setReelOffloadedBy(database: database, reelId: reelId, offloadedBy: name),
+    (reelId, name) => _writeOneOffloadedBy(database, reelId, name),
+  );
+
+  /// Write who offloaded the reel [reelId] through `OcptOnSetMediaCardsService.setReelOffloadedBy`.
+  @useResult
+  Future<OcptDatabaseOutcome> _writeOneOffloadedBy(
+    OcptProjectDatabase database,
+    String reelId,
+    String offloadedBy,
+  ) => _cardsService.setReelOffloadedBy(
+    database: database,
+    reelId: reelId,
+    offloadedBy: offloadedBy,
   );
 
   /// Run [write] at once, push it to the other devices and read the data again; the state tells a

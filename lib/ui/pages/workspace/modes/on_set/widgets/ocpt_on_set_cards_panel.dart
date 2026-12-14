@@ -57,117 +57,154 @@ class _OcptOnSetCardsPanelState extends State<OcptOnSetCardsPanel> {
     _bloc = context.read<OcptOnSetCardsBloc>();
   }
 
-  /// Build the body of the panel as a [BlocBuilder] over the cards bloc.
+  /// Build the body of the panel.
   @override
-  Widget build(BuildContext context) =>
-      BlocBuilder<OcptOnSetCardsBloc, OcptOnSetCardsState>(builder: _body);
+  Widget build(BuildContext context) => _OcptOnSetCardsPanelBody(state: widget.state);
 
-  /// Build the sheet the cards bloc has open.
-  Widget _body(BuildContext context, OcptOnSetCardsState cardsState) {
-    final state = widget.state;
-    final media = state.media;
-    final tr = Tr.of(context);
-    final isEditable = !state.isReadOnly && !cardsState.isListReadOnly;
-    void back() => _bloc.add(const OcptOnSetCardsBackRequestedEvent());
-    final cardId = cardsState.cardId;
-    final cardState = cardId == null
-        ? null
-        : state.mediaCardStates.where((card) => card.card.id == cardId).firstOrNull;
+  /// Tell the cards bloc the panel is gone, unless the bloc is closing with the mode.
+  @override
+  void dispose() {
+    if (!_bloc.isClosed) {
+      _bloc.add(const OcptOnSetCardsDeviceSheetLeftEvent());
+    }
+    super.dispose();
+  }
+}
 
-    switch (cardsState.subSheet) {
-      case OcptOnSetCardsSubSheet.record when cardState != null:
-        return _record(context, cardsState, cardState);
-      case OcptOnSetCardsSubSheet.add when !cardsState.isAddingFromChange:
-        return OcptOnSetCardNameSheet(
-          title: tr.onSetCardsAddTitle,
-          initialLabel: ocptNextMediaCardLabel(
-            [for (final card in media.cards) card.label],
-            pattern: cardsState.segment == OcptRecordingDeviceKind.soundRecorder
-                ? tr.onSetCardsSoundLabelPattern(ocptMediaCardNumberPlaceholder)
-                : tr.onSetCardsLabelPattern(ocptMediaCardNumberPlaceholder),
-          ),
-          actionLabel: tr.onSetCardsAddAction,
-          isTaken: (label) => ocptIsMediaCardLabelTaken(label, media.cards),
-          onSubmitted: (label) => _bloc.add(OcptOnSetCardsCardAddedEvent(label: label)),
-          onClosed: back,
-        );
-      case OcptOnSetCardsSubSheet.rename when cardState != null:
-        return OcptOnSetCardNameSheet(
-          title: tr.onSetCardsRenameTitle,
-          initialLabel: cardState.card.label,
-          actionLabel: tr.onSetCardsRename,
-          isTaken: (label) =>
-              ocptIsMediaCardLabelTaken(label, media.cards, exceptCardId: cardState.card.id),
-          onSubmitted: (label) => _bloc.add(OcptOnSetCardsCardRenamedEvent(label: label)),
-          onClosed: back,
-        );
-      case OcptOnSetCardsSubSheet.pickDevice when cardState != null:
-        final isRecorder = cardState.card.kind == OcptRecordingDeviceKind.soundRecorder;
+/// The body of [OcptOnSetCardsPanel]: the list, or the sheet the cards bloc has open over it.
+class _OcptOnSetCardsPanelBody extends StatelessWidget {
+  /// The mode's state.
+  final OcptOnSetState state;
 
-        return OcptOnSetPickSheet(
-          title: isRecorder ? tr.onSetCardsPickRecorderTitle : tr.onSetCardsPickCameraTitle,
-          emptyText: isRecorder ? tr.onSetCardsNoRecorder : tr.onSetCardsNoCamera,
-          entries: [
-            for (final device in media.devices)
-              if (device.kind == cardState.card.kind)
-                (
-                  label: isRecorder ? device.label : tr.onSetCameraName(device.label),
-                  subtitle: null,
-                  isHeader: false,
-                  onTap: () => _bloc.add(
-                    OcptOnSetCardsChangeRequestedEvent(
-                      deviceId: device.id,
-                      cardId: cardState.card.id,
+  /// Class constructor
+  const _OcptOnSetCardsPanelBody({required this.state});
+
+  /// Build the panel as a [BlocBuilder] over the cards bloc.
+  @override
+  Widget build(BuildContext context) => BlocBuilder<OcptOnSetCardsBloc, OcptOnSetCardsState>(
+    builder: (context, cardsState) {
+      final bloc = context.read<OcptOnSetCardsBloc>();
+
+      final media = state.media;
+      final tr = Tr.of(context);
+      final isEditable = !state.isReadOnly && !cardsState.isListReadOnly;
+      void back() => bloc.add(const OcptOnSetCardsBackRequestedEvent());
+      final cardId = cardsState.cardId;
+      final cardState = cardId == null
+          ? null
+          : state.mediaCardStates.where((card) => card.card.id == cardId).firstOrNull;
+
+      switch (cardsState.subSheet) {
+        case OcptOnSetCardsSubSheet.record when cardState != null:
+          return _OcptOnSetCardRecord(state: state, cardsState: cardsState, cardState: cardState);
+        case OcptOnSetCardsSubSheet.add when !cardsState.isAddingFromChange:
+          return OcptOnSetCardNameSheet(
+            title: tr.onSetCardsAddTitle,
+            initialLabel: ocptNextMediaCardLabel(
+              [for (final card in media.cards) card.label],
+              pattern: cardsState.segment == OcptRecordingDeviceKind.soundRecorder
+                  ? tr.onSetCardsSoundLabelPattern(ocptMediaCardNumberPlaceholder)
+                  : tr.onSetCardsLabelPattern(ocptMediaCardNumberPlaceholder),
+            ),
+            actionLabel: tr.onSetCardsAddAction,
+            isTaken: (label) => ocptIsMediaCardLabelTaken(label, media.cards),
+            onSubmitted: (label) => bloc.add(OcptOnSetCardsCardAddedEvent(label: label)),
+            onClosed: back,
+          );
+        case OcptOnSetCardsSubSheet.rename when cardState != null:
+          return OcptOnSetCardNameSheet(
+            title: tr.onSetCardsRenameTitle,
+            initialLabel: cardState.card.label,
+            actionLabel: tr.onSetCardsRename,
+            isTaken: (label) =>
+                ocptIsMediaCardLabelTaken(label, media.cards, exceptCardId: cardState.card.id),
+            onSubmitted: (label) => bloc.add(OcptOnSetCardsCardRenamedEvent(label: label)),
+            onClosed: back,
+          );
+        case OcptOnSetCardsSubSheet.pickDevice when cardState != null:
+          final isRecorder = cardState.card.kind == OcptRecordingDeviceKind.soundRecorder;
+
+          return OcptOnSetPickSheet(
+            title: isRecorder ? tr.onSetCardsPickRecorderTitle : tr.onSetCardsPickCameraTitle,
+            emptyText: isRecorder ? tr.onSetCardsNoRecorder : tr.onSetCardsNoCamera,
+            entries: [
+              for (final device in media.devices)
+                if (device.kind == cardState.card.kind)
+                  (
+                    label: isRecorder ? device.label : tr.onSetCameraName(device.label),
+                    subtitle: null,
+                    isHeader: false,
+                    onTap: () => bloc.add(
+                      OcptOnSetCardsChangeRequestedEvent(
+                        deviceId: device.id,
+                        cardId: cardState.card.id,
+                      ),
                     ),
                   ),
-                ),
-          ],
-          onClosed: back,
-        );
-      case OcptOnSetCardsSubSheet.change || OcptOnSetCardsSubSheet.add
-          when cardsState.deviceId != null:
-        return OcptOnSetCardChangeFlow(state: state, cardsState: cardsState);
-      case OcptOnSetCardsSubSheet.none:
-      case OcptOnSetCardsSubSheet.record:
-      case OcptOnSetCardsSubSheet.add:
-      case OcptOnSetCardsSubSheet.rename:
-      case OcptOnSetCardsSubSheet.pickDevice:
-      case OcptOnSetCardsSubSheet.change:
-        break;
-    }
+            ],
+            onClosed: back,
+          );
+        case OcptOnSetCardsSubSheet.change || OcptOnSetCardsSubSheet.add
+            when cardsState.deviceId != null:
+          return OcptOnSetCardChangeFlow(state: state, cardsState: cardsState);
+        case OcptOnSetCardsSubSheet.none:
+        case OcptOnSetCardsSubSheet.record:
+        case OcptOnSetCardsSubSheet.add:
+        case OcptOnSetCardsSubSheet.rename:
+        case OcptOnSetCardsSubSheet.pickDevice:
+        case OcptOnSetCardsSubSheet.change:
+          break;
+      }
 
-    final departure = cardsState.departure;
+      final departure = cardsState.departure;
 
-    return OcptOnSetCardsSheet(
-      segment: cardsState.segment,
-      states: [
-        for (final card in state.mediaCardStates)
-          if (card.card.kind == cardsState.segment) card,
-      ],
-      currentDate: state.followedDate,
-      dayDates: state.dayDates,
-      departureText: departure == null || departure.takeId != null
-          ? null
-          : tr.onSetCardsDeparture(
-              departure.cardLabel,
-              ocptOnSetReelPlaceOf(tr, departure.kind, departure.reelLabel),
-            ),
-      onSegmentSelected: (kind) => _bloc.add(OcptOnSetCardsSegmentSelectedEvent(kind: kind)),
-      onCardOpened: isEditable
-          ? (id) => _bloc.add(OcptOnSetCardsCardOpenedEvent(cardId: id))
-          : null,
-      onAddRequested: isEditable ? () => _bloc.add(const OcptOnSetCardsAddRequestedEvent()) : null,
-      onClosed: () => _bloc.add(const OcptOnSetCardsClosedEvent()),
-    );
-  }
+      return OcptOnSetCardsSheet(
+        segment: cardsState.segment,
+        states: [
+          for (final card in state.mediaCardStates)
+            if (card.card.kind == cardsState.segment) card,
+        ],
+        currentDate: state.followedDate,
+        dayDates: state.dayDates,
+        departureText: departure == null || departure.takeId != null
+            ? null
+            : tr.onSetCardsDeparture(
+                departure.cardLabel,
+                ocptOnSetReelPlaceOf(tr, departure.kind, departure.reelLabel),
+              ),
+        onSegmentSelected: (kind) => bloc.add(OcptOnSetCardsSegmentSelectedEvent(kind: kind)),
+        onCardOpened: isEditable
+            ? (id) => bloc.add(OcptOnSetCardsCardOpenedEvent(cardId: id))
+            : null,
+        onAddRequested: isEditable ? () => bloc.add(const OcptOnSetCardsAddRequestedEvent()) : null,
+        onClosed: () => bloc.add(const OcptOnSetCardsClosedEvent()),
+      );
+    },
+  );
+}
 
-  /// Build the record of the card [cardState].
-  Widget _record(
-    BuildContext context,
-    OcptOnSetCardsState cardsState,
-    OcptMediaCardState cardState,
-  ) {
-    final state = widget.state;
+/// The record of a card: the sheet of its state, its reels and the actions its state asks for.
+class _OcptOnSetCardRecord extends StatelessWidget {
+  /// The mode's state.
+  final OcptOnSetState state;
+
+  /// The state of the cards bloc.
+  final OcptOnSetCardsState cardsState;
+
+  /// Where the card stands.
+  final OcptMediaCardState cardState;
+
+  /// Class constructor
+  const _OcptOnSetCardRecord({
+    required this.state,
+    required this.cardsState,
+    required this.cardState,
+  });
+
+  /// Build the record sheet of the card.
+  @override
+  Widget build(BuildContext context) {
+    final bloc = context.read<OcptOnSetCardsBloc>();
     final media = state.media;
     final tr = Tr.of(context);
     final latest = cardState.reel;
@@ -209,46 +246,43 @@ class _OcptOnSetCardsPanelState extends State<OcptOnSetCardsPanel> {
               latest != null &&
               !isOffloaded &&
               (status == OcptMediaCardStatus.toOffload || status == OcptMediaCardStatus.inDevice)
-          ? () => _bloc.add(
-              OcptOnSetCardsReelOffloadedEvent(reelId: latest.id, offloadedBy: ownLabel),
-            )
+          ? () =>
+                bloc.add(OcptOnSetCardsReelOffloadedEvent(reelId: latest.id, offloadedBy: ownLabel))
           : null,
       onCopyAdded: isEditable && latest != null && status == OcptMediaCardStatus.singleCopy
-          ? () => _bloc.add(OcptOnSetCardsReelCopyAddedEvent(reelId: latest.id))
+          ? () => bloc.add(OcptOnSetCardsReelCopyAddedEvent(reelId: latest.id))
           : null,
       onPutInDevice: isEditable && status == OcptMediaCardStatus.reusable
-          ? () => _bloc.add(const OcptOnSetCardsPutInDeviceRequestedEvent())
+          ? () => bloc.add(const OcptOnSetCardsPutInDeviceRequestedEvent())
           : null,
       onChangeRequested: isEditable && status == OcptMediaCardStatus.inDevice && device != null
-          ? () => _bloc.add(OcptOnSetCardsChangeRequestedEvent(deviceId: device.id))
+          ? () => bloc.add(OcptOnSetCardsChangeRequestedEvent(deviceId: device.id))
           : null,
       onOffloadedByChanged: isEditable && latest != null
-          ? (text) => _bloc.add(
+          ? (text) => bloc.add(
               OcptOnSetCardsOffloadedByChangedEvent(reelId: latest.id, offloadedBy: text),
             )
           : null,
       onOffloadedByFlushed: isEditable
-          ? () => _bloc.add(const OcptOnSetCardsOffloadedByFlushRequestedEvent())
+          ? () => bloc.add(const OcptOnSetCardsOffloadedByFlushRequestedEvent())
           : null,
       onUndoRequested: isEditable && latest != null
-          ? () => _bloc.add(OcptOnSetCardsLastActionUndoneEvent(reelId: latest.id))
+          ? () => bloc.add(OcptOnSetCardsLastActionUndoneEvent(reelId: latest.id))
           : null,
       onRenameRequested: isEditable
-          ? () => _bloc.add(const OcptOnSetCardsRenameRequestedEvent())
+          ? () => bloc.add(const OcptOnSetCardsRenameRequestedEvent())
           : null,
       onDeleteRequested: isEditable && reels.isEmpty
           ? () => _requestDeletion(context, cardState.card.label)
           : null,
-      onClosed: () => _bloc.add(const OcptOnSetCardsBackRequestedEvent()),
+      onClosed: () => bloc.add(const OcptOnSetCardsBackRequestedEvent()),
     );
   }
 
   /// Get the label of the day [reel] was opened on, or empty when it was on none.
   String _dayLabelOf(Tr tr, OcptMediaLoad reel) {
     final dayId = reel.shootingDayId;
-    final day = dayId == null
-        ? null
-        : widget.state.days.where((day) => day.id == dayId).firstOrNull;
+    final day = dayId == null ? null : state.days.where((day) => day.id == dayId).firstOrNull;
 
     return day == null ? '' : ocptScheduleDayTagLabel(tr, day.dayNumber);
   }
@@ -256,6 +290,7 @@ class _OcptOnSetCardsPanelState extends State<OcptOnSetCardsPanel> {
   /// Ask `OcptConfirmDialog` whether the card is really to be deleted, then tell the bloc.
   Future<void> _requestDeletion(BuildContext context, String label) async {
     final tr = Tr.of(context);
+    final bloc = context.read<OcptOnSetCardsBloc>();
     final confirmed = await OcptConfirmDialog.show(
       context,
       title: tr.onSetCardsDeleteTitle(label),
@@ -264,16 +299,7 @@ class _OcptOnSetCardsPanelState extends State<OcptOnSetCardsPanel> {
       confirmLabel: tr.onSetCardsDelete,
     );
     if (confirmed == true) {
-      _bloc.add(const OcptOnSetCardsCardDeletedEvent());
+      bloc.add(const OcptOnSetCardsCardDeletedEvent());
     }
-  }
-
-  /// Tell the cards bloc the panel is gone, unless the bloc is closing with the mode.
-  @override
-  void dispose() {
-    if (!_bloc.isClosed) {
-      _bloc.add(const OcptOnSetCardsDeviceSheetLeftEvent());
-    }
-    super.dispose();
   }
 }

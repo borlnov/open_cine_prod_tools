@@ -123,7 +123,17 @@ class OcptOnSetCardsSheet extends StatelessWidget {
                     return SizedBox(
                       height: metrics.medium,
                       child: ListTile(
-                        leading: _triangleOf(context, state.status),
+                        leading: switch (state.status) {
+                          OcptMediaCardStatus.toOffload => Icon(
+                            Icons.warning_amber_rounded,
+                            color: theme.colorScheme.error,
+                          ),
+                          OcptMediaCardStatus.singleCopy => Icon(
+                            Icons.warning_amber_rounded,
+                            color: ocptWarningColor(context),
+                          ),
+                          OcptMediaCardStatus.inDevice || OcptMediaCardStatus.reusable => null,
+                        },
                         title: Text(
                           state.card.label,
                           maxLines: 1,
@@ -162,18 +172,4 @@ class OcptOnSetCardsSheet extends StatelessWidget {
       ],
     );
   }
-
-  /// Get the triangle that marks a card asking for something: red when its reel is to be
-  /// offloaded, amber when it has a single copy, none otherwise.
-  Widget? _triangleOf(BuildContext context, OcptMediaCardStatus status) => switch (status) {
-    OcptMediaCardStatus.toOffload => Icon(
-      Icons.warning_amber_rounded,
-      color: Theme.of(context).colorScheme.error,
-    ),
-    OcptMediaCardStatus.singleCopy => Icon(
-      Icons.warning_amber_rounded,
-      color: ocptWarningColor(context),
-    ),
-    OcptMediaCardStatus.inDevice || OcptMediaCardStatus.reusable => null,
-  };
 }

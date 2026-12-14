@@ -87,6 +87,9 @@ class OcptOnSetCardsState extends BlocStateForMixin<OcptOnSetCardsState> {
   /// Whether a write failed and the view has not told the person yet.
   final bool hasWriteError;
 
+  /// Get whether the change of card is open for the list of the cards, between two takes.
+  bool get isChangingBetweenTakes => subSheet == OcptOnSetCardsSubSheet.change && takeId == null;
+
   /// Class constructor
   const OcptOnSetCardsState({
     required this.segment,
@@ -129,9 +132,6 @@ class OcptOnSetCardsState extends BlocStateForMixin<OcptOnSetCardsState> {
   /// Get whether the change of card is open for the sheet of the devices of the take [takeId].
   bool isChangingForTake(String takeId) =>
       subSheet == OcptOnSetCardsSubSheet.change && this.takeId == takeId;
-
-  /// Get whether the change of card is open for the list of the cards, between two takes.
-  bool get isChangingBetweenTakes => subSheet == OcptOnSetCardsSubSheet.change && takeId == null;
 
   /// Copy this state, replacing the given fields. A nullable field is cleared by its `force…Value`
   /// flag, since null alone means "keep".

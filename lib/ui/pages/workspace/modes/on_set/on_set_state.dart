@@ -202,9 +202,6 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
   /// The date of each shooting day, by the day's id.
   late final Map<String, DateTime> dayDates = {for (final day in days) day.id: day.date};
 
-  /// Get the date of the day followed, or null when no day is.
-  DateTime? get followedDate => selectedDayId == null ? null : dayDates[selectedDayId];
-
   /// Whether the last shot of the selected day, in the order the schedule runs it, is validated.
   late final bool isLastShotValidated =
       lines.whereType<OcptOnSetShotLine>().lastOrNull?.shot.status == OcptShotStatus.shot;
@@ -219,14 +216,6 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     isLastShotValidated: isLastShotValidated,
   );
 
-  /// Get whether the crew notes the offload of its cards in the application.
-  bool get tracksMediaOffload => media.tracksMediaOffload;
-
-  /// Get how many cards are to be offloaded: those of [kind] when it is given, all of them
-  /// otherwise.
-  int toOffloadCount({OcptRecordingDeviceKind? kind}) =>
-      ocptMediaCardsToOffloadCount(mediaCardStates, kind: kind);
-
   /// Get the sound-only takes improvised on the selected day, in the order they were made.
   List<OcptTake> get soundOnlyTakesOfDay => [
     for (final take in soundOnlyTakes)
@@ -235,6 +224,12 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
 
   /// Get the live shooting days, in day order.
   List<OcptShootingDay> get days => schedule?.days ?? const [];
+
+  /// Get the date of the day followed, or null when no day is.
+  DateTime? get followedDate => selectedDayId == null ? null : dayDates[selectedDayId];
+
+  /// Get whether the crew notes the offload of its cards in the application.
+  bool get tracksMediaOffload => media.tracksMediaOffload;
 
   /// Get the day the mode follows, or null.
   OcptShootingDay? get selectedDay =>
@@ -414,6 +409,11 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
 
   /// Get the live takes of the shot [shotId], in take number order.
   List<OcptTake> takesOf(String shotId) => takesByShotId[shotId] ?? const [];
+
+  /// Get how many cards are to be offloaded: those of [kind] when it is given, all of them
+  /// otherwise.
+  int toOffloadCount({OcptRecordingDeviceKind? kind}) =>
+      ocptMediaCardsToOffloadCount(mediaCardStates, kind: kind);
 
   /// Copy this state, replacing the given fields. A nullable field is cleared by its `force…Value`
   /// flag, since null alone means "keep".

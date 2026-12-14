@@ -159,7 +159,15 @@ class _OcptOnSetCardChangeSheetState extends State<OcptOnSetCardChangeSheet> {
                   style: theme.textTheme.titleMedium,
                 ),
               ),
-              for (final state in widget.reusable) _row(context, state, isChoosable: true),
+              for (final state in widget.reusable)
+                _OcptOnSetCardChoiceRow(
+                  state: state,
+                  isChoosable: true,
+                  isSelected: state.card.id == widget.chosenCardId,
+                  currentDate: widget.currentDate,
+                  dayDates: widget.dayDates,
+                  onChosen: widget.onCardChosen,
+                ),
               if (widget.others.isNotEmpty)
                 SizedBox(
                   height: metrics.medium,
@@ -171,7 +179,14 @@ class _OcptOnSetCardChangeSheetState extends State<OcptOnSetCardChangeSheet> {
                 ),
               if (widget.isOthersOpen)
                 for (final state in widget.others)
-                  _row(context, state, isChoosable: state.status != OcptMediaCardStatus.inDevice),
+                  _OcptOnSetCardChoiceRow(
+                    state: state,
+                    isChoosable: state.status != OcptMediaCardStatus.inDevice,
+                    isSelected: state.card.id == widget.chosenCardId,
+                    currentDate: widget.currentDate,
+                    dayDates: widget.dayDates,
+                    onChosen: widget.onCardChosen,
+                  ),
               SizedBox(
                 height: metrics.medium,
                 child: ListTile(
@@ -257,24 +272,49 @@ class _OcptOnSetCardChangeSheetState extends State<OcptOnSetCardChangeSheet> {
       ],
     );
   }
+}
 
-  /// Build the row of the card [state], marked when it is the one chosen, and withheld when the
-  /// card cannot be chosen (it is in a device).
-  Widget _row(BuildContext context, OcptMediaCardState state, {required bool isChoosable}) {
+/// The row of a card in the change of card: a radio mark, the card and why it can or cannot be
+/// chosen. A card that cannot be chosen (it is in a device) is shown and withheld.
+class _OcptOnSetCardChoiceRow extends StatelessWidget {
+  /// Where the card stands.
+  final OcptMediaCardState state;
+
+  /// Whether the card can be chosen.
+  final bool isChoosable;
+
+  /// Whether the card is the one chosen.
+  final bool isSelected;
+
+  /// The date of the day followed, or null.
+  final DateTime? currentDate;
+
+  /// The date of each shooting day, by the day's id.
+  final Map<String, DateTime> dayDates;
+
+  /// Called with the card the person picked.
+  final ValueChanged<OcptMediaCardState> onChosen;
+
+  /// Class constructor
+  const _OcptOnSetCardChoiceRow({
+    required this.state,
+    required this.isChoosable,
+    required this.isSelected,
+    required this.currentDate,
+    required this.dayDates,
+    required this.onChosen,
+  });
+
+  /// Build the row as a [ListTile] one control high.
+  @override
+  Widget build(BuildContext context) {
     final tr = Tr.of(context);
-    final metrics = OcptOnSetMetrics.of(context);
-    final isSelected = state.card.id == widget.chosenCardId;
     final reason = state.status == OcptMediaCardStatus.reusable
         ? ocptOnSetCardReasonOf(tr, state)
-        : ocptOnSetCardStateLineOf(
-            tr,
-            state,
-            currentDate: widget.currentDate,
-            dayDates: widget.dayDates,
-          );
+        : ocptOnSetCardStateLineOf(tr, state, currentDate: currentDate, dayDates: dayDates);
 
     return SizedBox(
-      height: metrics.medium,
+      height: OcptOnSetMetrics.of(context).medium,
       child: ListTile(
         leading: Icon(isSelected ? Icons.radio_button_checked : Icons.radio_button_unchecked),
         title: Text(
@@ -284,7 +324,7 @@ class _OcptOnSetCardChangeSheetState extends State<OcptOnSetCardChangeSheet> {
         ),
         selected: isSelected,
         enabled: isChoosable,
-        onTap: isChoosable ? () => widget.onCardChosen(state) : null,
+        onTap: isChoosable ? () => onChosen(state) : null,
       ),
     );
   }
