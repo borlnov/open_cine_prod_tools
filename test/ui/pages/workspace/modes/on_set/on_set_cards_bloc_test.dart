@@ -221,6 +221,30 @@ void main() {
     expect(state.chosenCardId, media.cards[1].id);
   });
 
+  test('an empty card corrected between two takes is not said to leave for the offload', () async {
+    final (_, bloc, _) = await buildLoaded(cardCount: 3);
+    final media = await readMedia();
+    final device = media.devices.first;
+
+    bloc.add(OcptOnSetCardsChangeRequestedEvent(deviceId: device.id, cardId: media.cards[1].id));
+    await waitFor<OcptOnSetCardsState>(bloc, (state) => state.isChangingBetweenTakes);
+    bloc.add(const OcptOnSetCardsCardChangedEvent(reelLabel: 'A002'));
+    await waitFor<OcptOnSetCardsState>(bloc, (state) => state.departure?.cardLabel == 'Card 1');
+
+    // The second card was put in by mistake and shot nothing: the third one takes its reel over.
+    bloc.add(OcptOnSetCardsChangeRequestedEvent(deviceId: device.id, cardId: media.cards[2].id));
+    await waitFor<OcptOnSetCardsState>(bloc, (state) => state.isChangingBetweenTakes);
+    bloc.add(const OcptOnSetCardsCardChangedEvent(reelLabel: 'A002'));
+    final state = await waitFor<OcptOnSetCardsState>(
+      bloc,
+      (state) => state.subSheet == OcptOnSetCardsSubSheet.none,
+    );
+
+    expect(state.departure, isNull);
+    final after = await readMedia();
+    expect(after.loads.singleWhere((load) => load.label == 'A002').cardId, media.cards[2].id);
+  });
+
   test('no card at all can be chosen, and choosing one takes the other back', () async {
     final (_, bloc, takeId) = await buildLoaded();
     final media = await readMedia();

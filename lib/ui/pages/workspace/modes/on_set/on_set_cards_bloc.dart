@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/models/ocpt_recording_device.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_media_card_rules.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_pending_edits.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_media_card_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_cards_sub_sheet.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_reload_scope.dart';
@@ -663,11 +664,11 @@ class OcptOnSetCardsBloc
       return;
     }
 
-    final departure =
-        leaving != null &&
-            leavingCard != null &&
-            leavingCard.id != chosenId &&
-            leaving.offloadedAt == null
+    // An empty card that left has nothing to offload: its state says so once the data is read again.
+    final isToOffload = modeBloc.state.mediaCardStates.any(
+      (card) => card.card.id == leavingCardId && card.status == OcptMediaCardStatus.toOffload,
+    );
+    final departure = leaving != null && leavingCard != null && isToOffload
         ? OcptOnSetCardDeparture(
             cardLabel: leavingCard.label,
             reelLabel: leaving.label,

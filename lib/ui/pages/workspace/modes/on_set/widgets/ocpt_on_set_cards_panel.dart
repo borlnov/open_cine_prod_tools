@@ -244,6 +244,7 @@ class _OcptOnSetCardRecord extends StatelessWidget {
       onOffloaded:
           isEditable &&
               latest != null &&
+              latest.shootingDayId != null &&
               !isOffloaded &&
               (status == OcptMediaCardStatus.toOffload || status == OcptMediaCardStatus.inDevice)
           ? () =>
