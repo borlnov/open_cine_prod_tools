@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
 
 How a document leaves the app — and how the project itself does: the panel every mode reaches its
 exports from, the card grid that panel and the home page's `Import…` modal are both built on, the
-manager owning the twenty-three services, the door a foreign screenplay comes in through, and the
+manager owning the twenty-four services, the door a foreign screenplay comes in through, and the
 scenario coverage PDF. Each mode's own documents are described in that mode's file; the package a
 whole project travels as is `foundations.md`'s, this file covering only where the two gestures
 sit.
@@ -141,7 +141,7 @@ sit.
   same reason.
 
 - `OcptExportManager` (`lib/managers/export/`) owns getting a project's documents in and out of the
-  app: the native open dialog, and twenty-three services it owns — `OcptFountainIoService`
+  app: the native open dialog, and twenty-four services it owns — `OcptFountainIoService`
   (bytes ↔ text, suggested file names), `OcptScriptImportService` (the three importable formats in
   and Fountain text out, above), `OcptPdfExportService` (the screenplay PDF),
   `OcptShotListXlsxExportService` (which prints a sequence's planned sound-only takes after its image
@@ -152,13 +152,13 @@ sit.
   `OcptShootingPlanXlsxExportService`, `OcptDayOutOfDaysPdfService`,
   `OcptOneLineSchedulePdfService`, `OcptSidesPdfService`, `OcptBudgetQuotePdfService`,
   `OcptBudgetFinancingPlanPdfService`, `OcptBudgetCashJournalXlsxExportService`,
-  `OcptBudgetFinancialReportPdfService`, `OcptStoryboardPdfService` and `OcptFloorPlanPdfService`
-  (each described under its own mode below)
+  `OcptBudgetFinancialReportPdfService`, `OcptStoryboardPdfService`, `OcptFloorPlanPdfService` and
+  `OcptScriptReportPdfService` (each described under its own mode below)
   and `OcptSaveLocationService` (wraps `file_selector`'s `getSaveLocation`, a **direct** dependency
   kept in sync with the version `act_file_transfer_manager` already resolves transitively, for the
   native "save as" dialog every export goes through — no export ever writes to a default location
   silently; its `pickDirectory` is the same promise for the exports that write **several** files).
-  The fourteen PDF services share one `OcptCourierPrimeFontsLoader` (handed to each by the manager,
+  The fifteen PDF services share one `OcptCourierPrimeFontsLoader` (handed to each by the manager,
   so the 4 embedded TTFs are decoded once) and one `OcptScriptPagePainter` — the two script exports
   **and the sides** for the positioned line drawing the three of them start from, the breakdown
   sheets, the contact list and the table-shaped schedule documents for its metrics and fonts alone,
@@ -175,9 +175,9 @@ sit.
 - **On mobile, the write funnel hands the bytes to the OS share sheet instead of a picked save
   location.** `file_selector`'s `getSaveLocation`/`getDirectoryPath` have no Android or iOS
   implementation, so `OcptExportWriteService`'s single write funnel (which `OcptExportManager`
-  owns, and which its `OcptDocumentExportOps`, `OcptBudgetExportOps` and `OcptScheduleExportOps`
-  write through) branches on `PlatformManager.isMobile` (`foundations.md`): desktop keeps
-  `getSaveLocation`/`getDirectoryPath` → `File.writeAsBytes`
+  owns, and which its `OcptDocumentExportOps`, `OcptBudgetExportOps`, `OcptScheduleExportOps` and
+  `OcptOnSetExportOps` write through) branches on `PlatformManager.isMobile` (`foundations.md`):
+  desktop keeps `getSaveLocation`/`getDirectoryPath` → `File.writeAsBytes`
   unchanged, mobile writes the bytes to a `path_provider` temp file and hands it — every file at
   once, for the folder-batch exports — to `OcptShareService` (`lib/managers/export/services/`, a
   thin `share_plus` wrapper reached through the manager rather than `globalGetIt()`, so a test can
@@ -195,6 +195,21 @@ sit.
   Uint8List>` rather than throwing when `excel_community` cannot encode it; the manager logs that
   and answers a third outcome, `OcptExportFailed`, before any save dialog opens, which each mode's
   bloc words with its own failed-export notice, where a null stays a silent cancellation.
+
+- The script supervisor's report is the on-set mode's one document (`on-set.md` for what it holds).
+  `OcptScriptReportPdfService` (`lib/managers/export/services/`, helped by the `ocpt_script_report_*`
+  files beside it) sets a model built beforehand, `OcptScriptReport` (`lib/models/rules/`), and
+  takes no data of its own: the mode's export bloc builds the model from what the mode holds with
+  `ocptBuildScriptReport`, and the manager only types it. It is **landscape and black on white**
+  whatever the theme, one `MultiPage` per shooting day with a running head and a footer counting
+  pages across the whole document, title page included. A shot is a heading above a table; a long
+  one is cut into chunks, each wrapped in `pw.Inseparable` (a `Padding` forwards `canSpan` to its
+  child, so only `Inseparable` keeps a heading with its first rows) and headed `code · continued`
+  on the next page. The ring of a circled take is a drawn shape, since Courier Prime has no
+  `○`. `OcptOnSetExportOps.exportScriptReport` writes it through the save dialog like every other
+  PDF, and `scriptReportFileName` appends the day tag when a single day is printed. Every word
+  comes in through `OcptScriptReportLabels` and `OcptScriptReportWording`, built by the mode from
+  `Tr`.
 
 - **Dual dialogue** is set side by side by the painter and the coverage alike (ADR 0035):
   `OcptScriptPagePainter` draws every cell of a row (`FountainScriptLine.cells`) at the box of its

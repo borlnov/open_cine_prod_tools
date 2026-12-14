@@ -422,6 +422,13 @@ Following the shoot from the set: which shot is being shot today, and whether it
 - **Shown shot.** The banner and the body are about `OcptOnSetState.shownShot`: the shot looked at
   while there is one, else the current one. Looking at another shot never changes the current
   shot; `Make it the current shot` does, and `Live ▸` (the band, or the bottom bar) goes back.
+- **`OcptOnSetExportBloc` (the export).** It builds the script supervisor's report and writes it,
+  and holds only the outcome of the last export (`OcptOnSetIoNotice`), which the mode words and
+  shows through `ocptShowNotice`. It flushes the mode through `flushAllPendingWrites` first, reads
+  the data the mode bloc holds (`plan`, the takes, the tags, the media, the notes, the photos, the
+  places), and a cancelled save dialog reports nothing. The mode bloc also mixes
+  `MixinOcptProjectPackageBloc` in, so the panel's standing project card works here as in every
+  other mode, and it reads the page setup (`ocptLoadPageSetup`) with the plan.
 - **Read-only preview.** A gesture that writes is withheld, not disabled, under a read-only
   preview: the widgets take null callbacks.
 
@@ -675,6 +682,39 @@ when the push at once stops working and never because the machine was slow.
   a gold ring (`OcptCircledNumber`). The colours are in `lib/constants/ocpt_take_marks_palette.dart`
   and the theme; no mark relies on colour alone.
 - No check mark icon is used any more: a followed day and a validated shot say it in words.
+
+## The script supervisor's report
+
+The mode's `Export` panel (every role sees it, and the phone folds it into the `⋮`) offers one
+document, the script supervisor's report: a landscape PDF, one part per shooting day, with every
+take of every shot in the order it was shot. The card is greyed with its reason while the project
+holds no take at all, and stays offered under a read-only preview, an export only reading.
+
+- **The options dialog** asks for the days (`Day D2`, the day the mode follows and the default;
+  `All days`, every day that has a take; `Choose days`, a list, the export disabled while none is
+  ticked; a project with a single day shows no choice), the order of the shots (`Shooting order`,
+  ticked, and `Script order`, unticked, the export disabled while neither is), the page format and
+  the title page. The title page follows the days until the user touches it: off for one day, on
+  for several.
+- **The model** is pure (`lib/models/rules/ocpt_script_report*.dart`, entered through
+  `ocptBuildScriptReport`) and reads an `OcptScriptReportSource` made of what the mode holds. Set
+  names come from `OcptOnSetPlaces`, the plan snapshot of this mode having empty catalogues. A shot
+  of the plan that is missing from the shot lists is skipped.
+- **Each shot** lists its takes with the circle, the verdict, the time, the length, the tags and
+  one cell per recording device (the reel and file, and the opinion), then the notes. A device with
+  no reel is left out of the summary. A take of a planned or improvised sound-only shot sits under
+  its shot when it is printed, else after the last printed shot of its sequence, else in the
+  closing list of sound-only takes; a take that is neither picture nor line (an atmosphere, a
+  wild track) always goes to that closing list. A MOS take with no recorder column says `no sound`
+  in its notes.
+- **Both orders.** Shooting order prints the days one after the other with the shots as they were
+  shot, a retaken shot appearing where it was retaken; script order prints, on its own page, the
+  shots in the screenplay's order, with the takes of a shot gathered over every day it was shot.
+  A continuity note appears at each occurrence in shooting order and once in script order; a
+  sequence note after the last printed shot of the sequence.
+- **The summary** of a day counts the picture takes, the sound-only ones, the false starts and the
+  incomplete takes, the useful time against the planned time, and the reels still to offload (a
+  reel on a card not yet offloaded). A count at zero is not printed.
 
 ## What is not here
 
