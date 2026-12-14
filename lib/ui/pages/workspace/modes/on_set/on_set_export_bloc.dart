@@ -91,21 +91,19 @@ class OcptOnSetExportBloc
         shareAnchor: event.shareAnchor,
       );
       // The user cancelled the save dialog (a null outcome): nothing is reported.
-      if (outcome == null) {
-        return;
+      if (outcome != null) {
+        emitter(
+          state.copyWithIoNotice(
+            ioNotice: outcome is OcptExportFailed
+                ? const OcptOnSetIoNotice(kind: OcptOnSetIoNoticeKind.scriptReportExportFailed)
+                : OcptOnSetIoNotice(
+                    kind: OcptOnSetIoNoticeKind.scriptReportExportSucceeded,
+                    path: outcome.savedPath,
+                    wasShared: outcome.wasShared,
+                  ),
+          ),
+        );
       }
-
-      emitter(
-        state.copyWithIoNotice(
-          ioNotice: outcome is OcptExportFailed
-              ? const OcptOnSetIoNotice(kind: OcptOnSetIoNoticeKind.scriptReportExportFailed)
-              : OcptOnSetIoNotice(
-                  kind: OcptOnSetIoNoticeKind.scriptReportExportSucceeded,
-                  path: outcome.savedPath,
-                  wasShared: outcome.wasShared,
-                ),
-        ),
-      );
     } catch (error, stackTrace) {
       _logger.e(
         "A problem occurred when tried to export the script supervisor's report: "
