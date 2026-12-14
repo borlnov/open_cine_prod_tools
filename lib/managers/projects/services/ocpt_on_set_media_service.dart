@@ -927,16 +927,23 @@ class OcptOnSetMediaService extends AbsOcptService {
         shootingDayId: take.shootingDayId,
       );
     } else {
-      final latest = ocptLatestReel(await OcptTakeMediaOps.liveLoadsOf(database, deviceId));
-      final loadId = await OcptTakeMediaOps.writeLoad(
-        database: database,
-        stamps: stamps,
-        deviceId: deviceId,
-        label: latest != null && latest.offloadedAt != null
-            ? ocptNextReelLabel(latest.label)
-            : ocptFirstReelLabel(device.label),
-        shootingDayId: take.shootingDayId,
-      );
+      final loads = await OcptTakeMediaOps.liveLoadsOf(database, deviceId);
+      final loadId = ocptLatestReel(loads)?.offloadedAt != null
+          ? await OcptTakeMediaOps.reelAfterOffload(
+              database: database,
+              stamps: stamps,
+              deviceId: deviceId,
+              loads: loads,
+              shootingDayId: take.shootingDayId,
+              nextLabelOf: ocptNextReelLabel,
+            )
+          : await OcptTakeMediaOps.writeLoad(
+              database: database,
+              stamps: stamps,
+              deviceId: deviceId,
+              label: ocptFirstReelLabel(device.label),
+              shootingDayId: take.shootingDayId,
+            );
       await OcptTakeMediaOps.writeFreshLine(
         database: database,
         stamps: stamps,

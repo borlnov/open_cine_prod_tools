@@ -211,8 +211,8 @@ class OcptOnSetMediaCardsService extends AbsOcptService {
   /// - Otherwise the reel [reelLabel] is opened with the card and the take's line moves to it,
   ///   unverified again, its counter restarting as `startNewReel` does.
   /// - With [isNotFormatted], [reelLabel] is not read: the card goes back to its latest reel, which
-  ///   carries on instead of a new one opening. A reel that was offloaded is no longer, since it
-  ///   receives files again. A card with no reel writes nothing.
+  ///   carries on instead of a new one opening and is the device's latest reel again. A reel that
+  ///   was offloaded is no longer, since it receives files again. A card with no reel writes nothing.
   ///
   /// A card of another kind than the device, a card or device that is gone, and a take with no line
   /// for the device write nothing.
@@ -435,16 +435,20 @@ class OcptOnSetMediaCardsService extends AbsOcptService {
     final reel = await (database.select(
       database.ocptMediaLoadsTable,
     )..where((table) => table.id.equals(latest.id))).getSingle();
-    if (reel.offloadedAt != null || reel.backupCount != 0 || reel.offloadedBy.isNotEmpty) {
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptMediaLoadsTable,
-        rowId: reel.id,
-        current: reel,
-        next: reel.copyWith(offloadedAt: const Value(null), offloadedBy: '', backupCount: 0),
-        stamps: stamps,
-      );
-    }
+    // The card enters the device again, so its reel is the device's latest one from now on.
+    await OcptRowStampService.writeAndStamp(
+      database: database,
+      table: database.ocptMediaLoadsTable,
+      rowId: reel.id,
+      current: reel,
+      next: reel.copyWith(
+        mountedAt: DateTime.now().toUtc(),
+        offloadedAt: const Value(null),
+        offloadedBy: '',
+        backupCount: 0,
+      ),
+      stamps: stamps,
+    );
     await OcptRowStampService.writeAndStamp(
       database: database,
       table: database.ocptTakeMediaTable,

@@ -107,11 +107,15 @@ Following the shoot from the set: which shot is being shot today, and whether it
     `addReelCopy`, `setReelOffloadedBy` and `undoLastReelAction` (a copy taken back, then the
     offload). An action with nothing to act on writes nothing. `OcptOnSetMediaService.loadMedia`
     reads the live cards and the option into `OcptOnSetMedia`.
-  - **The reel after an offload.** A reel that is offloaded is no longer its device's current
-    reel, so the next take of that device opens the following one by itself (`A003` gives `A004`,
-    first clip `C001`, no card, number unverified; a recorder opens its next folder of the day,
-    `261209-2`, its file number running on as it does without it). It holds for a new take, for a
-    camera added to a take and for the first take of a camera. Every other pre-fill is unchanged.
+  - **The reel after an offload.** A take carries on the reel of the device's previous line, unless
+    that reel is offloaded: it then opens the following one by itself (`A003` gives `A004`, first
+    clip `C001`, no card, number unverified; a recorder opens its next folder of the day,
+    `261209-2`, its file number running on as it does without it). A later reel still open, left by
+    a deleted take, is taken first, and a label the device already carries is passed over
+    (`OcptTakeMediaOps.reelAfterOffload`). A card put back "not formatted" makes its reel the
+    latest of the device again (`mountedAt` moves), so the takes after it stay there. It holds for
+    a new take, for a camera added to a take and for the first take of a camera. Every other
+    pre-fill is unchanged.
 - **Sound-only takes.** A take is a `picture` or a `soundOnly` one (`takes.kind`, `OcptTakeKind`).
   A sound-only take also carries its nature (`soundOnlyKind`: lines, ambience, room tone, effect),
   a free `label`, and what it is attached to: a shot (`shotId`) and one of its takes

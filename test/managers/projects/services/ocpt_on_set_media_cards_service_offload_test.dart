@@ -12,6 +12,8 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_se
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recording_device.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_media_card_rules.dart';
+import 'package:open_cine_prod_tools/types/ocpt_media_card_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 
 import '../../../ocpt_result_expectations.dart';
@@ -247,6 +249,89 @@ void main() {
 
       final after = await read();
       expect(after.loadOf(after.lineOf(second, camera.id)!.loadId)!.label, "A003");
+    });
+
+    test("a take deleted after the offload leaves its reel to the next take", () async {
+      final first = await recordTake();
+      final state = await read();
+      final camera = deviceOfKind(state, OcptRecordingDeviceKind.camera);
+      final recorder = deviceOfKind(state, OcptRecordingDeviceKind.soundRecorder);
+      for (final device in [camera, recorder]) {
+        await cards
+            .markReelOffloaded(
+              database: database,
+              reelId: state.lineOf(first, device.id)!.loadId!,
+              offloadedBy: "A",
+            )
+            .okOrFail;
+      }
+      final second = await recordTake();
+      await onSet.deleteTake(database: database, takeId: second).okOrFail;
+
+      final third = await recordTake();
+
+      final after = await read();
+      final line = after.lineOf(third, camera.id)!;
+      expect(after.loadOf(line.loadId)!.label, "A002");
+      expect(line.fileNumber, "C001");
+      expect(after.loadOf(after.lineOf(third, recorder.id)!.loadId)!.label, "260810-2");
+    });
+
+    test("a card put back unformatted is shot on until it is offloaded again", () async {
+      final first = await recordTake();
+      final camera = deviceOfKind(await read(), OcptRecordingDeviceKind.camera);
+      await cards
+          .createCard(database: database, kind: OcptRecordingDeviceKind.camera, label: "Carte 1")
+          .okOrFail;
+      final cardId = (await read()).cards.single.id;
+      await cards
+          .putCardInDevice(
+            database: database,
+            takeId: first,
+            deviceId: camera.id,
+            cardId: cardId,
+            reelLabel: "A001",
+          )
+          .okOrFail;
+      final second = await recordTake();
+      await media
+          .startNewReel(database: database, takeId: second, deviceId: camera.id, reelLabel: "A002")
+          .okOrFail;
+      final secondReelId = await reelIdOf(second, OcptRecordingDeviceKind.camera);
+      final third = await recordTake();
+      await cards
+          .putCardInDevice(
+            database: database,
+            takeId: third,
+            deviceId: camera.id,
+            cardId: cardId,
+            reelLabel: "",
+            isNotFormatted: true,
+          )
+          .okOrFail;
+      await cards
+          .markReelOffloaded(database: database, reelId: secondReelId, offloadedBy: "A")
+          .okOrFail;
+
+      final fourth = await recordTake();
+
+      final state = await read();
+      final reelId = state.lineOf(fourth, camera.id)!.loadId!;
+      expect(state.loadOf(reelId)!.label, "A001");
+      expect(
+        ocptMediaCardStateOf(
+          card: state.cards.single,
+          loads: state.loads,
+          devices: state.devices,
+        ).status,
+        OcptMediaCardStatus.inDevice,
+      );
+
+      // `A002` is taken, so the reel after `A001` is `A003`.
+      await cards.markReelOffloaded(database: database, reelId: reelId, offloadedBy: "A").okOrFail;
+      final fifth = await recordTake();
+      final after = await read();
+      expect(after.loadOf(after.lineOf(fifth, camera.id)!.loadId)!.label, "A003");
     });
 
     test("a reel that was not offloaded is carried on exactly as before", () async {
