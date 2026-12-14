@@ -212,7 +212,8 @@ class OcptOnSetMediaCardsService extends AbsOcptService {
   ///   unverified again, its counter restarting as `startNewReel` does.
   /// - With [isNotFormatted], [reelLabel] is not read: the card goes back to its latest reel, which
   ///   carries on instead of a new one opening and is the device's latest reel again. A reel that
-  ///   was offloaded is no longer, since it receives files again. A card with no reel writes nothing.
+  ///   was offloaded is no longer, since it receives files again.
+  ///   A card with no reel writes nothing.
   ///
   /// A card of another kind than the device, a card or device that is gone, and a take with no line
   /// for the device write nothing.
