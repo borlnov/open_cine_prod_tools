@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:act_platform_manager/act_platform_manager.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,15 +12,24 @@ import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_picker.dart';
+import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_export_entry.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_export_pick.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_export_document.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_photo_rejection.dart';
+import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_package_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_all_shots_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_cards_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_cards_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_cards_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_export_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_export_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_export_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_state.dart';
@@ -48,11 +59,16 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_take
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_conflict_host.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_script_report_export_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_status_bar_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_view.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_export_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_shell.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_project_package_missing_files_confirm.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_project_package_notice_message.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_script_report_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 
 /// The on-set production mode: following the shoot from the set, one shot at a time.
@@ -144,6 +160,10 @@ class OcptOnSetMode extends StatelessWidget {
       BlocProvider(
         lazy: false,
         create: (context) => OcptOnSetAllShotsBloc(modeBloc: context.read<OcptOnSetBloc>()),
+      ),
+      BlocProvider(
+        lazy: false,
+        create: (context) => OcptOnSetExportBloc(modeBloc: context.read<OcptOnSetBloc>()),
       ),
     ],
     child: OcptOnSetConflictHost(
@@ -254,6 +274,29 @@ class OcptOnSetMode extends StatelessWidget {
               );
             },
           ),
+          BlocListener<OcptOnSetExportBloc, OcptOnSetExportState>(
+            listenWhen: (previous, current) =>
+                previous.ioNotice != current.ioNotice && current.ioNotice != null,
+            listener: (context, state) {
+              final notice = state.ioNotice!;
+              final tr = Tr.of(context);
+              ocptShowNotice(context, switch (notice.kind) {
+                OcptOnSetIoNoticeKind.scriptReportExportSucceeded =>
+                  notice.wasShared
+                      ? tr.exportSharedMessage
+                      : tr.scriptReportExportSuccess(notice.path ?? ""),
+                OcptOnSetIoNoticeKind.scriptReportExportFailed => tr.scriptReportExportFailed,
+              }, isError: notice.kind.isFailure);
+              context.read<OcptOnSetExportBloc>().add(const OcptOnSetIoNoticeDismissedEvent());
+            },
+          ),
+          BlocListener<OcptOnSetBloc, OcptOnSetState>(
+            listenWhen: (previous, current) =>
+                (previous.projectPackagePendingExport == null &&
+                    current.projectPackagePendingExport != null) ||
+                (previous.projectPackageNotice == null && current.projectPackageNotice != null),
+            listener: _onPackageStateChanged,
+          ),
         ],
         child: _OnSetShell(
           metrics:
@@ -265,6 +308,43 @@ class OcptOnSetMode extends StatelessWidget {
       ),
     ),
   );
+
+  /// Ask about the files a project package would miss, or tell how the package export ended.
+  void _onPackageStateChanged(BuildContext context, OcptOnSetState state) {
+    final pendingExport = state.projectPackagePendingExport;
+    if (pendingExport != null) {
+      context.read<OcptOnSetBloc>().add(const OcptProjectPackageMissingFilesAskDismissedEvent());
+      unawaited(_askAboutMissingPackagedFiles(context, pendingExport));
+    }
+
+    final notice = state.projectPackageNotice;
+    if (notice != null) {
+      ocptShowNotice(
+        context,
+        ocptProjectPackageNoticeMessage(context, notice),
+        isError: notice.kind.isFailure,
+      );
+      context.read<OcptOnSetBloc>().add(const OcptProjectPackageNoticeDismissedEvent());
+    }
+  }
+
+  /// {@macro open_cine_prod_tools.packageMissingFilesDialogFlow}
+  Future<void> _askAboutMissingPackagedFiles(
+    BuildContext context,
+    OcptProjectPackagePreflight preflight,
+  ) async {
+    final bloc = context.read<OcptOnSetBloc>();
+    final confirmed = await ocptAskAboutMissingPackagedFiles(context, preflight);
+    if (confirmed != true || !context.mounted) {
+      return;
+    }
+
+    bloc.add(
+      OcptProjectPackageExportConfirmedEvent(
+        fileTypeLabel: Tr.of(context).projectPackageFileTypeLabel,
+      ),
+    );
+  }
 }
 
 /// The shell of [OcptOnSetMode], separated from it so [OcptOnSetMode] only wires the blocs up.
@@ -293,6 +373,7 @@ class _OnSetShell extends StatelessWidget {
         isReadOnly: state.isReadOnly,
         onBack: () => modeBloc.add(const OcptOnSetBackRequestedEvent()),
         modeLabel: tr.workspaceModeLabelOnSet,
+        onExportRequested: (anchor) => unawaited(_requestExport(context, state, anchor)),
         toolbarActions: [
           if (day != null)
             Tooltip(
@@ -316,4 +397,60 @@ class _OnSetShell extends StatelessWidget {
       );
     },
   );
+
+  /// Offer the report in the `Export` panel, then the options dialog, then dispatch the export,
+  /// resolving here every localized string the document carries.
+  Future<void> _requestExport(BuildContext context, OcptOnSetState state, Rect? anchor) async {
+    final tr = Tr.of(context);
+    final modeBloc = context.read<OcptOnSetBloc>();
+    final exportBloc = context.read<OcptOnSetExportBloc>();
+    final picked = await OcptWorkspaceExportDialog.show<OcptOnSetExportDocument>(
+      context,
+      title: tr.onSetExportPanelTitle,
+      message: tr.onSetExportPanelMessage,
+      entries: [
+        OcptWorkspaceExportEntry<OcptOnSetExportDocument>(
+          value: OcptOnSetExportDocument.scriptReport,
+          title: tr.scriptReportDocumentTitle,
+          description: tr.scriptReportCardDescription,
+          formatLabel: "PDF",
+          unavailableReason: state.hasAnyTake ? null : tr.scriptReportNoTakeReason,
+        ),
+      ],
+      isPreviewingVersion: state.isReadOnly,
+    );
+    if (picked == null || !context.mounted) {
+      return;
+    }
+
+    switch (picked) {
+      case OcptWorkspaceExportDocumentPick<OcptOnSetExportDocument>():
+        final options = await OcptOnSetScriptReportExportDialog.show(
+          context,
+          current: state.pageSetup,
+          days: state.daysWithTakes,
+          followedDay: state.selectedDay,
+        );
+        if (options == null || !context.mounted) {
+          return;
+        }
+
+        exportBloc.add(
+          OcptOnSetScriptReportExportRequestedEvent(
+            options: options,
+            labels: ocptScriptReportLabelsOf(
+              tr,
+              locale: Localizations.localeOf(context).toString(),
+            ),
+            wording: ocptScriptReportWordingOf(tr, tags: state.tags, media: state.media),
+            fileTypeLabel: tr.scheduleExportFileTypeLabel,
+            shareAnchor: anchor,
+          ),
+        );
+      case OcptWorkspaceExportProjectPackagePick<OcptOnSetExportDocument>():
+        modeBloc.add(
+          OcptProjectPackageExportRequestedEvent(fileTypeLabel: tr.projectPackageFileTypeLabel),
+        );
+    }
+  }
 }

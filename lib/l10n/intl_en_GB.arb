@@ -24344,5 +24344,83 @@
         "type": "int"
       }
     }
+  },
+  "onSetExportPanelTitle": "Export the shoot",
+  "@onSetExportPanelTitle": {
+    "description": "Title of the on-set mode's export panel",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetExportPanelMessage": "The paperwork drawn from the takes of the shoot.",
+  "@onSetExportPanelMessage": {
+    "description": "Sentence under the title of the on-set mode's export panel",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportDaysDay": "Day {day}",
+  "@scriptReportDaysDay": {
+    "description": "Choice of the options dialog: the day the mode follows",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "scriptReportDaysAll": "All days",
+  "@scriptReportDaysAll": {
+    "description": "Choice of the options dialog: every day that has a take",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportDaysPick": "Choose days",
+  "@scriptReportDaysPick": {
+    "description": "Choice of the options dialog: days ticked in a list",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportOrderLabel": "Order of the shots",
+  "@scriptReportOrderLabel": {
+    "description": "Label of the order choices of the options dialog",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportOrderShooting": "Shooting order",
+  "@scriptReportOrderShooting": {
+    "description": "Choice: shots in the order they were shot, day by day",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportOrderScript": "Script order",
+  "@scriptReportOrderScript": {
+    "description": "Choice: shots in the order of the screenplay",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportExportSuccess": "Report exported to {path}",
+  "@scriptReportExportSuccess": {
+    "description": "Message shown once the report was written",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "scriptReportExportFailed": "The report could not be exported. Check that the file isn't open in another application.",
+  "@scriptReportExportFailed": {
+    "description": "Error shown when the report export failed",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
   }
 }

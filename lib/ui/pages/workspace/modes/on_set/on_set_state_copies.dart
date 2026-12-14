@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_note.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_photo.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_places.dart';
+import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
@@ -46,6 +47,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     List<OcptOnSetPhoto> photos = const [],
     String projectFilePath = "",
     Map<String, String> scriptTexts = const {},
+    OcptPageSetup pageSetup = const OcptPageSetup.standard(),
     required String? selectedDayId,
     required OcptOnSetTextSize textSize,
     required OcptOnSetRole role,
@@ -70,6 +72,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     photos: photos,
     projectFilePath: projectFilePath,
     scriptTexts: scriptTexts,
+    pageSetup: pageSetup,
     selectedDayId: selectedDayId,
     forceSelectedDayIdValue: true,
     forceConsultedShotIdValue: true,
@@ -109,6 +112,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     List<OcptFloorPlanSnapshot>? floorPlans,
     List<OcptElement>? elements,
     Map<String, String>? scriptTexts,
+    OcptPageSetup? pageSetup,
     required String? replacementDayId,
     required bool isDayDropped,
     required bool isConsultedShotDropped,
@@ -124,6 +128,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
       floorPlans: floorPlans,
       elements: elements,
       scriptTexts: scriptTexts,
+      pageSetup: pageSetup,
       selectedDayId: replacementDayId,
       forceSelectedDayIdValue: isDayDropped,
       forceConsultedShotIdValue: isSelectionDropped,

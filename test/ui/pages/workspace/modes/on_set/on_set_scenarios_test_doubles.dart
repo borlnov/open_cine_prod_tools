@@ -4,6 +4,7 @@
 
 import 'dart:io';
 
+import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +12,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
@@ -19,9 +21,13 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_phot
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_picker.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_export_outcome.dart';
+import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
+import 'package:open_cine_prod_tools/models/ocpt_script_report_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_script_report.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
@@ -61,6 +67,72 @@ class OnSetScenarioRouterManager extends OcptRouterManager {
   }
 }
 
+/// What the on-set mode handed to the export of the script supervisor's report.
+class OnSetRecordedReportExport {
+  /// The report built from what the mode holds.
+  final OcptScriptReport report;
+
+  /// The page setup the report was typeset with.
+  final OcptPageSetup pageSetup;
+
+  /// The project name the export was handed.
+  final String projectName;
+
+  /// Whether the report carries a title page.
+  final bool includeTitlePage;
+
+  /// Class constructor
+  const OnSetRecordedReportExport({
+    required this.report,
+    required this.pageSetup,
+    required this.projectName,
+    required this.includeTitlePage,
+  });
+}
+
+/// An export manager answering the report export with a saved file, and recording what it was
+/// handed.
+class OnSetRecordingExportManager extends OcptExportManager {
+  /// Every report export run, in order.
+  final List<OnSetRecordedReportExport> exports = [];
+
+  /// Whether the next export throws instead of answering.
+  bool shouldFail = false;
+
+  /// Whether the next export answers as if the user had cancelled the dialog.
+  bool shouldCancel = false;
+
+  /// Class constructor
+  OnSetRecordingExportManager() : super(fileSelectorManager: const FileSelectorManager());
+
+  /// Record the export, and answer as [shouldFail] and [shouldCancel] say.
+  @override
+  Future<OcptExportOutcome?> exportScriptReport({
+    required OcptScriptReport report,
+    required OcptPageSetup pageSetup,
+    required OcptScriptReportLabels labels,
+    required String projectName,
+    required bool includeTitlePage,
+    required String fileTypeLabel,
+    Rect? shareAnchor,
+  }) async {
+    if (shouldFail) {
+      throw StateError("The export was set to fail");
+    }
+
+    exports.add(
+      OnSetRecordedReportExport(
+        report: report,
+        pageSetup: pageSetup,
+        projectName: projectName,
+        includeTitlePage: includeTitlePage,
+      ),
+    );
+
+    return shouldCancel ? null : const OcptExportSaved("/tmp/report.pdf");
+  }
+}
+
 /// The shared set-up of the on-set mode scenarios: the global managers, one temporary project per
 /// scenario, the way a scenario mounts the mode and reads the database back.
 class OnSetScenarioHarness {
@@ -72,6 +144,9 @@ class OnSetScenarioHarness {
 
   /// The router the mode navigates through.
   final routerManager = OnSetScenarioRouterManager();
+
+  /// The export manager the mode hands its documents to.
+  final exportManager = OnSetRecordingExportManager();
 
   /// The folder holding the current scenario's project file.
   late Directory tempDir;
@@ -99,7 +174,8 @@ class OnSetScenarioHarness {
     OcptGlobalManager.instance.managers
       ..registerSingleton<OcptPropertiesManager>(propertiesManager)
       ..registerSingleton<OcptProjectsManager>(projectsManager)
-      ..registerSingleton<OcptRouterManager>(routerManager);
+      ..registerSingleton<OcptRouterManager>(routerManager)
+      ..registerSingleton<OcptExportManager>(exportManager);
   }
 
   /// Reset the preferences, then create a fresh project holding the scenario screenplay.
@@ -107,6 +183,9 @@ class OnSetScenarioHarness {
     await propertiesManager.onSetTextSize.store(OcptOnSetTextSize.normal);
     await propertiesManager.onSetRole.store(OcptOnSetRole.scriptSupervisor);
     routerManager.popCount = 0;
+    exportManager.exports.clear();
+    exportManager.shouldFail = false;
+    exportManager.shouldCancel = false;
     routerManager.isNavigatorMounted = false;
 
     tempDir = await Directory.systemTemp.createTemp("ocpt_on_set_scenarios_");

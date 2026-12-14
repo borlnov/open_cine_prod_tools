@@ -14,6 +14,10 @@ import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_note.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_photo.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_places.dart';
+import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
+import 'package:open_cine_prod_tools/models/ocpt_project_package_notice.dart';
+import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
+import 'package:open_cine_prod_tools/models/ocpt_project_package_target.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_plan_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
@@ -37,6 +41,7 @@ import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_mode_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_project_package_state.dart';
 
 export 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state_copies.dart';
 
@@ -48,7 +53,7 @@ export 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_stat
 /// ([consultedShotId]), the one looked at. The current shot is the day's `active_shots` row, shared
 /// with every device; the shot looked at is this device's alone.
 class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
-    with MixinOcptModeState<OcptOnSetState> {
+    with MixinOcptModeState<OcptOnSetState>, MixinOcptProjectPackageState<OcptOnSetState> {
   /// Whether the mode is still reading the project.
   final bool isLoading;
 
@@ -149,6 +154,21 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
   /// Why the selection moved last.
   final OcptOnSetSelectionCause selectionCause;
 
+  /// The page format and margins the exported documents are typeset with.
+  final OcptPageSetup pageSetup;
+
+  /// {@macro open_cine_prod_tools.MixinOcptProjectPackageState.projectPackagePendingExport}
+  @override
+  final OcptProjectPackagePreflight? projectPackagePendingExport;
+
+  /// {@macro open_cine_prod_tools.MixinOcptProjectPackageState.projectPackageNotice}
+  @override
+  final OcptProjectPackageNotice? projectPackageNotice;
+
+  /// {@macro open_cine_prod_tools.MixinOcptProjectPackageState.projectPackagePendingExportTarget}
+  @override
+  final OcptProjectPackageTarget? projectPackagePendingExportTarget;
+
   /// What the schedule and the shot lists give together, built once on first read.
   ///
   /// The catalogues the schedule's own alerts read (locations, cast, address book) are left empty:
@@ -222,6 +242,24 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
       if (take.shootingDayId == selectedDayId) take,
   ];
 
+  /// Tell whether the project holds a take at all, of a shot or improvised sound only.
+  bool get hasAnyTake =>
+      soundOnlyTakes.isNotEmpty || takesByShotId.values.any((takes) => takes.isNotEmpty);
+
+  /// Get the live shooting days that hold at least one take, in day order.
+  List<OcptShootingDay> get daysWithTakes {
+    final dayIds = {
+      for (final takes in takesByShotId.values)
+        for (final take in takes) take.shootingDayId,
+      for (final take in soundOnlyTakes) take.shootingDayId,
+    };
+
+    return [
+      for (final day in days)
+        if (dayIds.contains(day.id)) day,
+    ];
+  }
+
   /// Get the live shooting days, in day order.
   List<OcptShootingDay> get days => schedule?.days ?? const [];
 
@@ -290,6 +328,10 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     this.photos = const [],
     this.projectFilePath = "",
     this.scriptTexts = const {},
+    this.pageSetup = const OcptPageSetup.standard(),
+    this.projectPackagePendingExport,
+    this.projectPackageNotice,
+    this.projectPackagePendingExportTarget,
     required this.selectedDayId,
     required this.consultedShotId,
     required this.panel,
@@ -325,6 +367,10 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
       photos = const [],
       projectFilePath = "",
       scriptTexts = const {},
+      pageSetup = const OcptPageSetup.standard(),
+      projectPackagePendingExport = null,
+      projectPackageNotice = null,
+      projectPackagePendingExportTarget = null,
       selectedDayId = null,
       consultedShotId = null,
       panel = OcptOnSetPanel.none,
@@ -439,6 +485,13 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     List<OcptOnSetPhoto>? photos,
     String? projectFilePath,
     Map<String, String>? scriptTexts,
+    OcptPageSetup? pageSetup,
+    OcptProjectPackagePreflight? projectPackagePendingExport,
+    bool forceProjectPackagePendingExportValue = false,
+    OcptProjectPackageNotice? projectPackageNotice,
+    bool forceProjectPackageNoticeValue = false,
+    OcptProjectPackageTarget? projectPackagePendingExportTarget,
+    bool forceProjectPackagePendingExportTargetValue = false,
     String? selectedDayId,
     bool forceSelectedDayIdValue = false,
     String? consultedShotId,
@@ -474,6 +527,17 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     photos: photos ?? this.photos,
     projectFilePath: projectFilePath ?? this.projectFilePath,
     scriptTexts: scriptTexts ?? this.scriptTexts,
+    pageSetup: pageSetup ?? this.pageSetup,
+    projectPackagePendingExport:
+        projectPackagePendingExport ??
+        (forceProjectPackagePendingExportValue ? null : this.projectPackagePendingExport),
+    projectPackageNotice:
+        projectPackageNotice ?? (forceProjectPackageNoticeValue ? null : this.projectPackageNotice),
+    projectPackagePendingExportTarget:
+        projectPackagePendingExportTarget ??
+        (forceProjectPackagePendingExportTargetValue
+            ? null
+            : this.projectPackagePendingExportTarget),
     selectedDayId: forceSelectedDayIdValue ? selectedDayId : (selectedDayId ?? this.selectedDayId),
     consultedShotId: forceConsultedShotIdValue
         ? consultedShotId
@@ -487,6 +551,24 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     reloadEpoch: reloadEpoch ?? this.reloadEpoch,
     selectionEpoch: selectionEpoch ?? this.selectionEpoch,
     selectionCause: selectionCause ?? this.selectionCause,
+  );
+
+  /// {@macro open_cine_prod_tools.MixinOcptProjectPackageState.copyProjectPackageState}
+  @override
+  OcptOnSetState copyProjectPackageState({
+    OcptProjectPackagePreflight? projectPackagePendingExport,
+    bool forceProjectPackagePendingExportValue = false,
+    OcptProjectPackageNotice? projectPackageNotice,
+    bool forceProjectPackageNoticeValue = false,
+    OcptProjectPackageTarget? projectPackagePendingExportTarget,
+    bool forceProjectPackagePendingExportTargetValue = false,
+  }) => copyWith(
+    projectPackagePendingExport: projectPackagePendingExport,
+    forceProjectPackagePendingExportValue: forceProjectPackagePendingExportValue,
+    projectPackageNotice: projectPackageNotice,
+    forceProjectPackageNoticeValue: forceProjectPackageNoticeValue,
+    projectPackagePendingExportTarget: projectPackagePendingExportTarget,
+    forceProjectPackagePendingExportTargetValue: forceProjectPackagePendingExportTargetValue,
   );
 
   /// {@macro act_flutter_utility.BlocStateForMixin.props}
@@ -513,6 +595,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     photos,
     projectFilePath,
     scriptTexts,
+    pageSetup,
     selectedDayId,
     consultedShotId,
     panel,

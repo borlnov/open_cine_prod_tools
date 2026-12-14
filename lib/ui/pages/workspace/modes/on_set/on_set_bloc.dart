@@ -8,6 +8,7 @@ import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart' show protected, useResult;
+import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
@@ -30,6 +31,7 @@ import 'package:open_cine_prod_tools/models/ocpt_on_set_note.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_photo.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_places.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
+import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_tag.dart';
@@ -40,6 +42,8 @@ import 'package:open_cine_prod_tools/types/ocpt_on_set_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_mode_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_project_package_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_page_setup_loading.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_shot_lists_read.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
@@ -58,6 +62,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_stat
 class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     with
         MixinAsyncInitBloc<OcptOnSetState>,
+        MixinOcptProjectPackageBloc<OcptOnSetState>,
         MixinOcptModeBloc<OcptOnSetState, OcptOnSetReloadScope> {
   /// The manager used to access the project currently open.
   final OcptProjectsManager _projectsManager;
@@ -98,6 +103,19 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
   /// The service used to read the breakdown's elements, which the trades prepare from.
   final OcptElementsService _elementsService;
 
+  /// The manager the project package export goes through.
+  final OcptExportManager _exportManager;
+
+  /// {@macro open_cine_prod_tools.MixinOcptProjectPackageBloc.projectsManager}
+  @protected
+  @override
+  OcptProjectsManager get projectsManager => _projectsManager;
+
+  /// {@macro open_cine_prod_tools.MixinOcptProjectPackageBloc.exportManager}
+  @protected
+  @override
+  OcptExportManager get exportManager => _exportManager;
+
   /// {@template open_cine_prod_tools.modeBlocConstructor}
   /// Class constructor, each collaborator defaulting to the one the global manager registered.
   /// {@endtemplate}
@@ -115,9 +133,11 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     OcptOnSetNotesService? onSetNotesService,
     OcptOnSetPhotosService? onSetPhotosService,
     OcptElementsService? elementsService,
+    OcptExportManager? exportManager,
   }) : _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
        _propertiesManager = propertiesManager ?? globalGetIt().get<OcptPropertiesManager>(),
        _routerManager = routerManager ?? globalGetIt().get<OcptRouterManager>(),
+       _exportManager = exportManager ?? globalGetIt().get<OcptExportManager>(),
        _scheduleService =
            scheduleService ??
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).scheduleService,
@@ -177,6 +197,14 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     final _ = await _load(emit);
   }
 
+  /// Write whatever the mode still holds before the project is copied into a package.
+  ///
+  /// This mode holds no typed edit, so nothing is left to write beyond the views' flushers.
+  @protected
+  @override
+  Future<bool> flushPendingProjectWrites(Emitter<OcptOnSetState> emitter) =>
+      flushAllPendingWritesIn(emitter);
+
   /// {@macro open_cine_prod_tools.MixinOcptModeBloc.flushAllPendingWritesIn}
   ///
   /// This mode holds no typed edit: a shot is designated or validated by a tap, written at once.
@@ -225,6 +253,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     List<OcptOnSetNote>? notes;
     List<OcptOnSetPhoto>? photos;
     Map<String, String>? scriptTexts;
+    OcptPageSetup? pageSetup;
 
     // A switch statement over an enum must name every value: a scope added to the enum does not
     // compile until it is read here.
@@ -252,6 +281,16 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
             return false;
           }
 
+          final pageSetupRead = await ocptLoadPageSetup(
+            project: project,
+            projectsManager: _projectsManager,
+            propertiesManager: _propertiesManager,
+          );
+          if (pageSetupRead.isError) {
+            return false;
+          }
+
+          pageSetup = pageSetupRead.value;
           schedule = scheduleRead.value;
           shotLists = shotListsRead.value;
           floorPlans = floorPlansRead;
@@ -322,6 +361,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
           floorPlans: floorPlans,
           elements: elements,
           scriptTexts: scriptTexts,
+          pageSetup: pageSetup,
           replacementDayId: ocptOnSetDefaultDay(schedule.days, DateTime.now())?.id,
           isDayDropped: isDayDropped,
           isConsultedShotDropped: isConsultedShotDropped,
@@ -423,6 +463,15 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
         return false;
       }
 
+      final pageSetupRead = await ocptLoadPageSetup(
+        project: project,
+        projectsManager: _projectsManager,
+        propertiesManager: _propertiesManager,
+      );
+      if (pageSetupRead.isError) {
+        return false;
+      }
+
       final schedule = scheduleRead.value!;
       final shotLists = shotListsRead.value!;
       emitter(
@@ -446,6 +495,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
           photos: photosRead.value!,
           projectFilePath: project.path,
           scriptTexts: scriptTexts,
+          pageSetup: pageSetupRead.value!,
           selectedDayId: ocptOnSetDefaultDay(schedule.days, DateTime.now())?.id,
           textSize: textSize,
           role: role,

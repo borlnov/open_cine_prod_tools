@@ -3226,5 +3226,15 @@
   "scriptReportEmptyDocumentNote": "Aucune journée n'est choisie : il n'y a rien à imprimer.",
   "scriptReportPhotos": "{count, plural, =1{1 photo} other{{count} photos}}",
   "scriptReportReelCopies": "déchargé, {count} copies",
-  "scriptReportReelAlert": "{count, plural, =1{1 reel encore à décharger} other{{count} reels encore à décharger}}"
+  "scriptReportReelAlert": "{count, plural, =1{1 reel encore à décharger} other{{count} reels encore à décharger}}",
+  "onSetExportPanelTitle": "Exporter le tournage",
+  "onSetExportPanelMessage": "Les documents tirés des prises du tournage.",
+  "scriptReportDaysDay": "Journée {day}",
+  "scriptReportDaysAll": "Toutes les journées",
+  "scriptReportDaysPick": "Choisir les journées",
+  "scriptReportOrderLabel": "Ordre des plans",
+  "scriptReportOrderShooting": "Ordre de tournage",
+  "scriptReportOrderScript": "Ordre du scénario",
+  "scriptReportExportSuccess": "Rapport exporté vers {path}",
+  "scriptReportExportFailed": "Le rapport n'a pas pu être exporté. Vérifiez que le fichier n'est pas ouvert dans une autre application."
 }
