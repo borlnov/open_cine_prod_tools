@@ -9,12 +9,9 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_s
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_media_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_load.dart';
-import 'package:open_cine_prod_tools/models/ocpt_take_media.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_link_id.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_media_card_rules.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_take_prefill.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_trailing_number.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 
@@ -202,8 +199,10 @@ class OcptOnSetMediaCardsService extends AbsOcptService {
     });
   });
 
-  /// Put the card [cardId] in the device [deviceId] on the take [takeId], or no card at all when
-  /// [cardId] is null: the reel the device shoots is [reelLabel].
+  /// Put the card [cardId] in the device [deviceId], or no card at all when [cardId] is null: the
+  /// reel the device shoots is [reelLabel].
+  ///
+  /// With a take [takeId], the take's line goes on the reel:
   ///
   /// - When the device's current reel has no card and [reelLabel] is that very reel, the card is
   ///   attached to it and nothing else moves.
@@ -215,14 +214,24 @@ class OcptOnSetMediaCardsService extends AbsOcptService {
   ///   was offloaded is no longer, since it receives files again.
   ///   A card with no reel writes nothing.
   ///
-  /// A card of another kind than the device, a card or device that is gone, and a take with no line
-  /// for the device write nothing.
+  /// Without a take ([takeId] null), a card is changed between two takes and no line moves:
+  ///
+  /// - When [reelLabel] is the device's current reel, its card is set, even when it already had
+  ///   another (the reel mounted by mistake is corrected) or when [cardId] is null, which removes
+  ///   it.
+  /// - Otherwise the reel [reelLabel] is opened with the card and no shooting day: the first take
+  ///   that puts a line on it gives it its day.
+  /// - With [isNotFormatted], the card's latest reel is refreshed (mounted now, its offload
+  ///   cleared) when it is the device's own, and its label is opened on this device otherwise.
+  ///
+  /// A card of another kind than the device, a card or device that is gone, and a take that is gone
+  /// or has no line for the device write nothing.
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   @useResult
   Future<OcptDatabaseOutcome> putCardInDevice({
     required OcptProjectDatabase database,
-    required String takeId,
+    required String? takeId,
     required String deviceId,
     required String? cardId,
     required String reelLabel,
@@ -237,15 +246,15 @@ class OcptOnSetMediaCardsService extends AbsOcptService {
           await (database.select(database.ocptRecordingDevicesTable)
                 ..where((table) => table.id.equals(deviceId) & table.isDeleted.equals(false)))
               .getSingleOrNull();
-      final take =
-          await (database.select(database.ocptTakesTable)
-                ..where((table) => table.id.equals(takeId) & table.isDeleted.equals(false)))
-              .getSingleOrNull();
-      final line = await _liveLine(database, takeId, deviceId);
+      final take = takeId == null
+          ? null
+          : await (database.select(database.ocptTakesTable)
+                  ..where((table) => table.id.equals(takeId) & table.isDeleted.equals(false)))
+                .getSingleOrNull();
+      final line = takeId == null ? null : await _liveLine(database, takeId, deviceId);
       final card = cardId == null ? null : await _liveCard(database, cardId);
       if (device == null ||
-          take == null ||
-          line == null ||
+          (takeId != null && (take == null || line == null)) ||
           (cardId != null && (card == null || card.kind != device.kind))) {
         return;
       }
@@ -254,9 +263,15 @@ class OcptOnSetMediaCardsService extends AbsOcptService {
         database: database,
         deviceId: await this.deviceId(),
       );
-      final wrote = isNotFormatted
-          ? await _goBackToLatestReel(database, stamps, device, take, line, card)
-          : await _putOnReel(database, stamps, device, take, line, card, reelLabel.trim());
+      final label = reelLabel.trim();
+      final bool wrote;
+      if (take == null || line == null) {
+        wrote = await _putBetweenTakes(database, stamps, device, card, label, isNotFormatted);
+      } else if (isNotFormatted) {
+        wrote = await _goBackToLatestReel(database, stamps, device, take, line, card);
+      } else {
+        wrote = await _putOnReel(database, stamps, device, take, line, card, label);
+      }
       if (wrote) {
         await stamps.flush(database);
       }
@@ -347,6 +362,103 @@ class OcptOnSetMediaCardsService extends AbsOcptService {
     }),
   );
 
+  /// Put the card in the device between two takes, inside the caller's transaction, and answer
+  /// whether something was written: no line moves. See [putCardInDevice] for the ways it goes.
+  Future<bool> _putBetweenTakes(
+    OcptProjectDatabase database,
+    OcptRowStampService stamps,
+    OcptRecordingDeviceRow device,
+    OcptMediaCardRow? card,
+    String label,
+    bool isNotFormatted,
+  ) async {
+    if (isNotFormatted) {
+      return card != null && await _remountLatestReel(database, stamps, device, card);
+    }
+
+    if (label.isEmpty) {
+      return false;
+    }
+
+    final loads = await OcptTakeMediaOps.liveLoadsOf(database, device.id);
+    final current = ocptCurrentReelOf(device.id, loads);
+    if (current != null && current.label == label) {
+      return current.cardId != card?.id &&
+          await _attachCard(database, stamps, current.id, card?.id);
+    }
+
+    await OcptTakeMediaOps.writeLoad(
+      database: database,
+      stamps: stamps,
+      deviceId: device.id,
+      label: label,
+      shootingDayId: null,
+      cardId: card?.id,
+    );
+
+    return true;
+  }
+
+  /// Mount the latest reel of [card] again, between two takes, inside the caller's transaction, and
+  /// answer whether something was written: its own device takes it back as its latest reel, offload
+  /// cleared, and another device opens a reel of the same label. A card with no reel writes nothing.
+  Future<bool> _remountLatestReel(
+    OcptProjectDatabase database,
+    OcptRowStampService stamps,
+    OcptRecordingDeviceRow device,
+    OcptMediaCardRow card,
+  ) async {
+    final latest = await _latestReelOf(database, card.id);
+    if (latest == null) {
+      return false;
+    }
+
+    if (latest.deviceId != device.id) {
+      await OcptTakeMediaOps.writeLoad(
+        database: database,
+        stamps: stamps,
+        deviceId: device.id,
+        label: latest.label,
+        shootingDayId: null,
+        cardId: card.id,
+      );
+
+      return true;
+    }
+
+    await _remount(database, stamps, (await _liveReel(database, latest.id))!);
+
+    return true;
+  }
+
+  /// Get the latest live reel that sits on the card [cardId], or null when it has held none.
+  Future<OcptMediaLoad?> _latestReelOf(OcptProjectDatabase database, String cardId) async {
+    final rows = await (database.select(
+      database.ocptMediaLoadsTable,
+    )..where((table) => table.cardId.equals(cardId) & table.isDeleted.equals(false))).get();
+
+    return ocptLatestReel(rows.map(OcptMediaLoad.fromRow));
+  }
+
+  /// Write the reel [reel] as the latest of its device again: mounted now, its offload cleared.
+  Future<void> _remount(
+    OcptProjectDatabase database,
+    OcptRowStampService stamps,
+    OcptMediaLoadRow reel,
+  ) => OcptRowStampService.writeAndStamp(
+    database: database,
+    table: database.ocptMediaLoadsTable,
+    rowId: reel.id,
+    current: reel,
+    next: reel.copyWith(
+      mountedAt: DateTime.now().toUtc(),
+      offloadedAt: const Value(null),
+      offloadedBy: '',
+      backupCount: 0,
+    ),
+    stamps: stamps,
+  );
+
   /// Put the card on the reel [label] of the device, inside the caller's transaction, and answer
   /// whether something was written. See [putCardInDevice] for the three ways it goes.
   Future<bool> _putOnReel(
@@ -405,10 +517,7 @@ class OcptOnSetMediaCardsService extends AbsOcptService {
       return false;
     }
 
-    final rows = await (database.select(
-      database.ocptMediaLoadsTable,
-    )..where((table) => table.cardId.equals(card.id) & table.isDeleted.equals(false))).get();
-    final latest = ocptLatestReel(rows.map(OcptMediaLoad.fromRow));
+    final latest = await _latestReelOf(database, card.id);
     if (latest == null) {
       return false;
     }
@@ -416,7 +525,12 @@ class OcptOnSetMediaCardsService extends AbsOcptService {
     // The counter carries on from the last file of that reel, which the take's own line may not
     // follow when the device was on another reel meanwhile.
     final fileNumber = device.kind == OcptRecordingDeviceKind.camera
-        ? await _numberAfterLastFileOf(database, latest.id, line)
+        ? await OcptTakeMediaOps.numberAfterLastFileOf(
+                database,
+                latest.id,
+                exceptTakeId: line.takeId,
+              ) ??
+              line.fileNumber
         : line.fileNumber;
     if (latest.deviceId != device.id) {
       await OcptTakeMediaOps.moveLineToReel(
@@ -433,22 +547,14 @@ class OcptOnSetMediaCardsService extends AbsOcptService {
       return true;
     }
 
-    final reel = await (database.select(
-      database.ocptMediaLoadsTable,
-    )..where((table) => table.id.equals(latest.id))).getSingle();
+    final reel = (await _liveReel(database, latest.id))!;
     // The card enters the device again, so its reel is the device's latest one from now on.
-    await OcptRowStampService.writeAndStamp(
+    await _remount(database, stamps, reel);
+    await OcptTakeMediaOps.claimReelDay(
       database: database,
-      table: database.ocptMediaLoadsTable,
-      rowId: reel.id,
-      current: reel,
-      next: reel.copyWith(
-        mountedAt: DateTime.now().toUtc(),
-        offloadedAt: const Value(null),
-        offloadedBy: '',
-        backupCount: 0,
-      ),
       stamps: stamps,
+      reelId: reel.id,
+      shootingDayId: take.shootingDayId,
     );
     await OcptRowStampService.writeAndStamp(
       database: database,
@@ -462,43 +568,13 @@ class OcptOnSetMediaCardsService extends AbsOcptService {
     return true;
   }
 
-  /// Get the number that follows the file the reel [reelId] was last written with, among the live
-  /// lines of the other takes, or the number of [line] when no line is on that reel.
-  Future<String> _numberAfterLastFileOf(
-    OcptProjectDatabase database,
-    String reelId,
-    OcptTakeMediaRow line,
-  ) async {
-    final onReel = [
-      for (final row in await OcptTakeMediaOps.liveLines(database, exceptTakeId: line.takeId))
-        if (row.loadId == reelId) OcptTakeMedia.fromRow(row),
-    ];
-    if (onReel.isEmpty) {
-      return line.fileNumber;
-    }
-
-    final recordedAt = await OcptTakeMediaOps.recordedAtOfLiveTakes(database);
-    final last = onReel.reduce(
-      (a, b) =>
-          ocptTakeComesBefore(
-            a.takeId,
-            b.takeId,
-            (id) => recordedAt[id] ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
-          )
-          ? b
-          : a,
-    );
-
-    return ocptIncrementTrailingNumber(last.fileNumber);
-  }
-
-  /// Set the card of the reel [reelId] to [cardId], inside the caller's transaction, and answer
-  /// whether the reel was found live.
+  /// Set the card of the reel [reelId] to [cardId], or to none when it is null, inside the caller's
+  /// transaction, and answer whether the reel was found live.
   Future<bool> _attachCard(
     OcptProjectDatabase database,
     OcptRowStampService stamps,
     String reelId,
-    String cardId,
+    String? cardId,
   ) async {
     final reel = await _liveReel(database, reelId);
     if (reel == null) {

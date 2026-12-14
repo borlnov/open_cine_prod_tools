@@ -99,23 +99,37 @@ Following the shoot from the set: which shot is being shot today, and whether it
     offloaded before leaving). The first wins over the second. Nothing rises during the shoot: a
     card in the camera is no alert.
   - **`OcptOnSetMediaCardsService`** (exposed as `OcptProjectsManager.onSetMediaCardsService`)
-    writes it: `setTracksMediaOffload`, `createCard`, `renameCard`, `deleteCard`, `putCardInDevice`
-    (attaches the card to the current reel when that one has none and the reel asked for is the
+    writes it: `setTracksMediaOffload`, `createCard`, `renameCard`, `deleteCard`, `putCardInDevice`,
+    `markReelOffloaded` (now, by whom, one copy), `addReelCopy`, `setReelOffloadedBy` and
+    `undoLastReelAction` (a copy taken back, then the offload). An action with nothing to act on
+    writes nothing. `OcptOnSetMediaService.loadMedia` reads the live cards and the option into
+    `OcptOnSetMedia`. `putCardInDevice` goes two ways. **With a take**, the take's line goes on the
+    reel (attaches the card to the current reel when that one has none and the reel asked for is the
     same, otherwise opens the reel asked for with the card and moves the take's line to it as
-    `startNewReel` does; "no card" is a valid choice; "not formatted" goes back to the card's
-    latest reel and carries its numbers on), `markReelOffloaded` (now, by whom, one copy),
-    `addReelCopy`, `setReelOffloadedBy` and `undoLastReelAction` (a copy taken back, then the
-    offload). An action with nothing to act on writes nothing. `OcptOnSetMediaService.loadMedia`
-    reads the live cards and the option into `OcptOnSetMedia`.
-  - **The reel after an offload.** A take carries on the reel of the device's previous line, unless
-    that reel is offloaded: it then opens the following one by itself (`A003` gives `A004`, first
-    clip `C001`, no card, number unverified; a recorder opens its next folder of the day,
-    `261209-2`, its file number running on as it does without it). A later reel still open, left by
-    a deleted take, is taken first, and a label the device already carries is passed over
-    (`OcptTakeMediaOps.reelAfterOffload`). A card put back "not formatted" makes its reel the
-    latest of the device again (`mountedAt` moves), so the takes after it stay there. It holds for
-    a new take, for a camera added to a take and for the first take of a camera. Every other
-    pre-fill is unchanged.
+    `startNewReel` does; "no card" is a valid choice; "not formatted" goes back to the card's latest
+    reel and carries its numbers on). **With no take**, which is how a card is changed *between*
+    two takes, no line moves: the current reel's card is set (even replacing one, or removed with
+    "no card"), another label opens a reel with the card and no shooting day, and "not formatted"
+    mounts the card's latest reel again (its own device) or opens its label on this device.
+  - **The reel after an offload, and after a card mounted between takes.** A take carries on the
+    reel of the device's previous line, unless that reel is offloaded: it then opens the following
+    one by itself (`A003` gives `A004`, first clip `C001`, no card, number unverified; a recorder
+    opens its next folder of the day, `261209-2`, its file number running on as it does without
+    it). The reel a device goes on with is decided by one rule, `ocptReelMountedAfterLastLine`,
+    which every pre-fill shares (the new take, a camera added to a take, the first take of a
+    camera, a recorder's line): the device's *latest reel when it is still open and was mounted
+    after the `recordedAt` of the take of its last line*. It is taken first, which also covers a
+    later reel left by a deleted take; a camera that counts on follows the last live file already
+    on that reel (`OcptTakeMediaOps.numberAfterLastFileOf`) and restarts at the first clip when it
+    has none, a recorder's number always runs on, and a mounted folder is taken only when its
+    base is the day of the take (`ocptDayFolderBase`): when the day changed and the latest folder
+    holds no live line yet, the folder of the new day takes over its card. Otherwise a label the
+    device already carries is passed over (`OcptTakeMediaOps.reelAfterOffload`). A card put back
+    "not formatted" makes its reel the latest of the device again (`mountedAt` moves), so the takes
+    after it stay there. **The first line put on a reel with no shooting day gives it the day of
+    the take** (`OcptTakeMediaOps.claimReelDay`), so an empty reel counts in no alert, and a card
+    whose latest reel has no day and is out of its device is *reusable*, not to offload. With the
+    option off every pre-fill is unchanged.
 - **Sound-only takes.** A take is a `picture` or a `soundOnly` one (`takes.kind`, `OcptTakeKind`).
   A sound-only take also carries its nature (`soundOnlyKind`: lines, ambience, room tone, effect),
   a free `label`, and what it is attached to: a shot (`shotId`) and one of its takes

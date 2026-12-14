@@ -413,4 +413,91 @@ void main() {
       );
     });
   });
+
+  group('a reel no take ever wrote to', () {
+    test('out of its device, it is reusable and not to offload', () {
+      final loads = [
+        reel('a1', cardId: 'c1', offloaded: true, copies: 1, hour: 6),
+        reel('a2', cardId: 'c1', dayId: null, hour: 8),
+        reel('a3', hour: 9),
+      ];
+
+      final state = ocptMediaCardStateOf(card: card('c1'), loads: loads, devices: [cameraA]);
+
+      expect(state.status, OcptMediaCardStatus.reusable);
+      expect(state.reel!.id, 'a2');
+      expect(ocptMediaCardsToOffloadCount([state]), 0);
+    });
+
+    test('in its device, it is a card in the device', () {
+      final state = ocptMediaCardStateOf(
+        card: card('c1'),
+        loads: [reel('a1', cardId: 'c1', dayId: null)],
+        devices: [cameraA],
+      );
+
+      expect(state.status, OcptMediaCardStatus.inDevice);
+    });
+
+    test('raises no alert, on the day it is mounted nor before', () {
+      final alert = ocptMediaCardAlert(
+        tracksMediaOffload: true,
+        loads: [reel('a1', cardId: 'c1', dayId: null)],
+        currentDayId: 'day-2',
+        dayDates: dayDates,
+        isLastShotValidated: true,
+      );
+
+      expect(alert, isNull);
+    });
+  });
+
+  group('ocptReelMountedAfterLastLine', () {
+    final lastLine = DateTime.utc(2026, 12, 8, 8);
+
+    test('is the latest reel when it is open and was mounted after the last line', () {
+      final loads = [reel('a1'), reel('a2', hour: 9)];
+
+      expect(ocptReelMountedAfterLastLine(loads: loads, lastLineRecordedAt: lastLine)!.id, 'a2');
+    });
+
+    test('is none when the latest reel was mounted before the last line', () {
+      final loads = [reel('a1', hour: 6), reel('a2')];
+
+      expect(ocptReelMountedAfterLastLine(loads: loads, lastLineRecordedAt: lastLine), isNull);
+    });
+
+    test('is none when the latest reel is offloaded', () {
+      final loads = [reel('a1'), reel('a2', hour: 9, offloaded: true, copies: 1)];
+
+      expect(ocptReelMountedAfterLastLine(loads: loads, lastLineRecordedAt: lastLine), isNull);
+    });
+
+    test('is the latest open reel of a device with no line, and none without a reel', () {
+      expect(ocptReelMountedAfterLastLine(loads: [reel('a1')], lastLineRecordedAt: null)!.id, 'a1');
+      expect(ocptReelMountedAfterLastLine(loads: const [], lastLineRecordedAt: null), isNull);
+    });
+  });
+
+  group('ocptNextFreeReelLabel', () {
+    String next(String label) => '${label.substring(0, 1)}${int.parse(label.substring(1)) + 1}';
+
+    test('is the label after the latest one', () {
+      expect(
+        ocptNextFreeReelLabel(latestLabel: 'A3', usedLabels: const ['A1', 'A3'], nextLabelOf: next),
+        'A4',
+      );
+    });
+
+    test('passes over the labels the device already carries', () {
+      expect(
+        ocptNextFreeReelLabel(
+          latestLabel: 'A1',
+          usedLabels: const ['A1', 'A2', 'A3'],
+          nextLabelOf: next,
+        ),
+        'A4',
+      );
+    });
+  });
 }

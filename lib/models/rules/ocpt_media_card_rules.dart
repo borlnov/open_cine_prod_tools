@@ -50,11 +50,48 @@ OcptMediaLoad? ocptCurrentReelOf(String deviceId, Iterable<OcptMediaLoad> loads)
   return latest == null || latest.offloadedAt != null ? null : latest;
 }
 
+/// Get the reel a device goes on with for a take when one was mounted since the last take it
+/// recorded: its latest reel among [loads] (its live reels) when that one is still open and was
+/// mounted after [lastLineRecordedAt], the time of the take of its last line, otherwise null.
+///
+/// A device that has no line yet ([lastLineRecordedAt] null) goes on with its latest reel when it
+/// is open. The caller tells whether the reel is the one its last line already sits on.
+OcptMediaLoad? ocptReelMountedAfterLastLine({
+  required Iterable<OcptMediaLoad> loads,
+  required DateTime? lastLineRecordedAt,
+}) {
+  final latest = ocptLatestReel(loads);
+  if (latest == null || latest.offloadedAt != null) {
+    return null;
+  }
+
+  return lastLineRecordedAt == null || latest.mountedAt.isAfter(lastLineRecordedAt) ? latest : null;
+}
+
+/// Get the label of the reel a device carries on with after [latestLabel], passing over the labels
+/// of [usedLabels] since a reel number is never reused: [nextLabelOf] gives the label after
+/// another.
+String ocptNextFreeReelLabel({
+  required String latestLabel,
+  required Iterable<String> usedLabels,
+  required String Function(String label) nextLabelOf,
+}) {
+  final used = usedLabels.toSet();
+  var label = nextLabelOf(latestLabel);
+  while (used.contains(label)) {
+    label = nextLabelOf(label);
+  }
+
+  return label;
+}
+
 /// Get where [card] stands, read from its latest reel among [loads]. Only the reels that carry the
 /// card are looked at.
 ///
 /// - never used: reusable;
 /// - its latest reel is the one its device is shooting: in the device;
+/// - its latest reel is out of the device, not offloaded and has no shooting day, so that no take
+///   ever wrote to it: reusable, since there is nothing on it to offload;
 /// - its latest reel is out of the device and not offloaded: to offload;
 /// - offloaded once: a single copy; offloaded twice or more: reusable.
 ///
@@ -82,6 +119,8 @@ OcptMediaCardState ocptMediaCardStateOf({
         : OcptMediaCardStatus.singleCopy;
   } else if (device != null && ocptCurrentReelOf(device.id, loads)?.id == reel.id) {
     status = OcptMediaCardStatus.inDevice;
+  } else if (reel.shootingDayId == null) {
+    status = OcptMediaCardStatus.reusable;
   } else {
     status = OcptMediaCardStatus.toOffload;
   }

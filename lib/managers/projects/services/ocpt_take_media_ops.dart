@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_media_card_rules.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_recorder_numbering.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_prefill.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_trailing_number.dart';
 import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
 import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
@@ -87,8 +88,39 @@ abstract final class OcptTakeMediaOps {
     return {for (final row in rows) row.id: row.recordedAt};
   }
 
+  /// Give the reel [reelId] the shooting day [shootingDayId] when it has none: a reel mounted
+  /// before any take wrote to it is born with no day, and takes the day of its first line. A reel
+  /// that has a day, that is gone or that [shootingDayId] does not name is left as it is.
+  static Future<void> claimReelDay({
+    required OcptProjectDatabase database,
+    required OcptRowStampService stamps,
+    required String reelId,
+    required String? shootingDayId,
+  }) async {
+    if (shootingDayId == null) {
+      return;
+    }
+
+    final reel = await (database.select(
+      database.ocptMediaLoadsTable,
+    )..where((table) => table.id.equals(reelId))).getSingleOrNull();
+    if (reel == null || reel.shootingDayId != null) {
+      return;
+    }
+
+    await OcptRowStampService.writeAndStamp(
+      database: database,
+      table: database.ocptMediaLoadsTable,
+      rowId: reelId,
+      current: reel,
+      next: reel.copyWith(shootingDayId: Value(shootingDayId)),
+      stamps: stamps,
+    );
+  }
+
   /// Write the line of [deviceId] on [takeId], as a fresh line: unverified, with no verdict. The
-  /// row of that id is rewritten when a deleted take left one behind.
+  /// row of that id is rewritten when a deleted take left one behind. The reel it sits on takes the
+  /// day of the take when it had none.
   static Future<void> writeFreshLine({
     required OcptProjectDatabase database,
     required OcptRowStampService stamps,
@@ -102,6 +134,17 @@ abstract final class OcptTakeMediaOps {
     final current = await (database.select(
       database.ocptTakeMediaTable,
     )..where((table) => table.id.equals(id))).getSingleOrNull();
+    if (loadId != null) {
+      final take = await (database.select(
+        database.ocptTakesTable,
+      )..where((table) => table.id.equals(takeId))).getSingleOrNull();
+      await claimReelDay(
+        database: database,
+        stamps: stamps,
+        reelId: loadId,
+        shootingDayId: take?.shootingDayId,
+      );
+    }
     await OcptRowStampService.writeAndStamp(
       database: database,
       table: database.ocptTakeMediaTable,
@@ -124,7 +167,8 @@ abstract final class OcptTakeMediaOps {
 
   /// Write the reel [label] of the device [deviceId], opened on [shootingDayId] and sitting on the
   /// card [cardId] when it is given, and answer its id. A reel of that id that exists is brought
-  /// back to life, and left as it is otherwise, except for its card, which [cardId] replaces.
+  /// back to life, and left as it is otherwise, except for its card, which [cardId] replaces, and
+  /// for its day, which [shootingDayId] gives when it had none.
   static Future<String> writeLoad({
     required OcptProjectDatabase database,
     required OcptRowStampService stamps,
@@ -143,7 +187,11 @@ abstract final class OcptTakeMediaOps {
       rowId: id,
       current: current,
       next:
-          current?.copyWith(isDeleted: false, cardId: Value(cardId ?? current.cardId)) ??
+          current?.copyWith(
+            isDeleted: false,
+            cardId: Value(cardId ?? current.cardId),
+            shootingDayId: Value(current.shootingDayId ?? shootingDayId),
+          ) ??
           OcptMediaLoadRow(
             id: id,
             deviceId: deviceId,
@@ -193,11 +241,11 @@ abstract final class OcptTakeMediaOps {
       return latest.id;
     }
 
-    final used = {for (final load in loads) load.label};
-    var label = nextLabelOf(latest.label);
-    while (used.contains(label)) {
-      label = nextLabelOf(label);
-    }
+    final label = ocptNextFreeReelLabel(
+      latestLabel: latest.label,
+      usedLabels: [for (final load in loads) load.label],
+      nextLabelOf: nextLabelOf,
+    );
 
     return writeLoad(
       database: database,
@@ -370,12 +418,79 @@ abstract final class OcptTakeMediaOps {
     return day == null ? null : ocptDayFolderLabel(day.date);
   }
 
+  /// Get the reel the device [deviceId] goes on with for a take when one was mounted since its last
+  /// line: see [ocptReelMountedAfterLastLine]. The take [exceptTakeId] is not read, and [loads]
+  /// are the live reels of the device.
+  static Future<OcptMediaLoad?> reelMountedSinceLastLine({
+    required OcptProjectDatabase database,
+    required String deviceId,
+    required String exceptTakeId,
+    required List<OcptMediaLoad> loads,
+  }) async {
+    final recordedAt = await recordedAtOfLiveTakes(database);
+    final own = [
+      for (final row in await liveLines(database, exceptTakeId: exceptTakeId))
+        if (row.deviceId == deviceId) row,
+    ];
+    final last = own.isEmpty
+        ? null
+        : own
+              .map((row) => row.takeId)
+              .reduce(
+                (a, b) =>
+                    ocptTakeComesBefore(
+                      a,
+                      b,
+                      (id) => recordedAt[id] ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+                    )
+                    ? b
+                    : a,
+              );
+
+    return ocptReelMountedAfterLastLine(
+      loads: loads,
+      lastLineRecordedAt: last == null ? null : recordedAt[last],
+    );
+  }
+
+  /// Get the number that follows the file the reel [reelId] was last written with, among the live
+  /// lines of the takes other than [exceptTakeId], or null when no line is on that reel.
+  static Future<String?> numberAfterLastFileOf(
+    OcptProjectDatabase database,
+    String reelId, {
+    required String exceptTakeId,
+  }) async {
+    final onReel = [
+      for (final row in await liveLines(database, exceptTakeId: exceptTakeId))
+        if (row.loadId == reelId) OcptTakeMedia.fromRow(row),
+    ];
+    if (onReel.isEmpty) {
+      return null;
+    }
+
+    final recordedAt = await recordedAtOfLiveTakes(database);
+    final last = onReel.reduce(
+      (a, b) =>
+          ocptTakeComesBefore(
+            a.takeId,
+            b.takeId,
+            (id) => recordedAt[id] ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+          )
+          ? b
+          : a,
+    );
+
+    return ocptIncrementTrailingNumber(last.fileNumber);
+  }
+
   /// Write the line [proposed] of the camera [camera] on the take [takeId], inside the caller's
   /// transaction, after the line the camera had before.
   ///
-  /// The reel carries on, unless it was offloaded: the card is out of the camera, so the take goes
-  /// to the reel [reelAfterOffload] gives (`A003` gives `A004`), and its counter restarts at the
-  /// first clip when the camera counts on.
+  /// The reel carries on, unless the camera was given another one since: a card mounted after the
+  /// take of its last line sends the take to that reel, whose counter follows the last file on it
+  /// (the first clip when it has none). Otherwise a reel that was offloaded is left behind: the
+  /// card is out of the camera, so the take goes to the reel [reelAfterOffload] gives (`A003` gives
+  /// `A004`), and its counter restarts at the first clip when the camera counts on.
   static Future<void> writeProposedCameraLine({
     required OcptProjectDatabase database,
     required OcptRowStampService stamps,
@@ -385,6 +500,30 @@ abstract final class OcptTakeMediaOps {
     required String shootingDayId,
   }) async {
     final loads = await liveLoadsOf(database, camera.id);
+    final mounted = await reelMountedSinceLastLine(
+      database: database,
+      deviceId: camera.id,
+      exceptTakeId: takeId,
+      loads: loads,
+    );
+    final isSequential = camera.numbering == OcptFileNumbering.sequential;
+    if (mounted != null && mounted.id != proposed.loadId) {
+      await writeFreshLine(
+        database: database,
+        stamps: stamps,
+        takeId: takeId,
+        deviceId: camera.id,
+        loadId: mounted.id,
+        fileNumber: isSequential
+            ? await numberAfterLastFileOf(database, mounted.id, exceptTakeId: takeId) ??
+                  ocptRestartedFileNumber(proposed.fileNumber)
+            : proposed.fileNumber,
+        lens: proposed.lens,
+      );
+
+      return;
+    }
+
     final reelIsClosed = loads.any(
       (load) => load.id == proposed.loadId && load.offloadedAt != null,
     );
@@ -404,7 +543,7 @@ abstract final class OcptTakeMediaOps {
       takeId: takeId,
       deviceId: camera.id,
       loadId: loadId,
-      fileNumber: reelIsClosed && camera.numbering == OcptFileNumbering.sequential
+      fileNumber: reelIsClosed && isSequential
           ? ocptRestartedFileNumber(proposed.fileNumber)
           : proposed.fileNumber,
       lens: proposed.lens,
@@ -463,15 +602,25 @@ abstract final class OcptTakeMediaOps {
           : ocptSlateFileNumber(shotCode: slateCode, takeNumber: takeNumber),
     );
     // A folder that was offloaded is closed: the next take opens the following one of the day.
+    final recorderLoads = await liveLoadsOf(database, recorder.id);
     final loads = [
-      for (final load in await liveLoadsOf(database, recorder.id))
+      for (final load in recorderLoads)
         if (ocptDayFolderBase(load.label) == dayLabel) load,
     ];
     final folderIsClosed =
         proposed.continuesFolder &&
         loads.any((load) => load.id == last?.loadId && load.offloadedAt != null);
+    final mounted = await reelMountedSinceLastLine(
+      database: database,
+      deviceId: recorder.id,
+      exceptTakeId: takeId,
+      loads: recorderLoads,
+    );
     final String folderId;
-    if (folderIsClosed) {
+    if (mounted != null && ocptDayFolderBase(mounted.label) == dayLabel) {
+      // A card mounted since the last take, in a folder of the take's day, is the one to go on.
+      folderId = mounted.id;
+    } else if (folderIsClosed) {
       folderId = await reelAfterOffload(
         database: database,
         stamps: stamps,
@@ -483,12 +632,18 @@ abstract final class OcptTakeMediaOps {
     } else if (proposed.continuesFolder && last?.loadId != null) {
       folderId = last!.loadId!;
     } else {
+      // The day changed since a card was mounted: when nothing was recorded in its folder yet, the
+      // folder of the new day takes the card over.
+      final card = mounted != null && !await _hasLiveLine(database, mounted.id, takeId)
+          ? mounted.cardId
+          : null;
       folderId = await writeLoad(
         database: database,
         stamps: stamps,
         deviceId: recorder.id,
         label: proposed.folderLabel,
         shootingDayId: shootingDayId,
+        cardId: card,
       );
     }
     await writeFreshLine(
@@ -644,6 +799,14 @@ abstract final class OcptTakeMediaOps {
     }
   }
 
+  /// Tell whether a live line of a take other than [exceptTakeId] sits on the reel [reelId].
+  static Future<bool> _hasLiveLine(
+    OcptProjectDatabase database,
+    String reelId,
+    String exceptTakeId,
+  ) async =>
+      (await liveLines(database, exceptTakeId: exceptTakeId)).any((line) => line.loadId == reelId);
+
   /// Give the new take [takeId] the lines of the cameras (see [prefillTake]).
   static Future<void> _prefillCameras({
     required OcptProjectDatabase database,
@@ -697,7 +860,15 @@ abstract final class OcptTakeMediaOps {
         );
     final label = first?.label ?? 'A';
     final loads = await liveLoadsOf(database, firstId);
-    final reelId = loads.isEmpty
+    final mounted = await reelMountedSinceLastLine(
+      database: database,
+      deviceId: firstId,
+      exceptTakeId: takeId,
+      loads: loads,
+    );
+    final reelId = mounted != null
+        ? mounted.id
+        : loads.isEmpty
         ? await writeLoad(
             database: database,
             stamps: stamps,
