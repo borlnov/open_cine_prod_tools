@@ -23891,5 +23891,458 @@
     "context": "Row of a short sheet",
     "type": "text",
     "placeholders": {}
+  },
+  "scriptReportFileNameSuffix": "script supervisor's report",
+  "@scriptReportFileNameSuffix": {
+    "description": "Suffix of the script supervisor's report file name",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportDocumentTitle": "Script supervisor's report",
+  "@scriptReportDocumentTitle": {
+    "description": "Name of the script supervisor's report, on its pages and its export card",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportCardDescription": "Every take of the day, shot by shot, with the circled ones, the verdicts and the reels.",
+  "@scriptReportCardDescription": {
+    "description": "Description of the report on the on-set export panel",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportNoTakeReason": "No take has been recorded yet.",
+  "@scriptReportNoTakeReason": {
+    "description": "Reason the report card is greyed while the project holds no take",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportHeaderNumber": "No",
+  "@scriptReportHeaderNumber": {
+    "description": "Column header: take number",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportHeaderTime": "Time",
+  "@scriptReportHeaderTime": {
+    "description": "Column header: clock time of the take",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportHeaderLength": "Length",
+  "@scriptReportHeaderLength": {
+    "description": "Column header: length of the take",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportHeaderScript": "Script",
+  "@scriptReportHeaderScript": {
+    "description": "Column header: the script supervisor's verdict",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportHeaderDay": "Day",
+  "@scriptReportHeaderDay": {
+    "description": "Column header: shooting day of the take",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportHeaderNotes": "Notes",
+  "@scriptReportHeaderNotes": {
+    "description": "Column header: notes of the take",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportWordGood": "G",
+  "@scriptReportWordGood": {
+    "description": "Script verdict letter of a good take",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportWordNoGood": "NG",
+  "@scriptReportWordNoGood": {
+    "description": "Script verdict letters of a take that is no good",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportLegendCircled": "circled take, kept for the edit",
+  "@scriptReportLegendCircled": {
+    "description": "Legend line of the ring drawn around a take number",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportLegendVerdict": "G: good, NG: no good",
+  "@scriptReportLegendVerdict": {
+    "description": "Legend line of the script verdict letters",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportLegendUnverified": "file number not verified",
+  "@scriptReportLegendUnverified": {
+    "description": "Legend line of the question mark after a number",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportLegendNoSound": "shot without sound (MOS)",
+  "@scriptReportLegendNoSound": {
+    "description": "Legend line of the no sound mention",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportWordNoSound": "no sound",
+  "@scriptReportWordNoSound": {
+    "description": "Mention of a take shot without sound",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportWordAddedOnSet": "added on set",
+  "@scriptReportWordAddedOnSet": {
+    "description": "Mention of a shot added on set",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportWordRetaken": "retaken",
+  "@scriptReportWordRetaken": {
+    "description": "Mention of a shot retaken",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportWordContinued": "continued",
+  "@scriptReportWordContinued": {
+    "description": "Mention of a heading carrying on a shot begun on the page before",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportWordUseful": "useful",
+  "@scriptReportWordUseful": {
+    "description": "Useful time of a shot, in its heading",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportWordPlanned": "planned",
+  "@scriptReportWordPlanned": {
+    "description": "Planned time, next to the useful time",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportWordSequence": "Sequence",
+  "@scriptReportWordSequence": {
+    "description": "Word naming a sequence of the screenplay",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportWordShot": "Shot",
+  "@scriptReportWordShot": {
+    "description": "Word naming a shot",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportWordLocation": "Location",
+  "@scriptReportWordLocation": {
+    "description": "Word naming a location",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportWordSet": "Set",
+  "@scriptReportWordSet": {
+    "description": "Word naming a set",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportWordReel": "Reel",
+  "@scriptReportWordReel": {
+    "description": "Word naming the reel of a camera",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportWordFolder": "Folder",
+  "@scriptReportWordFolder": {
+    "description": "Word naming the folder of a recorder",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportWordNotAttached": "Not attached",
+  "@scriptReportWordNotAttached": {
+    "description": "Mention of a sound-only take attached to nothing",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportPartScriptOrder": "In script order",
+  "@scriptReportPartScriptOrder": {
+    "description": "Heading of the part of the report in script order",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportPartShootingOrder": "In shooting order",
+  "@scriptReportPartShootingOrder": {
+    "description": "Heading of the part of the report in shooting order",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportHeadingContinuity": "Continuity notes",
+  "@scriptReportHeadingContinuity": {
+    "description": "Heading of the continuity notes of a shot",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportHeadingClosing": "Other sound-only takes",
+  "@scriptReportHeadingClosing": {
+    "description": "Heading of the closing list of sound-only takes",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSoundHeaderTake": "Take",
+  "@scriptReportSoundHeaderTake": {
+    "description": "Column header of a sound-only take",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSoundHeaderNature": "Nature",
+  "@scriptReportSoundHeaderNature": {
+    "description": "Column header: nature of a sound-only take",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSoundHeaderLabel": "Label",
+  "@scriptReportSoundHeaderLabel": {
+    "description": "Column header: label of a sound-only take",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSoundHeaderAttachment": "Attached to",
+  "@scriptReportSoundHeaderAttachment": {
+    "description": "Column header: what a sound-only take is attached to",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSoundHeaderFile": "File",
+  "@scriptReportSoundHeaderFile": {
+    "description": "Column header: file of a sound-only take",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSummaryFirstTake": "First take",
+  "@scriptReportSummaryFirstTake": {
+    "description": "Summary item",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSummaryLastTake": "Last take",
+  "@scriptReportSummaryLastTake": {
+    "description": "Summary item",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSummaryShotsShot": "Shots shot",
+  "@scriptReportSummaryShotsShot": {
+    "description": "Summary item",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSummaryShotsRetaken": "Shots retaken",
+  "@scriptReportSummaryShotsRetaken": {
+    "description": "Summary item",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSummaryShotsToRedo": "Shots to redo",
+  "@scriptReportSummaryShotsToRedo": {
+    "description": "Summary item",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSummaryShotsStarted": "Started, not validated",
+  "@scriptReportSummaryShotsStarted": {
+    "description": "Summary item",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSummaryPlannedNotShot": "Planned, not shot",
+  "@scriptReportSummaryPlannedNotShot": {
+    "description": "Summary item",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSummarySequencesFinished": "Sequences finished",
+  "@scriptReportSummarySequencesFinished": {
+    "description": "Summary item",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSummarySequencesStarted": "Sequences started",
+  "@scriptReportSummarySequencesStarted": {
+    "description": "Summary item",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSummaryUsefulTime": "Useful time",
+  "@scriptReportSummaryUsefulTime": {
+    "description": "Summary item",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSummaryTakes": "Takes",
+  "@scriptReportSummaryTakes": {
+    "description": "Summary item",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSummaryFalseStarts": "False starts",
+  "@scriptReportSummaryFalseStarts": {
+    "description": "Summary item",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSummaryIncompletes": "Incomplete takes",
+  "@scriptReportSummaryIncompletes": {
+    "description": "Summary item",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSummarySoundOnly": "Sound only",
+  "@scriptReportSummarySoundOnly": {
+    "description": "Summary item",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSummaryAddedOnSet": "Shots added on set",
+  "@scriptReportSummaryAddedOnSet": {
+    "description": "Summary item",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSummaryUnverified": "Numbers not verified",
+  "@scriptReportSummaryUnverified": {
+    "description": "Summary item",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportSummaryReels": "Reels",
+  "@scriptReportSummaryReels": {
+    "description": "Summary item",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportReelInDevice": "in the device",
+  "@scriptReportReelInDevice": {
+    "description": "State of a reel still in its device",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportReelToOffload": "to offload",
+  "@scriptReportReelToOffload": {
+    "description": "State of a reel to offload",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportReelOffloaded": "offloaded",
+  "@scriptReportReelOffloaded": {
+    "description": "State of a reel offloaded once",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportEmptyDayNote": "No take was recorded on this day.",
+  "@scriptReportEmptyDayNote": {
+    "description": "Sentence of a day with no take",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportEmptyDocumentNote": "No day was chosen: there is nothing to print.",
+  "@scriptReportEmptyDocumentNote": {
+    "description": "Sentence of a report with no day",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scriptReportPhotos": "{count, plural, =1{1 photo} other{{count} photos}}",
+  "@scriptReportPhotos": {
+    "description": "Number of photos of a take, in its notes",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scriptReportReelCopies": "offloaded, {count} copies",
+  "@scriptReportReelCopies": {
+    "description": "State of a reel offloaded several times",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scriptReportReelAlert": "{count, plural, =1{1 reel still to offload} other{{count} reels still to offload}}",
+  "@scriptReportReelAlert": {
+    "description": "Alert line of the reels of a day not offloaded",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }
