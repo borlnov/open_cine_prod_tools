@@ -231,6 +231,12 @@ void main() {
         .createTake(database: database, shotId: "shot-1", shootingDayId: dayId, slateCode: "1")
         .valueOrFail;
 
+    final owned = await OcptTakeCascadeOps.liveTakesOfShots(
+      database: database,
+      shotIds: const ["shot-1"],
+    );
+    expect(owned.map((take) => take.id), [picture]);
+
     await OcptTakeCascadeOps.tombstoneTakesOfShots(
       database: database,
       shotIds: const ["shot-1"],

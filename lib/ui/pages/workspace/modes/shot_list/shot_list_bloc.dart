@@ -807,6 +807,9 @@ class OcptShotListBloc extends BlocForMixin<OcptShotListState>
   /// — the "always a current shot" invariant). `OcptShotListService.deleteShot`'s own cascade
   /// tombstones the shot's panels and floor plan symbols alongside it, and the view blocs drop the
   /// fields, comments and labels typed into them once they see the mode read the data again.
+  ///
+  /// The service keeps a shot that has takes. The mode asks nothing for one, so that answer means a
+  /// take arrived since the data was read: the write is told as failed.
   Future<void> _onShotDeletionRequested(
     OcptShotListShotDeletionRequestedEvent event,
     Emitter<OcptShotListState> emitter,
@@ -822,7 +825,7 @@ class OcptShotListBloc extends BlocForMixin<OcptShotListState>
       database: project.database,
       shotId: event.shotId,
     );
-    if (deleted.isError) {
+    if (deleted.isError || deleted.value == false) {
       emitter(state.copyToWriteFailed());
       return;
     }

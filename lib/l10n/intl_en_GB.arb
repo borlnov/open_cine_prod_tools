@@ -2690,6 +2690,20 @@
       }
     }
   },
+  "shotListDeleteRefusedNotice": "{count, plural, one{{code} has {count} take and can't be deleted. Delete that take in the On set mode first.} other{{code} has {count} takes and can't be deleted. Delete those takes in the On set mode first.}}",
+  "@shotListDeleteRefusedNotice": {
+    "description": "Notice telling why a shot that has takes is not deleted, naming it by its code",
+    "context": "Displayed after clicking \"Delete shot\" in the shot inspector, or \"Delete mine\" in the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "shotListDeleteConfirmCancelAction": "Cancel",
   "@shotListDeleteConfirmCancelAction": {
     "description": "Action cancelling the shot deletion",

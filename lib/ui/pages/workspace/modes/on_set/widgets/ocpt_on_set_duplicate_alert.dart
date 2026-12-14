@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_new_shot_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 
@@ -149,7 +150,7 @@ class OcptOnSetDuplicateAlert extends StatelessWidget {
   );
 
   /// Ask `OcptConfirmDialog` whether the shot this device added really is to be deleted, then tell
-  /// the new shot bloc.
+  /// the new shot bloc. A shot that already has takes is never deleted: a notice says why instead.
   Future<void> _requestDeletion(
     BuildContext context,
     String ownShotId,
@@ -159,6 +160,12 @@ class OcptOnSetDuplicateAlert extends StatelessWidget {
   ) async {
     final tr = Tr.of(context);
     final bloc = context.read<OcptOnSetNewShotBloc>();
+    final takeCount = state.takesOf(ownShotId).length;
+    if (takeCount > 0) {
+      ocptShowNotice(context, tr.shotListDeleteRefusedNotice(takeCount, ownCode), isError: true);
+      return;
+    }
+
     final confirmed = await OcptConfirmDialog.show(
       context,
       title: tr.onSetDuplicateDeleteTitle(ownCode),

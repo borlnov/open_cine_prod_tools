@@ -231,6 +231,31 @@ void main() {
     expect(find.text(tr.shotListWriteError), findsNothing);
   });
 
+  testWidgets("a shot that has takes is not deleted: a notice says why, and nothing is asked", (
+    tester,
+  ) async {
+    final shotId = (await harness.seedShots(1)).single;
+    final dayId = await harness.projectsManager.scheduleService
+        .createDay(database: harness.database, date: DateTime(2026, 8, 10))
+        .valueOrFail;
+    for (var index = 0; index < 2; index++) {
+      await harness.projectsManager.onSetService
+          .createTake(database: harness.database, shotId: shotId, shootingDayId: dayId)
+          .valueOrFail;
+    }
+    await harness.mount(tester);
+    final tr = harness.trOf(tester);
+
+    await harness.tapRow(tester, 0);
+    await harness.scrollInspectorTo(tester, find.text(tr.shotListDeleteShotAction));
+    await tester.tap(find.text(tr.shotListDeleteShotAction));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(OcptConfirmDialog), findsNothing);
+    expect(find.text(tr.shotListDeleteRefusedNotice(2, "1/1")), findsOneWidget);
+    expect((await harness.readShotList()).shotsById.keys, [shotId]);
+  });
+
   testWidgets("selecting from the board: a panel's selection is cleared by re-picking its shot or "
       "changing sequence, and kept by re-picking the same sequence", (tester) async {
     await harness.seedShots(2);

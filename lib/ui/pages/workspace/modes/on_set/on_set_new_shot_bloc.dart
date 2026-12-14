@@ -259,6 +259,9 @@ class OcptOnSetNewShotBloc
   }
 
   /// Delete the shot this device added, and make the other one current when this one was.
+  ///
+  /// The service keeps a shot that has takes. The alert asks nothing for one, so that answer means
+  /// a take arrived since: the write is told as failed.
   Future<void> _onOwnDeleted(
     OcptOnSetNewShotOwnDeletedEvent event,
     Emitter<OcptOnSetNewShotState> emitter,
@@ -270,8 +273,11 @@ class OcptOnSetNewShotBloc
     }
 
     final wasCurrent = modeBloc.state.liveShot?.id == event.ownShotId;
-    final deleted = await writeImmediately(() => _deleteShot(project.database, event.ownShotId));
-    if (deleted.isError) {
+    OcptDatabaseResult<bool>? deleted;
+    final written = await writeImmediately(
+      () async => deleted = await _deleteShot(project.database, event.ownShotId),
+    );
+    if (written.isError || deleted?.value == false) {
       emitter(state.copyToWriteFailed());
       return;
     }
@@ -303,7 +309,7 @@ class OcptOnSetNewShotBloc
 
   /// Delete the shot [shotId] through `OcptShotListService.deleteShot`.
   @useResult
-  Future<OcptDatabaseOutcome> _deleteShot(OcptProjectDatabase database, String shotId) =>
+  Future<OcptDatabaseResult<bool>> _deleteShot(OcptProjectDatabase database, String shotId) =>
       _shotListService.deleteShot(database: database, shotId: shotId);
 
   /// Make [shotId] the shot being shot on [dayId] through `OcptOnSetService.setActiveShot`.

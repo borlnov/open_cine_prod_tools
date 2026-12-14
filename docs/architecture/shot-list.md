@@ -55,7 +55,9 @@ Resources set carries across its three scopes, and the mode's two newest documen
     the reads themselves are `OcptShotListReader`'s), the selection (sequence, shot, set), the
     docks, the right tab, the columns and the centre view, mixes in
     `MixinOcptModeBloc<OcptShotListState, OcptShotListReloadScope>` and the two project
-    mixins, and creates and deletes a shot (which change the selection). `reload` takes a set of
+    mixins, and creates and deletes a shot (which change the selection). A shot that has takes
+    (`OcptShotListSnapshot.takeCountByShotId`) is not deleted: `ocptConfirmShotDeletion` says why
+    in a notice instead of asking (`on-set.md`). `reload` takes a set of
     `OcptShotListReloadScope { snapshot, suggestions, storyboard, floorPlans, locations,
     setScopeSymbols, roles }`; the state carries `reloadEpoch`, `selectionEpoch`,
     `selectionCause` (`OcptShotListSelectionCause`) and `selectionTargetId`. The events a view must

@@ -232,7 +232,19 @@ class OcptShotListService extends AbsOcptService {
       );
     }
 
-    return OcptShotListSnapshot.build(screenplayId: screenplayId, sequences: sequences);
+    final takeCountByShotId = <String, int>{};
+    for (final take in await OcptTakeCascadeOps.liveTakesOfShots(
+      database: database,
+      shotIds: shotIds,
+    )) {
+      takeCountByShotId.update(take.shotId!, (count) => count + 1, ifAbsent: () => 1);
+    }
+
+    return OcptShotListSnapshot.build(
+      screenplayId: screenplayId,
+      sequences: sequences,
+      takeCountByShotId: takeCountByShotId,
+    );
   });
 
   /// Create a new shot in scene [sceneId] of screenplay [screenplayId] in [database], appended at
@@ -438,10 +450,13 @@ class OcptShotListService extends AbsOcptService {
     }
   });
 
-  /// Tombstone the shot [shotId] in [database], its attached characters and coverage ranges along
-  /// with it, its takes, and its storyboard panels (and their
-  /// annotations and image `assets` rows, through [storyboardService]) and its floor plan
-  /// shot-layer symbols and arrows (through [floorPlanService]) — a deleted shot drops its
+  /// Tombstone the shot [shotId] in [database], and answer whether it was: a shot that has live
+  /// takes is kept, since the takes are the record of what was recorded and would go with it. A
+  /// preview refuses the write and answers no value.
+  ///
+  /// Its attached characters and coverage ranges go along with it, and so do its storyboard panels
+  /// (and their annotations and image `assets` rows, through [storyboardService]) and its floor
+  /// plan shot-layer symbols and arrows (through [floorPlanService]) — a deleted shot drops its
   /// placements wherever it made any.
   ///
   /// {@macro open_cine_prod_tools.tombstones}
@@ -451,15 +466,23 @@ class OcptShotListService extends AbsOcptService {
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   @useResult
-  Future<OcptDatabaseOutcome> deleteShot({
+  Future<OcptDatabaseResult<bool>> deleteShot({
     required OcptProjectDatabase database,
     required String shotId,
-  }) => guardOutcome("deleteShot", () async {
+  }) => guardResult("deleteShot", () async {
     if (database.refusesUserWrite("deleteShot")) {
-      return;
+      return null;
     }
 
-    await database.transaction(() async {
+    return database.transaction<bool?>(() async {
+      final takes = await OcptTakeCascadeOps.liveTakesOfShots(
+        database: database,
+        shotIds: [shotId],
+      );
+      if (takes.isNotEmpty) {
+        return false;
+      }
+
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
 
       final coverageRows = await (database.select(
@@ -520,6 +543,8 @@ class OcptShotListService extends AbsOcptService {
       }
 
       await stamps.flush(database);
+
+      return true;
     });
   });
 

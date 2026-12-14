@@ -88,11 +88,16 @@ void main() {
     expect(_openedSheetShotId(tester), added.id);
   });
 
-  testWidgets("deleting mine asks for a confirmation before deleting", (tester) async {
-    final seeded = await openSheet(tester);
+  /// Add a shot for later, then one from another device, and wait for the banner. Give the id of
+  /// the shot this device added.
+  Future<String> raiseDuplicate(
+    WidgetTester tester,
+    ({String dayId, List<String> shotIds}) seeded,
+  ) async {
     final tr = harness.trOf(tester);
     await harness.tap(tester, find.text(tr.onSetNewShotForLater));
     await harness.pumpUntil(tester, () => find.byType(OcptOnSetShotSheet).evaluate().isNotEmpty);
+    final ownShotId = _openedSheetShotId(tester)!;
     await harness.tap(
       tester,
       find.descendant(of: find.byType(OcptOnSetShotSheet), matching: find.byIcon(Icons.close)),
@@ -116,6 +121,14 @@ void main() {
       () => find.byType(OcptOnSetDuplicateBanner).evaluate().isNotEmpty,
     );
 
+    return ownShotId;
+  }
+
+  testWidgets("deleting mine asks for a confirmation before deleting", (tester) async {
+    final seeded = await openSheet(tester);
+    final tr = harness.trOf(tester);
+    await raiseDuplicate(tester, seeded);
+
     expect(find.byType(OcptOnSetDuplicateBanner), findsOneWidget);
     await harness.tap(tester, find.text(tr.onSetDuplicateDeleteMine));
     expect(find.byType(OcptConfirmDialog), findsOneWidget);
@@ -124,6 +137,23 @@ void main() {
     await harness.tap(tester, find.text(tr.onSetDuplicateDeleteConfirm));
     await harness.pumpUntil(tester, () => find.byType(OcptOnSetDuplicateBanner).evaluate().isEmpty);
     expect((await tester.runAsync(harness.readShots))!.length, 3);
+  });
+
+  testWidgets("my shot is kept once it has a take: a notice says why", (tester) async {
+    final seeded = await openSheet(tester);
+    final tr = harness.trOf(tester);
+    final ownShotId = await raiseDuplicate(tester, seeded);
+    await tester.runAsync(() => harness.seedTake(seeded.dayId, ownShotId));
+    final modeBloc = tester.element(find.byType(OcptOnSetView)).read<OcptOnSetBloc>();
+    unawaited(modeBloc.reload({OcptOnSetReloadScope.onSet}));
+    await harness.pumpUntil(tester, () => modeBloc.state.takesOf(ownShotId).isNotEmpty);
+
+    await harness.tap(tester, find.text(tr.onSetDuplicateDeleteMine));
+
+    final own = modeBloc.state.plan!.shotsById[ownShotId]!;
+    expect(find.byType(OcptConfirmDialog), findsNothing);
+    expect(find.text(tr.shotListDeleteRefusedNotice(1, own.code)), findsOneWidget);
+    expect((await tester.runAsync(harness.readShots))!.length, 4);
   });
 }
 

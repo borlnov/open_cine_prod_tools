@@ -590,6 +590,37 @@ void main() {
         await bloc.close();
       },
     );
+
+    test("a take made since the data was read keeps its shot and tells a write error", () async {
+      await writeScreenplay(twoSceneText);
+      final bloc = buildBloc();
+      await waitForState(bloc, (state) => !state.isLoading);
+      bloc.add(const OcptShotListShotCreationRequestedEvent());
+      await waitForState(bloc, (state) => state.totalShotCount == 1);
+      final shotId = bloc.state.selectedShotId!;
+      final dayId = await projectsManager.scheduleService
+          .createDay(
+            database: projectsManager.currentProject!.database,
+            date: DateTime(2026, 8, 10),
+          )
+          .valueOrFail;
+      await projectsManager.onSetService
+          .createTake(
+            database: projectsManager.currentProject!.database,
+            shotId: shotId,
+            shootingDayId: dayId,
+          )
+          .valueOrFail;
+
+      bloc.add(OcptShotListShotDeletionRequestedEvent(shotId: shotId));
+      final state = await waitForState(bloc, (state) => state.hasWriteError);
+
+      expect(state.selectedShotId, shotId);
+      await bloc.reload({OcptShotListReloadScope.snapshot});
+      expect(bloc.state.snapshot!.takeCountByShotId, {shotId: 1});
+
+      await bloc.close();
+    });
   });
 
   group("the mode's own reads wait for the ones already running", () {

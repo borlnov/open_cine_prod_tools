@@ -44,9 +44,16 @@ Following the shoot from the set: which shot is being shot today, and whether it
   synchronised, **and in the version payload** (format 5) and its digest: unlike the designation,
   the takes are the record of the shoot, which a version must be able to bring back. Its id is
   deterministic (`ocptTakeId`: the shot's id and the number), so two devices that write take 3 of a
-  shot at the same time write the same row. A shot or an episode deleted tombstones its takes
-  (`OcptTakeCascadeOps`). A take stays a row of its shot whatever the day it was made on: the
-  `shootingDayId` only says when.
+  shot at the same time write the same row. A take stays a row of its shot whatever the day it was
+  made on: the `shootingDayId` only says when.
+- **A shot that has live takes cannot be deleted** (`OcptShotListService.deleteShot` answers
+  false). Its takes are the record of what the cameras and the recorders hold, which the script
+  supervisor's report owes the editor, and the shots after it would take numbers the slates
+  already used: the takes are deleted first. The two gestures that delete a shot (the shot list's
+  `Delete shot` and the duplicate banner's `Delete mine`) say so in a notice and ask nothing. A
+  sound-only take improvised on set is no take of the shot it is attached to: it holds nothing
+  back, and only loses the attachment. Deleting an episode still tombstones the takes of its shots
+  (`OcptTakeCascadeOps`).
 - **The recording devices** are six synchronised tables, all in the version payload (format 5),
   its digest, `applyPayload` and `hydratePreview`, and in the conflict registries (the two that
   came last, `media_cards` and `on_set_settings`, are described in the next bullet):

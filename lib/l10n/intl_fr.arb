@@ -355,6 +355,7 @@
   "shotListDeleteShotAction": "Supprimer le plan",
   "shotListDeleteConfirmTitle": "Supprimer ce plan ?",
   "shotListDeleteConfirmMessage": "Le plan {code} sera définitivement supprimé.",
+  "shotListDeleteRefusedNotice": "{count, plural, one{{code} a {count} prise et ne peut pas être supprimé. Supprimez d'abord cette prise dans le mode Plateau.} other{{code} a {count} prises et ne peut pas être supprimé. Supprimez d'abord ces prises dans le mode Plateau.}}",
   "shotListDeleteConfirmCancelAction": "Annuler",
   "shotListDeleteConfirmDeleteAction": "Supprimer",
   "shotListDeleteOrphanedShotTooltip": "Supprimer ce plan orphelin",

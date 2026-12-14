@@ -21,7 +21,9 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_coverage_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_cascade_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_key.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
@@ -513,7 +515,7 @@ Action.
       expect(stamps["shots/$shotId/isDeleted"]!.version, 1);
     });
 
-    test("deleteShot tombstones the takes of the shot and keeps those of the others", () async {
+    test("deleteShot keeps a shot that has takes, and deletes it once they are gone", () async {
       final shotId = await insertShot();
       final otherShotId = await insertShot();
       final dayId = await scheduleService
@@ -525,14 +527,51 @@ Action.
       final otherTakeId = await onSetService
           .createTake(database: database, shotId: otherShotId, shootingDayId: dayId)
           .valueOrFail;
+      Future<OcptShotListSnapshot> readShotList() => shotListService
+          .loadShotList(database: database, screenplayId: screenplayId, episodeNumber: null)
+          .valueOrFail;
 
-      await shotListService.deleteShot(database: database, shotId: shotId).okOrFail;
-
-      final rows = {
-        for (final row in await database.select(database.ocptTakesTable).get()) row.id: row,
+      expect((await readShotList()).takeCountByShotId, {shotId: 1, otherShotId: 1});
+      expect(
+        await shotListService.deleteShot(database: database, shotId: shotId).valueOrFail,
+        isFalse,
+      );
+      Future<Map<String, bool>> areTakesDeleted() async => {
+        for (final row in await database.select(database.ocptTakesTable).get())
+          row.id: row.isDeleted,
       };
-      expect(rows[takeId]!.isDeleted, isTrue);
-      expect(rows[otherTakeId]!.isDeleted, isFalse);
+      expect((await readShotList()).shotsById.keys, unorderedEquals([shotId, otherShotId]));
+      expect(await areTakesDeleted(), {takeId: false, otherTakeId: false});
+
+      await onSetService.deleteTake(database: database, takeId: takeId).okOrFail;
+      expect(
+        await shotListService.deleteShot(database: database, shotId: shotId).valueOrFail,
+        isTrue,
+      );
+      final after = await readShotList();
+      expect(after.shotsById.keys, [otherShotId]);
+      expect(after.takeCountByShotId, {otherShotId: 1});
+      expect(await areTakesDeleted(), {takeId: true, otherTakeId: false});
+    });
+
+    test("burying the takes of a shot stamps their tombstones", () async {
+      final shotId = await insertShot();
+      final dayId = await scheduleService
+          .createDay(database: database, date: DateTime(2026, 8, 10))
+          .valueOrFail;
+      final takeId = await onSetService
+          .createTake(database: database, shotId: shotId, shootingDayId: dayId)
+          .valueOrFail;
+      await database.delete(database.ocptRowFieldVersionsTable).go();
+
+      final stampService = await OcptRowStampService.seed(database: database, deviceId: deviceId);
+      await OcptTakeCascadeOps.tombstoneTakesOfShots(
+        database: database,
+        shotIds: [shotId],
+        stamps: stampService,
+      );
+      await stampService.flush(database);
+
       expect(
         (await readStamps()).keys,
         contains("takes/$takeId/isDeleted"),

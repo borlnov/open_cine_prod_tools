@@ -37,6 +37,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_lis
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_copy_blocking_candidate.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_copy_blocking_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_scenario_coverage_export_dialog.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_delete_confirmation.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_centre.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_conflict_host.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_inspector_dock.dart';
@@ -889,22 +890,12 @@ class _ShotListViewState extends State<_ShotListView> {
     storyboardBloc.add(OcptShotListAnnotationDeletionRequestedEvent(annotationId: annotationId));
   }
 
-  /// Show the delete confirmation dialog, then dispatch the deletion request if the user
-  /// confirmed it.
+  /// Ask `ocptConfirmShotDeletion` whether [shot] may be deleted, then dispatch the request.
   Future<void> _handleDeleteRequested(BuildContext context, OcptShot shot) async {
     final bloc = context.read<OcptShotListBloc>();
-    final tr = Tr.of(context);
-    final confirmed = await OcptConfirmDialog.show(
-      context,
-      title: ocptShotDeleteConfirmTitleOf(tr, shot),
-      message: ocptShotDeleteConfirmMessageOf(tr, shot),
-      cancelLabel: tr.shotListDeleteConfirmCancelAction,
-      confirmLabel: tr.shotListDeleteConfirmDeleteAction,
-    );
-    if (confirmed != true) {
-      return;
-    }
-    if (!context.mounted) {
+    final takeCount = bloc.state.snapshot?.takeCountByShotId[shot.id] ?? 0;
+    final confirmed = await ocptConfirmShotDeletion(context, shot, takeCount: takeCount);
+    if (!confirmed || !context.mounted) {
       return;
     }
 

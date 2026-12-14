@@ -15,6 +15,27 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_sound_only_take.dart';
 /// What the deletion of shots owes the takes hanging off them, written inside the caller's own
 /// transaction.
 abstract final class OcptTakeCascadeOps {
+  /// Get the live takes that belong to one of [shotIds]: its picture takes, or those of a planned
+  /// sound-only shot. A sound-only take improvised on set is none of them, whatever shot it is
+  /// attached to.
+  static Future<List<OcptTakeRow>> liveTakesOfShots({
+    required OcptProjectDatabase database,
+    required List<String> shotIds,
+  }) async {
+    if (shotIds.isEmpty) {
+      return const [];
+    }
+
+    final rows = await (database.select(
+      database.ocptTakesTable,
+    )..where((table) => table.shotId.isIn(shotIds) & table.isDeleted.not())).get();
+
+    return [
+      for (final row in rows)
+        if (!_isImprovised(row)) row,
+    ];
+  }
+
   /// Tombstone every live take of [shotIds], and the lines its recording devices wrote on each and
   /// its links to sequences and its tags: a take is a take of its shot and has no meaning without
   /// it, and a line belongs to its take. The continuity notes and the on-set photos about
@@ -52,15 +73,9 @@ abstract final class OcptTakeCascadeOps {
     final rows = await (database.select(
       database.ocptTakesTable,
     )..where((table) => table.shotId.isIn(shotIds) & table.isDeleted.not())).get();
-    bool isImprovised(OcptTakeRow row) => ocptIsImprovisedSoundOnlyTake(
-      kind: row.kind,
-      id: row.id,
-      shotId: row.shotId,
-      takeNumber: row.takeNumber,
-    );
     final buried = [
       for (final row in rows)
-        if (!isImprovised(row)) row,
+        if (!_isImprovised(row)) row,
     ];
     final buriedIds = [for (final row in buried) row.id];
     await OcptTakeMediaOps.tombstoneLinesOfTakes(
@@ -100,7 +115,7 @@ abstract final class OcptTakeCascadeOps {
       stamps: stamps,
     );
     for (final row in rows) {
-      if (!isImprovised(row)) {
+      if (!_isImprovised(row)) {
         continue;
       }
 
@@ -118,4 +133,12 @@ abstract final class OcptTakeCascadeOps {
       );
     }
   }
+
+  /// Tell whether [row] is a sound-only take improvised on set, only attached to its shot.
+  static bool _isImprovised(OcptTakeRow row) => ocptIsImprovisedSoundOnlyTake(
+    kind: row.kind,
+    id: row.id,
+    shotId: row.shotId,
+    takeNumber: row.takeNumber,
+  );
 }
