@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_media_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_media_card.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_load.dart';
 import 'package:open_cine_prod_tools/models/ocpt_mic_wearer.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
@@ -15,6 +16,7 @@ import 'package:open_cine_prod_tools/models/ocpt_recording_device.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recording_input.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_media.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_media_card_rules.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_media_verification.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_recorder_numbering.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_prefill.dart';
@@ -41,8 +43,8 @@ class OcptOnSetMediaService extends AbsOcptService {
   const OcptOnSetMediaService({required super.logger, required this.deviceId});
 
   /// Get the live devices, their live reels, the live microphones of the recorders, the live roles
-  /// that may wear one and the live lines of every live take. The cameras come before the
-  /// recorders, each kind in its own order.
+  /// that may wear one, the live cards, whether the crew tracks their offload and the live lines of
+  /// every live take. The cameras come before the recorders, each kind in its own order.
   @useResult
   Future<OcptDatabaseResult<OcptOnSetMedia>> loadMedia({required OcptProjectDatabase database}) =>
       guardResult("loadMedia", () async {
@@ -68,6 +70,14 @@ class OcptOnSetMediaService extends AbsOcptService {
                   ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
                 .get();
         final lines = await OcptTakeMediaOps.liveLines(database);
+        final cards =
+            await (database.select(database.ocptMediaCardsTable)
+                  ..where((table) => table.isDeleted.equals(false))
+                  ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
+                .get();
+        final settings = await (database.select(
+          database.ocptOnSetSettingsTable,
+        )..where((table) => table.isDeleted.equals(false))).get();
 
         return OcptOnSetMedia(
           devices: [for (final row in devices) OcptRecordingDevice.fromRow(row)],
@@ -75,6 +85,8 @@ class OcptOnSetMediaService extends AbsOcptService {
           lines: [for (final row in lines) OcptTakeMedia.fromRow(row)],
           inputs: [for (final row in inputs) OcptRecordingInput.fromRow(row)],
           wearers: [for (final row in roles) OcptMicWearer(roleId: row.id, name: row.name)],
+          cards: [for (final row in cards) OcptMediaCard.fromRow(row)],
+          tracksMediaOffload: settings.any((row) => row.tracksMediaOffload),
         );
       });
 
@@ -285,26 +297,13 @@ class OcptOnSetMediaService extends AbsOcptService {
         database: database,
         deviceId: await this.deviceId(),
       );
-      final loadId = await OcptTakeMediaOps.writeLoad(
+      await OcptTakeMediaOps.moveLineToReel(
         database: database,
         stamps: stamps,
-        deviceId: deviceId,
-        label: reelLabel,
-        shootingDayId: take.shootingDayId,
-      );
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptTakeMediaTable,
-        rowId: line.id,
-        current: line,
-        next: line.copyWith(
-          loadId: Value(loadId),
-          fileNumber: device.kind == OcptRecordingDeviceKind.camera
-              ? ocptRestartedFileNumber(line.fileNumber)
-              : line.fileNumber,
-          isVerified: false,
-        ),
-        stamps: stamps,
+        line: line,
+        device: device,
+        take: take,
+        reelLabel: reelLabel,
       );
       await stamps.flush(database);
     });
@@ -919,21 +918,23 @@ class OcptOnSetMediaService extends AbsOcptService {
       slateNumber: ocptSlateFileNumber(shotCode: slateCode, takeNumber: take.takeNumber),
     );
     if (proposed.isNotEmpty) {
-      await OcptTakeMediaOps.writeFreshLine(
+      await OcptTakeMediaOps.writeProposedCameraLine(
         database: database,
         stamps: stamps,
         takeId: takeId,
-        deviceId: deviceId,
-        loadId: proposed.first.loadId,
-        fileNumber: proposed.first.fileNumber,
-        lens: proposed.first.lens,
+        proposed: proposed.first,
+        camera: device,
+        shootingDayId: take.shootingDayId,
       );
     } else {
+      final latest = ocptLatestReel(await OcptTakeMediaOps.liveLoadsOf(database, deviceId));
       final loadId = await OcptTakeMediaOps.writeLoad(
         database: database,
         stamps: stamps,
         deviceId: deviceId,
-        label: ocptFirstReelLabel(device.label),
+        label: latest != null && latest.offloadedAt != null
+            ? ocptNextReelLabel(latest.label)
+            : ocptFirstReelLabel(device.label),
         shootingDayId: take.shootingDayId,
       );
       await OcptTakeMediaOps.writeFreshLine(

@@ -32,6 +32,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_shar
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_cards_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_notes_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photos_service.dart';
@@ -171,8 +172,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// The service used for CRUD over a screenplay's floor plans: each set's symbols and arrows.
   final OcptFloorPlanService floorPlanService;
 
-  /// The service used for CRUD over the people seen for a part, and for the one rule saying which
-  /// of them the part is cast with.
+  /// The service used for CRUD over the people seen for a part, and the rule that casts one.
   final OcptRoleCandidatesService roleCandidatesService;
 
   /// The service used for CRUD over locations and their sets.
@@ -184,24 +184,19 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// The service used for CRUD over the budget mode's quote: its accounts and their lines.
   final OcptBudgetQuoteService budgetQuoteService;
 
-  /// The service used for CRUD over the budget mode's cash journal: the `budget_entries` movements
-  /// and the `budget_commitments` still owed against an account.
+  /// The service used for CRUD over the budget mode's cash journal: its entries and commitments.
   final OcptBudgetJournalService budgetJournalService;
 
-  /// The service used for CRUD over the budget mode's financing plan: the `budget_resources`
-  /// catalogue and the `budget_mileage_rates` a production names for itself.
+  /// The service used for CRUD over the budget mode's financing plan: its resources and rates.
   final OcptBudgetFinancingService budgetFinancingService;
 
-  /// The service used for CRUD over the budget mode's defrayals: the `budget_allowances` a
-  /// production types for itself, which nothing deduces from the schedule.
+  /// The service used for CRUD over the budget mode's defrayals, which a production types itself.
   final OcptBudgetAllowancesService budgetAllowancesService;
 
-  /// The service used for CRUD over the budget mode's revenue sharing: the `budget_revenues`
-  /// takings and the `budget_shares` splitting what they bring in.
+  /// The service used for CRUD over the budget mode's revenue sharing: its takings and shares.
   final OcptBudgetSharingService budgetSharingService;
 
-  /// The service used to tag a screenplay passage against an element, a role or a set, and to
-  /// track a scene's own breakdown status.
+  /// The service used to tag a screenplay passage and to track a scene's own breakdown status.
   final OcptBreakdownService breakdownService;
 
   /// The service used for CRUD over the shooting schedule: its days, convocations and timetables.
@@ -212,6 +207,9 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
 
   /// The service used to read and write the cameras, their reels and the line of each take.
   final OcptOnSetMediaService onSetMediaService;
+
+  /// The service used to write the physical cards, the card a device holds and a reel's offload.
+  final OcptOnSetMediaCardsService onSetMediaCardsService;
 
   /// The service used to read and write the sound-only takes improvised on set.
   final OcptOnSetSoundOnlyService onSetSoundOnlyService;
@@ -228,8 +226,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// The takes being timed and when each started, kept while the on-set mode is left.
   final OcptTakeTimers takeTimers;
 
-  /// The service used to mint and tombstone the `assets` rows referencing a file — a headshot, a
-  /// scouting photo, an element's photo, a signed release.
+  /// The service used to mint and tombstone the `assets` rows referencing a file.
   final OcptAssetsService assetsService;
 
   /// The service used to learn, unlearn and read back the words taught to the spell checker.
@@ -366,6 +363,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
        breakdownService = services.breakdownService,
        onSetService = services.onSetService,
        onSetMediaService = services.onSetMediaService,
+       onSetMediaCardsService = services.onSetMediaCardsService,
        onSetSoundOnlyService = services.onSetSoundOnlyService,
        onSetTagsService = services.onSetTagsService,
        onSetNotesService = services.onSetNotesService,
@@ -403,6 +401,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     await scheduleService.initLifeCycle();
     await onSetService.initLifeCycle();
     await onSetMediaService.initLifeCycle();
+    await onSetMediaCardsService.initLifeCycle();
     await onSetSoundOnlyService.initLifeCycle();
     await onSetTagsService.initLifeCycle();
     await onSetNotesService.initLifeCycle();
@@ -969,6 +968,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     await onSetNotesService.disposeLifeCycle();
     await onSetTagsService.disposeLifeCycle();
     await onSetSoundOnlyService.disposeLifeCycle();
+    await onSetMediaCardsService.disposeLifeCycle();
     await onSetMediaService.disposeLifeCycle();
     await onSetService.disposeLifeCycle();
     await scheduleService.disposeLifeCycle();

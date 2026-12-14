@@ -14,11 +14,11 @@ class OcptMediaCardAlert extends Equatable {
   /// The reels that are not offloaded and raise the alert, oldest first.
   final List<OcptMediaLoad> reels;
 
-  /// Class constructor
-  const OcptMediaCardAlert({required this.level, required this.reels});
-
   /// Get how many reels raise the alert.
   int get count => reels.length;
+
+  /// Class constructor
+  const OcptMediaCardAlert({required this.level, required this.reels});
 
   /// Get a string representation of the object, useful for debugging and logging.
   @override

@@ -26,7 +26,7 @@ bool _ocptReelIsLater(OcptMediaLoad a, OcptMediaLoad b) {
 }
 
 /// Get the latest reel of [loads], or null when there is none.
-OcptMediaLoad? _ocptLatestOf(Iterable<OcptMediaLoad> loads) {
+OcptMediaLoad? ocptLatestReel(Iterable<OcptMediaLoad> loads) {
   OcptMediaLoad? latest;
   for (final load in loads) {
     if (latest == null || _ocptReelIsLater(load, latest)) {
@@ -40,7 +40,7 @@ OcptMediaLoad? _ocptLatestOf(Iterable<OcptMediaLoad> loads) {
 /// Get the latest reel the device [deviceId] has among [loads], offloaded or not, or null when it
 /// has none.
 OcptMediaLoad? ocptLatestReelOf(String deviceId, Iterable<OcptMediaLoad> loads) =>
-    _ocptLatestOf(loads.where((load) => load.deviceId == deviceId));
+    ocptLatestReel(loads.where((load) => load.deviceId == deviceId));
 
 /// Get the reel the device [deviceId] is shooting: its latest reel, unless that reel is offloaded,
 /// in which case the device has no current reel and the next take opens the following one.
@@ -64,7 +64,7 @@ OcptMediaCardState ocptMediaCardStateOf({
   required Iterable<OcptMediaLoad> loads,
   required Iterable<OcptRecordingDevice> devices,
 }) {
-  final reel = _ocptLatestOf(loads.where((load) => load.cardId == card.id));
+  final reel = ocptLatestReel(loads.where((load) => load.cardId == card.id));
   if (reel == null) {
     return OcptMediaCardState(
       card: card,

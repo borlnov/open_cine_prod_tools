@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_shar
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_cards_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_notes_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photos_service.dart';
@@ -123,6 +124,10 @@ class OcptProjectsServices {
   /// The service used to read and write what the recording devices recorded of the takes: the
   /// cameras, their reels and the line of each on each take.
   final OcptOnSetMediaService onSetMediaService;
+
+  /// The service used to write the physical cards of the crew, whether it tracks their offload, the
+  /// card a device holds and the offload of a reel.
+  final OcptOnSetMediaCardsService onSetMediaCardsService;
 
   /// The service used to read and write the sound-only takes improvised on set: their numbers,
   /// their label and what each is attached to.
@@ -464,6 +469,10 @@ class OcptProjectsServices {
        ),
        onSetMediaService = OcptOnSetMediaService(
          logger: _sub(logger, 'on_set_media'),
+         deviceId: _resolveDeviceId(propertiesManager),
+       ),
+       onSetMediaCardsService = OcptOnSetMediaCardsService(
+         logger: _sub(logger, 'on_set_media_cards'),
          deviceId: _resolveDeviceId(propertiesManager),
        ),
        onSetSoundOnlyService = OcptOnSetSoundOnlyService(
