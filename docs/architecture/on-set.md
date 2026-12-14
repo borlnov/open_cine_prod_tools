@@ -47,14 +47,16 @@ Following the shoot from the set: which shot is being shot today, and whether it
   shot at the same time write the same row. A shot or an episode deleted tombstones its takes
   (`OcptTakeCascadeOps`). A take stays a row of its shot whatever the day it was made on: the
   `shootingDayId` only says when.
-- **The recording devices** are four synchronised tables, all in the version payload (format 5),
-  its digest, `applyPayload` and `hydratePreview`, and in the conflict registries:
+- **The recording devices** are six synchronised tables, all in the version payload (format 5),
+  its digest, `applyPayload` and `hydratePreview`, and in the conflict registries (the two that
+  came last, `media_cards` and `on_set_settings`, are described in the next bullet):
   `recording_devices` (a camera or a sound recorder, its short name, how it numbers its files:
   in sequence or after the slate), `recording_inputs` (a microphone of a recorder: its name, its
   kind `boom`, `lavalier`, `plant` or `other`, and for a lavalier the role that wears it, a
   nullable reference; a deleted role leaves the microphone without its wearer, and a merged role
   hands it over), `media_loads` (a reel of a device: its label, the day it was
-  mounted, and the offload columns, kept for the card tracking that is not here) and `take_media`
+  mounted, the physical card it sits on and the offload columns, written by the card tracking
+  below) and `take_media`
   (what one device recorded of one take: its reel, the number of the file, the lens, whether the
   number was verified, and the opinion on the file). Their ids are deterministic
   (`OcptTakeMediaOps.deviceId`, `loadId`, `lineId`), so two devices that declare camera A, open
@@ -63,6 +65,53 @@ Following the shoot from the set: which shot is being shot today, and whether it
   (`OcptOnSetMediaService.deleteDevice` answers false), and deleting a recorder buries its
   microphones. **The opinion of a device is its own**:
   it never changes the verdict of the script supervisor on the take.
+- **The physical cards and the offload tracking** (data only; no screen reads them yet).
+  - **`media_cards`** is a physical card the crew holds in hand (`OcptMediaCardsTable`): a `kind`
+    (camera or sound recorder, as the devices), the `label` stuck on it ("Card 2") and a `sortKey`.
+    Its id is deterministic on the kind and an ordinal (`OcptOnSetMediaCardsService.cardId`). **A
+    card stores no state**: it is told apart from a reel, which is the number written in the file
+    names and never reused, and which a card holds one after another. `media_loads.cardId` is a
+    real reference to it, and what a reel's offload columns say (`offloadedAt`, `offloadedBy`,
+    `backupCount`) is what the card's state is read from. A card that has ever held a reel, even a
+    buried one, cannot be deleted (`deleteCard` answers false).
+  - **`on_set_settings`** is one synchronised row with a deterministic id, holding the crew's
+    choices about the mode; its one column, `tracksMediaOffload`, is **off by default**. It is
+    synchronised and not a `project_info` column, which stays on one device, because the script
+    supervisor's device must know that the camera department tracks its cards. A version written
+    before these two tables (still payload format 5, whose keys are then absent) reads as no card
+    and the option off, and restoring one buries the cards and the row.
+  - **The rules** are in `lib/models/rules/ocpt_media_card_rules.dart`. *Only reels that carry a
+    card count*, in the states, the counts and the alert, so that turning the option on in the
+    middle of a shoot does not raise the reels from before. A device's **current reel**
+    (`ocptCurrentReelOf`) is its latest reel unless that reel is offloaded, in which case it has
+    none. A card's state (`ocptMediaCardStateOf`, an `OcptMediaCardStatus` naming the reel and the
+    device) is read from its latest reel: *to offload* (out of its device and not offloaded),
+    *single copy* (offloaded with one copy), *in a device* (the reel its device shoots) and
+    *reusable* (two copies or more, or never used). The card list is ordered in that same sequence
+    (to offload, single copy, in a device, reusable), each by `sortKey`
+    (`ocptMediaCardStates`), and `ocptMediaCardsToOffloadCount` counts the first group for a kind
+    or for all. `ocptNextMediaCardLabel` gives the next free label ("Card 1", "Card 2"…) from an
+    already translated pattern holding `{number}`, since no model sees a `Tr`.
+  - **The alert** (`ocptMediaCardAlert`, for the script supervisor and the director) rises in two
+    cases only, and never when the option is off: a reel of an earlier shooting day is not offloaded
+    (the red `earlierDay` level), or the last shot of the day is validated and a reel of the day is
+    not offloaded (the amber `endOfDay` level; a card still in its device counts, since it is to be
+    offloaded before leaving). The first wins over the second. Nothing rises during the shoot: a
+    card in the camera is no alert.
+  - **`OcptOnSetMediaCardsService`** (exposed as `OcptProjectsManager.onSetMediaCardsService`)
+    writes it: `setTracksMediaOffload`, `createCard`, `renameCard`, `deleteCard`, `putCardInDevice`
+    (attaches the card to the current reel when that one has none and the reel asked for is the
+    same, otherwise opens the reel asked for with the card and moves the take's line to it as
+    `startNewReel` does; "no card" is a valid choice; "not formatted" goes back to the card's
+    latest reel and carries its numbers on), `markReelOffloaded` (now, by whom, one copy),
+    `addReelCopy`, `setReelOffloadedBy` and `undoLastReelAction` (a copy taken back, then the
+    offload). An action with nothing to act on writes nothing. `OcptOnSetMediaService.loadMedia`
+    reads the live cards and the option into `OcptOnSetMedia`.
+  - **The reel after an offload.** A reel that is offloaded is no longer its device's current
+    reel, so the next take of that device opens the following one by itself (`A003` gives `A004`,
+    first clip `C001`, no card, number unverified; a recorder opens its next folder of the day,
+    `261209-2`, its file number running on as it does without it). It holds for a new take, for a
+    camera added to a take and for the first take of a camera. Every other pre-fill is unchanged.
 - **Sound-only takes.** A take is a `picture` or a `soundOnly` one (`takes.kind`, `OcptTakeKind`).
   A sound-only take also carries its nature (`soundOnlyKind`: lines, ambience, room tone, effect),
   a free `label`, and what it is attached to: a shot (`shotId`) and one of its takes
@@ -555,6 +604,7 @@ when the push at once stops working and never because the machine was slow.
 
 ## What is not here
 
-A take's tags or notes naming a microphone, the cards table and the offload are
-absent, not greyed out; so are card tracking in the day sheet,
-folds, the log of the other shots and of the day, and the photos of the continuity view.
+A take's tags or notes naming a microphone are absent, not greyed out; so are the screens of the
+card tracking (the option in the day sheet, the list of cards, the change of card, the alert), whose
+data is described above and whose service nothing calls yet, folds, the log of the other shots and
+of the day, and the photos of the continuity view.
