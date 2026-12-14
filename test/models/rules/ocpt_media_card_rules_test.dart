@@ -605,7 +605,7 @@ void main() {
       final loads = [
         reel('A001', cardId: 'c1', hour: 6),
         reel('A002', cardId: 'c2', hour: 5),
-        reel('A003', cardId: 'c3', hour: 7),
+        reel('A003', cardId: 'c3'),
       ];
 
       expect(
@@ -672,12 +672,12 @@ void main() {
 
   group('ocptIsMediaCardAlertFromYesterday', () {
     final today = DateTime.utc(2026, 12, 9);
-    final dates = {...dayDates, 'day-0': DateTime.utc(2026, 12, 1)};
+    final dates = {...dayDates, 'day-0': DateTime.utc(2026, 12)};
 
     test('is true when every reel is of the day before the one followed', () {
       final alert = OcptMediaCardAlert(
         level: OcptMediaCardAlertLevel.earlierDay,
-        reels: [reel('a1', dayId: 'day-2')],
+        reels: [reel('a1')],
       );
 
       expect(ocptIsMediaCardAlertFromYesterday(alert, today, dates), isTrue);
@@ -687,7 +687,7 @@ void main() {
       final older = OcptMediaCardAlert(
         level: OcptMediaCardAlertLevel.earlierDay,
         reels: [
-          reel('a1', dayId: 'day-2'),
+          reel('a1'),
           reel('a2', dayId: 'day-0'),
         ],
       );
