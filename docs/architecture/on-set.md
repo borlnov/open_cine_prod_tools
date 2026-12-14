@@ -52,8 +52,11 @@ Following the shoot from the set: which shot is being shot today, and whether it
   already used: the takes are deleted first. The two gestures that delete a shot (the shot list's
   `Delete shot` and the duplicate banner's `Delete mine`) say so in a notice and ask nothing. A
   sound-only take improvised on set is no take of the shot it is attached to: it holds nothing
-  back, and only loses the attachment. Deleting an episode still tombstones the takes of its shots
-  (`OcptTakeCascadeOps`).
+  back, and only loses the attachment. **An episode whose shots have takes is kept the same way**
+  (`OcptScreenplayService.deleteEpisode`): the project settings count them at each request
+  (`countTakesOfEpisode`) and say so instead of asking. So `OcptTakeCascadeOps`, which both
+  deletions still run, buries the notes and the photos about the shots and frees the sound-only
+  takes attached to them.
 - **The recording devices** are six synchronised tables, all in the version payload (format 5),
   its digest, `applyPayload` and `hydratePreview`, and in the conflict registries (the two that
   came last, `media_cards` and `on_set_settings`, are described in the next bullet):

@@ -8641,6 +8641,20 @@
       }
     }
   },
+  "projectSettingsDeleteEpisodeRefusedNotice": "{count, plural, one{{episodeLabel} has {count} take and can't be deleted. Delete that take in the On set mode first.} other{{episodeLabel} has {count} takes and can't be deleted. Delete those takes in the On set mode first.}}",
+  "@projectSettingsDeleteEpisodeRefusedNotice": {
+    "description": "Notice telling why an episode whose shots have takes is not deleted, naming it",
+    "context": "Displayed after clicking the delete button of an episode in the project settings page",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "episodeLabel": {
+        "type": "String"
+      }
+    }
+  },
   "projectSettingsDeleteEpisodeConfirmMessage": "This permanently deletes its screenplay, its snapshots, its scenes, its shots and their scenario coverage, and its breakdown, along with the cast links naming it. The people, the locations, the elements and the days are left untouched — they were never this episode's alone. This can't be undone.",
   "@projectSettingsDeleteEpisodeConfirmMessage": {
     "description": "Message of the confirmation dialog before deleting an episode, stating what it takes and what it leaves",

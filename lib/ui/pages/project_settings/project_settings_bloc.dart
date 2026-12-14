@@ -213,6 +213,8 @@ class OcptProjectSettingsBloc extends BlocForMixin<OcptProjectSettingsState>
     on<OcptProjectSettingsEpisodeTitleChangedEvent>(_onEpisodeTitleChanged);
     on<OcptProjectSettingsEpisodeNumberChangedEvent>(_onEpisodeNumberChanged);
     on<OcptProjectSettingsEpisodeMovedEvent>(_onEpisodeMoved);
+    on<OcptProjectSettingsEpisodeDeletionRequestedEvent>(_onEpisodeDeletionRequested);
+    on<OcptProjectSettingsEpisodeDeletionPromptDismissedEvent>(_onEpisodeDeletionPromptDismissed);
     on<OcptProjectSettingsEpisodeDeletionConfirmedEvent>(_onEpisodeDeletionConfirmed);
     on<OcptProjectSettingsMileageRateAddedEvent>(_onMileageRateAdded);
     on<OcptProjectSettingsMileageRateLabelChangedEvent>(_onMileageRateLabelChanged);
@@ -763,13 +765,45 @@ class OcptProjectSettingsBloc extends BlocForMixin<OcptProjectSettingsState>
     emitter(state.copyWithEpisodesChanged(episodes: episodes.value!));
   }
 
+  /// Count the takes of the episode whose deletion is asked for and hand both to the view, which
+  /// asks for a confirmation or says why the episode stays. The count is read at each request: the
+  /// page may have been open while another device was shooting.
+  Future<void> _onEpisodeDeletionRequested(
+    OcptProjectSettingsEpisodeDeletionRequestedEvent event,
+    Emitter<OcptProjectSettingsState> emitter,
+  ) => _promptEpisodeDeletion(event.screenplayId, emitter);
+
+  /// Forget the deletion the view took over.
+  void _onEpisodeDeletionPromptDismissed(
+    OcptProjectSettingsEpisodeDeletionPromptDismissedEvent event,
+    Emitter<OcptProjectSettingsState> emitter,
+  ) => emitter(state.copyWithEpisodeDeletionPromptDismissed());
+
+  /// Read how many takes the episode [screenplayId] has, and hand its deletion to the view.
+  Future<void> _promptEpisodeDeletion(
+    String screenplayId,
+    Emitter<OcptProjectSettingsState> emitter,
+  ) async {
+    final takeCount = await _projectsManager.screenplayService.countTakesOfEpisode(
+      database: _database,
+      screenplayId: screenplayId,
+    );
+    if (takeCount.isError) {
+      return;
+    }
+
+    emitter(
+      state.copyWithEpisodeDeletionPrompt(screenplayId: screenplayId, takeCount: takeCount.value!),
+    );
+  }
+
   /// Delete `event.screenplayId` and its cascade, once the page's own `OcptConfirmDialog` confirmed
   /// it, then re-read the project's remaining episodes.
   ///
   /// `hasChanged` is only set when the deletion actually happened: the card already withholds the
-  /// delete affordance on a project's last live episode, but `OcptScreenplayService.deleteEpisode`
-  /// itself refuses that write too, and there is nothing to reload for a mode were this to somehow
-  /// be reached anyway.
+  /// delete affordance on a project's last live episode, and the view asks nothing for an episode
+  /// that has takes, but `OcptScreenplayService.deleteEpisode` itself refuses both writes too, and
+  /// there is nothing to reload for a mode were this to somehow be reached anyway.
   ///
   /// The home card's episode badge is told about it right away, exactly as [_onEpisodeAdded] does.
   Future<void> _onEpisodeDeletionConfirmed(

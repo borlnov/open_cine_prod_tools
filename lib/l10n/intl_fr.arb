@@ -1160,6 +1160,7 @@
   "projectSettingsEpisodeDeleteTooltip": "Supprimer cet épisode",
   "projectSettingsEpisodeAddAction": "Ajouter",
   "projectSettingsDeleteEpisodeConfirmTitle": "Supprimer {episodeLabel} ?",
+  "projectSettingsDeleteEpisodeRefusedNotice": "{count, plural, one{{episodeLabel} a {count} prise et ne peut pas être supprimé. Supprimez d'abord cette prise dans le mode Plateau.} other{{episodeLabel} a {count} prises et ne peut pas être supprimé. Supprimez d'abord ces prises dans le mode Plateau.}}",
   "projectSettingsDeleteEpisodeConfirmMessage": "Cela supprime définitivement son scénario, ses instantanés, ses séquences, ses plans et leur couverture du scénario, ainsi que son dépouillement et les liens de distribution qui le nomment. Les personnes, les lieux, les éléments et les journées ne sont pas touchés — ils n'ont jamais appartenu à cet épisode seul. Cela ne peut pas être annulé.",
   "projectSettingsDeleteEpisodeConfirmCancelAction": "Annuler",
   "projectSettingsDeleteEpisodeConfirmDeleteAction": "Supprimer",

@@ -201,6 +201,25 @@ class OcptProjectSettingsEpisodeMovedEvent extends OcptProjectSettingsEvent {
   List<Object?> get props => [...super.props, screenplayId, newPosition];
 }
 
+/// Request the deletion of the episode [screenplayId], which nothing has confirmed yet.
+class OcptProjectSettingsEpisodeDeletionRequestedEvent extends OcptProjectSettingsEvent {
+  /// The id of the episode (a `screenplays` row) whose deletion is asked for.
+  final String screenplayId;
+
+  /// Class constructor
+  const OcptProjectSettingsEpisodeDeletionRequestedEvent({required this.screenplayId});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, screenplayId];
+}
+
+/// Report that the view took over the deletion the state handed to it.
+class OcptProjectSettingsEpisodeDeletionPromptDismissedEvent extends OcptProjectSettingsEvent {
+  /// Class constructor
+  const OcptProjectSettingsEpisodeDeletionPromptDismissedEvent();
+}
+
 /// Report that the user confirmed, through `OcptConfirmDialog` (opened by the page, never by the
 /// card), deleting episode [screenplayId].
 class OcptProjectSettingsEpisodeDeletionConfirmedEvent extends OcptProjectSettingsEvent {

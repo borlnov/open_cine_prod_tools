@@ -73,6 +73,11 @@ class OcptProjectSettingsState extends BlocStateForMixin<OcptProjectSettingsStat
   /// after every mutation it makes so the card always shows what the database holds.
   final List<OcptEpisode> episodes;
 
+  /// The episode whose deletion was asked for and how many takes it has, until the view answered:
+  /// it asks for a confirmation when there is none, and says why the episode stays otherwise. Null
+  /// while nothing was asked.
+  final ({String screenplayId, int takeCount})? episodeDeletionPrompt;
+
   /// The project's own mileage rates (`budget_mileage_rates`), in `sortKey` order — what the
   /// `Mileage rates` card lists, re-read after every mutation it makes so the card always shows
   /// what the database holds. Empty on a fresh project: nothing seeds it
@@ -114,6 +119,7 @@ class OcptProjectSettingsState extends BlocStateForMixin<OcptProjectSettingsStat
     required this.buffetPriceCents,
     required this.screenplayLanguage,
     required this.episodes,
+    required this.episodeDeletionPrompt,
     required this.mileageRates,
     required this.dictionaryWords,
     required this.hasChanged,
@@ -138,6 +144,7 @@ class OcptProjectSettingsState extends BlocStateForMixin<OcptProjectSettingsStat
       buffetPriceCents = null,
       screenplayLanguage = null,
       episodes = const [],
+      episodeDeletionPrompt = null,
       mileageRates = const [],
       dictionaryWords = const [],
       hasChanged = false;
@@ -174,6 +181,8 @@ class OcptProjectSettingsState extends BlocStateForMixin<OcptProjectSettingsStat
     OcptScreenplayLanguage? screenplayLanguage,
     bool forceScreenplayLanguageValue = false,
     List<OcptEpisode>? episodes,
+    ({String screenplayId, int takeCount})? episodeDeletionPrompt,
+    bool forceEpisodeDeletionPromptValue = false,
     List<OcptBudgetMileageRate>? mileageRates,
     List<String>? dictionaryWords,
     bool? hasChanged,
@@ -198,6 +207,9 @@ class OcptProjectSettingsState extends BlocStateForMixin<OcptProjectSettingsStat
     screenplayLanguage:
         screenplayLanguage ?? (forceScreenplayLanguageValue ? null : this.screenplayLanguage),
     episodes: episodes ?? this.episodes,
+    episodeDeletionPrompt:
+        episodeDeletionPrompt ??
+        (forceEpisodeDeletionPromptValue ? null : this.episodeDeletionPrompt),
     mileageRates: mileageRates ?? this.mileageRates,
     dictionaryWords: dictionaryWords ?? this.dictionaryWords,
     hasChanged: hasChanged ?? this.hasChanged,
@@ -318,6 +330,17 @@ class OcptProjectSettingsState extends BlocStateForMixin<OcptProjectSettingsStat
     required bool isAdded,
   }) => copyWith(episodes: episodes, hasChanged: isAdded ? true : null);
 
+  /// Copy this state with the deletion of the episode [screenplayId], which has [takeCount] takes,
+  /// handed to the view.
+  OcptProjectSettingsState copyWithEpisodeDeletionPrompt({
+    required String screenplayId,
+    required int takeCount,
+  }) => copyWith(episodeDeletionPrompt: (screenplayId: screenplayId, takeCount: takeCount));
+
+  /// Copy this state with the asked deletion taken over by the view.
+  OcptProjectSettingsState copyWithEpisodeDeletionPromptDismissed() =>
+      copyWith(forceEpisodeDeletionPromptValue: true);
+
   /// Copy this state with the [episodes] read again after an episode was deleted, which counts
   /// as a change only when [isDeleted].
   OcptProjectSettingsState copyWithEpisodeDeleted({
@@ -360,6 +383,7 @@ class OcptProjectSettingsState extends BlocStateForMixin<OcptProjectSettingsStat
     buffetPriceCents,
     screenplayLanguage,
     episodes,
+    episodeDeletionPrompt,
     mileageRates,
     dictionaryWords,
     hasChanged,
