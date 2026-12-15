@@ -8,7 +8,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_prep.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_prep_segment.dart';
-import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
@@ -28,30 +28,41 @@ class OcptOnSetSetPropsBody extends StatelessWidget {
   /// The mode's state.
   final OcptOnSetState state;
 
-  /// Class constructor
-  const OcptOnSetSetPropsBody({super.key, required this.state});
+  /// Whether the two segments are offered, which is not the case where the continuity sits in a
+  /// column of its own and the body only ever holds what to prepare.
+  final bool hasSegments;
 
-  /// Build the segments over the segment chosen.
+  /// Class constructor
+  const OcptOnSetSetPropsBody({super.key, required this.state, this.hasSegments = true});
+
+  /// Build the segments over the segment chosen, or what to prepare alone.
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      OcptOnSetPrepSegments(
-        segment: state.prepSegment,
-        onSelected: (segment) =>
-            context.read<OcptOnSetBloc>().add(OcptOnSetPrepSegmentSelectedEvent(segment: segment)),
-      ),
-      Expanded(
-        child: switch (state.prepSegment) {
-          OcptOnSetPrepSegment.prepare => _OcptOnSetSetPropsPrepare(prep: state.prep),
-          OcptOnSetPrepSegment.continuity => OcptOnSetContinuityPanel(
-            state: state,
-            topics: const {OcptOnSetTopic.props, OcptOnSetTopic.setDressing},
-            isEmbedded: true,
+  Widget build(BuildContext context) {
+    if (!hasSegments) {
+      return _OcptOnSetSetPropsPrepare(prep: state.prep);
+    }
+
+    return Column(
+      children: [
+        OcptOnSetPrepSegments(
+          segment: state.prepSegment,
+          onSelected: (segment) => context.read<OcptOnSetBloc>().add(
+            OcptOnSetPrepSegmentSelectedEvent(segment: segment),
           ),
-        },
-      ),
-    ],
-  );
+        ),
+        Expanded(
+          child: switch (state.prepSegment) {
+            OcptOnSetPrepSegment.prepare => _OcptOnSetSetPropsPrepare(prep: state.prep),
+            OcptOnSetPrepSegment.continuity => OcptOnSetContinuityPanel(
+              state: state,
+              topics: ocptOnSetTopicsOf(OcptOnSetRole.setAndProps),
+              isEmbedded: true,
+            ),
+          },
+        ),
+      ],
+    );
+  }
 }
 
 /// What the next sequences need from the department, sequence by sequence.

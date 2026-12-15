@@ -179,13 +179,15 @@ void main() {
     expect(await harness.propertiesManager.onSetTextSize.load(), OcptOnSetTextSize.large);
   });
 
-  testWidgets("on a wide screen the phone column stays centred and narrow", (tester) async {
+  testWidgets("on an area narrower than 720 the phone column stays centred and narrow", (
+    tester,
+  ) async {
     final shotIds = await harness.seedShots(1);
     await harness.seedDayWithShots(_first, shotIds);
-    await harness.mount(tester, size: const Size(1600, 1000));
+    await harness.mount(tester, size: const Size(700, 1000));
 
     final bar = tester.getRect(find.byType(OcptOnSetBottomBar));
     expect(bar.width, lessThanOrEqualTo(480));
-    expect(bar.center.dx, closeTo(800, 1));
+    expect(bar.center.dx, closeTo(350, 1));
   });
 }

@@ -47,7 +47,8 @@ Map<String, String> ocptOnSetRoleNamesOf(OcptOnSetState state) {
 /// "Photo" and "Note" buttons are absent. A photo can still be looked at.
 ///
 /// With [topics] only the notes and photos of those topics are listed, and an [isEmbedded] panel is
-/// drawn inside the body of a role, with no header and no footer.
+/// drawn inside the body of a role, with no header and no footer. A [isClosable] false panel is a
+/// column of the mode: it keeps its header and its footer, but has no close button.
 class OcptOnSetContinuityPanel extends StatelessWidget {
   /// The mode's state.
   final OcptOnSetState state;
@@ -58,12 +59,16 @@ class OcptOnSetContinuityPanel extends StatelessWidget {
   /// Whether the panel sits in the body of a role rather than over it.
   final bool isEmbedded;
 
+  /// Whether the panel shows a close button, which a column of the mode never does.
+  final bool isClosable;
+
   /// Class constructor
   const OcptOnSetContinuityPanel({
     super.key,
     required this.state,
     this.topics,
     this.isEmbedded = false,
+    this.isClosable = true,
   });
 
   /// Build the sheet of the sequence of the shot shown.
@@ -163,7 +168,7 @@ class OcptOnSetContinuityPanel extends StatelessWidget {
               ? () => photosBloc.add(const OcptOnSetPhotoRequestedEvent())
               : null,
           onAllShotsRequested: () => allShotsBloc.add(const OcptOnSetAllShotsOpenedEvent()),
-          onClosed: () => bloc.add(const OcptOnSetNotesClosedEvent()),
+          onClosed: isClosable ? () => bloc.add(const OcptOnSetNotesClosedEvent()) : null,
         );
       },
     ),

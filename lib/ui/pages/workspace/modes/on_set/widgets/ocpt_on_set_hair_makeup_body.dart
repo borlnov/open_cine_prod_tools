@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_photo_caption.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_prep.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_prep_segment.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
@@ -40,30 +41,41 @@ class OcptOnSetHairMakeUpBody extends StatelessWidget {
   /// The mode's state.
   final OcptOnSetState state;
 
-  /// Class constructor
-  const OcptOnSetHairMakeUpBody({super.key, required this.state});
+  /// Whether the two segments are offered, which is not the case where the continuity sits in a
+  /// column of its own and the body only ever holds what to prepare.
+  final bool hasSegments;
 
-  /// Build the segments over the segment chosen.
+  /// Class constructor
+  const OcptOnSetHairMakeUpBody({super.key, required this.state, this.hasSegments = true});
+
+  /// Build the segments over the segment chosen, or what to prepare alone.
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      OcptOnSetPrepSegments(
-        segment: state.prepSegment,
-        onSelected: (segment) =>
-            context.read<OcptOnSetBloc>().add(OcptOnSetPrepSegmentSelectedEvent(segment: segment)),
-      ),
-      Expanded(
-        child: switch (state.prepSegment) {
-          OcptOnSetPrepSegment.prepare => _OcptOnSetHairMakeUpPrepare(state: state),
-          OcptOnSetPrepSegment.continuity => OcptOnSetContinuityPanel(
-            state: state,
-            topics: const {OcptOnSetTopic.costume, OcptOnSetTopic.hairMakeUp},
-            isEmbedded: true,
+  Widget build(BuildContext context) {
+    if (!hasSegments) {
+      return _OcptOnSetHairMakeUpPrepare(state: state);
+    }
+
+    return Column(
+      children: [
+        OcptOnSetPrepSegments(
+          segment: state.prepSegment,
+          onSelected: (segment) => context.read<OcptOnSetBloc>().add(
+            OcptOnSetPrepSegmentSelectedEvent(segment: segment),
           ),
-        },
-      ),
-    ],
-  );
+        ),
+        Expanded(
+          child: switch (state.prepSegment) {
+            OcptOnSetPrepSegment.prepare => _OcptOnSetHairMakeUpPrepare(state: state),
+            OcptOnSetPrepSegment.continuity => OcptOnSetContinuityPanel(
+              state: state,
+              topics: ocptOnSetTopicsOf(OcptOnSetRole.hairMakeUpCostume),
+              isEmbedded: true,
+            ),
+          },
+        ),
+      ],
+    );
+  }
 }
 
 /// What the next sequences ask of the department, sequence by sequence then character by

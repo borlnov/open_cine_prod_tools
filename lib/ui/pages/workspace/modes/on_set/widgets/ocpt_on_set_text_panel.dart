@@ -23,12 +23,26 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_script_text.
 ///
 /// The text is recomposed only when the shot shown, its shot list or the text of its episode
 /// change, not at every move of the mode's state, since laying a whole episode out is not free.
+///
+/// A [isDocked] panel is a column or a drawer of the mode rather than a sheet over the shot area:
+/// it fills the height it is given, and has no close button unless it [isClosable].
 class OcptOnSetTextPanel extends StatefulWidget {
   /// The mode's state.
   final OcptOnSetState state;
 
+  /// Whether the panel fills the height it is given, rather than opening short over the shot area.
+  final bool isDocked;
+
+  /// Whether the panel shows a close button, which a column of the mode never does.
+  final bool isClosable;
+
   /// Class constructor
-  const OcptOnSetTextPanel({super.key, required this.state});
+  const OcptOnSetTextPanel({
+    super.key,
+    required this.state,
+    this.isDocked = false,
+    this.isClosable = true,
+  });
 
   /// Create the state holding the text last recomposed.
   @override
@@ -49,7 +63,7 @@ class _OcptOnSetTextPanelState extends State<OcptOnSetTextPanel> {
   /// The text recomposed.
   OcptOnSetScript _script = OcptOnSetScript.empty;
 
-  /// Build the sheet over the shot area, aligned at its bottom.
+  /// Build the sheet over the shot area, aligned at its bottom, or filling a column or a drawer.
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
@@ -70,25 +84,27 @@ class _OcptOnSetTextPanelState extends State<OcptOnSetTextPanel> {
     };
     final rank = script.shotRank;
 
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: OcptOnSetTextSheet(
-        script: script,
-        shotLabel: rank == null ? null : tr.onSetScriptShotOf(rank, script.shotCount),
-        stateLine: stateLine,
-        emptyLine: tr.onSetScriptEmpty,
-        onTextChangeRequested: state.isReadOnly || take == null
-            ? null
-            : () => context.read<OcptOnSetTagsBloc>().add(
-                OcptOnSetTagsOpenedEvent(
-                  takeId: take,
-                  family: OcptTakeTagFamily.dialogue,
-                  isTextChange: true,
-                ),
+    final sheet = OcptOnSetTextSheet(
+      script: script,
+      shotLabel: rank == null ? null : tr.onSetScriptShotOf(rank, script.shotCount),
+      stateLine: stateLine,
+      emptyLine: tr.onSetScriptEmpty,
+      onTextChangeRequested: state.isReadOnly || take == null
+          ? null
+          : () => context.read<OcptOnSetTagsBloc>().add(
+              OcptOnSetTagsOpenedEvent(
+                takeId: take,
+                family: OcptTakeTagFamily.dialogue,
+                isTextChange: true,
               ),
-        onClosed: () => context.read<OcptOnSetBloc>().add(const OcptOnSetPanelClosedEvent()),
-      ),
+            ),
+      onClosed: widget.isClosable
+          ? () => context.read<OcptOnSetBloc>().add(const OcptOnSetPanelClosedEvent())
+          : null,
+      isFilling: widget.isDocked,
     );
+
+    return widget.isDocked ? sheet : Align(alignment: Alignment.bottomCenter, child: sheet);
   }
 
   /// Recompose the text when what it is composed from changed.

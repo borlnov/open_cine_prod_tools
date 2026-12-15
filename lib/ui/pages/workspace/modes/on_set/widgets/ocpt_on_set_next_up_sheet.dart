@@ -33,8 +33,9 @@ class OcptOnSetNextUpSheet extends StatelessWidget {
   /// day with no sequence to add to).
   final VoidCallback? onNewShotRequested;
 
-  /// Called when the sheet is closed.
-  final VoidCallback onClosed;
+  /// Called when the sheet is closed, or null for a sheet that is a column of the mode and never
+  /// closes.
+  final VoidCallback? onClosed;
 
   /// Class constructor
   const OcptOnSetNextUpSheet({

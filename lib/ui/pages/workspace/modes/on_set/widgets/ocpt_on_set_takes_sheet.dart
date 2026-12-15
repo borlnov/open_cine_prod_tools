@@ -71,8 +71,9 @@ class OcptOnSetTakesSheet extends StatefulWidget {
   /// magnifier.
   final VoidCallback? onAllShotsRequested;
 
-  /// Called when the sheet is closed.
-  final VoidCallback onClosed;
+  /// Called when the sheet is closed, or null for a sheet that is a column of the mode and never
+  /// closes.
+  final VoidCallback? onClosed;
 
   /// Class constructor
   const OcptOnSetTakesSheet({

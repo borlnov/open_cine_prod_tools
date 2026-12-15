@@ -75,8 +75,9 @@ class OcptOnSetContinuitySheet extends StatelessWidget {
   /// Called to open the list of every shot.
   final VoidCallback onAllShotsRequested;
 
-  /// Called when the sheet is closed.
-  final VoidCallback onClosed;
+  /// Called when the sheet is closed, or null for a sheet that is a column of the mode and never
+  /// closes.
+  final VoidCallback? onClosed;
 
   /// Whether the sheet is a part of a body rather than a sheet of its own.
   final bool isEmbedded;

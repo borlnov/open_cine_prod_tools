@@ -45,6 +45,10 @@ class OcptOnSetCinematographerBody extends StatelessWidget {
   /// The height of the floor plan, in logical pixels.
   static const double floorPlanHeight = 200;
 
+  /// The height of the floor plan when the body is [isSplit] and the picture has the room, in
+  /// logical pixels.
+  static const double splitFloorPlanHeight = 360;
+
   /// The mode's state.
   final OcptOnSetState state;
 
@@ -60,6 +64,11 @@ class OcptOnSetCinematographerBody extends StatelessWidget {
   /// Called to go to the take after the one looked at, or null to withhold the button.
   final VoidCallback? onNextRequested;
 
+  /// Whether the body is split in two halves, as in the wide layout: the cameras, the notes and
+  /// the lines opening a sheet on the left, the storyboard strip and the floor plan, larger, on the
+  /// right.
+  final bool isSplit;
+
   /// Class constructor
   const OcptOnSetCinematographerBody({
     super.key,
@@ -68,6 +77,7 @@ class OcptOnSetCinematographerBody extends StatelessWidget {
     required this.take,
     required this.nextTakeNumber,
     required this.onNextRequested,
+    this.isSplit = false,
   });
 
   /// Build the body as a scrolling [OcptOnSetRoleColumn].
@@ -79,48 +89,62 @@ class OcptOnSetCinematographerBody extends StatelessWidget {
     final sheet = state.floorPlanSheetOf(shot.id);
     final modeBloc = context.read<OcptOnSetBloc>();
 
-    return OcptOnSetRoleColumn(
-      children: [
-        if (current == null)
-          const OcptOnSetRoleNoTake()
-        else ...[
-          OcptOnSetRoleTitle(
-            title: ocptOnSetRoleTakeTitle(tr, shot, current),
-            nextTakeNumber: nextTakeNumber,
-            onNextRequested: onNextRequested,
-          ),
-          for (final device in state.media.camerasOf(current.id))
-            _OcptOnSetCameraRow(state: state, take: current, device: device),
-          if (state.tagsOf(current.id).any((tag) => tag.family == OcptTakeTagFamily.image))
-            OcptOnSetTakeTagChips(state: state, take: current, family: OcptTakeTagFamily.image),
-        ],
-        OcptOnSetStoryboardStrip(state: state, shotId: shot.id),
-        if (sheet != null)
-          SizedBox(
-            height: OcptOnSetCinematographerBody.floorPlanHeight,
-            child: OcptOnSetFloorPlan(
-              sheet: sheet,
-              onTapped: () =>
-                  modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.floorPlan)),
-            ),
-          ),
-        if (following != null)
-          OcptOnSetRoleRow(
-            label: tr.onSetRoleNextShot(_nextShotLabel(tr, following)),
-            onPressed: () => context.read<OcptOnSetShotSheetBloc>().add(
-              OcptOnSetShotSheetOpenedEvent(shotId: following.id),
-            ),
-          ),
-        if (current != null)
-          OcptOnSetRoleRow(
-            label: tr.onSetRoleNumbers,
-            onPressed: () => context.read<OcptOnSetMediaBloc>().add(
-              OcptOnSetMediaSheetOpenedEvent(takeId: current.id),
-            ),
-          ),
-        OcptOnSetCardsRoleRow(state: state, kind: OcptRecordingDeviceKind.camera),
+    final cameraBlocks = <Widget>[
+      if (current == null)
+        const OcptOnSetRoleNoTake()
+      else ...[
+        OcptOnSetRoleTitle(
+          title: ocptOnSetRoleTakeTitle(tr, shot, current),
+          nextTakeNumber: nextTakeNumber,
+          onNextRequested: onNextRequested,
+        ),
+        for (final device in state.media.camerasOf(current.id))
+          _OcptOnSetCameraRow(state: state, take: current, device: device),
+        if (state.tagsOf(current.id).any((tag) => tag.family == OcptTakeTagFamily.image))
+          OcptOnSetTakeTagChips(state: state, take: current, family: OcptTakeTagFamily.image),
       ],
-    );
+    ];
+    final pictureBlocks = <Widget>[
+      OcptOnSetStoryboardStrip(state: state, shotId: shot.id),
+      if (sheet != null)
+        SizedBox(
+          height: isSplit ? splitFloorPlanHeight : floorPlanHeight,
+          child: OcptOnSetFloorPlan(
+            sheet: sheet,
+            onTapped: () =>
+                modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.floorPlan)),
+          ),
+        ),
+    ];
+    final lineBlocks = <Widget>[
+      if (following != null)
+        OcptOnSetRoleRow(
+          label: tr.onSetRoleNextShot(_nextShotLabel(tr, following)),
+          onPressed: () => context.read<OcptOnSetShotSheetBloc>().add(
+            OcptOnSetShotSheetOpenedEvent(shotId: following.id),
+          ),
+        ),
+      if (current != null)
+        OcptOnSetRoleRow(
+          label: tr.onSetRoleNumbers,
+          onPressed: () => context.read<OcptOnSetMediaBloc>().add(
+            OcptOnSetMediaSheetOpenedEvent(takeId: current.id),
+          ),
+        ),
+      OcptOnSetCardsRoleRow(state: state, kind: OcptRecordingDeviceKind.camera),
+    ];
+
+    if (isSplit) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: OcptOnSetRoleColumn(children: [...cameraBlocks, ...lineBlocks])),
+          Expanded(child: OcptOnSetRoleColumn(children: pictureBlocks)),
+        ],
+      );
+    }
+
+    return OcptOnSetRoleColumn(children: [...cameraBlocks, ...pictureBlocks, ...lineBlocks]);
   }
 
   /// Get the words naming [next] in the row going to it: its code, then its size or nature.

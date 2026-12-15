@@ -7,6 +7,17 @@ import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_prep.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_prep_segment.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
+
+/// Get the topics of the continuity notes and photos [role] reads, or null for all of them: the
+/// costume and the hair and make-up for their department, the props and the set dressing for the
+/// set and props.
+Set<OcptOnSetTopic>? ocptOnSetTopicsOf(OcptOnSetRole role) => switch (role) {
+  OcptOnSetRole.hairMakeUpCostume => const {OcptOnSetTopic.costume, OcptOnSetTopic.hairMakeUp},
+  OcptOnSetRole.setAndProps => const {OcptOnSetTopic.props, OcptOnSetTopic.setDressing},
+  _ => null,
+};
 
 /// The two segments of the body of a department that prepares the next sequences,
 /// [OcptOnSetMetrics.small] high.

@@ -40,8 +40,13 @@ class OcptOnSetTextSheet extends StatefulWidget {
   /// Called to note a change of the text, or null to withhold the button.
   final VoidCallback? onTextChangeRequested;
 
-  /// Called when the sheet is closed.
-  final VoidCallback onClosed;
+  /// Called when the sheet is closed, or null for a sheet that is a column of the mode and never
+  /// closes.
+  final VoidCallback? onClosed;
+
+  /// Whether the sheet fills the height it is given, as a side drawer or a column does, rather
+  /// than opening short and being dragged taller.
+  final bool isFilling;
 
   /// Class constructor
   const OcptOnSetTextSheet({
@@ -52,6 +57,7 @@ class OcptOnSetTextSheet extends StatefulWidget {
     required this.emptyLine,
     required this.onTextChangeRequested,
     required this.onClosed,
+    this.isFilling = false,
   });
 
   /// Create the state holding the height of the sheet and where the text is read.
@@ -92,7 +98,9 @@ class _OcptOnSetTextSheetState extends State<OcptOnSetTextSheet> {
         final maxHeight = constraints.maxHeight.isFinite
             ? constraints.maxHeight
             : ocptOnSetTextSheetShortHeight;
-        final height = math.max(math.min(ocptOnSetTextSheetShortHeight, maxHeight), _height);
+        final height = widget.isFilling
+            ? maxHeight
+            : math.max(math.min(ocptOnSetTextSheetShortHeight, maxHeight), _height);
 
         return SizedBox(
           height: height,
@@ -103,8 +111,11 @@ class _OcptOnSetTextSheetState extends State<OcptOnSetTextSheet> {
               children: [
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onVerticalDragUpdate: (details) =>
-                      setState(() => _height = math.min(maxHeight, height - details.delta.dy)),
+                  onVerticalDragUpdate: widget.isFilling
+                      ? null
+                      : (details) => setState(
+                          () => _height = math.min(maxHeight, height - details.delta.dy),
+                        ),
                   child: SizedBox(
                     height: metrics.medium,
                     child: Padding(
@@ -119,11 +130,12 @@ class _OcptOnSetTextSheetState extends State<OcptOnSetTextSheet> {
                               style: theme.textTheme.titleMedium,
                             ),
                           ),
-                          IconButton(
-                            tooltip: tr.onSetSheetCloseTooltip,
-                            onPressed: widget.onClosed,
-                            icon: const Icon(Icons.close),
-                          ),
+                          if (widget.onClosed != null)
+                            IconButton(
+                              tooltip: tr.onSetSheetCloseTooltip,
+                              onPressed: widget.onClosed,
+                              icon: const Icon(Icons.close),
+                            ),
                         ],
                       ),
                     ),

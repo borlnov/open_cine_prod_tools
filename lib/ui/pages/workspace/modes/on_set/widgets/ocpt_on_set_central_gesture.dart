@@ -1,0 +1,102 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_take_number.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
+import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_photos_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_photos_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_sound_only_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_sound_only_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_state.dart';
+
+/// The one gesture that moves the shoot on, as its bar or its head shows it: the words, the icon
+/// and what it does.
+typedef OcptOnSetCentralGesture = ({String label, IconData? icon, VoidCallback onPressed});
+
+/// Get the central gesture of the role for the state, or null while there is none: the next take
+/// for the script supervisor and the director, a photo for the trades, a sound-only take for the
+/// sound, the next shot once the shot is validated, and back to the current shot while another one
+/// is looked at. It is absent, never greyed, under a read-only preview or with no shot.
+OcptOnSetCentralGesture? ocptOnSetCentralGestureOf(
+  BuildContext context,
+  OcptOnSetState state,
+  OcptOnSetTakesState takesState,
+) {
+  final tr = Tr.of(context);
+  final modeBloc = context.read<OcptOnSetBloc>();
+  final shotBloc = context.read<OcptOnSetShotBloc>();
+  final takesBloc = context.read<OcptOnSetTakesBloc>();
+  final isReadOnly = state.isReadOnly;
+  final liveShot = state.liveShot;
+  final next = liveShot == null ? null : ocptOnSetShotAfter(state.lines, liveShot.id);
+  final isProgressOffered =
+      !state.isConsulting && liveShot?.status == OcptShotStatus.shot && next != null;
+  final nextTakeNumber = ocptNextTakeNumber(
+    liveNumbers: [
+      if (liveShot != null)
+        for (final take in state.takesOf(liveShot.id)) take.takeNumber,
+    ],
+    skipTo: takesState.skipToNumber,
+  );
+
+  if (state.isConsulting) {
+    return (
+      label: tr.onSetBackToLive,
+      icon: null,
+      onPressed: () => modeBloc.add(const OcptOnSetLiveRestoredEvent()),
+    );
+  }
+
+  if (isProgressOffered &&
+      !isReadOnly &&
+      (state.role == OcptOnSetRole.scriptSupervisor || state.role == OcptOnSetRole.director)) {
+    return (
+      label: tr.onSetProgressGesture(state.validatedShotCount, state.dayShots.length),
+      icon: null,
+      onPressed: () => shotBloc.add(OcptOnSetShotDesignatedEvent(shotId: next.id)),
+    );
+  }
+
+  if (liveShot == null || isReadOnly) {
+    return null;
+  }
+
+  return switch (state.role) {
+    OcptOnSetRole.scriptSupervisor || OcptOnSetRole.director => (
+      label: liveShot.isSoundOnly ? tr.onSetSoundOnlyGesture : tr.onSetAddTake(nextTakeNumber),
+      icon: Icons.add,
+      onPressed: () => takesBloc.add(const OcptOnSetTakeAddedEvent()),
+    ),
+    OcptOnSetRole.cinematographer ||
+    OcptOnSetRole.production ||
+    OcptOnSetRole.hairMakeUpCostume ||
+    OcptOnSetRole.setAndProps => (
+      label: tr.onSetContinuityPhoto,
+      icon: Icons.photo_camera_outlined,
+      onPressed: () =>
+          context.read<OcptOnSetPhotosBloc>().add(const OcptOnSetPhotoRequestedEvent()),
+    ),
+    OcptOnSetRole.sound => (
+      label: tr.onSetSoundOnlyGesture,
+      icon: Icons.mic_none,
+      onPressed: liveShot.isSoundOnly
+          ? () => takesBloc.add(const OcptOnSetTakeAddedEvent())
+          : () => context.read<OcptOnSetSoundOnlyBloc>().add(
+              const OcptOnSetSoundOnlyKindsRequestedEvent(),
+            ),
+    ),
+  };
+}
