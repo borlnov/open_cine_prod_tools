@@ -11,8 +11,9 @@ Following the shoot from the set: which shot is being shot today, and whether it
 ## What the mode is
 
 - The mode lives in `lib/ui/pages/workspace/modes/on_set/` and sits between the schedule and the
-  budget in the mode switcher (`OcptWorkspaceMode.onSet`). It is **phone first**: the centre is one
-  column (`OcptOnSetView`), at most 480 px wide and centred on a wider window, with no dock. The
+  budget in the mode switcher (`OcptWorkspaceMode.onSet`). It is **phone first**: the centre
+  (`OcptOnSetView`) is one column of at most 480 px, centred, on a narrow area, and takes the other
+  two layouts of "The three layouts" below on a wider one, with no dock. The
   toolbar carries a chip naming the day followed (`D2 ▾`), which opens the day sheet; the bottom
   bar opens `Next up`.
 - It reads **the whole schedule and every episode's shot list**, like the schedule (ADR 0019): a
@@ -489,6 +490,36 @@ two seconds, a bound no run of the debounce can meet and no loopback run misses,
 when the push at once stops working and never because the machine was slow.
 
 ## The screen
+
+- **The three layouts.** `OcptOnSetView` measures the width of the area the mode is drawn in (a
+  `LayoutBuilder`, never the screen) and `OcptOnSetLayout.ofWidth` picks one: under 720 px the
+  **phone**, from 720 to 1099 px the **portrait** layout, from 1100 px the **landscape** one. The
+  mode's state, its blocs and every gesture are the same in all three; only where things are
+  drawn changes, and the roles' `OcptOnSetMetrics` heights never depend on the width.
+  - *Phone* (`OcptOnSetBarredDay`, not portrait): the column of at most 480 px, a sheet replacing
+    the shot area (the short text sheet stacked over it), the bottom bar under it.
+  - *Portrait* (`OcptOnSetBarredDay`, portrait): the shot area takes the full width over the same
+    five-target bottom bar. A sheet opened from the bar, or any other, is an `OcptOnSetDrawer`
+    over the right 60 % of the area, so the shot stays visible on its left (the text beside the
+    take). The three viewers (photo, floor plan, storyboard) cover the whole area.
+  - *Landscape* (`OcptOnSetWideDay`, no bottom bar): a 280 px left column holding what is next up
+    (`OcptOnSetNextUpPanel`, always shown, no close button); the centre, which is the shot area
+    with the role's central gesture (`ocptOnSetCentralGestureOf`, the one the bar holds
+    elsewhere) as a large button to the right of the banner, and, for the script supervisor and
+    the director, the log of the shot's takes under the body; and a 380 px right column
+    (`OcptOnSetSideColumn`) with three segments, `Text`, `Continuity` and `Takes`, so the four
+    accesses of the bar are all on screen. Its left edge is dragged wider, up to half of the
+    area; the width lives in the state of `OcptOnSetWideDay` and is not stored, and so does the
+    segment, in `OcptOnSetSideColumn`, which the mode keys by role. Every sheet the columns do
+    not hold opens as an `OcptOnSetWindow`, 480 px wide, centred over the mode over a scrim,
+    drawn from `state.panel` inside the mode with no dialog route. The viewers cover the area.
+  - *The seven roles share the landscape frame.* The cinematographer splits the centre in two
+    halves (the cameras, the notes and the lines opening a sheet on the left; the storyboard
+    strip and a larger floor plan on the right). Production, hair, make-up and costume and set and
+    props show what to prepare in the centre (the body drops its segments, as the continuity is
+    in the right column) and open the right column on `Continuity`, narrowed to the topics the
+    role reads (`ocptOnSetTopicsOf`); the other four open it on `Text`. A panel the columns hold
+    (`text`, `continuity`, `takes`, `nextUp`) never opens over them.
 
 - **Text, continuity and all shots.** The bottom bar reaches the `text`, `continuity` (with its
   `note` sheet) and `allShots` panels. The text sheet (`OcptOnSetTextSheet`, 360 high over the
