@@ -75,6 +75,10 @@ class OcptOnSetTakesSheet extends StatefulWidget {
   /// closes.
   final VoidCallback? onClosed;
 
+  /// Whether the segments are offered; without them the sheet lists the takes of the shot alone,
+  /// as it does under the body of a wide layout, whose right column holds the whole log.
+  final bool hasSegments;
+
   /// Class constructor
   const OcptOnSetTakesSheet({
     super.key,
@@ -89,6 +93,7 @@ class OcptOnSetTakesSheet extends StatefulWidget {
     required this.onLegendRequested,
     this.onAllShotsRequested,
     required this.onClosed,
+    this.hasSegments = true,
   });
 
   /// Create the state holding the segment chosen.
@@ -134,34 +139,35 @@ class _OcptOnSetTakesSheetState extends State<OcptOnSetTakesSheet> {
             ),
           ],
         ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(12, 0, 12, metrics.gap),
-          child: SizedBox(
-            height: metrics.small,
-            width: double.infinity,
-            child: SegmentedButton<_OcptOnSetTakesSegment>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(
-                  value: _OcptOnSetTakesSegment.shot,
-                  label: Text(tr.onSetTakesSegmentShot, maxLines: 1),
-                ),
-                ButtonSegment(
-                  value: _OcptOnSetTakesSegment.sequence,
-                  label: Text(tr.onSetTakesSegmentSequence, maxLines: 1),
-                ),
-                ButtonSegment(
-                  value: _OcptOnSetTakesSegment.sounds,
-                  label: Text(tr.onSetTakesSegmentSounds, maxLines: 1),
-                ),
-              ],
-              selected: {_segment},
-              onSelectionChanged: (selection) => setState(() => _segment = selection.first),
+        if (widget.hasSegments)
+          Padding(
+            padding: EdgeInsets.fromLTRB(12, 0, 12, metrics.gap),
+            child: SizedBox(
+              height: metrics.small,
+              width: double.infinity,
+              child: SegmentedButton<_OcptOnSetTakesSegment>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(
+                    value: _OcptOnSetTakesSegment.shot,
+                    label: Text(tr.onSetTakesSegmentShot, maxLines: 1),
+                  ),
+                  ButtonSegment(
+                    value: _OcptOnSetTakesSegment.sequence,
+                    label: Text(tr.onSetTakesSegmentSequence, maxLines: 1),
+                  ),
+                  ButtonSegment(
+                    value: _OcptOnSetTakesSegment.sounds,
+                    label: Text(tr.onSetTakesSegmentSounds, maxLines: 1),
+                  ),
+                ],
+                selected: {_segment},
+                onSelectionChanged: (selection) => setState(() => _segment = selection.first),
+              ),
             ),
           ),
-        ),
         Expanded(
-          child: switch (_segment) {
+          child: switch (widget.hasSegments ? _segment : _OcptOnSetTakesSegment.shot) {
             _OcptOnSetTakesSegment.shot =>
               takes.isEmpty
                   ? Center(child: Text(tr.onSetTakesEmpty))

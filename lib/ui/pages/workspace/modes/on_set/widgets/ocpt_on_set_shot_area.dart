@@ -423,7 +423,10 @@ class OcptOnSetShotArea extends StatelessWidget {
         ),
         if (_hasTakesLog) ...[
           const Divider(height: 1),
-          Expanded(flex: 2, child: OcptOnSetTakesPanel(state: state, isDocked: true)),
+          Expanded(
+            flex: 2,
+            child: OcptOnSetTakesPanel(state: state, isDocked: true, isShotOnly: true),
+          ),
         ],
       ],
     );

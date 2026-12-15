@@ -41,8 +41,17 @@ class OcptOnSetTakesPanel extends StatelessWidget {
   /// Whether the panel is a column of the mode and never closes.
   final bool isDocked;
 
+  /// Whether the panel lists the takes of the shot shown alone, with no segment: under the body of
+  /// the wide layout, whose right column holds the whole log.
+  final bool isShotOnly;
+
   /// Class constructor
-  const OcptOnSetTakesPanel({super.key, required this.state, this.isDocked = false});
+  const OcptOnSetTakesPanel({
+    super.key,
+    required this.state,
+    this.isDocked = false,
+    this.isShotOnly = false,
+  });
 
   /// Build the sheet of the takes of the shot shown.
   @override
@@ -92,6 +101,7 @@ class OcptOnSetTakesPanel extends StatelessWidget {
       onAllShotsRequested: () =>
           context.read<OcptOnSetAllShotsBloc>().add(const OcptOnSetAllShotsOpenedEvent()),
       onClosed: isDocked ? null : () => modeBloc.add(const OcptOnSetPanelClosedEvent()),
+      hasSegments: !isShotOnly,
     );
   }
 }

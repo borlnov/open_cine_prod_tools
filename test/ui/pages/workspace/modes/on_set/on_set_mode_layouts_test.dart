@@ -193,6 +193,14 @@ void main() {
           ),
           hasLog ? findsOneWidget : findsNothing,
         );
+        // The log under the body lists the takes of the shot alone, the right column the rest.
+        expect(
+          find.descendant(
+            of: find.byType(OcptOnSetShotArea),
+            matching: find.text(harness.trOf(tester).onSetTakesSegmentSequence),
+          ),
+          findsNothing,
+        );
         expect(find.byType(OcptOnSetPrepSegments), findsNothing);
 
         if (role == OcptOnSetRole.cinematographer) {
