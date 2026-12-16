@@ -96,6 +96,10 @@ number is a stable identifier other documents and commits can reference.
 | [0037](0037-concurrent-edits-of-columns-are-detected.md) | Concurrent edits of columns are detected, and what loses is kept | Accepted |
 | [0038](0038-a-merge-prevents-meaningless-doubles-and-shows-the-rest.md) | A merge prevents meaningless doubles, and shows the rest | Accepted |
 | [0039](0039-owned-photos-next-to-the-project.md) | Owned photos next to the project | Accepted |
+| [0040](0040-the-live-state-of-the-shoot.md) | The live state of the shoot | Accepted |
+| [0041](0041-recording-devices-reels-and-verified-numbers.md) | Recording devices, reels and verified numbers | Accepted |
+| [0042](0042-take-notes-and-planned-sound-are-rows.md) | Take notes and planned sound are rows | Accepted |
+| [0043](0043-files-travel-through-the-relay-as-blobs.md) | Files travel through the relay as blobs | Accepted |
 
 ## Candidates
 
