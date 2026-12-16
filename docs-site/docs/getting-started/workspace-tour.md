@@ -26,7 +26,7 @@ production tool. It has four zones.
 
 ## The mode switcher
 
-A band at the bottom of the window picks the mode. The six modes are laid out in the order the
+A band at the bottom of the window picks the mode. The seven modes are laid out in the order the
 work flows:
 
 1. **Screenplay** (write);
@@ -34,7 +34,8 @@ work flows:
 3. **Shot list**;
 4. **Resources**;
 5. **Schedule**;
-6. **Budget** (which reads every other mode's figures, so it comes last).
+6. **On set** (follow the shoot day by day);
+7. **Budget** (which reads every other mode's figures, so it comes last).
 
 Click an entry to change mode; all are always available. The application **remembers the last
 mode used** and returns to it when you reopen the project.
@@ -43,8 +44,8 @@ mode used** and returns to it when you reopen the project.
 
 When a project holds several episodes, the selector placed just after the title picks the
 episode the current mode shows. It appears only when useful: it is hidden for a single-episode
-project, and hidden in **Schedule** (which reads every episode at once) and **Budget** (which is
-not split by episode).
+project, and hidden in **Schedule** and **On set** (which read every episode at once) and **Budget**
+(which is not split by episode).
 
 Changing episode **reloads the mode afresh**: the current selection (a highlighted shot, the
 scroll position…) is lost on each change. On opening, a project always starts on the first

@@ -23,6 +23,8 @@ en bas de la fenêtre :
 - **Découpage** — découper chaque séquence plan par plan et noter ce que chaque plan couvre.
 - **Ressources** — le carnet d'adresses, le casting, les décors et le catalogue des éléments.
 - **Plan de travail** — décider *quand* le film se tourne : jours, créneaux, convocations.
+- **Plateau** — suivre le tournage depuis le plateau : le plan en cours, chaque prise et son
+  verdict, les caméras et les enregistreurs, les raccords.
 - **Budget** — chiffrer le film, suivre la caisse, le plan de financement et le partage des
   recettes.
 

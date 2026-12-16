@@ -50,6 +50,12 @@ L'application exporte aujourd'hui trois formats : **PDF** (documents à imprimer
 - **Plan de travail synthétique** — une ligne par séquence dans l'ordre de tournage. *(PDF)*
 - **Pages du jour** — les pages du scénario d'une journée. *(PDF)*
 
+### Plateau
+
+- **Rapport scripte** — chaque prise de chaque plan, jour par jour, dans l'ordre de tournage ou
+  du scénario, avec les verdicts, les prises cerclées, les notes, les reels et les numéros de
+  fichier. *(PDF)*
+
 ### Budget
 
 - **Devis** — la nomenclature CNC, poste par poste ; propose une base de TVA. *(PDF)*

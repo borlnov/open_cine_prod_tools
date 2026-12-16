@@ -57,3 +57,28 @@ plan de travail.
 **Day Out of Days** — le plan du casting sur toute la durée du tournage, une ligne par rôle.
 
 **Mise en scène** — dans le découpage, les notes de réalisation attachées à un plan.
+
+**Prise** — un essai d'un plan, numéroté, chronométré et jugé au plateau. Voir
+[Plateau](../modes/on-set.md).
+
+**Verdict** — le jugement de la scripte sur une prise : **Bonne** ou **Pas bonne**. L'avis d'un
+appareil d'enregistrement ne le change jamais.
+
+**Prise cerclée** — la prise que la réalisation garde pour le montage ; son numéro est entouré
+dans le journal et sur le rapport.
+
+**Reel** — le numéro qu'une caméra écrit dans les noms de ses fichiers (`A003`), ou le dossier du
+jour d'un enregistreur (`261209`). Il n'est jamais réutilisé.
+
+**Numéro vérifié** — un numéro de fichier que l'équipe a confirmé ; d'ici là il s'affiche en
+pointillés, *à vérifier*.
+
+**MOS** — une prise tournée sans son ; l'application dit **Sans son**.
+
+**Son seul** (*wild track*) — un enregistrement sans image : répliques, ambiance, silence du
+décor ou bruit.
+
+**Raccord** — ce qui doit être identique d'un plan au suivant (costume, accessoires, décor, axe et
+regards…). Au plateau, chaque note ou photo à ce sujet a un sujet de classement.
+
+**Rapport scripte** — le PDF de toutes les prises du tournage, jour par jour.

@@ -48,6 +48,11 @@ The application exports three formats today: **PDF** (documents to print or circ
 - **One-line schedule** — one line per scene in shooting order. *(PDF)*
 - **Sides** — a day's screenplay pages. *(PDF)*
 
+### On set
+
+- **Script supervisor's report** — every take of every shot, day by day, in shooting order or
+  script order, with verdicts, circled takes, notes, reels and file numbers. *(PDF)*
+
 ### Budget
 
 - **Quote** — the CNC nomenclature, poste by poste; offers a VAT basis. *(PDF)*
