@@ -603,7 +603,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   wear). A **non-production build rebrands every launcher icon** with a blue `QUALIF` corner flag:
   the generator also emits `ocpt_icon_qualification_*` masters — a small blue triangle (the same
   `Colors.blue` the environment banner paints in qualification) tucked into the mark's bottom-left
-  corner — and `.github/actions/qualification-icons` swaps those over the plain masters, turns the
+  corner — and `.github/actions/qualif-icons` swaps those over the plain masters, turns the
   Android adaptive background blue, and reruns `icons_launcher:create` before packaging, all gated
   on the `get-version` job's `env` output. A stable release keeps the plain icons, so an alpha is
   recognisable at a glance on the home screen, taskbar or launcher.
@@ -668,7 +668,9 @@ the persistence, the project versions, the sync-ready data model and the read-on
   schema at once — `project_info`, `screenplays`, `screenplay_snapshots`, `scenes`, the three shot
   list tables, the five storyboard and floor plan tables (`storyboard_panels`,
   `storyboard_annotations`, `floor_plan_sets`, `floor_plan_symbols`, `floor_plan_arrows`,
-  `shot-list.md`), the `takes` of the on-set mode and the three tables of its recording devices (`on-set.md`),
+  `shot-list.md`), the eleven synchronised tables of the on-set mode (`active_shots`, `takes`,
+  `take_media`, `take_scenes`, `take_tags`, `recording_devices`, `recording_inputs`, `media_cards`,
+  `media_loads`, `on_set_settings` and `on_set_notes`; `on-set.md`),
   the fifteen resources tables (`role_candidates`, `role_elements` and
   `role_episodes` among them),
   `breakdown_tags`, `scene_breakdowns`, the eight schedule tables, the nine budget tables
@@ -713,9 +715,10 @@ the persistence, the project versions, the sync-ready data model and the read-on
   the first push, see [`sync.md`](sync.md)).
   Two constants govern this: `currentSchemaVersion` (7) and `lastStableSchemaVersion` (6, frozen at
   0.6.0). While `current == lastStable + 1` a cycle is open — the state today — and the pending step
-  (`ocpt_migration_v7.dart`, which adds `shots.isMos` and `shots.soundOnlyKind`) is rewritten in
-  place; while `current == lastStable` the top step is frozen, so the next schema change creates a
-  new one.
+  (`ocpt_migration_v7.dart`, which adds `shots.isMos` and `shots.soundOnlyKind`, creates the eleven
+  on-set tables above and the local `asset_blob_transfers`, and adds the eight columns an on-set
+  photo gives `assets`) is rewritten in place;
+  while `current == lastStable` the top step is frozen, so the next schema change creates a new one.
   Freezing sets `lastStableSchemaVersion` to `currentSchemaVersion` at release (`docs/RELEASING.md`),
   which a fail-closed CI guard on a stable tag enforces — a forgotten freeze blocks the release,
   an incorrect one fails the migration test. ADR 0007's additive-only guidance still governs how
@@ -738,10 +741,11 @@ the persistence, the project versions, the sync-ready data model and the read-on
   pointer seen from a card, and the base's card is an ordinary one in every other respect
   (previewable, restorable, deletable).
   `OcptProjectVersionCodec` is the only thing that knows the payload's shape: every row of the
-  forty-four captured tables verbatim (primary keys, tombstones and `row_field_versions` stamps
+  fifty-five captured tables verbatim (primary keys, tombstones and `row_field_versions` stamps
   included) plus the page setup, the currency and the minimum rest, in a JSON format versioned by
   `payloadFormat`, which follows the same freeze discipline the schema does (ADR 0029):
-  `currentPayloadFormat` (5, which carries the two shot columns above) advances only at a stable
+  `currentPayloadFormat` (5, which carries the two shot columns above, the ten on-set tables and the
+  photo columns of `assets`) advances only at a stable
   release, `lastStablePayloadFormat` (4) tracks the last one frozen, and a payload written in a
   newer format than this build knows is **refused**, not half-read. The codec owns `encode`,
   `decode` and `contentDigest`; the JSON keys, the field readers (which record the first read

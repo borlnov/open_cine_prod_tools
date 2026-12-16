@@ -901,6 +901,8 @@ reconciliation.
 
 ## Owned files travel as blobs
 
+Why the relay carries files at all, and why it stays blind to them, is ADR 0043.
+
 The files an owned asset points at (`assets.path` relative, with `contentDigest` and
 `thumbnailDigest`: the continuity photos, ADR 0039) do not travel in a changeset: the row does, the
 bytes go through the transport's blob calls (`OcptRemoteStorage.putBlob`, `getBlob`, `hasBlob`,

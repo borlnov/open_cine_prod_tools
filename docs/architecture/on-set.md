@@ -8,6 +8,10 @@ SPDX-License-Identifier: Apache-2.0
 
 Following the shoot from the set: which shot is being shot today, and whether it is done.
 
+The decisions behind it are recorded in ADR 0039 (owned photos), 0040 (the live state of the
+shoot), 0041 (recording devices, reels and verified numbers), 0042 (take notes and planned sound
+are rows) and 0043 (files travel through the relay as blobs).
+
 ## What the mode is
 
 - The mode lives in `lib/ui/pages/workspace/modes/on_set/` and sits between the schedule and the
@@ -25,6 +29,10 @@ Following the shoot from the set: which shot is being shot today, and whether it
   picks today's day, failing that the next one to come, failing that the last one shot. A project
   with no day gets a screen saying so and a button that switches to the schedule: no shot can be
   designated without a day.
+- It has no dock, so no `Conflicts` tab of its own. A conflict about one of its objects is opened
+  from the tab of a mode that has one, and `OcptOnSetConflictHost` then brings the object into view
+  once the mode is loaded (its day followed, its shot looked at); a decision waits for what the
+  mode holds unsaved (`OcptConflictFlusherScope`).
 
 ## The data
 
@@ -35,9 +43,8 @@ Following the shoot from the set: which shot is being shot today, and whether it
   `ocptConflictModelessTables`, every column ignored by `ocpt_conflict_policy.dart`). A cleared
   designation is a row with a null `shotId`, never a delete (ADR 0010).
 - `active_shots` is **out of the version payload and its digest**, on purpose: it is the living
-  state of the
-  shoot, and restoring a version would move the screen of the whole crew to the shot that was
-  current when the version was saved. The reason is written beside the table.
+  state of the shoot, and restoring a version would move the screen of the whole crew to the shot
+  that was current when the version was saved. The reason is written beside the table.
 - **`takes`** (`OcptTakesTable`) holds the takes of the shots: one row per attempt, with its
   number, the shooting day it was made on, the verdict of the script supervisor (`result`:
   undecided, good, no good), whether it is circled, whether it was shot without sound (copied
@@ -303,10 +310,14 @@ Following the shoot from the set: which shot is being shot today, and whether it
   (`OcptOnSetPanel`) and the text size. Its reload scopes are `plan` (the schedule and the shot
   lists) and `onSet` (the designations); a change applied from a replica reloads both. A reload
   drops a day or a shot looked at that disappeared.
-- `OcptOnSetShotBloc` is the only view bloc: it writes what a tap on the shot does — designating,
+- The mode owns twelve view blocs, one per view with a selection or writes of its own. The ones
+  described under their screens are `OcptOnSetTagsBloc` (notes on a take), `OcptOnSetNotesBloc`
+  (continuity notes), `OcptOnSetAllShotsBloc`, `OcptOnSetSoundOnlyBloc` and `OcptOnSetExportBloc`;
+  the others follow.
+- `OcptOnSetShotBloc` writes what a tap on the shot does — designating,
   validating, undoing, redoing — through `writeImmediately`, then asks the mode bloc to read the
   data again. A failed write sets `hasWriteError`, which the mode turns into a notice.
-- `OcptOnSetTakesBloc` is the second view bloc: it writes the takes — adding one, setting its
+- `OcptOnSetTakesBloc` writes the takes — adding one, setting its
   verdict, circling it, deleting it, starting and stopping its timer — through `writeImmediately`,
   then asks the mode bloc to read the data again. It holds three things that are this device's
   alone and never written: the take being reviewed (`reviewedTakeNumber`, null for the latest),
@@ -327,7 +338,7 @@ Following the shoot from the set: which shot is being shot today, and whether it
   manager to fetch it.
 - `OcptOnSetNewShotBloc` and `OcptOnSetShotSheetBloc` are the view blocs of the shot added on set
   and of the shot sheet, described under the take body below.
-- `OcptOnSetMediaBloc` is the third view bloc, for the sheet of the devices (`OcptOnSetPanel.devices`,
+- `OcptOnSetMediaBloc` is the view bloc of the sheet of the devices (`OcptOnSetPanel.devices`,
   opened from the devices line of the take screen). It writes through `OcptOnSetMediaService`,
   asks the mode bloc to read the data again, and pushes each gesture at once
   (`OcptOnSetGesturePush`). It holds the take the sheet is about, the short sheet open over the
@@ -380,8 +391,8 @@ Following the shoot from the set: which shot is being shot today, and whether it
   it was given: `Start` on a take timed already creates the next take of the shot being shot and
   times that one, and is withheld on a timed take of a shot only looked at.
 - A verdict button is a toggle: pressing the verdict a take already has sets it back to undecided.
-- Deleting a take is the one confirmed gesture of the mode: the mode opens `OcptConfirmDialog` from
-  the `⋯` menu. Every other gesture is undone by the next one.
+- Deleting a take is the one confirmed gesture of the take screen: the mode opens
+  `OcptConfirmDialog` from the `⋯` menu. Every other gesture on a take is undone by the next one.
 - **A shot added during the shoot.** `New shot`, at the foot of the `Next up` sheet, opens
   `OcptOnSetPanel.newShot`, owned by `OcptOnSetNewShotBloc`. The sheet announces the code the shot
   will get (`2/5`, the sequence's number and the next rank of its image shots), names the sequence
@@ -448,17 +459,21 @@ Following the shoot from the set: which shot is being shot today, and whether it
 A write is pushed by the sync session only once a burst has paused (two seconds after the last
 write, five at the latest), which is right for typing and too slow for a set: when the script
 supervisor designates the shot or judges a take, the other phones must follow within about a
-second. So `OcptOnSetShotBloc` and `OcptOnSetTakesBloc` call `OcptOnSetGesturePush`
-(`on_set_gesture_push.dart`) once a discrete gesture wrote successfully, which calls
+second. So the view blocs that write (`OcptOnSetShotBloc`, `OcptOnSetTakesBloc`,
+`OcptOnSetMediaBloc`, `OcptOnSetCardsBloc`, `OcptOnSetSoundOnlyBloc`, `OcptOnSetTagsBloc`,
+`OcptOnSetShotSheetBloc`, `OcptOnSetNewShotBloc`, `OcptOnSetNotesBloc` and
+`OcptOnSetPhotosBloc`) call `OcptOnSetGesturePush` (`on_set_gesture_push.dart`) once a discrete
+gesture wrote successfully, which calls
 `OcptSyncManager.pushLocalEditsNow` (`sync.md`) without waiting for it. The gestures are the
 designation of a shot, its validation, the undoing of it, `To redo`, the creation of a take, a
 verdict, a circle, the stop of a timer (the one moment a duration is written) and the deletion of a
 take; starting a timer, skipping to a number and reviewing a take write nothing and push nothing.
-The mode has no typed text yet; when one comes, it stays out of this path and keeps the debounce.
+A typed text (a note, a caption, a label, a field of the shot sheet) stays out of this path and
+keeps the debounce.
 A failed write pushes nothing, and neither does a project that is not paired or a read-only
 preview, which has no session or refuses the write.
 
-The two view blocs take an optional `OcptSyncManager` in their constructor, like every other
+Each of these blocs takes an optional `OcptSyncManager` in its constructor, like every other
 collaborator, and the helper resolves the registered one only when a push is made, answering
 nothing when none is registered, which a test that registers no sync manager relies on.
 
@@ -608,8 +623,7 @@ when the push at once stops working and never because the machine was slow.
 - `Next up` lists the day's blocks in the schedule's order and hours: a shot is a row to tap, a
   planned sound-only take shows a microphone instead of its size, anything else (a meal, a move)
   is a grey line that only gives its hour.
-- A shot with no take shows `No take for this shot` and a full-width `Validate shot`. The text of
-  the scene and continuity are not part of the mode.
+- A shot with no take shows `No take for this shot` and a full-width `Validate shot`.
 - **The take body.** A title row (previous `‹` and next `›` to review the past takes, the title,
   the `⋯` menu with `Skip to number…`, the legend and the deletion, and the round start/stop button
   of the timer), the elapsed time, a verdict row (the two verdicts and a round `Circled`, which a
@@ -759,5 +773,5 @@ holds no take at all, and stays offered under a read-only preview, an export onl
 
 ## What is not here
 
-A take's tags or notes naming a microphone are absent, not greyed out; so are the folds, the log of
-the other shots and of the day, and the photos of the continuity view.
+The mode shows no log of every take of the day: the log lists the shot, its sequence and the
+improvised sound-only takes.

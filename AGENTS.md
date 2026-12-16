@@ -22,9 +22,10 @@ Open Cine Prod Tools is an **open-source suite of film-production tools** (Apach
 github.com/borlnov/open_cine_prod_tools). The MVP is a **Fountain screenplay editor**; the
 découpage technique (shot lists), the scenario coverage per shot, the resources catalogue (the
 people, the cast, the locations and the physical elements), the script breakdown (*dépouillement*),
-the casting candidates, the shooting schedule with its call sheets, the budget and the storyboard
-ship alongside it; what comes next (on-set script supervisor reports first) is in the roadmap
-issues (see "Development plan & status").
+the casting candidates, the shooting schedule with its call sheets, the on-set mode (the takes, the
+recording devices, the continuity and the script supervisor's report), the budget and the
+storyboard ship alongside it; what comes next is in the roadmap issues (see "Development plan &
+status").
 
 - Target platforms: **Linux + Windows first**, then macOS, Android, iOS. macOS is built and
   released by the CI (see `docs/architecture/foundations.md`) but has never been run on a Mac —
@@ -82,7 +83,9 @@ measured against, the financing plan and catering pass that say what pays for it
 sharing that splits what the film earns, and its four documents, `docs/architecture/budget.md`);
 so has the shot list's board and floor plans (ordered storyboard panels with their annotations, a
 floor plan per Resources set across its three scopes, and their two documents,
-`docs/architecture/shot-list.md`).
+`docs/architecture/shot-list.md`); and the on-set mode (the shot being shot, its takes, the
+recording devices and cards, the continuity notes and photos, the script supervisor's report,
+`docs/architecture/on-set.md`).
 
 **The roadmap is the open issues labelled `roadmap`** (`gh issue list --label roadmap`). The
 maintainer sets their order: `priority: next` marks the one to work on next, `priority: soon` the
@@ -182,7 +185,7 @@ file in `docs/architecture/` says what the code does because of it.
 | [`breakdown.md`](docs/architecture/breakdown.md) | `lib/ui/pages/workspace/modes/breakdown/` |
 | [`shot-list.md`](docs/architecture/shot-list.md) | `lib/ui/pages/workspace/modes/shot_list/`, `lib/models/rules/ocpt_floor_plan_*.dart`, `lib/models/rules/ocpt_storyboard_*.dart` |
 | [`schedule.md`](docs/architecture/schedule.md) | `lib/ui/pages/workspace/modes/schedule/` |
-| [`on-set.md`](docs/architecture/on-set.md) | `lib/ui/pages/workspace/modes/on_set/`, `lib/models/rules/ocpt_on_set_day.dart`, `lib/managers/projects/services/ocpt_on_set_service.dart` |
+| [`on-set.md`](docs/architecture/on-set.md) | `lib/ui/pages/workspace/modes/on_set/`, `lib/models/rules/ocpt_on_set_*.dart`, `lib/models/rules/ocpt_script_report*.dart`, `lib/models/rules/ocpt_take_*.dart`, `lib/models/rules/ocpt_media_*.dart`, `lib/managers/projects/services/ocpt_on_set_*.dart`, `lib/managers/projects/services/ocpt_take_*.dart` |
 | [`budget.md`](docs/architecture/budget.md) | `lib/ui/pages/workspace/modes/budget/`, `lib/models/rules/ocpt_budget_*.dart` |
 | [`sync.md`](docs/architecture/sync.md) | `packages/ocpt_sync_protocol/`, `packages/ocpt_sync_relay/`, `lib/managers/sync/`, `lib/ui/pages/sharing/`, `lib/ui/pages/joining/`, the sync status indicator |
 
@@ -224,7 +227,8 @@ What follows is the short list of rules that hold **everywhere**, and that a fil
   a synchronised one such as `screenplay_revisions`, `sync_conflicts`,
   `sync_conflict_decisions`, `sync_devices`, `person_erasures`, `scene_folds` and
   `dismissed_alerts` — stays out of the payload, since a restore would otherwise tombstone rows
-  other replicas need (ADR 0036, 0038);
+  other replicas need (ADR 0036, 0038); so does `active_shots`, the shot being shot on each day,
+  whose restore would move the screen of the whole crew;
   say why beside it. A column that is derived from the replica's own state (`scenes.charStart`,
   `scenes.charEnd`) or is the replica's working copy of what it exchanges
   otherwise (`screenplays.fountainText`, whose revisions travel instead) is local to it and is
