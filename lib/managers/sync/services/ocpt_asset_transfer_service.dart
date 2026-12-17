@@ -277,7 +277,9 @@ class OcptAssetTransferService extends AbsOcptService {
       }
     }
 
-    await _runPooled([...thumbnails, ...images]);
+    // Every thumbnail is on the relay before an image leaves, since a batch runs in parallel.
+    await _runPooled(thumbnails);
+    await _runPooled(images);
     await _fetchWanted(isRetry: false);
     _signalChange();
   });
