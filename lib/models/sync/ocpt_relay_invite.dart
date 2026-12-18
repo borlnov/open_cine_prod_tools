@@ -48,12 +48,12 @@ class OcptRelayInvite extends Equatable {
   /// displayed in full — see [toString].
   final String token;
 
-  /// Class constructor
-  const OcptRelayInvite({required this.relayBaseUri, required this.projectId, required this.token});
-
   /// Tell whether [relayBaseUri] names this machine itself: the invite of a project hosted here,
   /// which no other device could follow.
   bool get pointsAtThisMachine => ocptIsLoopbackUri(relayBaseUri);
+
+  /// Class constructor
+  const OcptRelayInvite({required this.relayBaseUri, required this.projectId, required this.token});
 
   /// Encode this invite as the single string a QR code carries and [OcptRelayInvite.parse] reads
   /// back: `ocpt://join?r=<relayBaseUri>&p=<projectId>&t=<token>`, every value percent-encoded.
