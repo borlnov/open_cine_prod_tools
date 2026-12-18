@@ -5,6 +5,7 @@
 import 'dart:io';
 
 import 'package:act_logger_manager/act_logger_manager.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_loopback_host.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_project_sharing_probe.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_sharing.dart';
 import 'package:path/path.dart' as p;
@@ -66,7 +67,7 @@ abstract final class OcptSyncFileProbeOps {
     if (pairing != null) {
       final isHosted =
           File(p.setExtension(path, _relayStoreExtension)).existsSync() &&
-          _isLoopback(pairing.relayBaseUrl);
+          ocptIsLoopbackUri(Uri.tryParse(pairing.relayBaseUrl) ?? Uri());
       result = OcptProjectSharingProbe(
         sharing: isHosted ? OcptProjectSharing.hosted : OcptProjectSharing.synced,
         relayProjectId: pairing.projectId,
@@ -74,12 +75,5 @@ abstract final class OcptSyncFileProbeOps {
     }
 
     return result;
-  }
-
-  /// Tell whether [relayBaseUrl] names this machine itself.
-  static bool _isLoopback(String relayBaseUrl) {
-    final host = Uri.tryParse(relayBaseUrl)?.host ?? '';
-
-    return host == 'localhost' || host == '127.0.0.1' || host == '::1' || host == '[::1]';
   }
 }

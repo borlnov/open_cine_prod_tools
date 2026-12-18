@@ -92,6 +92,7 @@ class OcptSharingView extends StatelessWidget {
             : showHosting
             ? _OcptSharingSegmentedBody(
                 isDeviceNameMissing: state.isDeviceNameMissing,
+                isHostedHere: state.invite?.pointsAtThisMachine ?? false,
                 remoteBody: _OcptSharingRemoteBody(view: this, state: state),
               )
             : _OcptSharingRemoteBody(view: this, state: state),
@@ -236,7 +237,8 @@ class _OcptSharingRemoteBody extends StatelessWidget {
 /// account" panel, driven by the very same [OcptHostingBloc] `OcptSharingPage` already provides).
 ///
 /// A `StatefulWidget` for the one piece of state that belongs to this screen alone: which segment
-/// is selected — defaulting to [_OcptSharingSegment.remote], per the approved layout.
+/// is selected — defaulting to [_OcptSharingSegment.remote], per the approved layout, unless the
+/// project is paired with the relay this machine hosts, whose invites are on the other segment.
 class _OcptSharingSegmentedBody extends StatefulWidget {
   /// The remote-relay segment's own content, built once by [OcptSharingView] so it isn't rebuilt
   /// every time the segment selection itself changes.
@@ -245,8 +247,16 @@ class _OcptSharingSegmentedBody extends StatefulWidget {
   /// Whether no name is stored for this device yet, which starting to host asks for.
   final bool isDeviceNameMissing;
 
+  /// Whether the project is paired with the relay this machine hosts, which opens the screen on
+  /// [_OcptSharingSegment.host].
+  final bool isHostedHere;
+
   /// Class constructor
-  const _OcptSharingSegmentedBody({required this.remoteBody, required this.isDeviceNameMissing});
+  const _OcptSharingSegmentedBody({
+    required this.remoteBody,
+    required this.isDeviceNameMissing,
+    required this.isHostedHere,
+  });
 
   /// Create the [_OcptSharingSegmentedBodyState] holding the state of the sharing segmented body.
   @override
@@ -256,7 +266,14 @@ class _OcptSharingSegmentedBody extends StatefulWidget {
 /// The state of [_OcptSharingSegmentedBody].
 class _OcptSharingSegmentedBodyState extends State<_OcptSharingSegmentedBody> {
   /// The segment of the page showing, remote by default.
-  _OcptSharingSegment _segment = _OcptSharingSegment.remote;
+  late _OcptSharingSegment _segment;
+
+  /// Open on the hosting segment when the project is hosted here, on the remote one otherwise.
+  @override
+  void initState() {
+    super.initState();
+    _segment = widget.isHostedHere ? _OcptSharingSegment.host : _OcptSharingSegment.remote;
+  }
 
   /// Build the sharing segmented body as a [Column].
   @override

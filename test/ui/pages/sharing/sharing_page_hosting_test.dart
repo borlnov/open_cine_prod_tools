@@ -40,6 +40,7 @@ import 'package:open_cine_prod_tools/ui/pages/sharing/hosting_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/sharing/sharing_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/sharing/sharing_view.dart';
 import 'package:path/path.dart' as p;
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
@@ -443,6 +444,52 @@ void main() {
     );
 
     expect(find.byWidgetPredicate((widget) => widget is SegmentedButton), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  /// Pair the open project with the relay at [relayBaseUri], as hosting or sharing would.
+  Future<void> pairWith(Uri relayBaseUri) => pairingService.savePairing(
+    database: projectsManager.currentProject!.fileDatabase,
+    projectId: "paired-project",
+    relayBaseUri: relayBaseUri,
+    token: "project-token",
+  );
+
+  testWidgets("a project hosted here opens on the hosting segment, with no localhost invite", (
+    tester,
+  ) async {
+    await pairWith(Uri.parse("http://localhost:47600"));
+    await pumpView(
+      tester,
+      platformManager: _StubPlatformManager(isDesktop: true),
+      isReadOnly: false,
+    );
+    final tr = Tr.of(tester.element(find.byType(Scaffold).first));
+
+    expect(find.byType(Switch), findsOneWidget);
+    expect(find.text(tr.sharingHostedHereTitle), findsNothing);
+
+    await tester.tap(find.text(tr.sharingSegmentRemote));
+    await tester.pumpAndSettle();
+
+    expect(find.text(tr.sharingHostedHereTitle), findsOneWidget);
+    expect(find.byType(QrImageView), findsNothing);
+    expect(find.text(tr.sharingCopyInviteLinkAction), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("a project shared through a remote relay opens on its invite", (tester) async {
+    await pairWith(Uri.https("relay.example.org"));
+    await pumpView(
+      tester,
+      platformManager: _StubPlatformManager(isDesktop: true),
+      isReadOnly: false,
+    );
+    final tr = Tr.of(tester.element(find.byType(Scaffold).first));
+
+    expect(find.byType(QrImageView), findsOneWidget);
+    expect(find.text(tr.sharingHostedHereTitle), findsNothing);
+    expect(find.byType(Switch), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

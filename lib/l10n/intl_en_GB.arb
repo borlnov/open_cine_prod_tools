@@ -17441,6 +17441,14 @@
   "@sharingInviteCardBody": {
     "description": "Body text of the ② Invite screen's own QR card"
   },
+  "sharingHostedHereTitle": "This project is hosted on this machine",
+  "@sharingHostedHereTitle": {
+    "description": "Title of the card the ② Invite screen shows instead of its QR code when the project is paired with the relay this machine hosts"
+  },
+  "sharingHostedHereBody": "Its relay address here only reaches this machine, so no other device could join with it. Invite them from Host on this machine, whose code carries this machine's network address.",
+  "@sharingHostedHereBody": {
+    "description": "Body of the card the ② Invite screen shows instead of its QR code when the project is paired with the relay this machine hosts; 'Host on this machine' is the sharingSegmentHost segment"
+  },
   "sharingSaveQrAction": "Save the QR code…",
   "@sharingSaveQrAction": {
     "description": "Action saving the invite QR code as an image file"

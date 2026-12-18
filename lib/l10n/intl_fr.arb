@@ -2306,6 +2306,8 @@
   "sharingPairingErrorMessage": "Impossible de s'appairer au relais. Vérifiez l'adresse et le secret d'enrôlement, puis réessayez.",
   "sharingInviteCardTitle": "Invitez votre équipe",
   "sharingInviteCardBody": "Scannez ce code depuis un autre appareil pour rejoindre le projet. Chaque appareil qui le rejoint conserve une copie complète, et les modifications fusionnent automatiquement.",
+  "sharingHostedHereTitle": "Ce projet est hébergé sur ce poste",
+  "sharingHostedHereBody": "Son adresse de relais ici ne mène qu'à ce poste : aucun autre appareil ne pourrait rejoindre avec. Invitez-les depuis Héberger sur ce poste, dont le code porte l'adresse de ce poste sur le réseau.",
   "sharingSaveQrAction": "Enregistrer le QR…",
   "sharingCopyInviteLinkAction": "Copier le lien d'invitation",
   "sharingConnectionCardTitle": "Connexion",

@@ -1069,7 +1069,9 @@ Sync is invisible when it works; the visible surface is deliberately small.
   `OcptSyncFlowStatus` of `rejected` or `unreachable`, which the bloc turns into its `pairingFailed`
   flag). ② *Invite* then shows the QR the crew scans, the relay address, the masked
   token, a **copy-the-invite-link** button, and a *stop sharing* that goes through
-  `OcptConfirmDialog` into `unpairProject`.
+  `OcptConfirmDialog` into `unpairProject`. A project hosted on this machine is paired with
+  `localhost`, which no other device reaches: its ② *Invite* shows a card sending the crew to
+  "Host on this machine" in place of the QR and the link, and the screen opens on that segment.
 - **Joining (the Join screen, `lib/ui/pages/joining/`)** — reached from the Home toolbar,
   carrying no open-project guard since joining is how a project comes to exist locally. A camera scan
   on a tablet (`mobile_scanner`, instantiated only on mobile) or a pasted **invite link** on desktop
