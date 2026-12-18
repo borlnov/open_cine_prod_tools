@@ -119,9 +119,20 @@ no file any more.
   Sonnet executes, Fable plans the heavy work.
 - Sizeable work: plan first — Opus by default, or **delegated to a Fable planning subagent**
   (launched on Fable, its plan returning for review) when the criterion above is met; Opus
-  **proposes that escalation to the maintainer rather than taking it silently**. The maintainer
-  reviews the plan, then implementation is delegated to Sonnet as above, orchestrated and reviewed
-  by the main session. User checkpoints between milestones.
+  **proposes that escalation to the maintainer rather than taking it silently**. The plan is told
+  to the maintainer in a few sentences (what will change, what they will be able to test), then
+  implementation is delegated to Sonnet as above, orchestrated and reviewed by the main session.
+  User checkpoints between milestones.
+- **The maintainer reads neither the code nor the plans: they test the result.** What they decide
+  is settled by the questions put to them in the conversation (layout, behaviour, edge cases),
+  whose answers are their approval; no design note or plan is handed to them to read. Every
+  review of the code is an independent agent's (RG26), and each checkpoint hands them what
+  changed that they can see and a list of things to try.
+- The Superpowers plugin is enabled for this project. Its skills are followed where this file
+  says nothing, and this file wins where they differ: its design-approval and plan-review steps
+  are the questions of the bullet above, its specs and plans go to `docs/plans/` in French and are
+  never committed (not `docs/superpowers/`), its worktrees go under `worktrees/`, and its
+  implementers and reviewers run on the model tiers above.
 - One commit per logical change. Never reference the plan, steps, or these instructions in
   code or commit messages (issue numbers are allowed in commits/PRs).
 - Dependencies never reference their dependents.
