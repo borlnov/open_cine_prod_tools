@@ -1008,7 +1008,8 @@ stream seeded like `OcptSyncSession.status` (`stopped` / `starting` /
    session, which is also what starts presence.
 5. Computes the advertised `lanBaseUri` from the first non-loopback IPv4 the interface ranking
    (`rankLanAddresses`, which pushes VPN/virtual adapters last) offers — the panel's dropdown lets a
-   person pick another — falling back to loopback, with a logged warning, when none exists.
+   person pick another, which a change of port keeps — falling back to loopback, with a logged
+   warning, when none exists.
 
 A failure at any step tears down whatever was already opened and reports `OcptRelayHostFailed`
 rather than throwing — a bring-up failure is a state to render, exactly like `OcptSyncStatus`.
