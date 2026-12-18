@@ -239,7 +239,12 @@ the project database failing under a run — is offline, and a later success rec
 transport failure never throws out of the session. `start()` answers an `OcptSyncSessionStatus`
 (`alreadyRunning` rather than a `StateError`), and so does `OcptSyncManager.syncNow` (`notRunning`
 when no session runs). The `relayId` keying `sync_relay_cursors` is the relay's base URL, stable per
-relay so the same project behind two relays keeps two independent delivery cursors.
+relay so the same project behind two relays keeps two independent delivery cursors. Since the key
+names no project, `pairProjectToRelay` forgets that relay's cursors and parked changesets before it
+pushes (`OcptChangesetService.forgetRelay`): its project id is new, so the relay's log of it is
+empty, even at an address this replica already used under another id. A project unshared and then
+hosted again is that case. Without it, the old cursors hold back every edit, and the relay, which
+creates a project on its first append only, refuses the snapshot.
 
 ### What a pending edit does to a changeset
 

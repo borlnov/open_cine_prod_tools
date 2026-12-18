@@ -27,6 +27,7 @@ import 'package:open_cine_prod_tools/models/sync/ocpt_changeset.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_invite.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
+import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
 import 'package:path/path.dart' as p;
@@ -376,6 +377,52 @@ void main() {
       );
 
       expect(storage.appended, hasLength(1));
+    });
+
+    test('forgets what an earlier project id exchanged with the same relay address', () async {
+      // A project unshared then hosted again keeps the address of its relay and gets a new id:
+      // the old log's cursors and parked changesets are no measure of the new one.
+      final relayId = OcptSyncManager.relayIdFor(
+        OcptProjectPairing(relayBaseUri: relayBaseUri, token: 'old-token'),
+      );
+      await database
+          .into(database.ocptSyncRelayCursorsTable)
+          .insert(
+            OcptSyncRelayCursorsTableCompanion.insert(
+              relayId: relayId,
+              lastAppliedSequence: const Value(42),
+              outboxHighWaterMark: const Value(1 << 40),
+            ),
+          );
+      await database
+          .into(database.ocptSyncParkedChangesetsTable)
+          .insert(
+            OcptSyncParkedChangesetsTableCompanion.insert(
+              relayId: relayId,
+              sequence: 7,
+              changesetId: 'old-changeset',
+              originDeviceId: 'device-old',
+              payload: Uint8List(0),
+              reason: OcptParkedChangesetReason.newerPeer,
+              parkedAt: DateTime.utc(2026),
+            ),
+          );
+
+      final paired = await manager.pairProjectToRelay(
+        database: database,
+        projectId: projectId,
+        projectFilePath: projectPath,
+        projectName: 'Les Vagues',
+        appVersion: '0.1.0',
+        relayBaseUri: relayBaseUri,
+        enrolmentSecret: 'enrolment-secret-1',
+        deviceId: deviceId,
+      );
+
+      expect(paired.status, OcptSyncFlowStatus.ok);
+      expect(storage.appended, hasLength(1));
+      expect(storage.uploaded!.$1.sequenceUpTo, OcptSequenceNumber.zero);
+      expect(await database.select(database.ocptSyncParkedChangesetsTable).get(), isEmpty);
     });
 
     test('publishes a snapshot that covers nothing of a log it has not applied yet', () async {
