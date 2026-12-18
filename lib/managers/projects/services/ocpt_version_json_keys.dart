@@ -257,6 +257,14 @@ abstract final class OcptVersionJsonKeys {
   /// This is the key used to stringify or parse a shot's `locationNotes` column from a JSON object
   static const locationNotesKey = "locationNotes";
 
+  /// This is the key used to stringify or parse a shot's `isMos` column from a JSON object, from
+  /// payload format 5 on
+  static const isMosKey = "isMos";
+
+  /// This is the key used to stringify or parse a shot's `soundOnlyKind` column from a JSON
+  /// object, from payload format 5 on
+  static const soundOnlyKindKey = "soundOnlyKind";
+
   /// This is the key used to stringify or parse a `needsCheck` column (`shots.needsCheck` or
   /// `breakdown_tags.needsCheck`) from a JSON object
   static const needsCheckKey = "needsCheck";

@@ -171,6 +171,8 @@ void main() {
   final reads = <String, Future<MixinResultStatus> Function()>{
     "loadScreenplayText": () async =>
         (await service.loadScreenplayText(database: database, screenplayId: first)).status,
+    "countTakesOfEpisode": () async =>
+        (await service.countTakesOfEpisode(database: database, screenplayId: second)).status,
     "loadEpisodes": () async => (await service.loadEpisodes(database: database)).status,
   };
 
@@ -221,7 +223,7 @@ void main() {
   group("every method answers a database error when its tables are gone", () {
     for (final entry in {...writes, ...reads}.entries) {
       test("${entry.key} answers a database error", () async {
-        for (final table in ["screenplays", "screenplay_snapshots"]) {
+        for (final table in ["screenplays", "screenplay_snapshots", "shots"]) {
           await database.customStatement("ALTER TABLE $table RENAME TO ${table}_gone");
         }
 

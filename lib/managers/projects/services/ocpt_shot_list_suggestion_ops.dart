@@ -79,6 +79,7 @@ abstract final class OcptShotListSuggestionOps {
     database: database,
     screenplayId: screenplayId,
     column: (table) => table.sound,
+    includeSoundOnly: true,
   );
 
   /// Get every free-text field's suggestion list, scoped to screenplay [screenplayId]: what has
@@ -101,16 +102,23 @@ abstract final class OcptShotListSuggestionOps {
 
   /// Collect the distinct, non-empty values of a single free-text column of `shots` across
   /// screenplay [screenplayId], sorted alphabetically.
+  ///
+  /// A planned sound-only take is left out unless [includeSoundOnly]: its [OcptShotsTable.framing]
+  /// holds its title, which is no framing, and it carries none of the camera columns.
   static Future<List<String>> _distinctValuesOf({
     required OcptProjectDatabase database,
     required String screenplayId,
     required TextColumn Function(OcptShotsTable table) column,
+    bool includeSoundOnly = false,
   }) async {
     final query = database.selectOnly(database.ocptShotsTable, distinct: true)
       ..addColumns([column(database.ocptShotsTable)])
       ..where(
         database.ocptShotsTable.screenplayId.equals(screenplayId) &
             database.ocptShotsTable.isDeleted.not() &
+            (includeSoundOnly
+                ? const Constant(true)
+                : database.ocptShotsTable.soundOnlyKind.isNull()) &
             column(database.ocptShotsTable).equals("").not(),
       )
       ..orderBy([OrderingTerm.asc(column(database.ocptShotsTable))]);

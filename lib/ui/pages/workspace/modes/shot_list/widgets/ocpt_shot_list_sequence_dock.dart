@@ -5,6 +5,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_state.dart';
@@ -47,6 +48,12 @@ class OcptShotListSequenceDock extends StatelessWidget {
         context.read<OcptShotListBloc>().add(OcptShotListShotSelectedEvent(shotId: shotId)),
     onShotCreated: state.selectedSequence is OcptSceneShotSequence && !state.isPreviewingVersion
         ? () => context.read<OcptShotListBloc>().add(const OcptShotListShotCreationRequestedEvent())
+        : null,
+    onSoundOnlyCreated:
+        state.selectedSequence is OcptSceneShotSequence && !state.isPreviewingVersion
+        ? () => context.read<OcptShotListBloc>().add(
+            const OcptShotListShotCreationRequestedEvent(soundOnlyKind: OcptSoundOnlyKind.ambience),
+          )
         : null,
     onOrphanedShotDeleted: state.isPreviewingVersion ? null : onOrphanedShotDeleteRequested,
   );

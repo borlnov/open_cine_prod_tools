@@ -36,6 +36,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_list_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_selection_cause.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_floor_plan_canvas_bloc.dart';
@@ -91,6 +92,7 @@ class _FailingShotListService extends OcptShotListService {
     required OcptProjectDatabase database,
     required String screenplayId,
     required String sceneId,
+    OcptSoundOnlyKind? soundOnlyKind,
   }) async => const OcptDatabaseResult(
     status: OcptDatabaseStatus.databaseError,
     extraInfo: "shot creation intentionally failed for the test",
@@ -588,6 +590,37 @@ void main() {
         await bloc.close();
       },
     );
+
+    test("a take made since the data was read keeps its shot and tells a write error", () async {
+      await writeScreenplay(twoSceneText);
+      final bloc = buildBloc();
+      await waitForState(bloc, (state) => !state.isLoading);
+      bloc.add(const OcptShotListShotCreationRequestedEvent());
+      await waitForState(bloc, (state) => state.totalShotCount == 1);
+      final shotId = bloc.state.selectedShotId!;
+      final dayId = await projectsManager.scheduleService
+          .createDay(
+            database: projectsManager.currentProject!.database,
+            date: DateTime(2026, 8, 10),
+          )
+          .valueOrFail;
+      await projectsManager.onSetService
+          .createTake(
+            database: projectsManager.currentProject!.database,
+            shotId: shotId,
+            shootingDayId: dayId,
+          )
+          .valueOrFail;
+
+      bloc.add(OcptShotListShotDeletionRequestedEvent(shotId: shotId));
+      final state = await waitForState(bloc, (state) => state.hasWriteError);
+
+      expect(state.selectedShotId, shotId);
+      await bloc.reload({OcptShotListReloadScope.snapshot});
+      expect(bloc.state.snapshot!.takeCountByShotId, {shotId: 1});
+
+      await bloc.close();
+    });
   });
 
   group("the mode's own reads wait for the ones already running", () {

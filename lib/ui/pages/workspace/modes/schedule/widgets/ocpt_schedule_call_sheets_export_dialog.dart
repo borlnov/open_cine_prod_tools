@@ -11,7 +11,7 @@ import 'package:open_cine_prod_tools/models/ocpt_call_sheet_export_options.dart'
 import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_day_selection_list.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_schedule_day_selection_list.dart';
 
 /// A dialog letting the user pick the one-off options a **general** call sheets export runs with:
 /// one PDF per selected day, written into a folder.

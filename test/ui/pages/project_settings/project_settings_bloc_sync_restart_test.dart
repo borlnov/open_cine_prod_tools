@@ -141,6 +141,7 @@ class _FailingSyncManager extends OcptSyncManager {
     required String deviceId,
     required String relayId,
     required OcptRemoteStorage storage,
+    String? projectFilePath,
     Duration pushInterval = ocptDefaultSyncPushInterval,
     Duration presenceHeartbeatInterval = ocptDefaultPresenceHeartbeatInterval,
     Duration presencePeerTimeout = ocptDefaultPresencePeerTimeout,

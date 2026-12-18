@@ -214,13 +214,13 @@ class _OcptScheduleShotRowTitleLine extends StatelessWidget {
           child: Row(
             children: [
               Text(
-                shot.code,
+                ocptShotCodeLabelOf(Tr.of(context), shot),
                 style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(width: 7),
               Flexible(
                 child: _OcptScheduleShotRowText(
-                  text: shot.shotSize,
+                  text: ocptShotSummaryOf(Tr.of(context), shot),
                   style: theme.textTheme.bodySmall,
                   maxLines: 1,
                 ),

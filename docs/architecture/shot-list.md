@@ -17,7 +17,8 @@ Resources set carries across its three scopes, and the mode's two newest documen
   roles) and `shot_coverages` (the scenario-coverage ranges `OcptShotCoverageDialog` draws and
   `exports.md`'s scenario coverage PDF prints). A shot's code is `<sceneNumber>/<rank>`, split and
   joined by `lib/models/rules/ocpt_shot_code.dart` (`schedule.md`), and its `position` is a
-  read-time rank, never a stored order of its own. The **table** view lists every shot grouped under
+  read-time rank, never a stored order of its own — see "Sound only" below for the second series a
+  sequence can hold. The **table** view lists every shot grouped under
   its sequence, the shot list's own status pill, size, framing, camera move, lens, recording format
   and a difficulty dot per axis as its own columns (`Columns ▾` picks which show), each cell writing
   straight through except the free-text fields, which ride the sheets' own 2 s autosave debounce.
@@ -54,7 +55,9 @@ Resources set carries across its three scopes, and the mode's two newest documen
     the reads themselves are `OcptShotListReader`'s), the selection (sequence, shot, set), the
     docks, the right tab, the columns and the centre view, mixes in
     `MixinOcptModeBloc<OcptShotListState, OcptShotListReloadScope>` and the two project
-    mixins, and creates and deletes a shot (which change the selection). `reload` takes a set of
+    mixins, and creates and deletes a shot (which change the selection). A shot that has takes
+    (`OcptShotListSnapshot.takeCountByShotId`) is not deleted: `ocptConfirmShotDeletion` says why
+    in a notice instead of asking (`on-set.md`). `reload` takes a set of
     `OcptShotListReloadScope { snapshot, suggestions, storyboard, floorPlans, locations,
     setScopeSymbols, roles }`; the state carries `reloadEpoch`, `selectionEpoch`,
     `selectionCause` (`OcptShotListSelectionCause`) and `selectionTargetId`. The events a view must
@@ -132,7 +135,7 @@ Resources set carries across its three scopes, and the mode's two newest documen
     arrow, an underlay, unlinking a set) and the export options dialogs; a view widget never opens a
     confirmation, it receives a callback (`onSymbolDeleteRequested`, `onPanelDeleteRequested`…) and
     withholds the affordance under a version preview. The views: `OcptShotListSequenceDock`
-    (the sequence tree), `OcptShotListCentre` (the role alert banners and the compact `+ Shot`
+    (the sequence tree), `OcptShotListCentre` (the role alert banners and the compact `+ Add`
     button around the body), `OcptShotListSequenceBody` (the header and the table, the board or the
     floor plans), `OcptShotListFloorPlanSetTabsView` (the set tabs in the header),
     `OcptShotListFloorPlanCentre` (the plan, or the gallery while the sequence has no set),
@@ -153,6 +156,60 @@ Resources set carries across its three scopes, and the mode's two newest documen
     (`onSymbolDeleteRequested`, `onArrowDeleteRequested`, both null under a version preview, so the
     handle is not built): the mode answers each with its `OcptConfirmDialog`, the arrow's being the
     one the inspector's Placements group already opens.
+
+## No sound and sound-only takes
+
+Two columns of `shots` (schema v7, payload format 5) record what a recording without a camera needs.
+
+- **No sound** (`shots.isMos`, a boolean, `false` by default) is a `With sound` / `No sound`
+  segmented control at the top of the inspector's Sound section (the sound note follows it and stays
+  editable on a shot without sound: playback, a guide track or wild lines still involve the sound
+  crew), a muted-microphone mark beside the code in the table and in the sequence panel, and a
+  prefix of the sound cell. Switching a shot to No sound writes `isMos` and a sound difficulty of 0
+  in the same row, and the inspector bloc keeps the rating the shot had in its state
+  (`soundDifficultiesBeforeMos`, by shot id) so that switching back restores it, or leaves 0 when
+  nothing is remembered; the Sound row of the difficulty rating shows 0, greyed and withheld,
+  meanwhile. It is exported too: the workbook writes it before the sound note
+  (`OcptShotListXlsxLabels.mosLabel`).
+- **A sound-only take** (`shots.soundOnlyKind`, null for an image shot) is a planned recording of
+  lines, ambience, room tone or an effect, with no camera. `OcptSoundOnlyKind` names its nature, and
+  its title (the "intitulé") is stored in `shots.framing`, the shot's description column, while the
+  shot size cell prints its nature (`ocptShotSizeOrNatureOf`) and the schedule prints nature then
+  title (`ocptShotSummaryOf`). It is created from the `+ Add` button's menu (`OcptShotListAddMenu`,
+  whose `Shot` and `Sound only` entries carry a camera and a microphone icon; the floating add
+  button carries the same two entries), with the ambience nature, which the inspector's selector
+  changes afterwards.
+- **Check reasons.** A shot that `needsCheck` carries an `OcptShotCheckReason`, which the inspector
+  words: the script moved under its coverage, or `addedOnSet`, a shot the on-set mode added during
+  the shoot and that is still to be completed. The latter's action reads `Mark as complete`
+  instead of `Mark as checked` and clears the flag the same way
+  (`OcptShotCoverageService.markAsChecked`).
+- **Ties on `sortKey`.** Two shots that two devices created at the end of the same sequence at the
+  same time share a `sortKey`, so every reader that orders shots by it breaks the tie on `id`
+  (`OcptShotListService.loadShotList`, `shotRowsOfGroup`): the numbering is then the same on every
+  replica. The schedule's block reads (`OcptScheduleRows`, `OcptScheduleDaysOps.loadSchedule`) break
+  the same tie on `id`, since two devices adding a shot after the current one place their blocks
+  between the same two keys.
+- **Two ranks.** A sequence holds two series: the image shots and the sound-only takes. Each is
+  ranked among its own, in the group's `sortKey` order, by `ocptShotSeriesRanksOf` — computed at
+  read time by `OcptShotListService.loadShotList` and never stored, so adding or moving a
+  sound-only take renumbers no image shot, and the other way round. `OcptShot.position` is the rank
+  within the row's own series, `OcptShot.code` stays language-neutral (`2/3`, and `2/S1` for a
+  take) and the displayed words come from `ocptShotCodeLabel`/`ocptShotRankLabel` (`2 · Sound only
+  1`), which take the words as an argument: `ocptShotCodeLabelOf(tr, shot)` in the UI and a
+  `soundOnlyWord` field of the call sheet, shooting plan and workbook labels objects (the shot list
+  workbook and the shooting plan also carry the nature words, `soundOnlyKindLabels`). A conflict's
+  place holds the neutral code alone, which `ocptSoundOnlyCodeLabelOf` turns back into the words.
+- **The inspector** keeps five things for a take — its nature, its title, its characters, its
+  planned duration and its sound note — and withholds the camera fields, the difficulty rating, the
+  storyboard group, the floor plan and the scenario coverage rather than disabling them.
+- **What counts a shot.** Everything that is about the camera reads `OcptShotSequence.imageShots`:
+  the coverage layout and PDF, the storyboard, the floor plan views and PDF, the status bar's camera
+  counts, the neighbour lookups and the suggestions lists (which exclude takes through a filter on
+  `soundOnlyKind`). `shotCount`, `averageDifficulty`, `shotsLeftToShoot` and the snapshot's
+  `totalShotCount` count image shots only, `soundOnlyCount` and `totalSoundOnlyCount` count the
+  takes. A take is planned like any shot (`schedule.md`) and the workbook and the shot list's own
+  documents print the takes at the end of their sequence, after the image shots.
 
 ## The three centre views and their shared chrome
 
@@ -323,18 +380,21 @@ Resources set carries across its three scopes, and the mode's two newest documen
   `OcptFloorPlanSetElementShape`) — plus every movement and camera-move arrow, straight or, once
   bent at its own handle, a quadratic bezier. `OcptFloorPlanCanvasPainter` (the screen) and
   `OcptFloorPlanPdfService` (the floor plans PDF) both only draw what the sheet says, so screen and
-  paper can never disagree about what a plan looks like. **Geometry is stored in metres**
-  (ADR 0031): every symbol's position, footprint and the underlay's own frame are real numbers of
-  metres, and the **default character footprint, 0.5 m, is the implicit ruler** — an always-visible
-  reference silhouette and a scale bar (`ocptFloorPlanScaleBarLengthM`, rounded to a "nice" `1 m`,
-  `2 m`, `5 m` and their decades) sit at the canvas's own corner, both reflecting the current zoom —
-  a **view concern kept out of the synchronised model entirely**: two replicas at different zooms
-  never generate a conflict over it. There is no calibration dialog: a room is sized against the
-  silhouette, and an imported underlay is dragged and resized until its own doors and tables match
-  it. A **metrics toggle** overlays the distance from the selected symbol to every other visible one
-  of the set (and camera-to-subject for a selected camera), from the very same pure rule
-  (`ocptFloorPlanDistanceM`), with its own inline help paragraph behind a real button rather than a
-  tooltip — a tooltip's tap trigger needs a long press once it sits behind a checkbox row, which
+  paper can never disagree about what a plan looks like. The painter, with the metric line and the
+  live override it reads, lives in `lib/ui/widgets/` rather than under this mode, since the on-set
+  mode paints a read-only plan with it and a mode never imports another mode's widgets.
+  **Geometry is stored in metres** (ADR 0031): every symbol's position, footprint and the
+  underlay's own frame are real numbers of metres, and the **default character footprint, 0.5 m,
+  is the implicit ruler** — an always-visible reference silhouette and a scale bar
+  (`ocptFloorPlanScaleBarLengthM`, rounded to a "nice" `1 m`, `2 m`, `5 m` and their decades) sit
+  at the canvas's own corner, both reflecting the current zoom — a **view concern kept out of the
+  synchronised model entirely**: two replicas at different zooms never generate a conflict over
+  it. There is no calibration dialog: a room is sized against the silhouette, and an imported
+  underlay is dragged and resized until its own doors and tables match it. A **metrics toggle**
+  overlays the distance from the selected symbol to every other visible one of the set (and
+  camera-to-subject for a selected camera), from the very same pure rule
+  (`ocptFloorPlanDistanceM`), with its own inline help paragraph behind a real button rather than
+  a tooltip — a tooltip's tap trigger needs a long press once it sits behind a checkbox row, which
   never reaches a touch device.
 
   **The Resources set line and the reveal.** A set's own sheet, in the resources mode's location

@@ -62,6 +62,16 @@ void main() {
         floorPlanSets: payload.floorPlanSets,
         floorPlanSymbols: payload.floorPlanSymbols,
         floorPlanArrows: payload.floorPlanArrows,
+        takes: payload.takes,
+        recordingDevices: payload.recordingDevices,
+        recordingInputs: payload.recordingInputs,
+        mediaCards: payload.mediaCards,
+        onSetSettings: payload.onSetSettings,
+        mediaLoads: payload.mediaLoads,
+        takeMedia: payload.takeMedia,
+        takeScenes: payload.takeScenes,
+        takeTags: payload.takeTags,
+        onSetNotes: payload.onSetNotes,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,
@@ -125,6 +135,16 @@ void main() {
         floorPlanSets: payload.floorPlanSets,
         floorPlanSymbols: payload.floorPlanSymbols,
         floorPlanArrows: payload.floorPlanArrows,
+        takes: payload.takes,
+        recordingDevices: payload.recordingDevices,
+        recordingInputs: payload.recordingInputs,
+        mediaCards: payload.mediaCards,
+        onSetSettings: payload.onSetSettings,
+        mediaLoads: payload.mediaLoads,
+        takeMedia: payload.takeMedia,
+        takeScenes: payload.takeScenes,
+        takeTags: payload.takeTags,
+        onSetNotes: payload.onSetNotes,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,
@@ -203,6 +223,16 @@ void main() {
         floorPlanSets: payload.floorPlanSets,
         floorPlanSymbols: payload.floorPlanSymbols,
         floorPlanArrows: payload.floorPlanArrows,
+        takes: payload.takes,
+        recordingDevices: payload.recordingDevices,
+        recordingInputs: payload.recordingInputs,
+        mediaCards: payload.mediaCards,
+        onSetSettings: payload.onSetSettings,
+        mediaLoads: payload.mediaLoads,
+        takeMedia: payload.takeMedia,
+        takeScenes: payload.takeScenes,
+        takeTags: payload.takeTags,
+        onSetNotes: payload.onSetNotes,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,
@@ -271,6 +301,16 @@ void main() {
         floorPlanSets: payload.floorPlanSets,
         floorPlanSymbols: payload.floorPlanSymbols,
         floorPlanArrows: payload.floorPlanArrows,
+        takes: payload.takes,
+        recordingDevices: payload.recordingDevices,
+        recordingInputs: payload.recordingInputs,
+        mediaCards: payload.mediaCards,
+        onSetSettings: payload.onSetSettings,
+        mediaLoads: payload.mediaLoads,
+        takeMedia: payload.takeMedia,
+        takeScenes: payload.takeScenes,
+        takeTags: payload.takeTags,
+        onSetNotes: payload.onSetNotes,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,
@@ -341,6 +381,16 @@ void main() {
         floorPlanSets: payload.floorPlanSets,
         floorPlanSymbols: payload.floorPlanSymbols,
         floorPlanArrows: payload.floorPlanArrows,
+        takes: payload.takes,
+        recordingDevices: payload.recordingDevices,
+        recordingInputs: payload.recordingInputs,
+        mediaCards: payload.mediaCards,
+        onSetSettings: payload.onSetSettings,
+        mediaLoads: payload.mediaLoads,
+        takeMedia: payload.takeMedia,
+        takeScenes: payload.takeScenes,
+        takeTags: payload.takeTags,
+        onSetNotes: payload.onSetNotes,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,
@@ -556,6 +606,21 @@ void main() {
         codec.decode(jsonEncode(encoded)).status,
         OcptProjectVersionPayloadStatus.malformedPayload,
       );
+    });
+
+    test('a shot of an earlier payload, written before the two sound columns, decodes', () {
+      final encoded = jsonDecode(codec.encode(buildRichPayload())) as Map<String, dynamic>;
+      for (final shot in encoded["shots"] as List) {
+        (shot as Map<String, dynamic>)
+          ..remove("isMos")
+          ..remove("soundOnlyKind");
+      }
+
+      final decoded = codec.decode(jsonEncode(encoded));
+
+      expect(decoded.status, OcptProjectVersionPayloadStatus.ok);
+      expect(decoded.value!.shots.every((shot) => !shot.isMos), isTrue);
+      expect(decoded.value!.shots.every((shot) => shot.soundOnlyKind == null), isTrue);
     });
 
     test('a row missing one of its columns is refused', () {

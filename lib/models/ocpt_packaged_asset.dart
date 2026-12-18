@@ -18,14 +18,25 @@ class OcptPackagedAsset extends Equatable {
   /// tries this path. It is what lets a report say *which* file a row used to name.
   final String originalPath;
 
+  /// Whether this is a file the app owns beside the project (an on-set photo or its thumbnail),
+  /// whose row keeps the path **relative to the project file** and so is not rewired on import:
+  /// its entry lands at that very path next to the unpacked `.ocpt`.
+  final bool isOwned;
+
   /// Class constructor
-  const OcptPackagedAsset({required this.assetId, required this.entry, required this.originalPath});
+  const OcptPackagedAsset({
+    required this.assetId,
+    required this.entry,
+    required this.originalPath,
+    this.isOwned = false,
+  });
 
   /// Parse one packaged asset out of the JSON the manifest stores it as.
   factory OcptPackagedAsset.fromJson(Map<String, dynamic> json) => OcptPackagedAsset(
     assetId: json["assetId"] as String? ?? "",
     entry: json["entry"] as String? ?? "",
     originalPath: json["originalPath"] as String? ?? "",
+    isOwned: json["owned"] as bool? ?? false,
   );
 
   /// Serialize this asset, as the manifest stores it.
@@ -33,14 +44,16 @@ class OcptPackagedAsset extends Equatable {
     "assetId": assetId,
     "entry": entry,
     "originalPath": originalPath,
+    if (isOwned) "owned": true,
   };
 
   /// Get a string representation of the object, useful for debugging and logging.
   @override
   String toString() =>
-      "OcptPackagedAsset(assetId: $assetId, entry: $entry, originalPath: $originalPath)";
+      "OcptPackagedAsset(assetId: $assetId, entry: $entry, originalPath: $originalPath, "
+      "isOwned: $isOwned)";
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [assetId, entry, originalPath];
+  List<Object?> get props => [assetId, entry, originalPath, isOwned];
 }

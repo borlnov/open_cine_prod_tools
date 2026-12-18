@@ -1,0 +1,161 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
+import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_take.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_elapsed.dart';
+
+/// Get the title of [take] as the body of a role says it: `Take 4`, or `Sound only 1 · take 2` for
+/// a take of a planned sound-only shot.
+String ocptOnSetRoleTakeTitle(Tr tr, OcptShot shot, OcptTake take) => shot.isSoundOnly
+    ? tr.onSetSoundOnlyTakeTitle(tr.onSetSoundOnlyTitle(take.takeNumber), take.takeNumber)
+    : tr.onSetTakeTitle(take.takeNumber);
+
+/// The scrolling column of the body of a role: the same margins and the same gap between blocks as
+/// the body of the script supervisor, one vertical scroll.
+class OcptOnSetRoleColumn extends StatelessWidget {
+  /// The blocks of the body, from top to bottom.
+  final List<Widget> children;
+
+  /// Class constructor
+  const OcptOnSetRoleColumn({super.key, required this.children});
+
+  /// Build the blocks as a scrolling [Column].
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: OcptOnSetMetrics.of(context).gap,
+      children: children,
+    ),
+  );
+}
+
+/// The title of the take a role looks at, with its time when [hasTime] and the button coming back
+/// to the take that follows when a take before the last one is looked at.
+class OcptOnSetRoleTitle extends StatelessWidget {
+  /// The title.
+  final String title;
+
+  /// Whether the large title and the time of the take are shown, rather than a plain heading.
+  final bool hasTime;
+
+  /// The instant the take started being timed at, or null while it is not timed.
+  final DateTime? timerStartedAt;
+
+  /// How long the take ran, in milliseconds, or null while it was not timed.
+  final int? durationMs;
+
+  /// The number of the take that follows the one looked at, or null when the last one is.
+  final int? nextTakeNumber;
+
+  /// Called to go to the take that follows, or null to withhold the button.
+  final VoidCallback? onNextRequested;
+
+  /// Class constructor
+  const OcptOnSetRoleTitle({
+    super.key,
+    required this.title,
+    this.hasTime = false,
+    this.timerStartedAt,
+    this.durationMs,
+    required this.nextTakeNumber,
+    required this.onNextRequested,
+  });
+
+  /// Build the title as a [Row].
+  @override
+  Widget build(BuildContext context) {
+    final tr = Tr.of(context);
+    final theme = Theme.of(context);
+    final metrics = OcptOnSetMetrics.of(context);
+    final typography = OcptOnSetTypography.of(context);
+    final next = nextTakeNumber;
+    final style = hasTime
+        ? theme.textTheme.headlineSmall?.merge(typography.takeTitle)
+        : theme.textTheme.titleMedium;
+
+    return SizedBox(
+      height: hasTime ? metrics.large : metrics.small,
+      child: Row(
+        spacing: metrics.gap,
+        children: [
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(title, maxLines: 1, style: style),
+            ),
+          ),
+          if (hasTime)
+            OcptOnSetTakeElapsed(
+              startedAt: timerStartedAt,
+              durationMs: durationMs,
+              style: theme.textTheme.titleMedium?.merge(typography.timer),
+            ),
+          if (next != null && onNextRequested != null)
+            Tooltip(
+              message: tr.onSetTakeNextTooltip,
+              child: TextButton(
+                style: ocptOnSetSmallButtonStyle(metrics, typography),
+                onPressed: onNextRequested,
+                child: Text(tr.onSetTakeNextLabel(next)),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The line saying the shot has no take yet, in grey, in the place of what judges a take.
+class OcptOnSetRoleNoTake extends StatelessWidget {
+  /// Class constructor
+  const OcptOnSetRoleNoTake({super.key});
+
+  /// Build the line, centred.
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: OcptOnSetMetrics.of(context).large),
+      child: Center(
+        child: Text(
+          Tr.of(context).onSetNoTake,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+      ),
+    );
+  }
+}
+
+/// A row of the body of a role that opens something: one secondary button,
+/// [OcptOnSetMetrics.medium] high, its words at the start.
+class OcptOnSetRoleRow extends StatelessWidget {
+  /// The words of the row.
+  final String label;
+
+  /// Called when the row is pressed.
+  final VoidCallback onPressed;
+
+  /// Class constructor
+  const OcptOnSetRoleRow({super.key, required this.label, required this.onPressed});
+
+  /// Build the row as an [OutlinedButton].
+  @override
+  Widget build(BuildContext context) => OutlinedButton(
+    onPressed: onPressed,
+    child: Row(
+      children: [Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis))],
+    ),
+  );
+}

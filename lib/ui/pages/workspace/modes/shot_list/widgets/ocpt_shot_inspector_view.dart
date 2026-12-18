@@ -78,6 +78,11 @@ class OcptShotInspectorView extends StatelessWidget {
       onDifficultyChanged: (axis, value) => dispatchIfShotSelected(
         (id) => OcptShotListShotDifficultyChangedEvent(shotId: id, axis: axis, value: value),
       ),
+      onMosChanged: (isMos) =>
+          dispatchIfShotSelected((id) => OcptShotListShotMosChangedEvent(shotId: id, isMos: isMos)),
+      onSoundOnlyKindChanged: (kind) => dispatchIfShotSelected(
+        (id) => OcptShotListSoundOnlyKindChangedEvent(shotId: id, kind: kind),
+      ),
       onCharacterToggled: (roleId) => dispatchIfShotSelected(
         (id) => OcptShotListShotCharacterToggledEvent(shotId: id, roleId: roleId),
       ),

@@ -62,7 +62,9 @@ void main() {
     expect(find.text(tr.shotListShotsEmptyHint), findsOneWidget);
     expect(find.byType(OcptShotInspectorPanel), findsNothing);
 
-    await tester.tap(find.text(tr.shotListAddShotAction));
+    await tester.tap(find.text(tr.shotListAddAction));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey("shot-list-add-shot-entry")));
     await tester.pumpAndSettle();
 
     expect(find.byType(OcptShotListRow), findsOneWidget);
@@ -72,7 +74,9 @@ void main() {
     expect((await harness.readShotList()).shotsById.values.map((shot) => shot.code), ["1/1"]);
 
     // A second one is appended and becomes the selected one.
-    await tester.tap(find.text(tr.shotListAddShotAction));
+    await tester.tap(find.text(tr.shotListAddAction));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey("shot-list-add-shot-entry")));
     await tester.pumpAndSettle();
 
     expect(find.byType(OcptShotListRow), findsNWidgets(2));
@@ -225,6 +229,31 @@ void main() {
     // Nothing is left to write, so the debounce running out raises no error.
     await tester.pump(_debounceElapsed);
     expect(find.text(tr.shotListWriteError), findsNothing);
+  });
+
+  testWidgets("a shot that has takes is not deleted: a notice says why, and nothing is asked", (
+    tester,
+  ) async {
+    final shotId = (await harness.seedShots(1)).single;
+    final dayId = await harness.projectsManager.scheduleService
+        .createDay(database: harness.database, date: DateTime(2026, 8, 10))
+        .valueOrFail;
+    for (var index = 0; index < 2; index++) {
+      await harness.projectsManager.onSetService
+          .createTake(database: harness.database, shotId: shotId, shootingDayId: dayId)
+          .valueOrFail;
+    }
+    await harness.mount(tester);
+    final tr = harness.trOf(tester);
+
+    await harness.tapRow(tester, 0);
+    await harness.scrollInspectorTo(tester, find.text(tr.shotListDeleteShotAction));
+    await tester.tap(find.text(tr.shotListDeleteShotAction));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(OcptConfirmDialog), findsNothing);
+    expect(find.text(tr.shotListDeleteRefusedNotice(2, "1/1")), findsOneWidget);
+    expect((await harness.readShotList()).shotsById.keys, [shotId]);
   });
 
   testWidgets("selecting from the board: a panel's selection is cleared by re-picking its shot or "

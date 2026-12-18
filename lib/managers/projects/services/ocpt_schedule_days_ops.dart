@@ -81,7 +81,10 @@ abstract final class OcptScheduleDaysOps {
         ? const <OcptShootingDayBlockRow>[]
         : await (database.select(database.ocptShootingDayBlocksTable)
                 ..where((table) => table.shootingDayId.isIn(dayIds) & table.isDeleted.not())
-                ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
+                ..orderBy([
+                  (table) => OrderingTerm.asc(table.sortKey),
+                  (table) => OrderingTerm.asc(table.id),
+                ]))
               .get();
     final blockIds = blockRows.map((row) => row.id).toList(growable: false);
 

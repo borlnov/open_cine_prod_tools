@@ -16,10 +16,12 @@ import 'package:open_cine_prod_tools/models/ocpt_shot_placement.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/models/ocpt_specific_colors.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_labels.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_shot_code.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_duration_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_column.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_xlsx_column.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart'
     show ocptScheduleDayTagLabel;
 
@@ -69,6 +71,48 @@ String ocptShotStatusLabel(Tr tr, OcptShotStatus status) => switch (status) {
   OcptShotStatus.retake => tr.shotListStatusRetake,
 };
 
+/// Get the display label of the nature [kind] of a planned sound-only take.
+String ocptSoundOnlyKindLabel(Tr tr, OcptSoundOnlyKind kind) => switch (kind) {
+  OcptSoundOnlyKind.wildLines => tr.shotListSoundOnlyKindWildLines,
+  OcptSoundOnlyKind.ambience => tr.shotListSoundOnlyKindAmbience,
+  OcptSoundOnlyKind.roomTone => tr.shotListSoundOnlyKindRoomTone,
+  OcptSoundOnlyKind.effect => tr.shotListSoundOnlyKindEffect,
+};
+
+/// Get the code of [shot] as it reads everywhere a person sees one: `2/3` for an image shot,
+/// `2 · Sound only 1` for a planned sound-only take (`ocptShotCodeLabel`, with the words of [tr]).
+String ocptShotCodeLabelOf(Tr tr, OcptShot shot) =>
+    ocptShotCodeLabel(shot, soundOnlyWord: tr.shotListSoundOnlyCodeWord);
+
+/// Get the title of the dialog confirming the deletion of [shot], which names a sound-only take
+/// as such.
+String ocptShotDeleteConfirmTitleOf(Tr tr, OcptShot shot) =>
+    shot.isSoundOnly ? tr.shotListDeleteSoundOnlyConfirmTitle : tr.shotListDeleteConfirmTitle;
+
+/// Get the message of the dialog confirming the deletion of [shot], naming it by its code.
+String ocptShotDeleteConfirmMessageOf(Tr tr, OcptShot shot) => shot.isSoundOnly
+    ? tr.shotListDeleteSoundOnlyConfirmMessage(ocptShotCodeLabelOf(tr, shot))
+    : tr.shotListDeleteConfirmMessage(shot.code);
+
+/// Get what [shot] shows where an image shot shows its shot size: the shot size itself, or for a
+/// planned sound-only take its nature (`Ambience`).
+String ocptShotSizeOrNatureOf(Tr tr, OcptShot shot) {
+  final kind = shot.soundOnlyKind;
+
+  return kind == null ? shot.shotSize : ocptSoundOnlyKindLabel(tr, kind);
+}
+
+/// Get the short summary of [shot] the schedule prints after its code: its shot size, or for a
+/// planned sound-only take its nature then its title (kept in [OcptShot.framing]) when it has one.
+String ocptShotSummaryOf(Tr tr, OcptShot shot) {
+  final nature = ocptShotSizeOrNatureOf(tr, shot);
+  if (!shot.isSoundOnly || shot.framing.trim().isEmpty) {
+    return nature;
+  }
+
+  return "$nature · ${shot.framing}";
+}
+
 /// Get the header label of the exported workbook's column [column].
 ///
 /// Reuses the table's own column labels wherever the workbook writes the same column, so the
@@ -113,6 +157,9 @@ OcptShotListXlsxLabels ocptShotListXlsxLabelsOf(Tr tr, List<OcptShotSequence> se
       },
       sequenceTitles: ocptShotListSequenceTitlesOf(tr, sequences),
       dayTagPrefix: tr.scheduleDayTagPrefix,
+      mosLabel: tr.shotListInspectorMosLabel,
+      soundOnlyWord: tr.shotListSoundOnlyCodeWord,
+      soundOnlyKindLabels: ocptSoundOnlyKindLabelsOf(tr),
     );
 
 /// Build every localized string the exported scenario coverage document carries, for the
@@ -403,3 +450,8 @@ final List<TextInputFormatter> ocptShotDurationInputFormatters = [
 /// duration field asks itself on every keystroke to decide whether to show its `mm:ss` error, while
 /// the bloc goes on parsing the very same text for the value itself.
 bool ocptIsShotDurationValid(String input) => ocptParseShotDuration(input).status.isSuccess;
+
+/// Get the label of each nature of a planned sound-only take, for the documents that print one.
+Map<OcptSoundOnlyKind, String> ocptSoundOnlyKindLabelsOf(Tr tr) => {
+  for (final kind in OcptSoundOnlyKind.values) kind: ocptSoundOnlyKindLabel(tr, kind),
+};

@@ -17,8 +17,11 @@ import 'package:open_cine_prod_tools/types/ocpt_day_part_slot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_location_availability_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/types/ocpt_permit_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_candidate_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
@@ -26,9 +29,12 @@ import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_slot_anchor_edge.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_breakdown_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_conflict_field_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
@@ -78,7 +84,22 @@ OcptFieldValueLabels ocptFieldValueLabelsOf(Tr tr, String localeName) {
 /// Get the word of the stored name [raw] of the enumeration held by [column] (`table.column`, the
 /// column spelt in Dart), or null when no enumeration of that column has a value of that name.
 String? _enumLabel(Tr tr, String column, String raw) => switch (column) {
+  'takes.result' => _named(OcptTakeVerdict.values, raw, (v) => ocptTakeVerdictLabel(tr, v)),
+  'take_media.verdict' => _named(OcptTakeVerdict.values, raw, (v) => ocptTakeVerdictLabel(tr, v)),
+  'recording_devices.numbering' => _named(
+    OcptFileNumbering.values,
+    raw,
+    (v) => ocptFileNumberingLabel(tr, v),
+  ),
+  'recording_inputs.kind' => _named(OcptMicKind.values, raw, (v) => ocptMicKindLabel(tr, v)),
+  'on_set_notes.topic' => _named(OcptOnSetTopic.values, raw, (v) => ocptOnSetTopicLabel(tr, v)),
+  'assets.topic' => _named(OcptOnSetTopic.values, raw, (v) => ocptOnSetTopicLabel(tr, v)),
   'shots.status' => _named(OcptShotStatus.values, raw, (v) => ocptShotStatusLabel(tr, v)),
+  'shots.soundOnlyKind' || 'takes.soundOnlyKind' => _named(
+    OcptSoundOnlyKind.values,
+    raw,
+    (v) => ocptSoundOnlyKindLabel(tr, v),
+  ),
   'people.imageRightsStatus' => _named(
     OcptImageRightsStatus.values,
     raw,
@@ -188,6 +209,7 @@ String _assetKindLabel(Tr tr, OcptAssetKind kind) => switch (kind) {
   OcptAssetKind.receipt => tr.conflictValueAssetKindReceipt,
   OcptAssetKind.storyboardPanelImage => tr.conflictValueAssetKindStoryboardPanelImage,
   OcptAssetKind.floorPlanUnderlay => tr.conflictValueAssetKindFloorPlanUnderlay,
+  OcptAssetKind.onSetPhoto => tr.conflictValueAssetKindOnSetPhoto,
 };
 
 /// Get the grammatical gender the kind of object a row of [tableName] is takes in a sentence.

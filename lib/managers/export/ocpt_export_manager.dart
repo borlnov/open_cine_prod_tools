@@ -13,6 +13,7 @@ import 'package:act_platform_manager/act_platform_manager.dart';
 import 'package:fountain_kit/fountain_kit.dart';
 import 'package:open_cine_prod_tools/managers/export/ocpt_budget_export_ops.dart';
 import 'package:open_cine_prod_tools/managers/export/ocpt_document_export_ops.dart';
+import 'package:open_cine_prod_tools/managers/export/ocpt_on_set_export_ops.dart';
 import 'package:open_cine_prod_tools/managers/export/ocpt_schedule_export_ops.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_breakdown_sheets_pdf_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_breakdown_xlsx_export_service.dart';
@@ -33,6 +34,7 @@ import 'package:open_cine_prod_tools/managers/export/services/ocpt_resources_xls
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_save_location_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_scenario_coverage_pdf_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_script_import_service.dart';
+import 'package:open_cine_prod_tools/managers/export/services/ocpt_script_report_pdf_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_share_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_shooting_plan_pdf_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_shooting_plan_xlsx_export_service.dart';
@@ -62,6 +64,7 @@ import 'package:open_cine_prod_tools/models/ocpt_resources_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_resources_xlsx_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_scenario_coverage_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_plan_snapshot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_script_report_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_plan_grids.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_plan_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_plan_xlsx_labels.dart';
@@ -70,6 +73,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shot_list_xlsx_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_sides_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_snapshot.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_script_report.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_tax_basis.dart';
 import 'package:open_cine_prod_tools/types/ocpt_screenplay_import_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sides_presentation.dart';
@@ -104,11 +108,12 @@ class OcptExportManagerBuilder extends AbsLifeCycleFactory<OcptExportManager> {
 /// [resourcesXlsxExportService], [breakdownSheetsPdfService], [breakdownXlsxExportService],
 /// [callSheetPdfService], [shootingPlanPdfService], [shootingPlanXlsxExportService],
 /// [dayOutOfDaysPdfService], [oneLineSchedulePdfService], [sidesPdfService],
+/// [scriptReportPdfService],
 /// [contactListPdfService], [budgetQuotePdfService], [budgetFinancingPlanPdfService],
 /// [budgetCashJournalXlsxExportService] and [budgetFinancialReportPdfService], the "save
 /// as"/"choose a folder" location picking to [saveLocationService], and — on mobile, where
 /// `file_selector`'s `getSaveLocation`/`getDirectoryPath` have no Android or iOS implementation —
-/// the OS share sheet to [shareService] — the twenty-three services this manager owns.
+/// the OS share sheet to [shareService] — the twenty-four services this manager owns.
 ///
 /// Every write funnels through `OcptExportWriteService.writeToPickedLocation` (a single file) or
 /// `writeBytesInFolder` and its two callers (several files at once): on [PlatformManager.isMobile]
@@ -164,6 +169,9 @@ class OcptExportManager extends AbsWithLifeCycle {
 
   /// The service rendering a day's own sides booklet PDF.
   final OcptSidesPdfService sidesPdfService;
+
+  /// The service rendering the on-set script supervisor's report PDF.
+  final OcptScriptReportPdfService scriptReportPdfService;
 
   /// The service rendering the whole-production contact list PDF.
   final OcptContactListPdfService contactListPdfService;
@@ -303,6 +311,10 @@ class OcptExportManager extends AbsWithLifeCycle {
          logger: _sub(logger, 'sides_pdf'),
          fontsLoader: fontsLoader,
        ),
+       scriptReportPdfService = OcptScriptReportPdfService(
+         logger: _sub(logger, 'script_report_pdf'),
+         fontsLoader: fontsLoader,
+       ),
        contactListPdfService = OcptContactListPdfService(
          logger: _sub(logger, 'contact_list_pdf'),
          fontsLoader: fontsLoader,
@@ -362,6 +374,7 @@ class OcptExportManager extends AbsWithLifeCycle {
     await dayOutOfDaysPdfService.initLifeCycle();
     await oneLineSchedulePdfService.initLifeCycle();
     await sidesPdfService.initLifeCycle();
+    await scriptReportPdfService.initLifeCycle();
     await contactListPdfService.initLifeCycle();
     await budgetQuotePdfService.initLifeCycle();
     await budgetFinancingPlanPdfService.initLifeCycle();
@@ -889,6 +902,27 @@ class OcptExportManager extends AbsWithLifeCycle {
     sidesPdfService: sidesPdfService,
   );
 
+  /// Render [report] via [scriptReportPdfService] and show the native save dialog to write it out.
+  Future<OcptExportOutcome?> exportScriptReport({
+    required OcptScriptReport report,
+    required OcptPageSetup pageSetup,
+    required OcptScriptReportLabels labels,
+    required String projectName,
+    required bool includeTitlePage,
+    required String fileTypeLabel,
+    Rect? shareAnchor,
+  }) => OcptOnSetExportOps.exportScriptReport(
+    report: report,
+    pageSetup: pageSetup,
+    labels: labels,
+    projectName: projectName,
+    includeTitlePage: includeTitlePage,
+    fileTypeLabel: fileTypeLabel,
+    shareAnchor: shareAnchor,
+    writer: _writer,
+    scriptReportPdfService: scriptReportPdfService,
+  );
+
   /// Show the native open dialog, read the picked screenplay file and return it as Fountain
   /// text.
   ///
@@ -901,40 +935,13 @@ class OcptExportManager extends AbsWithLifeCycle {
   /// name claims has to be told apart from a cancelled dialog, and only the first of the two is
   /// worth stating to the user.
   Future<ResultWithStatus<OcptScreenplayImportStatus, OcptImportedFountainModel>>
-  pickAndReadScreenplay({required String fileTypeLabel}) async {
-    final selection = await _fileSelectorManager.openSelector(
-      allowedExtensions: OcptScriptImportService.importableExtensions,
-      label: fileTypeLabel,
-    );
-
-    final selectedFile = selection.value;
-    if (!selection.status.isSuccess || selectedFile == null) {
-      // The user cancelled the dialog, or the selection failed; the latter is a soft failure
-      // deliberately not surfaced as an error, since the OS dialog itself already reported it.
-      return const ResultWithStatus(status: OcptScreenplayImportStatus.cancelled);
-    }
-
-    final bytes = await XFileUtilities.getBinaryFileContent(xFile: selectedFile);
-    if (bytes == null) {
-      _logger.e("A problem occurred when tried to read the picked file");
-      return const ResultWithStatus(status: OcptScreenplayImportStatus.ioError);
-    }
-
-    final read = scriptImportService.readScreenplay(bytes: bytes, fileName: selectedFile.name);
-    final fountainText = read.value;
-    if (!read.status.isSuccess || fountainText == null) {
-      _logger.w("The picked file could not be read as a screenplay: ${read.status}");
-      return ResultWithStatus(status: read.status);
-    }
-
-    return ResultWithStatus(
-      status: OcptScreenplayImportStatus.ok,
-      value: OcptImportedFountainModel(
-        fountainText: fountainText,
-        sourceFileName: selectedFile.name,
-      ),
-    );
-  }
+  pickAndReadScreenplay({required String fileTypeLabel}) =>
+      OcptDocumentExportOps.pickAndReadScreenplay(
+        fileTypeLabel: fileTypeLabel,
+        fileSelectorManager: _fileSelectorManager,
+        scriptImportService: scriptImportService,
+        logger: _logger,
+      );
 
   /// Get the sub-logger named [category] of [logger]: the one logger each service this manager
   /// builds
@@ -957,6 +964,7 @@ class OcptExportManager extends AbsWithLifeCycle {
     await budgetFinancingPlanPdfService.disposeLifeCycle();
     await budgetQuotePdfService.disposeLifeCycle();
     await contactListPdfService.disposeLifeCycle();
+    await scriptReportPdfService.disposeLifeCycle();
     await sidesPdfService.disposeLifeCycle();
     await oneLineSchedulePdfService.disposeLifeCycle();
     await dayOutOfDaysPdfService.disposeLifeCycle();

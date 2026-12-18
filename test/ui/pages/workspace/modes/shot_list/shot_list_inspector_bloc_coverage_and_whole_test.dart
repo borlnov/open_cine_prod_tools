@@ -25,6 +25,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_list_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_selection_cause.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_event.dart';
@@ -315,6 +316,8 @@ void main() {
       OcptShotListShotFieldChangedEvent() => "field",
       OcptShotListInspectorFieldEditFlushRequestedEvent() => "flush",
       OcptShotListShotDifficultyChangedEvent() => "difficulty",
+      OcptShotListShotMosChangedEvent() => "no sound",
+      OcptShotListSoundOnlyKindChangedEvent() => "sound-only kind",
       OcptShotListShotCharacterToggledEvent() => "character toggled",
       OcptShotListCharacterAddRequestedEvent() => "character added",
       OcptShotListOrphanedRoleDeleteRequestedEvent() => "role deletion",
@@ -345,6 +348,8 @@ void main() {
           axis: OcptShotDifficultyAxis.sound,
           value: 1,
         ),
+        OcptShotListShotMosChangedEvent(shotId: "s", isMos: true),
+        OcptShotListSoundOnlyKindChangedEvent(shotId: "s", kind: OcptSoundOnlyKind.effect),
         OcptShotListShotCharacterToggledEvent(shotId: "s", roleId: "r"),
         OcptShotListCharacterAddRequestedEvent(shotId: "s", characterName: "N"),
         OcptShotListOrphanedRoleDeleteRequestedEvent(roleId: "r"),
@@ -356,7 +361,7 @@ void main() {
         OcptShotListShotMarkedAsCheckedEvent(shotId: "s"),
         OcptShotListInspectorWriteErrorDismissedEvent(),
       ];
-      expect(events.map(nameOf).toSet(), hasLength(13));
+      expect(events.map(nameOf).toSet(), hasLength(15));
 
       // A bloc asserts, in debug mode, that an event it is given has a handler registered.
       for (final event in events) {

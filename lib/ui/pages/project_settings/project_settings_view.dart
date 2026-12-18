@@ -68,117 +68,127 @@ class _OcptProjectSettingsViewState extends State<OcptProjectSettingsView> {
   /// not in the tree while [OcptProjectSettingsState.isLoading].
   bool _hasScheduledReveal = false;
 
-  /// Build the project settings view as a [BlocConsumer].
+  /// Build the project settings view as a [BlocConsumer], under the [BlocListener] that answers the
+  /// deletion of an episode once per request.
   @override
   Widget build(BuildContext context) =>
-      BlocConsumer<OcptProjectSettingsBloc, OcptProjectSettingsState>(
-        listener: _onStateChanged,
-        builder: (context, state) {
-          if (state.isLoading) {
-            return const Scaffold(body: Center(child: CircularProgressIndicator()));
-          }
+      BlocListener<OcptProjectSettingsBloc, OcptProjectSettingsState>(
+        listenWhen: (previous, current) =>
+            previous.episodeDeletionPrompt != current.episodeDeletionPrompt,
+        listener: _onEpisodeDeletionPrompted,
+        child: BlocConsumer<OcptProjectSettingsBloc, OcptProjectSettingsState>(
+          listener: _onStateChanged,
+          builder: (context, state) {
+            if (state.isLoading) {
+              return const Scaffold(body: Center(child: CircularProgressIndicator()));
+            }
 
-          _scheduleReveal();
+            _scheduleReveal();
 
-          return Scaffold(
-            appBar: AppBar(
-              leading: BackButton(onPressed: () => _pop(state)),
-              title: Text(Tr.of(context).projectSettingsPageTitle),
-            ),
-            body: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: _maxContentWidth),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      OcptProjectSettingsFileSection(
-                        filePath: state.projectFilePath,
-                        onShowInFolderRequested: state.isShowInFolderAvailable
-                            ? () => _onShowInFolderRequested(context)
-                            : null,
-                        onMoveRequested: state.isMoveAvailable
-                            ? () => _onMoveRequested(context)
-                            : null,
-                        moveWithheldHint: state.isMoveWithheldByHosting
-                            ? Tr.of(context).projectSettingsMoveWithheldByHostingHint
-                            : null,
-                      ),
-                      const SizedBox(height: 16),
-                      OcptProjectSettingsCurrencySection(
-                        currencyCode: state.currencyCode,
-                        onCurrencyCodeChanged: (code) => _onCurrencyChanged(context, code),
-                      ),
-                      const SizedBox(height: 16),
-                      OcptProjectSettingsBudgetSection(
-                        defaultVatRateBasisPoints: state.defaultVatRateBasisPoints,
-                        onDefaultVatRateBasisPointsChanged: (basisPoints) =>
-                            _onDefaultVatRateBasisPointsChanged(context, basisPoints),
-                        mealPriceCents: state.mealPriceCents,
-                        onMealPriceCentsChanged: (cents) =>
-                            _onMealPriceCentsChanged(context, cents),
-                        buffetPriceCents: state.buffetPriceCents,
-                        onBuffetPriceCentsChanged: (cents) =>
-                            _onBuffetPriceCentsChanged(context, cents),
-                        currencyCode: state.currencyCode,
-                      ),
-                      const SizedBox(height: 16),
-                      OcptProjectSettingsMileageRatesSection(
-                        mileageRates: state.mileageRates,
-                        currencyCode: state.currencyCode,
-                        onRateAdded: () => _onMileageRateAdded(context),
-                        onRateLabelChanged: (rateId, label) =>
-                            _onMileageRateLabelChanged(context, rateId, label),
-                        onRateAmountChanged: (rateId, ratePerKmMilliCents) =>
-                            _onMileageRateAmountChanged(context, rateId, ratePerKmMilliCents),
-                        onRateDeletionRequested: (rate) =>
-                            unawaited(_onMileageRateDeletionRequested(context, rate)),
-                      ),
-                      const SizedBox(height: 16),
-                      OcptProjectSettingsPageFormatSection(
-                        pageFormat: state.pageFormat,
-                        onPageFormatChanged: (format) => _onPageFormatChanged(context, format),
-                      ),
-                      const SizedBox(height: 16),
-                      OcptProjectSettingsScreenplayLanguageSection(
-                        screenplayLanguage: state.screenplayLanguage,
-                        onScreenplayLanguageChanged: (language) =>
-                            _onScreenplayLanguageChanged(context, language),
-                      ),
-                      const SizedBox(height: 16),
-                      OcptProjectSettingsDictionarySection(
-                        words: state.dictionaryWords,
-                        onEditRequested: () =>
-                            unawaited(_onDictionaryEditRequested(context, state.dictionaryWords)),
-                      ),
-                      const SizedBox(height: 16),
-                      OcptProjectSettingsMinimumRestSection(
-                        minimumRestMinutes: state.minimumRestMinutes,
-                        onMinimumRestMinutesChanged: (minutes) =>
-                            _onMinimumRestMinutesChanged(context, minutes),
-                      ),
-                      const SizedBox(height: 16),
-                      OcptProjectSettingsEpisodesSection(
-                        key: _episodesSectionKey,
-                        episodes: state.episodes,
-                        onEpisodeAdded: () => _onEpisodeAdded(context),
-                        onEpisodeTitleChanged: (screenplayId, title) =>
-                            _onEpisodeTitleChanged(context, screenplayId, title),
-                        onEpisodeNumberChanged: (screenplayId, number) =>
-                            _onEpisodeNumberChanged(context, screenplayId, number),
-                        onEpisodeMoved: (screenplayId, newPosition) =>
-                            _onEpisodeMoved(context, screenplayId, newPosition),
-                        onEpisodeDeletionRequested: (episode) =>
-                            unawaited(_onEpisodeDeletionRequested(context, episode)),
-                      ),
-                    ],
+            return Scaffold(
+              appBar: AppBar(
+                leading: BackButton(onPressed: () => _pop(state)),
+                title: Text(Tr.of(context).projectSettingsPageTitle),
+              ),
+              body: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        OcptProjectSettingsFileSection(
+                          filePath: state.projectFilePath,
+                          onShowInFolderRequested: state.isShowInFolderAvailable
+                              ? () => _onShowInFolderRequested(context)
+                              : null,
+                          onMoveRequested: state.isMoveAvailable
+                              ? () => _onMoveRequested(context)
+                              : null,
+                          moveWithheldHint: state.isMoveWithheldByHosting
+                              ? Tr.of(context).projectSettingsMoveWithheldByHostingHint
+                              : null,
+                        ),
+                        const SizedBox(height: 16),
+                        OcptProjectSettingsCurrencySection(
+                          currencyCode: state.currencyCode,
+                          onCurrencyCodeChanged: (code) => _onCurrencyChanged(context, code),
+                        ),
+                        const SizedBox(height: 16),
+                        OcptProjectSettingsBudgetSection(
+                          defaultVatRateBasisPoints: state.defaultVatRateBasisPoints,
+                          onDefaultVatRateBasisPointsChanged: (basisPoints) =>
+                              _onDefaultVatRateBasisPointsChanged(context, basisPoints),
+                          mealPriceCents: state.mealPriceCents,
+                          onMealPriceCentsChanged: (cents) =>
+                              _onMealPriceCentsChanged(context, cents),
+                          buffetPriceCents: state.buffetPriceCents,
+                          onBuffetPriceCentsChanged: (cents) =>
+                              _onBuffetPriceCentsChanged(context, cents),
+                          currencyCode: state.currencyCode,
+                        ),
+                        const SizedBox(height: 16),
+                        OcptProjectSettingsMileageRatesSection(
+                          mileageRates: state.mileageRates,
+                          currencyCode: state.currencyCode,
+                          onRateAdded: () => _onMileageRateAdded(context),
+                          onRateLabelChanged: (rateId, label) =>
+                              _onMileageRateLabelChanged(context, rateId, label),
+                          onRateAmountChanged: (rateId, ratePerKmMilliCents) =>
+                              _onMileageRateAmountChanged(context, rateId, ratePerKmMilliCents),
+                          onRateDeletionRequested: (rate) =>
+                              unawaited(_onMileageRateDeletionRequested(context, rate)),
+                        ),
+                        const SizedBox(height: 16),
+                        OcptProjectSettingsPageFormatSection(
+                          pageFormat: state.pageFormat,
+                          onPageFormatChanged: (format) => _onPageFormatChanged(context, format),
+                        ),
+                        const SizedBox(height: 16),
+                        OcptProjectSettingsScreenplayLanguageSection(
+                          screenplayLanguage: state.screenplayLanguage,
+                          onScreenplayLanguageChanged: (language) =>
+                              _onScreenplayLanguageChanged(context, language),
+                        ),
+                        const SizedBox(height: 16),
+                        OcptProjectSettingsDictionarySection(
+                          words: state.dictionaryWords,
+                          onEditRequested: () =>
+                              unawaited(_onDictionaryEditRequested(context, state.dictionaryWords)),
+                        ),
+                        const SizedBox(height: 16),
+                        OcptProjectSettingsMinimumRestSection(
+                          minimumRestMinutes: state.minimumRestMinutes,
+                          onMinimumRestMinutesChanged: (minutes) =>
+                              _onMinimumRestMinutesChanged(context, minutes),
+                        ),
+                        const SizedBox(height: 16),
+                        OcptProjectSettingsEpisodesSection(
+                          key: _episodesSectionKey,
+                          episodes: state.episodes,
+                          onEpisodeAdded: () => _onEpisodeAdded(context),
+                          onEpisodeTitleChanged: (screenplayId, title) =>
+                              _onEpisodeTitleChanged(context, screenplayId, title),
+                          onEpisodeNumberChanged: (screenplayId, number) =>
+                              _onEpisodeNumberChanged(context, screenplayId, number),
+                          onEpisodeMoved: (screenplayId, newPosition) =>
+                              _onEpisodeMoved(context, screenplayId, newPosition),
+                          onEpisodeDeletionRequested: (episode) =>
+                              context.read<OcptProjectSettingsBloc>().add(
+                                OcptProjectSettingsEpisodeDeletionRequestedEvent(
+                                  screenplayId: episode.id,
+                                ),
+                              ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       );
 
   /// Schedule the scroll bringing [OcptProjectSettingsView.reveal]'s own section into view, once
@@ -247,6 +257,23 @@ class _OcptProjectSettingsViewState extends State<OcptProjectSettingsView> {
     }
   }
 
+  /// Take over the episode deletion the state hands to the view, then say so to the bloc.
+  void _onEpisodeDeletionPrompted(BuildContext context, OcptProjectSettingsState state) {
+    final prompt = state.episodeDeletionPrompt;
+    if (prompt == null) {
+      return;
+    }
+
+    context.read<OcptProjectSettingsBloc>().add(
+      const OcptProjectSettingsEpisodeDeletionPromptDismissedEvent(),
+    );
+    for (final episode in state.episodes) {
+      if (episode.id == prompt.screenplayId) {
+        unawaited(_confirmEpisodeDeletion(context, episode, prompt.takeCount));
+      }
+    }
+  }
+
   /// Map [status] to its localized, user-facing message, reusing the home page's own wording for
   /// the two outcomes a project's own creation can already fail with — an existing file at the
   /// destination, or a filesystem/database problem — since moving one can fail exactly the same
@@ -309,10 +336,10 @@ class _OcptProjectSettingsViewState extends State<OcptProjectSettingsView> {
 
   /// Open `OcptProjectDictionaryDialog` over [words], then dispatch whatever diff it reports —
   /// the dialog only asks, this page applies it (`docs/architecture/foundations.md`),
-  /// exactly the shape [_onEpisodeDeletionRequested] already follows for `OcptConfirmDialog`.
+  /// exactly the shape [_confirmEpisodeDeletion] already follows for `OcptConfirmDialog`.
   ///
   /// The bloc is read before the `await`, and `context.mounted` is checked after it, for the same
-  /// reason [_onEpisodeDeletionRequested] does both: a `BuildContext` is not safe to reach for
+  /// reason [_confirmEpisodeDeletion] does both: a `BuildContext` is not safe to reach for
   /// once an asynchronous gap — the dialog itself, here — has had a chance to unmount the page.
   ///
   /// A null report should never happen (the dialog's own `PopScope` routes every exit through its
@@ -396,11 +423,29 @@ class _OcptProjectSettingsViewState extends State<OcptProjectSettingsView> {
   /// then dispatch the deletion if the user
   /// confirmed it.
   ///
+  /// An episode that has takes ([takeCount]) is never deleted: a notice says why instead, and
+  /// nothing is asked.
+  ///
   /// The card's own delete action is never shown for the project's last live episode, so this is
   /// only ever reached with at least one other episode left.
-  Future<void> _onEpisodeDeletionRequested(BuildContext context, OcptEpisode episode) async {
+  Future<void> _confirmEpisodeDeletion(
+    BuildContext context,
+    OcptEpisode episode,
+    int takeCount,
+  ) async {
     final bloc = context.read<OcptProjectSettingsBloc>();
     final tr = Tr.of(context);
+    if (takeCount > 0) {
+      ocptShowNotice(
+        context,
+        tr.projectSettingsDeleteEpisodeRefusedNotice(
+          takeCount,
+          ocptWorkspaceEpisodeLabelOf(tr, episode),
+        ),
+        isError: true,
+      );
+      return;
+    }
 
     final confirmed = await OcptConfirmDialog.show(
       context,

@@ -15,7 +15,9 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_scene_index
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_lineage.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_coverage_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_rows.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_cascade_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
@@ -437,6 +439,17 @@ class OcptScreenplayService extends AbsOcptService {
     return rows.map(OcptEpisode.fromRow).toList(growable: false);
   });
 
+  /// Get how many takes were made of the shots of the episode [screenplayId]: an episode that has
+  /// some cannot be deleted. A sound-only take improvised on set counts for no shot.
+  @useResult
+  Future<OcptDatabaseResult<int>> countTakesOfEpisode({
+    required OcptProjectDatabase database,
+    required String screenplayId,
+  }) => guardResult(
+    "countTakesOfEpisode",
+    () => _takeCountOf(database: database, screenplayId: screenplayId),
+  );
+
   /// Create a new, empty episode in [database], appended after the last live episode, and return
   /// its freshly generated id — the project settings page's "add an episode" action.
   ///
@@ -613,7 +626,9 @@ class OcptScreenplayService extends AbsOcptService {
   /// does not touch — there is no new behaviour to invent for it here.
   ///
   /// Returns `false`, writing nothing, when the preview guard refuses the write, when
-  /// [screenplayId] names no live episode, or when it is **the last live episode of the project** —
+  /// [screenplayId] names no live episode, when one of its shots has takes ([countTakesOfEpisode])
+  /// — they are the record of what was recorded, exactly as `OcptShotListService.deleteShot` keeps
+  /// a shot that has some — or when it is **the last live episode of the project** —
   /// a project always holds at least one screenplay (`OcptProjectsManager.openProject` treats a
   /// file with none as corrupted) — logging that last refusal through `appLogger().w`, the way
   /// `OcptProjectsManager.deleteProjectVersion` logs its own.
@@ -653,6 +668,10 @@ class OcptScreenplayService extends AbsOcptService {
           "The episode $screenplayId can't be deleted: it's the project's last live one, and a "
           "project always holds at least one screenplay",
         );
+        return false;
+      }
+
+      if (await _takeCountOf(database: database, screenplayId: screenplayId) > 0) {
         return false;
       }
 
@@ -900,6 +919,22 @@ class OcptScreenplayService extends AbsOcptService {
         stamps: null,
       );
     }
+  }
+
+  /// Count the live takes of the live shots of the episode [screenplayId].
+  Future<int> _takeCountOf({
+    required OcptProjectDatabase database,
+    required String screenplayId,
+  }) async {
+    final takes = await OcptTakeCascadeOps.liveTakesOfShots(
+      database: database,
+      shotIds: await OcptShotListRows.shotIdsOfScreenplay(
+        database: database,
+        screenplayId: screenplayId,
+      ),
+    );
+
+    return takes.length;
   }
 
   /// Get every live episode (`screenplays` row) of the project in [database], in `sortKey` order —

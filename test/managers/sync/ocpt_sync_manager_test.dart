@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_session_status.dart';
 
@@ -59,6 +60,26 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
   @override
   Future<ResultWithStatus<OcptRemoteStorageStatus, (OcptSnapshotDescriptor, Uint8List)>>
   fetchLatestSnapshot() async => const ResultWithStatus(status: OcptRemoteStorageStatus.ok);
+
+  /// Answer that the transport carries no blobs.
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> putBlob(String blobId, Uint8List bytes) async =>
+      const StatusWithExtraInfo(status: OcptBlobStatus.unsupported);
+
+  /// Answer that the transport carries no blobs.
+  @override
+  Future<ResultWithStatus<OcptBlobStatus, Uint8List>> getBlob(String blobId) async =>
+      const ResultWithStatus(status: OcptBlobStatus.unsupported);
+
+  /// Answer that the transport carries no blobs.
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> hasBlob(String blobId) async =>
+      const StatusWithExtraInfo(status: OcptBlobStatus.unsupported);
+
+  /// Answer that the transport carries no blobs.
+  @override
+  Future<ResultWithStatus<OcptBlobStatus, List<String>>> listBlobs() async =>
+      const ResultWithStatus(status: OcptBlobStatus.unsupported);
 
   /// Drop the payload.
   @override
@@ -206,6 +227,26 @@ void main() {
 
     test('syncNow answers the not-running status when no session is running', () async {
       expect(await manager.syncNow(), OcptSyncSessionStatus.notRunning);
+    });
+
+    test('pushLocalEditsNow pushes through the running session at once', () async {
+      await manager.startSyncSession(
+        projectId: 'project-1',
+        database: database,
+        deviceId: 'device-1',
+        relayId: 'relay-1',
+        storage: storage,
+      );
+
+      await manager.pushLocalEditsNow();
+
+      expect(changesetService.syncOnceCalls, 2);
+    });
+
+    test('pushLocalEditsNow does nothing when no session is running', () async {
+      await manager.pushLocalEditsNow();
+
+      expect(changesetService.syncOnceCalls, 0);
     });
 
     test('stopSyncSession clears the running session', () async {

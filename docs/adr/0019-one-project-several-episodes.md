@@ -137,7 +137,8 @@ touches, not a transitional state.
 Deleting an episode takes its screenplay, its snapshots, its scenes, its shots and coverages, its
 breakdown and its `role_episodes` links, and leaves the people, the locations, the elements and
 **the shooting days**, which were never that episode's. A block that placed one of its shots goes
-with the shot; the day it sat on does not.
+with the shot; the day it sat on does not. An episode whose shots have takes is not deleted: the
+takes are the record of what was recorded (`docs/architecture/on-set.md`).
 
 ## Alternatives considered
 

@@ -9,6 +9,7 @@ import 'package:act_logger_manager/act_logger_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_move_status.dart';
 import 'package:path/path.dart' as p;
 
@@ -59,6 +60,13 @@ abstract final class OcptProjectMoveOps {
   /// it against the freshly moved database afterwards, mirroring
   /// `OcptWorkspaceBloc._startSyncSessionIfPaired`'s own start path.
   ///
+  /// The files the app owns beside the project (the on-set photos and their thumbnails, under
+  /// `assets/<assetId>/`) travel with it: each asset folder a row of the copy names is copied
+  /// beside the new file before anything is swapped, so a failure leaves the original and its
+  /// photos as they were, and the folders beside the old file are deleted once the move has
+  /// succeeded. Only the folders of this project's own rows move, since another project may sit in
+  /// the same directory.
+  ///
   /// The recent-projects entry the old path named is updated to the new one in place
   /// ([OcptPropertiesManager.updateRecentProjectPath]), and [newFilePath]'s own parent folder is
   /// remembered as the next dialog's suggested one ([rememberProjectsDirectory]), exactly as
@@ -85,6 +93,8 @@ abstract final class OcptProjectMoveOps {
 
     OcptProjectDatabase? newDatabase;
     OcptProjectDatabase? copiedDatabase;
+    final copiedFolders = <String>[];
+    var ownedFolders = <String>[];
     try {
       await File(newFilePath).parent.create(recursive: true);
 
@@ -104,6 +114,13 @@ abstract final class OcptProjectMoveOps {
         await newDatabase.close();
         await deleteFileIfExists(newFilePath, logger: logger);
       } else {
+        ownedFolders = await ownedAssetFoldersOf(newDatabase);
+        await copyOwnedAssetFolders(
+          oldPath: project.path,
+          newPath: newFilePath,
+          folders: ownedFolders,
+          copied: copiedFolders,
+        );
         copiedDatabase = newDatabase;
       }
     } catch (error, stackTrace) {
@@ -115,6 +132,7 @@ abstract final class OcptProjectMoveOps {
       );
       await newDatabase?.close();
       await deleteFileIfExists(newFilePath, logger: logger);
+      await deleteFolders(copiedFolders, logger: logger);
     }
 
     if (copiedDatabase == null) {
@@ -150,6 +168,11 @@ abstract final class OcptProjectMoveOps {
     }
 
     await deleteFileAndWalCompanions(oldPath, logger: logger);
+    await deleteFolders([
+      for (final folder in ownedFolders)
+        if (!p.equals(p.dirname(oldPath), p.dirname(newFilePath)))
+          ocptAssetLocalPathOf(oldPath, folder),
+    ], logger: logger);
     await moveRelaySidecarIfPresent(oldPath: oldPath, newPath: newFilePath, logger: logger);
 
     await propertiesManager.updateRecentProjectPath(oldPath: oldPath, newPath: newFilePath);
@@ -158,6 +181,67 @@ abstract final class OcptProjectMoveOps {
     logger.i("A project was moved: ${project.primaryScreenplayId}");
 
     return ResultWithStatus(status: OcptProjectMoveStatus.ok, value: movedProject);
+  }
+
+  /// Get the folders, relative to the project file and written with `/`, that the files the app
+  /// owns sit in according to the live and buried `assets` rows of [database]: a buried photo keeps
+  /// its files, which a version restored later refers to again.
+  static Future<List<String>> ownedAssetFoldersOf(OcptProjectDatabase database) async {
+    final rows = await database.select(database.ocptAssetsTable).get();
+
+    return {
+      for (final row in rows)
+        if (ocptIsOwnedAssetPath(row.path)) p.posix.dirname(row.path),
+    }.toList();
+  }
+
+  /// Copy each of [folders] (relative to the project file) from beside [oldPath] to beside
+  /// [newPath], listing in [copied] the absolute path of each folder it created so that a failure
+  /// can take them back. Nothing is copied when both files sit in the same directory, and a folder
+  /// missing from the old side is a normal state, not a failure.
+  static Future<void> copyOwnedAssetFolders({
+    required String oldPath,
+    required String newPath,
+    required List<String> folders,
+    required List<String> copied,
+  }) async {
+    if (p.equals(p.dirname(oldPath), p.dirname(newPath))) {
+      return;
+    }
+
+    for (final folder in folders) {
+      final source = Directory(ocptAssetLocalPathOf(oldPath, folder));
+      if (!source.existsSync()) {
+        continue;
+      }
+
+      final targetPath = ocptAssetLocalPathOf(newPath, folder);
+      copied.add(targetPath);
+      await Directory(targetPath).create(recursive: true);
+      await for (final entity in source.list(recursive: true, followLinks: false)) {
+        if (entity is! File) {
+          continue;
+        }
+
+        final target = File(p.join(targetPath, p.relative(entity.path, from: source.path)));
+        await target.parent.create(recursive: true);
+        await entity.copy(target.path);
+      }
+    }
+  }
+
+  /// Delete each of [folders] and what they hold, logging rather than throwing on failure.
+  static Future<void> deleteFolders(List<String> folders, {required LogsHelper logger}) async {
+    for (final folder in folders) {
+      try {
+        final directory = Directory(folder);
+        if (directory.existsSync()) {
+          await directory.delete(recursive: true);
+        }
+      } catch (error, stackTrace) {
+        logger.w("Could not delete a folder: ${error.runtimeType}", null, stackTrace);
+      }
+    }
   }
 
   /// Move the `<oldPath minus its extension>.relay.sqlite` sidecar an in-app-hosted relay leaves

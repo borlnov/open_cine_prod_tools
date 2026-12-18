@@ -17,11 +17,11 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_scenes_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_sourcing_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_tracking_card.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_delete_action.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_notes_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_inspector_group.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_delete_action.dart';
 
 /// The resources mode's centre, once an element is selected: the whole element sheet, a single
 /// scrolling column edited in place — the header (code, name, tracking badge, category,
@@ -267,7 +267,7 @@ class OcptElementSheet extends StatelessWidget {
           ),
           if (!isReadOnly) ...[
             const SizedBox(height: 20),
-            OcptResourcesDeleteAction(
+            OcptDeleteAction(
               label: tr.resourcesDeleteElementAction,
               onDeleteRequested: onDeleteRequested,
             ),

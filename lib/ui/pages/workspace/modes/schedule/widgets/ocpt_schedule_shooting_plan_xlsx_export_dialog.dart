@@ -8,7 +8,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_plan_xlsx_export_options.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_day_selection_list.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_schedule_day_selection_list.dart';
 
 /// A dialog letting the user pick the one-off options a shooting plan **workbook** export runs
 /// with: which days it covers, and nothing else.

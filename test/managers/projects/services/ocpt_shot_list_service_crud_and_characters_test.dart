@@ -29,6 +29,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_check_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_difficulty_axis.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
 
 import '../../../ocpt_result_expectations.dart';
@@ -431,6 +432,84 @@ Action.
       expect(shot.notes, "Watch the eyeline.");
       expect(shot.framing, ""); // untouched, still its column default
     });
+
+    test("updateShot writes the no sound flag, which a new shot does not carry", () async {
+      final scenes = await reconcile('''
+INT. HOUSE - DAY
+
+Action.
+''');
+      final shotId = (await shotListService
+          .createShot(database: database, screenplayId: screenplayId, sceneId: scenes.single.id)
+          .valueOrFail);
+      expect((await readShots()).single.isMos, isFalse);
+
+      await shotListService
+          .updateShot(database: database, shotId: shotId, isMos: const Value(true))
+          .okOrFail;
+
+      final shot = (await readShots()).single;
+      expect(shot.isMos, isTrue);
+      expect(shot.framing, ""); // untouched, still its column default
+
+      final snapshot = await shotListService
+          .loadShotList(database: database, screenplayId: screenplayId, episodeNumber: null)
+          .valueOrFail;
+      expect(snapshot.shotsById[shotId]?.isMos, isTrue);
+    });
+
+    test(
+      "a sound-only take is ranked in its own series and leaves image numbering alone",
+      () async {
+        final scenes = await reconcile('''
+INT. HOUSE - DAY
+
+Action.
+''');
+        final sceneId = scenes.single.id;
+        Future<String> create({OcptSoundOnlyKind? kind}) => shotListService
+            .createShot(
+              database: database,
+              screenplayId: screenplayId,
+              sceneId: sceneId,
+              soundOnlyKind: kind,
+            )
+            .valueOrFail;
+
+        final firstImage = await create();
+        final firstSound = await create(kind: OcptSoundOnlyKind.roomTone);
+        final secondImage = await create();
+        final secondSound = await create(kind: OcptSoundOnlyKind.effect);
+
+        final shots =
+            (await shotListService
+                    .loadShotList(
+                      database: database,
+                      screenplayId: screenplayId,
+                      episodeNumber: null,
+                    )
+                    .valueOrFail)
+                .shotsById;
+
+        expect(shots[firstImage]?.code, "1/1");
+        expect(shots[secondImage]?.code, "1/2");
+        expect(shots[firstSound]?.code, "1/S1");
+        expect(shots[secondSound]?.code, "1/S2");
+        expect(shots[firstSound]?.soundOnlyKind, OcptSoundOnlyKind.roomTone);
+        expect(shots[firstSound]?.isSoundOnly, isTrue);
+        expect(shots[firstImage]?.isSoundOnly, isFalse);
+
+        await shotListService
+            .updateShot(
+              database: database,
+              shotId: firstSound,
+              soundOnlyKind: const Value(OcptSoundOnlyKind.ambience),
+            )
+            .okOrFail;
+        final updated = (await readShots()).firstWhere((row) => row.id == firstSound);
+        expect(updated.soundOnlyKind, OcptSoundOnlyKind.ambience);
+      },
+    );
 
     test("updateTextField writes the column its field names and nothing else", () async {
       final scenes = await reconcile('''

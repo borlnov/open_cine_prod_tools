@@ -7,6 +7,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_rows.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_cascade_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
@@ -105,7 +106,7 @@ abstract final class OcptShotListCascadeOps {
   }
 
   /// Tombstone every live shot of [screenplayId] — across every scene and the orphan group alike —
-  /// carrying off its `shot_characters`, `shot_coverages`, storyboard panels and floor plan
+  /// carrying off its `shot_characters`, `shot_coverages`, takes, storyboard panels and floor plan
   /// shot-layer placements exactly as `deleteShot` does for one shot, and return the ids it
   /// tombstoned: `OcptScreenplayService.deleteEpisode`'s cascade, which needs those ids to also
   /// tombstone whatever a schedule block placed of one of them.
@@ -172,6 +173,12 @@ abstract final class OcptShotListCascadeOps {
         stamps: stamps,
       );
     }
+
+    await OcptTakeCascadeOps.tombstoneTakesOfShots(
+      database: database,
+      shotIds: shotIds,
+      stamps: stamps,
+    );
 
     final shotRows = await (database.select(
       database.ocptShotsTable,

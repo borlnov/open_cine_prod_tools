@@ -34,6 +34,14 @@ const relayDbPathEnvVar = 'OCPT_RELAY_DB_PATH';
 /// image does).
 const defaultRelayDbPath = 'relay.sqlite';
 
+/// The environment variable naming the largest blob, in bytes, the relay accepts. See
+/// [defaultRelayMaxBlobBytes] for what it resolves to when unset.
+const relayMaxBlobBytesEnvVar = 'OCPT_RELAY_MAX_BLOB_BYTES';
+
+/// The environment variable naming how many bytes of blobs one project may hold. See
+/// [defaultRelayBlobQuotaBytes] for what it resolves to when unset.
+const relayBlobQuotaBytesEnvVar = 'OCPT_RELAY_BLOB_QUOTA_BYTES';
+
 /// The [OcptRelayServer] and [OcptRelayStore] [buildRelayServerFromEnvironment] built together,
 /// plus the port it resolved for them to listen on.
 ///
@@ -70,12 +78,13 @@ class OcptRelayBinding {
 /// [OcptRelayStore] behind it together, so `bin/ocpt_sync_relay.dart` stays a thin loop around
 /// `shelf_io.serve` and this wiring itself stays covered by a test that never opens a socket.
 ///
-/// Reads three variables — see each one's own doc comment for what it means and what it defaults
-/// to: [relayPortEnvVar], [relayEnrolmentSecretEnvVar] (required), [relayDbPathEnvVar].
+/// Reads five variables — see each one's own doc comment for what it means and what it defaults
+/// to: [relayPortEnvVar], [relayEnrolmentSecretEnvVar] (required), [relayDbPathEnvVar],
+/// [relayMaxBlobBytesEnvVar] and [relayBlobQuotaBytesEnvVar].
 ///
 /// Throws [StateError] when [relayEnrolmentSecretEnvVar] is missing or empty, and [ArgumentError]
 /// when [relayPortEnvVar] is set but is not a valid port number (a non-negative integer no greater
-/// than 65535).
+/// than 65535), or when one of the two blob limits is set but is not a positive integer.
 OcptRelayBinding buildRelayServerFromEnvironment(Map<String, String> environment) {
   final enrolmentSecret = environment[relayEnrolmentSecretEnvVar];
   if (enrolmentSecret == null || enrolmentSecret.isEmpty) {
@@ -94,9 +103,31 @@ OcptRelayBinding buildRelayServerFromEnvironment(Map<String, String> environment
     );
   }
 
+  final maxBlobBytes = _positiveInt(environment, relayMaxBlobBytesEnvVar, defaultRelayMaxBlobBytes);
+  final blobQuotaBytes = _positiveInt(
+    environment,
+    relayBlobQuotaBytesEnvVar,
+    defaultRelayBlobQuotaBytes,
+  );
+
   final dbPath = environment[relayDbPathEnvVar] ?? defaultRelayDbPath;
-  final store = OcptRelayStore(dbPath);
+  final store = OcptRelayStore(dbPath, maxBlobBytes: maxBlobBytes, blobQuotaBytes: blobQuotaBytes);
   final server = OcptRelayServer(store: store, enrolmentSecret: enrolmentSecret);
 
   return OcptRelayBinding(server: server, store: store, port: port, dbPath: dbPath);
+}
+
+/// Read [name] from [environment] as a positive integer, or [fallback] when it is unset. Throws
+/// [ArgumentError] when it is set to anything else.
+int _positiveInt(Map<String, String> environment, String name, int fallback) {
+  final text = environment[name];
+  if (text == null) {
+    return fallback;
+  }
+  final value = int.tryParse(text);
+  if (value == null || value <= 0) {
+    throw ArgumentError('$name must be a positive integer, got "$text"');
+  }
+
+  return value;
 }

@@ -445,9 +445,13 @@ void main() {
       await pumpEventQueue();
       expect(bloc.state.selectedAddress, "10.0.0.5");
 
-      // Simulates a port-apply restart: the manager re-binds and re-emits online with the very
-      // same default host (192.168.1.42), still carrying the address the operator had picked
-      // among `lanAddresses`.
+      // Simulates a port-apply restart: the manager stops, starts, re-binds and re-emits online
+      // with the very same default host (192.168.1.42), and the address the operator had picked
+      // among `lanAddresses` survives the offline states in between.
+      hostManager.emit(const OcptRelayHostStopped());
+      await pumpEventQueue();
+      hostManager.emit(const OcptRelayHostStarting());
+      await pumpEventQueue();
       hostManager.emit(
         OcptRelayHostOnline(
           lanBaseUri: Uri.parse("http://192.168.1.42:6001"),

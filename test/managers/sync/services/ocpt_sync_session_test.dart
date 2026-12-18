@@ -23,6 +23,7 @@ import 'package:open_cine_prod_tools/models/sync/ocpt_sync_merge_failure.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_parked.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_transport_failure.dart';
+import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_session_status.dart';
@@ -70,6 +71,26 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
 
   /// Simulates the relay announcing another replica's own push.
   void pingNewWork() => _newWorkController.add(null);
+
+  /// Answer that the transport carries no blobs.
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> putBlob(String blobId, Uint8List bytes) async =>
+      const StatusWithExtraInfo(status: OcptBlobStatus.unsupported);
+
+  /// Answer that the transport carries no blobs.
+  @override
+  Future<ResultWithStatus<OcptBlobStatus, Uint8List>> getBlob(String blobId) async =>
+      const ResultWithStatus(status: OcptBlobStatus.unsupported);
+
+  /// Answer that the transport carries no blobs.
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> hasBlob(String blobId) async =>
+      const StatusWithExtraInfo(status: OcptBlobStatus.unsupported);
+
+  /// Answer that the transport carries no blobs.
+  @override
+  Future<ResultWithStatus<OcptBlobStatus, List<String>>> listBlobs() async =>
+      const ResultWithStatus(status: OcptBlobStatus.unsupported);
 
   /// Drop the payload.
   @override
@@ -479,6 +500,142 @@ void main() {
       await Future<void>.delayed(delay * 4);
 
       expect(changesetService.syncOnceCalls, 1);
+    });
+  });
+
+  group('pushLocalEditsNow', () {
+    const delay = Duration(milliseconds: 150);
+    const maxWait = Duration(milliseconds: 400);
+
+    /// Build and start a session whose delays are long enough to tell an immediate push from them.
+    Future<void> startSession() async {
+      session = OcptSyncSession(
+        logger: const SilentLogger(),
+        projectId: projectId,
+        database: database,
+        deviceId: deviceId,
+        relayId: relayId,
+        storage: storage,
+        changesetService: changesetService,
+        pushInterval: const Duration(hours: 1),
+        localEditPushDelay: delay,
+        localEditPushMaxWait: maxWait,
+      );
+      await session.start();
+      expect(changesetService.syncOnceCalls, 1);
+    }
+
+    /// Write a stamp the way a local edit does.
+    Future<void> writeStamp(String rowId) => database
+        .into(database.ocptRowFieldVersionsTable)
+        .insert(
+          OcptRowFieldVersionsTableCompanion.insert(
+            targetTableName: 'people',
+            rowId: rowId,
+            columnName: 'notes',
+            version: 1,
+            deviceId: deviceId,
+          ),
+        );
+
+    test('pushes without waiting for the delay', () async {
+      await startSession();
+
+      await writeStamp('p1');
+      await session.pushLocalEditsNow();
+
+      expect(changesetService.syncOnceCalls, 2);
+    });
+
+    test('cancels the timers, so no second push follows from them', () async {
+      await startSession();
+
+      await writeStamp('p1');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await session.pushLocalEditsNow();
+      await Future<void>.delayed(maxWait + delay);
+
+      expect(changesetService.syncOnceCalls, 2);
+    });
+
+    test('does no harm when nothing is pending', () async {
+      await startSession();
+
+      await session.pushLocalEditsNow();
+      await Future<void>.delayed(delay * 2);
+
+      expect(changesetService.syncOnceCalls, 2);
+      expect(session.status, const OcptSyncStatusInSync());
+    });
+
+    test('does nothing once the session stopped, nor before it started', () async {
+      await session.pushLocalEditsNow();
+      expect(changesetService.syncOnceCalls, 0);
+
+      await startSession();
+      await session.stop();
+      await session.pushLocalEditsNow();
+
+      expect(changesetService.syncOnceCalls, 1);
+    });
+
+    test('starts no run beside one in flight, and pushes again once it settled', () async {
+      await startSession();
+      final release = Completer<void>();
+      var holdsFirst = true;
+      var inFlight = 0;
+      var mostInFlight = 0;
+      changesetService.onSyncOnce = () async {
+        inFlight++;
+        mostInFlight = inFlight > mostInFlight ? inFlight : mostInFlight;
+        if (holdsFirst) {
+          holdsFirst = false;
+          await release.future;
+        }
+        inFlight--;
+      };
+
+      final first = session.pushLocalEditsNow();
+      await _waitUntil(() => changesetService.syncOnceCalls == 2);
+      final second = session.pushLocalEditsNow();
+      final third = session.pushLocalEditsNow();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(changesetService.syncOnceCalls, 2);
+
+      release.complete();
+      await Future.wait([first, second, third]);
+
+      expect(changesetService.syncOnceCalls, 3);
+      expect(mostInFlight, 1);
+    });
+
+    test('waits for a run started by something else before it pushes', () async {
+      await startSession();
+      final release = Completer<void>();
+      var holdsFirst = true;
+      var inFlight = 0;
+      var mostInFlight = 0;
+      changesetService.onSyncOnce = () async {
+        inFlight++;
+        mostInFlight = inFlight > mostInFlight ? inFlight : mostInFlight;
+        if (holdsFirst) {
+          holdsFirst = false;
+          await release.future;
+        }
+        inFlight--;
+      };
+
+      final manual = session.syncNow();
+      await _waitUntil(() => changesetService.syncOnceCalls == 2);
+      final pushed = session.pushLocalEditsNow();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(changesetService.syncOnceCalls, 2);
+
+      release.complete();
+      await Future.wait([manual, pushed]);
+
+      expect(changesetService.syncOnceCalls, 3);
+      expect(mostInFlight, 1);
     });
   });
 

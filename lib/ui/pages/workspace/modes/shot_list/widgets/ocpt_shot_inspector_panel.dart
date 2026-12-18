@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_font_families.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_role.dart';
@@ -13,6 +14,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shot_field_suggestions.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_check_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_difficulty_axis.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_editable_field.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_character_chips.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_coverage_summary.dart';
@@ -23,6 +25,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_inspector_group.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_delete_action.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_section_title.dart';
 
 /// The width of the abbreviation field's own box, sitting right under the shot size it abbreviates:
@@ -98,6 +101,13 @@ class OcptShotInspectorPanel extends StatelessWidget {
   /// Called when a difficulty dot is clicked.
   final void Function(OcptShotDifficultyAxis axis, int value) onDifficultyChanged;
 
+  /// Called with the new value when the `With sound` / `No sound` segments are switched.
+  final ValueChanged<bool> onMosChanged;
+
+  /// Called with the new nature when one of the nature segments of a planned sound-only take is
+  /// picked.
+  final ValueChanged<OcptSoundOnlyKind> onSoundOnlyKindChanged;
+
   /// Called with a role's id when its chip is toggled.
   final ValueChanged<String> onCharacterToggled;
 
@@ -117,8 +127,8 @@ class OcptShotInspectorPanel extends StatelessWidget {
   /// Called when the `Needs checking` callout's `Mark as checked` button is clicked.
   final VoidCallback onMarkAsChecked;
 
-  /// Called when the "Delete shot" action is clicked, or null while it should be disabled (no
-  /// shot selected).
+  /// Called when the "Delete shot" action is clicked, or null while there is no shot to delete,
+  /// which withholds the action.
   final VoidCallback? onDeleteRequested;
 
   /// Whether what the mode shows is a project version being previewed read-only, which no callback
@@ -139,6 +149,8 @@ class OcptShotInspectorPanel extends StatelessWidget {
     required this.staleCoverageRangeIds,
     required this.fieldValueOf,
     required this.onDifficultyChanged,
+    required this.onMosChanged,
+    required this.onSoundOnlyKindChanged,
     required this.onCharacterToggled,
     required this.onCharacterAdded,
     required this.onFieldChanged,
@@ -166,6 +178,10 @@ class OcptShotInspectorPanel extends StatelessWidget {
       );
     }
 
+    if (shot.isSoundOnly) {
+      return _OcptSoundOnlyInspector(panel: this, shot: shot);
+    }
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -177,9 +193,9 @@ class OcptShotInspectorPanel extends StatelessWidget {
         Row(
           children: [
             Text(
-              tr.shotListInspectorHeaderTitle(shot.code),
+              tr.shotListInspectorHeaderTitle(ocptShotCodeLabelOf(tr, shot)),
               style: theme.textTheme.titleSmall?.copyWith(
-                fontFamily: ocpt_theme.ocptMonospaceFontFamily,
+                fontFamily: ocptMonospaceFontFamily,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -301,8 +317,9 @@ class OcptShotInspectorPanel extends StatelessWidget {
         ),
         OcptShotDifficultyRating(
           label: tr.shotListColumnSound,
-          value: shot.difficultySound,
-          onChanged: _onDifficultyChangedOrNull(OcptShotDifficultyAxis.sound),
+          value: shot.isMos ? 0 : shot.difficultySound,
+          onChanged: shot.isMos ? null : _onDifficultyChangedOrNull(OcptShotDifficultyAxis.sound),
+          isDisabled: shot.isMos,
         ),
         const SizedBox(height: 16),
 
@@ -313,6 +330,36 @@ class OcptShotInspectorPanel extends StatelessWidget {
           value: fieldValueOf(OcptShotListEditableField.estimatedDuration),
           onChanged: _onFieldChangedOrNull(OcptShotListEditableField.estimatedDuration),
         ),
+        OcptShotInspectorReadOnlyField(
+          label: tr.shotListInspectorSequenceLabel,
+          value: "$sequenceDisplayNumber — $sequenceHeading",
+        ),
+        const SizedBox(height: 8),
+
+        OcptSectionTitle(title: tr.shotListInspectorSoundSectionTitle),
+        const SizedBox(height: 8),
+        SegmentedButton<bool>(
+          key: const ValueKey("shot-inspector-mos-segments"),
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(
+              value: false,
+              icon: const Icon(Icons.mic_none_outlined, size: 16),
+              label: Text(tr.shotListInspectorWithSoundLabel),
+            ),
+            ButtonSegment(
+              value: true,
+              icon: const Icon(Icons.mic_off_outlined, size: 16),
+              label: Tooltip(
+                message: tr.shotListMosTooltip,
+                child: Text(tr.shotListInspectorMosLabel),
+              ),
+            ),
+          ],
+          selected: {shot.isMos},
+          onSelectionChanged: isReadOnly ? null : (selection) => onMosChanged(selection.first),
+        ),
+        const SizedBox(height: 8),
         OcptShotInspectorField(
           shotId: shot.id,
           label: tr.shotListColumnSound,
@@ -322,10 +369,6 @@ class OcptShotInspectorPanel extends StatelessWidget {
           onChanged: _onFieldChangedOrNull(OcptShotListEditableField.sound),
           conflictTableName: 'shots',
           conflictColumnName: 'sound',
-        ),
-        OcptShotInspectorReadOnlyField(
-          label: tr.shotListInspectorSequenceLabel,
-          value: "$sequenceDisplayNumber — $sequenceHeading",
         ),
         const SizedBox(height: 8),
 
@@ -355,14 +398,10 @@ class OcptShotInspectorPanel extends StatelessWidget {
         ),
         const SizedBox(height: 20),
 
-        if (!isReadOnly)
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: onDeleteRequested,
-              style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
-              child: Text(tr.shotListDeleteShotAction),
-            ),
+        if (!isReadOnly && onDeleteRequested != null)
+          OcptDeleteAction(
+            label: tr.shotListDeleteShotAction,
+            onDeleteRequested: onDeleteRequested!,
           ),
       ],
     );
@@ -379,6 +418,124 @@ class OcptShotInspectorPanel extends StatelessWidget {
   /// [_onFieldChangedOrNull] and with the same effect: the dots then only read the axis out.
   ValueChanged<int>? _onDifficultyChangedOrNull(OcptShotDifficultyAxis axis) =>
       isReadOnly ? null : (value) => onDifficultyChanged(axis, value);
+}
+
+/// The inspector of a planned sound-only take: only what a recording without a camera has — its
+/// nature, its title, its characters, its planned duration and its sound note. The camera fields,
+/// the difficulty, the storyboard group, the floor plan and the scenario coverage of an image shot
+/// are withheld, not disabled.
+class _OcptSoundOnlyInspector extends StatelessWidget {
+  /// The panel whose callbacks and lists this inspector reads.
+  final OcptShotInspectorPanel panel;
+
+  /// The planned sound-only take shown.
+  final OcptShot shot;
+
+  /// Class constructor
+  const _OcptSoundOnlyInspector({required this.panel, required this.shot});
+
+  /// Build the inspector as a [ListView].
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tr = Tr.of(context);
+    final kind = shot.soundOnlyKind!;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        OcptConflictInspectorGroup(
+          tableName: 'shots',
+          rowId: shot.id,
+          mode: OcptWorkspaceMode.shotList,
+        ),
+        Row(
+          children: [
+            const Icon(Icons.mic_none_outlined, size: 16),
+            const SizedBox(width: 6),
+            Text(
+              ocptShotCodeLabelOf(tr, shot),
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontFamily: ocptMonospaceFontFamily,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+          panel.sequenceHeading,
+          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 16),
+
+        if (shot.needsCheck && shot.checkReason != null) ...[
+          _OcptShotNeedsCheckCallout(
+            reason: shot.checkReason!,
+            onMarkAsChecked: panel.isReadOnly ? null : panel.onMarkAsChecked,
+          ),
+          const SizedBox(height: 16),
+        ],
+
+        OcptSectionTitle(title: tr.shotListInspectorSoundOnlyKindLabel),
+        const SizedBox(height: 8),
+        SegmentedButton<OcptSoundOnlyKind>(
+          key: const ValueKey("shot-inspector-sound-only-kind"),
+          showSelectedIcon: false,
+          segments: [
+            for (final value in OcptSoundOnlyKind.values)
+              ButtonSegment(value: value, label: Text(ocptSoundOnlyKindLabel(tr, value))),
+          ],
+          selected: {kind},
+          onSelectionChanged: panel.isReadOnly
+              ? null
+              : (selection) => panel.onSoundOnlyKindChanged(selection.first),
+        ),
+        const SizedBox(height: 16),
+
+        OcptShotInspectorField(
+          shotId: shot.id,
+          label: tr.shotListInspectorSoundOnlyTitleLabel,
+          value: panel.fieldValueOf(OcptShotListEditableField.framing),
+          onChanged: panel._onFieldChangedOrNull(OcptShotListEditableField.framing),
+        ),
+        const SizedBox(height: 8),
+
+        OcptSectionTitle(title: tr.shotListInspectorCharactersSectionTitle),
+        const SizedBox(height: 8),
+        OcptShotCharacterChips(
+          roles: panel.roles,
+          attachedRoleIds: shot.characterRoleIds,
+          onToggled: panel.isReadOnly ? null : panel.onCharacterToggled,
+          onCharacterAdded: panel.isReadOnly ? null : panel.onCharacterAdded,
+        ),
+        const SizedBox(height: 16),
+
+        _EstimatedDurationField(
+          shot: shot,
+          value: panel.fieldValueOf(OcptShotListEditableField.estimatedDuration),
+          onChanged: panel._onFieldChangedOrNull(OcptShotListEditableField.estimatedDuration),
+        ),
+        OcptShotInspectorField(
+          shotId: shot.id,
+          label: tr.shotListColumnSound,
+          value: panel.fieldValueOf(OcptShotListEditableField.sound),
+          suggestions: panel.suggestions.sounds,
+          multiline: true,
+          onChanged: panel._onFieldChangedOrNull(OcptShotListEditableField.sound),
+          conflictTableName: 'shots',
+          conflictColumnName: 'sound',
+        ),
+        const SizedBox(height: 20),
+
+        if (!panel.isReadOnly && panel.onDeleteRequested != null)
+          OcptDeleteAction(
+            label: tr.shotListDeleteShotAction,
+            onDeleteRequested: panel.onDeleteRequested!,
+          ),
+      ],
+    );
+  }
 }
 
 /// The estimated duration field of a shot: the one field of the panel whose value is not free text
@@ -420,7 +577,8 @@ class _EstimatedDurationField extends StatelessWidget {
 }
 
 /// The `Needs checking` callout shown at the top of [OcptShotInspectorPanel] whenever the selected
-/// shot's `OcptShot.needsCheck` is set: [reason], localised, and a `Mark as checked` button.
+/// shot's `OcptShot.needsCheck` is set: [reason], localised, and a `Mark as checked` button (`Mark
+/// as complete` for a shot added during the shoot).
 /// Tinted with [ocptWarningColor], the colour this mode marks everything needing
 /// attention with.
 class _OcptShotNeedsCheckCallout extends StatelessWidget {
@@ -474,7 +632,11 @@ class _OcptShotNeedsCheckCallout extends StatelessWidget {
                         backgroundColor: color,
                         foregroundColor: theme.colorScheme.surface,
                       ),
-                      child: Text(tr.shotListNeedsCheckMarkAsCheckedAction),
+                      child: Text(
+                        reason == OcptShotCheckReason.addedOnSet
+                            ? tr.shotListNeedsCheckMarkAsCompleteAction
+                            : tr.shotListNeedsCheckMarkAsCheckedAction,
+                      ),
                     ),
                   ),
                 ],
@@ -491,5 +653,6 @@ class _OcptShotNeedsCheckCallout extends StatelessWidget {
     OcptShotCheckReason.coveredTextChanged => tr.shotListNeedsCheckReasonCoveredTextChanged,
     OcptShotCheckReason.coverageOutOfBounds => tr.shotListNeedsCheckReasonCoverageOutOfBounds,
     OcptShotCheckReason.sceneDeleted => tr.shotListNeedsCheckReasonSceneDeleted,
+    OcptShotCheckReason.addedOnSet => tr.shotListNeedsCheckReasonAddedOnSet,
   };
 }

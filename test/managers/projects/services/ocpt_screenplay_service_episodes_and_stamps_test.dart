@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_breakdown_s
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_index_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_scene_index_service.dart';
@@ -287,6 +288,56 @@ void main() {
         expect(result, isFalse);
         final row = await readEpisode(screenplayId);
         expect(row.isDeleted, isFalse);
+      },
+    );
+
+    test(
+      "deleteEpisode keeps an episode that has takes, and deletes it once they are gone",
+      () async {
+        final onSetService = OcptOnSetService(logger: const SilentLogger(), deviceId: testDeviceId);
+        final secondId = await service
+            .createEpisode(database: database, title: "Episode 2")
+            .valueOrFail;
+        await service
+            .saveScreenplayText(
+              database: database,
+              screenplayId: secondId,
+              fountainText: "INT. HOUSE - DAY\n\nAction.\n",
+              snapshotReason: OcptSnapshotReason.manual,
+            )
+            .okOrFail;
+        final scene = await (database.select(
+          database.ocptScenesTable,
+        )..where((table) => table.screenplayId.equals(secondId))).getSingle();
+        final shotId = await shotListService
+            .createShot(database: database, screenplayId: secondId, sceneId: scene.id)
+            .valueOrFail;
+        final dayId = await scheduleService
+            .createDay(database: database, date: DateTime(2026, 8, 10))
+            .valueOrFail;
+        final takeId = await onSetService
+            .createTake(database: database, shotId: shotId, shootingDayId: dayId)
+            .valueOrFail;
+        Future<int> countTakesOf(String id) =>
+            service.countTakesOfEpisode(database: database, screenplayId: id).valueOrFail;
+
+        expect(await countTakesOf(secondId), 1);
+        expect(await countTakesOf(screenplayId), 0);
+        expect(
+          await service.deleteEpisode(database: database, screenplayId: secondId).valueOrFail,
+          isFalse,
+        );
+        expect((await readEpisode(secondId)).isDeleted, isFalse);
+        final take = await database.select(database.ocptTakesTable).getSingle();
+        expect(take.isDeleted, isFalse);
+
+        await onSetService.deleteTake(database: database, takeId: takeId).okOrFail;
+        expect(await countTakesOf(secondId), 0);
+        expect(
+          await service.deleteEpisode(database: database, screenplayId: secondId).valueOrFail,
+          isTrue,
+        );
+        expect((await readEpisode(secondId)).isDeleted, isTrue);
       },
     );
 

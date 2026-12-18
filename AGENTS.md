@@ -22,9 +22,10 @@ Open Cine Prod Tools is an **open-source suite of film-production tools** (Apach
 github.com/borlnov/open_cine_prod_tools). The MVP is a **Fountain screenplay editor**; the
 découpage technique (shot lists), the scenario coverage per shot, the resources catalogue (the
 people, the cast, the locations and the physical elements), the script breakdown (*dépouillement*),
-the casting candidates, the shooting schedule with its call sheets, the budget and the storyboard
-ship alongside it; what comes next (on-set script supervisor reports first) is in the roadmap
-issues (see "Development plan & status").
+the casting candidates, the shooting schedule with its call sheets, the on-set mode (the takes, the
+recording devices, the continuity and the script supervisor's report), the budget and the
+storyboard ship alongside it; what comes next is in the roadmap issues (see "Development plan &
+status").
 
 - Target platforms: **Linux + Windows first**, then macOS, Android, iOS. macOS is built and
   released by the CI (see `docs/architecture/foundations.md`) but has never been run on a Mac —
@@ -82,7 +83,9 @@ measured against, the financing plan and catering pass that say what pays for it
 sharing that splits what the film earns, and its four documents, `docs/architecture/budget.md`);
 so has the shot list's board and floor plans (ordered storyboard panels with their annotations, a
 floor plan per Resources set across its three scopes, and their two documents,
-`docs/architecture/shot-list.md`).
+`docs/architecture/shot-list.md`); and the on-set mode (the shot being shot, its takes, the
+recording devices and cards, the continuity notes and photos, the script supervisor's report,
+`docs/architecture/on-set.md`).
 
 **The roadmap is the open issues labelled `roadmap`** (`gh issue list --label roadmap`). The
 maintainer sets their order: `priority: next` marks the one to work on next, `priority: soon` the
@@ -116,9 +119,20 @@ no file any more.
   Sonnet executes, Fable plans the heavy work.
 - Sizeable work: plan first — Opus by default, or **delegated to a Fable planning subagent**
   (launched on Fable, its plan returning for review) when the criterion above is met; Opus
-  **proposes that escalation to the maintainer rather than taking it silently**. The maintainer
-  reviews the plan, then implementation is delegated to Sonnet as above, orchestrated and reviewed
-  by the main session. User checkpoints between milestones.
+  **proposes that escalation to the maintainer rather than taking it silently**. The plan is told
+  to the maintainer in a few sentences (what will change, what they will be able to test), then
+  implementation is delegated to Sonnet as above, orchestrated and reviewed by the main session.
+  User checkpoints between milestones.
+- **The maintainer reads neither the code nor the plans: they test the result.** What they decide
+  is settled by the questions put to them in the conversation (layout, behaviour, edge cases),
+  whose answers are their approval; no design note or plan is handed to them to read. Every
+  review of the code is an independent agent's (RG26), and each checkpoint hands them what
+  changed that they can see and a list of things to try.
+- The Superpowers plugin is enabled for this project. Its skills are followed where this file
+  says nothing, and this file wins where they differ: its design-approval and plan-review steps
+  are the questions of the bullet above, its specs and plans go to `docs/plans/` in French and are
+  never committed (not `docs/superpowers/`), its worktrees go under `worktrees/`, and its
+  implementers and reviewers run on the model tiers above.
 - One commit per logical change. Never reference the plan, steps, or these instructions in
   code or commit messages (issue numbers are allowed in commits/PRs).
 - Dependencies never reference their dependents.
@@ -182,6 +196,7 @@ file in `docs/architecture/` says what the code does because of it.
 | [`breakdown.md`](docs/architecture/breakdown.md) | `lib/ui/pages/workspace/modes/breakdown/` |
 | [`shot-list.md`](docs/architecture/shot-list.md) | `lib/ui/pages/workspace/modes/shot_list/`, `lib/models/rules/ocpt_floor_plan_*.dart`, `lib/models/rules/ocpt_storyboard_*.dart` |
 | [`schedule.md`](docs/architecture/schedule.md) | `lib/ui/pages/workspace/modes/schedule/` |
+| [`on-set.md`](docs/architecture/on-set.md) | `lib/ui/pages/workspace/modes/on_set/`, `lib/models/rules/ocpt_on_set_*.dart`, `lib/models/rules/ocpt_script_report*.dart`, `lib/models/rules/ocpt_take_*.dart`, `lib/models/rules/ocpt_media_*.dart`, `lib/managers/projects/services/ocpt_on_set_*.dart`, `lib/managers/projects/services/ocpt_take_*.dart` |
 | [`budget.md`](docs/architecture/budget.md) | `lib/ui/pages/workspace/modes/budget/`, `lib/models/rules/ocpt_budget_*.dart` |
 | [`sync.md`](docs/architecture/sync.md) | `packages/ocpt_sync_protocol/`, `packages/ocpt_sync_relay/`, `lib/managers/sync/`, `lib/ui/pages/sharing/`, `lib/ui/pages/joining/`, the sync status indicator |
 
@@ -194,9 +209,9 @@ What follows is the short list of rules that hold **everywhere**, and that a fil
   registered with builder factories (`dependsOn` ordering) and resolved via `globalGetIt()`.
 - BLoC: the ACT pattern (`BlocForMixin`, `BlocStateForMixin`, sealed events registered with
   `registerMixinEvents()` / `on<>`), pages split UI/bloc/state/event files. A page owns one bloc; a
-  **production mode owns a mode bloc and one bloc per view** (ADR 0034; all six modes are
-  split: the shot list, the schedule, the resources, the breakdown, the budget and the screenplay
-  editor). A *view* is a
+  **production mode owns a mode bloc and one bloc per view** (ADR 0034; all seven modes are
+  split: the shot list, the schedule, the on-set mode, the resources, the breakdown, the budget and
+  the screenplay editor). A *view* is a
   surface with its own selection or its own writes: a central view, a dock tab, a group of the
   inspector, the export panel, a function that cuts across views; a rendering of the same data with
   neither has no bloc. The mode bloc holds the mode's data, its shared selection, its chrome and
@@ -210,8 +225,8 @@ What follows is the short list of rules that hold **everywhere**, and that a fil
   `isDeleted`, a "delete" is an update to it, and every read filters tombstones back out. The
   local tables — `project_versions`, `local_erasures`, `sync_relay_cursors`, `sync_pairings`,
   `sync_parked_changesets`, `sync_device_knowledge`, `sync_quiet_ticks`, `fold_typists`,
-  `screenplay_sync_heads` and `screenplay_text_checkpoints` — are the only exceptions, and
-  `screenplay_snapshots`, local to the device, which prunes by marking a row.
+  `screenplay_sync_heads`, `screenplay_text_checkpoints` and `asset_blob_transfers` — are the only
+  exceptions, and `screenplay_snapshots`, local to the device, which prunes by marking a row.
 - Ordering is `sortKey`, a fractional index (`lib/models/rules/ocpt_fractional_key.dart`), so a move
   writes exactly one row. On a table that has a `sortKey`, the legacy `position` column is never
   renumbered and nothing reads it. `scenes.position` is the exception: it is the scene's index in the
@@ -223,7 +238,8 @@ What follows is the short list of rules that hold **everywhere**, and that a fil
   a synchronised one such as `screenplay_revisions`, `sync_conflicts`,
   `sync_conflict_decisions`, `sync_devices`, `person_erasures`, `scene_folds` and
   `dismissed_alerts` — stays out of the payload, since a restore would otherwise tombstone rows
-  other replicas need (ADR 0036, 0038);
+  other replicas need (ADR 0036, 0038); so does `active_shots`, the shot being shot on each day,
+  whose restore would move the screen of the whole crew;
   say why beside it. A column that is derived from the replica's own state (`scenes.charStart`,
   `scenes.charEnd`) or is the replica's working copy of what it exchanges
   otherwise (`screenplays.fountainText`, whose revisions travel instead) is local to it and is

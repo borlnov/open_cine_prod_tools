@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_font_families.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
@@ -105,6 +106,30 @@ class OcptShotListRow extends StatelessWidget {
                               Flexible(
                                 child: _OcptShotListCellText(row: this, index: index),
                               ),
+                              if (shot.isSoundOnly)
+                                Tooltip(
+                                  message: tr.shotListSoundOnlyTooltip,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(left: 2),
+                                    child: Icon(
+                                      Icons.mic_none_outlined,
+                                      size: 12,
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              if (shot.isMos)
+                                Tooltip(
+                                  message: tr.shotListMosTooltip,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(left: 2),
+                                    child: Icon(
+                                      Icons.mic_off_outlined,
+                                      size: 12,
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
                               OcptConflictRowMark(
                                 tableName: 'shots',
                                 rowId: shot.id,
@@ -131,7 +156,7 @@ class OcptShotListRow extends StatelessWidget {
 
     return switch (column) {
       OcptShotListTableColumn.shot => baseStyle?.copyWith(
-        fontFamily: ocpt_theme.ocptMonospaceFontFamily,
+        fontFamily: ocptMonospaceFontFamily,
         fontWeight: FontWeight.w600,
       ),
       OcptShotListTableColumn.difficulty => baseStyle?.copyWith(

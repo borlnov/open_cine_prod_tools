@@ -33,6 +33,17 @@ void main() {
     'person_erasures',
     'scene_folds',
     'dismissed_alerts',
+    'active_shots',
+    'takes',
+    'recording_devices',
+    'recording_inputs',
+    'media_cards',
+    'on_set_settings',
+    'media_loads',
+    'take_media',
+    'take_scenes',
+    'take_tags',
+    'on_set_notes',
     'scenes',
     'shots',
     'shot_characters',
@@ -106,6 +117,7 @@ void main() {
       'sync_device_knowledge',
       'sync_quiet_ticks',
       'fold_typists',
+      'asset_blob_transfers',
     };
 
     expect(names.intersection(localTableNames), isEmpty);
@@ -125,6 +137,7 @@ void main() {
         'person_erasures',
         'scene_folds',
         'dismissed_alerts',
+        'active_shots',
       });
 
     expect(OcptProjectVersionsPayloadOps.payloadTableNames.toSet(), expected);

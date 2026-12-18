@@ -38,6 +38,8 @@ void main() {
       );
     }
     raw
+      ..execute('ALTER TABLE shots DROP COLUMN is_mos')
+      ..execute('ALTER TABLE shots DROP COLUMN sound_only_kind')
       ..execute('PRAGMA user_version = 4')
       ..dispose();
   }

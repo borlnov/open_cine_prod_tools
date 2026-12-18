@@ -33,6 +33,11 @@ class OcptShotListInspectorState extends BlocStateForMixin<OcptShotListInspector
   /// its coverage word-click handler for the full three-state interaction this backs).
   final ({int wordStartOffset, int wordEndOffset})? pendingCoverageAnchor;
 
+  /// The sound difficulty each shot had just before it was switched to `No sound`, keyed by shot
+  /// id, which switching back to `With sound` restores. A shot absent from it (it was already
+  /// without sound when the mode opened) comes back at 0. Lives as long as the bloc.
+  final Map<String, int> soundDifficultiesBeforeMos;
+
   /// Whether the last write the inspector made failed; shown as a transient SnackBar then
   /// dismissed.
   final bool hasWriteError;
@@ -42,13 +47,15 @@ class OcptShotListInspectorState extends BlocStateForMixin<OcptShotListInspector
     required this.pendingFieldEdits,
     required this.pendingCoverageAnchor,
     required this.hasWriteError,
+    this.soundDifficultiesBeforeMos = const {},
   });
 
   /// Build the state of an inspector nothing has been typed in yet.
   const OcptShotListInspectorState.init()
     : pendingFieldEdits = const {},
       pendingCoverageAnchor = null,
-      hasWriteError = false;
+      hasWriteError = false,
+      soundDifficultiesBeforeMos = const {};
 
   /// {@macro act_flutter_utility.BlocStateForMixin.copyWith}
   ///
@@ -60,12 +67,14 @@ class OcptShotListInspectorState extends BlocStateForMixin<OcptShotListInspector
     ({int wordStartOffset, int wordEndOffset})? pendingCoverageAnchor,
     bool forcePendingCoverageAnchorValue = false,
     bool? hasWriteError,
+    Map<String, int>? soundDifficultiesBeforeMos,
   }) => OcptShotListInspectorState(
     pendingFieldEdits: pendingFieldEdits ?? this.pendingFieldEdits,
     pendingCoverageAnchor:
         pendingCoverageAnchor ??
         (forcePendingCoverageAnchorValue ? null : this.pendingCoverageAnchor),
     hasWriteError: hasWriteError ?? this.hasWriteError,
+    soundDifficultiesBeforeMos: soundDifficultiesBeforeMos ?? this.soundDifficultiesBeforeMos,
   );
 
   /// Copy this state with [pendingFieldEdits] dropped to what is still pending after the shot
@@ -116,6 +125,12 @@ class OcptShotListInspectorState extends BlocStateForMixin<OcptShotListInspector
   /// Copy this state with the write error raised.
   OcptShotListInspectorState copyToWriteFailed() => copyWith(hasWriteError: true);
 
+  /// Copy this state with [soundDifficultiesBeforeMos] as the sound difficulties remembered for
+  /// the shots switched to `No sound`.
+  OcptShotListInspectorState copyWithSoundDifficultiesBeforeMos({
+    required Map<String, int> soundDifficultiesBeforeMos,
+  }) => copyWith(soundDifficultiesBeforeMos: soundDifficultiesBeforeMos);
+
   /// Copy this state with the write error dismissed.
   OcptShotListInspectorState copyWithWriteErrorDismissed() => copyWith(hasWriteError: false);
 
@@ -126,5 +141,6 @@ class OcptShotListInspectorState extends BlocStateForMixin<OcptShotListInspector
     pendingFieldEdits,
     pendingCoverageAnchor,
     hasWriteError,
+    soundDifficultiesBeforeMos,
   ];
 }

@@ -19,4 +19,8 @@ enum OcptShotCheckReason {
 
   /// The scene this shot belonged to was removed from the screenplay: the shot is now orphaned.
   sceneDeleted,
+
+  /// The shot was added during the shoot, from the on-set mode, and is still to be completed: its
+  /// coverage, difficulty and the rest of what a shot list says about a shot were not filled in.
+  addedOnSet,
 }

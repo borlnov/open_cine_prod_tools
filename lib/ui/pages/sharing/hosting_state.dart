@@ -222,11 +222,15 @@ class OcptHostingState extends BlocStateForMixin<OcptHostingState> {
   );
 
   /// Copy this state with the relay no longer online in [hostState], and everything it advertised
-  /// forgotten.
+  /// forgotten but the address picked to advertise.
+  ///
+  /// That address is kept since a change of port restarts hosting, which passes through
+  /// [OcptRelayHostStopped] and [OcptRelayHostStarting] before it is online again, and the address
+  /// picked would otherwise go back to the first one. Nothing shows it while hosting is offline,
+  /// and coming back online keeps it only when the machine still offers it.
   OcptHostingState copyWithHostOffline({required OcptRelayHostState hostState}) => copyWith(
     hostState: hostState,
     forcePresenceRosterValue: true,
-    forceSelectedAddressValue: true,
     forceBoundPortValue: true,
     forceEnrolmentValue: true,
     forceJoinInviteValue: true,

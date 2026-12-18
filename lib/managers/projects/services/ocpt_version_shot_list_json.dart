@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_set_element_shape.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_check_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
 
 /// The JSON shape of the screenplay, scene, shot, storyboard and floor plan rows in a version's
@@ -85,6 +86,8 @@ abstract final class OcptVersionShotListJson {
     OcptVersionJsonKeys.difficultyCameraKey: row.difficultyCamera,
     OcptVersionJsonKeys.difficultyActingKey: row.difficultyActing,
     OcptVersionJsonKeys.difficultySoundKey: row.difficultySound,
+    OcptVersionJsonKeys.isMosKey: row.isMos,
+    OcptVersionJsonKeys.soundOnlyKindKey: row.soundOnlyKind?.name,
     OcptVersionJsonKeys.notesKey: row.notes,
     OcptVersionJsonKeys.locationNotesKey: row.locationNotes,
     OcptVersionJsonKeys.needsCheckKey: row.needsCheck,
@@ -125,6 +128,13 @@ abstract final class OcptVersionShotListJson {
     difficultyCamera: OcptVersionJsonReader.readInt(json, OcptVersionJsonKeys.difficultyCameraKey),
     difficultyActing: OcptVersionJsonReader.readInt(json, OcptVersionJsonKeys.difficultyActingKey),
     difficultySound: OcptVersionJsonReader.readInt(json, OcptVersionJsonKeys.difficultySoundKey),
+    // A payload written before format 5 holds no such key: it reads at the column's own default.
+    isMos: OcptVersionJsonReader.readBoolWithFalseDefault(json, OcptVersionJsonKeys.isMosKey),
+    soundOnlyKind: OcptVersionJsonReader.readNullableEnum(
+      json,
+      OcptVersionJsonKeys.soundOnlyKindKey,
+      OcptSoundOnlyKind.values.asNameMap(),
+    ),
     notes: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.notesKey),
     locationNotes: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.locationNotesKey),
     needsCheck: OcptVersionJsonReader.readBool(json, OcptVersionJsonKeys.needsCheckKey),

@@ -19,14 +19,18 @@ import 'package:open_cine_prod_tools/models/database/converters/ocpt_day_part_sl
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_element_category_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_element_source_kind_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_element_status_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_file_numbering_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_floor_plan_arrow_kind_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_floor_plan_layer_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_floor_plan_set_element_shape_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_image_rights_status_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_location_availability_kind_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_mic_kind_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_on_set_topic_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_page_format_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_parked_changeset_reason_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_permit_status_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_recording_device_kind_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_role_candidate_status_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_role_kind_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_screenplay_language_converter.dart';
@@ -36,12 +40,19 @@ import 'package:open_cine_prod_tools/models/database/converters/ocpt_shooting_sl
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_shot_check_reason_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_shot_status_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_snapshot_reason_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_sound_only_kind_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_storyboard_annotation_kind_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_sync_conflict_kind_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_take_kind_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_take_tag_family_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_take_verdict_converter.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v3.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v4.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v5.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v6.dart';
+import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v7.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_active_shots_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_asset_blob_transfers_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_assets_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_breakdown_tags_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_budget_accounts_table.dart';
@@ -62,6 +73,10 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_fold_typists_ta
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_local_erasures_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_location_availabilities_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_locations_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_media_cards_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_media_loads_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_on_set_notes_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_on_set_settings_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_people_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_person_erasures_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_person_positions_table.dart';
@@ -70,6 +85,8 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_person_unavaila
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_project_dictionary_words_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_project_info_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_project_versions_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_recording_devices_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_recording_inputs_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_role_candidates_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_role_elements_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_role_episodes_table.dart';
@@ -107,8 +124,11 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_pairings_t
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_parked_changesets_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_quiet_ticks_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_sync_relay_cursors_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_take_media_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_take_scenes_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_take_tags_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_takes_table.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_weekday_mask.dart';
-
 // These are only used through the type converters declared in the table files above
 // (OcptPageFormatConverter, OcptSnapshotReasonConverter, OcptShotStatusConverter,
 // OcptShotCheckReasonConverter, OcptImageRightsStatusConverter, OcptRoleKindConverter,
@@ -138,14 +158,18 @@ import 'package:open_cine_prod_tools/types/ocpt_day_part_slot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_arrow_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_set_element_shape.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_location_availability_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_permit_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_candidate_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_screenplay_language.dart';
@@ -155,8 +179,12 @@ import 'package:open_cine_prod_tools/types/ocpt_shooting_slot_anchor_edge.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_check_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_tag_family.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:sqlite3/sqlite3.dart' show Database;
 
 part '../../generated/models/database/ocpt_project_database.g.dart';
@@ -223,7 +251,8 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
 /// `row_field_versions` (`ocptMigrateToSchemaV5`). Schema version 6 creates
 /// [OcptSyncParkedChangesetsTable], [OcptScreenplayRevisionsTable],
 /// [OcptScreenplaySyncHeadsTable], [OcptSyncConflictsTable], [OcptSyncDeviceKnowledgeTable] and
-/// [OcptSyncQuietTicksTable] (`ocptMigrateToSchemaV6`).
+/// [OcptSyncQuietTicksTable] (`ocptMigrateToSchemaV6`). Schema version 7 adds columns to
+/// [OcptShotsTable] and creates [OcptAssetBlobTransfersTable], local (`ocptMigrateToSchemaV7`).
 ///
 /// `OcptProjectsManager` owns the single instance open at a time.
 @DriftDatabase(
@@ -252,6 +281,17 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
     OcptRoleEpisodesTable,
     OcptRoleCandidatesTable,
     OcptAssetsTable,
+    OcptActiveShotsTable,
+    OcptTakesTable,
+    OcptRecordingDevicesTable,
+    OcptRecordingInputsTable,
+    OcptMediaCardsTable,
+    OcptOnSetSettingsTable,
+    OcptMediaLoadsTable,
+    OcptTakeMediaTable,
+    OcptTakeScenesTable,
+    OcptTakeTagsTable,
+    OcptOnSetNotesTable,
     OcptLocalErasuresTable,
     OcptBreakdownTagsTable,
     OcptSceneBreakdownsTable,
@@ -293,6 +333,7 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
     OcptSceneFoldsTable,
     OcptDismissedAlertsTable,
     OcptFoldTypistsTable,
+    OcptAssetBlobTransfersTable,
   ],
 )
 class OcptProjectDatabase extends _$OcptProjectDatabase {
@@ -313,7 +354,7 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
   /// always one of those two values. Freezing a stable release is the one line
   /// `lastStableSchemaVersion = currentSchemaVersion`, done at release prep (see
   /// `docs/RELEASING.md`).
-  static const currentSchemaVersion = 6;
+  static const currentSchemaVersion = 7;
 
   /// The highest schema version a stable release has frozen.
   ///
@@ -389,6 +430,10 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
   /// `row_field_versions` stamps of the two things that stop being synchronised, the screenplay
   /// text and the snapshots.
   ///
+  /// From 6 to 7, `onUpgrade` delegates to `ocptMigrateToSchemaV7`
+  /// (`lib/models/database/migrations/ocpt_migration_v7.dart`): it adds the columns the shot list
+  /// gains to `shots` — additive, nothing else touched.
+  ///
   /// `beforeOpen` turns SQLite's `foreign_keys` pragma on: `NativeDatabase` leaves it at SQLite's
   /// own default, which is off, so the `references()` declared on the tables above would otherwise
   /// never actually be enforced.
@@ -412,6 +457,9 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
       }
       if (from < 6) {
         await ocptMigrateToSchemaV6(migrator: m, database: this);
+      }
+      if (from < 7) {
+        await ocptMigrateToSchemaV7(migrator: m, database: this);
       }
     },
     beforeOpen: (details) async {

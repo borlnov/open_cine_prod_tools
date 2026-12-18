@@ -152,6 +152,16 @@ class OcptSyncSession extends AbsOcptService {
   /// How many of this session's own runs are in flight: what they write is not a local edit.
   int _runsInFlight;
 
+  /// The runs in flight, so that [pushLocalEditsNow] can wait for them to settle.
+  final Set<Future<void>> _runs;
+
+  /// The run [pushLocalEditsNow] started and that has not settled yet, or null when none is.
+  Future<void>? _pushNowRun;
+
+  /// Whether [pushLocalEditsNow] was called while [_pushNowRun] was in flight, so that one more
+  /// run is due once it settles.
+  bool _isPushAgainWanted;
+
   /// Whether [database] was written while one of this session's own runs was in flight.
   bool _wroteDuringRun;
 
@@ -206,6 +216,8 @@ class OcptSyncSession extends AbsOcptService {
        _isStatusClosed = false,
        _appliedChanges = StreamController<OcptAppliedChanges>.broadcast(),
        _runsInFlight = 0,
+       _runs = {},
+       _isPushAgainWanted = false,
        _wroteDuringRun = false,
        _isRunning = false,
        _wasOffline = false;
@@ -263,6 +275,31 @@ class OcptSyncSession extends AbsOcptService {
 
   /// Run [OcptChangesetService.syncOnce] once, on demand — what the status indicator's tap calls.
   Future<void> syncNow() => _runSyncOnce();
+
+  /// Push this replica's pending local edits right now, without waiting for [localEditPushDelay]
+  /// or [localEditPushMaxWait]: the call for a discrete gesture whose effect the other devices
+  /// have to follow within a second, such as the shot the script supervisor designates.
+  ///
+  /// The timers waiting to push the edits are cancelled, since this push carries what they were
+  /// waiting for. It runs [OcptChangesetService.syncOnce] like any other push, after the runs
+  /// already in flight have settled so that two of them never overlap; calls made while it waits
+  /// or runs share one more run, started once it settles, which carries what they wrote.
+  /// Completes when that run settled, and does nothing when the session is not running. It never
+  /// throws: a run settles on [status].
+  Future<void> pushLocalEditsNow() {
+    _cancelLocalEditTimers();
+    if (!_isRunning) {
+      return Future<void>.value();
+    }
+
+    final running = _pushNowRun;
+    if (running != null) {
+      _isPushAgainWanted = true;
+      return running;
+    }
+
+    return _pushNowRun = _pushNowUntilSettled();
+  }
 
   /// Write this replica's name into the project: what a session does at its start, and again when
   /// the name changes. A failure
@@ -323,6 +360,25 @@ class OcptSyncSession extends AbsOcptService {
     }
   }
 
+  /// Run the push [pushLocalEditsNow] asked for, then once more for as long as it was asked again
+  /// meanwhile.
+  Future<void> _pushNowUntilSettled() async {
+    try {
+      do {
+        _isPushAgainWanted = false;
+        while (_runs.isNotEmpty) {
+          await Future.wait(_runs.toList());
+        }
+        if (_isRunning) {
+          await _runSyncOnce();
+        }
+      } while (_isPushAgainWanted && _isRunning);
+    } finally {
+      _pushNowRun = null;
+      _isPushAgainWanted = false;
+    }
+  }
+
   /// Cancel the timers waiting to push local edits.
   void _cancelLocalEditTimers() {
     _localEditDelayTimer?.cancel();
@@ -339,9 +395,12 @@ class OcptSyncSession extends AbsOcptService {
   /// replica still holds edits the relay has not been sent.
   Future<void> _asOwnRun(Future<void> Function() body) async {
     _runsInFlight++;
+    final run = body();
+    _runs.add(run);
     try {
-      await body();
+      await run;
     } finally {
+      _runs.remove(run);
       await Future<void>.delayed(Duration.zero);
       _runsInFlight--;
     }

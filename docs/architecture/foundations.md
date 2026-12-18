@@ -147,7 +147,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
     **It never references a sibling, and the mode bloc never references a view bloc** except as the
     `OcptPendingWritesFlusher` the view registered. If two views need to coordinate, the mode's
     state carries it (a selection cause, an epoch), never one view reading the other.
-    **One view is not a view of one mode**: the `Conflicts` dock tab is hosted by all six, and its
+    **One view is not a view of one mode**: the `Conflicts` dock tab is hosted by the six modes
+    that have docks (every mode but the on-set one, which has none), and its
     bloc (`OcptConflictsBloc`, `lib/ui/pages/workspace/conflicts/`) is provided by the workspace
     page instead, takes no mode bloc, and is read by the tab of every mode, the mode switcher's
     dots and the sync indicator alike (see [`sync.md`](sync.md)). Its widgets mount without it and
@@ -317,19 +318,19 @@ the persistence, the project versions, the sync-ready data model and the read-on
   state is `{ OcptWorkspaceMode mode, bool isLoading, OcptWorkspaceRevealRequest? revealRequest,
   List<OcptEpisode> episodes, String? selectedEpisodeId }` — it owns *which* production mode is
   active and *which episode* it shows, nothing about that mode's own content.
-  `OcptWorkspaceMode { screenplay, breakdown, shotList, resources, schedule, budget }` is ordered by
-  the order the work happens in (write, break down, shoot-list, resource, schedule) with `budget`
-  last since it is the one mode that reads every other mode's own figures rather than one anybody
-  starts from, and is never persisted: a fresh `OcptWorkspaceBloc` is built each time a project
-  opens and always starts on `screenplay`. The modes are `OcptEditorPage` (screenplay, under `lib/ui/pages/editor/`),
-  `OcptBreakdownMode`, `OcptShotListMode`, `OcptResourcesMode`, `OcptScheduleMode` and
-  `OcptBudgetMode` (each under `lib/ui/pages/workspace/modes/<mode>/`, each owning its own bloc, which
-  is a mode bloc and its view blocs once the mode is split, ADR 0034; the shot list, the schedule,
-  the resources, the breakdown and the budget are) —
-  `OcptWorkspaceMode.isImplemented` is true of all six today, kept as an explicit list rather than a
-  bare `true` so a mode shipped ahead of its own content (the way `budget` itself once sat here,
-  rendering the shared "coming in a future version" empty state) has a single, obvious place to be
-  left out of again.
+  `OcptWorkspaceMode { screenplay, breakdown, shotList, resources, schedule, onSet, budget }` is
+  ordered by the order the work happens in (write, break down, shoot-list, resource, schedule,
+  shoot) with `budget` last since it is the one mode that reads every other mode's own figures
+  rather than one anybody starts from, and is never persisted: a fresh `OcptWorkspaceBloc` is built
+  each time a project opens and always starts on `screenplay`. The modes are `OcptEditorPage`
+  (screenplay, under `lib/ui/pages/editor/`), `OcptBreakdownMode`, `OcptShotListMode`,
+  `OcptResourcesMode`, `OcptScheduleMode`, `OcptOnSetMode` and `OcptBudgetMode` (each under
+  `lib/ui/pages/workspace/modes/<mode>/`, each owning its own bloc, which is a mode bloc and its
+  view blocs once the mode is split, ADR 0034; the shot list, the schedule, the resources, the
+  breakdown, the on-set mode and the budget are) — `OcptWorkspaceMode.isImplemented` is true of
+  all seven today, kept as an explicit list rather than a bare `true` so a mode shipped ahead of
+  its own content (the way `budget` itself once sat here, rendering the shared "coming in a future
+  version" empty state) has a single, obvious place to be left out of again.
   `OcptWorkspaceShell` is a stateless slot widget (title, toolbar actions, overflow entries, left
   panel, right panel, centre, status bar, dock controller) built by whichever mode is active. The
   end of the toolbar is the shell's own chrome rather than a mode's actions, so its order can't
@@ -570,7 +571,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   dragged by touch and reuses the very same `OcptWorkspaceDockLayoutController` fraction the landscape
   columns do. That divider is a 1 px seam carrying a small three-dot grip that reads as grabbable on
   a tablet where no hover cursor ever appears; the right dock defaults to 0.40 of the row.
-  `OcptWorkspaceModeSwitcher` drops its six labelled entries for an icon-only
+  `OcptWorkspaceModeSwitcher` drops its seven labelled entries for an icon-only
   band, each keeping its label as its tooltip, once the row is narrower than its own labelled band
   (`OcptWorkspaceMode.values.length * _entryWidth`). On a phone (`ocptIsPhoneWidth`) the toolbar
   folds its `Export`, project-settings and `Help` controls out of their own slots into the `⋮`
@@ -581,7 +582,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   only at a compact width and wired to the mode's own existing creation flow — never a new one, so
   the two can't drift apart — withheld (a null callback, never disabled) under a read-only preview
   or whenever nothing can be added, matching the app's standing read-only idiom; the shot list wires
-  it to `+ Shot` and the budget mode to `+ New`, each the exact event its own desktop control
+  it to `+ Add` and the budget mode to `+ New`, each the exact event its own desktop control
   already fires.
 
 - Branding: the app mark lives in `assets/branding/` as three SVGs — `ocpt_logo_light.svg`
@@ -602,7 +603,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   wear). A **non-production build rebrands every launcher icon** with a blue `QUALIF` corner flag:
   the generator also emits `ocpt_icon_qualification_*` masters — a small blue triangle (the same
   `Colors.blue` the environment banner paints in qualification) tucked into the mark's bottom-left
-  corner — and `.github/actions/qualification-icons` swaps those over the plain masters, turns the
+  corner — and `.github/actions/qualif-icons` swaps those over the plain masters, turns the
   Android adaptive background blue, and reruns `icons_launcher:create` before packaging, all gated
   on the `get-version` job's `env` output. A stable release keeps the plain icons, so an alpha is
   recognisable at a glance on the home screen, taskbar or launcher.
@@ -662,12 +663,15 @@ the persistence, the project versions, the sync-ready data model and the read-on
   devcontainer carries no Android SDK, so the Android build is **CI-verified only**; the local
   verification gate stays `flutter build linux --debug`.
 
-- Persistence: drift schema v6, frozen by 0.6.0 (ADR 0029). `onCreate`
+- Persistence: drift schema v7, whose cycle is open on top of v6, frozen by 0.6.0 (ADR 0029). `onCreate`
   creates the whole
   schema at once — `project_info`, `screenplays`, `screenplay_snapshots`, `scenes`, the three shot
   list tables, the five storyboard and floor plan tables (`storyboard_panels`,
   `storyboard_annotations`, `floor_plan_sets`, `floor_plan_symbols`, `floor_plan_arrows`,
-  `shot-list.md`), the fifteen resources tables (`role_candidates`, `role_elements` and
+  `shot-list.md`), the eleven synchronised tables of the on-set mode (`active_shots`, `takes`,
+  `take_media`, `take_scenes`, `take_tags`, `recording_devices`, `recording_inputs`, `media_cards`,
+  `media_loads`, `on_set_settings` and `on_set_notes`; `on-set.md`),
+  the fifteen resources tables (`role_candidates`, `role_elements` and
   `role_episodes` among them),
   `breakdown_tags`, `scene_breakdowns`, the eight schedule tables, the nine budget tables
   (`budget_postes`, `budget_lines`, `budget_entries`, `budget_commitments`, `budget_resources`,
@@ -680,7 +684,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   this replica and never synchronised (see [`sync.md`](sync.md)) — `screenplay_revisions` and
   `sync_conflicts` (the history of the texts and what the merges set aside, synchronised) and
   `sync_devices` (the name each device goes by, synchronised) and, local again,
-  `sync_device_knowledge` and `sync_quiet_ticks` — with
+  `sync_device_knowledge` and `sync_quiet_ticks`, and, schema v7, `asset_blob_transfers` (where
+  the transfer of the files of owned assets stands on this replica, local) — with
   `storeDateTimeAsText: true`,
   `beforeOpen` turning SQLite's `foreign_keys` pragma on, and scene reconciliation in 3 passes
   (explicit scene number → exact heading → relative order, the third pass for a user's save
@@ -708,10 +713,12 @@ the persistence, the project versions, the sync-ready data model and the read-on
   local now (`scenes` becoming synchronised needs no step: its rows are stamped by the first
   session, which has the device id a migration lacks, nor does the first revision of a text, made by
   the first push, see [`sync.md`](sync.md)).
-  Two constants govern this: `currentSchemaVersion` (6) and `lastStableSchemaVersion` (6, frozen at
-  0.6.0). While `current == lastStable + 1` a cycle is open and the pending step is rewritten in
-  place; while `current == lastStable` the top step is frozen — the state today — so the next
-  schema change creates a new one.
+  Two constants govern this: `currentSchemaVersion` (7) and `lastStableSchemaVersion` (6, frozen at
+  0.6.0). While `current == lastStable + 1` a cycle is open — the state today — and the pending step
+  (`ocpt_migration_v7.dart`, which adds `shots.isMos` and `shots.soundOnlyKind`, creates the eleven
+  on-set tables above and the local `asset_blob_transfers`, and adds the eight columns an on-set
+  photo gives `assets`) is rewritten in place;
+  while `current == lastStable` the top step is frozen, so the next schema change creates a new one.
   Freezing sets `lastStableSchemaVersion` to `currentSchemaVersion` at release (`docs/RELEASING.md`),
   which a fail-closed CI guard on a stable tag enforces — a forgotten freeze blocks the release,
   an incorrect one fails the migration test. ADR 0007's additive-only guidance still governs how
@@ -734,15 +741,17 @@ the persistence, the project versions, the sync-ready data model and the read-on
   pointer seen from a card, and the base's card is an ordinary one in every other respect
   (previewable, restorable, deletable).
   `OcptProjectVersionCodec` is the only thing that knows the payload's shape: every row of the
-  forty-four captured tables verbatim (primary keys, tombstones and `row_field_versions` stamps
+  fifty-five captured tables verbatim (primary keys, tombstones and `row_field_versions` stamps
   included) plus the page setup, the currency and the minimum rest, in a JSON format versioned by
   `payloadFormat`, which follows the same freeze discipline the schema does (ADR 0029):
-  `currentPayloadFormat` (4) advances only at a stable release, `lastStablePayloadFormat` (4) tracks
-  the last one frozen, and a payload written in a newer format than this build knows is **refused**,
-  not half-read. The codec owns `encode`, `decode` and `contentDigest`; the JSON keys, the
-  field readers (which record the first read failure in one static that `decode` resets on entry and
-  on exit) and each table's row converters sit in the `ocpt_version_*` files beside it, so a new
-  synchronised table gets its converter pair in the file of its area.
+  `currentPayloadFormat` (5, which carries the two shot columns above, the ten on-set tables and the
+  photo columns of `assets`) advances only at a stable
+  release, `lastStablePayloadFormat` (4) tracks the last one frozen, and a payload written in a
+  newer format than this build knows is **refused**, not half-read. The codec owns `encode`,
+  `decode` and `contentDigest`; the JSON keys, the field readers (which record the first read
+  failure in one static that `decode` resets on entry and on exit) and each table's row converters
+  sit in the `ocpt_version_*` files beside it, so a new synchronised table gets its converter pair
+  in the file of its area.
   Like the schema, the pre-stable format ladder was squashed away — no payload older than format 1
   exists. Formats 1 (0.1.0) and 2 (0.2.0) were additive, so an older payload decodes
   directly; format 3 (0.2.1) is the first that is not — a pre-3 payload's `shotCharacters` rows are
@@ -837,6 +846,19 @@ the persistence, the project versions, the sync-ready data model and the read-on
   missing file being a state) and by `OcptAssetFileLine` (a document, read by its name, saying so
   out loud) — a photo silently falling back to initials and a list silently one item short are not
   the same failure.
+  **One kind is a file the app owns** (ADR 0039, which amends 0013): `OcptAssetKind.onSetPhoto`, a
+  continuity photo of the on-set mode (`on-set.md`). The app writes its two JPEG files once beside
+  the `.ocpt`, `assets/<assetId>/<short digest>.jpg` and the sibling `….thumb.jpg`, and the row's
+  `path` holds that **relative** path. `ocptAssetLocalPathOf(projectFilePath, path)`
+  (`lib/models/rules/ocpt_asset_local_path.dart`) is the one rule that resolves a path: an absolute
+  one is a reference and comes back as it is, so every other kind keeps working, a relative one is
+  resolved against the folder of the project file. The files are **never modified or deleted**:
+  removing a photo, or deleting its shot or its take, tombstones the row and leaves them, and a
+  file that is not on this device is a grey tile. The eight columns the table gained
+  (`sceneId`, `shotId`, `takeId`, `roleId`, `topic`, `contentDigest`, `thumbnailDigest`,
+  `byteLength`) are in the version payload, its digest, `applyPayload` and `hydratePreview` like the
+  others, the subject and the digests are `ignored` by the conflict policy, and a folded sequence
+  or a merged role re-points them. Only the rows travel in a version, never the files.
 
 - Erasing a person (`local_erasures`): deleting a person writes the tombstone **and blanks their
   personal columns**, so the file stops holding a phone number, a home address and an allergy for
@@ -901,7 +923,13 @@ the persistence, the project versions, the sync-ready data model and the read-on
   continuing records those rows in the manifest's `skippedAssets`, which the **import reports
   again** as the project lands. A packaged row is rewritten to its entry inside the archive and back
   to an absolute path on import; a skipped one keeps the path it always had, so either end can name
-  what is missing. `project_versions` travel **scrubbed**: on the staged copy alone, every stored
+  what is missing. **A file the app owns travels at its relative path**: the image and its
+  thumbnail of an on-set photo are added to the archive under the very path the row holds, the
+  manifest entry says `owned`, and the import leaves the row alone instead of rewiring it onto an
+  absolute path, since the files land beside the unpacked `.ocpt` exactly where the row points.
+  Moving a project (`OcptProjectMoveOps`) copies the asset folders its rows name to beside the new
+  file before anything is swapped, and removes the old ones once the move has succeeded.
+  `project_versions` travel **scrubbed**: on the staged copy alone, every stored
   payload is rewritten with the erased people taken back out
   (`ocptScrubErasedPeopleFromPayload`, `lib/models/rules/`, the third implementation of the erasure
   rule after `OcptPeopleService.deletePerson` and

@@ -255,6 +255,9 @@ const exportLabels = OcptShotListXlsxLabels(
   statusLabels: {},
   sequenceTitles: {},
   dayTagPrefix: "D",
+  soundOnlyWord: "Sound only",
+  soundOnlyKindLabels: {},
+  mosLabel: "No sound",
 );
 
 /// The labels the scenario coverage export tests dispatch, standing in for what

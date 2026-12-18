@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_check_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_difficulty_axis.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_difficulty_rating.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_inspector_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_inspector_panel.dart';
@@ -47,6 +48,8 @@ OcptShot _buildShot({
   int difficultySound = 1,
   bool needsCheck = false,
   OcptShotCheckReason? checkReason,
+  bool isMos = false,
+  OcptSoundOnlyKind? soundOnlyKind,
 }) => OcptShot(
   id: id,
   screenplayId: "screenplay",
@@ -68,6 +71,8 @@ OcptShot _buildShot({
   difficultyCamera: difficultyCamera,
   difficultyActing: difficultyActing,
   difficultySound: difficultySound,
+  isMos: isMos,
+  soundOnlyKind: soundOnlyKind,
   notes: "",
   locationNotes: "",
   needsCheck: needsCheck,
@@ -109,6 +114,8 @@ Widget _buildPanel({
     ),
   ],
   void Function(OcptShotDifficultyAxis axis, int value)? onDifficultyChanged,
+  ValueChanged<bool>? onMosChanged,
+  ValueChanged<OcptSoundOnlyKind>? onSoundOnlyKindChanged,
   ValueChanged<String>? onCharacterToggled,
   ValueChanged<String>? onCharacterAdded,
   void Function(OcptShotListEditableField field, String rawValue)? onFieldChanged,
@@ -128,6 +135,8 @@ Widget _buildPanel({
   staleCoverageRangeIds: const {},
   fieldValueOf: fieldValueOf ?? (field) => "",
   onDifficultyChanged: onDifficultyChanged ?? (_, __) {},
+  onMosChanged: onMosChanged ?? (_) {},
+  onSoundOnlyKindChanged: onSoundOnlyKindChanged ?? (_) {},
   onCharacterToggled: onCharacterToggled ?? (_) {},
   onCharacterAdded: onCharacterAdded ?? (_) {},
   onFieldChanged: onFieldChanged ?? (_, __) {},
@@ -189,7 +198,7 @@ void main() {
     tester,
   ) async {
     await _useTallSurface(tester);
-    await tester.pumpWidget(_wrapInApp(_buildPanel(shot: _buildShot())));
+    await tester.pumpWidget(_wrapInApp(_buildPanel(shot: _buildShot(), onDeleteRequested: () {})));
 
     expect(find.text("Shot 1/1"), findsOneWidget);
     expect(find.text("INT. LÉA'S FLAT - NIGHT"), findsOneWidget);
@@ -434,6 +443,33 @@ void main() {
     expect(find.text("This shot's scene was removed from the screenplay."), findsOneWidget);
   });
 
+  testWidgets("the Needs checking callout of a shot added on set says so and can be cleared", (
+    tester,
+  ) async {
+    await _useTallSurface(tester);
+    var markedAsChecked = false;
+
+    await tester.pumpWidget(
+      _wrapInApp(
+        _buildPanel(
+          shot: _buildShot(needsCheck: true, checkReason: OcptShotCheckReason.addedOnSet),
+          onMarkAsChecked: () => markedAsChecked = true,
+        ),
+      ),
+    );
+
+    expect(
+      find.text("This shot was added during the shoot and is still to be completed."),
+      findsOneWidget,
+    );
+    expect(find.text("Mark as checked"), findsNothing);
+
+    await tester.tap(find.text("Mark as complete"));
+    await tester.pump();
+
+    expect(markedAsChecked, isTrue);
+  });
+
   testWidgets("Mark as checked is filled with the callout's own warning colour", (tester) async {
     await _useTallSurface(tester);
     await tester.pumpWidget(
@@ -470,5 +506,155 @@ void main() {
     await tester.pump();
 
     expect(markedAsChecked, isTrue);
+  });
+
+  testWidgets("the sound segments show the flag and report a switch both ways", (tester) async {
+    await _useTallSurface(tester);
+    final toggled = <bool>[];
+
+    await tester.pumpWidget(
+      _wrapInApp(_buildPanel(shot: _buildShot(isMos: true), onMosChanged: toggled.add)),
+    );
+
+    final segments = find.byKey(const ValueKey("shot-inspector-mos-segments"));
+    expect(tester.widget<SegmentedButton<bool>>(segments).selected, {true});
+
+    await tester.tap(find.text("With sound"));
+    await tester.pump();
+    expect(toggled, [false]);
+
+    await tester.pumpWidget(_wrapInApp(_buildPanel(shot: _buildShot(), onMosChanged: toggled.add)));
+    expect(tester.widget<SegmentedButton<bool>>(segments).selected, {false});
+
+    await tester.tap(find.text("No sound"));
+    await tester.pump();
+    expect(toggled, [false, true]);
+  });
+
+  testWidgets("a read-only panel reads the sound segments out without a way to change them", (
+    tester,
+  ) async {
+    await _useTallSurface(tester);
+    final toggled = <bool>[];
+
+    await tester.pumpWidget(
+      _wrapInApp(
+        _buildPanel(shot: _buildShot(isMos: true), onMosChanged: toggled.add, isReadOnly: true),
+      ),
+    );
+
+    final segments = find.byKey(const ValueKey("shot-inspector-mos-segments"));
+    expect(tester.widget<SegmentedButton<bool>>(segments).selected, {true});
+    expect(tester.widget<SegmentedButton<bool>>(segments).onSelectionChanged, isNull);
+
+    await tester.tap(find.text("With sound"), warnIfMissed: false);
+    await tester.pump();
+
+    expect(toggled, isEmpty);
+  });
+
+  testWidgets(
+    "a shot without sound shows its sound difficulty at 0, disabled, and keeps its note",
+    (tester) async {
+      await _useTallSurface(tester);
+      final rated = <OcptShotDifficultyAxis>[];
+
+      await tester.pumpWidget(
+        _wrapInApp(
+          _buildPanel(
+            shot: _buildShot(isMos: true, difficultySound: 3),
+            onDifficultyChanged: (axis, value) => rated.add(axis),
+          ),
+        ),
+      );
+
+      final sound = tester
+          .widgetList<OcptShotDifficultyRating>(find.byType(OcptShotDifficultyRating))
+          .last;
+      expect(sound.value, 0);
+      expect(sound.onChanged, isNull);
+      expect(sound.isDisabled, isTrue);
+
+      final others = tester.widgetList<OcptShotDifficultyRating>(
+        find.byType(OcptShotDifficultyRating),
+      );
+      expect(others.first.onChanged, isNotNull);
+
+      // The sound note stays editable: playback or wild lines still involve the sound crew.
+      final note = find.byType(OcptShotInspectorField);
+      expect(note, findsWidgets);
+      expect(
+        tester
+            .widgetList<OcptShotInspectorField>(note)
+            .singleWhere((field) => field.label == "Sound")
+            .onChanged,
+        isNotNull,
+      );
+    },
+  );
+
+  testWidgets("a sound-only take keeps only its five fields and withholds the camera side", (
+    tester,
+  ) async {
+    await _useTallSurface(tester);
+
+    await tester.pumpWidget(
+      _wrapInApp(
+        _buildPanel(
+          shot: _buildShot(code: "1/S1", soundOnlyKind: OcptSoundOnlyKind.ambience),
+        ),
+      ),
+    );
+
+    expect(find.text("1 · Sound only 1"), findsWidgets);
+    expect(find.byKey(const ValueKey("shot-inspector-sound-only-kind")), findsOneWidget);
+    expect(find.text("Ambience"), findsOneWidget);
+    expect(find.text("TITLE"), findsOneWidget);
+    expect(find.text("SOUND"), findsOneWidget);
+    expect(find.text("LÉA"), findsWidgets);
+    expect(find.text("ESTIMATED DURATION (MM:SS)"), findsOneWidget);
+
+    for (final withheld in ["Lens", "Camera move", "Framing", "Scenario coverage"]) {
+      expect(find.text(withheld), findsNothing, reason: withheld);
+    }
+    expect(find.byType(OcptShotDifficultyRating), findsNothing);
+    expect(find.byKey(const ValueKey("shot-inspector-mos-segments")), findsNothing);
+  });
+
+  testWidgets("a sound-only take's nature is changed through its selector", (tester) async {
+    await _useTallSurface(tester);
+    final picked = <OcptSoundOnlyKind>[];
+
+    await tester.pumpWidget(
+      _wrapInApp(
+        _buildPanel(
+          shot: _buildShot(code: "1/S1", soundOnlyKind: OcptSoundOnlyKind.ambience),
+          onSoundOnlyKindChanged: picked.add,
+        ),
+      ),
+    );
+    await tester.tap(find.text("Room tone"));
+    await tester.pump();
+
+    expect(picked, [OcptSoundOnlyKind.roomTone]);
+  });
+
+  testWidgets("a read-only sound-only take offers no way to change its nature", (tester) async {
+    await _useTallSurface(tester);
+    final picked = <OcptSoundOnlyKind>[];
+
+    await tester.pumpWidget(
+      _wrapInApp(
+        _buildPanel(
+          shot: _buildShot(code: "1/S1", soundOnlyKind: OcptSoundOnlyKind.ambience),
+          onSoundOnlyKindChanged: picked.add,
+          isReadOnly: true,
+        ),
+      ),
+    );
+    await tester.tap(find.text("Room tone"));
+    await tester.pump();
+
+    expect(picked, isEmpty);
   });
 }

@@ -376,6 +376,9 @@ void main() {
       statusLabels: {},
       sequenceTitles: {},
       dayTagPrefix: "D",
+      soundOnlyWord: "Sound only",
+      soundOnlyKindLabels: {},
+      mosLabel: "No sound",
     );
 
     test('a cancelled dialog returns null and writes nothing', () async {

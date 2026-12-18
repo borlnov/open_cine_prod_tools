@@ -9,9 +9,10 @@ SPDX-License-Identifier: Apache-2.0
 A self-hostable, single-tenant server for Open Cine Prod Tools' offline-first sync
 (`docs/adr/0009-offline-first-sync-through-a-domain-blind-relay.md`).
 
-One binary, one port, one SQLite file. It exposes five routes over one bearer token per project —
+One binary, one port, one SQLite file. It exposes its routes over one bearer token per project —
 append a changeset, read changesets since a sequence number, upload a snapshot, fetch the latest
-snapshot, and a WebSocket announcing new work — and it never parses a changeset or learns a table
+snapshot, a WebSocket announcing new work, and four routes for opaque blobs (below) — and it never
+parses a changeset or learns a table
 name: the domain model on top of it can change without ever redeploying this server. If you are
 looking for what it does internally rather than how to run it, start at `lib/ocpt_sync_relay.dart`
 and `docs/architecture/sync.md` instead; this file is only the self-hoster's guide. For a "day on
@@ -49,13 +50,32 @@ only ever read when a project is created.
 | `OCPT_RELAY_ENROLMENT_SECRET` | yes | — | The instance enrolment secret above. The relay refuses to start without it. |
 | `OCPT_RELAY_PORT` | no | `8080` | The TCP port the relay listens on. |
 | `OCPT_RELAY_ADDRESS` | no | `0.0.0.0` | The address the relay binds to. `0.0.0.0` is what makes it reachable from outside its own container; change it only if you know you need to. |
-| `OCPT_RELAY_DB_PATH` | no | `relay.sqlite` | The SQLite file the relay's changesets and snapshots are stored in. The Docker image sets this to `/data/relay.sqlite`, matching the named volume the compose file mounts there. |
+| `OCPT_RELAY_DB_PATH` | no | `relay.sqlite` | The SQLite file the relay's changesets, snapshots and blobs are stored in. The Docker image sets this to `/data/relay.sqlite`, matching the named volume the compose file mounts there. |
+| `OCPT_RELAY_MAX_BLOB_BYTES` | no | `2097152` (2 MiB) | The largest blob, in bytes, one upload may carry. A larger upload is refused with `413`. |
+| `OCPT_RELAY_BLOB_QUOTA_BYTES` | no | `2147483648` (2 GiB) | How many bytes of blobs one project may hold in all. An upload past it is refused with `507`. |
 
 Generate an enrolment secret with any source of high-entropy randomness, for example:
 
 ```sh
 openssl rand -hex 32
 ```
+
+## Blobs
+
+Besides the changeset log, the relay stores opaque, content-addressed blobs per project, so the app
+can share a file (a photo) without carrying it through the log. A blob's id is the lowercase hex
+SHA-256 of its bytes; the relay checks it and knows nothing else about the content. Same bearer
+token as every other route:
+
+| Route | Answers |
+| --- | --- |
+| `PUT /projects/<id>/blobs/<blobId>` | raw body; `204` (also when already held), `400` bad id or digest, `413` over the cap, `507` over the quota |
+| `GET /projects/<id>/blobs/<blobId>` | the raw bytes, or `404` |
+| `HEAD /projects/<id>/blobs/<blobId>` | `200` or `404`, no body |
+| `GET /projects/<id>/blobs` | the JSON array of the blob ids the project holds |
+
+A relay older than blobs answers `404` to all four; the app and the reconciliation below then carry
+on without photos. Nothing needs migrating: the table is created on the next start.
 
 ## Running it
 
@@ -102,7 +122,9 @@ dart run bin/ocpt_sync_relay.dart reconcile --invite '<ocpt://join…>'
 
 `<ocpt://join…>` is the upstream relay's own invite link for the project (the same one a crew
 member's own joining screen would use); `--upstream/--project/--token` accepts the same three values
-given directly instead. It prints `pushed N, pulled M` and exits. See `docs/on-set-server.md` for
+given directly instead. It prints `pushed N, pulled M`, then the blobs it copied the same way (or
+that the upstream relay does not carry blobs yet), and exits. Blobs are reconciled too: each
+side's missing ones are copied to the other. See `docs/on-set-server.md` for
 the full "day on set" runbook this subcommand is one half of — the app's own "Héberger sur ce poste"
 panel offers the same reconciliation in place, for whoever has the app open rather than a terminal.
 

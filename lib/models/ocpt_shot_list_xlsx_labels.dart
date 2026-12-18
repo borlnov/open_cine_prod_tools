@@ -5,6 +5,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_xlsx_column.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 
 /// Every localized string the exported shot list workbook carries, resolved by the caller.
 ///
@@ -40,6 +41,17 @@ class OcptShotListXlsxLabels extends Equatable {
   /// `ocptScheduleDayTagLabel` read-out.
   final String dayTagPrefix;
 
+  /// The word written before a shot's sound note while the shot is planned without sound
+  /// (`Tr.shotListInspectorMosLabel`).
+  final String mosLabel;
+
+  /// The words naming a planned sound-only take in a shot's code (`Sound only`).
+  final String soundOnlyWord;
+
+  /// The words naming each nature of a planned sound-only take, printed where an image shot prints
+  /// its shot size.
+  final Map<OcptSoundOnlyKind, String> soundOnlyKindLabels;
+
   /// Class constructor
   const OcptShotListXlsxLabels({
     required this.sheetName,
@@ -47,6 +59,9 @@ class OcptShotListXlsxLabels extends Equatable {
     required this.statusLabels,
     required this.sequenceTitles,
     required this.dayTagPrefix,
+    required this.mosLabel,
+    required this.soundOnlyWord,
+    required this.soundOnlyKindLabels,
   });
 
   /// Get the header of [column], or an empty string if [columnHeaders] holds none for it.
@@ -65,5 +80,14 @@ class OcptShotListXlsxLabels extends Equatable {
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [sheetName, columnHeaders, statusLabels, sequenceTitles, dayTagPrefix];
+  List<Object?> get props => [
+    sheetName,
+    columnHeaders,
+    statusLabels,
+    sequenceTitles,
+    dayTagPrefix,
+    mosLabel,
+    soundOnlyWord,
+    soundOnlyKindLabels,
+  ];
 }

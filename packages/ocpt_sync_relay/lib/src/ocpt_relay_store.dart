@@ -8,6 +8,28 @@ import 'dart:typed_data';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+/// The default per-blob cap, in bytes: 2 MiB. The one place this default is stated — the server,
+/// the store and `buildRelayServerFromEnvironment` all read it from here.
+const defaultRelayMaxBlobBytes = 2 * 1024 * 1024;
+
+/// The default per-project blob quota, in bytes: 2 GiB. The one place this default is stated.
+const defaultRelayBlobQuotaBytes = 2 * 1024 * 1024 * 1024;
+
+/// What [OcptRelayStore.putBlob] did with the bytes it was given.
+enum OcptRelayBlobPutOutcome {
+  /// The blob was not held yet and has now been stored.
+  stored,
+
+  /// The project already held this blob: nothing was written, which is a success.
+  alreadyHeld,
+
+  /// The blob is larger than the store's per-blob cap and was not stored.
+  tooLarge,
+
+  /// Storing the blob would take the project past its quota and it was not stored.
+  quotaExceeded,
+}
+
 /// The relay's own storage, over a plain `sqlite3` database file (or an in-memory one, for tests).
 ///
 /// Every table this store owns holds an opaque payload plus routing and bookkeeping columns only:
@@ -23,18 +45,35 @@ import 'package:sqlite3/sqlite3.dart';
 /// self-consistent state, so [uploadSnapshot] also prunes every changeset at or below *N* from
 /// that project's log, atomically with the snapshot write — see [uploadSnapshot] for why that is
 /// safe for a replica that has not read that far yet.
+///
+/// It also holds each project's opaque blobs ([putBlob]/[getBlob]/[hasBlob]/[listBlobIds]), keyed
+/// by the SHA-256 of their bytes. The store never learns what a blob is — a photo, today — only
+/// that it is bytes under an id, capped per blob ([maxBlobBytes]) and per project
+/// ([blobQuotaBytes]).
 class OcptRelayStore {
   /// The path that opens a private in-memory database instead of a file.
   static const _inMemoryPath = ':memory:';
 
-  /// The database holding the projects, their changesets and their snapshots.
+  /// The largest blob, in bytes, [putBlob] accepts.
+  final int maxBlobBytes;
+
+  /// The most bytes of blobs one project may hold; [putBlob] refuses one that would exceed it.
+  final int blobQuotaBytes;
+
+  /// The database holding the projects, their changesets, their snapshots and their blobs.
   final Database _db;
 
   /// Open (creating if absent) the database at [path], and create the schema below if it is not
   /// already there. Pass the literal string `:memory:` to open a private, in-memory database — the
   /// form every test in this package uses.
-  OcptRelayStore(String path)
-    : _db = path == _inMemoryPath ? sqlite3.openInMemory() : sqlite3.open(path) {
+  ///
+  /// [maxBlobBytes] and [blobQuotaBytes] cap a single blob and a project's whole blob holding,
+  /// defaulting to [defaultRelayMaxBlobBytes] and [defaultRelayBlobQuotaBytes].
+  OcptRelayStore(
+    String path, {
+    this.maxBlobBytes = defaultRelayMaxBlobBytes,
+    this.blobQuotaBytes = defaultRelayBlobQuotaBytes,
+  }) : _db = path == _inMemoryPath ? sqlite3.openInMemory() : sqlite3.open(path) {
     _createSchemaIfAbsent();
   }
 
@@ -168,6 +207,69 @@ class OcptRelayStore {
     return (descriptor, bytes);
   }
 
+  /// Store [bytes] as [projectId]'s blob [blobId], which the caller has already checked is the
+  /// SHA-256 of [bytes] — this store only keys and counts bytes, it never hashes.
+  ///
+  /// Idempotent: a blob the project already holds is answered
+  /// [OcptRelayBlobPutOutcome.alreadyHeld] without writing it again, even when the project is at
+  /// its quota. A new blob larger than [maxBlobBytes] is [OcptRelayBlobPutOutcome.tooLarge], and
+  /// one that would take the project's total past [blobQuotaBytes] is
+  /// [OcptRelayBlobPutOutcome.quotaExceeded]; neither is stored.
+  OcptRelayBlobPutOutcome putBlob(String projectId, String blobId, Uint8List bytes) {
+    if (hasBlob(projectId, blobId)) {
+      return OcptRelayBlobPutOutcome.alreadyHeld;
+    }
+    if (bytes.length > maxBlobBytes) {
+      return OcptRelayBlobPutOutcome.tooLarge;
+    }
+    if (blobBytesUsed(projectId) + bytes.length > blobQuotaBytes) {
+      return OcptRelayBlobPutOutcome.quotaExceeded;
+    }
+
+    _db.execute('INSERT INTO blobs (projectId, blobId, bytes) VALUES (?, ?, ?)', [
+      projectId,
+      blobId,
+      bytes,
+    ]);
+
+    return OcptRelayBlobPutOutcome.stored;
+  }
+
+  /// Get [projectId]'s blob [blobId], or null when the project does not hold it.
+  Uint8List? getBlob(String projectId, String blobId) {
+    final rows = _db.select('SELECT bytes FROM blobs WHERE projectId = ? AND blobId = ?', [
+      projectId,
+      blobId,
+    ]);
+
+    return rows.isEmpty ? null : rows.first['bytes'] as Uint8List;
+  }
+
+  /// Tell whether [projectId] holds the blob [blobId].
+  bool hasBlob(String projectId, String blobId) => _db.select(
+    'SELECT 1 FROM blobs WHERE projectId = ? AND blobId = ?',
+    [projectId, blobId],
+  ).isNotEmpty;
+
+  /// Get the ids of every blob [projectId] holds, in ascending order.
+  List<String> listBlobIds(String projectId) {
+    final rows = _db.select('SELECT blobId FROM blobs WHERE projectId = ? ORDER BY blobId', [
+      projectId,
+    ]);
+
+    return [for (final row in rows) row['blobId'] as String];
+  }
+
+  /// Get the total size, in bytes, of the blobs [projectId] holds.
+  int blobBytesUsed(String projectId) {
+    final rows = _db.select(
+      'SELECT COALESCE(SUM(LENGTH(bytes)), 0) AS used FROM blobs WHERE projectId = ?',
+      [projectId],
+    );
+
+    return rows.first['used'] as int;
+  }
+
   /// Get the reconcile cursors this store holds for the upstream relay named by [upstream] and
   /// [projectId], or a pair of [OcptSequenceNumber.zero] when this relay has never reconciled that
   /// project against that upstream yet.
@@ -277,6 +379,17 @@ class OcptRelayStore {
         bytes BLOB NOT NULL,
         isLatest INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (projectId, snapshotId)
+      );
+    ''');
+    // Opaque, content-addressed bytes: blobId is the SHA-256 hex of bytes, checked by the caller.
+    // Created like every other table, so a database written by an older relay simply gains it on
+    // the next start; its absence never breaks the tables above.
+    _db.execute('''
+      CREATE TABLE IF NOT EXISTS blobs (
+        projectId TEXT NOT NULL,
+        blobId TEXT NOT NULL,
+        bytes BLOB NOT NULL,
+        PRIMARY KEY (projectId, blobId)
       );
     ''');
     // Relay-local bookkeeping only, never synchronised and never read by any route a replica

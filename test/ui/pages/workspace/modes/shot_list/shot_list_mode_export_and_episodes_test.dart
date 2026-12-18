@@ -261,7 +261,9 @@ void main() {
 
       final tr = Tr.of(tester.element(find.byType(OcptShotListMode)));
 
-      await tester.tap(find.text(tr.shotListAddShotAction));
+      await tester.tap(find.text(tr.shotListAddAction));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey("shot-list-add-shot-entry")));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byTooltip(tr.workspaceExportTooltip));
@@ -293,7 +295,9 @@ void main() {
 
       final tr = Tr.of(tester.element(find.byType(OcptShotListMode)));
 
-      await tester.tap(find.text(tr.shotListAddShotAction));
+      await tester.tap(find.text(tr.shotListAddAction));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey("shot-list-add-shot-entry")));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byTooltip(tr.workspaceExportTooltip));
@@ -324,7 +328,9 @@ void main() {
 
       final tr = Tr.of(tester.element(find.byType(OcptShotListMode)));
 
-      await tester.tap(find.text(tr.shotListAddShotAction));
+      await tester.tap(find.text(tr.shotListAddAction));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey("shot-list-add-shot-entry")));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byTooltip(tr.workspaceExportTooltip));
@@ -365,7 +371,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(tr.shotListAddShotAction));
+    await tester.tap(find.text(tr.shotListAddAction));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey("shot-list-add-shot-entry")));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip(tr.workspaceExportTooltip));
@@ -425,6 +433,8 @@ void main() {
         expect(find.byType(OcptShotInspectorPanel), findsNothing);
 
         await tester.tap(find.byType(FloatingActionButton));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey("shot-list-add-shot-entry")));
         await tester.pumpAndSettle();
 
         // The very same event the left dock's own `+ Shot` button fires: one more shot, selected,

@@ -142,6 +142,9 @@ abstract final class OcptSceneFoldOps {
       'scene_breakdowns',
       'scene_sets',
       'scene_elements',
+      'take_scenes',
+      'on_set_notes',
+      'assets',
       'shooting_day_blocks',
       'floor_plan_symbols',
     ]) {

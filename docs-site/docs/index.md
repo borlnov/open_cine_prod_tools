@@ -23,6 +23,8 @@ bottom of the window:
 - **Shot list** — break each scene down shot by shot and record what each shot covers.
 - **Resources** — the address book, the cast, the locations and the elements catalogue.
 - **Schedule** — decide *when* the film is shot: days, slots, call times.
+- **On set** — follow the shoot from the set: the shot being shot, each take and its verdict,
+  the cameras and recorders, the continuity.
 - **Budget** — cost the film, follow the cash, the financing plan and the revenue sharing.
 
 ## A few principles

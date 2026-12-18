@@ -40,6 +40,8 @@ const labels = OcptShootingPlanLabels(
   directorLine: '"My Movie" by Jane Doe',
   versionLabel: "Version",
   dayTagPrefix: "D",
+  soundOnlyWord: "Sound only",
+  soundOnlyKindLabels: {},
   locationsGridTitle: "Summary - Locations",
   sequencesGridTitle: "Summary - Sequences",
   peopleGridTitle: "Summary - Crew and cast",

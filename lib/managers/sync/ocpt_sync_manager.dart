@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.d
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_secrets_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_asset_transfer_hub.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_pending_edits_registry.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_file_probe_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_join_ops.dart';
@@ -33,10 +34,12 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_sync_device_ser
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_sync_session.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_asset_transfer_entry.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_presence_roster.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_project_sharing_probe.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_invite.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_session_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
@@ -155,6 +158,11 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// [_presenceRoster], cancelled when the service stops.
   StreamSubscription<OcptPresenceRoster>? _presenceRosterForwarder;
 
+  /// The transfer of the files of owned assets beside the running session.
+  late final OcptAssetTransferHub _assetTransfers = OcptAssetTransferHub(
+    logger: _logger.createSubLogger(subCategory: 'asset_transfers'),
+  );
+
   /// Get the service reading the conflicts of the open project and writing the decisions about
   /// them, built on first use for the same reason [pairingService] is: a caller with no conflict
   /// to show never needs the managers it is wired to.
@@ -227,6 +235,10 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// Emit each time this replica saves an edit of the person, with no detail of what: a listener
   /// that holds a copy of values (the conflicts) reads them again if it needs to.
   Stream<void> get localEdits => _localEdits.stream;
+
+  /// Emit when a file of an owned asset arrived, was sent or failed, and when the transfers started
+  /// or stopped with the session: whoever shows them reads [describeAssetTransfers] again.
+  Stream<void> get assetTransferChanges => _assetTransfers.changes;
 
   /// Get the running presence service's current roster, or null when none is running.
   /// [presenceRosterStream] never replays this to a new listener — read this first to seed a fresh
@@ -363,7 +375,9 @@ class OcptSyncManager extends AbsWithLifeCycle {
   ///    can reuse rather than minting a second token.
   /// 3. Opens the relay transport with [openRelayRemoteStorage], carrying [enrolmentSecret] so the
   ///    very first append below is allowed to create [projectId] on that relay.
-  /// 4. Pushes [database]'s own un-pushed local edits to that transport
+  /// 4. Forgets what this replica exchanged with the same relay address before
+  ///    ([OcptChangesetService.forgetRelay]), since [projectId] is new there, then pushes
+  ///    [database]'s own un-pushed local edits to that transport
   ///    ([OcptChangesetService.pushLocalEdits]) — the append that actually creates the project on
   ///    the relay.
   /// 5. Reads how far this replica's file already reflects the relay's log
@@ -401,6 +415,9 @@ class OcptSyncManager extends AbsWithLifeCycle {
     final relayId = relayIdFor(pairing);
     final storage = openRelayRemoteStorage(pairing, projectId, enrolmentSecret: enrolmentSecret);
 
+    // The project id is new, so the relay holds nothing of it whatever this replica exchanged
+    // with the same address before.
+    await changesetService.forgetRelay(database: database, relayId: relayId);
     final pushed = await changesetService.pushLocalEdits(
       database: database,
       storage: storage,
@@ -435,6 +452,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
       deviceId: deviceId,
       relayId: relayId,
       storage: storage,
+      projectFilePath: projectFilePath,
     );
 
     _logger.i("A project was paired with a relay: $projectId");
@@ -553,6 +571,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
       deviceId: deviceId,
       relayId: relayId,
       storage: storage,
+      projectFilePath: projectFilePath,
     );
 
     _logger.i("A project was re-pointed at another relay: $projectId");
@@ -688,6 +707,12 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// hand); a caller syncing over an [OcptFolderRemoteStorage] instead picks its own stable id,
   /// since a directory has no URL to derive one from.
   ///
+  /// With [projectFilePath], the path of the project file, it also starts the transfers of an
+  /// [OcptAssetTransferHub] over the same [storage]: the files of the owned assets (the
+  /// continuity photos) move between this replica and the relay, and catch up each time the session
+  /// is back in sync. See [announceAssetAdded], [prefetchAssets], [requestAssetImage] and
+  /// [describeAssetTransfers].
+  ///
   /// Also starts an [OcptPresenceService] over the very same [storage] and [deviceId] — see
   /// [presenceRoster]/[presenceRosterStream]/[updatePresenceMode]. [presenceHeartbeatInterval] and
   /// [presencePeerTimeout] default exactly as [pushInterval] does, for the same reason: a test
@@ -699,6 +724,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
     required String deviceId,
     required String relayId,
     required OcptRemoteStorage storage,
+    String? projectFilePath,
     Duration pushInterval = ocptDefaultSyncPushInterval,
     Duration presenceHeartbeatInterval = ocptDefaultPresenceHeartbeatInterval,
     Duration presencePeerTimeout = ocptDefaultPresencePeerTimeout,
@@ -752,8 +778,40 @@ class OcptSyncManager extends AbsWithLifeCycle {
     );
     _presenceRoster.value = presenceService.roster;
 
+    if (projectFilePath != null) {
+      await _assetTransfers.start(
+        session: session,
+        database: database,
+        projectFilePath: projectFilePath,
+        storage: storage,
+        deviceId: deviceId,
+      );
+    }
+
     _logger.i("A sync session started for project $projectId");
   }
+
+  /// Send the files of the owned asset [assetId], whose row was just written: its thumbnail, then
+  /// the changesets, then its image. Answers once they went or could not. Without transfers the
+  /// changesets alone are pushed, and a project that is not shared pushes nothing. It never throws.
+  Future<void> announceAssetAdded(String assetId) =>
+      _assetTransfers.announceAssetAdded(assetId, pushChangesets: pushLocalEditsNow);
+
+  /// Fetch ahead the images of the owned assets [assetIds], replacing the ones named before: what a
+  /// mode calls for the photos it is about to show. Does nothing for a project that is not shared.
+  void prefetchAssets(Set<String> assetIds) => _assetTransfers.prefetch(assetIds);
+
+  /// Fetch the image of the owned asset [assetId] now, and answer how it came out. A project that
+  /// is not shared answers [OcptBlobStatus.unsupported].
+  Future<OcptBlobStatus> requestAssetImage(String assetId) => _assetTransfers.requestImage(assetId);
+
+  /// Describe what a device shows of the files of the owned assets of [database], the file of the
+  /// project at [projectFilePath]: which are on it, which are on their way, which the relay does
+  /// not hold. A project with no running session is described as not shared.
+  Future<OcptAssetTransferOverview> describeAssetTransfers({
+    required OcptProjectDatabase database,
+    required String projectFilePath,
+  }) => _assetTransfers.describe(database: database, projectFilePath: projectFilePath);
 
   /// Store [name] as the name of this device, once per app, and write it into the project the
   /// running session keeps in sync, when there is one. A blank [name] forgets the name.
@@ -832,6 +890,8 @@ class OcptSyncManager extends AbsWithLifeCycle {
     await _presenceRosterForwarder?.cancel();
     _presenceRosterForwarder = null;
 
+    await _assetTransfers.stop();
+
     final session = _syncSession;
     _syncSession = null;
     await session?.stop();
@@ -858,6 +918,15 @@ class OcptSyncManager extends AbsWithLifeCycle {
     await session.syncNow();
 
     return OcptSyncSessionStatus.ok;
+  }
+
+  /// Push this replica's pending local edits right now, without the delay that lets a burst of
+  /// typing settle first: what a discrete gesture, whose effect the other devices have to follow
+  /// within a second, calls once it wrote. Does nothing when no session is running (a project that
+  /// is not paired, a read-only preview, no project open); see
+  /// `OcptSyncSession.pushLocalEditsNow`.
+  Future<void> pushLocalEditsNow() async {
+    await _syncSession?.pushLocalEditsNow();
   }
 
   /// Tell the running presence service this replica's own [mode] just changed, so it reaches
@@ -900,6 +969,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
     await _syncStatus.disposeLifeCycle();
     await _appliedChanges.close();
     await _localEdits.close();
+    await _assetTransfers.dispose();
     await _presenceRoster.disposeLifeCycle();
     await _pairingService?.disposeLifeCycle();
     await snapshotService.disposeLifeCycle();

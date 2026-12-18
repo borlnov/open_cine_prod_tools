@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_font_families.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_decisions.dart';
@@ -107,9 +108,7 @@ class OcptConflictCard extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 2, left: 14),
                   child: Text(
                     group.sceneHeading,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontFamily: ocpt_theme.ocptMonospaceFontFamily,
-                    ),
+                    style: theme.textTheme.bodySmall?.copyWith(fontFamily: ocptMonospaceFontFamily),
                   ),
                 ),
               const SizedBox(height: 8),
@@ -261,9 +260,7 @@ class OcptConflictVersion extends StatelessWidget {
             Text(
               text,
               style: isScreenplayText
-                  ? theme.textTheme.bodySmall?.copyWith(
-                      fontFamily: ocpt_theme.ocptMonospaceFontFamily,
-                    )
+                  ? theme.textTheme.bodySmall?.copyWith(fontFamily: ocptMonospaceFontFamily)
                   : theme.textTheme.bodySmall,
             ),
           ],
@@ -339,7 +336,7 @@ class OcptConflictVersionText extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: theme.textTheme.bodySmall?.copyWith(fontFamily: ocpt_theme.ocptMonospaceFontFamily),
+        style: theme.textTheme.bodySmall?.copyWith(fontFamily: ocptMonospaceFontFamily),
       ),
     );
   }

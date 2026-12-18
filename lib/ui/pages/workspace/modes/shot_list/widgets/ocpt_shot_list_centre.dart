@@ -2,10 +2,11 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_inspector_bloc.dart';
@@ -80,11 +81,28 @@ class OcptShotListCentre extends StatelessWidget {
 
     return OcptWorkspaceFloatingAddButton(
       isVisible: isCompact,
-      label: Tr.of(context).shotListAddShotAction,
+      label: Tr.of(context).shotListAddAction,
       onPressed: state.selectedSequence is OcptSceneShotSequence && !state.isPreviewingVersion
           ? () =>
                 context.read<OcptShotListBloc>().add(const OcptShotListShotCreationRequestedEvent())
           : null,
+      menuChildren: [
+        MenuItemButton(
+          key: const ValueKey("shot-list-add-shot-entry"),
+          leadingIcon: const Icon(Icons.videocam_outlined),
+          onPressed: () =>
+              context.read<OcptShotListBloc>().add(const OcptShotListShotCreationRequestedEvent()),
+          child: Text(Tr.of(context).shotListAddShotMenuItem),
+        ),
+        MenuItemButton(
+          key: const ValueKey("shot-list-add-sound-only-entry"),
+          leadingIcon: const Icon(Icons.mic_none_outlined),
+          onPressed: () => context.read<OcptShotListBloc>().add(
+            const OcptShotListShotCreationRequestedEvent(soundOnlyKind: OcptSoundOnlyKind.ambience),
+          ),
+          child: Text(Tr.of(context).shotListAddSoundOnlyMenuItem),
+        ),
+      ],
       child: content,
     );
   }

@@ -9,13 +9,21 @@ import 'package:open_cine_prod_tools/types/ocpt_budget_commitment_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_resource_group_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_resource_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_revenue_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_arrow_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_set_element_shape.dart';
+import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_slot_anchor_edge.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_tag_family.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 /// The `sceneBreakdowns` rows of the payload `buildRichPayload` builds.
 List<OcptSceneBreakdownRow> richSceneBreakdowns() => const [
@@ -629,6 +637,253 @@ List<OcptFloorPlanArrowRow> richFloorPlanArrows() => const [
     fromSymbolId: "symbol-2",
     toSymbolId: "symbol-3",
     label: "",
+    isDeleted: true,
+  ),
+];
+
+/// The `takes` rows of the payload `buildRichPayload` builds.
+List<OcptTakeRow> richTakes() => [
+  // A good, circled, timed take.
+  OcptTakeRow(
+    id: "take-1",
+    shotId: "shot-1",
+    takeNumber: 1,
+    shootingDayId: "day-1",
+    result: OcptTakeVerdict.good,
+    isCircled: true,
+    isMos: false,
+    durationMs: 42000,
+    recordedAt: DateTime.utc(2026, 12, 8, 9, 30),
+    sortKey: "a0",
+    kind: OcptTakeKind.picture,
+    label: "",
+    isDeleted: false,
+  ),
+  // A take with no verdict, never timed, shot without sound, tombstoned.
+  OcptTakeRow(
+    id: "take-2",
+    shotId: "shot-1",
+    takeNumber: 2,
+    shootingDayId: "day-1",
+    result: OcptTakeVerdict.undecided,
+    isCircled: false,
+    isMos: true,
+    recordedAt: DateTime.utc(2026, 12, 8, 9, 40),
+    sortKey: "a1",
+    kind: OcptTakeKind.picture,
+    label: "",
+    isDeleted: true,
+  ),
+  // A sound-only take improvised on the day, attached to a shot, a set and a location.
+  OcptTakeRow(
+    id: "take-3",
+    shotId: "shot-1",
+    takeNumber: 1,
+    shootingDayId: "day-1",
+    result: OcptTakeVerdict.good,
+    isCircled: false,
+    isMos: false,
+    recordedAt: DateTime.utc(2026, 12, 8, 10),
+    sortKey: "a2",
+    kind: OcptTakeKind.soundOnly,
+    soundOnlyKind: OcptSoundOnlyKind.wildLines,
+    locationId: "location-1",
+    setId: "set-1",
+    label: "Wild lines",
+    isDeleted: false,
+  ),
+];
+
+/// The `take_scenes` rows of the payload `buildRichPayload` builds.
+List<OcptTakeSceneRow> richTakeScenes() => const [
+  OcptTakeSceneRow(id: "take-scene-1", takeId: "take-3", sceneId: "scene-1", isDeleted: false),
+  OcptTakeSceneRow(id: "take-scene-2", takeId: "take-3", sceneId: "scene-2", isDeleted: true),
+];
+
+/// The `take_tags` rows of the payload `buildRichPayload` builds.
+List<OcptTakeTagRow> richTakeTags() => [
+  // A seeded phrase on a take, naming a camera.
+  OcptTakeTagRow(
+    id: "take-tag-1",
+    takeId: "take-1",
+    phraseKey: "blur",
+    label: "",
+    family: OcptTakeTagFamily.image,
+    deviceId: "device-a",
+    createdAt: DateTime.utc(2026, 12, 8, 9, 35),
+    sortKey: "a0",
+    isDeleted: false,
+  ),
+  // A typed tag naming nobody, taken off again.
+  OcptTakeTagRow(
+    id: "take-tag-2",
+    takeId: "take-1",
+    phraseKey: "",
+    label: "Dog barking",
+    family: OcptTakeTagFamily.other,
+    createdAt: DateTime.utc(2026, 12, 8, 9, 36),
+    sortKey: "a1",
+    isDeleted: true,
+  ),
+  // A phrase of the text, naming a character, on a sound-only take.
+  OcptTakeTagRow(
+    id: "take-tag-3",
+    takeId: "take-3",
+    phraseKey: "textChanged",
+    label: "",
+    family: OcptTakeTagFamily.dialogue,
+    roleId: "role-1",
+    inputId: "input-1",
+    createdAt: DateTime.utc(2026, 12, 8, 10, 5),
+    sortKey: "a0",
+    isDeleted: false,
+  ),
+];
+
+/// The `on_set_notes` rows of the payload `buildRichPayload` builds.
+List<OcptOnSetNoteRow> richOnSetNotes() => [
+  // A note about a whole sequence, naming nobody.
+  OcptOnSetNoteRow(
+    id: "note-1",
+    sceneId: "scene-1",
+    topic: OcptOnSetTopic.setDressing,
+    body: "The window is open.",
+    createdAt: DateTime.utc(2026, 12, 8, 9, 10),
+    sortKey: "a0",
+    isDeleted: false,
+  ),
+  // A note about a shot, naming a character, taken off again.
+  OcptOnSetNoteRow(
+    id: "note-2",
+    shotId: "shot-1",
+    topic: OcptOnSetTopic.costume,
+    roleId: "role-1",
+    body: "Red scarf, knotted on the left.",
+    createdAt: DateTime.utc(2026, 12, 8, 9, 20),
+    sortKey: "a1",
+    isDeleted: true,
+  ),
+];
+
+/// The `recording_devices` rows of the payload `buildRichPayload` builds.
+List<OcptRecordingDeviceRow> richRecordingDevices() => const [
+  OcptRecordingDeviceRow(
+    id: "device-a",
+    kind: OcptRecordingDeviceKind.camera,
+    label: "A",
+    numbering: OcptFileNumbering.sequential,
+    sortKey: "a0",
+    isDeleted: false,
+  ),
+  // A tombstoned recorder numbering after the slate.
+  OcptRecordingDeviceRow(
+    id: "device-b",
+    kind: OcptRecordingDeviceKind.soundRecorder,
+    label: "Zoom",
+    numbering: OcptFileNumbering.slate,
+    sortKey: "a1",
+    isDeleted: true,
+  ),
+];
+
+/// The `recording_inputs` rows of the payload `buildRichPayload` builds.
+List<OcptRecordingInputRow> richRecordingInputs() => const [
+  // A boom with nobody wearing it.
+  OcptRecordingInputRow(
+    id: "input-1",
+    deviceId: "device-b",
+    label: "Boom",
+    kind: OcptMicKind.boom,
+    sortKey: "a0",
+    isDeleted: false,
+  ),
+  // A radio microphone worn by a role, tombstoned.
+  OcptRecordingInputRow(
+    id: "input-2",
+    deviceId: "device-b",
+    label: "HF Marc",
+    kind: OcptMicKind.lavalier,
+    roleId: "role-1",
+    sortKey: "a1",
+    isDeleted: true,
+  ),
+];
+
+/// The `media_cards` rows of the payload `buildRichPayload` builds.
+List<OcptMediaCardRow> richMediaCards() => const [
+  OcptMediaCardRow(
+    id: "card-1",
+    kind: OcptRecordingDeviceKind.camera,
+    label: "Carte 1",
+    sortKey: "a0",
+    isDeleted: false,
+  ),
+  // A sound card, tombstoned.
+  OcptMediaCardRow(
+    id: "card-2",
+    kind: OcptRecordingDeviceKind.soundRecorder,
+    label: "Carte 2",
+    sortKey: "a1",
+    isDeleted: true,
+  ),
+];
+
+/// The `on_set_settings` rows of the payload `buildRichPayload` builds: the option turned on.
+List<OcptOnSetSettingsRow> richOnSetSettings() => const [
+  OcptOnSetSettingsRow(id: "settings-1", tracksMediaOffload: true, isDeleted: false),
+];
+
+/// The `media_loads` rows of the payload `buildRichPayload` builds.
+List<OcptMediaLoadRow> richMediaLoads() => [
+  OcptMediaLoadRow(
+    id: "load-1",
+    deviceId: "device-a",
+    label: "A003",
+    cardId: "card-1",
+    shootingDayId: "day-1",
+    mountedAt: DateTime.utc(2026, 12, 8, 7),
+    offloadedAt: DateTime.utc(2026, 12, 8, 19),
+    offloadedBy: "DIT",
+    backupCount: 2,
+    notes: "Formatted after the second copy",
+    isDeleted: false,
+  ),
+  // A reel with nothing about the offload, tombstoned.
+  OcptMediaLoadRow(
+    id: "load-2",
+    deviceId: "device-a",
+    label: "A004",
+    mountedAt: DateTime.utc(2026, 12, 8, 13),
+    offloadedBy: "",
+    backupCount: 0,
+    notes: "",
+    isDeleted: true,
+  ),
+];
+
+/// The `take_media` rows of the payload `buildRichPayload` builds.
+List<OcptTakeMediaRow> richTakeMedia() => const [
+  // A verified number with an opinion.
+  OcptTakeMediaRow(
+    id: "media-1",
+    takeId: "take-1",
+    deviceId: "device-a",
+    loadId: "load-1",
+    fileNumber: "C012",
+    lens: "35 mm",
+    isVerified: true,
+    verdict: OcptTakeVerdict.good,
+    isDeleted: false,
+  ),
+  // A proposed number, on no reel, tombstoned.
+  OcptTakeMediaRow(
+    id: "media-2",
+    takeId: "take-2",
+    deviceId: "device-a",
+    fileNumber: "C013",
+    lens: "",
+    isVerified: false,
+    verdict: OcptTakeVerdict.undecided,
     isDeleted: true,
   ),
 ];

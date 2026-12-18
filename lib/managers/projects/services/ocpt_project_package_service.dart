@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/models/ocpt_project_package_import_report.d
 import 'package:open_cine_prod_tools/models/ocpt_project_package_manifest.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
 import 'package:open_cine_prod_tools/models/ocpt_skipped_asset.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_erased_conflict_values.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_erased_person_scrub.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_safe_file_name.dart';
@@ -99,7 +100,7 @@ class OcptProjectPackageService extends AbsOcptService {
           referencedAssetCount: rows.length,
           missingAssets: [
             for (final row in rows)
-              if (!_referencedFileExists(row.path))
+              if (!_referencedFileExists(projectFilePath, row.path))
                 OcptSkippedAsset(assetId: row.id, label: row.label, originalPath: row.path),
           ],
         );
@@ -123,6 +124,10 @@ class OcptProjectPackageService extends AbsOcptService {
   /// both handed in by the caller: this service reads the database for its rows, never for the
   /// facts a manager already holds.
   ///
+  /// With [leavesOutDigestedFiles], the files of the owned assets whose row carries a
+  /// `content_digest` are not packaged and not reported as missing: what a snapshot does, since a
+  /// device that joins downloads them by digest afterwards.
+  ///
   /// The archive is streamed to disk entry by entry, never assembled in memory. An existing file at
   /// [packageFilePath] is replaced — the caller got that path from a native save dialog, which has
   /// already asked.
@@ -132,6 +137,7 @@ class OcptProjectPackageService extends AbsOcptService {
     required String projectName,
     required String appVersion,
     required DateTime exportedAt,
+    bool leavesOutDigestedFiles = false,
   }) async {
     if (!File(projectFilePath).existsSync()) {
       logger.e("A project can't be packaged: no such file");
@@ -159,7 +165,13 @@ class OcptProjectPackageService extends AbsOcptService {
       final staged = sqlite3.open(stagedDatabasePath);
       try {
         _scrubErasedPeople(staged);
-        _planAndRewriteAssets(staged, packaged: packaged, skipped: skipped);
+        _planAndRewriteAssets(
+          staged,
+          projectFilePath: projectFilePath,
+          packaged: packaged,
+          skipped: skipped,
+          leavesOutDigestedFiles: leavesOutDigestedFiles,
+        );
       } finally {
         staged.dispose();
       }
@@ -184,7 +196,7 @@ class OcptProjectPackageService extends AbsOcptService {
         status: OcptProjectPackageStatus.ok,
         value: OcptProjectPackageExportReport(
           packagePath: packageFilePath,
-          packagedAssetCount: packaged.length,
+          packagedAssetCount: {for (final asset in packaged) asset.assetId}.length,
           skippedAssets: skipped,
         ),
       );
@@ -390,7 +402,7 @@ class OcptProjectPackageService extends AbsOcptService {
           value: OcptProjectPackageImportReport(
             projectFilePath: projectFilePath,
             projectName: manifest.projectName,
-            importedAssetCount: manifest.assets.length,
+            importedAssetCount: {for (final asset in manifest.assets) asset.assetId}.length,
             skippedAssets: manifest.skippedAssets,
             takenProjectFilePath: takenProjectFilePath,
           ),
@@ -530,6 +542,12 @@ class OcptProjectPackageService extends AbsOcptService {
       }
 
       for (final asset in assets) {
+        // A file the app owns keeps the path relative to the project file it was written with: it
+        // landed at exactly that path beside the unpacked `.ocpt`.
+        if (asset.isOwned) {
+          continue;
+        }
+
         final absolutePath = p.absolute(
           _nativePathForEntry(destinationDirectory.path, asset.entry),
         );
@@ -698,14 +716,30 @@ class OcptProjectPackageService extends AbsOcptService {
   ///
   /// A row whose file is gone is left exactly as it was: the import has to be able to report *which
   /// file* is missing, and the row is drawn as a dangling reference on either machine anyway.
+  ///
+  /// A file the app owns (a relative path: an on-set photo) travels at **that same relative path**
+  /// and its row is left alone, with its thumbnail beside it when there is one: the import unpacks
+  /// both next to the project file, where the row already points.
   void _planAndRewriteAssets(
     Database staged, {
+    required String projectFilePath,
     required List<OcptPackagedAsset> packaged,
     required List<OcptSkippedAsset> skipped,
+    required bool leavesOutDigestedFiles,
   }) {
+    final digested = leavesOutDigestedFiles ? _digestedAssetIds(staged) : const <String>{};
     for (final row in _liveAssetRows(staged)) {
-      if (!_referencedFileExists(row.path)) {
+      if (digested.contains(row.id) && ocptIsOwnedAssetPath(row.path)) {
+        continue;
+      }
+
+      if (!_referencedFileExists(projectFilePath, row.path)) {
         skipped.add(OcptSkippedAsset(assetId: row.id, label: row.label, originalPath: row.path));
+        continue;
+      }
+
+      if (ocptIsOwnedAssetPath(row.path)) {
+        _planOwnedAsset(projectFilePath, row.id, row.path, packaged);
         continue;
       }
 
@@ -714,6 +748,48 @@ class OcptProjectPackageService extends AbsOcptService {
       final entry = p.url.join(ocptPackageAssetsDirectory, row.id, p.basename(row.path));
       packaged.add(OcptPackagedAsset(assetId: row.id, entry: entry, originalPath: row.path));
       staged.execute("UPDATE assets SET path = ? WHERE id = ?", [entry, row.id]);
+    }
+  }
+
+  /// Get the ids of the live assets of [database] whose row carries the digest of its file, or none
+  /// when the file predates the column.
+  Set<String> _digestedAssetIds(Database database) {
+    final hasColumn = database
+        .select("PRAGMA table_info('assets')")
+        .any((column) => column["name"] == "content_digest");
+    if (!hasColumn) {
+      return const {};
+    }
+
+    return {
+      for (final row in database.select(
+        "SELECT id FROM assets WHERE is_deleted = 0 AND content_digest IS NOT NULL",
+      ))
+        row["id"] as String,
+    };
+  }
+
+  /// Add the image of the owned asset [assetId] at [path], and its thumbnail when the file is
+  /// there, to [packaged], each at its own relative path.
+  void _planOwnedAsset(
+    String projectFilePath,
+    String assetId,
+    String path,
+    List<OcptPackagedAsset> packaged,
+  ) {
+    final thumbnailPath = ocptOnSetPhotoThumbnailPathOf(path);
+    for (final relativePath in [path, thumbnailPath]) {
+      final localPath = ocptAssetLocalPathOf(projectFilePath, relativePath);
+      if (relativePath == path || File(localPath).existsSync()) {
+        packaged.add(
+          OcptPackagedAsset(
+            assetId: assetId,
+            entry: relativePath,
+            originalPath: localPath,
+            isOwned: true,
+          ),
+        );
+      }
     }
   }
 
@@ -740,7 +816,10 @@ class OcptProjectPackageService extends AbsOcptService {
   ///
   /// An empty path is not a file that moved: it is a row an erasure blanked, and there is nothing
   /// there to look for or to report.
-  bool _referencedFileExists(String path) => path.isNotEmpty && File(path).existsSync();
+  ///
+  /// A relative path names a file the app owns and is looked for beside [projectFilePath].
+  bool _referencedFileExists(String projectFilePath, String path) =>
+      path.isNotEmpty && File(ocptAssetLocalPathOf(projectFilePath, path)).existsSync();
 
   /// Tell whether [database] holds a table called [name].
   ///

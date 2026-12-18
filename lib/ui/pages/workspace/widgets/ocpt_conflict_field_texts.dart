@@ -5,6 +5,7 @@
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_day_minute.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_format.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_shot_code.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_work_rows.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_object_place.dart';
@@ -23,9 +24,14 @@ String ocptConflictPlaceStepLabel(Tr tr, OcptPlaceStep step) {
   final kind = ocptConflictObjectKindLabel(tr, step.tableName) ?? step.tableName;
   final named = switch (step.tableName) {
     'scenes' => step.text.isEmpty ? kind : tr.conflictPlaceScene(step.text),
-    'shots' => step.text.isEmpty ? kind : tr.shotListInspectorHeaderTitle(step.text),
+    'shots' =>
+      step.text.isEmpty
+          ? kind
+          : ocptSoundOnlyCodeLabelOf(step.text, soundOnlyWord: tr.shotListSoundOnlyCodeWord) ??
+                tr.shotListInspectorHeaderTitle(step.text),
     'shooting_days' => step.number < 0 ? kind : tr.conflictPlaceDay(step.number + 1),
     'storyboard_panels' => step.number < 0 ? kind : tr.conflictPlacePanel(step.number + 1),
+    'takes' => step.number < 0 ? kind : tr.conflictPlaceTake(step.number + 1),
     'shooting_day_blocks' =>
       step.text.isNotEmpty
           ? step.text

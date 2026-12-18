@@ -5,6 +5,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 
 /// Every localized string the exported shooting plan carries, resolved by the caller.
 ///
@@ -53,6 +54,14 @@ class OcptShootingPlanLabels extends Equatable {
   /// The day tag's own letter (`D`/`J`), printed beside a day's rank in every grid column and every
   /// agenda page, exactly as `OcptCallSheetLabels.dayTagPrefix` already is.
   final String dayTagPrefix;
+
+  /// The words naming a planned sound-only take in a shot's code (`Sound only`), printed before its
+  /// rank (`Sound only 1`) where an image shot prints its rank alone.
+  final String soundOnlyWord;
+
+  /// The words naming each nature of a planned sound-only take, printed where an image shot prints
+  /// its shot size.
+  final Map<OcptSoundOnlyKind, String> soundOnlyKindLabels;
 
   /// The heading of the locations summary grid (`Résumé - Lieux`).
   final String locationsGridTitle;
@@ -212,6 +221,8 @@ class OcptShootingPlanLabels extends Equatable {
     required this.directorLine,
     required this.versionLabel,
     required this.dayTagPrefix,
+    required this.soundOnlyWord,
+    required this.soundOnlyKindLabels,
     required this.locationsGridTitle,
     required this.sequencesGridTitle,
     required this.peopleGridTitle,
@@ -279,6 +290,8 @@ class OcptShootingPlanLabels extends Equatable {
     directorLine,
     versionLabel,
     dayTagPrefix,
+    soundOnlyWord,
+    soundOnlyKindLabels,
     locationsGridTitle,
     sequencesGridTitle,
     peopleGridTitle,

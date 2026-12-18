@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_location_availability_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_permit_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_candidate_status.dart';
@@ -22,6 +23,7 @@ import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_screenplay_language.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_check_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 
 import 'ocpt_project_version_codec_payload_rows_test_doubles.dart';
 
@@ -77,6 +79,16 @@ OcptProjectVersionPayload buildRichPayload() => OcptProjectVersionPayload(
   floorPlanSets: richFloorPlanSets(),
   floorPlanSymbols: richFloorPlanSymbols(),
   floorPlanArrows: richFloorPlanArrows(),
+  takes: richTakes(),
+  recordingDevices: richRecordingDevices(),
+  recordingInputs: richRecordingInputs(),
+  mediaCards: richMediaCards(),
+  onSetSettings: richOnSetSettings(),
+  mediaLoads: richMediaLoads(),
+  takeMedia: richTakeMedia(),
+  takeScenes: richTakeScenes(),
+  takeTags: richTakeTags(),
+  onSetNotes: richOnSetNotes(),
   rowFieldVersions: richRowFieldVersions(),
   pageSetup: const OcptPageSetup(
     format: OcptPageFormat.a4,
@@ -166,6 +178,7 @@ List<OcptShotRow> richShots() => const [
     difficultyCamera: 4,
     difficultyActing: 1,
     difficultySound: 3,
+    isMos: true,
     notes: "Hold on CLARA's hands.",
     locationNotes: "Kitchen, north window",
     needsCheck: true,
@@ -190,6 +203,8 @@ List<OcptShotRow> richShots() => const [
     difficultyCamera: 1,
     difficultyActing: 1,
     difficultySound: 1,
+    isMos: false,
+    soundOnlyKind: OcptSoundOnlyKind.effect,
     notes: "",
     locationNotes: "",
     needsCheck: false,
@@ -673,6 +688,23 @@ List<OcptAssetRow> richAssets() => [
     addedAt: DateTime.utc(2026, 4, 2),
     sortKey: "o",
     isDeleted: false,
+  ),
+  // An on-set photo the app owns: a path relative to the project file, its subject, its topic and
+  // character, and the identity of its two files.
+  OcptAssetRow(
+    id: "asset-6",
+    kind: OcptAssetKind.onSetPhoto,
+    path: "assets/asset-6/0123456789abcdef.jpg",
+    label: "Rope, right hand",
+    addedAt: DateTime.utc(2026, 4, 3),
+    sortKey: "p",
+    isDeleted: false,
+    sceneId: "scene-1",
+    roleId: "role-1",
+    topic: OcptOnSetTopic.props,
+    contentDigest: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    thumbnailDigest: "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+    byteLength: 123456,
   ),
 ];
 

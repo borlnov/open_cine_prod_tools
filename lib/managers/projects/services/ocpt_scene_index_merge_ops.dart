@@ -32,11 +32,17 @@ abstract final class OcptSceneIndexMergeOps {
   ///   tombstoned.
   /// - `scene_sets` (a scene is linked to a set once): *source*'s link is tombstoned when *target*
   ///   already has the same set live, and re-pointed otherwise.
+  /// - `take_scenes` (a sound-only take is linked to a scene once): *source*'s link is tombstoned
+  ///   when the take already has *target* live, and re-pointed otherwise.
   /// - `scene_elements` (a scene is linked to an element once): re-pointed, or, when *target*
   ///   already has the element, folded into that link — the larger quantity, the notes joined as
   ///   above — and tombstoned.
   /// - `shots`, `shot_coverages`, `breakdown_tags`, `shooting_day_blocks` and
   ///   `floor_plan_symbols`: each row is its own object, so each one is simply re-pointed.
+  /// - `on_set_notes`: a continuity note about *source* (its `sceneId` set) is its own object too,
+  ///   and is re-pointed.
+  /// - `assets`: an on-set photo about *source* (its `sceneId` set) is its own object too, and is
+  ///   re-pointed.
   ///
   /// The fold is also recorded, as a `scene_folds` row (*source* folded into *target*), so that a
   /// row another replica writes later under *source* follows *target*.
@@ -110,6 +116,7 @@ abstract final class OcptSceneIndexMergeOps {
     await _mergeBreakdowns(database, sourceSceneId, targetSceneId, stamps);
     await _mergeSetLinks(database, sourceSceneId, targetSceneId, stamps);
     await _mergeElementLinks(database, sourceSceneId, targetSceneId, stamps);
+    await _mergeTakeSceneLinks(database, sourceSceneId, targetSceneId, stamps);
 
     final shots = await (database.select(
       database.ocptShotsTable,
@@ -160,6 +167,34 @@ abstract final class OcptSceneIndexMergeOps {
       await _write(
         database: database,
         table: database.ocptShootingDayBlocksTable,
+        rowId: row.id,
+        current: row,
+        next: row.copyWith(sceneId: Value(targetSceneId)),
+        stamps: stamps,
+      );
+    }
+
+    final notes = await (database.select(
+      database.ocptOnSetNotesTable,
+    )..where((table) => table.sceneId.equals(sourceSceneId) & table.isDeleted.not())).get();
+    for (final row in notes) {
+      await _write(
+        database: database,
+        table: database.ocptOnSetNotesTable,
+        rowId: row.id,
+        current: row,
+        next: row.copyWith(sceneId: Value(targetSceneId)),
+        stamps: stamps,
+      );
+    }
+
+    final photos = await (database.select(
+      database.ocptAssetsTable,
+    )..where((table) => table.sceneId.equals(sourceSceneId) & table.isDeleted.not())).get();
+    for (final row in photos) {
+      await _write(
+        database: database,
+        table: database.ocptAssetsTable,
         rowId: row.id,
         current: row,
         next: row.copyWith(sceneId: Value(targetSceneId)),
@@ -264,6 +299,39 @@ abstract final class OcptSceneIndexMergeOps {
         rowId: row.id,
         current: row,
         next: taken.add(row.setId)
+            ? row.copyWith(sceneId: targetSceneId)
+            : row.copyWith(isDeleted: true),
+        stamps: stamps,
+      );
+    }
+  }
+
+  /// Merge the links of the sound-only takes to *source* into the ones to *target*, one link per
+  /// take.
+  static Future<void> _mergeTakeSceneLinks(
+    OcptProjectDatabase database,
+    String sourceSceneId,
+    String targetSceneId,
+    OcptRowStampService stamps,
+  ) async {
+    final sourceRows = await (database.select(
+      database.ocptTakeScenesTable,
+    )..where((table) => table.sceneId.equals(sourceSceneId) & table.isDeleted.not())).get();
+    if (sourceRows.isEmpty) {
+      return;
+    }
+
+    final targetRows = await (database.select(
+      database.ocptTakeScenesTable,
+    )..where((table) => table.sceneId.equals(targetSceneId) & table.isDeleted.not())).get();
+    final taken = targetRows.map((row) => row.takeId).toSet();
+    for (final row in sourceRows) {
+      await _write(
+        database: database,
+        table: database.ocptTakeScenesTable,
+        rowId: row.id,
+        current: row,
+        next: taken.add(row.takeId)
             ? row.copyWith(sceneId: targetSceneId)
             : row.copyWith(isDeleted: true),
         stamps: stamps,

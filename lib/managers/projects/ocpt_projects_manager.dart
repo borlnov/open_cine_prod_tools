@@ -32,6 +32,13 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_shar
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_cards_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_notes_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photos_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_sound_only_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_tags_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_dictionary_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_file_compatibility_service.dart';
@@ -53,6 +60,7 @@ import 'package:open_cine_prod_tools/models/ocpt_project_package_import_report.d
 import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_version.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_working_copy_state.dart';
+import 'package:open_cine_prod_tools/models/ocpt_take_timers.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_free_file_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_move_status.dart';
@@ -86,21 +94,11 @@ class OcptProjectsManagerBuilder extends AbsLifeCycleFactory<OcptProjectsManager
 /// [currentProjectStream]. Everything specific to reading/writing a screenplay's text, its scene
 /// index, its shot list, its named versions, its resources catalogue (the address book, the cast,
 /// locations and elements), the breakdown pass tagging that catalogue against the screenplay, the
-/// shooting schedule, or the project's own spell-check lexicon is delegated to
-/// [screenplayService], [sceneIndexService], [shotListService], [shotCoverageService],
-/// [projectVersionsService], [peopleService], [roleIndexService], [roleCandidatesService],
-/// [locationsService],
-/// [elementsService], [breakdownService], [scheduleService], [assetsService],
-/// [storyboardService], [floorPlanService],
-/// [projectDictionaryService], [projectPackageService], [projectFileCompatibilityService],
-/// [budgetQuoteService], [budgetJournalService], [budgetFinancingService],
-/// [budgetAllowancesService] and [budgetSharingService], the twenty-three services this manager
-/// owns and wires together:
-/// this manager itself is only
-/// responsible for the lifecycle of the project file (create/open/move/close), for keeping the
-/// properties manager's recent-projects list in sync, and for handing those services the facts
-/// only it holds — the open project's database, the app version, this replica's device id and the
-/// app-wide page margins.
+/// shooting schedule, the takes shot on set or the project's own spell-check lexicon is delegated
+/// to the services this manager owns and wires together (the public `…Service` fields below): it
+/// is itself only responsible for the lifecycle of the project file (create/open/move/close), for
+/// keeping the recent-projects list in sync, and for handing those services what only it holds
+/// (the open database, the app version, the device id and the page margins).
 ///
 /// **No project file reaches drift before [probeProjectFile] has read it.** A file written by
 /// another build never opens as it comes: an older one is migrated in place only once the user has
@@ -115,9 +113,8 @@ class OcptProjectsManagerBuilder extends AbsLifeCycleFactory<OcptProjectsManager
 class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings {
   /// The extension used by project files, without the leading dot.
   ///
-  /// The one definition lives in [ocptProjectFileExtension], which the package service reads too:
-  /// a service may not import this manager, and the extension restated on the way down is one that
-  /// could drift from the file this manager actually writes.
+  /// The one definition lives in [ocptProjectFileExtension], which the package service reads too: a
+  /// service may not import this manager, and a restated extension could drift from it.
   static const projectFileExtension = ocptProjectFileExtension;
 
   /// The logger category linked to this manager.
@@ -169,16 +166,13 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// The service used to reconcile the cast against the screenplay's speaking characters.
   final OcptRoleIndexService roleIndexService;
 
-  /// The service used for CRUD over a screenplay's storyboard: its shots' panels and their
-  /// annotation layer.
+  /// The service used for CRUD over a screenplay's storyboard: its panels and annotations.
   final OcptStoryboardService storyboardService;
 
-  /// The service used for CRUD over a screenplay's floor plans: each Resources set's symbols and
-  /// arrows.
+  /// The service used for CRUD over a screenplay's floor plans: each set's symbols and arrows.
   final OcptFloorPlanService floorPlanService;
 
-  /// The service used for CRUD over the people seen for a part, and for the one rule saying which
-  /// of them the part is cast with.
+  /// The service used for CRUD over the people seen for a part, and the rule that casts one.
   final OcptRoleCandidatesService roleCandidatesService;
 
   /// The service used for CRUD over locations and their sets.
@@ -187,47 +181,61 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// The service used for CRUD over the physical elements catalogue.
   final OcptElementsService elementsService;
 
-  /// The service used for CRUD over the budget mode's quote: the `budget_postes` catalogue and the
-  /// `budget_lines` inside each one.
+  /// The service used for CRUD over the budget mode's quote: its accounts and their lines.
   final OcptBudgetQuoteService budgetQuoteService;
 
-  /// The service used for CRUD over the budget mode's cash journal: the `budget_entries` movements
-  /// and the `budget_commitments` still owed against an account.
+  /// The service used for CRUD over the budget mode's cash journal: its entries and commitments.
   final OcptBudgetJournalService budgetJournalService;
 
-  /// The service used for CRUD over the budget mode's financing plan: the `budget_resources`
-  /// catalogue and the `budget_mileage_rates` a production names for itself.
+  /// The service used for CRUD over the budget mode's financing plan: its resources and rates.
   final OcptBudgetFinancingService budgetFinancingService;
 
-  /// The service used for CRUD over the budget mode's defrayals: the `budget_allowances` a
-  /// production types for itself, which nothing deduces from the schedule.
+  /// The service used for CRUD over the budget mode's defrayals, which a production types itself.
   final OcptBudgetAllowancesService budgetAllowancesService;
 
-  /// The service used for CRUD over the budget mode's revenue sharing: the `budget_revenues`
-  /// takings and the `budget_shares` splitting what they bring in.
+  /// The service used for CRUD over the budget mode's revenue sharing: its takings and shares.
   final OcptBudgetSharingService budgetSharingService;
 
-  /// The service used to tag a screenplay passage against an element, a role or a set, and to
-  /// track a scene's own breakdown status.
+  /// The service used to tag a screenplay passage and to track a scene's own breakdown status.
   final OcptBreakdownService breakdownService;
 
-  /// The service used for CRUD over the shooting schedule: its days, their convocation windows and
-  /// convocations, and each day's timetable.
+  /// The service used for CRUD over the shooting schedule: its days, convocations and timetables.
   final OcptScheduleService scheduleService;
 
-  /// The service used to mint and tombstone the `assets` rows referencing a file — a headshot, a
-  /// scouting photo, an element's photo, a signed release.
+  /// The service used to read and write the shot being shot each day, and its takes.
+  final OcptOnSetService onSetService;
+
+  /// The service used to read and write the cameras, their reels and the line of each take.
+  final OcptOnSetMediaService onSetMediaService;
+
+  /// The service used to write the physical cards, the card a device holds and a reel's offload.
+  final OcptOnSetMediaCardsService onSetMediaCardsService;
+
+  /// The service used to read and write the sound-only takes improvised on set.
+  final OcptOnSetSoundOnlyService onSetSoundOnlyService;
+
+  /// The service used to read and write the notes of the takes.
+  final OcptOnSetTagsService onSetTagsService;
+
+  /// The service used to read and write the continuity notes.
+  final OcptOnSetNotesService onSetNotesService;
+
+  /// The service used to read and write the continuity photos taken or imported on set.
+  final OcptOnSetPhotosService onSetPhotosService;
+
+  /// The takes being timed and when each started, kept while the on-set mode is left.
+  final OcptTakeTimers takeTimers;
+
+  /// The service used to mint and tombstone the `assets` rows referencing a file.
   final OcptAssetsService assetsService;
 
-  /// The service used to learn, unlearn and read back the words this project's writer has taught
-  /// the spell checker.
+  /// The service used to learn, unlearn and read back the words taught to the spell checker.
   final OcptProjectDictionaryService projectDictionaryService;
 
   /// The service used to write the project out as a portable package, and to read one back.
   final OcptProjectPackageService projectPackageService;
 
-  /// The service reading a project file's own format before anything opens it, and keeping the
-  /// copy a migration is answered with.
+  /// The service reading a project file's format before it opens, and keeping a migration's copy.
   final OcptProjectFileCompatibilityService projectFileCompatibilityService;
 
   /// The logger this manager writes to, and the parent of every service's own.
@@ -245,8 +253,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// Whether a create/open/close operation is currently in progress.
   bool _isBusy;
 
-  /// The callbacks the modes register to answer, at any moment, whether they hold changes that
-  /// haven't reached the database yet.
+  /// The callbacks the modes register to answer whether they hold changes not yet written.
   ///
   /// See [registerUnsavedChangesReporter] for why this manager has to ask at all.
   final List<bool Function()> _unsavedChangesReporters;
@@ -258,15 +265,11 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// be freely settable back to null whenever it's closed.
   late final ValueKeeperWithStream<OcptOpenProjectModel?> _currentProject;
 
-  /// Get the running build's own app version — see [_appVersion]'s own doc comment for where it
-  /// comes
-  /// from and why it defaults the way it does.
+  /// Get the running build's own app version — see [_appVersion] for where it comes from.
   ///
-  /// Exposed alongside it rather than duplicated: the Partager screen's own pairing call
-  /// (`docs/architecture/sync.md`) stamps a freshly published snapshot with this same
-  /// version, through `OcptSyncManager.pairProjectToRelay`, and reading it here is what keeps that
-  /// one string from drifting out of step with what [createProject] and `_gateOnFileFormat` already
-  /// stamp into a project file.
+  /// Exposed rather than duplicated: the pairing call of `OcptSyncManager.pairProjectToRelay`
+  /// stamps its snapshot with this same string, which [createProject] and `_gateOnFileFormat`
+  /// stamp into a project file too (`docs/architecture/sync.md`).
   String get appVersion => _appVersion;
 
   /// Get the project currently open, or null if none is.
@@ -285,16 +288,14 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
 
   /// Class constructor
   ///
-  /// [appLanguageCode] is the injectable seam over reading the app's own UI language, defaulting
-  /// to [LocalesManager]'s `currentLocale`, and read only when a project is created
-  /// (`_defaultScreenplayLanguageForAppLocale`) — never when this manager is built, so a test only
-  /// needs to hand one in when it creates a project.
+  /// [appLanguageCode] is the injectable seam over the app's own UI language, defaulting to
+  /// [LocalesManager]'s `currentLocale` and read only when a project is created
+  /// (`_defaultScreenplayLanguageForAppLocale`), never when this manager is built.
   ///
-  /// [platformManager] is not resolved through [globalGetIt] like the managers above:
-  /// [PlatformManager]'s own constructor is a synchronous, side-effect-free read of the real
-  /// platform, so building one directly here is exactly as correct as the registered singleton
-  /// would be, and it keeps this manager's own tests from having to register it —
-  /// `OcptExportManager`'s own constructor follows the same reasoning.
+  /// [platformManager] is not resolved through [globalGetIt]: [PlatformManager]'s constructor is a
+  /// synchronous, side-effect-free read of the real platform, so building one here is as correct as
+  /// the registered singleton and spares this manager's tests from registering it, as
+  /// `OcptExportManager`'s constructor does.
   OcptProjectsManager({
     OcptPropertiesManager? propertiesManager,
     OcptAppLanguageCodeGetter? appLanguageCode,
@@ -333,7 +334,10 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   }) : _isBusy = false,
        _unsavedChangesReporters = <bool Function()>[],
        _propertiesManager = propertiesManager ?? globalGetIt().get<OcptPropertiesManager>(),
-       _appLanguageCode = appLanguageCode ?? _localesManagerLanguageCode,
+       // Resolved at call time, so nothing needs the locales manager until a project is created.
+       _appLanguageCode =
+           appLanguageCode ??
+           (() => globalGetIt().get<LocalesManager>().currentLocale.languageCode),
        _platformManager = platformManager ?? PlatformManager(),
        sceneIndexService = services.sceneIndexService,
        shotListService = services.shotListService,
@@ -357,6 +361,14 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
        projectPackageService = services.projectPackageService,
        projectFileCompatibilityService = services.projectFileCompatibilityService,
        breakdownService = services.breakdownService,
+       onSetService = services.onSetService,
+       onSetMediaService = services.onSetMediaService,
+       onSetMediaCardsService = services.onSetMediaCardsService,
+       onSetSoundOnlyService = services.onSetSoundOnlyService,
+       onSetTagsService = services.onSetTagsService,
+       onSetNotesService = services.onSetNotesService,
+       onSetPhotosService = services.onSetPhotosService,
+       takeTimers = OcptTakeTimers(),
        scheduleService = services.scheduleService;
 
   /// {@macro act_life_cycle.MixinWithLifeCycle.initLifeCycle}
@@ -387,13 +399,19 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     await projectFileCompatibilityService.initLifeCycle();
     await breakdownService.initLifeCycle();
     await scheduleService.initLifeCycle();
+    await onSetService.initLifeCycle();
+    await onSetMediaService.initLifeCycle();
+    await onSetMediaCardsService.initLifeCycle();
+    await onSetSoundOnlyService.initLifeCycle();
+    await onSetTagsService.initLifeCycle();
+    await onSetNotesService.initLifeCycle();
+    await onSetPhotosService.initLifeCycle();
 
     _logger.i("The projects manager started");
   }
 
   /// Get the app's own projects folder, Documents/OpenCineProdTools, creating it if it doesn't
-  /// already
-  /// exist: what [suggestedProjectsDirectory] proposes until a dialog has landed a project
+  /// already exist: what [suggestedProjectsDirectory] proposes until a dialog has landed a project
   /// elsewhere, and where [newProjectsDirectory] puts one on desktop.
   Future<Directory> getDefaultProjectsDirectory() async {
     final documentsDirectory = await getApplicationDocumentsDirectory();
@@ -408,34 +426,24 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     return projectsDirectory;
   }
 
-  /// Tell where a new project's `.ocpt` lands when no dialog lets the user choose —
-  /// [createProject]'s
-  /// callers turn it into an actual file path through [freeNewProjectFilePath], which never names
-  /// a file already there.
+  /// Tell where a new project's `.ocpt` lands when no dialog lets the user choose: callers of
+  /// [createProject] make it a file path through [freeNewProjectFilePath], never an existing one.
   ///
   /// That is Android/iOS, where `file_selector` has no save-file or folder dialog: the app's own
   /// documents directory. Desktop always shows a dialog instead; it gets
   /// [getDefaultProjectsDirectory] here only so this never answers with nothing.
-  Future<Directory> newProjectsDirectory() async {
-    if (_platformManager.isMobile) {
-      return getApplicationDocumentsDirectory();
-    }
-
-    return getDefaultProjectsDirectory();
-  }
+  Future<Directory> newProjectsDirectory() => _platformManager.isMobile
+      ? getApplicationDocumentsDirectory()
+      : getDefaultProjectsDirectory();
 
   /// Get the first free `.ocpt` path for a project named [name] inside [newProjectsDirectory] — see
   /// [ocptFreeFilePath] for the numbering a name already taken there is given.
-  Future<String> freeNewProjectFilePath(String name) async {
-    final directory = await newProjectsDirectory();
-
-    return ocptFreeFilePath(
-      directoryPath: directory.path,
-      baseName: name,
-      extension: projectFileExtension,
-      exists: (path) => File(path).existsSync(),
-    );
-  }
+  Future<String> freeNewProjectFilePath(String name) async => ocptFreeFilePath(
+    directoryPath: (await newProjectsDirectory()).path,
+    baseName: name,
+    extension: projectFileExtension,
+    exists: (path) => File(path).existsSync(),
+  );
 
   /// Delete the copy of the project at [projectFilePath] from this device, and its place in the
   /// recent projects.
@@ -673,8 +681,8 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   }
 
   /// Measure the [currentProject]'s working copy exactly as
-  /// [OcptProjectVersionsService.captureWorkingCopyState] does, or `ok` with no value if no project
-  /// is open.
+  /// [OcptProjectVersionsService.captureWorkingCopyState] does, or `ok` with no value if none is
+  /// open.
   ///
   /// Also no value while a version is being previewed, for the same reason [createProjectVersion]
   /// is refused by the bloc that calls it then: this reads [OcptOpenProjectModel.fileDatabase], the
@@ -911,11 +919,14 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     screenplayService: screenplayService,
     propertiesManager: _propertiesManager,
     logger: _logger,
-    onClosed: () => _currentProject.value = null,
+    onClosed: () {
+      takeTimers.clear();
+      _currentProject.value = null;
+    },
   );
 
-  /// Update the recent-projects entry for the [currentProject] so it carries the episode count
-  /// the project holds right now. Does nothing when no project is open.
+  /// Update the recent-projects entry of the [currentProject] with its current episode count, doing
+  /// nothing when no project is open.
   @useResult
   Future<OcptDatabaseOutcome> recordCurrentProjectEpisodeCount() =>
       OcptProjectEpisodeOps.recordOpenProjectEpisodeCount(
@@ -942,14 +953,6 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   Future<FountainPageMargins> _loadPageMargins() async =>
       await _propertiesManager.pageMargins.load() ?? const FountainPageMargins.standard();
 
-  /// Get the default [OcptAppLanguageCodeGetter]: the language of the app's own UI locale, as
-  /// [LocalesManager] holds it.
-  ///
-  /// Resolved through [globalGetIt] at call time rather than when this manager is built, so
-  /// nothing needs that manager registered until a project is actually created.
-  static String _localesManagerLanguageCode() =>
-      globalGetIt().get<LocalesManager>().currentLocale.languageCode;
-
   /// {@macro act_life_cycle.MixinWithLifeCycleDispose.disposeLifeCycle}
   @override
   Future<void> disposeLifeCycle() async {
@@ -961,6 +964,13 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     }
 
     await _currentProject.disposeLifeCycle();
+    await onSetPhotosService.disposeLifeCycle();
+    await onSetNotesService.disposeLifeCycle();
+    await onSetTagsService.disposeLifeCycle();
+    await onSetSoundOnlyService.disposeLifeCycle();
+    await onSetMediaCardsService.disposeLifeCycle();
+    await onSetMediaService.disposeLifeCycle();
+    await onSetService.disposeLifeCycle();
     await scheduleService.disposeLifeCycle();
     await breakdownService.disposeLifeCycle();
     await projectFileCompatibilityService.disposeLifeCycle();

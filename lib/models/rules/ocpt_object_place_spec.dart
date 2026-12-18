@@ -97,6 +97,9 @@ final Map<String, OcptPlaceSpec> _ocptPlaceSpecs = {
       ('location_id', 'locations'),
       ('element_id', 'elements'),
       ('budget_entry_id', 'budget_entries'),
+      ('shot_id', 'shots'),
+      ('scene_id', 'scenes'),
+      ('take_id', 'takes'),
     ],
     reverseParents: [
       ('storyboard_panels', 'image_asset_id'),
@@ -149,6 +152,23 @@ final Map<String, OcptPlaceSpec> _ocptPlaceSpecs = {
   'person_erasures': _spec(),
   'scene_folds': _spec(),
   'dismissed_alerts': _spec(),
+  'active_shots': _spec(),
+  'takes': _spec(naming: OcptPlaceNaming.siblingRank, parents: [('shot_id', 'shots')]),
+  'recording_devices': _spec(textColumns: ['label']),
+  'recording_inputs': _spec(textColumns: ['label'], parents: [('device_id', 'recording_devices')]),
+  'media_cards': _spec(textColumns: ['label']),
+  'on_set_settings': _spec(),
+  'media_loads': _spec(textColumns: ['label'], parents: [('device_id', 'recording_devices')]),
+  'take_media': _spec(
+    parents: [('take_id', 'takes')],
+    nameFrom: ('device_id', 'recording_devices'),
+  ),
+  'take_tags': _spec(textColumns: ['label'], parents: [('take_id', 'takes')]),
+  'on_set_notes': _spec(
+    textColumns: ['body'],
+    parents: [('shot_id', 'shots'), ('scene_id', 'scenes')],
+  ),
+  'take_scenes': _spec(parents: [('take_id', 'takes')], nameFrom: ('scene_id', 'scenes')),
   'project_dictionary_words': _spec(textColumns: ['word']),
 };
 

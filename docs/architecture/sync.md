@@ -28,10 +28,11 @@ never reference their dependents), each a CI matrix row gated by `dart analyze` 
 
 - **`packages/ocpt_sync_protocol`** — the wire format alone, shared by the app and the relay and by
   nothing else: `OcptChangesetEnvelope`, `OcptStoredChangeset`, `OcptSequenceNumber`,
-  `OcptLamportStamp`, `OcptSnapshotDescriptor`, `OcptSyncError`, and their JSON codecs. It carries no
+  `OcptLamportStamp`, `OcptSnapshotDescriptor`, `OcptBlobId` (the shape of a blob id: a lowercase
+  hex SHA-256), `OcptSyncError`, and their JSON codecs. It carries no
   table name and no domain type.
 - **`packages/ocpt_sync_relay`** — the server: `shelf` + `shelf_router`, a `sqlite3` file of opaque
-  blobs, the five routes, token checking, snapshot pruning. It depends on `ocpt_sync_protocol`; **the
+  payloads, the routes, token checking, snapshot pruning. It depends on `ocpt_sync_protocol`; **the
   app never depends on it** — the client talks to it purely over HTTP and a WebSocket.
 
 ## The client — `OcptSyncManager`
@@ -224,15 +225,26 @@ local synchronised edit stamps) and pushes two seconds after the last write of a
 latest after its first (`ocptDefaultLocalEditPushDelay`, `ocptDefaultLocalEditPushMaxWait`). What
 the session's own runs write — a pull applying another replica's changes stamps rows too — never
 schedules a push. A periodic `syncOnce` stays as a long-interval fallback (sixty seconds), and
-`syncNow()` is the manual trigger. It is started and stopped explicitly — the workspace starts it
-when it opens a paired project and stops it on close. It exposes `OcptSyncStatus` (a sealed value:
+`syncNow()` is the manual trigger. That debounce is right for typing and too slow for a gesture
+the crew must follow, so `pushLocalEditsNow()` (reached through `OcptSyncManager.pushLocalEditsNow`,
+which does nothing when no session runs) pushes the pending edits at once: it cancels the two
+timers, waits for the runs in flight to settle so that two never overlap, and runs one
+`syncOnce`; calls made meanwhile share one more run, started when it settles. The on-set mode
+calls it after each gesture that wrote (see `on-set.md`), never for typed text. The session is
+started and stopped explicitly — the workspace starts it when it opens a paired project and stops
+it on close. It exposes `OcptSyncStatus` (a sealed value:
 in sync, syncing, offline with a pending count, or an error): the relay rejecting a request
 (`rejected`) is an error, anything else — a refused connection, a dropped socket (`unreachable`),
 the project database failing under a run — is offline, and a later success recovers to in sync; a
 transport failure never throws out of the session. `start()` answers an `OcptSyncSessionStatus`
 (`alreadyRunning` rather than a `StateError`), and so does `OcptSyncManager.syncNow` (`notRunning`
 when no session runs). The `relayId` keying `sync_relay_cursors` is the relay's base URL, stable per
-relay so the same project behind two relays keeps two independent delivery cursors.
+relay so the same project behind two relays keeps two independent delivery cursors. Since the key
+names no project, `pairProjectToRelay` forgets that relay's cursors and parked changesets before it
+pushes (`OcptChangesetService.forgetRelay`): its project id is new, so the relay's log of it is
+empty, even at an address this replica already used under another id. A project unshared and then
+hosted again is that case. Without it, the old cursors hold back every edit, and the relay, which
+creates a project on its first append only, refuses the snapshot.
 
 ### What a pending edit does to a changeset
 
@@ -748,7 +760,10 @@ Documented as schema in [`foundations.md`](foundations.md); its sync meaning:
   `sync_device_knowledge` and `sync_quiet_ticks` (what a replica applied of the others' writes, and
   which of its own versions were no person's edit, schema v6) and
   `screenplay_sync_heads` (where this replica stands in a screenplay's history, schema v6) and
-  `screenplay_text_checkpoints` (whole texts that spare a walk through it).
+  `screenplay_text_checkpoints` (whole texts that spare a walk through it) and
+  `asset_blob_transfers` (schema v7, see "Owned files travel as blobs": where each file of an owned
+  asset stands against the relay, which another replica can only disagree with, and which a restore
+  must not rewind).
   `project_versions` and `local_erasures` are local too. `screenplay_snapshots` keeps its
   `is_deleted` column, which pruning marks, and is local all the same
   (`ocptLocalTombstonedTables`): the safety copies of a device's own text, which a push no longer
@@ -775,14 +790,44 @@ Documented as schema in [`foundations.md`](foundations.md); its sync meaning:
 ## The relay server
 
 One binary, one port, one SQLite file, behind a TLS-terminating reverse proxy. `OcptRelayStore`
-holds three tables of nothing but opaque payloads — a project's token hash, its changesets keyed by
-an assigned per-project sequence, its snapshots. `OcptRelayServer` is a `shelf` handler over it with
-five routes: `POST/GET …/changesets` (append returns the assigned sequence; read is since a required
+holds four tables of nothing but opaque payloads — a project's token hash, its changesets keyed by
+an assigned per-project sequence, its snapshots, its blobs. `OcptRelayServer` is a `shelf` handler
+over it with nine routes — five for the log and the live socket, four for blobs (below):
+`POST/GET …/changesets` (append returns the assigned sequence; read is since a required
 `?since=`), `POST/GET …/snapshot` (a descriptor plus base64 bytes), and the `…/events` WebSocket,
 which is bidirectional: it pings a project's subscribers whenever a replica appends, and rebroadcasts
 any *other* frame a subscriber sends — a peer's opaque presence payload — to that project's other
 subscribers, never to the sender. It moves opaque bytes and never decodes a payload — **if a reviewer
 finds a table name or a domain type in this package, the design has drifted.**
+
+**Blobs are opaque bytes under a content-derived id.** `blobs(projectId, blobId, bytes)` holds a
+file the app wants to share without carrying it through the changeset log (a photo, today — the
+relay never learns that), keyed by `blobId`, the lowercase hex SHA-256 of the bytes
+(`OcptBlobId`). The table is created by `CREATE TABLE IF NOT EXISTS` like the others, so a database
+written before blobs gains it on its next start. The routes, behind the same bearer token and
+project authorisation as the rest, in the same error-body format:
+
+- `PUT …/blobs/<blobId>` — the body is the **raw bytes**, not JSON. The relay stops reading a body
+  once it passes the per-blob cap, never buffering more than one chunk beyond it, and refuses a
+  declared `Content-Length` over the cap before reading anything. `204` when stored and `204` again
+  when the project already held it (idempotent, even at its quota); `400 malformed` for a
+  malformed id or a body whose SHA-256 is not `<blobId>`; `413 payloadTooLarge` over the cap;
+  `507 quotaExceeded` when the project's blobs would pass its quota. A newly stored blob pings the
+  project's `events` subscribers, since a device waiting on a missing blob retries on a ping.
+- `GET …/blobs/<blobId>` — `200` with the raw bytes (`application/octet-stream`), or
+  `404 unknownBlob`.
+- `HEAD …/blobs/<blobId>` — `200`, or `404`, with no body. Every refusal of a `HEAD` carries an
+  `X-Ocpt-Error` header naming the code (`unknownBlob`, `unknownProject`, `badToken`), because
+  it has no body to say why — which is what lets a client tell "this relay does not hold the blob"
+  from "this relay has no such route".
+- `GET …/blobs` — `200` with the JSON array of the blob ids the project holds, ascending, for
+  reconciliation.
+
+**Limits**: 2 MiB per blob and 2 GiB per project, both held by `OcptRelayStore` (`maxBlobBytes`,
+`blobQuotaBytes`; the defaults `defaultRelayMaxBlobBytes` and `defaultRelayBlobQuotaBytes` are
+stated once, in `ocpt_relay_store.dart`) and configurable through `OCPT_RELAY_MAX_BLOB_BYTES` and
+`OCPT_RELAY_BLOB_QUOTA_BYTES`. The store enforces them, so a blob copied in by reconciliation obeys
+the same caps as one uploaded. There is no chunking: the size is capped at the source.
 
 **A snapshot lets the log below it be pruned.** A snapshot at sequence *N* is a complete,
 self-consistent state, so `uploadSnapshot` deletes every changeset at or below *N* in the same
@@ -809,7 +854,8 @@ nothing to provision by hand. The **per-project token** is minted by the client 
 opens exactly that project; the relay stores only a fast hash of it (the token is full-entropy
 machine output, not a password), and failed authentications are rate-limited per source, which
 doubles as the cheapest denial-of-service guard. `buildRelayServerFromEnvironment` reads the port,
-address, database path and the enrolment secret; `bin/ocpt_sync_relay.dart` serves it with a
+address, database path, the enrolment secret and the two blob limits;
+`bin/ocpt_sync_relay.dart` serves it with a
 clean SIGINT/SIGTERM shutdown. A multi-stage `Dockerfile` compiles the binary onto a slim runtime
 carrying only `libsqlite3`; the `docker-compose.yml` runs one relay, a second person being a second
 service — same image, its own secret and volume — never a second tenant inside one.
@@ -824,13 +870,18 @@ inside a changeset's payload are relay-independent (ADR 0010) — moving opaque 
 relays and letting *replicas* apply them later through the ordinary per-column merge **is** the
 reconciliation.
 
-- **`OcptRelayUpstreamClient`** (`packages/ocpt_sync_relay`) — a slim, pure-Dart client speaking two
+- **`OcptRelayUpstreamClient`** (`packages/ocpt_sync_relay`) — a slim, pure-Dart client speaking some
   of `OcptRelayServer`'s own routes against an upstream: `readChangesetsSince` and `appendChangeset`
   (carrying an optional `X-Ocpt-Enrolment-Secret` so the very first push can create the project on
   the upstream, exactly as a fresh pairing does). Snapshot routes are deliberately not spoken here —
   reconciliation never exchanges snapshots: the state a set relay's own morning snapshot covers is
   exactly what the prep relay already held when the project was handed to it, so the only new work a
-  reconciliation ever moves is the day's changesets, all sitting above that snapshot.
+  reconciliation ever moves is the day's changesets, all sitting above that snapshot. It also
+  speaks the blob routes (`putBlob`, `getBlob`, `hasBlob`, `listBlobs`), which answer an
+  `OcptRelayBlobStatus` instead of throwing: `ok`, `unknownBlob` (a relay that knows blobs does not
+  hold this one), `payloadTooLarge`, `quotaExceeded`, and `unsupported` — a `404` that is none of
+  this relay's own errors (no `OcptSyncError` body, no `X-Ocpt-Error` header), which is how an
+  older relay's router answers a route it does not have. Any other failure throws as before.
 - **`OcptRelayReconciler.reconcileProject`** — push then pull against one `OcptRelayStore` and one
   upstream, both directions deduped by `changesetId`. Per-upstream cursors
   (`reconcile_cursors(upstream, projectId, pushCursor, pullCursor)`, a relay-local table, never
@@ -838,13 +889,69 @@ reconciliation.
   dedup on both ends is the real safety net when a cursor is stale or absent, so reconciling twice,
   or against a cursor reset to zero, converges to the same state as reconciling once. It returns how
   many changesets were genuinely new on each side this run, careful not to double-count a changeset
-  this same run both pushed and then read back as an echo of its own push.
+  this same run both pushed and then read back as an echo of its own push. After the changesets it
+  reconciles **blobs**: it lists the blob ids each side holds, then copies each side's missing
+  ones across, both ways (`GET` then `PUT`; the bytes are re-hashed before a pulled blob is stored).
+  A blob a side refuses (over its cap or quota) is counted as refused and left for the next run
+  without stopping the others. An upstream that does not know blobs is skipped for blobs only —
+  the changesets reconcile as ever — and the result says so (`blobsSupported` false).
 - **The CLI** — `bin/ocpt_sync_relay.dart` gains a `reconcile` subcommand
   (`runReconcileCommand`/`parseReconcileInvite`): `--invite '<ocpt://join…>'` (the same invite string
   the sharing screen's QR carries, parsed locally since the app's own `OcptRelayInvite` is not
   reachable from this pure-Dart package) or the trio `--upstream/--project/--token`, plus `--db-path`
   (defaulting as `serve` does) and an optional `--enrolment-secret` for a project the upstream has
-  never seen. It opens the local store, runs the reconciler once, and prints `pushed N, pulled M`.
+  never seen. It opens the local store, runs the reconciler once, and prints
+  `pushed N, pulled M`, then a line for the blobs (`blobs pushed N, pulled M`, with a refused
+  count when there is one, or `blobs skipped` against an older upstream).
+
+## Owned files travel as blobs
+
+Why the relay carries files at all, and why it stays blind to them, is ADR 0043.
+
+The files an owned asset points at (`assets.path` relative, with `contentDigest` and
+`thumbnailDigest`: the continuity photos, ADR 0039) do not travel in a changeset: the row does, the
+bytes go through the transport's blob calls (`OcptRemoteStorage.putBlob`, `getBlob`, `hasBlob`,
+`listBlobs`, answering an `OcptBlobStatus`: `ok`, `unknownBlob`, `unsupported`, `payloadTooLarge`,
+`quotaExceeded`, `rejected`, `unreachable`). The blob id is the digest of the file.
+`OcptRelayRemoteStorage` speaks the relay routes above, telling the `404` of a relay that knows
+blobs and does not hold this one (`unknownBlob` in the body, or in `X-Ocpt-Error` for a `HEAD`)
+from the `404` of an older relay with no such route (`unsupported`); `OcptFolderRemoteStorage` keeps
+them in a `blobs/` folder, checking the digest as the relay does.
+
+`OcptAssetTransferService` (`lib/managers/sync/services/`) moves them and knows nothing of what a
+file shows. `OcptSyncManager.startSyncSession` builds one beside the session and the presence
+service when it is given the project file path, and stops it with them.
+
+- **On add** — `announceAssetAdded` (called by the mode once the row is written): the thumbnail
+  goes up, then the session's `pushLocalEditsNow` sends the row, then the image goes up, so that a
+  device receiving the row finds its thumbnail already on the relay.
+- **On receive** — the table of assets is watched: every thumbnail whose file is missing is
+  fetched. A relay that does not hold it yet answers `unknownBlob`; the fetch is tried again after
+  2, 5 and 15 s, then at each ping of new work (a stored blob pings the relay's subscribers).
+  Images are fetched ahead for the assets the mode names (`prefetchAssets`: the photos of the day's
+  sequences) and on demand (`requestAssetImage`: opening the viewer); an image asked for is wanted
+  again at each ping.
+- **On connection** — the manager runs `catchUp` each time the session reaches "in sync" after
+  not being so: the relay's `listBlobs` says which files it lacks, which are uploaded (thumbnails
+  first, by any device that holds them), and what is wanted and missing here is fetched. A listing
+  that is `unsupported` marks the relay as carrying no photos and stops every transfer until the
+  next catch-up.
+
+A downloaded file is kept only if it hashes to its digest (`OcptOnSetPhotoStore.writeDownloaded`:
+temporary name, then rename). Nothing blocks the interface and nothing is thrown: a failure is a
+row of `asset_blob_transfers` (`digest`, `uploadedAt`, `lastAttemptAt`, `attempts`, `failure`),
+local like the delivery cursors, out of the version payload and its digest. "Downloaded" is the
+presence of the file; "uploaded" is `uploadedAt`, which a catch-up resets for a blob a relay no
+longer lists, so a re-pointed project sends its files again.
+
+`OcptAssetTransferReader` turns files, rows and the service's live state into the
+`OcptAssetTransferOverview` a screen shows (`ocptAssetTransferStateOf` decides each state, see
+[`on-set.md`](on-set.md)); `OcptSyncManager.describeAssetTransfers` answers it, with "not shared"
+for a project that has no session, and `assetTransferChanges` announces that it moved.
+
+**A snapshot leaves these files out.** `OcptSnapshotService` asks the package service to skip the
+files of owned assets that carry a `contentDigest`: a joining device gets the rows, then downloads
+the files through its own transfer service. The portable `.ocptz` export still carries them.
 
 ## Re-pointing to another relay
 
@@ -906,7 +1013,8 @@ stream seeded like `OcptSyncSession.status` (`stopped` / `starting` /
    session, which is also what starts presence.
 5. Computes the advertised `lanBaseUri` from the first non-loopback IPv4 the interface ranking
    (`rankLanAddresses`, which pushes VPN/virtual adapters last) offers — the panel's dropdown lets a
-   person pick another — falling back to loopback, with a logged warning, when none exists.
+   person pick another, which a change of port keeps — falling back to loopback, with a logged
+   warning, when none exists.
 
 A failure at any step tears down whatever was already opened and reports `OcptRelayHostFailed`
 rather than throwing — a bring-up failure is a state to render, exactly like `OcptSyncStatus`.
@@ -966,7 +1074,9 @@ Sync is invisible when it works; the visible surface is deliberately small.
   `OcptSyncFlowStatus` of `rejected` or `unreachable`, which the bloc turns into its `pairingFailed`
   flag). ② *Invite* then shows the QR the crew scans, the relay address, the masked
   token, a **copy-the-invite-link** button, and a *stop sharing* that goes through
-  `OcptConfirmDialog` into `unpairProject`.
+  `OcptConfirmDialog` into `unpairProject`. A project hosted on this machine is paired with
+  `localhost`, which no other device reaches: its ② *Invite* shows a card sending the crew to
+  "Host on this machine" in place of the QR and the link, and the screen opens on that segment.
 - **Joining (the Join screen, `lib/ui/pages/joining/`)** — reached from the Home toolbar,
   carrying no open-project guard since joining is how a project comes to exist locally. A camera scan
   on a tablet (`mobile_scanner`, instantiated only on mobile) or a pasted **invite link** on desktop

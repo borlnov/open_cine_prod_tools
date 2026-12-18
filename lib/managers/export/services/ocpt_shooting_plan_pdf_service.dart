@@ -177,6 +177,7 @@ class OcptShootingPlanPdfService extends AbsOcptService {
       presenceMark: labels.presenceMark,
       peopleLabel: labels.peopleLabel,
       sequenceRowPrefix: labels.sequenceRowPrefix,
+      soundOnlyWord: labels.soundOnlyWord,
       emptyValue: ocptScheduleEmptyValue,
       crewPositionLabelById: labels.crewPositionLabels,
       elementCategoryLabels: labels.elementCategoryLabels,

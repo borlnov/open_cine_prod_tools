@@ -203,6 +203,7 @@ void main() {
           onSequenceSelected: (_) {},
           onShotSelected: (_) {},
           onShotCreated: null,
+          onSoundOnlyCreated: null,
           onOrphanedShotDeleted: null,
         );
 

@@ -37,6 +37,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_lis
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_copy_blocking_candidate.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_copy_blocking_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_scenario_coverage_export_dialog.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_delete_confirmation.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_centre.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_conflict_host.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_inspector_dock.dart';
@@ -67,7 +68,7 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog_result.dart'
 /// selected sequence's shot table in the centre, and the tabbed shot inspector on the right.
 ///
 /// While a project version is being previewed, the mode shows that version's shot list instead of
-/// the working copy's, and shows it read-only: everything that would write — `+ Shot`, the orphan
+/// the working copy's, and shows it read-only: everything that would write — `+ Add`, the orphan
 /// group's delete buttons, every inspector control, the deleted-character banners' two ways out —
 /// is withheld, and the shell carries the band naming the version. Browsing the sequences, reading
 /// a shot and exporting the workbook all stay available: none of them touches the project.
@@ -333,7 +334,7 @@ class _ShotListViewState extends State<_ShotListView> {
         title: tr.shotListExportXlsxTitle,
         description: tr.shotListExportXlsxDescription,
         formatLabel: "XLSX",
-        unavailableReason: unavailableReason,
+        unavailableReason: state.totalRowCount > 0 ? null : tr.shotListExportUnavailableReason,
       ),
       OcptWorkspaceExportEntry<OcptShotListExportDocument>(
         value: OcptShotListExportDocument.coverage,
@@ -624,7 +625,7 @@ class _ShotListViewState extends State<_ShotListView> {
     }
 
     final candidates = [
-      for (final shot in sequence.shots)
+      for (final shot in sequence.imageShots)
         if (shot.id != destinationShotId)
           OcptFloorPlanCopyBlockingCandidate(shotId: shot.id, shotCode: shot.code),
     ];
@@ -889,22 +890,12 @@ class _ShotListViewState extends State<_ShotListView> {
     storyboardBloc.add(OcptShotListAnnotationDeletionRequestedEvent(annotationId: annotationId));
   }
 
-  /// Show the delete confirmation dialog, then dispatch the deletion request if the user
-  /// confirmed it.
+  /// Ask `ocptConfirmShotDeletion` whether [shot] may be deleted, then dispatch the request.
   Future<void> _handleDeleteRequested(BuildContext context, OcptShot shot) async {
     final bloc = context.read<OcptShotListBloc>();
-    final tr = Tr.of(context);
-    final confirmed = await OcptConfirmDialog.show(
-      context,
-      title: tr.shotListDeleteConfirmTitle,
-      message: tr.shotListDeleteConfirmMessage(shot.code),
-      cancelLabel: tr.shotListDeleteConfirmCancelAction,
-      confirmLabel: tr.shotListDeleteConfirmDeleteAction,
-    );
-    if (confirmed != true) {
-      return;
-    }
-    if (!context.mounted) {
+    final takeCount = bloc.state.snapshot?.takeCountByShotId[shot.id] ?? 0;
+    final confirmed = await ocptConfirmShotDeletion(context, shot, takeCount: takeCount);
+    if (!confirmed || !context.mounted) {
       return;
     }
 

@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
@@ -21,6 +22,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_check_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_difficulty_axis.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_column.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_editable_field.dart';
+import 'package:open_cine_prod_tools/types/ocpt_shot_list_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_bloc.dart';
@@ -474,6 +476,72 @@ void main() {
 
     inspector.add(OcptShotListShotCharacterToggledEvent(shotId: shotId, roleId: leaRoleId));
     state = await waitForState(mode, (state) => state.selectedShot!.characters.isEmpty);
+
+    await closeAll(inspector, mode);
+  });
+
+  test(
+    'no sound writes a sound difficulty of 0 and with sound restores the remembered one',
+    () async {
+      await writeScreenplay(dialogueText);
+
+      final mode = buildBloc();
+      final inspector = buildInspector(mode);
+      await waitForState(mode, (state) => !state.isLoading);
+
+      mode.add(const OcptShotListShotCreationRequestedEvent());
+      var state = await waitForState(mode, (state) => state.totalShotCount == 1);
+      final shotId = state.selectedShotId!;
+
+      inspector.add(
+        OcptShotListShotDifficultyChangedEvent(
+          shotId: shotId,
+          axis: OcptShotDifficultyAxis.sound,
+          value: 4,
+        ),
+      );
+      await waitForState(mode, (state) => state.selectedShot!.difficultySound == 4);
+
+      inspector.add(OcptShotListShotMosChangedEvent(shotId: shotId, isMos: true));
+      state = await waitForState(mode, (state) => state.selectedShot!.isMos);
+      expect(state.selectedShot!.difficultySound, 0);
+      expect(inspector.state.soundDifficultiesBeforeMos, {shotId: 4});
+
+      inspector.add(OcptShotListShotMosChangedEvent(shotId: shotId, isMos: false));
+      state = await waitForState(mode, (state) => !state.selectedShot!.isMos);
+      expect(state.selectedShot!.difficultySound, 4);
+      expect(inspector.state.soundDifficultiesBeforeMos, isEmpty);
+
+      await closeAll(inspector, mode);
+    },
+  );
+
+  test('with sound leaves the sound difficulty at 0 when nothing is remembered', () async {
+    await writeScreenplay(dialogueText);
+
+    final mode = buildBloc();
+    final inspector = buildInspector(mode);
+    await waitForState(mode, (state) => !state.isLoading);
+
+    mode.add(const OcptShotListShotCreationRequestedEvent());
+    var state = await waitForState(mode, (state) => state.totalShotCount == 1);
+    final shotId = state.selectedShotId!;
+    final database = projectsManager.currentProject!.database;
+
+    // A shot that was already without sound, with a rating, when the inspector opened.
+    final written = await projectsManager.shotListService.updateShot(
+      database: database,
+      shotId: shotId,
+      isMos: const Value(true),
+      difficultySound: const Value(3),
+    );
+    expect(written.isError, isFalse);
+    await mode.reload({OcptShotListReloadScope.snapshot});
+    await waitForState(mode, (state) => state.selectedShot!.isMos);
+
+    inspector.add(OcptShotListShotMosChangedEvent(shotId: shotId, isMos: false));
+    state = await waitForState(mode, (state) => !state.selectedShot!.isMos);
+    expect(state.selectedShot!.difficultySound, 0);
 
     await closeAll(inspector, mode);
   });

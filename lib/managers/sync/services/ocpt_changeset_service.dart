@@ -546,6 +546,23 @@ class OcptChangesetService extends AbsOcptService {
         : OcptSequenceNumber(lowestParked.sequence - 1);
   }
 
+  /// Forget what this replica has exchanged with [relayId]: its delivery cursors and the changesets
+  /// parked from its log.
+  ///
+  /// A project freshly paired under a new project id starts an empty log, even on a relay this
+  /// replica already talked to under another id (a project unshared, then hosted again on the same
+  /// address): the cursors of the old log would hold back every edit from the push and skip the
+  /// first changesets of the new one, and the relay only creates a project on its first append.
+  Future<void> forgetRelay({required OcptProjectDatabase database, required String relayId}) =>
+      database.transaction(() async {
+        await (database.delete(
+          database.ocptSyncRelayCursorsTable,
+        )..where((table) => table.relayId.equals(relayId))).go();
+        await (database.delete(
+          database.ocptSyncParkedChangesetsTable,
+        )..where((table) => table.relayId.equals(relayId))).go();
+      });
+
   /// Forget the `local_erasures` of the people who have no fact and whose row is live and not
   /// blank.
   Future<void> _forgetRestoredErasures(OcptProjectDatabase database) async {

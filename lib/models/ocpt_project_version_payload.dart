@@ -200,6 +200,43 @@ class OcptProjectVersionPayload extends Equatable {
   /// between two floor plan symbols, tombstones included.
   final List<OcptFloorPlanArrowRow> floorPlanArrows;
 
+  /// The `takes` rows of the project: the takes of each shot, tombstones included.
+  final List<OcptTakeRow> takes;
+
+  /// The `recording_devices` rows of the project: the cameras and recorders of the crew, tombstones
+  /// included.
+  final List<OcptRecordingDeviceRow> recordingDevices;
+
+  /// The `recording_inputs` rows of the project: the microphones of the recorders, tombstones
+  /// included.
+  final List<OcptRecordingInputRow> recordingInputs;
+
+  /// The `media_cards` rows of the project: the physical cards of the crew, tombstones included.
+  final List<OcptMediaCardRow> mediaCards;
+
+  /// The `on_set_settings` rows of the project: the crew's choices about the on-set mode (none, or
+  /// the one row), tombstones included.
+  final List<OcptOnSetSettingsRow> onSetSettings;
+
+  /// The `media_loads` rows of the project: the reels of the devices, tombstones included.
+  final List<OcptMediaLoadRow> mediaLoads;
+
+  /// The `take_media` rows of the project: what each device recorded of each take, tombstones
+  /// included.
+  final List<OcptTakeMediaRow> takeMedia;
+
+  /// The `take_scenes` rows of the project: the sequences each sound-only take is attached to,
+  /// tombstones included.
+  final List<OcptTakeSceneRow> takeScenes;
+
+  /// The `take_tags` rows of the project: the notes of each take, one row per tag, tombstones
+  /// included.
+  final List<OcptTakeTagRow> takeTags;
+
+  /// The `on_set_notes` rows of the project: the continuity notes of the sequences and of the
+  /// shots, tombstones included.
+  final List<OcptOnSetNoteRow> onSetNotes;
+
   /// The `row_field_versions` stamps of the rows this payload carries.
   ///
   /// A restore rewinds the data, so it has to rewind the per-column stamps a merge resolves
@@ -326,6 +363,16 @@ class OcptProjectVersionPayload extends Equatable {
     required this.floorPlanSets,
     required this.floorPlanSymbols,
     required this.floorPlanArrows,
+    required this.takes,
+    required this.recordingDevices,
+    required this.recordingInputs,
+    required this.mediaCards,
+    required this.onSetSettings,
+    required this.mediaLoads,
+    required this.takeMedia,
+    required this.takeScenes,
+    required this.takeTags,
+    required this.onSetNotes,
     required this.rowFieldVersions,
     required this.pageSetup,
     required this.settingsJson,
@@ -371,6 +418,16 @@ class OcptProjectVersionPayload extends Equatable {
       "floorPlanSets: ${floorPlanSets.length}, "
       "floorPlanSymbols: ${floorPlanSymbols.length}, "
       "floorPlanArrows: ${floorPlanArrows.length}, "
+      "takes: ${takes.length}, "
+      "recordingDevices: ${recordingDevices.length}, "
+      "recordingInputs: ${recordingInputs.length}, "
+      "mediaCards: ${mediaCards.length}, "
+      "onSetSettings: ${onSetSettings.length}, "
+      "mediaLoads: ${mediaLoads.length}, "
+      "takeMedia: ${takeMedia.length}, "
+      "takeScenes: ${takeScenes.length}, "
+      "takeTags: ${takeTags.length}, "
+      "onSetNotes: ${onSetNotes.length}, "
       "rowFieldVersions: ${rowFieldVersions.length}, "
       "pageSetup: $pageSetup, currencyCode: $currencyCode, "
       "minimumRestMinutes: $minimumRestMinutes, screenplayLanguage: $screenplayLanguage, "
@@ -426,6 +483,16 @@ class OcptProjectVersionPayload extends Equatable {
     floorPlanSets,
     floorPlanSymbols,
     floorPlanArrows,
+    takes,
+    recordingDevices,
+    recordingInputs,
+    mediaCards,
+    onSetSettings,
+    mediaLoads,
+    takeMedia,
+    takeScenes,
+    takeTags,
+    onSetNotes,
     rowFieldVersions,
     pageSetup,
     settingsJson,

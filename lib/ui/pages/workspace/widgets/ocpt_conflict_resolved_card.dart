@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
+import 'package:open_cine_prod_tools/constants/ocpt_font_families.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
@@ -56,9 +56,7 @@ class OcptConflictResolvedCard extends StatelessWidget {
               Text(tr.conflictResultVersion, style: theme.textTheme.labelSmall),
               Text(
                 record.outcomeText,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontFamily: ocpt_theme.ocptMonospaceFontFamily,
-                ),
+                style: theme.textTheme.bodySmall?.copyWith(fontFamily: ocptMonospaceFontFamily),
               ),
             ],
             if (discarded.isNotEmpty) ...[
@@ -74,7 +72,7 @@ class OcptConflictResolvedCard extends StatelessWidget {
                     ? '${String.fromCharCodes(discarded.runes.take(240))}…'
                     : discarded,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  fontFamily: ocpt_theme.ocptMonospaceFontFamily,
+                  fontFamily: ocptMonospaceFontFamily,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),

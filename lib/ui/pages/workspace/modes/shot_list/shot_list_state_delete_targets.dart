@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:collection/collection.dart';
+import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_state.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
@@ -73,7 +74,8 @@ extension OcptShotListStateDeleteTargetsExtension on OcptShotListState {
     }
 
     final sequence = selectedSequence;
-    if (sequence is! OcptSceneShotSequence || sequence.shots.length < 2) {
+    final imageShots = sequence is OcptSceneShotSequence ? sequence.imageShots : const <OcptShot>[];
+    if (sequence is! OcptSceneShotSequence || imageShots.length < 2) {
       return null;
     }
 
@@ -83,10 +85,10 @@ extension OcptShotListStateDeleteTargetsExtension on OcptShotListState {
     if (targetShotId == null) {
       return null;
     }
-    final targetShot = sequence.shots.firstWhereOrNull((shot) => shot.id == targetShotId);
+    final targetShot = imageShots.firstWhereOrNull((shot) => shot.id == targetShotId);
 
     return (
-      otherShotCount: sequence.shots.length - 1,
+      otherShotCount: imageShots.length - 1,
       focusedShotCode: targetShot?.code ?? "",
       targetShotId: targetShotId,
     );

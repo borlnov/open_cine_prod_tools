@@ -1,0 +1,109 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
+import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
+import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
+
+/// What the crew decides about the shot as a whole, under the take: validate it, take its
+/// validation back, redo it, or make the shot looked at the current one.
+///
+/// A shot viewed without being the current one offers to become it; the current one that is not
+/// validated offers to be validated; a validated one offers to undo its validation and to redo it.
+/// A decision that writes is withheld, not disabled, when its callback is null (the read-only
+/// preview); [isOffered] tells whether any of them is left to show.
+class OcptOnSetShotDecision extends StatelessWidget {
+  /// The shot the decision is about.
+  final OcptShot shot;
+
+  /// Whether the shot is viewed rather than the one being shot.
+  final bool isConsulted;
+
+  /// Called to validate the shot, or null to withhold the gesture.
+  final VoidCallback? onValidateRequested;
+
+  /// Called to take the validation back, or null to withhold the gesture.
+  final VoidCallback? onUndoRequested;
+
+  /// Called to say the shot is to be redone, or null to withhold the gesture.
+  final VoidCallback? onRedoRequested;
+
+  /// Called to make the viewed shot the current one, or null to withhold the gesture.
+  final VoidCallback? onMakeCurrentRequested;
+
+  /// Tell whether the decision has something to show.
+  bool get isOffered => isConsulted
+      ? onMakeCurrentRequested != null
+      : (!_isValidated && onValidateRequested != null) ||
+            (_isValidated && (onUndoRequested != null || onRedoRequested != null));
+
+  /// Tell whether the shot is validated.
+  bool get _isValidated => shot.status == OcptShotStatus.shot;
+
+  /// Class constructor
+  const OcptOnSetShotDecision({
+    super.key,
+    required this.shot,
+    required this.isConsulted,
+    required this.onValidateRequested,
+    required this.onUndoRequested,
+    required this.onRedoRequested,
+    required this.onMakeCurrentRequested,
+  });
+
+  /// Build the decisions as a [Column] of buttons.
+  @override
+  Widget build(BuildContext context) {
+    final tr = Tr.of(context);
+    final metrics = OcptOnSetMetrics.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: metrics.gap,
+      children: [
+        if (isConsulted && onMakeCurrentRequested != null)
+          _OcptOnSetLargeButton(label: tr.onSetMakeCurrent, onPressed: onMakeCurrentRequested!)
+        else if (!isConsulted && !_isValidated && onValidateRequested != null)
+          _OcptOnSetLargeButton(
+            label: shot.isSoundOnly ? tr.onSetSoundOnlyValidate : tr.onSetValidateShot,
+            onPressed: onValidateRequested!,
+          ),
+        if (!isConsulted && _isValidated && onUndoRequested != null)
+          OutlinedButton(onPressed: onUndoRequested, child: Text(tr.onSetUndoValidation)),
+        if (!isConsulted && _isValidated && onRedoRequested != null)
+          OutlinedButton(onPressed: onRedoRequested, child: Text(tr.onSetRedoShot)),
+      ],
+    );
+  }
+}
+
+/// The full-width decision button, [OcptOnSetMetrics.large] high.
+class _OcptOnSetLargeButton extends StatelessWidget {
+  /// The label of the button.
+  final String label;
+
+  /// Called when the button is pressed.
+  final VoidCallback onPressed;
+
+  /// Class constructor
+  const _OcptOnSetLargeButton({required this.label, required this.onPressed});
+
+  /// Build the button as a [FilledButton] stretched to the width of its parent.
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: FilledButton(
+      style: ocptOnSetLargeButtonStyle(
+        OcptOnSetMetrics.of(context),
+        OcptOnSetTypography.of(context),
+      ),
+      onPressed: onPressed,
+      child: Text(label),
+    ),
+  );
+}

@@ -236,7 +236,7 @@ their sets, the elements catalogue, and the two documents the mode prints.
   it holds without refusing it (`ocptEmailFormatError`, `ocptCostCentsOf`, the coordinates): the
   sheets autosave as they are typed, so a field that refused an incomplete value would refuse
   nearly every keystroke.
-  Each sheet ends on its own `Delete this …` action (`OcptResourcesDeleteAction`, which only asks),
+  Each sheet ends on its own `Delete this …` action (`OcptDeleteAction`, which only asks),
   and the four of them are answered by one `OcptConfirmDialog` opened by the mode, as in the shot
   list and the breakdown; only the wording differs, and it is the caller's. The removed-role
   banner is the one exception: it deletes straight away, being that question itself.

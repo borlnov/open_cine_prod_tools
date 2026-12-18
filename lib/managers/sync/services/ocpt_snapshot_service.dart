@@ -20,7 +20,10 @@ import 'package:uuid/uuid.dart';
 /// called: the join flow, the first append to an empty relay and a restore's publish all need a
 /// project turned into bytes and back.
 ///
-/// **The snapshot payload is the portable project package, unchanged.** [OcptProjectPackageService]
+/// **The snapshot payload is the portable project package**, less the files of the owned assets
+/// whose row carries a digest (the continuity photos): a device that joins gets their rows and
+/// downloads the files by digest through its own `OcptAssetTransferService`, so a snapshot stays
+/// the size of the data. [OcptProjectPackageService]
 /// already zips a project's `.ocpt` and every file it references into one archive somebody can
 /// send — that archive *is* the opaque snapshot `OcptRemoteStorage` carries, so this service is
 /// nothing but byte↔file plumbing around it over a scratch temporary directory: [buildSnapshot]
@@ -89,6 +92,7 @@ class OcptSnapshotService extends AbsOcptService {
         projectName: projectName,
         appVersion: appVersion,
         exportedAt: exportedAt ?? DateTime.now(),
+        leavesOutDigestedFiles: true,
       );
       if (written.status != OcptProjectPackageStatus.ok) {
         logger.e("A project could not be packaged into a snapshot: ${written.status.name}");

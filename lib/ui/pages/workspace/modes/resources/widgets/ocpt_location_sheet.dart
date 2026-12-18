@@ -20,11 +20,11 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_location_sheet_permit_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_location_sheet_photos_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_location_sheet_sets_card.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_delete_action.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_inspector_group.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_delete_action.dart';
 
 /// The share of the sheet's top row the address card takes, against the permit card's own — the
 /// mock-up's `1.3fr 1fr`, expressed as the two integers a [Row]'s flex takes.
@@ -342,7 +342,7 @@ class OcptLocationSheet extends StatelessWidget {
           ),
           if (!isReadOnly) ...[
             const SizedBox(height: 20),
-            OcptResourcesDeleteAction(
+            OcptDeleteAction(
               label: tr.resourcesLocationDeleteAction,
               onDeleteRequested: onDeleteRequested,
             ),

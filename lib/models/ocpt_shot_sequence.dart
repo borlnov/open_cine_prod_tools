@@ -27,20 +27,41 @@ sealed class OcptShotSequence extends Equatable {
   /// below it); this is the stable key it uses instead.
   String get id;
 
-  /// Get the number of shots in this sequence.
-  int get shotCount => shots.length;
+  /// Get the image shots of this sequence, in display order: [shots] without its planned
+  /// sound-only takes, which have no camera. What the camera sides read (the floor plan, the
+  /// storyboard, the scenario coverage) walks this list.
+  List<OcptShot> get imageShots => [
+    for (final shot in shots)
+      if (!shot.isSoundOnly) shot,
+  ];
 
-  /// Get the mean [OcptShot.averageDifficulty] across this sequence's shots, or 0 if it has none.
+  /// Get the planned sound-only takes of this sequence, in display order.
+  List<OcptShot> get soundOnlyShots => [
+    for (final shot in shots)
+      if (shot.isSoundOnly) shot,
+  ];
+
+  /// Get the number of image shots in this sequence: its planned sound-only takes are counted
+  /// apart ([soundOnlyCount]), since they are not shots of the film.
+  int get shotCount => shots.length - soundOnlyCount;
+
+  /// Get the number of planned sound-only takes in this sequence.
+  int get soundOnlyCount => shots.where((shot) => shot.isSoundOnly).length;
+
+  /// Get the mean [OcptShot.averageDifficulty] across this sequence's image shots, or 0 if it has
+  /// none.
   double get averageDifficulty {
-    if (shots.isEmpty) {
+    final images = imageShots;
+    if (images.isEmpty) {
       return 0;
     }
-    return shots.map((shot) => shot.averageDifficulty).reduce((a, b) => a + b) / shots.length;
+    return images.map((shot) => shot.averageDifficulty).reduce((a, b) => a + b) / images.length;
   }
 
-  /// Get the number of shots in this sequence not yet marked [OcptShotStatus.shot] (a shot still
-  /// [OcptShotStatus.toShoot] or awaiting an [OcptShotStatus.retake] both still need shooting).
-  int get shotsLeftToShoot => shots.where((shot) => shot.status != OcptShotStatus.shot).length;
+  /// Get the number of image shots in this sequence not yet marked [OcptShotStatus.shot] (a shot
+  /// still [OcptShotStatus.toShoot] or awaiting an [OcptShotStatus.retake] both still need
+  /// shooting).
+  int get shotsLeftToShoot => imageShots.where((shot) => shot.status != OcptShotStatus.shot).length;
 
   /// Class constructor
   const OcptShotSequence({required this.shots});
