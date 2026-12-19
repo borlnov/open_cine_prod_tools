@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -185,6 +185,18 @@ void main() {
     expect(find.text(tr.onSetContinuityPhoto), findsWidgets);
     await harness.tap(tester, find.byType(Image).first);
     expect(find.byType(OcptOnSetPhotoViewer), findsOneWidget);
+
+    // So it does by the system back and by Escape, neither of which leaves the continuity view.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(OcptOnSetPhotoViewer), findsNothing);
+    expect(find.text(tr.onSetContinuityPhoto), findsWidgets);
+    await harness.tap(tester, find.byType(Image).first);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(OcptOnSetPhotoViewer), findsNothing);
+    expect(find.text(tr.onSetContinuityPhoto), findsWidgets);
+    await harness.tap(tester, find.byType(Image).first);
 
     await harness.tap(tester, find.byTooltip(tr.onSetPhotoDeleteTooltip));
     expect(find.text(tr.onSetDeletePhotoTitle), findsOneWidget);

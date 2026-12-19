@@ -131,6 +131,7 @@ class _OcptOnSetScriptReaderState extends State<OcptOnSetScriptReader> {
           startLabelHeight: widget.passageLabel == null ? 0 : _ocptOnSetScriptLabelHeight,
         );
         _geometry = geometry;
+        final viewportHeight = constraints.maxHeight;
         if (!_hasOpened) {
           _hasOpened = true;
           WidgetsBinding.instance.addPostFrameCallback((_) => _open());
@@ -138,6 +139,7 @@ class _OcptOnSetScriptReaderState extends State<OcptOnSetScriptReader> {
 
         return ListView.builder(
           controller: _controller,
+          padding: EdgeInsets.only(bottom: _trailingRoomOf(geometry, viewportHeight)),
           itemCount: widget.script.items.length,
           itemExtentBuilder: (index, dimensions) => geometry.heightOf(index),
           itemBuilder: (context, index) {
@@ -163,6 +165,24 @@ class _OcptOnSetScriptReaderState extends State<OcptOnSetScriptReader> {
     );
   }
 
+  /// Get the room left under the text for a list [viewportHeight] high, so that the line the reader
+  /// opens at reaches the top even when little text follows it.
+  double _trailingRoomOf(OcptOnSetScriptGeometry geometry, double viewportHeight) => math.max(
+    0,
+    viewportHeight - (geometry.totalHeight - geometry.offsetOf(widget.script.openingItemIndex)),
+  );
+
+  /// Get the offset the item at [index] is reached at, kept within what can be scrolled.
+  ///
+  /// The extent is worked out from [geometry]: the one the list tells is only an estimate until its
+  /// last line has been laid out, and stops short of it.
+  double _reachableOffsetOf(OcptOnSetScriptGeometry geometry, int index) {
+    final viewport = _controller.position.viewportDimension;
+    final extent = geometry.totalHeight + _trailingRoomOf(geometry, viewport) - viewport;
+
+    return math.min(geometry.offsetOf(index), math.max(0, extent));
+  }
+
   /// Measure the width of a glyph of [style], the font being fixed-pitch.
   double _glyphWidthOf(TextStyle style) {
     final painter = TextPainter(
@@ -183,8 +203,7 @@ class _OcptOnSetScriptReaderState extends State<OcptOnSetScriptReader> {
       return;
     }
 
-    final target = geometry.offsetOf(widget.script.openingItemIndex);
-    _controller.jumpTo(math.min(target, _controller.position.maxScrollExtent));
+    _controller.jumpTo(_reachableOffsetOf(geometry, widget.script.openingItemIndex));
     _reportView();
   }
 
@@ -196,8 +215,11 @@ class _OcptOnSetScriptReaderState extends State<OcptOnSetScriptReader> {
       return;
     }
 
-    final target = math.min(geometry.offsetOf(index), _controller.position.maxScrollExtent);
-    _controller.animateTo(target, duration: const Duration(milliseconds: 250), curve: Curves.ease);
+    _controller.animateTo(
+      _reachableOffsetOf(geometry, index),
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.ease,
+    );
   }
 
   /// Tell the sheet which sequence is being read and whether the passage is on screen, when that

@@ -2,10 +2,20 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_script.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_reload_scope.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_takes_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_text_sheet.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
@@ -42,6 +52,8 @@ void main() {
     int current = 0,
     bool hasTake = true,
     bool hasCharacter = false,
+    bool isDesignated = true,
+    Size? size,
   }) async {
     if (text != null) {
       await harness.projectsManager.screenplayService
@@ -88,11 +100,17 @@ void main() {
     }
 
     final dayId = await harness.seedDayWithShots(_day, shotIds);
-    await harness.designate(dayId, shotIds[current]);
+    if (isDesignated) {
+      await harness.designate(dayId, shotIds[current]);
+    }
     if (hasTake) {
       await harness.seedTake(dayId, shotIds[current]);
     }
-    await harness.mount(tester);
+    if (size == null) {
+      await harness.mount(tester);
+    } else {
+      await harness.mount(tester, size: size, metrics: OcptOnSetMetrics.pointer, isMobile: false);
+    }
 
     return shotIds;
   }
@@ -180,14 +198,127 @@ void main() {
     expect(tags.single.roleId, roles.firstWhere((role) => role.name == "SAM").id);
   });
 
-  testWidgets('a shot with no take offers no note of a text change', (tester) async {
-    await openOnShots(tester, hasTake: false);
+  testWidgets('a change of the text noted on the ready take saves it with its tag', (tester) async {
+    await openOnShots(tester, hasTake: false, hasCharacter: true);
     final tr = harness.trOf(tester);
+    await harness.tap(tester, find.text(tr.onSetTextAccess));
+
+    await harness.tap(tester, find.text(tr.onSetScriptNoteTextChange));
+    await harness.pumpUntil(
+      tester,
+      () => find.text(tr.onSetTagPhraseLineForgotten).evaluate().isNotEmpty,
+    );
+    expect(await harness.readTakes(), isEmpty);
+    await tester.tap(find.text(tr.onSetTagPhraseLineForgotten));
+    await harness.pumpUntil(tester, () => find.text(tr.onSetNotesWho).evaluate().isNotEmpty);
+    await tester.tap(find.text("SAM"));
+    await harness.pumpUntil(tester, () => find.text(tr.onSetNotesWho).evaluate().isEmpty);
+
+    final takes = await harness.readTakes();
+    expect(takes.single.takeNumber, 1);
+    final tags = await harness.database.select(harness.database.ocptTakeTagsTable).get();
+    expect(tags.single.takeId, takes.single.id);
+  });
+
+  testWidgets('a shot only looked at offers no note of a text change while it has no take', (
+    tester,
+  ) async {
+    await openOnShots(tester);
+    final tr = harness.trOf(tester);
+    await harness.tap(tester, find.text(tr.onSetNextUpTitle).last);
+    await harness.tap(tester, find.textContaining("1/2").last);
 
     await harness.tap(tester, find.text(tr.onSetTextAccess));
 
     expect(find.byType(OcptOnSetTextSheet), findsOneWidget);
     expect(find.text(tr.onSetScriptNoteTextChange), findsNothing);
+  });
+
+  testWidgets('the column follows the shot shown, and stays put when only the text changes', (
+    tester,
+  ) async {
+    await openOnShots(tester, text: _longScreenplay, size: const Size(1400, 900));
+    final tr = harness.trOf(tester);
+    expect(find.textContaining("Hello there."), findsOneWidget);
+    expect(find.text("Action line number 0."), findsNothing);
+
+    await harness.tap(
+      tester,
+      find.descendant(of: find.byType(OcptOnSetNextUpPanel), matching: find.textContaining("1/2")),
+    );
+    expect(find.text("Action line number 0."), findsOneWidget);
+    expect(find.text(tr.onSetScriptNoPassage), findsOneWidget);
+
+    // The reader was moved by hand: a new edition of the text leaves it where it is.
+    final list = find.descendant(
+      of: find.byType(OcptOnSetTextSheet),
+      matching: find.byType(ListView),
+    );
+    await tester.drag(list, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    final controller = tester.widget<ListView>(list).controller!;
+    final offset = controller.offset;
+    expect(offset, greaterThan(0));
+    await harness.projectsManager.screenplayService
+        .saveScreenplayText(
+          database: harness.database,
+          screenplayId: harness.screenplayId,
+          fountainText: _longScreenplay.replaceFirst("Action two.", "Action three."),
+          snapshotReason: OcptSnapshotReason.manual,
+        )
+        .okOrFail;
+    OcptOnSetTextSheet sheet() =>
+        tester.widget<OcptOnSetTextSheet>(find.byType(OcptOnSetTextSheet));
+    Iterable<String> printed() =>
+        sheet().script.items.whereType<OcptOnSetScriptBlockItem>().map((item) => item.printed);
+    final bloc = tester.element(find.byType(OcptOnSetTextSheet)).read<OcptOnSetBloc>();
+    unawaited(bloc.reload(OcptOnSetReloadScope.values.toSet()));
+    await harness.pumpUntil(tester, () => printed().contains("Action three."));
+    expect(tester.widget<ListView>(list).controller, same(controller));
+    expect(controller.offset, offset);
+  });
+
+  for (final size in [const Size(1400, 900), const Size(390, 844)]) {
+    testWidgets('the passage reaches the top near the end of the text, at ${size.width}', (
+      tester,
+    ) async {
+      final text = _longScreenplay.substring(0, _longScreenplay.indexOf("EXT. GARDEN"));
+      await openOnShots(tester, text: text, size: size);
+      if (size.width < 720) {
+        await harness.tap(tester, find.text(harness.trOf(tester).onSetTextAccess));
+      }
+
+      final list = tester.getRect(
+        find.descendant(of: find.byType(OcptOnSetTextSheet), matching: find.byType(ListView)),
+      );
+      // The passage starts with the name over the line, which is the last of the text.
+      final top = tester.getRect(find.textContaining("SAM").last).top;
+      expect(top - list.top, inInclusiveRange(0, 30));
+    });
+  }
+
+  testWidgets('the note of a text change is whole in the largest text size', (tester) async {
+    await openOnShots(tester, size: const Size(1180, 820));
+    final tr = harness.trOf(tester);
+    final bloc = tester.element(find.byType(OcptOnSetTextSheet)).read<OcptOnSetBloc>();
+    bloc.add(const OcptOnSetTextSizeSelectedEvent(textSize: OcptOnSetTextSize.extraLarge));
+    await harness.pumpUntil(tester, () => bloc.state.textSize == OcptOnSetTextSize.extraLarge);
+    await tester.pumpAndSettle();
+
+    final label = find.text(tr.onSetScriptNoteTextChange);
+    final button = find.ancestor(of: label, matching: find.byType(FilledButton));
+    // The button is free to take the width of the column, not a share of it.
+    final column = tester.getRect(find.byType(OcptOnSetTextSheet));
+    expect(tester.getRect(button).width, greaterThan(column.width * 0.75));
+  });
+
+  testWidgets('nothing is said of a passage while no shot is shown', (tester) async {
+    await openOnShots(tester, size: const Size(1400, 900), isDesignated: false);
+    final tr = harness.trOf(tester);
+
+    expect(find.byType(OcptOnSetTextSheet), findsOneWidget);
+    expect(find.text(tr.onSetNoCurrentShot), findsOneWidget);
+    expect(find.text(tr.onSetScriptNoPassage), findsNothing);
   });
 
   testWidgets('the sheet grows to the full height when its header is dragged up', (tester) async {

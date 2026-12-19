@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
@@ -81,11 +82,15 @@ void main() {
         final ex = tester.takeException();
         expect(ex, isNull, reason: "$access ${(ex as FlutterError?)?.toStringDeep()}");
 
-        // Its access closes it, and so does the system back.
+        // Its access closes it, and so do the system back and the Escape key.
         await harness.tap(tester, find.text(access).last);
         expect(find.byKey(const ValueKey('on-set-drawer-surface')), findsNothing);
         await harness.tap(tester, find.text(access).last);
         await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('on-set-drawer-surface')), findsNothing);
+        await harness.tap(tester, find.text(access).last);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
         expect(find.byKey(const ValueKey('on-set-drawer-surface')), findsNothing);
       }

@@ -148,12 +148,12 @@ class OcptOnSetDaySheet extends StatelessWidget {
                                     ocptOnSetSmallLabelStyle(OcptOnSetTypography.of(context)),
                                   ),
                                   onPressed: () => onTextSizeSelected(size),
-                                  child: Text(_labelOf(tr, size)),
+                                  child: Text(_labelOf(tr, size), textAlign: TextAlign.center),
                                 )
                               : OutlinedButton(
                                   style: ocptOnSetSmallLabelStyle(OcptOnSetTypography.of(context)),
                                   onPressed: () => onTextSizeSelected(size),
-                                  child: Text(_labelOf(tr, size)),
+                                  child: Text(_labelOf(tr, size), textAlign: TextAlign.center),
                                 ),
                         ),
                     ],

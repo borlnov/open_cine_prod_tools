@@ -354,6 +354,10 @@ void main() {
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
       },
+      'the Escape key': (tester, tr) async {
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+      },
       'the cross': (tester, tr) =>
           harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip).last),
       'another access': (tester, tr) => harness.tap(tester, find.text(tr.onSetTakesAccess).last),
@@ -392,6 +396,25 @@ void main() {
     }
   });
 
+  testWidgets('holding the Escape key asks about a draft once', (tester) async {
+    await open(tester);
+    final tr = harness.trOf(tester);
+    await harness.tap(tester, find.text(tr.onSetContinuityAccess).last);
+    await harness.tap(tester, find.text(tr.onSetContinuityNote).last);
+    await tester.enterText(find.byType(TextField), 'Scarf on the left');
+    await tester.pump();
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(OcptConfirmDialog), findsOneWidget);
+    await harness.tap(tester, find.text(tr.onSetCancelAction));
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(OcptConfirmDialog), findsNothing);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.escape);
+    expect(find.byType(OcptOnSetNoteSheet), findsOneWidget);
+  });
+
   group('the notes sheet', () {
     final ways = <String, Future<void> Function(WidgetTester, Tr)>{
       'the scrim': (tester, tr) async {
@@ -405,6 +428,10 @@ void main() {
       },
       'the system back': (tester, tr) async {
         await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      },
+      'the Escape key': (tester, tr) async {
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
       },
       'the cross': (tester, tr) =>

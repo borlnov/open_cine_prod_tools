@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_draft_guard.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_overlays.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_panel_content.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_exits.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_frame.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_area.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_text_panel.dart';
@@ -94,7 +95,11 @@ class _OcptOnSetBarredDayState extends State<OcptOnSetBarredDay> {
             Positioned.fill(
               child: Material(
                 color: Theme.of(context).colorScheme.surface,
-                child: OcptOnSetPanelContent(state: state),
+                child: OcptOnSetClosableSheet(
+                  panel: panel,
+                  onClosedFallback: close,
+                  child: OcptOnSetPanelContent(state: state),
+                ),
               ),
             )
           else if (panel != OcptOnSetPanel.none)

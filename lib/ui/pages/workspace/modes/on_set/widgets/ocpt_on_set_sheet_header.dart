@@ -13,8 +13,8 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 /// closes, has no [onClosed] and no button.
 ///
 /// The actions and the cross are bordered squares. In a framed sheet the header registers what its
-/// cross does with the frame, so that the scrim, a drag down and the system back close it the same
-/// way, and a drag down on the header closes it.
+/// cross does with the frame, so that the scrim, a drag down, the system back and Escape close it
+/// the same way, and a drag down on the header closes it.
 class OcptOnSetSheetHeader extends StatelessWidget {
   /// The title of the sheet.
   final String title;

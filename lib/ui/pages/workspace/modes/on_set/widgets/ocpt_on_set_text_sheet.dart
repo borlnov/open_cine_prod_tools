@@ -29,6 +29,10 @@ class OcptOnSetTextSheet extends StatefulWidget {
   /// The text of the episode, with the passage marked.
   final OcptOnSetScript script;
 
+  /// The id of the shot whose text is read, or null for none: the reader opens again on the passage
+  /// when it changes, and stays where it was scrolled to when only the text does.
+  final String? shotId;
+
   /// The words over the passage and on the chip taking back to it (`Shot 2/3`), or null for a shot
   /// the text does not number.
   final String? shotLabel;
@@ -55,6 +59,7 @@ class OcptOnSetTextSheet extends StatefulWidget {
   const OcptOnSetTextSheet({
     super.key,
     required this.script,
+    required this.shotId,
     required this.shotLabel,
     required this.stateLine,
     required this.emptyLine,
@@ -102,8 +107,8 @@ class _OcptOnSetTextSheetState extends State<OcptOnSetTextSheet> {
     final heading = script.sequences.isEmpty
         ? tr.onSetTextAccess
         : script.sequences[math.min(_sequenceIndex, script.sequences.length - 1)].heading;
-    final hasPassage = script.passageItemIndex != null;
     final label = widget.shotLabel;
+    final hasChip = script.passageItemIndex != null && !_isPassageInView && label != null;
     OcptOnSetSheetScope.maybeOf(context)
       ?..register(widget.onClosed)
       ..drag = OcptOnSetSheetDrag(onUpdated: _dragUpdated, onEnded: _dragEnded);
@@ -184,6 +189,7 @@ class _OcptOnSetTextSheetState extends State<OcptOnSetTextSheet> {
                   child: script.items.isEmpty
                       ? Center(child: Text(widget.emptyLine))
                       : OcptOnSetScriptReader(
+                          key: ValueKey(widget.shotId),
                           script: script,
                           passageLabel: label,
                           passageRequests: _passageRequests,
@@ -193,15 +199,17 @@ class _OcptOnSetTextSheetState extends State<OcptOnSetTextSheet> {
                           }),
                         ),
                 ),
-                if ((hasPassage && !_isPassageInView && label != null) ||
-                    widget.onTextChangeRequested != null)
+                if (hasChip || widget.onTextChangeRequested != null)
                   OcptOnSetSheetFooter(
                     child: SizedBox(
                       height: metrics.medium,
                       child: Row(
                         spacing: metrics.gap,
+                        mainAxisAlignment: hasChip
+                            ? MainAxisAlignment.spaceBetween
+                            : MainAxisAlignment.end,
                         children: [
-                          if (hasPassage && !_isPassageInView && label != null)
+                          if (hasChip)
                             Flexible(
                               child: SizedBox(
                                 height: metrics.small,
@@ -212,7 +220,6 @@ class _OcptOnSetTextSheetState extends State<OcptOnSetTextSheet> {
                                 ),
                               ),
                             ),
-                          const Spacer(),
                           if (widget.onTextChangeRequested != null)
                             Flexible(
                               flex: 2,

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
@@ -241,6 +242,29 @@ void main() {
         await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
         expect(find.byType(OcptOnSetWindow), findsNothing);
       });
+
+      for (final way in ['the Escape key', 'the system back']) {
+        testWidgets('closes the window at 1180 by $way, which then closes nothing more', (
+          tester,
+        ) async {
+          await open(tester, role, _landscape);
+          final tr = harness.trOf(tester);
+          await harness.tap(tester, find.byTooltip(tr.onSetDayChipTooltip));
+          expect(find.byType(OcptOnSetWindow), findsOneWidget);
+
+          if (way == 'the Escape key') {
+            await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+            await tester.pumpAndSettle();
+            await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          } else {
+            await tester.binding.handlePopRoute();
+          }
+          await tester.pumpAndSettle();
+
+          expect(find.byType(OcptOnSetWindow), findsNothing);
+          expect(find.byType(OcptOnSetWideDay), findsOneWidget);
+        });
+      }
 
       testWidgets('widens the right column by its edge, never past half of the area', (
         tester,

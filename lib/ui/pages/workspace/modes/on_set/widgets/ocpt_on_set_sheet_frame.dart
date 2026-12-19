@@ -9,9 +9,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_surfaces.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_exits.dart';
 
 /// The way every gesture that closes a sheet of the on-set mode (the scrim, a drag down, the
-/// system back) reaches the sheet's own close button.
+/// system back, the Escape key) reaches the sheet's own close button.
 ///
 /// The header of the sheet on show registers what its cross does, so that every way of closing does
 /// exactly that, with whatever it must flush before: nothing typed in a sheet is lost by a gesture
@@ -234,9 +235,9 @@ class _OcptOnSetEntranceState extends State<OcptOnSetEntrance> with SingleTicker
 ///
 /// The sheet stops just under the banner of the shot when the height allows it, so the banner stays
 /// in view under the scrim. It closes by tapping the scrim, by being dragged down from its handle
-/// or its header, and by the system back, each of them the way the cross of its header does; the
-/// bottom bar, which is not drawn here, stays usable. A [isShort] sheet (the text) takes the height
-/// it wants, up to the one it is given, instead of the whole of it.
+/// or its header, by the system back and by Escape, each of them the way the cross of its header
+/// does; the bottom bar, which is not drawn here, stays usable. A [isShort] sheet (the text) takes
+/// the height it wants, up to the one it is given, instead of the whole of it.
 ///
 /// The widget keeps its place in the tree while the sheet it holds changes, so a sheet opened from
 /// another keeps the same frame and does not slide again.
@@ -303,13 +304,8 @@ class _OcptOnSetSheetFrameState extends State<OcptOnSetSheetFrame> {
       side: BorderSide(color: scheme.outline),
     );
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          _closer.close();
-        }
-      },
+    return OcptOnSetSheetExits(
+      closer: _closer,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final top = ocptOnSetTopInsetOf(context, widget.bannerKey, constraints.maxHeight);

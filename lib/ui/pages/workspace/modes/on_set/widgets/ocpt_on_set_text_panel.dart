@@ -79,7 +79,7 @@ class _OcptOnSetTextPanelState extends State<OcptOnSetTextPanel> {
     final script = _script;
     final take = _takeToNote(context, state, shot);
     final stateLine = switch (script.state) {
-      OcptOnSetScriptState.noCoverage => tr.onSetScriptNoPassage,
+      OcptOnSetScriptState.noCoverage => shot == null ? null : tr.onSetScriptNoPassage,
       OcptOnSetScriptState.sequenceDeleted => tr.onSetScriptSequenceDeleted,
       OcptOnSetScriptState.passage || OcptOnSetScriptState.emptyEpisode => null,
     };
@@ -87,6 +87,7 @@ class _OcptOnSetTextPanelState extends State<OcptOnSetTextPanel> {
 
     final sheet = OcptOnSetTextSheet(
       script: script,
+      shotId: shot?.id,
       shotLabel: rank == null ? null : tr.onSetScriptShotOf(rank, script.shotCount),
       stateLine: stateLine,
       emptyLine: tr.onSetScriptEmpty,
@@ -128,7 +129,8 @@ class _OcptOnSetTextPanelState extends State<OcptOnSetTextPanel> {
   }
 
   /// Get the id of the take a change of the text is noted on: the take reviewed, else the last
-  /// one of the shot shown; null when the shot has no take, where the button is withheld.
+  /// one of the shot shown, else its first take when it is shown ready, which the note then saves;
+  /// null when the shot has none, where the button is withheld.
   String? _takeToNote(BuildContext context, OcptOnSetState state, OcptShot? shot) {
     if (shot == null) {
       return null;
@@ -136,7 +138,9 @@ class _OcptOnSetTextPanelState extends State<OcptOnSetTextPanel> {
 
     final takes = state.takesOf(shot.id);
     if (takes.isEmpty) {
-      return null;
+      final pending = state.shownPendingTake?.take;
+
+      return pending?.shotId == shot.id ? pending?.id : null;
     }
 
     final reviewed = context.select<OcptOnSetTakesBloc, int?>(

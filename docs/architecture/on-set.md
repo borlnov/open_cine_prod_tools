@@ -613,10 +613,14 @@ when the push at once stops working and never because the machine was slow.
   (`lib/models/rules/ocpt_on_set_script.dart`): one 48 high heading per sequence, the shot's passage
   marked by a 4 wide accent rule, a tint and a "Shot 2/3" label, and opens on that passage through
   fixed-pitch geometry (`OcptOnSetScriptGeometry`) so a lazy list can jump to it without laying out
-  what precedes. A "back to the passage" chip shows only when it is out of view. "Note a text
+  what precedes, with room left under the text so that the passage reaches the top even near the
+  end. A "back to the passage" chip shows only when it is out of view. "Note a text
   change" opens the notes sheet of the reviewed take (else the last) on the dialogue lines that
-  concern the text, then asks "Who?"; it is withheld when the shot has no take. A shot with no
-  coverage opens at the start of its sequence and says so. The text view has no bloc: it only reads,
+  concern the text, then asks "Who?"; on a first take shown ready it is a first gesture, which
+  saves the take, and it is withheld when the shot shown has none. A shot with no coverage opens at
+  the start of its sequence and says so; with no shot shown nothing is said of a passage. The
+  reader is keyed by the shot shown: it opens again on the passage when the shot changes, and
+  stays where it was scrolled to when only the text does. The text view has no bloc: it only reads,
   and writes through the tags bloc. The continuity sheet (`OcptOnSetNotesBloc`) lists the notes of
   the sequence of the shot shown by topic, narrowed by character chips; a note about a shot shows
   that shot's code in grey; the "Note" sheet defaults to the shot shown and can be about the whole
@@ -714,12 +718,16 @@ when the push at once stops working and never because the machine was slow.
 - **Sheets.** On a phone a panel is a real bottom sheet over the shot area (`OcptOnSetSheetFrame`):
   a scrim, a lighter surface, 16 radius on top, a grab handle, a short slide-up (none under reduced
   motion). The banner stays visible under the scrim and the bar stays usable. The sheet closes by
-  its cross, the scrim, a drag down, the system back and a tap on its access (a toggle event for
-  that panel, which closes it while it is open): the first four call what the cross does, which the
-  header registers in `OcptOnSetSheetScope`, so nothing typed is lost whichever way. The frame
+  its cross, the scrim, a drag down, the system back, the Escape key and a tap on its access (a
+  toggle event for that panel, which closes it while it is open): all but the last call what the
+  cross does, which the header registers in `OcptOnSetSheetScope`, so nothing typed is lost
+  whichever way. The back and Escape are `OcptOnSetSheetExits`, shared by the phone frame, the
+  drawer and, through `OcptOnSetClosableSheet`, the window and the viewers. Escape is left to a
+  menu or a dialog open over the sheet, but not to a text field, which would swallow it. The frame
   forgets what was registered whenever the panel changes, so a callback of a sheet that is gone
   never runs. A sheet with no way out but its answers (the question about shifting the later
-  numbers) locks the scope: no handle is drawn and the scrim, a drag and the back do nothing. A
+  numbers) locks the scope: no handle is drawn and the scrim, a drag, the back and Escape do
+  nothing. A
   sheet that resizes (the text) registers a drag, so its handle and its heading resize it alike. The
   notes sheet uses the shared header with a back button. The text sheet keeps its short height and
   can be dragged to full height. The portrait drawer and the wide window share the surface, the
@@ -861,14 +869,6 @@ when the push at once stops working and never because the machine was slow.
   carrying an icon and never a word (`OcptDeviceOpinionMark`), and a circled take is its number in a
   gold ring (`OcptCircledNumber`). The colours are in `lib/constants/ocpt_take_marks_palette.dart`
   and the theme; no mark relies on colour alone.
-- No check mark icon is used any more: a followed day and a validated shot say it in words.
-
-### Rows, lists and the portrait layout
-
-- **One framed row.** Every list of the mode draws its rows with `OcptOnSetRowFrame` (a filled,
-  bordered control of radius 12, 8 px between rows, 12 px of side margin), or with
-  `OcptOnSetListRow`, its drop-in for a `ListTile`. A row that cannot be tapped (a meal, a move)
-  is the `bare` variant: grey text, no frame. A selected or current row takes the accent tint, and
 - **Three verdicts.** `OcptTakeVerdict` is `undecided`, `good`, `partial` (« Partly » /
   « En partie »: good things and weaker ones) and `noGood`, stored by name in the same text columns
   (no schema change). Every widget offers them in the order of the one constant
@@ -879,6 +879,14 @@ when the push at once stops working and never because the machine was slow.
   (`ocptOnSetVerdictButtonSidePadding`) so that the three of them and `Circled` share one line on
   a 360 px phone at the normal text size. The report prints `PG` / `EP` for it, and its useful
   time falls back from the circled take to the last good one, then to the last partly good one.
+- No check mark icon is used any more: a followed day and a validated shot say it in words.
+
+### Rows, lists and the portrait layout
+
+- **One framed row.** Every list of the mode draws its rows with `OcptOnSetRowFrame` (a filled,
+  bordered control of radius 12, 8 px between rows, 12 px of side margin), or with
+  `OcptOnSetListRow`, its drop-in for a `ListTile`. A row that cannot be tapped (a meal, a move)
+  is the `bare` variant: grey text, no frame. A selected or current row takes the accent tint, and
   a switch or a check box sits inside its framed row. A sheet's footer is an
   `OcptOnSetSheetFooter`, separated from the list by a hairline.
 - **The take row.** `OcptOnSetTakeRow` is shared by the takes sheet and the wide layout's log. Its
@@ -900,14 +908,14 @@ when the push at once stops working and never because the machine was slow.
 - **Portrait with a panel.** On a tablet held upright the banner keeps the whole width and the
   panel is a drawer under it, at most 60 % of the width and never leaving the shot less than
   328 px, so the shot beside it stays usable at every text size. No scrim covers the shot; the
-  drawer closes by its cross, by its access or by the system back.
+  drawer closes by its cross, by its access, by the system back or by Escape.
 - **Text and symbols.** No string carries an arrow glyph: the chevrons are icons. The texts that
   are already large (take title, timer, shot code, gesture label) are capped at 1.1 times the
   text scale so that "Take 3" stays on one line at 360 px. Sheet titles are bold, 17 px.
 
 - **A draft is never thrown away by a gesture.** A new continuity note with something typed, or a
   photo just taken and not saved, is a draft: every way of leaving the sheet (the cross, the
-  scrim, a drag, the system back, another access of the bar, the toolbar chip) asks through
+  scrim, a drag, the system back, Escape, another access of the bar, the toolbar chip) asks through
   `OcptConfirmDialog`, opened by the mode (`ocptOnSetLeaveAfterAsking`), with `Discard` as the
   destructive answer. On a refusal the sheet is still there, whole. An empty draft closes with no
   question.

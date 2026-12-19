@@ -4,6 +4,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_surfaces.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
@@ -169,6 +170,7 @@ class OcptOnSetDeviceCard extends StatelessWidget {
                     PopupMenuButton<VoidCallback>(
                       tooltip: tr.onSetDeviceMenuTooltip,
                       icon: const Icon(Icons.more_horiz),
+                      style: ocptOnSetSquareButtonStyle(theme.colorScheme, side: metrics.small),
                       padding: EdgeInsets.zero,
                       onSelected: (action) => action(),
                       itemBuilder: (context) => [

@@ -4,16 +4,20 @@
 
 import 'dart:math' as math;
 
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_central_gesture.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_overlays.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_panel_content.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_exits.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_area.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_side_column.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_takes_panel.dart';
@@ -60,6 +64,7 @@ class _OcptOnSetWideDayState extends State<OcptOnSetWideDay> {
     final state = widget.state;
     final gesture = ocptOnSetCentralGestureOf(context, state, widget.takesState);
     final panel = state.panel;
+    void close() => context.read<OcptOnSetBloc>().add(const OcptOnSetPanelClosedEvent());
     final theme = Theme.of(context);
     final border = BorderSide(color: theme.dividerColor);
 
@@ -129,12 +134,22 @@ class _OcptOnSetWideDayState extends State<OcptOnSetWideDay> {
               Positioned.fill(
                 child: Material(
                   color: theme.colorScheme.surface,
-                  child: OcptOnSetPanelContent(state: state),
+                  child: OcptOnSetClosableSheet(
+                    panel: panel,
+                    onClosedFallback: close,
+                    child: OcptOnSetPanelContent(state: state),
+                  ),
                 ),
               )
             else if (panel != OcptOnSetPanel.none && !ocptOnSetPanelHasColumn(panel))
               Positioned.fill(
-                child: OcptOnSetWindow(child: OcptOnSetPanelContent(state: state)),
+                child: OcptOnSetWindow(
+                  child: OcptOnSetClosableSheet(
+                    panel: panel,
+                    onClosedFallback: close,
+                    child: OcptOnSetPanelContent(state: state),
+                  ),
+                ),
               ),
           ],
         );

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -172,6 +173,18 @@ void main() {
     );
     expect(find.text(tr.onSetCameraName('B')), findsOneWidget);
 
+    // The menu is a bordered square, like the one of the take: it shows that it can be pressed.
+    final menu = find.ancestor(
+      of: find.byIcon(Icons.more_horiz),
+      matching: find.byWidgetPredicate((widget) => widget is PopupMenuButton),
+    );
+    expect(menu, findsWidgets);
+    for (final element in menu.evaluate()) {
+      final style = (element.widget as PopupMenuButton).style;
+      final shape = style?.shape?.resolve({});
+      expect(shape, isA<RoundedRectangleBorder>());
+      expect((shape! as RoundedRectangleBorder).side.style, BorderStyle.solid);
+    }
     await harness.tap(tester, find.byTooltip(tr.onSetDeviceMenuTooltip).first);
     await harness.tap(tester, find.text(tr.onSetDeviceMenuNewReel));
     expect(find.text(tr.onSetNewReelQuestion('A')), findsOneWidget);
@@ -231,7 +244,7 @@ void main() {
       () => find.text(tr.onSetShiftQuestion(2)).evaluate().isNotEmpty,
     );
 
-    // No handle drawn, and the scrim, a drag and the back leave the question where it is.
+    // No handle drawn, and the scrim, a drag, the back and Escape leave the question where it is.
     expect(
       find.descendant(of: find.byType(OcptOnSetSheetDragZone), matching: find.byType(DecoratedBox)),
       findsNothing,
@@ -245,6 +258,8 @@ void main() {
     await tester.drag(find.text(tr.onSetShiftQuestion(2)), const Offset(0, 300));
     await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
 
     expect(find.text(tr.onSetShiftQuestion(2)), findsOneWidget);

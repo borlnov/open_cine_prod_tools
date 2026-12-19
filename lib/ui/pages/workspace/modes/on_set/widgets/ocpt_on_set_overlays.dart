@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_surfaces.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_exits.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_frame.dart';
 
 /// Get the width of the drawer in an area [areaWidth] wide: 60% of it at most, and what leaves the
@@ -23,7 +24,7 @@ double ocptOnSetDrawerWidthOf(double areaWidth) => math.max(
 /// The shot body lives in the width the drawer leaves, so it stays whole and usable beside it: no
 /// scrim covers it. The drawer has the surface and the hairline of a sheet, slides in
 /// from the right, and closes the way the cross of its header does: by that cross, by the access
-/// that opened it and by the system back.
+/// that opened it, by the system back and by Escape.
 class OcptOnSetDrawer extends StatefulWidget {
   /// The share of the width of the area the drawer takes at most.
   static const double widthFactor = 0.6;
@@ -81,13 +82,8 @@ class _OcptOnSetDrawerState extends State<OcptOnSetDrawer> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) {
-          _closer.close();
-        }
-      },
+    return OcptOnSetSheetExits(
+      closer: _closer,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final top = ocptOnSetTopInsetOf(
