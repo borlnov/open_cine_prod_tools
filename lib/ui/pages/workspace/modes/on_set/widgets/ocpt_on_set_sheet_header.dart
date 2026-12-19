@@ -4,11 +4,17 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_surfaces.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_frame.dart';
 
-/// The header of a sheet of the on-set mode: its title and a button closing it, one
-/// [OcptOnSetMetrics.medium] high. A sheet that is a column of the mode, and so never closes, has
-/// no [onClosed] and no button.
+/// The header of a sheet of the on-set mode: its title, its actions and a button closing it, one
+/// [OcptOnSetMetrics.medium] high at least. A sheet that is a column of the mode, and so never
+/// closes, has no [onClosed] and no button.
+///
+/// The actions and the cross are bordered squares. In a framed sheet the header registers what its
+/// cross does with the frame, so that the scrim, a drag down and the system back close it the same
+/// way, and a drag down on the header closes it.
 class OcptOnSetSheetHeader extends StatelessWidget {
   /// The title of the sheet.
   final String title;
@@ -19,39 +25,66 @@ class OcptOnSetSheetHeader extends StatelessWidget {
   /// The buttons shown before the close button, if any.
   final List<Widget> actions;
 
+  /// The widget shown before the title (a back button), or null for none.
+  final Widget? leading;
+
   /// Class constructor
   const OcptOnSetSheetHeader({
     super.key,
     required this.title,
     required this.onClosed,
     this.actions = const [],
+    this.leading,
   });
 
-  /// Build the header as a [SizedBox] holding a [Row].
+  /// Build the header as a [Row] under a drag zone.
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: OcptOnSetMetrics.of(context).medium,
-    child: Padding(
-      padding: const EdgeInsets.only(left: 16, right: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleLarge,
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    OcptOnSetSheetScope.maybeOf(context)?.register(onClosed);
+    final squares = theme.copyWith(
+      iconButtonTheme: IconButtonThemeData(
+        style: ocptOnSetSquareButtonStyle(
+          theme.colorScheme,
+          side: OcptOnSetMetrics.of(context).small,
+        ).merge(theme.iconButtonTheme.style),
+      ),
+    );
+
+    return OcptOnSetSheetDragZone(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: OcptOnSetMetrics.of(context).medium),
+        child: Padding(
+          padding: EdgeInsets.only(left: leading == null ? 16 : 12, right: 12),
+          child: Theme(
+            data: squares,
+            child: Row(
+              spacing: 8,
+              children: [
+                ?leading,
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                ...actions,
+                if (onClosed != null)
+                  IconButton(
+                    tooltip: Tr.of(context).onSetSheetCloseTooltip,
+                    onPressed: onClosed,
+                    icon: const Icon(Icons.close),
+                  ),
+              ],
             ),
           ),
-          ...actions,
-          if (onClosed != null)
-            IconButton(
-              tooltip: Tr.of(context).onSetSheetCloseTooltip,
-              onPressed: onClosed,
-              icon: const Icon(Icons.close),
-            ),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

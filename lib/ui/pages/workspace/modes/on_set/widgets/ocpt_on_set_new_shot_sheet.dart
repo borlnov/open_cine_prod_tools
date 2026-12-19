@@ -7,6 +7,8 @@ import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_footer.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
@@ -103,29 +105,26 @@ class OcptOnSetNewShotSheet extends StatelessWidget {
                     ],
                   ),
                 ),
-              SizedBox(
-                height: metrics.medium,
-                child: ListTile(
-                  title: Text(sequenceLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: onSequencesRequested,
-                ),
+              OcptOnSetListRow(
+                sideMargin: 0,
+                title: Text(sequenceLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onSequencesRequested,
               ),
               if (takeOver != null)
-                SizedBox(
-                  height: metrics.medium,
-                  child: CheckboxListTile(
-                    controlAffinity: ListTileControlAffinity.leading,
+                OcptOnSetListRow(
+                  sideMargin: 0,
+                  leading: Checkbox(
                     value: isTakeOver,
-                    title: Text(takeOver, maxLines: 1, overflow: TextOverflow.ellipsis),
                     onChanged: onTakeOverToggled == null ? null : (_) => onTakeOverToggled!(),
                   ),
+                  title: Text(takeOver, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  onTap: onTakeOverToggled,
                 ),
             ],
           ),
         ),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 12, vertical: metrics.gap),
+        OcptOnSetSheetFooter(
           child: Row(
             spacing: metrics.gap,
             children: [

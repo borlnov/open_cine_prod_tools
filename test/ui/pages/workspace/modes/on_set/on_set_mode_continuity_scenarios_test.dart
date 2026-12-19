@@ -8,7 +8,9 @@ import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_all_shots_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_continuity_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_note_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_frame.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
 import 'on_set_scenarios_test_doubles.dart';
@@ -140,7 +142,13 @@ void main() {
     final tr = harness.trOf(tester);
     await harness.tap(tester, find.text(tr.onSetContinuityAccess));
 
-    await harness.tap(tester, find.byTooltip(tr.onSetAllShotsTooltip));
+    await harness.tap(
+      tester,
+      find.descendant(
+        of: find.byType(OcptOnSetSheetFrame),
+        matching: find.byTooltip(tr.onSetAllShotsTooltip),
+      ),
+    );
 
     expect(find.byType(OcptOnSetAllShotsSheet), findsOneWidget);
     // "Shot only" is on by default and nothing was shot yet.
@@ -148,9 +156,9 @@ void main() {
 
     await harness.tap(tester, find.text(tr.onSetAllShotsShotOnly));
     expect(find.text(tr.onSetAllShotsEmpty), findsNothing);
-    expect(find.byType(ListTile), findsNWidgets(2));
+    expect(find.byType(OcptOnSetListRow), findsNWidgets(2));
 
-    await harness.tap(tester, find.byType(ListTile).last);
+    await harness.tap(tester, find.byType(OcptOnSetListRow).last);
 
     expect(find.byType(OcptOnSetAllShotsSheet), findsNothing);
     expect(find.byType(OcptOnSetContinuitySheet), findsOneWidget);

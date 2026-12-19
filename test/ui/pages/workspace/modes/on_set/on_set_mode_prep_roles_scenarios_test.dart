@@ -42,6 +42,15 @@ typedef _Seed = ({
 Finder _segment(String label) =>
     find.descendant(of: find.byType(OcptOnSetPrepSegments), matching: find.text(label));
 
+/// Scroll the day sheet until [target] is built and visible.
+Future<void> _reveal(WidgetTester tester, Finder target) => tester.scrollUntilVisible(
+  target,
+  200,
+  scrollable: find
+      .descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable))
+      .first,
+);
+
 /// Run the scenarios of the roles that prepare what follows (production, costume hair and make-up,
 /// set and props), which drive the on-set mode from outside through a real project on a phone.
 void main() {
@@ -171,7 +180,7 @@ void main() {
         tr.onSetRoleHairMakeUpCostume,
         tr.onSetRoleSetAndProps,
       ]) {
-        await tester.ensureVisible(find.text(label));
+        await _reveal(tester, find.text(label));
         expect(find.text(label), findsOneWidget);
       }
 
@@ -185,7 +194,7 @@ void main() {
           OcptOnSetRole.hairMakeUpCostume => tr.onSetRoleHairMakeUpCostume,
           _ => tr.onSetRoleSetAndProps,
         };
-        await tester.ensureVisible(find.text(label));
+        await _reveal(tester, find.text(label));
         await harness.tap(tester, find.text(label));
         expect(await harness.propertiesManager.onSetRole.load(), role);
       }
@@ -527,8 +536,7 @@ void main() {
               widget is FilledButton ||
               widget is OutlinedButton ||
               widget is TextButton ||
-              widget is IconButton ||
-              widget is ListTile,
+              widget is IconButton,
         ),
       );
       for (final element in targets.evaluate()) {

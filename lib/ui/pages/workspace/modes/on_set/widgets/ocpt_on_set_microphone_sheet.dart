@@ -104,23 +104,23 @@ class _OcptOnSetMicrophoneSheetState extends State<OcptOnSetMicrophoneSheet> {
               SizedBox(height: metrics.gap),
               Text(tr.onSetMicrophoneKindLabel, style: theme.textTheme.labelLarge),
               SizedBox(height: metrics.gap),
-              Row(
+              Wrap(
                 spacing: metrics.gap,
+                runSpacing: metrics.gap,
                 children: [
                   for (final kind in OcptMicKind.values)
-                    Expanded(
-                      child: _kind == kind
-                          ? FilledButton(
-                              style: segmentStyle,
-                              onPressed: () => setState(() => _kind = kind),
-                              child: _OcptOnSetMicSegmentLabel(kind: kind),
-                            )
-                          : OutlinedButton(
-                              style: segmentStyle,
-                              onPressed: () => setState(() => _kind = kind),
-                              child: _OcptOnSetMicSegmentLabel(kind: kind),
-                            ),
-                    ),
+                    if (_kind == kind)
+                      FilledButton(
+                        style: segmentStyle,
+                        onPressed: () => setState(() => _kind = kind),
+                        child: _OcptOnSetMicSegmentLabel(kind: kind),
+                      )
+                    else
+                      OutlinedButton(
+                        style: segmentStyle,
+                        onPressed: () => setState(() => _kind = kind),
+                        child: _OcptOnSetMicSegmentLabel(kind: kind),
+                      ),
                 ],
               ),
               if (_kind == OcptMicKind.lavalier) ...[
@@ -212,7 +212,8 @@ class _OcptOnSetMicrophoneSheetState extends State<OcptOnSetMicrophoneSheet> {
   }
 }
 
-/// The label of a kind segment, shrunk to fit its width.
+/// The label of a kind segment, on one line: the segments wrap onto a second row when they do not
+/// all fit.
 class _OcptOnSetMicSegmentLabel extends StatelessWidget {
   /// The kind the segment stands for.
   final OcptMicKind kind;
@@ -220,10 +221,7 @@ class _OcptOnSetMicSegmentLabel extends StatelessWidget {
   /// Class constructor
   const _OcptOnSetMicSegmentLabel({required this.kind});
 
-  /// Build the label as a [FittedBox] over one line of text.
+  /// Build the label as a [Text] on one line.
   @override
-  Widget build(BuildContext context) => FittedBox(
-    fit: BoxFit.scaleDown,
-    child: Text(ocptMicKindLabel(Tr.of(context), kind), maxLines: 1),
-  );
+  Widget build(BuildContext context) => Text(ocptMicKindLabel(Tr.of(context), kind), maxLines: 1);
 }

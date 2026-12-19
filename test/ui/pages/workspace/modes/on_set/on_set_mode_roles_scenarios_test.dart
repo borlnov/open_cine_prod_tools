@@ -23,7 +23,16 @@ import 'on_set_scenarios_test_doubles.dart';
 final _day = DateTime(2099, 3);
 
 /// Get the words every row going to the shot that follows starts with.
-String _nextShotWords(Tr tr) => tr.onSetRoleNextShot('').replaceAll('›', '').trim();
+String _nextShotWords(Tr tr) => tr.onSetRoleNextShot('').trim();
+
+/// Scroll the day sheet until [target] is built and visible.
+Future<void> _reveal(WidgetTester tester, Finder target) => tester.scrollUntilVisible(
+  target,
+  200,
+  scrollable: find
+      .descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable))
+      .first,
+);
 
 /// Run the scenarios of the roles of the on-set mode, which drive it from outside through a real
 /// project on a phone.
@@ -129,7 +138,7 @@ void main() {
         tr.onSetRoleHairMakeUpCostume,
         tr.onSetRoleSetAndProps,
       ]) {
-        await tester.ensureVisible(find.text(label));
+        await _reveal(tester, find.text(label));
         expect(find.text(label), findsOneWidget);
       }
       expect(OcptOnSetRole.values, hasLength(7));

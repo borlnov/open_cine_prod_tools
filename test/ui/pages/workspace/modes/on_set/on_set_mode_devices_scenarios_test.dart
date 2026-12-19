@@ -15,9 +15,14 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_even
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_line.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_frame.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
 import 'on_set_scenarios_test_doubles.dart';
+
+/// Narrow [finder] to what the open sheet holds: the shot area stays under it with its buttons.
+Finder _inSheet(Finder finder) =>
+    find.descendant(of: find.byType(OcptOnSetSheetFrame), matching: finder);
 
 /// The first of the days far in the future: the mode opens on it.
 final _day = DateTime(2099, 3);
@@ -136,7 +141,7 @@ void main() {
 
     await tapUntil(
       tester,
-      find.widgetWithText(OutlinedButton, tr.onSetVerdictNoGood),
+      _inSheet(find.widgetWithText(OutlinedButton, tr.onSetVerdictNoGood)),
       () async => (await readMedia()).lines.single.verdict == OcptTakeVerdict.noGood,
     );
     expect((await harness.readTakes()).single.verdict, OcptTakeVerdict.undecided);
@@ -144,7 +149,7 @@ void main() {
     // A second tap on the lit opinion clears it.
     await tapUntil(
       tester,
-      find.widgetWithText(FilledButton, tr.onSetVerdictNoGood),
+      _inSheet(find.widgetWithText(FilledButton, tr.onSetVerdictNoGood)),
       () async => (await readMedia()).lines.single.verdict == OcptTakeVerdict.undecided,
     );
   });
@@ -200,6 +205,49 @@ void main() {
     final media = await readMedia();
     expect(media.lines.single.deviceId, media.devices.first.id);
     expect(find.textContaining('0001'), findsNothing);
+  });
+
+  testWidgets("the question of the later numbers has no way out but its two answers", (
+    tester,
+  ) async {
+    await openWithTakes(tester, takeCount: 3);
+    final takes = await harness.readTakes();
+    final mediaBloc = tester.element(find.byType(OcptOnSetDevicesLine)).read<OcptOnSetMediaBloc>();
+    final camera = (await readMedia()).devices.single.id;
+    final tr = harness.trOf(tester);
+    mediaBloc
+      ..add(OcptOnSetMediaSheetOpenedEvent(takeId: takes.first.id))
+      ..add(
+        OcptOnSetMediaNumberTypedEvent(
+          takeId: takes.first.id,
+          deviceId: camera,
+          fileNumber: 'C011',
+        ),
+      );
+    await harness.pumpUntil(tester, () => find.text('C011 ?').evaluate().isNotEmpty);
+    mediaBloc.add(const OcptOnSetMediaSheetCloseRequestedEvent());
+    await harness.pumpUntil(
+      tester,
+      () => find.text(tr.onSetShiftQuestion(2)).evaluate().isNotEmpty,
+    );
+
+    // No handle drawn, and the scrim, a drag and the back leave the question where it is.
+    expect(
+      find.descendant(of: find.byType(OcptOnSetSheetDragZone), matching: find.byType(DecoratedBox)),
+      findsNothing,
+    );
+    await tester.drag(find.byType(OcptOnSetSheetDragZone), const Offset(0, 300));
+    await tester.pumpAndSettle();
+    expect(find.text(tr.onSetShiftQuestion(2)), findsOneWidget);
+    final scrim = tester.getRect(find.byKey(const ValueKey('on-set-sheet-scrim')));
+    await tester.tapAt(scrim.topCenter + const Offset(0, 8));
+    await tester.pumpAndSettle();
+    await tester.drag(find.text(tr.onSetShiftQuestion(2)), const Offset(0, 300));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text(tr.onSetShiftQuestion(2)), findsOneWidget);
   });
 
   testWidgets("correcting an earlier take asks once, on closing, whether to shift the others", (

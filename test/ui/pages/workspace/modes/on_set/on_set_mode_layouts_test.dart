@@ -125,18 +125,30 @@ void main() {
 
         await harness.tap(tester, within(find.byType(OcptOnSetBottomBar), tr.onSetTextAccess));
 
-        final drawer = tester.getRect(
-          find.descendant(
-            of: find.byType(OcptOnSetDrawer),
-            matching: find.byType(FractionallySizedBox),
+        final drawer = tester.getRect(find.byKey(const ValueKey('on-set-drawer-surface')));
+        final banner = tester.getRect(find.byType(OcptOnSetShotBanner));
+        // The banner keeps the whole width and the drawer starts under it.
+        expect(drawer.width, ocptOnSetDrawerWidthOf(_portrait.width));
+        expect(drawer.width, lessThanOrEqualTo(_portrait.width * 0.6 + 0.5));
+        expect(drawer.right, _portrait.width);
+        expect(banner.left, 0);
+        expect(banner.width, _portrait.width);
+        expect(drawer.top, greaterThanOrEqualTo(banner.bottom));
+        expect(find.byType(OcptOnSetShotArea), findsOneWidget);
+        // No scrim covers the shot, and its controls all sit left of the drawer.
+        expect(find.byKey(const ValueKey('on-set-sheet-scrim')), findsNothing);
+        final controls = find.descendant(
+          of: find.byType(OcptOnSetShotArea),
+          matching: find.byWidgetPredicate(
+            (widget) => widget is FilledButton || widget is OutlinedButton,
           ),
         );
-        expect(drawer.width, closeTo(_portrait.width * 0.6, 0.5));
-        expect(drawer.right, _portrait.width);
-        expect(find.byType(OcptOnSetShotBanner), findsOneWidget);
-        expect(tester.getRect(find.byType(OcptOnSetShotBanner)).left, 0);
-        expect(tester.getRect(find.byType(OcptOnSetShotBanner)).left, lessThan(drawer.left));
-        expect(find.byType(OcptOnSetShotArea), findsOneWidget);
+        for (final element in controls.evaluate()) {
+          final rect = tester.getRect(find.byWidget(element.widget));
+          if (rect.top >= banner.bottom) {
+            expect(rect.right, lessThanOrEqualTo(drawer.left + 0.5), reason: '$role');
+          }
+        }
 
         // The bottom bar keeps its five targets, and a second touch closes the drawer.
         await harness.tap(tester, within(find.byType(OcptOnSetBottomBar), tr.onSetTextAccess));

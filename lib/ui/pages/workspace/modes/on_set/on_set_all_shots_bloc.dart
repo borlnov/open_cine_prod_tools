@@ -44,7 +44,10 @@ class OcptOnSetAllShotsBloc
       return;
     }
 
-    emitter(state.copyWithOpened(returnPanel: panel));
+    // A sheet that holds an object of its own (a take, a note, a photo) would come back blank, so
+    // only the sheets that hold none are returned to.
+    final returnPanel = _isReturnable(panel) ? panel : OcptOnSetPanel.none;
+    emitter(state.copyWithOpened(returnPanel: returnPanel));
     addToMode(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.allShots));
   }
 
@@ -102,4 +105,16 @@ class OcptOnSetAllShotsBloc
       addToMode(OcptOnSetPanelToggledEvent(panel: state.returnPanel));
     }
   }
+
+  /// Tell whether the sheet [panel] can be shown again, which it can when it holds no object of its
+  /// own.
+  bool _isReturnable(OcptOnSetPanel panel) => switch (panel) {
+    OcptOnSetPanel.day ||
+    OcptOnSetPanel.nextUp ||
+    OcptOnSetPanel.takes ||
+    OcptOnSetPanel.legend ||
+    OcptOnSetPanel.text ||
+    OcptOnSetPanel.continuity => true,
+    _ => false,
+  };
 }

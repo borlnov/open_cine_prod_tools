@@ -2,8 +2,11 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_surfaces.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_take_marks_palette.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
@@ -13,10 +16,12 @@ import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_circled_button.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_neighbour_chip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_round_button.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_decision.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_elapsed.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_verdict_button.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_verdict_mark.dart';
 
 /// The body of the on-set mode under the shot banner: the take being shot or looked at, and what
@@ -289,80 +294,160 @@ class _OcptOnSetTitleRow extends StatelessWidget {
     final previous = previousTakeNumber;
     final next = nextTakeNumber;
 
-    return SizedBox(
-      height: metrics.large,
-      child: Row(
-        spacing: metrics.gap,
-        children: [
-          if (previous != null && onPreviousRequested != null)
-            Tooltip(
-              message: tr.onSetTakePreviousTooltip,
-              child: TextButton(
-                style: ocptOnSetSmallButtonStyle(metrics, typography),
-                onPressed: onPreviousRequested,
-                child: Text(tr.onSetTakePreviousLabel(previous)),
-              ),
+    final hasPrevious = previous != null && onPreviousRequested != null;
+    final hasNext = next != null && onNextRequested != null;
+    final titleText = title ?? tr.onSetTakeTitle(take.takeNumber);
+    final titleStyle = theme.textTheme.headlineSmall?.merge(typography.takeTitle);
+    final scaler = OcptOnSetTypography.largeScalerOf(context);
+
+    final previousChip = hasPrevious
+        ? OcptOnSetNeighbourChip(
+            label: tr.onSetTakePreviousLabel(previous),
+            isPrevious: true,
+            tooltip: tr.onSetTakePreviousTooltip,
+            onPressed: onPreviousRequested!,
+          )
+        : null;
+    final nextChip = hasNext
+        ? OcptOnSetNeighbourChip(
+            label: tr.onSetTakeNextLabel(next),
+            isPrevious: false,
+            tooltip: tr.onSetTakeNextTooltip,
+            onPressed: onNextRequested!,
+          )
+        : null;
+    final timerButton = isTimed && onTimerStopRequested != null
+        ? OcptOnSetRoundButton(
+            label: tr.onSetTimerStop,
+            onPressed: onTimerStopRequested,
+            isRunning: true,
+          )
+        : (!isTimed && onTimerStartRequested != null
+              ? OcptOnSetRoundButton(
+                  label: tr.onSetTimerStart,
+                  onPressed: onTimerStartRequested,
+                  isRunning: false,
+                )
+              : null);
+    final timerDiameter = timerButton == null
+        ? 0.0
+        : ocptOnSetRoundDiameterOf(
+            context,
+            isTimed ? tr.onSetTimerStop : tr.onSetTimerStart,
+            typography.smallLabel,
+          );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // A name is never cut: when it does not fit between the buttons, the buttons going to the
+        // neighbours move to a line of their own under it.
+        final titleWidth = ocptOnSetTextWidthOf(titleText, titleStyle, scaler);
+        final chipsInline =
+            (hasPrevious
+                ? OcptOnSetNeighbourChip.widthOf(context, tr.onSetTakePreviousLabel(previous)) +
+                      metrics.gap
+                : 0.0) +
+            (hasNext
+                ? OcptOnSetNeighbourChip.widthOf(context, tr.onSetTakeNextLabel(next)) + metrics.gap
+                : 0.0);
+        final fixed =
+            metrics.small + metrics.gap + timerDiameter + (timerButton == null ? 0 : metrics.gap);
+        final isStacked = constraints.maxWidth - fixed - chipsInline < titleWidth;
+        // When even the buttons alone leave the name too little, it takes a line of its own.
+        final isAlone = constraints.maxWidth - fixed < titleWidth;
+        final heading = Wrap(
+          spacing: 12,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              titleText,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              textScaler: scaler,
+              style: titleStyle,
             ),
-          Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                title ?? tr.onSetTakeTitle(take.takeNumber),
-                maxLines: 1,
-                style: theme.textTheme.headlineSmall?.merge(typography.takeTitle),
-              ),
+            OcptOnSetTakeElapsed(
+              startedAt: timerStartedAt,
+              durationMs: take.durationMs,
+              style: theme.textTheme.titleMedium?.merge(typography.timer),
             ),
+          ],
+        );
+        final menu = PopupMenuButton<VoidCallback>(
+          tooltip: tr.onSetTakeMenuTooltip,
+          icon: const Icon(Icons.more_horiz),
+          style: ocptOnSetSquareButtonStyle(
+            theme.colorScheme,
+            side: OcptOnSetMetrics.of(context).small,
           ),
-          OcptOnSetTakeElapsed(
-            startedAt: timerStartedAt,
-            durationMs: take.durationMs,
-            style: theme.textTheme.titleMedium?.merge(typography.timer),
-          ),
-          if (next != null && onNextRequested != null)
-            Tooltip(
-              message: tr.onSetTakeNextTooltip,
-              child: TextButton(
-                style: ocptOnSetSmallButtonStyle(metrics, typography),
-                onPressed: onNextRequested,
-                child: Text(tr.onSetTakeNextLabel(next)),
+          // The menu's own padding would push the icon off the centre of a button the theme
+          // keeps square at the mode's small height.
+          padding: EdgeInsets.zero,
+          onSelected: (action) => action(),
+          itemBuilder: (context) => [
+            if (onSkipRequested != null)
+              PopupMenuItem(value: onSkipRequested, child: Text(tr.onSetTakeSkipTo)),
+            PopupMenuItem(value: onLegendRequested, child: Text(tr.onSetMarksLegend)),
+            if (onDeleteRequested != null)
+              PopupMenuItem(value: onDeleteRequested, child: Text(tr.onSetDeleteTake)),
+          ],
+        );
+        if (isAlone) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: metrics.gap,
+            children: [
+              heading,
+              Row(
+                spacing: metrics.gap,
+                children: [?previousChip, const Spacer(), ?nextChip, menu, ?timerButton],
               ),
-            ),
-          PopupMenuButton<VoidCallback>(
-            tooltip: tr.onSetTakeMenuTooltip,
-            icon: const Icon(Icons.more_horiz),
-            // The menu's own padding would push the icon off the centre of a button the theme
-            // keeps square at the mode's small height.
-            padding: EdgeInsets.zero,
-            onSelected: (action) => action(),
-            itemBuilder: (context) => [
-              if (onSkipRequested != null)
-                PopupMenuItem(value: onSkipRequested, child: Text(tr.onSetTakeSkipTo)),
-              PopupMenuItem(value: onLegendRequested, child: Text(tr.onSetMarksLegend)),
-              if (onDeleteRequested != null)
-                PopupMenuItem(value: onDeleteRequested, child: Text(tr.onSetDeleteTake)),
+            ],
+          );
+        }
+
+        final head = ConstrainedBox(
+          constraints: BoxConstraints(minHeight: metrics.large),
+          child: Row(
+            spacing: metrics.gap,
+            children: [
+              if (!isStacked && previousChip != null) previousChip,
+              Expanded(child: heading),
+              if (!isStacked && nextChip != null) nextChip,
+              menu,
+              ?timerButton,
             ],
           ),
-          if (isTimed && onTimerStopRequested != null)
-            OcptOnSetRoundButton(
-              label: tr.onSetTimerStop,
-              onPressed: onTimerStopRequested,
-              isFilled: true,
-            )
-          else if (!isTimed && onTimerStartRequested != null)
-            OcptOnSetRoundButton(
-              label: tr.onSetTimerStart,
-              onPressed: onTimerStartRequested,
-              isFilled: false,
-            ),
-        ],
-      ),
+        );
+        if (!isStacked || (previousChip == null && nextChip == null)) {
+          return head;
+        }
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: metrics.gap,
+          children: [
+            head,
+            Row(spacing: metrics.gap, children: [?previousChip, const Spacer(), ?nextChip]),
+          ],
+        );
+      },
     );
   }
 }
 
 /// The verdict row of a take: the two verdict rectangles and the round "circled" button.
 class _OcptOnSetVerdictRow extends StatelessWidget {
+  /// The verdicts the row offers, in the order of its buttons.
+  static const _verdicts = [OcptTakeVerdict.good, OcptTakeVerdict.noGood];
+
+  /// The room a verdict button takes around its word, its padding and its border, with a little
+  /// slack so that a word measured to the pixel is never pushed to a second line by a rounding.
+  static const _buttonPadding = 34.0;
+
   /// The take judged.
   final OcptTake take;
 
@@ -392,23 +477,62 @@ class _OcptOnSetVerdictRow extends StatelessWidget {
       return _OcptOnSetReadOnlyMarks(take: take);
     }
 
-    return Row(
-      spacing: metrics.gap,
-      children: [
-        for (final verdict in const [OcptTakeVerdict.good, OcptTakeVerdict.noGood])
-          Expanded(
-            child: OcptOnSetVerdictButton(
-              verdict: verdict,
-              isOn: take.verdict == verdict,
-              onPressed: () => select(verdict),
-            ),
-          ),
-        OcptOnSetCircledButton(
-          isCircled: take.isCircled,
-          onPressed: onCircledToggled,
-          onLongPressed: onLegendRequested,
+    final typography = OcptOnSetTypography.of(context);
+    final tr = Tr.of(context);
+    final scaler = OcptOnSetTypography.largeScalerOf(context);
+    final circled = OcptOnSetCircledButton(
+      isCircled: take.isCircled,
+      onPressed: onCircledToggled,
+      onLongPressed: onLegendRequested,
+    );
+    final circledWidth = ocptOnSetRoundDiameterOf(
+      context,
+      tr.onSetCircled,
+      typography.smallLabel.merge(ocptOnSetBoldLabel),
+    );
+    final buttons = [
+      for (final verdict in _verdicts)
+        OcptOnSetVerdictButton(
+          verdict: verdict,
+          isOn: take.verdict == verdict,
+          onPressed: () => select(verdict),
         ),
-      ],
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // A word of a verdict is never broken: the room of a button is measured against its longest
+        // word, and when the buttons do not fit beside the circled one, it goes under them.
+        final style = typography.largeLabel.merge(ocptOnSetBoldLabel);
+        var wanted = 0.0;
+        for (final verdict in _verdicts) {
+          var longest = 0.0;
+          for (final word in ocptTakeVerdictLabel(tr, verdict).split(' ')) {
+            longest = math.max(longest, ocptOnSetTextWidthOf(word, style, scaler));
+          }
+          wanted = math.max(wanted, longest + _buttonPadding);
+        }
+        final verdictsWidth = _verdicts.length * wanted + (_verdicts.length - 1) * metrics.gap;
+        final isBeside = verdictsWidth + metrics.gap + circledWidth <= constraints.maxWidth;
+        final isStacked = verdictsWidth > constraints.maxWidth;
+        final verdicts = [
+          for (final button in buttons)
+            if (isStacked) button else Expanded(child: button),
+        ];
+        if (isBeside) {
+          return Row(spacing: metrics.gap, children: [...verdicts, circled]);
+        }
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: metrics.gap,
+          children: [
+            if (isStacked) ...verdicts else Row(spacing: metrics.gap, children: verdicts),
+            Align(alignment: Alignment.centerRight, child: circled),
+          ],
+        );
+      },
     );
   }
 }
@@ -434,7 +558,7 @@ class _OcptOnSetReadOnlyMarks extends StatelessWidget {
       child: Row(
         spacing: metrics.gap,
         children: [
-          OcptVerdictMark(verdict: take.verdict),
+          if (take.verdict != OcptTakeVerdict.undecided) OcptVerdictMark(verdict: take.verdict),
           if (take.isCircled)
             SizedBox.square(
               dimension: metrics.large,
@@ -447,9 +571,12 @@ class _OcptOnSetReadOnlyMarks extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(6),
                   child: Center(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(tr.onSetCircled, maxLines: 1, style: theme.textTheme.labelLarge),
+                    child: Text(
+                      tr.onSetCircled,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelLarge,
                     ),
                   ),
                 ),

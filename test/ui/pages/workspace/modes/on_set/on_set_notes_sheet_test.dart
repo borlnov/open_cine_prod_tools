@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_tag_vocabulary.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_tag_question.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_tag_family.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_control.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_notes_sheet.dart';
 
 /// Build the choice of the seeded phrase [key].
@@ -122,7 +123,7 @@ void main() {
       ],
     );
 
-    expect(tester.getSize(find.widgetWithText(ListTile, 'Framing')).height, 56);
+    expect(tester.getSize(find.widgetWithText(OcptOnSetControl, 'Framing')).height, 56);
     await tester.tap(find.text('Blur'));
     await tester.tap(find.text('Framing'));
 
@@ -149,7 +150,7 @@ void main() {
     expect(find.text('Boom noise'), findsOneWidget);
     expect(find.text('Sound'), findsOneWidget);
     expect(find.text(tr.onSetNotesCreate('boom')), findsOneWidget);
-    expect(tester.getSize(find.widgetWithText(ListTile, 'Boom noise')).height, 56);
+    expect(tester.getSize(find.widgetWithText(OcptOnSetControl, 'Boom noise')).height, 56);
 
     await tester.tap(find.text(tr.onSetNotesCreate('boom')));
     await tester.pumpAndSettle();

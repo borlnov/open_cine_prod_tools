@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_circled_button.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_verdict_row.dart';
@@ -121,10 +122,11 @@ class OcptOnSetDirectorBody extends StatelessWidget {
             child: Row(
               spacing: metrics.gap,
               children: [
-                SizedBox(
-                  height: OcptOnSetDeviceVerdictRow.squareSize,
-                  child: OcptVerdictMark(verdict: current.verdict),
-                ),
+                if (current.verdict != OcptTakeVerdict.undecided)
+                  SizedBox(
+                    height: OcptOnSetDeviceVerdictRow.squareSize,
+                    child: OcptVerdictMark(verdict: current.verdict),
+                  ),
                 for (final line in state.media.linesOf(current.id))
                   if (state.media.deviceOf(line.deviceId) case final device?)
                     OcptDeviceOpinionMark(

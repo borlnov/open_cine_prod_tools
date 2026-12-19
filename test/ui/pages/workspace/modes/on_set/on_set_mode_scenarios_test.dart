@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bottom_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_live_band.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_row_frame.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
@@ -24,6 +25,15 @@ final _first = DateTime(2099, 3);
 
 /// The second of the two days far in the future.
 final _second = DateTime(2099, 3, 2);
+
+/// Scroll the day sheet until [target] is built and visible.
+Future<void> _reveal(WidgetTester tester, Finder target) => tester.scrollUntilVisible(
+  target,
+  200,
+  scrollable: find
+      .descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable))
+      .first,
+);
 
 /// Run the scenarios of the on-set mode, which drive it from outside through a real project.
 void main() {
@@ -71,7 +81,7 @@ void main() {
 
     // Look at the first shot through next up.
     await harness.tap(tester, find.text(tr.onSetNextUpTitle));
-    await harness.tap(tester, find.byType(ListTile).first);
+    await harness.tap(tester, find.byType(OcptOnSetRowFrame).at(1));
     expect(find.byType(OcptOnSetShotBanner), findsOneWidget);
     expect(find.text(tr.onSetConsulted), findsOneWidget);
     expect(find.text(tr.onSetNoTake), findsOneWidget);
@@ -109,7 +119,7 @@ void main() {
     await harness.mount(tester);
     final tr = harness.trOf(tester);
     await harness.tap(tester, find.text(tr.onSetNextUpTitle));
-    await harness.tap(tester, find.byType(ListTile).first);
+    await harness.tap(tester, find.byType(OcptOnSetRowFrame).at(1));
     await harness.tap(tester, find.text(tr.onSetMakeCurrent));
     await harness.pumpUntil(tester, () => find.text(tr.onSetValidateShot).evaluate().isNotEmpty);
     await harness.tap(tester, find.text(tr.onSetValidateShot));
@@ -136,13 +146,13 @@ void main() {
     await harness.mount(tester);
     final tr = harness.trOf(tester);
     await harness.tap(tester, find.text(tr.onSetNextUpTitle));
-    await harness.tap(tester, find.byType(ListTile).first);
+    await harness.tap(tester, find.byType(OcptOnSetRowFrame).at(1));
     await harness.tap(tester, find.text(tr.onSetMakeCurrent));
     await harness.pumpUntil(tester, () => find.text(tr.onSetValidateShot).evaluate().isNotEmpty);
 
     // Consult the second shot.
     await harness.tap(tester, find.text(tr.onSetNextUpTitle));
-    await harness.tap(tester, find.byType(ListTile).last);
+    await harness.tap(tester, find.byType(OcptOnSetRowFrame).last);
     final shots = await harness.readShots();
     final liveCode = ocptShotCodeLabelOf(tr, shots.first);
     expect(find.text(tr.onSetLiveBand(liveCode)), findsOneWidget);
@@ -172,6 +182,7 @@ void main() {
     // Picking a day closes the sheet and the chip now names the new day.
     expect(find.text(tr.onSetSheetDayTitle), findsNothing);
     await harness.tap(tester, find.textContaining("${tr.scheduleDayTagPrefix}2 · "));
+    await _reveal(tester, find.text(tr.onSetTextSizeLarge));
     await harness.tap(tester, find.text(tr.onSetTextSizeLarge));
     await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
 

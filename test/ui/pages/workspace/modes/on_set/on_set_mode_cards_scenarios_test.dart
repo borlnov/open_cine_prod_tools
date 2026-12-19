@@ -10,8 +10,10 @@ import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_line.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_frame.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+
 import 'on_set_scenarios_test_doubles.dart';
 
 /// The first of the days far in the future: the mode opens on it.
@@ -134,6 +136,13 @@ void main() {
 
       // Back to the day sheet, whose row now reads the option on.
       await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
+      await tester.scrollUntilVisible(
+        find.text(tr.onSetCardsOptionOn),
+        100,
+        scrollable: find
+            .descendant(of: find.byType(OcptOnSetSheetFrame), matching: find.byType(Scrollable))
+            .first,
+      );
       expect(find.text(tr.onSetCardsOptionOn), findsOneWidget);
     });
 
@@ -339,16 +348,16 @@ void main() {
         final tr = harness.trOf(tester);
 
         // The last shot of the day is not validated yet: nothing to say.
-        expect(find.text('${tr.onSetCardsAlertEndOfDay(1)} ›'), findsNothing);
+        expect(find.text(tr.onSetCardsAlertEndOfDay(1)), findsNothing);
 
         await harness.tap(tester, find.text(tr.onSetValidateShot));
         await harness.pumpUntil(
           tester,
-          () => find.text('${tr.onSetCardsAlertEndOfDay(1)} ›').evaluate().isNotEmpty,
+          () => find.text(tr.onSetCardsAlertEndOfDay(1)).evaluate().isNotEmpty,
         );
-        expect(find.text('${tr.onSetCardsAlertEndOfDay(1)} ›'), findsOneWidget);
+        expect(find.text(tr.onSetCardsAlertEndOfDay(1)), findsOneWidget);
 
-        await harness.tap(tester, find.text('${tr.onSetCardsAlertEndOfDay(1)} ›'));
+        await harness.tap(tester, find.text(tr.onSetCardsAlertEndOfDay(1)));
         expect(find.text('Card 1'), findsOneWidget);
         expect(find.text(tr.onSetCardsAdd), findsNothing);
         await harness.tap(tester, find.text('Card 1'));
@@ -377,12 +386,12 @@ void main() {
       final tr = harness.trOf(tester);
 
       // On the day of the reel itself, nothing is said before the last shot is validated.
-      expect(find.text('${tr.onSetCardsAlertYesterday(1)} ›'), findsNothing);
+      expect(find.text(tr.onSetCardsAlertYesterday(1)), findsNothing);
 
       await harness.tap(tester, find.byTooltip(tr.onSetDayChipTooltip));
       await harness.tap(tester, find.textContaining('D2'));
 
-      expect(find.text('${tr.onSetCardsAlertYesterday(1)} ›'), findsOneWidget);
+      expect(find.text(tr.onSetCardsAlertYesterday(1)), findsOneWidget);
     });
 
     testWidgets('is absent from the body of the production, which has its own row', (tester) async {

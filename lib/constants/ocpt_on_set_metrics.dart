@@ -45,6 +45,17 @@ class OcptOnSetMetrics extends ThemeExtension<OcptOnSetMetrics> {
     required this.gap,
   });
 
+  /// Get these metrics with every height multiplied by [factor], the gap kept: the heights follow
+  /// the text size the person chose, so a control always holds the words it carries.
+  OcptOnSetMetrics scaledBy(double factor) => factor == 1
+      ? this
+      : OcptOnSetMetrics(
+          small: small * factor,
+          medium: medium * factor,
+          large: large * factor,
+          gap: gap,
+        );
+
   /// Create a copy of these metrics, with the given values replaced.
   @override
   OcptOnSetMetrics copyWith({double? small, double? medium, double? large, double? gap}) =>

@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recording_input.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_footer.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
 
@@ -46,7 +47,6 @@ class OcptOnSetMicrophonesSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
     final theme = Theme.of(context);
-    final metrics = OcptOnSetMetrics.of(context);
     final press = onInputPressed;
 
     return Column(
@@ -67,11 +67,9 @@ class OcptOnSetMicrophonesSheet extends StatelessWidget {
                   ),
                 )
               : ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   children: [
                     for (final input in inputs)
-                      ListTile(
-                        minTileHeight: metrics.medium,
+                      OcptOnSetListRow(
                         title: Text(input.label, maxLines: 1, overflow: TextOverflow.ellipsis),
                         subtitle: Text(
                           _subtitleOf(tr, input),
@@ -85,8 +83,7 @@ class OcptOnSetMicrophonesSheet extends StatelessWidget {
                 ),
         ),
         if (onAddRequested != null)
-          Padding(
-            padding: const EdgeInsets.all(12),
+          OcptOnSetSheetFooter(
             child: SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(

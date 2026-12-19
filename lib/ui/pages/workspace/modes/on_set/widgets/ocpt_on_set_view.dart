@@ -5,6 +5,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_layout.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
@@ -48,7 +49,13 @@ class OcptOnSetView extends StatelessWidget {
       return MediaQuery(
         data: mediaQuery.copyWith(textScaler: TextScaler.linear(state.textSize.scale)),
         child: Theme(
-          data: ocptOnSetThemeOf(Theme.of(context), metrics),
+          // The heights follow the text size, so a control holds the words it carries; the
+          // typography stays the one of the pointer, since the scale reaches the text itself.
+          data: ocptOnSetThemeOf(
+            Theme.of(context),
+            metrics.scaledBy(state.textSize.scale),
+            typography: OcptOnSetTypography.matching(metrics),
+          ),
           child: LayoutBuilder(
             builder: (context, constraints) {
               final layout = OcptOnSetLayout.ofWidth(constraints.maxWidth);

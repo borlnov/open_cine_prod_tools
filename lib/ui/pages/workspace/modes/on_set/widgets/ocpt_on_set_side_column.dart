@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_side_segment.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_continuity_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_prep_parts.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_segment_label.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_takes_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_text_panel.dart';
 
@@ -47,22 +47,21 @@ class _OcptOnSetSideColumnState extends State<OcptOnSetSideColumn> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
           child: SizedBox(
-            height: OcptOnSetMetrics.of(context).small,
             width: double.infinity,
             child: SegmentedButton<OcptOnSetSideSegment>(
               showSelectedIcon: false,
               segments: [
                 ButtonSegment(
                   value: OcptOnSetSideSegment.text,
-                  label: Text(tr.onSetTextAccess, maxLines: 1),
+                  label: OcptOnSetSegmentLabel(tr.onSetTextAccess),
                 ),
                 ButtonSegment(
                   value: OcptOnSetSideSegment.continuity,
-                  label: Text(tr.onSetContinuityAccess, maxLines: 1),
+                  label: OcptOnSetSegmentLabel(tr.onSetContinuityAccess),
                 ),
                 ButtonSegment(
                   value: OcptOnSetSideSegment.takes,
-                  label: Text(tr.onSetTakesAccess, maxLines: 1),
+                  label: OcptOnSetSegmentLabel(tr.onSetTakesAccess),
                 ),
               ],
               selected: {_segment},

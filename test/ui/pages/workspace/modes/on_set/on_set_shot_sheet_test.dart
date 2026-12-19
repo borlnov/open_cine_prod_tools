@@ -146,7 +146,7 @@ void main() {
     );
 
     expect(tester.widget<TextField>(find.widgetWithText(TextField, "Wide shot")).enabled, isFalse);
-    expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged, isNull);
+    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
     for (final chip in tester.widgetList<FilterChip>(find.byType(FilterChip))) {
       expect(chip.onSelected, isNull);
     }
@@ -174,7 +174,7 @@ void main() {
     expect(find.text("2/5"), findsOneWidget);
     expect(tester.widget<OutlinedButton>(find.byType(OutlinedButton)).onPressed, isNull);
     expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
-    expect(tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).onChanged, isNull);
+    expect(tester.widget<Checkbox>(find.byType(Checkbox)).onChanged, isNull);
   });
 
   test("the known characters are the roles of the shots, once, by name", () {
@@ -201,7 +201,7 @@ void main() {
     final tr = Tr.of(tester.element(find.byType(OcptOnSetNewShotSheet)));
 
     expect(find.text("2/5 was just added by Léa, 20 s ago"), findsOneWidget);
-    expect(find.byType(CheckboxListTile), findsNothing);
+    expect(find.byType(Checkbox), findsNothing);
     for (final finder in [find.byType(OutlinedButton), find.byType(FilledButton)]) {
       expect(tester.getSize(finder).height, 64);
     }

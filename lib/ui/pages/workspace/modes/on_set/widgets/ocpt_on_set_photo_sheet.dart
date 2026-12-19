@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_continuity_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_segment_label.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_topic_button.dart';
 
@@ -127,17 +128,17 @@ class _OcptOnSetPhotoSheetState extends State<OcptOnSetPhotoSheet> {
               SizedBox(height: metrics.gap),
               if (widget.shotSegmentLabel != null)
                 SizedBox(
-                  height: metrics.small,
+                  width: double.infinity,
                   child: SegmentedButton<bool>(
                     showSelectedIcon: false,
                     segments: [
                       ButtonSegment(
                         value: false,
-                        label: Text(widget.shotSegmentLabel!, maxLines: 1),
+                        label: OcptOnSetSegmentLabel(widget.shotSegmentLabel!),
                       ),
                       ButtonSegment(
                         value: true,
-                        label: Text(tr.onSetNoteScopeSequence, maxLines: 1),
+                        label: OcptOnSetSegmentLabel(tr.onSetNoteScopeSequence),
                       ),
                     ],
                     selected: {widget.isWholeSequence},

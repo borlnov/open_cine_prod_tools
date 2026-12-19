@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
 
@@ -49,8 +50,7 @@ class OcptOnSetNumberingSheet extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(12, 0, 12, metrics.large),
             children: [
               for (final numbering in OcptFileNumbering.values) ...[
-                ListTile(
-                  minTileHeight: metrics.medium,
+                OcptOnSetListRow(
                   leading: Icon(
                     current == numbering
                         ? Icons.radio_button_checked

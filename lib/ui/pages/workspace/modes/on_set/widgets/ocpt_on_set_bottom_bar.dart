@@ -2,26 +2,53 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_surfaces.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_control.dart';
 
-/// The bottom bar of the on-set mode: the accesses to the log of takes and to the text, the one
+/// The bottom bar of the on-set mode: the accesses to the text and to the continuity notes, the one
 /// gesture that moves the shoot on (the next take, the next shot, back to the current shot), when
-/// there is one, and the accesses to the continuity notes and to what the day still holds.
+/// there is one, and the accesses to the log of takes and to what the day still holds.
 ///
 /// It is one [OcptOnSetMetrics.large] target plus its padding high whatever it holds, so the body
 /// above it never moves. The central gesture is absent (not greyed) while it would mean nothing.
+/// The four accesses are bordered controls of the same width, the same icon and the same label
+/// size: the width is what the longest label needs at the current text size, and when the bar is
+/// too narrow for that, the labels of the four are scaled down together. Over [wideFrom] the five
+/// are grouped in the middle, with wider accesses, instead of being spread to the edges.
 class OcptOnSetBottomBar extends StatelessWidget {
-  /// The width of the central gesture, in logical pixels, whatever the metrics: its label must stay
-  /// readable with a pointer too, where the targets are lower.
+  /// The width of the bar from which the group of five is centred with wider accesses, in logical
+  /// pixels.
+  static const double wideFrom = 480;
+
+  /// The narrowest an access gets, in logical pixels.
+  static const double minAccessWidth = 56;
+
+  /// The width of an access of a wide bar, in logical pixels.
+  static const double wideAccessWidth = 96;
+
+  /// The width of the central gesture of a wide bar, in logical pixels.
+  static const double wideGestureWidth = 140;
+
+  /// The widest the central gesture gets on a narrow bar, in logical pixels; it is also the room
+  /// kept for it when there is none, so the accesses stay where they are.
   static const double gestureWidth = 110;
 
-  /// The width of each access, in logical pixels: the same on both sides, so the central gesture
-  /// sits in the middle of the bar, and the accesses at its edges.
-  static const double accessWidth = 48;
+  /// The narrowest the central gesture gets before the labels of the accesses give way, in logical
+  /// pixels.
+  static const double minGestureWidth = 80;
+
+  /// The space kept between two controls of the bar, in logical pixels.
+  static const double _gap = 6;
+
+  /// The space kept at both ends of a narrow bar, in logical pixels.
+  static const double _edge = 12;
 
   /// The label of the central gesture, or null while there is none.
   final String? gestureLabel;
@@ -72,104 +99,191 @@ class OcptOnSetBottomBar extends StatelessWidget {
     required this.onNextUpRequested,
   });
 
-  /// Build the bar as a [SizedBox] holding a [Row].
+  /// Build the bar as a [SizedBox] holding a [Row] of the five controls, grouped in the middle.
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
     final theme = Theme.of(context);
     final metrics = OcptOnSetMetrics.of(context);
+    final typography = OcptOnSetTypography.of(context);
 
-    return SizedBox(
-      height: metrics.large + 2 * metrics.gap,
-      child: ColoredBox(
+    return DecoratedBox(
+      decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerLow,
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: metrics.gap),
-          child: Row(
-            spacing: metrics.gap,
-            children: [
-              SizedBox(
-                width: accessWidth,
-                child: _OcptOnSetBarAccess(
-                  label: tr.onSetTakesAccess,
-                  icon: Icons.format_list_numbered,
-                  isOpen: isTakesOpen,
-                  onPressed: onTakesRequested,
+        border: Border(top: BorderSide(color: theme.colorScheme.onSetHairline)),
+      ),
+      child: SizedBox(
+        height: metrics.large + 2 * metrics.gap,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final labels = [
+              tr.onSetTextAccess,
+              tr.onSetContinuityAccess,
+              tr.onSetTakesAccess,
+              tr.onSetNextUpTitle,
+            ];
+            final geometry = _OcptOnSetBarGeometry.of(
+              width: constraints.maxWidth,
+              labels: labels,
+              style: typography.accessLabel,
+              textScale: MediaQuery.textScalerOf(context).scale(1),
+            );
+            final hasGesture = gestureLabel != null && onGestureRequested != null;
+
+            _OcptOnSetBarAccess access(
+              String label,
+              IconData icon, {
+              required bool isOpen,
+              required VoidCallback tap,
+            }) => _OcptOnSetBarAccess(
+              label: label,
+              icon: icon,
+              isOpen: isOpen,
+              onPressed: tap,
+              geometry: geometry,
+              height: metrics.large,
+            );
+
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: _gap,
+              children: [
+                access(labels[0], Icons.article_outlined, isOpen: isTextOpen, tap: onTextRequested),
+                access(
+                  labels[1],
+                  Icons.compare_outlined,
+                  isOpen: isContinuityOpen,
+                  tap: onContinuityRequested,
                 ),
-              ),
-              SizedBox(
-                width: accessWidth,
-                child: _OcptOnSetBarAccess(
-                  label: tr.onSetTextAccess,
-                  icon: Icons.article_outlined,
-                  isOpen: isTextOpen,
-                  onPressed: onTextRequested,
-                ),
-              ),
-              Expanded(
-                child: gestureLabel == null || onGestureRequested == null
-                    ? const SizedBox.shrink()
-                    : Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: gestureWidth),
-                          child: SizedBox(
-                            width: double.infinity,
-                            child: FilledButton(
-                              style: _gestureStyle(metrics, OcptOnSetTypography.of(context)),
-                              onPressed: onGestureRequested,
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  spacing: 4,
-                                  children: [
-                                    if (gestureIcon != null) Icon(gestureIcon),
-                                    Text(gestureLabel!, maxLines: 1, style: ocptOnSetBoldLabel),
-                                  ],
+                SizedBox(
+                  width: geometry.gestureWidth,
+                  child: hasGesture
+                      ? OcptOnSetControl(
+                          look: OcptOnSetControlLook.accent,
+                          radius: 14,
+                          height: metrics.large,
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          onPressed: onGestureRequested,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 4,
+                            children: [
+                              if (gestureIcon != null && geometry.gestureWidth >= 120)
+                                Icon(gestureIcon, size: 18),
+                              Flexible(
+                                child: Text(
+                                  gestureLabel!,
+                                  maxLines: 2,
+                                  textAlign: TextAlign.center,
+                                  overflow: TextOverflow.ellipsis,
+                                  textScaler: OcptOnSetTypography.largeScalerOf(context),
+                                  style: typography.mediumLabel.merge(ocptOnSetBoldLabel),
                                 ),
                               ),
-                            ),
+                            ],
                           ),
-                        ),
-                      ),
-              ),
-              SizedBox(
-                width: accessWidth,
-                child: _OcptOnSetBarAccess(
-                  label: tr.onSetContinuityAccess,
-                  icon: Icons.compare_outlined,
-                  isOpen: isContinuityOpen,
-                  onPressed: onContinuityRequested,
+                        )
+                      : null,
                 ),
-              ),
-              SizedBox(
-                width: accessWidth,
-                child: _OcptOnSetBarAccess(
-                  label: tr.onSetNextUpTitle,
-                  icon: Icons.playlist_play,
+                access(
+                  labels[2],
+                  Icons.format_list_numbered,
+                  isOpen: isTakesOpen,
+                  tap: onTakesRequested,
+                ),
+                access(
+                  labels[3],
+                  Icons.playlist_play,
                   isOpen: isNextUpOpen,
-                  onPressed: onNextUpRequested,
+                  tap: onNextUpRequested,
                 ),
-              ),
-            ],
-          ),
+              ],
+            );
+          },
         ),
       ),
     );
   }
 }
 
-/// Get the style of the central gesture: a radius of 14 and a narrow padding.
-ButtonStyle _gestureStyle(OcptOnSetMetrics metrics, OcptOnSetTypography typography) =>
-    ocptOnSetLargeButtonStyle(metrics, typography).copyWith(
-      padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6)),
-      shape: WidgetStatePropertyAll(
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
-    );
+/// The measures of the controls of the bottom bar for a width and a text size: shared by the four
+/// accesses so that they come out the same.
+class _OcptOnSetBarGeometry {
+  /// The width of an access.
+  final double accessWidth;
 
-/// One access of the bottom bar: an icon above its word, without a frame, which takes the "on" look
-/// of the mode while the sheet it opens is the open one.
+  /// The width of the room of the central gesture.
+  final double gestureWidth;
+
+  /// The size of the icon of an access.
+  final double iconSize;
+
+  /// The scale of the label of an access, never above the text size of the person.
+  final double labelScale;
+
+  /// Class constructor
+  const _OcptOnSetBarGeometry({
+    required this.accessWidth,
+    required this.gestureWidth,
+    required this.iconSize,
+    required this.labelScale,
+  });
+
+  /// Measure the controls for a bar [width] wide, from the longest of [labels] drawn with [style]
+  /// at [textScale].
+  factory _OcptOnSetBarGeometry.of({
+    required double width,
+    required List<String> labels,
+    required TextStyle style,
+    required double textScale,
+  }) {
+    var longest = 0.0;
+    for (final label in labels) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      longest = math.max(longest, painter.width);
+      painter.dispose();
+    }
+
+    const labelPadding = 8.0;
+    if (width > OcptOnSetBottomBar.wideFrom) {
+      final accessWidth = math.max(
+        OcptOnSetBottomBar.wideAccessWidth,
+        longest * textScale + labelPadding,
+      );
+      final left = width - 2 * OcptOnSetBottomBar._edge - 4 * OcptOnSetBottomBar._gap;
+      return _OcptOnSetBarGeometry(
+        accessWidth: accessWidth,
+        gestureWidth: math.min(OcptOnSetBottomBar.wideGestureWidth, left - 4 * accessWidth),
+        iconSize: 24,
+        labelScale: textScale,
+      );
+    }
+
+    final room = width - 2 * OcptOnSetBottomBar._edge - 4 * OcptOnSetBottomBar._gap;
+    final widest = (room - OcptOnSetBottomBar.minGestureWidth) / 4;
+    final needed = math.max(OcptOnSetBottomBar.minAccessWidth, longest * textScale + labelPadding);
+    final accessWidth = math.min(needed, widest);
+    final labelScale = math.min(textScale, math.max(0.1, (accessWidth - labelPadding) / longest));
+
+    return _OcptOnSetBarGeometry(
+      accessWidth: accessWidth,
+      gestureWidth: (room - 4 * accessWidth).clamp(
+        OcptOnSetBottomBar.minGestureWidth,
+        OcptOnSetBottomBar.gestureWidth,
+      ),
+      iconSize: 22,
+      labelScale: labelScale,
+    );
+  }
+}
+
+/// One access of the bottom bar: an icon above its word in a bordered control, which takes the "on"
+/// look of the mode while the sheet it opens is the open one.
 class _OcptOnSetBarAccess extends StatelessWidget {
   /// The word of the access.
   final String label;
@@ -183,40 +297,43 @@ class _OcptOnSetBarAccess extends StatelessWidget {
   /// Called when the access is tapped.
   final VoidCallback onPressed;
 
+  /// The measures the four accesses share.
+  final _OcptOnSetBarGeometry geometry;
+
+  /// The height of the access.
+  final double height;
+
   /// Class constructor
   const _OcptOnSetBarAccess({
     required this.label,
     required this.icon,
     required this.isOpen,
     required this.onPressed,
+    required this.geometry,
+    required this.height,
   });
 
-  /// Build the access as a [TextButton] holding the icon and the word.
+  /// Build the access as an [OcptOnSetControl] holding the icon and the word.
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final metrics = OcptOnSetMetrics.of(context);
-    final base = ButtonStyle(
-      minimumSize: WidgetStatePropertyAll(Size(metrics.medium, metrics.large)),
-      maximumSize: WidgetStatePropertyAll(Size.fromHeight(metrics.large)),
-      padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4)),
-      foregroundColor: WidgetStatePropertyAll(theme.colorScheme.onSurfaceVariant),
-    );
-
-    return TextButton(
-      style: isOpen ? base.merge(ocptOnSetSelectedButtonStyle(theme.colorScheme)) : base,
-      onPressed: onPressed,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 2,
-          children: [
-            Icon(icon, size: 22),
-            Text(label, maxLines: 1, style: theme.textTheme.labelSmall),
-          ],
+  Widget build(BuildContext context) => OcptOnSetControl(
+    look: isOpen ? OcptOnSetControlLook.on : OcptOnSetControlLook.resting,
+    width: geometry.accessWidth,
+    height: height,
+    onPressed: onPressed,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 2,
+      children: [
+        Icon(icon, size: geometry.iconSize),
+        Text(
+          label,
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.clip,
+          textScaler: TextScaler.linear(geometry.labelScale),
+          style: OcptOnSetTypography.of(context).accessLabel,
         ),
-      ),
-    );
-  }
+      ],
+    ),
+  );
 }

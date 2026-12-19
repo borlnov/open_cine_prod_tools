@@ -6,10 +6,13 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_surfaces.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_script.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_script_reader.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_footer.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_frame.dart';
 
 /// The height of the sheet when it opens, in logical pixels: its header, its text and its footer.
 const double ocptOnSetTextSheetShortHeight = 360;
@@ -77,6 +80,15 @@ class _OcptOnSetTextSheetState extends State<OcptOnSetTextSheet> {
   /// Whether the passage is on screen.
   bool _isPassageInView = true;
 
+  /// How far the header was dragged down during the current drag, in logical pixels.
+  double _dragged = 0;
+
+  /// The most height the sheet is given, as of the last build.
+  double _maxHeight = ocptOnSetTextSheetShortHeight;
+
+  /// The height the sheet is drawn at, as of the last build.
+  double _shownHeight = ocptOnSetTextSheetShortHeight;
+
   /// The requests of scrolling back to the passage.
   final ValueNotifier<int> _passageRequests = ValueNotifier(0);
 
@@ -92,6 +104,9 @@ class _OcptOnSetTextSheetState extends State<OcptOnSetTextSheet> {
         : script.sequences[math.min(_sequenceIndex, script.sequences.length - 1)].heading;
     final hasPassage = script.passageItemIndex != null;
     final label = widget.shotLabel;
+    OcptOnSetSheetScope.maybeOf(context)
+      ?..register(widget.onClosed)
+      ..drag = OcptOnSetSheetDrag(onUpdated: _dragUpdated, onEnded: _dragEnded);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -101,42 +116,53 @@ class _OcptOnSetTextSheetState extends State<OcptOnSetTextSheet> {
         final height = widget.isFilling
             ? maxHeight
             : math.max(math.min(ocptOnSetTextSheetShortHeight, maxHeight), _height);
+        _maxHeight = maxHeight;
+        _shownHeight = height;
 
         return SizedBox(
           height: height,
           child: Material(
-            elevation: 6,
-            color: theme.colorScheme.surface,
+            type: MaterialType.transparency,
             child: Column(
               children: [
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onVerticalDragUpdate: widget.isFilling
-                      ? null
-                      : (details) => setState(
-                          () => _height = math.min(maxHeight, height - details.delta.dy),
-                        ),
-                  child: SizedBox(
-                    height: metrics.medium,
+                  onVerticalDragStart: (_) => _dragged = 0,
+                  onVerticalDragUpdate: (details) => _dragUpdated(details.delta.dy),
+                  onVerticalDragEnd: (details) =>
+                      _dragEnded(_dragged, details.velocity.pixelsPerSecond.dy),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: metrics.medium),
                     child: Padding(
-                      padding: const EdgeInsets.only(left: 16, right: 4),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              heading,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleMedium,
-                            ),
+                      padding: const EdgeInsets.only(left: 16, right: 12),
+                      child: Theme(
+                        data: theme.copyWith(
+                          iconButtonTheme: IconButtonThemeData(
+                            style: ocptOnSetSquareButtonStyle(
+                              theme.colorScheme,
+                              side: OcptOnSetMetrics.of(context).small,
+                            ).merge(theme.iconButtonTheme.style),
                           ),
-                          if (widget.onClosed != null)
-                            IconButton(
-                              tooltip: tr.onSetSheetCloseTooltip,
-                              onPressed: widget.onClosed,
-                              icon: const Icon(Icons.close),
+                        ),
+                        child: Row(
+                          spacing: 8,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                heading,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleMedium,
+                              ),
                             ),
-                        ],
+                            if (widget.onClosed != null)
+                              IconButton(
+                                tooltip: tr.onSetSheetCloseTooltip,
+                                onPressed: widget.onClosed,
+                                icon: const Icon(Icons.close),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -167,51 +193,74 @@ class _OcptOnSetTextSheetState extends State<OcptOnSetTextSheet> {
                           }),
                         ),
                 ),
-                SizedBox(
-                  height: metrics.medium + 2 * metrics.gap,
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: metrics.gap),
-                    child: Row(
-                      spacing: metrics.gap,
-                      children: [
-                        if (hasPassage && !_isPassageInView && label != null)
-                          Flexible(
-                            child: SizedBox(
-                              height: metrics.small,
-                              child: OutlinedButton.icon(
-                                onPressed: () => _passageRequests.value++,
-                                icon: const Icon(Icons.vertical_align_top),
-                                label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-                              ),
-                            ),
-                          ),
-                        const Spacer(),
-                        if (widget.onTextChangeRequested != null)
-                          Flexible(
-                            flex: 2,
-                            child: SizedBox(
-                              height: metrics.medium,
-                              child: FilledButton(
-                                onPressed: widget.onTextChangeRequested,
-                                child: Text(
-                                  tr.onSetScriptNoteTextChange,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: ocptOnSetBoldLabel,
+                if ((hasPassage && !_isPassageInView && label != null) ||
+                    widget.onTextChangeRequested != null)
+                  OcptOnSetSheetFooter(
+                    child: SizedBox(
+                      height: metrics.medium,
+                      child: Row(
+                        spacing: metrics.gap,
+                        children: [
+                          if (hasPassage && !_isPassageInView && label != null)
+                            Flexible(
+                              child: SizedBox(
+                                height: metrics.small,
+                                child: OutlinedButton.icon(
+                                  onPressed: () => _passageRequests.value++,
+                                  icon: const Icon(Icons.vertical_align_top),
+                                  label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
+                          const Spacer(),
+                          if (widget.onTextChangeRequested != null)
+                            Flexible(
+                              flex: 2,
+                              child: SizedBox(
+                                height: metrics.medium,
+                                child: FilledButton(
+                                  onPressed: widget.onTextChangeRequested,
+                                  child: Text(
+                                    tr.onSetScriptNoteTextChange,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: ocptOnSetBoldLabel,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
         );
       },
     );
+  }
+
+  /// Follow the finger dragging the handle or the heading by [dy], down being positive: the sheet
+  /// grows when pulled up and shrinks when pushed down.
+  void _dragUpdated(double dy) {
+    _dragged += dy;
+    if (!widget.isFilling) {
+      setState(() => _height = math.min(_maxHeight, _shownHeight - dy));
+    }
+  }
+
+  /// Settle a drag that dragged down [dragged] in all and left at [velocity]: only a sheet at its
+  /// short height is put away.
+  void _dragEnded(double dragged, double velocity) {
+    final isShort = _height <= ocptOnSetTextSheetShortHeight;
+    final isFast = velocity >= OcptOnSetSheetDragZone.closeVelocity;
+    if (!widget.isFilling &&
+        isShort &&
+        (dragged >= OcptOnSetSheetDragZone.closeDistance || isFast)) {
+      OcptOnSetSheetScope.maybeOf(context)?.close();
+    }
+    _dragged = 0;
   }
 
   /// Release the notifier.

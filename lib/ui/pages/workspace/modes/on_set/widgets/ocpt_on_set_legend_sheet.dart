@@ -6,9 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_square_mark.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_circled_number.dart';
-import 'package:open_cine_prod_tools/ui/widgets/ocpt_device_opinion_mark.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_file_number_mark.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_verdict_mark.dart';
 
@@ -53,10 +53,16 @@ class OcptOnSetLegendSheet extends StatelessWidget {
                 text: tr.onSetLegendVerdict,
               ),
               _OcptOnSetLegendBlock(
-                marks: const [
-                  OcptDeviceOpinionMark(icon: Icons.videocam, opinion: OcptTakeVerdict.good),
-                  OcptDeviceOpinionMark(icon: Icons.videocam, opinion: OcptTakeVerdict.noGood),
-                  OcptDeviceOpinionMark(icon: Icons.mic, opinion: OcptTakeVerdict.undecided),
+                marks: [
+                  const OcptOnSetDeviceSquareMark(
+                    square: (label: 'A', opinion: OcptTakeVerdict.good),
+                  ),
+                  const OcptOnSetDeviceSquareMark(
+                    square: (label: 'B', opinion: OcptTakeVerdict.noGood),
+                  ),
+                  OcptOnSetDeviceSquareMark(
+                    square: (label: tr.onSetRoleChipSound, opinion: OcptTakeVerdict.undecided),
+                  ),
                 ],
                 text: tr.onSetLegendDeviceOpinion,
               ),

@@ -70,7 +70,9 @@ void main() {
     await harness.mount(tester);
     final tr = harness.trOf(tester);
 
-    final button = _widgetOf<FilledButton>(find.widgetWithText(FilledButton, tr.onSetValidateShot));
+    final button = _widgetOf<OutlinedButton>(
+      find.widgetWithText(OutlinedButton, tr.onSetValidateShot),
+    );
     final style = button.style?.textStyle?.resolve({});
 
     expect(style?.fontSize, OcptOnSetTypography.touch.largeLabel.fontSize);

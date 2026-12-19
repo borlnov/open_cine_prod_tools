@@ -9,6 +9,7 @@ import 'package:act_platform_manager/act_platform_manager.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_surfaces.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_picker.dart';
@@ -59,6 +60,8 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_take
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_conflict_host.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_control.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_draft_guard.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_script_report_export_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_status_bar_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_view.dart';
@@ -376,19 +379,34 @@ class _OnSetShell extends StatelessWidget {
         onExportRequested: (anchor) => unawaited(_requestExport(context, state, anchor)),
         toolbarActions: [
           if (day != null)
-            Tooltip(
-              message: tr.onSetDayChipTooltip,
-              child: TextButton.icon(
-                onPressed: () =>
-                    modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.day)),
-                icon: const Icon(Icons.arrow_drop_down),
-                iconAlignment: IconAlignment.end,
-                label: Text(
-                  tr.onSetDayChipLabel(
-                    ocptScheduleDayTagLabel(tr, day.dayNumber),
-                    ocptOnSetRoleChipLabel(tr, state.role),
-                  ),
+            OcptOnSetControl(
+              look: OcptOnSetControlLook.tinted,
+              height: ocptOnSetToolbarChipHeight,
+              padding: const EdgeInsets.only(left: 10, right: 4),
+              tooltip: tr.onSetDayChipTooltip,
+              onPressed: () => unawaited(
+                ocptOnSetLeaveAfterAsking(
+                  context,
+                  state,
+                  () => modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.day)),
                 ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      tr.onSetDayChipLabel(
+                        ocptScheduleDayTagLabel(tr, day.dayNumber),
+                        ocptOnSetRoleChipLabel(tr, state.role),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  const Icon(Icons.arrow_drop_down),
+                ],
               ),
             ),
         ],

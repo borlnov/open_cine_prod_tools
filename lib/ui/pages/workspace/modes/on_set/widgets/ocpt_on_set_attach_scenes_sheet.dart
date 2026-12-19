@@ -7,6 +7,8 @@ import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_footer.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 
 /// One sequence of [OcptOnSetAttachScenesSheet].
@@ -55,19 +57,18 @@ class OcptOnSetAttachScenesSheet extends StatelessWidget {
             itemBuilder: (context, index) {
               final scene = scenes[index];
 
-              return SizedBox(
-                height: metrics.medium,
-                child: CheckboxListTile(
+              return OcptOnSetListRow(
+                leading: Checkbox(
                   value: ticked.contains(scene.id),
-                  title: Text(scene.label, maxLines: 1, overflow: TextOverflow.ellipsis),
                   onChanged: onSceneToggled == null ? null : (_) => onSceneToggled!(scene.id),
                 ),
+                title: Text(scene.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                onTap: onSceneToggled == null ? null : () => onSceneToggled!(scene.id),
               );
             },
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+        OcptOnSetSheetFooter(
           child: SizedBox(
             width: double.infinity,
             child: FilledButton(

@@ -55,7 +55,7 @@ OcptOnSetCentralGesture? ocptOnSetCentralGestureOf(
   if (state.isConsulting) {
     return (
       label: tr.onSetBackToLive,
-      icon: null,
+      icon: Icons.sensors,
       onPressed: () => modeBloc.add(const OcptOnSetLiveRestoredEvent()),
     );
   }
@@ -65,7 +65,7 @@ OcptOnSetCentralGesture? ocptOnSetCentralGestureOf(
       (state.role == OcptOnSetRole.scriptSupervisor || state.role == OcptOnSetRole.director)) {
     return (
       label: tr.onSetProgressGesture(state.validatedShotCount, state.dayShots.length),
-      icon: null,
+      icon: Icons.skip_next,
       onPressed: () => shotBloc.add(OcptOnSetShotDesignatedEvent(shotId: next.id)),
     );
   }

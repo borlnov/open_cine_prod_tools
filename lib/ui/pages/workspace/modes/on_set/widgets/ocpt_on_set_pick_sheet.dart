@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 
 /// One entry of [OcptOnSetPickSheet]: a line to tap, or a group header.
@@ -37,7 +37,6 @@ class OcptOnSetPickSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final metrics = OcptOnSetMetrics.of(context);
 
     return Column(
       children: [
@@ -61,16 +60,13 @@ class OcptOnSetPickSheet extends StatelessWidget {
                       );
                     }
 
-                    return SizedBox(
-                      height: metrics.medium,
-                      child: ListTile(
-                        title: Text(entry.label, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        subtitle: entry.subtitle == null
-                            ? null
-                            : Text(entry.subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: entry.onTap,
-                      ),
+                    return OcptOnSetListRow(
+                      title: Text(entry.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: entry.subtitle == null
+                          ? null
+                          : Text(entry.subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: entry.onTap,
                     );
                   },
                 ),

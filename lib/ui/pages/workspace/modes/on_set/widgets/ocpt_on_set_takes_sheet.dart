@@ -7,11 +7,10 @@ import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
-import 'package:open_cine_prod_tools/models/ocpt_take.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_take_duration_format.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_row_frame.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_segment_label.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
-import 'package:open_cine_prod_tools/ui/widgets/ocpt_circled_number.dart';
-import 'package:open_cine_prod_tools/ui/widgets/ocpt_verdict_mark.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_row.dart';
 
 /// One other shot of the sequence of the sheet's [OcptOnSetTakesSheet.shotCode], which has takes.
 typedef OcptOnSetSequenceShotRow = ({
@@ -46,17 +45,14 @@ class OcptOnSetTakesSheet extends StatefulWidget {
   /// The code of the shot, as the title says it.
   final String shotCode;
 
-  /// The takes of the shot, in take number order.
-  final List<OcptTake> takes;
+  /// The takes of the shot, in take number order, with what each row shows besides them.
+  final List<OcptOnSetTakeRowData> takeRows;
 
   /// The other shots of the sequence that have takes.
   final List<OcptOnSetSequenceShotRow> sequenceRows;
 
   /// The sound-only takes of the day, in the order they were made.
   final List<OcptOnSetSoundOnlyRow> soundOnlyRows;
-
-  /// The words of the tags of each take, by take id, as the rows show them under the verdict.
-  final Map<String, String> tagTextsByTakeId;
 
   /// Called to start a new sound-only take, or null to withhold the button.
   final VoidCallback? onNewSoundOnlyRequested;
@@ -84,10 +80,9 @@ class OcptOnSetTakesSheet extends StatefulWidget {
     super.key,
     this.isOpenedOnSounds = false,
     required this.shotCode,
-    required this.takes,
+    required this.takeRows,
     this.sequenceRows = const [],
     this.soundOnlyRows = const [],
-    this.tagTextsByTakeId = const {},
     this.onNewSoundOnlyRequested,
     required this.onTakeSelected,
     required this.onLegendRequested,
@@ -117,7 +112,7 @@ class _OcptOnSetTakesSheetState extends State<OcptOnSetTakesSheet> {
     final tr = Tr.of(context);
     final metrics = OcptOnSetMetrics.of(context);
     final shotCode = widget.shotCode;
-    final takes = widget.takes;
+    final takes = widget.takeRows;
     final onTakeSelected = widget.onTakeSelected;
 
     return Column(
@@ -143,22 +138,21 @@ class _OcptOnSetTakesSheetState extends State<OcptOnSetTakesSheet> {
           Padding(
             padding: EdgeInsets.fromLTRB(12, 0, 12, metrics.gap),
             child: SizedBox(
-              height: metrics.small,
               width: double.infinity,
               child: SegmentedButton<_OcptOnSetTakesSegment>(
                 showSelectedIcon: false,
                 segments: [
                   ButtonSegment(
                     value: _OcptOnSetTakesSegment.shot,
-                    label: Text(tr.onSetTakesSegmentShot, maxLines: 1),
+                    label: OcptOnSetSegmentLabel(tr.onSetTakesSegmentShot),
                   ),
                   ButtonSegment(
                     value: _OcptOnSetTakesSegment.sequence,
-                    label: Text(tr.onSetTakesSegmentSequence, maxLines: 1),
+                    label: OcptOnSetSegmentLabel(tr.onSetTakesSegmentSequence),
                   ),
                   ButtonSegment(
                     value: _OcptOnSetTakesSegment.sounds,
-                    label: Text(tr.onSetTakesSegmentSounds, maxLines: 1),
+                    label: OcptOnSetSegmentLabel(tr.onSetTakesSegmentSounds),
                   ),
                 ],
                 selected: {_segment},
@@ -172,21 +166,18 @@ class _OcptOnSetTakesSheetState extends State<OcptOnSetTakesSheet> {
               takes.isEmpty
                   ? Center(child: Text(tr.onSetTakesEmpty))
                   : ListView.builder(
+                      padding: const EdgeInsets.only(bottom: 12),
                       itemCount: takes.length,
-                      itemBuilder: (context, index) {
-                        final take = takes[takes.length - 1 - index];
-
-                        return _OcptOnSetTakeRow(
-                          take: take,
-                          tagsText: widget.tagTextsByTakeId[take.id],
-                          onTakeSelected: onTakeSelected,
-                        );
-                      },
+                      itemBuilder: (context, index) => OcptOnSetTakeRow(
+                        data: takes[takes.length - 1 - index],
+                        onTakeSelected: onTakeSelected,
+                      ),
                     ),
             _OcptOnSetTakesSegment.sequence =>
               widget.sequenceRows.isEmpty
                   ? Center(child: Text(tr.onSetTakesSequenceEmpty))
                   : ListView(
+                      padding: const EdgeInsets.only(bottom: 12),
                       children: [
                         for (final row in widget.sequenceRows) _OcptOnSetSequenceShotLine(row: row),
                       ],
@@ -202,65 +193,8 @@ class _OcptOnSetTakesSheetState extends State<OcptOnSetTakesSheet> {
   }
 }
 
-/// One take of [OcptOnSetTakesSheet], a row of one control height.
-class _OcptOnSetTakeRow extends StatelessWidget {
-  /// The take shown.
-  final OcptTake take;
-
-  /// The words of the tags of the take, joined, or null when it has none.
-  final String? tagsText;
-
-  /// Called with the number of the take when the row is tapped.
-  final ValueChanged<int> onTakeSelected;
-
-  /// Class constructor
-  const _OcptOnSetTakeRow({
-    required this.take,
-    required this.tagsText,
-    required this.onTakeSelected,
-  });
-
-  /// Build the row as a [ListTile].
-  @override
-  Widget build(BuildContext context) {
-    final durationMs = take.durationMs;
-    final theme = Theme.of(context);
-    final tags = tagsText;
-
-    return ListTile(
-      minVerticalPadding: 0,
-      leading: OcptCircledNumber(
-        number: take.takeNumber,
-        isCircled: take.isCircled,
-        style: OcptOnSetTypography.of(context).listCode,
-      ),
-      title: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          OcptVerdictMark(verdict: take.verdict),
-          if (tags != null && tags.isNotEmpty)
-            Text(
-              tags,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-            ),
-        ],
-      ),
-      trailing: durationMs == null
-          ? null
-          : Text(
-              ocptFormatTakeDuration(Duration(milliseconds: durationMs)),
-              style: OcptOnSetTypography.of(context).listFigure,
-            ),
-      onTap: () => onTakeSelected(take.takeNumber),
-    );
-  }
-}
-
-/// One other shot of the sequence, a line of [OcptOnSetMetrics.medium]: its code, its value, its
-/// status and how many takes it has.
+/// One other shot of the sequence, a framed row: its code, its size and its status tag, then in
+/// grey how many takes it has and which one is circled.
 class _OcptOnSetSequenceShotLine extends StatelessWidget {
   /// The shot shown.
   final OcptOnSetSequenceShotRow row;
@@ -268,27 +202,49 @@ class _OcptOnSetSequenceShotLine extends StatelessWidget {
   /// Class constructor
   const _OcptOnSetSequenceShotLine({required this.row});
 
-  /// Build the line as a [ListTile].
+  /// Build the line as an [OcptOnSetRowFrame].
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
 
-    return SizedBox(
-      height: OcptOnSetMetrics.of(context).medium,
-      child: ListTile(
-        title: Text.rich(
-          TextSpan(
-            text: row.code,
-            style: OcptOnSetTypography.of(context).listCode,
-            children: [if (row.value.isNotEmpty) TextSpan(text: ' · ${row.value}', style: muted)],
+    return OcptOnSetRowFrame(
+      onPressed: row.onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            spacing: 8,
+            children: [
+              Flexible(
+                child: Text.rich(
+                  TextSpan(
+                    text: row.code,
+                    style: OcptOnSetTypography.of(context).listCode,
+                    children: [
+                      if (row.value.isNotEmpty) TextSpan(text: ' · ${row.value}', style: muted),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const Spacer(),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border.all(color: theme.colorScheme.outline),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  child: Text(row.status, maxLines: 1, style: theme.textTheme.labelMedium),
+                ),
+              ),
+            ],
           ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: Text(row.summary, maxLines: 1, overflow: TextOverflow.ellipsis),
-        trailing: Text(row.status),
-        onTap: row.onTap,
+          Text(row.summary, maxLines: 1, overflow: TextOverflow.ellipsis, style: muted),
+        ],
       ),
     );
   }
@@ -335,23 +291,38 @@ class _OcptOnSetSoundOnlyList extends StatelessWidget {
             child: Center(child: Text(tr.onSetSoundOnlyEmpty)),
           ),
         for (final row in rows)
-          SizedBox(
-            height: metrics.medium,
-            child: ListTile(
-              leading: const Icon(Icons.mic_none),
-              title: Text(row.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: row.label == null && row.attachedTo == null
-                  ? null
-                  : Text(
-                      [?row.label, ?row.attachedTo].join(' · '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: muted,
+          OcptOnSetRowFrame(
+            onPressed: row.onTap,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  spacing: 10,
+                  children: [
+                    Expanded(child: Text(row.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border.all(color: theme.colorScheme.outline),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const SizedBox.square(
+                        dimension: 26,
+                        child: Icon(Icons.mic_none, size: 16),
+                      ),
                     ),
-              trailing: row.duration == null
-                  ? null
-                  : Text(row.duration!, style: OcptOnSetTypography.of(context).listFigure),
-              onTap: row.onTap,
+                    if (row.duration != null)
+                      Text(row.duration!, style: OcptOnSetTypography.of(context).listFigure),
+                  ],
+                ),
+                if (row.label != null || row.attachedTo != null)
+                  Text(
+                    [?row.label, ?row.attachedTo].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: muted,
+                  ),
+              ],
             ),
           ),
       ],

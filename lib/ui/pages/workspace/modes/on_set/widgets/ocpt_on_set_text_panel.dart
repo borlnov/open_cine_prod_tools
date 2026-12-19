@@ -63,7 +63,8 @@ class _OcptOnSetTextPanelState extends State<OcptOnSetTextPanel> {
   /// The text recomposed.
   OcptOnSetScript _script = OcptOnSetScript.empty;
 
-  /// Build the sheet over the shot area, aligned at its bottom, or filling a column or a drawer.
+  /// Build the sheet: short, for the frame of a bottom sheet to place, or filling a column or a
+  /// drawer.
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
@@ -104,7 +105,7 @@ class _OcptOnSetTextPanelState extends State<OcptOnSetTextPanel> {
       isFilling: widget.isDocked,
     );
 
-    return widget.isDocked ? sheet : Align(alignment: Alignment.bottomCenter, child: sheet);
+    return sheet;
   }
 
   /// Recompose the text when what it is composed from changed.

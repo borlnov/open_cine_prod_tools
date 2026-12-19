@@ -102,9 +102,12 @@ class _OcptOnSetSoundPosition extends StatelessWidget {
   Widget build(BuildContext context) {
     final metrics = OcptOnSetMetrics.of(context);
     final style = ocptOnSetLargeButtonStyle(metrics, OcptOnSetTypography.of(context));
-    final text = FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Text(label, maxLines: 1, style: ocptOnSetBoldLabel),
+    final text = Text(
+      label,
+      maxLines: 2,
+      textAlign: TextAlign.center,
+      overflow: TextOverflow.ellipsis,
+      style: ocptOnSetBoldLabel,
     );
 
     return isOn

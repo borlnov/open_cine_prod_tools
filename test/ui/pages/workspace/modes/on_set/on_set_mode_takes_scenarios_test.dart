@@ -9,6 +9,9 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bottom_bar.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_round_button.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_row_frame.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_frame.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_circled_number.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
@@ -159,20 +162,24 @@ void main() {
     final tr = harness.trOf(tester);
     expect(find.text("0:00"), findsOneWidget);
 
-    await harness.tap(tester, find.widgetWithText(OutlinedButton, tr.onSetTimerStart));
-    expect(find.widgetWithText(FilledButton, tr.onSetTimerStop), findsOneWidget);
-    final stop = tester
-        .widget<FilledButton>(find.widgetWithText(FilledButton, tr.onSetTimerStop))
-        .style!;
+    await harness.tap(tester, find.widgetWithText(OcptOnSetRoundButton, tr.onSetTimerStart));
+    expect(find.widgetWithText(OcptOnSetRoundButton, tr.onSetTimerStop), findsOneWidget);
+    final stop = find.widgetWithText(OcptOnSetRoundButton, tr.onSetTimerStop);
     final error = Theme.of(tester.element(find.byType(OcptOnSetBody))).colorScheme.error;
-    expect(stop.foregroundColor!.resolve({}), error);
-    expect(stop.side!.resolve({}), BorderSide(color: error, width: 2));
+    // The stop is ringed in the error colour, over a wash of it.
+    final ring =
+        tester
+                .widget<Material>(find.descendant(of: stop, matching: find.byType(Material)).first)
+                .shape!
+            as CircleBorder;
+    expect(ring.side, BorderSide(color: error, width: 2));
+    expect(tester.widget<OcptOnSetRoundButton>(stop).isRunning, isTrue);
     expect(harness.projectsManager.takeTimers.snapshot, hasLength(1));
 
     await tapUntil(
       tester,
-      find.widgetWithText(FilledButton, tr.onSetTimerStop),
-      () => find.widgetWithText(OutlinedButton, tr.onSetTimerStart).evaluate().isNotEmpty,
+      find.widgetWithText(OcptOnSetRoundButton, tr.onSetTimerStop),
+      () => find.widgetWithText(OcptOnSetRoundButton, tr.onSetTimerStart).evaluate().isNotEmpty,
     );
 
     expect(harness.projectsManager.takeTimers.snapshot, isEmpty);
@@ -192,7 +199,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await harness.mount(tester);
 
-    expect(find.widgetWithText(FilledButton, tr.onSetTimerStop), findsOneWidget);
+    expect(find.widgetWithText(OcptOnSetRoundButton, tr.onSetTimerStop), findsOneWidget);
     expect(find.textContaining(RegExp(r"^0:4[2-9]$")), findsOneWidget);
     expect((await harness.readTakes()).single.durationMs, isNull);
   });
@@ -242,9 +249,16 @@ void main() {
       tester.widgetList<OcptCircledNumber>(find.byType(OcptCircledNumber)).map((n) => n.isCircled),
       [false, true, false],
     );
-    expect(find.text(tr.onSetVerdictGood), findsOneWidget);
+    // The shot area stays under the sheet, with its own verdict button.
+    expect(
+      find.descendant(
+        of: find.byType(OcptOnSetSheetFrame),
+        matching: find.text(tr.onSetVerdictGood),
+      ),
+      findsOneWidget,
+    );
 
-    await harness.tap(tester, find.byType(ListTile).last);
+    await harness.tap(tester, find.byType(OcptOnSetRowFrame).last);
 
     expect(_title(tr, 1), findsOneWidget);
     expect(find.text(tr.onSetTakesAccess), findsOneWidget);
@@ -332,7 +346,7 @@ void main() {
     final tr = harness.trOf(tester);
 
     await harness.tap(tester, find.text(tr.onSetNextUpTitle));
-    await harness.tap(tester, find.byType(ListTile).last);
+    await harness.tap(tester, find.byType(OcptOnSetRowFrame).last);
 
     // The shot looked at is not the one being shot: its takes show, the bar goes back to live.
     expect(find.text(tr.onSetBackToLive), findsOneWidget);

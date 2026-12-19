@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_attach_scenes_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_attach_shot_takes_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_attachments.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_control.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sound_only_kinds_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_takes_sheet.dart';
 
@@ -82,7 +83,7 @@ void main() {
       tester,
       OcptOnSetTakesSheet(
         shotCode: '2/3',
-        takes: const [],
+        takeRows: const [],
         sequenceRows: [
           (
             code: '2/4',
@@ -132,7 +133,7 @@ void main() {
       tester,
       OcptOnSetTakesSheet(
         shotCode: '2/3',
-        takes: const [],
+        takeRows: const [],
         onTakeSelected: (_) {},
         onLegendRequested: () {},
         onClosed: () {},
@@ -186,8 +187,11 @@ void main() {
     );
     final tr = _tr<OcptOnSetAttachScenesSheet>(tester);
 
-    final garden = tester.widget<CheckboxListTile>(
-      find.widgetWithText(CheckboxListTile, '2 · GARDEN'),
+    final garden = tester.widget<Checkbox>(
+      find.descendant(
+        of: find.widgetWithText(OcptOnSetControl, '2 · GARDEN'),
+        matching: find.byType(Checkbox),
+      ),
     );
     expect(garden.value, isTrue);
     await tester.tap(find.text('1 · KITCHEN'));

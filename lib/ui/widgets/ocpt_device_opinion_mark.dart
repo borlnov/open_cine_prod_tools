@@ -4,7 +4,9 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_take_marks_palette.dart';
+import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_verdict_mark.dart';
 
 /// The mark of the opinion on a recording device, a camera or a recorder: a rounded square that
@@ -47,42 +49,48 @@ class OcptDeviceOpinionMark extends StatelessWidget {
         : const Color(ocptVerdictOnFillColor);
     final iconSize = size * 0.6;
 
-    return SizedBox.square(
-      dimension: size,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: color,
-          border: color == null ? Border.all(color: theme.colorScheme.outline) : null,
-          borderRadius: BorderRadius.circular(radius),
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            if (label == null)
-              Icon(icon, size: iconSize, color: foreground)
-            else
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: size * 0.4, color: foreground),
-                  Text(
-                    label!,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: size * 0.3,
-                      height: 1,
-                      fontWeight: FontWeight.w700,
-                      color: foreground,
+    final tr = Tr.of(context);
+
+    return Semantics(
+      label: tr.onSetDeviceMarkSemantics(label ?? '', ocptTakeVerdictLabel(tr, opinion)),
+      excludeSemantics: true,
+      child: SizedBox.square(
+        dimension: size,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: color,
+            border: color == null ? Border.all(color: theme.colorScheme.outline) : null,
+            borderRadius: BorderRadius.circular(radius),
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              if (label == null)
+                Icon(icon, size: iconSize, color: foreground)
+              else
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: size * 0.4, color: foreground),
+                    Text(
+                      label!,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: size * 0.3,
+                        height: 1,
+                        fontWeight: FontWeight.w700,
+                        color: foreground,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            if (opinion == OcptTakeVerdict.noGood)
-              Transform.rotate(
-                angle: -0.785,
-                child: Container(width: size * 0.8, height: 2, color: foreground),
-              ),
-          ],
+                  ],
+                ),
+              if (opinion == OcptTakeVerdict.noGood)
+                Transform.rotate(
+                  angle: -0.785,
+                  child: Container(width: size * 0.8, height: 2, color: foreground),
+                ),
+            ],
+          ),
         ),
       ),
     );

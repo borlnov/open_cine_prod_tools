@@ -290,24 +290,6 @@ ButtonStyle ocptOnSetVerdictButtonStyle(
   );
 }
 
-/// Get the style of the round timer button of the on-set mode while the timer runs: the error
-/// colour tinted dark for the background, a 2 px border and the label in the error colour.
-ButtonStyle ocptOnSetTimerStopButtonStyle(
-  ThemeData theme,
-  OcptOnSetMetrics metrics,
-  OcptOnSetTypography typography,
-) {
-  final scheme = theme.colorScheme;
-
-  return ocptOnSetRoundButtonStyle(metrics, typography).copyWith(
-    backgroundColor: WidgetStatePropertyAll(
-      Color.alphaBlend(scheme.error.withValues(alpha: 0.15), scheme.surface),
-    ),
-    foregroundColor: WidgetStatePropertyAll(scheme.error),
-    side: WidgetStatePropertyAll(BorderSide(color: scheme.error, width: 2)),
-  );
-}
-
 /// Get the style of the round "circled" button of the on-set mode: the ordinary round look while
 /// the take is not circled, and while [isCircled] a gold border (5 px on a touch platform, thinner
 /// in proportion with lower targets) with a gold wash and a label of a lighter gold on a dark

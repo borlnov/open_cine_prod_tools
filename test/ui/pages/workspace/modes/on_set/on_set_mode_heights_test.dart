@@ -10,7 +10,12 @@ import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bottom_bar.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_circled_button.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_control.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_round_button.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_row_frame.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_banner.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_status_bar.dart';
 
@@ -35,7 +40,9 @@ Finder _targets() => find.descendant(
         widget is OutlinedButton ||
         widget is TextButton ||
         widget is IconButton ||
-        widget is ListTile,
+        widget is OcptOnSetControl ||
+        widget is OcptOnSetRoundButton ||
+        (widget is OcptOnSetRowFrame && widget.onPressed != null),
   ),
 );
 
@@ -57,7 +64,7 @@ void main() {
 
     // Designate the first shot so the banner, the body and the bar all show.
     await harness.tap(tester, find.text(tr.onSetNextUpTitle));
-    await harness.tap(tester, find.byType(ListTile).first);
+    await harness.tap(tester, find.byType(OcptOnSetRowFrame).at(1));
     // The sheet's rows and the bar are targets already.
     for (final element in _targets().evaluate()) {
       final height = tester.getSize(find.byWidget(element.widget)).height;
@@ -108,7 +115,7 @@ void main() {
     final tr = harness.trOf(tester);
 
     await harness.tap(tester, find.text(tr.onSetNextUpTitle));
-    await harness.tap(tester, find.byType(ListTile).first);
+    await harness.tap(tester, find.byType(OcptOnSetRowFrame).at(1));
     for (final element in _targets().evaluate()) {
       final height = tester.getSize(find.byWidget(element.widget)).height;
       expect(_pointerHeights, contains(height), reason: "${element.widget.runtimeType}");
@@ -159,7 +166,7 @@ void main() {
           await harness.tap(tester, find.textContaining("${tr.scheduleDayTagPrefix}1 · "));
           await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
           await harness.tap(tester, find.text(tr.onSetNextUpTitle));
-          await harness.tap(tester, find.byType(ListTile).first);
+          await harness.tap(tester, find.byType(OcptOnSetRowFrame).at(1));
           await harness.tap(tester, find.text(tr.onSetMakeCurrent));
           await harness.pumpUntil(
             tester,
@@ -174,7 +181,7 @@ void main() {
           // The banner's height follows its text, never the shot's status.
           expect(tester.getSize(find.byType(OcptOnSetShotBanner)).height, bannerHeight);
           await harness.tap(tester, find.text(tr.onSetNextUpTitle));
-          await harness.tap(tester, find.byType(ListTile).last);
+          await harness.tap(tester, find.byType(OcptOnSetRowFrame).last);
 
           expect(tester.takeException(), isNull);
         },
@@ -217,8 +224,36 @@ void main() {
 
       void expectAllowedHeights() {
         for (final element in _targets().evaluate()) {
-          final height = tester.getSize(find.byWidget(element.widget)).height;
-          expect(heights, contains(height), reason: "${element.widget.runtimeType}");
+          final size = tester.getSize(find.byWidget(element.widget));
+          // A round button is as wide as it is tall and may grow with its word.
+          final isRound =
+              element.widget is OcptOnSetRoundButton ||
+              find
+                  .ancestor(
+                    of: find.byWidget(element.widget),
+                    matching: find.byType(OcptOnSetCircledButton),
+                  )
+                  .evaluate()
+                  .isNotEmpty;
+          if (isRound) {
+            expect(size.width, size.height);
+            continue;
+          }
+          // A row grows with the lines it holds, and never goes under the smallest target.
+          final isRow =
+              element.widget is OcptOnSetRowFrame ||
+              find
+                  .ancestor(
+                    of: find.byWidget(element.widget),
+                    matching: find.byType(OcptOnSetTakeRow),
+                  )
+                  .evaluate()
+                  .isNotEmpty;
+          if (isRow) {
+            expect(size.height, greaterThanOrEqualTo(heights.first));
+            continue;
+          }
+          expect(heights, contains(size.height), reason: "${element.widget.runtimeType}");
         }
       }
 
@@ -230,7 +265,7 @@ void main() {
 
       // The log of takes, then its legend.
       await harness.tap(tester, find.text(tr.onSetTakesAccess));
-      expect(find.byType(ListTile), findsNWidgets(3));
+      expect(find.byType(OcptOnSetTakeRow), findsNWidgets(3));
       expectAllowedHeights();
       await harness.tap(tester, find.byTooltip(tr.onSetMarksLegend));
       expectAllowedHeights();
@@ -258,7 +293,7 @@ void main() {
         await harness.tap(tester, find.byTooltip(tr.onSetTakeMenuTooltip));
         await harness.tap(tester, find.text(tr.onSetMarksLegend));
         await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
-        await harness.tap(tester, find.widgetWithText(OutlinedButton, tr.onSetTimerStart));
+        await harness.tap(tester, find.widgetWithText(OcptOnSetRoundButton, tr.onSetTimerStart));
         await harness.tap(tester, find.text(tr.onSetTakePreviousLabel(2)));
         await harness.tap(tester, find.text(tr.onSetTakesAccess));
         await harness.tap(tester, find.byTooltip(tr.onSetMarksLegend));

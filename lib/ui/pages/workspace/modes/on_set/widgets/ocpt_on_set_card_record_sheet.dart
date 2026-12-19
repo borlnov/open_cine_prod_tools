@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/models/ocpt_media_card_state.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_load.dart';
 import 'package:open_cine_prod_tools/types/ocpt_media_card_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_card_labels.dart';
 
@@ -158,22 +159,20 @@ class OcptOnSetCardRecordSheet extends StatelessWidget {
                   child: Text(tr.onSetCardsHistoryTitle, style: theme.textTheme.titleMedium),
                 ),
                 for (final reel in reels)
-                  SizedBox(
-                    height: metrics.medium,
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        toBeginningOfSentenceCase(
-                          ocptOnSetReelPlaceOf(tr, state.card.kind, reel.label),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                  OcptOnSetListRow(
+                    sideMargin: 0,
+                    onTap: null,
+                    title: Text(
+                      toBeginningOfSentenceCase(
+                        ocptOnSetReelPlaceOf(tr, state.card.kind, reel.label),
                       ),
-                      subtitle: Text(
-                        _historyLine(tr, reel, isRecorder),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      _historyLine(tr, reel, isRecorder),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
               ],

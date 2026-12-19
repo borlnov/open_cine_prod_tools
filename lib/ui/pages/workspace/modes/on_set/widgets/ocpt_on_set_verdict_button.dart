@@ -36,9 +36,13 @@ class OcptOnSetVerdictButton extends StatelessWidget {
     final tr = Tr.of(context);
     final theme = Theme.of(context);
     final metrics = OcptOnSetMetrics.of(context);
-    final label = FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Text(ocptTakeVerdictLabel(tr, verdict), maxLines: 1, style: ocptOnSetBoldLabel),
+    final label = Text(
+      ocptTakeVerdictLabel(tr, verdict),
+      maxLines: 2,
+      textAlign: TextAlign.center,
+      overflow: TextOverflow.ellipsis,
+      textScaler: OcptOnSetTypography.largeScalerOf(context),
+      style: ocptOnSetBoldLabel,
     );
 
     final style = ocptOnSetVerdictButtonStyle(

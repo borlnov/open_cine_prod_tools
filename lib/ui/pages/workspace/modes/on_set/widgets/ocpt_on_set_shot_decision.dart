@@ -82,7 +82,8 @@ class OcptOnSetShotDecision extends StatelessWidget {
   }
 }
 
-/// The full-width decision button, [OcptOnSetMetrics.large] high.
+/// The full-width decision button, [OcptOnSetMetrics.large] high: an outline in the accent, so that
+/// the one filled button of the screen stays the central gesture.
 class _OcptOnSetLargeButton extends StatelessWidget {
   /// The label of the button.
   final String label;
@@ -93,17 +94,26 @@ class _OcptOnSetLargeButton extends StatelessWidget {
   /// Class constructor
   const _OcptOnSetLargeButton({required this.label, required this.onPressed});
 
-  /// Build the button as a [FilledButton] stretched to the width of its parent.
+  /// Build the button as an [OutlinedButton] stretched to the width of its parent.
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    child: FilledButton(
-      style: ocptOnSetLargeButtonStyle(
-        OcptOnSetMetrics.of(context),
-        OcptOnSetTypography.of(context),
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton(
+        style:
+            ocptOnSetLargeButtonStyle(
+              OcptOnSetMetrics.of(context),
+              OcptOnSetTypography.of(context),
+            ).copyWith(
+              backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+              foregroundColor: WidgetStatePropertyAll(scheme.primary),
+              side: WidgetStatePropertyAll(BorderSide(color: scheme.primary, width: 2)),
+            ),
+        onPressed: onPressed,
+        child: Text(label, textAlign: TextAlign.center),
       ),
-      onPressed: onPressed,
-      child: Text(label),
-    ),
-  );
+    );
+  }
 }

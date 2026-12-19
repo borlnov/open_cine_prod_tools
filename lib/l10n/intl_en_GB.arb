@@ -18961,7 +18961,7 @@
       }
     }
   },
-  "onSetRoleNextShot": "Next shot: {shot} ›",
+  "onSetRoleNextShot": "Next shot: {shot}",
   "@onSetRoleNextShot": {
     "description": "Row opening the sheet of the shot that follows the current one",
     "context": "Body of the on-set mode",
@@ -18972,14 +18972,14 @@
       }
     }
   },
-  "onSetRoleNumbers": "Numbers ›",
+  "onSetRoleNumbers": "Numbers",
   "@onSetRoleNumbers": {
     "description": "Row opening the numbers of the files of the take",
     "context": "Body of the on-set mode",
     "type": "text",
     "placeholders": {}
   },
-  "onSetRoleNumbersAndMics": "Numbers and mics ›",
+  "onSetRoleNumbersAndMics": "Numbers and mics",
   "@onSetRoleNumbersAndMics": {
     "description": "Row opening the numbers of the files and the microphones of the take",
     "context": "Body of the on-set mode",
@@ -19004,7 +19004,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "onSetRoleSoundOnlyOfDay": "Sound only of the day · {count} ›",
+  "onSetRoleSoundOnlyOfDay": "Sound only of the day · {count}",
   "@onSetRoleSoundOnlyOfDay": {
     "description": "Row opening the sound-only takes of the day",
     "context": "Body of the on-set mode",
@@ -19096,6 +19096,28 @@
     "type": "text",
     "placeholders": {}
   },
+  "onSetNextUpShotGroup": "Shot ({count})",
+  "@onSetNextUpShotGroup": {
+    "description": "Folded group of the validated shots in the next-up list",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetNextUpRedoGroup": "To redo ({count})",
+  "@onSetNextUpRedoGroup": {
+    "description": "Folded group of the shots to redo in the next-up list",
+    "context": "Sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "onSetNoCurrentShot": "No current shot",
   "@onSetNoCurrentShot": {
     "description": "Banner text when no shot is being shot on the selected day",
@@ -19145,6 +19167,13 @@
     "type": "text",
     "placeholders": {}
   },
+  "onSetStatusToShoot": "To shoot",
+  "@onSetStatusToShoot": {
+    "description": "Status of a shot still to shoot that is only being looked at",
+    "context": "Status pill of the shot banner",
+    "type": "text",
+    "placeholders": {}
+  },
   "onSetStatusValidated": "Validated",
   "@onSetStatusValidated": {
     "description": "Status of a shot that was validated",
@@ -19159,7 +19188,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "onSetLiveBand": "Live: {code} ▸",
+  "onSetLiveBand": "Live: {code}",
   "@onSetLiveBand": {
     "description": "Band bringing back to the current shot while another one is viewed",
     "context": "Band over the shot banner",
@@ -19177,25 +19206,14 @@
     "type": "text",
     "placeholders": {}
   },
-  "onSetBackToLive": "Live ▸",
+  "onSetBackToLive": "Live",
   "@onSetBackToLive": {
     "description": "Bottom bar gesture bringing back to the current shot",
     "context": "Bottom bar",
     "type": "text",
     "placeholders": {}
   },
-  "onSetNextShotGesture": "{code} ▸",
-  "@onSetNextShotGesture": {
-    "description": "Bottom bar gesture designating the shot after the validated one",
-    "context": "Bottom bar",
-    "type": "text",
-    "placeholders": {
-      "code": {
-        "type": "String"
-      }
-    }
-  },
-  "onSetProgressGesture": "{done}/{total} ▸",
+  "onSetProgressGesture": "{done}/{total}",
   "@onSetProgressGesture": {
     "description": "Bottom bar gesture moving on to the next shot of the day once the current one is validated, showing how many shots are done",
     "context": "Centre of the on-set bottom bar",
@@ -19255,7 +19273,7 @@
       }
     }
   },
-  "onSetTakePreviousLabel": "‹ {number}",
+  "onSetTakePreviousLabel": "{number}",
   "@onSetTakePreviousLabel": {
     "description": "Button going back to the take before the one shown, labelled by its number",
     "context": "Body of the on-set mode",
@@ -19266,7 +19284,7 @@
       }
     }
   },
-  "onSetTakeNextLabel": "{number} ›",
+  "onSetTakeNextLabel": "{number}",
   "@onSetTakeNextLabel": {
     "description": "Button going forward to the take after the one shown, labelled by its number",
     "context": "Body of the on-set mode",
@@ -22865,6 +22883,41 @@
     "type": "text",
     "placeholders": {}
   },
+  "onSetDeviceMarkSemantics": "Device {label}, {opinion}",
+  "@onSetDeviceMarkSemantics": {
+    "description": "Spoken name of the square of a recording device in a take row, with the opinion given on it.",
+    "context": "Read by a screen reader.",
+    "type": "text",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "opinion": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetDiscardDraftTitle": "Discard what you started?",
+  "@onSetDiscardDraftTitle": {
+    "description": "Title of the question asked before a draft note or photo is thrown away.",
+    "context": "Confirmation dialog.",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDiscardDraftMessage": "What you typed or took is not saved yet and would be lost.",
+  "@onSetDiscardDraftMessage": {
+    "description": "Body of the question asked before a draft note or photo is thrown away.",
+    "context": "Confirmation dialog.",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDiscardDraftAction": "Discard",
+  "@onSetDiscardDraftAction": {
+    "description": "Button of the question asked before a draft note or photo is thrown away.",
+    "context": "Confirmation dialog.",
+    "type": "text",
+    "placeholders": {}
+  },
   "onSetAllShotsTitle": "All shots",
   "@onSetAllShotsTitle": {
     "description": "Title of the sheet listing every shot of the project",
@@ -23179,7 +23232,7 @@
       }
     }
   },
-  "onSetProdProgress": "{shot, plural, =1{1 shot} other{{shot} shots}} shot out of {total} ›",
+  "onSetProdProgress": "{shot, plural, =1{1 shot} other{{shot} shots}} shot out of {total}",
   "@onSetProdProgress": {
     "description": "Row opening the list of the day's shots, with how many were shot",
     "context": "Body of the on-set mode",
@@ -23193,7 +23246,7 @@
       }
     }
   },
-  "onSetProdToComplete": "{count, plural, =1{1 shot to complete ›} other{{count} shots to complete ›}}",
+  "onSetProdToComplete": "{count, plural, =1{1 shot to complete} other{{count} shots to complete}}",
   "@onSetProdToComplete": {
     "description": "Alert row opening the list of the shots still to complete",
     "context": "Body of the on-set mode",
@@ -23285,14 +23338,14 @@
       }
     }
   },
-  "onSetCardsOptionOff": "Card tracking · off ›",
+  "onSetCardsOptionOff": "Card tracking · off",
   "@onSetCardsOptionOff": {
     "description": "Last row of the day sheet, saying the card tracking is off",
     "context": "Row of the day sheet",
     "type": "text",
     "placeholders": {}
   },
-  "onSetCardsOptionOn": "Card tracking · on ›",
+  "onSetCardsOptionOn": "Card tracking · on",
   "@onSetCardsOptionOn": {
     "description": "Last row of the day sheet, saying the card tracking is on",
     "context": "Row of the day sheet",
@@ -23880,7 +23933,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "onSetCardsRow": "{count, plural, =0{Cards ›} other{Cards · {count} to offload ›}}",
+  "onSetCardsRow": "{count, plural, =0{Cards} other{Cards · {count} to offload}}",
   "@onSetCardsRow": {
     "description": "Row of the camera and sound bodies opening the cards, with how many are to be offloaded",
     "context": "Body of the on-set mode",
@@ -23891,7 +23944,7 @@
       }
     }
   },
-  "onSetCardsProductionRow": "{count, plural, =1{1 reel to offload ›} other{{count} reels to offload ›}}",
+  "onSetCardsProductionRow": "{count, plural, =1{1 reel to offload} other{{count} reels to offload}}",
   "@onSetCardsProductionRow": {
     "description": "Alert row of the production body opening the list of the cards",
     "context": "Body of the on-set mode",

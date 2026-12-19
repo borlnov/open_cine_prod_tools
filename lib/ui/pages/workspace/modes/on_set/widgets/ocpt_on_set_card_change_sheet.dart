@@ -10,7 +10,9 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_card_state.dart';
 import 'package:open_cine_prod_tools/types/ocpt_media_card_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_reel_stepper.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_footer.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_card_labels.dart';
 
@@ -169,13 +171,10 @@ class _OcptOnSetCardChangeSheetState extends State<OcptOnSetCardChangeSheet> {
                   onChosen: widget.onCardChosen,
                 ),
               if (widget.others.isNotEmpty)
-                SizedBox(
-                  height: metrics.medium,
-                  child: ListTile(
-                    title: Text(tr.onSetCardsOthers(widget.others.length)),
-                    trailing: Icon(widget.isOthersOpen ? Icons.expand_less : Icons.expand_more),
-                    onTap: widget.onOthersToggled,
-                  ),
+                OcptOnSetListRow(
+                  title: Text(tr.onSetCardsOthers(widget.others.length)),
+                  trailing: Icon(widget.isOthersOpen ? Icons.expand_less : Icons.expand_more),
+                  onTap: widget.onOthersToggled,
                 ),
               if (widget.isOthersOpen)
                 for (final state in widget.others)
@@ -187,26 +186,18 @@ class _OcptOnSetCardChangeSheetState extends State<OcptOnSetCardChangeSheet> {
                     dayDates: widget.dayDates,
                     onChosen: widget.onCardChosen,
                   ),
-              SizedBox(
-                height: metrics.medium,
-                child: ListTile(
-                  leading: const Icon(Icons.add),
-                  title: Text(tr.onSetCardsNewCard),
-                  onTap: widget.onNewCardRequested,
-                ),
+              OcptOnSetListRow(
+                leading: const Icon(Icons.add),
+                title: Text(tr.onSetCardsNewCard),
+                onTap: widget.onNewCardRequested,
               ),
-              SizedBox(
-                height: metrics.medium,
-                child: ListTile(
-                  leading: Icon(
-                    widget.isNoCardChosen
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_unchecked,
-                  ),
-                  title: Text(tr.onSetCardsNoCard),
-                  selected: widget.isNoCardChosen,
-                  onTap: widget.onNoCardChosen,
+              OcptOnSetListRow(
+                leading: Icon(
+                  widget.isNoCardChosen ? Icons.radio_button_checked : Icons.radio_button_unchecked,
                 ),
+                title: Text(tr.onSetCardsNoCard),
+                isSelected: widget.isNoCardChosen,
+                onTap: widget.onNoCardChosen,
               ),
               if (needsFormatChoice && reel != null)
                 Padding(
@@ -256,8 +247,7 @@ class _OcptOnSetCardChangeSheetState extends State<OcptOnSetCardChangeSheet> {
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.all(12),
+        OcptOnSetSheetFooter(
           child: SizedBox(
             width: double.infinity,
             child: FilledButton(
@@ -313,19 +303,15 @@ class _OcptOnSetCardChoiceRow extends StatelessWidget {
         ? ocptOnSetCardReasonOf(tr, state)
         : ocptOnSetCardStateLineOf(tr, state, currentDate: currentDate, dayDates: dayDates);
 
-    return SizedBox(
-      height: OcptOnSetMetrics.of(context).medium,
-      child: ListTile(
-        leading: Icon(isSelected ? Icons.radio_button_checked : Icons.radio_button_unchecked),
-        title: Text(
-          tr.onSetCardsChoiceLine(state.card.label, reason),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        selected: isSelected,
-        enabled: isChoosable,
-        onTap: isChoosable ? () => onChosen(state) : null,
+    return OcptOnSetListRow(
+      leading: Icon(isSelected ? Icons.radio_button_checked : Icons.radio_button_unchecked),
+      title: Text(
+        tr.onSetCardsChoiceLine(state.card.label, reason),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
+      isSelected: isSelected,
+      onTap: isChoosable ? () => onChosen(state) : null,
     );
   }
 }

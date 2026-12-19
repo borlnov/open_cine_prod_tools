@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
@@ -11,6 +13,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_phot
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_photos_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_continuity_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_draft_guard.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_sheet.dart';
 
 /// The sheet saying what a photo just taken or imported shows, wired to the mode: it reads the
@@ -64,7 +67,13 @@ class OcptOnSetPhotoPanel extends StatelessWidget {
         onCaptionChanged: (caption) =>
             bloc.add(OcptOnSetPhotoCaptionChangedEvent(caption: caption)),
         onSaved: () => bloc.add(const OcptOnSetPhotoSavedEvent()),
-        onClosed: () => bloc.add(const OcptOnSetPhotoSheetClosedEvent()),
+        onClosed: () => unawaited(
+          ocptOnSetLeaveAfterAsking(
+            context,
+            state,
+            () => bloc.add(const OcptOnSetPhotoSheetClosedEvent()),
+          ),
+        ),
       );
     },
   );

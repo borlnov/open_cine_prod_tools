@@ -119,7 +119,8 @@ class OcptOnSetCardAlertRow extends StatelessWidget {
             spacing: metrics.gap,
             children: [
               Icon(Icons.warning_amber_rounded, color: color),
-              Expanded(child: Text('$text ›', maxLines: 2, overflow: TextOverflow.ellipsis)),
+              Expanded(child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis)),
+              const Icon(Icons.chevron_right, size: 20),
             ],
           ),
         ),

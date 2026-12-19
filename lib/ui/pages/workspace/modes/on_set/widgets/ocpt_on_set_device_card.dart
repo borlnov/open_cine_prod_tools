@@ -125,6 +125,7 @@ class OcptOnSetDeviceCard extends StatelessWidget {
     );
 
     return Card(
+      margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         child: Column(

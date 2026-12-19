@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_continuity_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_note_sheet.dart';
 
 /// Mount [child] on a phone-sized surface.
@@ -80,7 +81,7 @@ void main() {
     await _mount(tester, _continuity(onNoteRequested: null));
 
     expect(find.text("Note"), findsNothing);
-    expect(tester.widget<ListTile>(find.byType(ListTile)).onTap, isNull);
+    expect(tester.widget<OcptOnSetListRow>(find.byType(OcptOnSetListRow)).onTap, isNull);
   });
 
   testWidgets('the note sheet proposes earlier texts and fills the field from one', (tester) async {

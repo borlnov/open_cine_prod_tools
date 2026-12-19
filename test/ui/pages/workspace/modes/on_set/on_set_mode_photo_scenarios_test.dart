@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/types/ocpt_on_set_photo_pick_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_photo_source.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_viewer.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_frame.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../../../on_set_photo_test_doubles.dart';
@@ -86,6 +87,13 @@ void main() {
     final segments = tester.widget<SegmentedButton<bool>>(find.byType(SegmentedButton<bool>));
     expect(segments.selected, {false});
 
+    await tester.scrollUntilVisible(
+      find.byType(TextField),
+      100,
+      scrollable: find
+          .descendant(of: find.byType(OcptOnSetSheetFrame), matching: find.byType(Scrollable))
+          .first,
+    );
     await tester.enterText(find.byType(TextField), "Scarf");
     await tester.pump();
     await harness.tap(tester, find.text(tr.onSetPhotoSave));
@@ -97,6 +105,26 @@ void main() {
     final image = fileOf(row);
     expect(image.existsSync(), isTrue);
     expect(find.byType(OcptOnSetPhotoSheet), findsNothing);
+  });
+
+  testWidgets('a photo not saved yet is dropped only after the confirm dialog', (tester) async {
+    await openContinuity(tester);
+    final tr = harness.trOf(tester);
+    await harness.tap(tester, find.text(tr.onSetContinuityPhoto));
+    await harness.tap(tester, find.text(tr.onSetPhotoSourceCamera));
+    await harness.pumpUntil(tester, () => find.text(tr.onSetPhotoSave).evaluate().isNotEmpty);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text(tr.onSetDiscardDraftTitle), findsOneWidget);
+    await harness.tap(tester, find.text(tr.onSetCancelAction));
+    expect(find.byType(OcptOnSetPhotoSheet), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await harness.tap(tester, find.text(tr.onSetDiscardDraftAction));
+    expect(find.byType(OcptOnSetPhotoSheet), findsNothing);
+    expect(await photoRows(), isEmpty);
   });
 
   testWidgets('a desktop opens the file chooser at once', (tester) async {

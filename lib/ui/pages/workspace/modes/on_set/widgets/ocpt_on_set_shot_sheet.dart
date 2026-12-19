@@ -11,6 +11,8 @@ import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_new_shot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_footer.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_referenced_image.dart';
@@ -158,13 +160,14 @@ class _OcptOnSetShotSheetState extends State<OcptOnSetShotSheet> {
                   onChanged: widget.onFieldChanged,
                 )
               else ...[
-                SizedBox(
-                  height: metrics.medium,
-                  child: SwitchListTile(
-                    title: Text(tr.onSetShotSheetWithoutSound),
+                OcptOnSetListRow(
+                  sideMargin: 0,
+                  title: Text(tr.onSetShotSheetWithoutSound),
+                  trailing: Switch(
                     value: shot.isMos,
                     onChanged: widget.onMosToggled == null ? null : (_) => widget.onMosToggled!(),
                   ),
+                  onTap: widget.onMosToggled,
                 ),
                 _OcptOnSetShotSheetField(
                   controller: _notes,
@@ -180,8 +183,7 @@ class _OcptOnSetShotSheetState extends State<OcptOnSetShotSheet> {
           ),
         ),
         if (widget.onCompleted != null && shot.needsCheck)
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 12, vertical: metrics.gap),
+          OcptOnSetSheetFooter(
             child: SizedBox(
               width: double.infinity,
               child: FilledButton(

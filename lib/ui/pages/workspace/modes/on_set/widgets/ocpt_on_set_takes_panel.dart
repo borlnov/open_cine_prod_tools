@@ -5,12 +5,14 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_new_shot.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_duration_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_all_shots_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_all_shots_event.dart';
@@ -23,9 +25,12 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_soun
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_square_mark.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_next_up_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sound_only_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_notes.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_takes_sheet.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
 
@@ -65,8 +70,13 @@ class OcptOnSetTakesPanel extends StatelessWidget {
     return OcptOnSetTakesSheet(
       isOpenedOnSounds: state.isTakesOnSounds,
       shotCode: shown == null ? '' : ocptShotCodeLabelOf(tr, shown),
-      takes: takes,
-      tagTextsByTakeId: {for (final take in takes) take.id: ocptOnSetTagsJoined(tr, state, take)},
+      takeRows: _takeRows(
+        tr,
+        state,
+        takes,
+        takesState: context.watch<OcptOnSetTakesBloc>().state,
+        isSoundOnlyShot: shown?.isSoundOnly ?? false,
+      ),
       sequenceRows: _sequenceRows(tr, state, modeBloc),
       soundOnlyRows: [
         for (final take in state.soundOnlyTakesOfDay)
@@ -180,4 +190,56 @@ OcptOnSetSequenceShotRow _sequenceRow(
     summary: circled.isEmpty ? count : tr.onSetTakesSequenceCircled(count, circled.last.takeNumber),
     onTap: () => modeBloc.add(OcptOnSetShotConsultedEvent(shotId: shot.id)),
   );
+}
+
+/// Build the rows of the takes of the shot shown, the take looked at being the one reviewed, else
+/// the last.
+List<OcptOnSetTakeRowData> _takeRows(
+  Tr tr,
+  OcptOnSetState state,
+  List<OcptTake> takes, {
+  required OcptOnSetTakesState takesState,
+  required bool isSoundOnlyShot,
+}) {
+  final viewedNumber =
+      takesState.reviewedTakeNumber ?? (takes.isEmpty ? null : takes.last.takeNumber);
+
+  return [
+    for (final take in takes)
+      (
+        take: take,
+        isTiming: take.durationMs == null && takesState.startedAtByTakeId.containsKey(take.id),
+        isViewed: take.takeNumber == viewedNumber,
+        hasVerdict: !isSoundOnlyShot,
+        squares: _deviceSquares(state.media, take, soundOnly: isSoundOnlyShot),
+        tagsText: ocptOnSetTagsJoined(tr, state, take),
+        identityText: _identityText(state.media, take),
+      ),
+  ];
+}
+
+/// Get the squares of the devices of [take], the recorders alone for a sound-only shot.
+List<OcptOnSetDeviceSquare> _deviceSquares(
+  OcptOnSetMedia media,
+  OcptTake take, {
+  required bool soundOnly,
+}) => [
+  for (final line in media.linesOf(take.id))
+    if (media.deviceOf(line.deviceId) case final device?)
+      if (!soundOnly || device.kind == OcptRecordingDeviceKind.soundRecorder)
+        (label: device.label, opinion: line.verdict),
+];
+
+/// Get what identifies [take] when it has no tag: its lenses, its reels and its file numbers.
+String _identityText(OcptOnSetMedia media, OcptTake take) {
+  final parts = <String>[];
+  for (final line in media.linesOf(take.id)) {
+    for (final part in [line.lens, media.loadOf(line.loadId)?.label ?? '', line.fileNumber]) {
+      if (part.isNotEmpty && !parts.contains(part)) {
+        parts.add(part);
+      }
+    }
+  }
+
+  return parts.join(' · ');
 }

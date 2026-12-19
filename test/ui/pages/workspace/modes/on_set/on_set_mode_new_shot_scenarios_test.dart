@@ -50,12 +50,12 @@ void main() {
 
     expect(find.byType(OcptOnSetNewShotSheet), findsOneWidget);
     expect(find.text("1/3"), findsOneWidget);
-    expect(tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value, isTrue);
+    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
     expect(find.text(tr.onSetNewShotForLater), findsOneWidget);
     expect(find.text(tr.onSetNewShotNow), findsOneWidget);
 
-    await harness.tap(tester, find.byType(CheckboxListTile));
-    expect(tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value, isFalse);
+    await harness.tap(tester, find.byType(Checkbox));
+    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
   });
 
   testWidgets("for later adds the shot, leaves the current shot and opens the new one's sheet", (

@@ -12,6 +12,8 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_take_tag_suggestions.dart
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_tag_vocabulary.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_tag_question.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_tag_family.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_take_tag_labels.dart';
 
 /// A tag already on the take, as the sheet lists it: its id and its words.
@@ -168,7 +170,17 @@ class _OcptOnSetNotesSheetState extends State<OcptOnSetNotesSheet> {
 
     return Column(
       children: [
-        _OcptOnSetNotesHeader(title: title, onBack: onBack, onClosed: widget.onClosed),
+        OcptOnSetSheetHeader(
+          title: title,
+          onClosed: widget.onClosed,
+          leading: onBack == null
+              ? null
+              : IconButton(
+                  tooltip: Tr.of(context).onSetNotesBack,
+                  onPressed: onBack,
+                  icon: const Icon(Icons.chevron_left),
+                ),
+        ),
         Expanded(
           child: hasQuestion
               ? _OcptOnSetNotesAnswers(sheet: widget)
@@ -373,8 +385,6 @@ class _OcptOnSetNotesFamilyLines extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
-    final metrics = OcptOnSetMetrics.of(context);
-    final theme = Theme.of(context);
     if (sheet.familyLines.isEmpty) {
       return Center(child: Text(tr.onSetNotesTypedEmpty));
     }
@@ -384,17 +394,13 @@ class _OcptOnSetNotesFamilyLines extends StatelessWidget {
       itemBuilder: (context, index) {
         final line = sheet.familyLines[index];
 
-        return SizedBox(
-          height: metrics.medium,
-          child: ListTile(
-            selected: line.isNoted,
-            selectedTileColor: theme.colorScheme.primary.withValues(alpha: 0.12),
-            title: Text(line.text, maxLines: 1, overflow: TextOverflow.ellipsis),
-            trailing: line.isNoted ? const Icon(Icons.close) : null,
-            onTap: () => line.isNoted
-                ? sheet.onChoiceRemoved(line.choice.key)
-                : sheet.onChoicePicked(line.choice),
-          ),
+        return OcptOnSetListRow(
+          isSelected: line.isNoted,
+          title: Text(line.text, maxLines: 1, overflow: TextOverflow.ellipsis),
+          trailing: line.isNoted ? const Icon(Icons.close) : null,
+          onTap: () => line.isNoted
+              ? sheet.onChoiceRemoved(line.choice.key)
+              : sheet.onChoicePicked(line.choice),
         );
       },
     );
@@ -558,58 +564,6 @@ IconData _iconOf(OcptTakeTagFamily family) => switch (family) {
   OcptTakeTagFamily.other => Icons.keyboard_outlined,
 };
 
-/// The header of the notes sheet: an optional back button, the title and the close button, one
-/// [OcptOnSetMetrics.medium] high.
-class _OcptOnSetNotesHeader extends StatelessWidget {
-  /// The title.
-  final String title;
-
-  /// Called to go back, or null on the first level of the sheet.
-  final VoidCallback? onBack;
-
-  /// Called to close the sheet.
-  final VoidCallback onClosed;
-
-  /// Class constructor
-  const _OcptOnSetNotesHeader({required this.title, required this.onBack, required this.onClosed});
-
-  /// Build the header.
-  @override
-  Widget build(BuildContext context) {
-    final tr = Tr.of(context);
-
-    return SizedBox(
-      height: OcptOnSetMetrics.of(context).medium,
-      child: Padding(
-        padding: EdgeInsets.only(left: onBack == null ? 16 : 4, right: 4),
-        child: Row(
-          children: [
-            if (onBack != null)
-              IconButton(
-                tooltip: tr.onSetNotesBack,
-                onPressed: onBack,
-                icon: const Icon(Icons.chevron_left),
-              ),
-            Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-            IconButton(
-              tooltip: tr.onSetSheetCloseTooltip,
-              onPressed: onClosed,
-              icon: const Icon(Icons.close),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// A button of the grid of the families, [OcptOnSetMetrics.large] high; the role's family is filled
 /// with the accent colour.
 class _OcptOnSetFamilyButton extends StatelessWidget {
@@ -672,20 +626,15 @@ class _OcptOnSetProposalLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return SizedBox(
-      height: OcptOnSetMetrics.of(context).medium,
-      child: ListTile(
-        title: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
-        trailing: familyLabel == null
-            ? null
-            : Text(
-                familyLabel!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-        onTap: onTap,
-      ),
+    return OcptOnSetListRow(
+      title: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: familyLabel == null
+          ? null
+          : Text(
+              familyLabel!,
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+      onTap: onTap,
     );
   }
 }

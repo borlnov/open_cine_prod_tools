@@ -127,7 +127,7 @@ class _OcptOnSetScriptReaderState extends State<OcptOnSetScriptReader> {
           columns: (textWidth / glyphWidth).floor(),
           lineHeight: lineHeight,
           blockGap: blockGap,
-          headingHeight: metrics.small,
+          headingHeight: metrics.small + blockGap,
           startLabelHeight: widget.passageLabel == null ? 0 : _ocptOnSetScriptLabelHeight,
         );
         _geometry = geometry;
@@ -146,6 +146,7 @@ class _OcptOnSetScriptReaderState extends State<OcptOnSetScriptReader> {
             return switch (item) {
               final OcptOnSetScriptHeadingItem heading => _OcptOnSetScriptHeading(
                 label: heading.label,
+                gap: blockGap,
               ),
               final OcptOnSetScriptBlockItem block => _OcptOnSetScriptBlock(
                 item: block,
@@ -246,25 +247,31 @@ class _OcptOnSetScriptHeading extends StatelessWidget {
   /// The words of the heading.
   final String label;
 
+  /// The room left under the line, which the first block of the sequence does not touch.
+  final double gap;
+
   /// Class constructor
-  const _OcptOnSetScriptHeading({required this.label});
+  const _OcptOnSetScriptHeading({required this.label, required this.gap});
 
   /// Build the heading as a [ColoredBox] holding its words.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return ColoredBox(
-      color: theme.colorScheme.surfaceContainerHigh,
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+    return Padding(
+      padding: EdgeInsets.only(bottom: gap),
+      child: ColoredBox(
+        color: theme.colorScheme.surfaceContainerHigh,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+            ),
           ),
         ),
       ),

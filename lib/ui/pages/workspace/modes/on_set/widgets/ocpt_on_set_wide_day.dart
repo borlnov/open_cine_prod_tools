@@ -166,7 +166,7 @@ class OcptOnSetHeadGesture extends StatelessWidget {
     final icon = gesture.icon;
 
     return Padding(
-      padding: const EdgeInsets.only(right: 12),
+      padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
       child: FilledButton(
         style: ocptOnSetLargeButtonStyle(metrics, OcptOnSetTypography.of(context)),
         onPressed: gesture.onPressed,
@@ -175,7 +175,12 @@ class OcptOnSetHeadGesture extends StatelessWidget {
           spacing: 4,
           children: [
             if (icon != null) Icon(icon),
-            Text(gesture.label, maxLines: 1, style: ocptOnSetBoldLabel),
+            Text(
+              gesture.label,
+              maxLines: 1,
+              textScaler: OcptOnSetTypography.largeScalerOf(context),
+              style: ocptOnSetBoldLabel,
+            ),
           ],
         ),
       ),

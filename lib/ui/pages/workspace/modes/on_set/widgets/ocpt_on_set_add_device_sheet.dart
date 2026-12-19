@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 
 /// The short sheet asking what kind of device to add to a take: a camera or a sound recorder, as
@@ -33,15 +34,15 @@ class OcptOnSetAddDeviceSheet extends StatelessWidget {
           child: ListView(
             padding: EdgeInsets.fromLTRB(12, 0, 12, metrics.large),
             children: [
-              ListTile(
-                minTileHeight: metrics.medium,
+              OcptOnSetListRow(
+                sideMargin: 0,
                 leading: const Icon(Icons.videocam_outlined),
                 title: Text(tr.onSetAddDeviceCamera),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => onKindChosen(OcptRecordingDeviceKind.camera),
               ),
-              ListTile(
-                minTileHeight: metrics.medium,
+              OcptOnSetListRow(
+                sideMargin: 0,
                 leading: const Icon(Icons.mic_none),
                 title: Text(tr.onSetAddDeviceRecorder),
                 trailing: const Icon(Icons.chevron_right),

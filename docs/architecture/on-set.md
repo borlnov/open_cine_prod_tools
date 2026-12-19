@@ -17,9 +17,9 @@ are rows) and 0043 (files travel through the relay as blobs).
 - The mode lives in `lib/ui/pages/workspace/modes/on_set/` and sits between the schedule and the
   budget in the mode switcher (`OcptWorkspaceMode.onSet`). It is **phone first**: the centre
   (`OcptOnSetView`) is one column of at most 480 px, centred, on a narrow area, and takes the other
-  two layouts of "The three layouts" below on a wider one, with no dock. The
-  toolbar carries a chip naming the day followed (`D2 ▾`), which opens the day sheet; the bottom
-  bar opens `Next up`.
+  two layouts of "The three layouts" below on a wider one, with no dock. The toolbar carries a chip
+  naming the day followed (`D2` and the role, with a chevron icon), which opens the day sheet; the
+  bottom bar opens `Next up`.
 - It reads **the whole schedule and every episode's shot list**, like the schedule (ADR 0019): a
   shooting day belongs to no episode, so the shell draws no episode selector. The read is the one
   the schedule uses, `ocptReadShotLists` (`lib/ui/pages/workspace/blocs/ocpt_shot_lists_read.dart`),
@@ -149,19 +149,18 @@ are rows) and 0043 (files travel through the relay as blobs).
     whose latest reel has no day and is out of its device is *reusable*, not to offload. With the
     option off every pre-fill is unchanged.
 - **The cards screens.** Everything about a card is **absent, not greyed out** while the option is
-  off: the one exception is the last row of the day sheet, `Card tracking · off ›` (`on ›`), which
-  opens the short sheet of the option (`OcptOnSetPanel.cardTracking`): a switch row and the
-  sentence saying it applies to the whole crew. Under a read-only preview the row reads and the
-  switch is withheld. The option turned off keeps its data. With it on:
+  off: the one exception is the last row of the day sheet, `Card tracking · off` (`on`) with a
+  chevron icon, which opens the short sheet of the option (`OcptOnSetPanel.cardTracking`): a switch
+  row and the sentence saying it applies to the whole crew. Under a read-only preview the row reads
+  and the switch is withheld. The option turned off keeps its data. With it on:
   - **The cards sheet** (`OcptOnSetPanel.cards`, `OcptOnSetCardsSheet`) has two segments, `Picture`
     and `Sound`, and one 56-pixel row per card in the order of `ocptMediaCardStates`: its label and
     one sentence naming the reel (`to offload · reel B001, yesterday`, `single copy · reel A002`,
     `in camera A · reel A003`, `reusable`, `never used`; `folder 261208` for a recorder). The first
-    two states wear a triangle, red then amber, and nothing is ever green. `Add a card` proposes
-    the next name from `ocptNextMediaCardLabel` (`Card 3`, `Card S1` for sound); a name is unique
-    among the live cards of the project, case apart (`ocptIsMediaCardLabelTaken`). **Read only** (the
-    list the alert and the production row open, and a preview): the same rows, none opens, no add
-    button.
+    two states wear a triangle, red then amber, and nothing is ever green. `Add a card` proposes the
+    next name from `ocptNextMediaCardLabel` (`Card 3`, `Card S1` for sound); a name is unique among
+    the live cards of the project, case apart (`ocptIsMediaCardLabelTaken`). **Read only** (the list
+    the alert and the production row open, and a preview): the same rows, none opens, no add button.
   - **The record of a card** shows its latest reel (`Reel B001 · D1 · 8 clips`) and what its state
     asks for: `Offloaded` for a card to offload, `+ 1 copy` for a single copy, `Put in a camera…`
     for a reusable one (a grey sentence when no device is declared, a device being born with the
@@ -187,16 +186,16 @@ are rows) and 0043 (files travel through the relay as blobs).
     the offload.`), in the devices sheet or in the list. The devices sheet's device card reads
     `Card 2 · Reel A003`.
   - **The rows and the alert.** The bodies of the director of photography and of the sound end with
-    `Cards · 1 to offload ›` (`Cards ›` at zero, counting their own kind), present before the first
-    take; the production body has `1 reel to offload ›` when any is to offload, over every kind,
-    opening the list read only. The script supervisor and the director get the alert as the first
-    row of their body (`OcptOnSetCardAlertRow`, a triangle and one sentence from
-    `ocptMediaCardAlert`: red `1 card from yesterday is not offloaded` — `from a past day` when a
-    reel is older than the day before the day followed — or amber `2 cards to offload before
-    leaving` once the last shot of the day, in running order, is validated), opening the list read
-    only. When it shows, the line of a sound-only take in progress is not shown. The alert and the
-    states are computed once in `OcptOnSetState` (`mediaCardAlert`, `mediaCardStates`), not in a
-    `build`.
+    `Cards · 1 to offload` (`Cards` at zero, counting their own kind), each with a chevron icon,
+    present before the first take; the production body has `1 reel to offload` with a chevron icon
+    when any is to offload, over every kind, opening the list read only. The script supervisor and
+    the director get the alert as the first row of their body (`OcptOnSetCardAlertRow`, a triangle
+    and one sentence from `ocptMediaCardAlert`: red `1 card from yesterday is not offloaded` — `from
+    a past day` when a reel is older than the day before the day followed — or amber `2 cards to
+    offload before leaving` once the last shot of the day, in running order, is validated), opening
+    the list read only. When it shows, the line of a sound-only take in progress is not shown. The
+    alert and the states are computed once in `OcptOnSetState` (`mediaCardAlert`,
+    `mediaCardStates`), not in a `build`.
 - **Sound-only takes.** A take is a `picture` or a `soundOnly` one (`takes.kind`, `OcptTakeKind`).
   A sound-only take also carries its nature (`soundOnlyKind`: lines, ambience, room tone, effect),
   a free `label`, and what it is attached to: a shot (`shotId`) and one of its takes
@@ -293,10 +292,11 @@ are rows) and 0043 (files travel through the relay as blobs).
     the reduced image (`ocpt_on_set_photo_spec.dart`). On Android and iOS `image_picker` reduces at
     capture and the encoder only makes the thumbnail, keeping the bytes when they are a JPEG of the
     right size with no rotation to bake in; on a desktop, which has no camera, a file chooser (the
-    ACT `FileSelectorManager`) hands over any picture and `OcptOnSetPhotoEncoder` decodes it, rotates
-    it upright, resizes it and encodes it, in an isolate. **What is written must be a JPEG**: the
-    first bytes are read, and a picture that does not come out as one (a HEIC iOS did not convert)
-    is refused with a notice rather than stored in a format Linux and Windows cannot show.
+    ACT `FileSelectorManager`) hands over any picture and `OcptOnSetPhotoEncoder` decodes it,
+    rotates it upright, resizes it and encodes it, in an isolate. **What is written must be a
+    JPEG**: the first bytes are read, and a picture that does not come out as one (a HEIC iOS did
+    not convert) is refused with a notice rather than stored in a format Linux and Windows cannot
+    show.
   - **Who does what.** `OcptOnSetPhotosService` writes the two files through `OcptOnSetPhotoStore`
     (to a temporary name then renamed, an existing file left alone), then asks `OcptAssetsService`
     for the row; the platform picker is the `OcptOnSetPhotoPicker` seam
@@ -442,8 +442,8 @@ are rows) and 0043 (files travel through the relay as blobs).
   gestures, written at once and pushed. A 64 px `Mark as complete` appears only on a shot flagged
   `addedOnSet` and clears the flag. The sheet closes when its shot is deleted.
 - **Shown shot.** The banner and the body are about `OcptOnSetState.shownShot`: the shot looked at
-  while there is one, else the current one. Looking at another shot never changes the current
-  shot; `Make it the current shot` does, and `Live ▸` (the band, or the bottom bar) goes back.
+  while there is one, else the current one. Looking at another shot never changes the current shot;
+  `Make it the current shot` does, and `Live` (the band, or the bottom bar, with an icon) goes back.
 - **`OcptOnSetExportBloc` (the export).** It builds the script supervisor's report and writes it,
   and holds only the outcome of the last export (`OcptOnSetIoNotice`), which the mode words and
   shows through `ocptShowNotice`. It flushes the mode through `flushAllPendingWrites` first, reads
@@ -511,12 +511,14 @@ when the push at once stops working and never because the machine was slow.
   **phone**, from 720 to 1099 px the **portrait** layout, from 1100 px the **landscape** one. The
   mode's state, its blocs and every gesture are the same in all three; only where things are
   drawn changes, and the roles' `OcptOnSetMetrics` heights never depend on the width.
-  - *Phone* (`OcptOnSetBarredDay`, not portrait): the column of at most 480 px, a sheet replacing
-    the shot area (the short text sheet stacked over it), the bottom bar under it.
+  - *Phone* (`OcptOnSetBarredDay`, not portrait): the column of at most 480 px, a sheet opening as a
+    bottom sheet over the shot area (the short text sheet stacked over it), the bottom bar under it.
   - *Portrait* (`OcptOnSetBarredDay`, portrait): the shot area takes the full width over the same
-    five-target bottom bar. A sheet opened from the bar, or any other, is an `OcptOnSetDrawer`
-    over the right 60 % of the area, so the shot stays visible on its left (the text beside the
-    take). The three viewers (photo, floor plan, storyboard) cover the whole area.
+    five-target bottom bar. A sheet opened from the bar, or any other, is an `OcptOnSetDrawer` under
+    the banner, which keeps the whole width, over the right 60 % of the area at most and never
+    leaving the shot body less than 328 px, so the shot stays whole and usable on its left (the text
+    beside the take); no scrim covers it. The three viewers (photo, floor plan, storyboard) cover
+    the whole area.
   - *Landscape* (`OcptOnSetWideDay`, no bottom bar): a 280 px left column holding what is next up
     (`OcptOnSetNextUpPanel`, always shown, no close button); the centre, which is the shot area
     with the role's central gesture (`ocptOnSetCentralGestureOf`, the one the bar holds
@@ -537,25 +539,27 @@ when the push at once stops working and never because the machine was slow.
     (`text`, `continuity`, `takes`, `nextUp`) never opens over them.
 
 - **Text, continuity and all shots.** The bottom bar reaches the `text`, `continuity` (with its
-  `note` sheet) and `allShots` panels. The text sheet (`OcptOnSetTextSheet`, 360 high over the
-  bar, draggable to full height) recomposes the whole episode of the shot shown with
-  `ocptOnSetScriptOf` (`lib/models/rules/ocpt_on_set_script.dart`): one 48 high heading per
-  sequence, the shot's passage marked by a 4 wide accent rule, a tint and a "Shot 2/3" label, and
-  opens on that passage through fixed-pitch geometry (`OcptOnSetScriptGeometry`) so a lazy list
-  can jump to it without laying out what precedes. A "back to the passage" chip shows only when it
-  is out of view. "Note a text change" opens the notes sheet of the reviewed take (else the last)
-  on the dialogue lines that concern the text, then asks "Who?"; it is withheld when the shot has
-  no take. A shot with no coverage opens at the start of its sequence and says so. The text view
-  has no bloc: it only reads, and writes through the tags bloc.
-  The continuity sheet (`OcptOnSetNotesBloc`) lists the notes of the sequence of the shot shown by
-  topic, narrowed by character chips; a note about a shot shows that shot's code in grey; the
-  "Note" sheet defaults to the shot shown and can be about the whole sequence; a body is written
-  as it is typed (debounced) when editing, and a removal is confirmed by `OcptConfirmDialog`.
-  "All shots" (`OcptOnSetAllShotsBloc`) is opened by the magnifier of the continuity sheet and of
-  the takes sheet: a search, a "Shot only" chip on by default (a shot validated or with takes), a
-  sequence menu, and the shots grouped by sequence; touching one consults it and reopens the
-  sheet it came from. The simple shot list of the sound-only attachment keeps its own sheet: it
-  picks a shot to attach a sound to, and has no use for search or sequences yet.
+  `note` sheet) and `allShots` panels. The text sheet (`OcptOnSetTextSheet`, 360 high over the bar,
+  draggable to full height) recomposes the whole episode of the shot shown with `ocptOnSetScriptOf`
+  (`lib/models/rules/ocpt_on_set_script.dart`): one 48 high heading per sequence, the shot's passage
+  marked by a 4 wide accent rule, a tint and a "Shot 2/3" label, and opens on that passage through
+  fixed-pitch geometry (`OcptOnSetScriptGeometry`) so a lazy list can jump to it without laying out
+  what precedes. A "back to the passage" chip shows only when it is out of view. "Note a text
+  change" opens the notes sheet of the reviewed take (else the last) on the dialogue lines that
+  concern the text, then asks "Who?"; it is withheld when the shot has no take. A shot with no
+  coverage opens at the start of its sequence and says so. The text view has no bloc: it only reads,
+  and writes through the tags bloc. The continuity sheet (`OcptOnSetNotesBloc`) lists the notes of
+  the sequence of the shot shown by topic, narrowed by character chips; a note about a shot shows
+  that shot's code in grey; the "Note" sheet defaults to the shot shown and can be about the whole
+  sequence; a body is written as it is typed (debounced) when editing, and a removal is confirmed by
+  `OcptConfirmDialog`. "All shots" (`OcptOnSetAllShotsBloc`) is opened by the magnifier of the
+  banner, of the continuity sheet and of the takes sheet: a search, a "Shot only" chip on by default
+  (a shot validated or with takes), a sequence menu, and the shots grouped by sequence; touching one
+  consults it and reopens the sheet it came from, when that sheet holds no object of its own (the
+  day, the next up, the takes, the legend, the text, the continuity); a sheet of a take, a note or a
+  photo comes back to no sheet, since it would come back blank. The simple shot list of the
+  sound-only attachment keeps its own sheet: it picks a shot to attach a sound to, and has no use
+  for search or sequences yet.
 
 - **Photos in the continuity view.** In each topic group the photos come first, as a grid of three
   (a square thumbnail, one line under it: the character if any, then the shot code or the sequence,
@@ -613,46 +617,84 @@ when the push at once stops working and never because the machine was slow.
   helpers (`ocptOnSetLargeButtonStyle`, `ocptOnSetSmallButtonStyle`, `ocptOnSetRoundButtonStyle`).
   A `ButtonStyle.textStyle` replaces the label's whole style, so each is a complete style (family,
   size and weight), and `ocptOnSetBoldLabel` stays a weight alone, merged on the `Text`. The sizes
-  are the ones before the text size of the device, which scales the whole mode, so a single line
-  that must hold in a fixed height sits in a `FittedBox` that only scales down.
+  are the ones before the text size of the device. No label sits in a `FittedBox`: the heights of
+  the mode follow the chosen text size (`OcptOnSetMetrics.scaledBy`, applied by `OcptOnSetView`),
+  and a label that cannot fit wraps on two lines or its control grows. The bottom bar's access
+  label has its own style, `accessLabel` (11, semi-bold).
+- **The look of a control.** What can be tapped has a fill and a border (radius 12), and what has
+  none cannot be tapped. `OcptOnSetControl` (`widgets/ocpt_on_set_control.dart`, looks `resting`,
+  `on`, `tinted`, `accent`) is the one place that draws it, from the colours of
+  `lib/constants/ocpt_on_set_surfaces.dart` (an extension on the theme's `ColorScheme`, never a hex
+  value); the neighbour chips, the toolbar day chip, the bar's accesses, the banner's magnifier and
+  the header squares all use it or its square button style. The list rows (`OcptOnSetRowFrame`), the
+  take rows and the role bodies follow it. The accent fill is for the one decisive gesture of a
+  surface (the central gesture, the timer start, the continuity's `Note`); `Validate shot` is an
+  accent outline.
+- **Bottom bar.** Text, Continuity, the gesture, Takes, Next up, under a hairline. The four
+  accesses share one width, icon and label size: the width the longest label needs at the current
+  text size (at least 56), and if that does not fit at 360 px the label scale is capped, equally
+  for the four. An open access is tinted with the accent. Above 480 px the five are centred as a
+  group (accesses 96 wide, icon 24, a wider gesture).
+- **Banner.** 64 high with the touch metrics, tinted with an accent hairline below; a viewed shot
+  has no fill and two hairlines, and a `Viewed` tag. At the right a bordered status pill, then the
+  magnifier opening `All shots`. The pill is a button only where it offers something, and only to
+  the script supervisor and the director, who alone decide where a shot stands: a validated shot
+  offers undo and redo, a shot to redo offers validation; elsewhere, and for the five other roles,
+  it is a plain tag. Its word is in the text colour, which the tinted fill and border keep readable
+  in both themes.
+- **Sheets.** On a phone a panel is a real bottom sheet over the shot area (`OcptOnSetSheetFrame`):
+  a scrim, a lighter surface, 16 radius on top, a grab handle, a short slide-up (none under reduced
+  motion). The banner stays visible under the scrim and the bar stays usable. The sheet closes by
+  its cross, the scrim, a drag down, the system back and a tap on its access (a toggle event for
+  that panel, which closes it while it is open): the first four call what the cross does, which the
+  header registers in `OcptOnSetSheetScope`, so nothing typed is lost whichever way. The frame
+  forgets what was registered whenever the panel changes, so a callback of a sheet that is gone
+  never runs. A sheet with no way out but its answers (the question about shifting the later
+  numbers) locks the scope: no handle is drawn and the scrim, a drag and the back do nothing. A
+  sheet that resizes (the text) registers a drag, so its handle and its heading resize it alike. The
+  notes sheet uses the shared header with a back button. The text sheet keeps its short height and
+  can be dragged to full height. The portrait drawer and the wide window share the surface, the
+  hairline and the shadow; the drawer has no scrim and no shadow, only the hairline.
 - The toolbar chip lives in the shell's own 44 px toolbar and keeps its height; the shell's status
   bar (the validated shots of the day, `3/8`) is a few pixels shorter than 24 on the test theme
   (23), which the body absorbs.
-- The bottom bar's central gesture appears only when it means something: `{done}/{total} ▸` once
-  the current shot is validated and a next shot exists, `Live ▸` while another shot is looked at.
+- The bottom bar's central gesture appears only when it means something: `{done}/{total}` with a
+  skip icon once the current shot is validated and a next shot exists, `Live` with a sensor icon
+  while another shot is looked at.
 - `Next up` lists the day's blocks in the schedule's order and hours: a shot is a row to tap, a
   planned sound-only take shows a microphone instead of its size, anything else (a meal, a move)
   is a grey line that only gives its hour.
 - A shot with no take shows `No take for this shot` and a full-width `Validate shot`.
-- **The take body.** A title row (previous `‹` and next `›` to review the past takes, the title,
-  the `⋯` menu with `Skip to number…`, the legend and the deletion, and the round start/stop button
-  of the timer), the elapsed time, a verdict row (the two verdicts and a round `Circled`, which a
-  long press explains), then `Validate shot`. A shot that has takes, none of them circled and is not
-  validated shows a hint saying so. A past take shows no timer button. Under a read-only preview the
-  marks are shown and every button is withheld.
+- **The take body.** A title row (previous and next chips, with chevron icons, to review the past
+  takes, the title, the `⋯` menu with `Skip to number…`, the legend and the deletion, and the round
+  start/stop button of the timer), the elapsed time, a verdict row (the two verdicts and a round
+  `Circled`, which a long press explains), then `Validate shot`. A shot that has takes, none of them
+  circled and is not validated shows a hint saying so. A past take shows no timer button. Under a
+  read-only preview the marks are shown and every button is withheld.
 - **The devices.** Under the verdict row a single 64-pixel button, the devices line, holds a
   40-pixel square per camera (its letter, coloured by its opinion), one sentence (`N numbers to
-  check` or `Numbers verified`) and `›`. It opens the sheet `Devices · take N`: a card per camera
-  (header with the square, `Camera A`, the grey `Reel A003` and `⋯`; a number row with `−`, the
-  number in Roboto Mono, `+` and the lock; a row `Good` / `No good`, where a second tap clears the
-  opinion), then `Add a device`. The number is framed dashed while it is to be checked, solid with a
-  closed lock once verified (`OcptFileNumberMark`, the fourth mark of the legend). `⋯` offers `New
-  reel` (`New folder` for a recorder), `Numbering`, `Mounted lens` (cameras only), `Microphones…`
-  (recorders only), `Rename` and `Remove from this take` (confirmed through `OcptConfirmDialog`,
-  which `OcptOnSetDevicesPanel` opens; with the card tracking on `Change card` stands in for `New
-  reel`, and the grey line reads `Card 2 · Reel A003`). `Add a camera` lists the cameras the take
-  lacks as 56-pixel single-choice rows, then `New camera` with a name field proposed with the next
-  free letter; `Add a device` first asks `Camera` or `Recorder`. The sheet opens with the 64-pixel
-  two-position control `With sound | Without sound`, with a grey `planned in the shot list` line
-  when the shot was planned without sound. The recorder card reads `Son`, the grey `Folder 261209 ·
-  3 microphones`, a number row and an opinion row. `Microphones…` opens a list sheet (`No microphone
-  declared. Not needed if the recorder has only one.` when empty) and a short sheet with the name,
-  the four kinds and, for a lavalier, the roles of the project as chips, suggesting `HF <role>`;
-  `Remove` is confirmed through `OcptConfirmDialog`. The devices line shows `Without sound` in place
-  of the `Son` square on a take without sound. Under a read-only preview the cards only show.
+  check` or `Numbers verified`) and a chevron icon. It opens the sheet `Devices · take N`: a card
+  per camera (header with the square, `Camera A`, the grey `Reel A003` and `⋯`; a number row with
+  `−`, the number in Roboto Mono, `+` and the lock; a row `Good` / `No good`, where a second tap
+  clears the opinion), then `Add a device`. The number is framed dashed while it is to be checked,
+  solid with a closed lock once verified (`OcptFileNumberMark`, the fourth mark of the legend). `⋯`
+  offers `New reel` (`New folder` for a recorder), `Numbering`, `Mounted lens` (cameras only),
+  `Microphones…` (recorders only), `Rename` and `Remove from this take` (confirmed through
+  `OcptConfirmDialog`, which `OcptOnSetDevicesPanel` opens; with the card tracking on `Change card`
+  stands in for `New reel`, and the grey line reads `Card 2 · Reel A003`). `Add a camera` lists the
+  cameras the take lacks as 56-pixel single-choice rows, then `New camera` with a name field
+  proposed with the next free letter; `Add a device` first asks `Camera` or `Recorder`. The sheet
+  opens with the 64-pixel two-position control `With sound | Without sound`, with a grey `planned in
+  the shot list` line when the shot was planned without sound. The recorder card reads `Son`, the
+  grey `Folder 261209 · 3 microphones`, a number row and an opinion row. `Microphones…` opens a list
+  sheet (`No microphone declared. Not needed if the recorder has only one.` when empty) and a short
+  sheet with the name, the four kinds and, for a lavalier, the roles of the project as chips,
+  suggesting `HF <role>`; `Remove` is confirmed through `OcptConfirmDialog`. The devices line shows
+  `Without sound` in place of the `Son` square on a take without sound. Under a read-only preview
+  the cards only show.
 - **The bottom bar** holds `Takes` (the log), the central gesture and `Next up`. The gesture is
-  `+ Take n` unless another shot is looked at (`Live ▸`) or the shot is validated and a next one
-  exists (`{done}/{total} ▸`); that precedence is the order of the sentence.
+  `+ Take n` unless another shot is looked at (`Live`) or the shot is validated and a next one
+  exists (`{done}/{total}`); that precedence is the order of the sentence.
 - **The log** (`Takes`) has three 48-pixel segments. `This shot` lists the takes of the shot shown,
   most recent first: the circled number, the verdict, the duration. `The sequence` lists the other
   shots of its sequence that have takes, one 56-pixel line each (the code, the value, the status
@@ -731,12 +773,61 @@ when the push at once stops working and never because the machine was slow.
   apart), and the first meal, move and wrap after the current shot with the hour the day timeline
   gave them. A move leads to the location of the next slot, failing that of its own slot.
   `OcptOnSetState.prep` applies it; the elements are read with the `plan` scope.
-- **The marks** are three widgets of `lib/ui/widgets/`, never mistaken for each other: the verdict is
-  a coloured rectangle carrying its word (`OcptVerdictMark`), a device's opinion is a square
-  carrying an icon and never a word (`OcptDeviceOpinionMark`), and a circled take is its number in
-  a gold ring (`OcptCircledNumber`). The colours are in `lib/constants/ocpt_take_marks_palette.dart`
+- **The marks** are three widgets of `lib/ui/widgets/`, never mistaken for each other: the verdict
+  is a coloured rectangle carrying its word (`OcptVerdictMark`), a device's opinion is a square
+  carrying an icon and never a word (`OcptDeviceOpinionMark`), and a circled take is its number in a
+  gold ring (`OcptCircledNumber`). The colours are in `lib/constants/ocpt_take_marks_palette.dart`
   and the theme; no mark relies on colour alone.
 - No check mark icon is used any more: a followed day and a validated shot say it in words.
+
+### Rows, lists and the portrait layout
+
+- **One framed row.** Every list of the mode draws its rows with `OcptOnSetRowFrame` (a filled,
+  bordered control of radius 12, 8 px between rows, 12 px of side margin), or with
+  `OcptOnSetListRow`, its drop-in for a `ListTile`. A row that cannot be tapped (a meal, a move)
+  is the `bare` variant: grey text, no frame. A selected or current row takes the accent tint, and
+  a switch or a check box sits inside its framed row. A sheet's footer is an
+  `OcptOnSetSheetFooter`, separated from the list by a hairline.
+- **The take row.** `OcptOnSetTakeRow` is shared by the takes sheet and the wide layout's log. Its
+  first line holds the number (a gold ring when circled), the verdict (or an outlined "In
+  progress" while being timed, an outlined "No verdict" when undecided), a 26 px square per
+  device coloured by its own opinion (a camera by its letter, the recorder by its short word) and
+  the duration; its second line, grey and ellipsised, holds the tags or, without tags, what
+  identifies the take (lens, reel, file numbers). The take looked at is tinted.
+- **Next up.** A framed "New shot" row, then one framed row per shot (hour, code, size and
+  description, the status tag or the "to complete" dot); the current shot is tinted and the other
+  blocks are bare lines. Two folded rows, "Shot (n)" and "To redo (n)", unfold the validated shots
+  and the shots to redo and are absent at zero; a validated shot leaves the main list, a shot to
+  redo stays in it too. The schedule's order and hours are kept.
+- **The status.** A status nobody can change (shooting, to shoot) is a small rounded tag, about
+  26 high, tinted, with no border. Only Validated and To redo are bordered controls with an arrow,
+  since they open the menu of choices.
+- **The head** is one strip: the fill and the hairline run across the banner and the central
+  gesture. A control 36 px high or less has a radius of 8.
+- **Portrait with a panel.** On a tablet held upright the banner keeps the whole width and the
+  panel is a drawer under it, at most 60 % of the width and never leaving the shot less than
+  328 px, so the shot beside it stays usable at every text size. No scrim covers the shot; the
+  drawer closes by its cross, by its access or by the system back.
+- **Text and symbols.** No string carries an arrow glyph: the chevrons are icons. The texts that
+  are already large (take title, timer, shot code, gesture label) are capped at 1.1 times the
+  text scale so that "Take 3" stays on one line at 360 px. Sheet titles are bold, 17 px.
+
+- **A draft is never thrown away by a gesture.** A new continuity note with something typed, or a
+  photo just taken and not saved, is a draft: every way of leaving the sheet (the cross, the
+  scrim, a drag, the system back, another access of the bar, the toolbar chip) asks through
+  `OcptConfirmDialog`, opened by the mode (`ocptOnSetLeaveAfterAsking`), with `Discard` as the
+  destructive answer. On a refusal the sheet is still there, whole. An empty draft closes with no
+  question.
+- **Semantics.** `OcptOnSetControl`, the round button and the scrim are buttons for a screen
+  reader (enabled, selected where the look says so), a row holding a check box or a switch is one
+  merged node, and a device square reads `Device A, good`. The shot area is excluded from the
+  semantics and the focus while a sheet covers it, so the keyboard never reaches a control under
+  a sheet. A square carries its opinion by a second cue besides the colour: a bar across a no good
+  square, a fill for good, an outline for none.
+- **The banner's code** keeps its natural width; its tags wrap under it when they do not fit.
+  The take title row moves the neighbour chips under the title when the title would not fit
+  between the controls, and the verdict row moves the `Circled` button under the verdicts when the
+  words of the verdicts would not fit beside it: a word is never cut.
 
 ## The script supervisor's report
 

@@ -10,6 +10,8 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_card_state.dart';
 import 'package:open_cine_prod_tools/types/ocpt_media_card_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_footer.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_card_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
@@ -120,46 +122,42 @@ class OcptOnSetCardsSheet extends StatelessWidget {
                     final state = states[index];
                     final open = onCardOpened;
 
-                    return SizedBox(
-                      height: metrics.medium,
-                      child: ListTile(
-                        leading: switch (state.status) {
-                          OcptMediaCardStatus.toOffload => Icon(
-                            Icons.warning_amber_rounded,
-                            color: theme.colorScheme.error,
-                          ),
-                          OcptMediaCardStatus.singleCopy => Icon(
-                            Icons.warning_amber_rounded,
-                            color: ocptWarningColor(context),
-                          ),
-                          OcptMediaCardStatus.inDevice || OcptMediaCardStatus.reusable => null,
-                        },
-                        title: Text(
-                          state.card.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: typography.mediumLabel,
+                    return OcptOnSetListRow(
+                      leading: switch (state.status) {
+                        OcptMediaCardStatus.toOffload => Icon(
+                          Icons.warning_amber_rounded,
+                          color: theme.colorScheme.error,
                         ),
-                        subtitle: Text(
-                          ocptOnSetCardStateLineOf(
-                            tr,
-                            state,
-                            currentDate: currentDate,
-                            dayDates: dayDates,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        OcptMediaCardStatus.singleCopy => Icon(
+                          Icons.warning_amber_rounded,
+                          color: ocptWarningColor(context),
                         ),
-                        trailing: open == null ? null : const Icon(Icons.chevron_right),
-                        onTap: open == null ? null : () => open(state.card.id),
+                        OcptMediaCardStatus.inDevice || OcptMediaCardStatus.reusable => null,
+                      },
+                      title: Text(
+                        state.card.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: typography.mediumLabel,
                       ),
+                      subtitle: Text(
+                        ocptOnSetCardStateLineOf(
+                          tr,
+                          state,
+                          currentDate: currentDate,
+                          dayDates: dayDates,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: open == null ? null : const Icon(Icons.chevron_right),
+                      onTap: open == null ? null : () => open(state.card.id),
                     );
                   },
                 ),
         ),
         if (onAddRequested != null)
-          Padding(
-            padding: const EdgeInsets.all(12),
+          OcptOnSetSheetFooter(
             child: SizedBox(
               width: double.infinity,
               child: FilledButton(

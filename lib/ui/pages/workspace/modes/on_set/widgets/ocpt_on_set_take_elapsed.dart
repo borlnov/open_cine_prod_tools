@@ -5,6 +5,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_duration_format.dart';
 
 /// The time of a take: the time elapsed since it started while it is being timed, counting up every
@@ -59,7 +60,12 @@ class _OcptOnSetTakeElapsedState extends State<OcptOnSetTakeElapsed> {
         ? DateTime.now().difference(startedAt)
         : Duration(milliseconds: widget.durationMs ?? 0);
 
-    return Text(ocptFormatTakeDuration(elapsed), maxLines: 1, style: widget.style);
+    return Text(
+      ocptFormatTakeDuration(elapsed),
+      maxLines: 1,
+      textScaler: OcptOnSetTypography.largeScalerOf(context),
+      style: widget.style,
+    );
   }
 
   /// Run the ticker exactly while the take is being timed.

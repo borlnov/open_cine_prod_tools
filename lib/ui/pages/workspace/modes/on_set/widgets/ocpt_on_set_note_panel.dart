@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
@@ -13,6 +15,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_note
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_notes_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_continuity_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_draft_guard.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_note_sheet.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 
@@ -91,7 +94,13 @@ class OcptOnSetNotePanel extends StatelessWidget {
         onDeleteRequested: note == null || state.isReadOnly
             ? null
             : () => _requestDeletion(context, note!.id, bloc),
-        onClosed: () => bloc.add(const OcptOnSetNoteSheetClosedEvent()),
+        onClosed: () => unawaited(
+          ocptOnSetLeaveAfterAsking(
+            context,
+            state,
+            () => bloc.add(const OcptOnSetNoteSheetClosedEvent()),
+          ),
+        ),
       );
     },
   );

@@ -9,6 +9,9 @@ import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_continuity_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_segment_label.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_footer.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_topic_button.dart';
 
@@ -120,17 +123,17 @@ class _OcptOnSetNoteSheetState extends State<OcptOnSetNoteSheet> {
             children: [
               if (widget.shotSegmentLabel != null)
                 SizedBox(
-                  height: metrics.small,
+                  width: double.infinity,
                   child: SegmentedButton<bool>(
                     showSelectedIcon: false,
                     segments: [
                       ButtonSegment(
                         value: false,
-                        label: Text(widget.shotSegmentLabel!, maxLines: 1),
+                        label: OcptOnSetSegmentLabel(widget.shotSegmentLabel!),
                       ),
                       ButtonSegment(
                         value: true,
-                        label: Text(tr.onSetNoteScopeSequence, maxLines: 1),
+                        label: OcptOnSetSegmentLabel(tr.onSetNoteScopeSequence),
                       ),
                     ],
                     selected: {widget.isWholeSequence},
@@ -184,30 +187,26 @@ class _OcptOnSetNoteSheetState extends State<OcptOnSetNoteSheet> {
                 },
               ),
               for (final proposal in proposals)
-                SizedBox(
-                  height: metrics.medium,
-                  child: ListTile(
-                    dense: true,
-                    leading: Icon(Icons.history, color: theme.colorScheme.onSurfaceVariant),
-                    title: Text(proposal, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    onTap: () {
-                      _controller.value = TextEditingValue(
-                        text: proposal,
-                        selection: TextSelection.collapsed(offset: proposal.length),
-                      );
-                      setState(() {});
-                      widget.onBodyChanged(proposal);
-                    },
-                  ),
+                OcptOnSetListRow(
+                  sideMargin: 0,
+                  leading: Icon(Icons.history, color: theme.colorScheme.onSurfaceVariant),
+                  title: Text(proposal, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  onTap: () {
+                    _controller.value = TextEditingValue(
+                      text: proposal,
+                      selection: TextSelection.collapsed(offset: proposal.length),
+                    );
+                    setState(() {});
+                    widget.onBodyChanged(proposal);
+                  },
                 ),
               SizedBox(height: metrics.gap),
             ],
           ),
         ),
-        SizedBox(
-          height: metrics.large + 2 * metrics.gap,
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 12, vertical: metrics.gap),
+        OcptOnSetSheetFooter(
+          child: SizedBox(
+            height: metrics.large,
             child: Row(
               spacing: metrics.gap,
               children: [

@@ -7,6 +7,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 
 /// One shot of the "All shots" sheet: its id, its code, what kind of shot it is with its
@@ -215,27 +216,24 @@ class _OcptOnSetAllShotsLine extends StatelessWidget {
     final theme = Theme.of(context);
     final typography = OcptOnSetTypography.of(context);
 
-    return SizedBox(
-      height: OcptOnSetMetrics.of(context).medium,
-      child: ListTile(
-        selected: row.isShown,
-        onTap: () => onTapped(row.shotId),
-        title: Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(text: row.code, style: typography.listCode),
-              if (row.description.isNotEmpty)
-                TextSpan(
-                  text: " · ${row.description}",
-                  style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-                ),
-            ],
-          ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+    return OcptOnSetListRow(
+      isSelected: row.isShown,
+      onTap: () => onTapped(row.shotId),
+      title: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(text: row.code, style: typography.listCode),
+            if (row.description.isNotEmpty)
+              TextSpan(
+                text: " · ${row.description}",
+                style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+              ),
+          ],
         ),
-        trailing: Text(row.status),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
+      trailing: Text(row.status),
     );
   }
 }

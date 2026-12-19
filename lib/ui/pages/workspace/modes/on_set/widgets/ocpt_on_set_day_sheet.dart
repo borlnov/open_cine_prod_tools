@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
@@ -84,26 +85,23 @@ class OcptOnSetDaySheet extends StatelessWidget {
                 itemBuilder: (context, index) {
                   final day = days[index];
 
-                  return SizedBox(
-                    height: metrics.medium,
-                    child: ListTile(
-                      selected: day.id == selectedDayId,
-                      title: Text.rich(
-                        TextSpan(
-                          text: ocptScheduleDayTagLabel(tr, day.dayNumber),
-                          children: [
-                            TextSpan(
-                              text: " · ${dateFormat.format(day.date)}",
-                              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-                            ),
-                          ],
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                  return OcptOnSetListRow(
+                    isSelected: day.id == selectedDayId,
+                    title: Text.rich(
+                      TextSpan(
+                        text: ocptScheduleDayTagLabel(tr, day.dayNumber),
+                        children: [
+                          TextSpan(
+                            text: " · ${dateFormat.format(day.date)}",
+                            style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                          ),
+                        ],
                       ),
-                      trailing: day.id == selectedDayId ? Text(tr.onSetDayFollowed) : null,
-                      onTap: () => onDaySelected(day.id),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
+                    trailing: day.id == selectedDayId ? Text(tr.onSetDayFollowed) : null,
+                    onTap: () => onDaySelected(day.id),
                   );
                 },
               ),
@@ -118,18 +116,15 @@ class OcptOnSetDaySheet extends StatelessWidget {
                 itemBuilder: (context, index) {
                   final candidate = OcptOnSetRole.values[index];
 
-                  return SizedBox(
-                    height: metrics.medium,
-                    child: ListTile(
-                      selected: candidate == role,
-                      title: Text(
-                        ocptOnSetRoleLabel(tr, candidate),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: candidate == role ? const Icon(Icons.check) : null,
-                      onTap: () => onRoleSelected(candidate),
+                  return OcptOnSetListRow(
+                    isSelected: candidate == role,
+                    title: Text(
+                      ocptOnSetRoleLabel(tr, candidate),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
+                    trailing: candidate == role ? const Icon(Icons.check) : null,
+                    onTap: () => onRoleSelected(candidate),
                   );
                 },
               ),
@@ -167,16 +162,14 @@ class OcptOnSetDaySheet extends StatelessWidget {
               ),
               if (onCardTrackingRequested != null)
                 SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: metrics.medium,
-                    child: ListTile(
-                      title: Text(
-                        isTrackingCards ? tr.onSetCardsOptionOn : tr.onSetCardsOptionOff,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      onTap: onCardTrackingRequested,
+                  child: OcptOnSetListRow(
+                    title: Text(
+                      isTrackingCards ? tr.onSetCardsOptionOn : tr.onSetCardsOptionOff,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: onCardTrackingRequested,
                   ),
                 ),
             ],

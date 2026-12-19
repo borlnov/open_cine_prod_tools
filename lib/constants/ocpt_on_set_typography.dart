@@ -13,6 +13,9 @@ import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 /// the user's text size, which scales the whole mode. The mode puts one of the two instances,
 /// [touch] or [pointer], in its theme, and every widget reads it back through [of].
 class OcptOnSetTypography extends ThemeExtension<OcptOnSetTypography> {
+  /// The most a text that is already large grows with the text size.
+  static const double largeTextMaxScale = 1.1;
+
   /// The typography of a touch platform.
   static const OcptOnSetTypography touch = OcptOnSetTypography(
     shotCode: TextStyle(
@@ -51,6 +54,7 @@ class OcptOnSetTypography extends ThemeExtension<OcptOnSetTypography> {
       fontSize: 12.5,
       fontWeight: FontWeight.w600,
     ),
+    accessLabel: TextStyle(fontFamily: ocptUiFontFamily, fontSize: 11, fontWeight: FontWeight.w600),
   );
 
   /// The typography of a pointer platform: the sizes follow the denser control heights.
@@ -87,6 +91,7 @@ class OcptOnSetTypography extends ThemeExtension<OcptOnSetTypography> {
       fontWeight: FontWeight.w600,
     ),
     smallLabel: TextStyle(fontFamily: ocptUiFontFamily, fontSize: 12, fontWeight: FontWeight.w600),
+    accessLabel: TextStyle(fontFamily: ocptUiFontFamily, fontSize: 11, fontWeight: FontWeight.w600),
   );
 
   /// The code of the shot in the shot banner.
@@ -113,6 +118,9 @@ class OcptOnSetTypography extends ThemeExtension<OcptOnSetTypography> {
   /// The label of a small control: a segment, a chip, the button to the previous or next take.
   final TextStyle smallLabel;
 
+  /// The label of an access of the bottom bar, the same for all four.
+  final TextStyle accessLabel;
+
   /// Class constructor
   const OcptOnSetTypography({
     required this.shotCode,
@@ -123,6 +131,7 @@ class OcptOnSetTypography extends ThemeExtension<OcptOnSetTypography> {
     required this.largeLabel,
     required this.mediumLabel,
     required this.smallLabel,
+    required this.accessLabel,
   });
 
   /// Create a copy of this typography, with the given styles replaced.
@@ -136,6 +145,7 @@ class OcptOnSetTypography extends ThemeExtension<OcptOnSetTypography> {
     TextStyle? largeLabel,
     TextStyle? mediumLabel,
     TextStyle? smallLabel,
+    TextStyle? accessLabel,
   }) => OcptOnSetTypography(
     shotCode: shotCode ?? this.shotCode,
     takeTitle: takeTitle ?? this.takeTitle,
@@ -145,6 +155,7 @@ class OcptOnSetTypography extends ThemeExtension<OcptOnSetTypography> {
     largeLabel: largeLabel ?? this.largeLabel,
     mediumLabel: mediumLabel ?? this.mediumLabel,
     smallLabel: smallLabel ?? this.smallLabel,
+    accessLabel: accessLabel ?? this.accessLabel,
   );
 
   /// Interpolate between this typography and [other] at [t].
@@ -165,6 +176,7 @@ class OcptOnSetTypography extends ThemeExtension<OcptOnSetTypography> {
       largeLabel: mix(largeLabel, other.largeLabel),
       mediumLabel: mix(mediumLabel, other.mediumLabel),
       smallLabel: mix(smallLabel, other.smallLabel),
+      accessLabel: mix(accessLabel, other.accessLabel),
     );
   }
 
@@ -176,4 +188,24 @@ class OcptOnSetTypography extends ThemeExtension<OcptOnSetTypography> {
   /// Get the typography of the on-set theme in scope, or [touch] when the theme carries none.
   static OcptOnSetTypography of(BuildContext context) =>
       Theme.of(context).extension<OcptOnSetTypography>() ?? touch;
+
+  /// Get the text scaler of a text that is already large (the code of a shot, the title and the
+  /// timer of a take, the label of the central gesture): the one in scope, held to
+  /// [largeTextMaxScale] so that it stays on one line at the largest text size.
+  static TextScaler largeScalerOf(BuildContext context) =>
+      MediaQuery.textScalerOf(context).clamp(maxScaleFactor: largeTextMaxScale);
+}
+
+/// Measure the width of [text] drawn on one line with [style] at [scaler], in logical pixels.
+double ocptOnSetTextWidthOf(String text, TextStyle? style, TextScaler scaler) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+    maxLines: 1,
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+
+  return width;
 }

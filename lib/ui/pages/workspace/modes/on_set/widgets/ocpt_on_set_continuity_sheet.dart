@@ -4,10 +4,12 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_control.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_tile.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_footer.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 
 /// One note of the continuity sheet: its text, the code of its shot in grey when it is about a
@@ -201,28 +203,46 @@ class OcptOnSetContinuitySheet extends StatelessWidget {
                 ),
         ),
         if (!isEmbedded && (onNoteRequested != null || onPhotoRequested != null))
-          SizedBox(
-            height: metrics.large + 2 * metrics.gap,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12, vertical: metrics.gap),
+          OcptOnSetSheetFooter(
+            child: SizedBox(
+              height: metrics.large,
               child: Row(
                 spacing: metrics.gap,
                 children: [
                   if (onPhotoRequested != null)
                     Expanded(
-                      child: OutlinedButton.icon(
-                        style: ocptOnSetLargeButtonStyle(metrics, OcptOnSetTypography.of(context)),
+                      child: OcptOnSetControl(
+                        height: metrics.large,
                         onPressed: onPhotoRequested,
-                        icon: const Icon(Icons.photo_camera_outlined),
-                        label: Text(tr.onSetContinuityPhoto, style: ocptOnSetBoldLabel),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 8,
+                          children: [
+                            const Icon(Icons.photo_camera_outlined),
+                            Flexible(
+                              child: Text(
+                                tr.onSetContinuityPhoto,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: ocptOnSetBoldLabel,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   if (onNoteRequested != null)
                     Expanded(
-                      child: FilledButton(
-                        style: ocptOnSetLargeButtonStyle(metrics, OcptOnSetTypography.of(context)),
+                      child: OcptOnSetControl(
+                        look: OcptOnSetControlLook.accent,
+                        height: metrics.large,
                         onPressed: onNoteRequested,
-                        child: Text(tr.onSetContinuityNote, style: ocptOnSetBoldLabel),
+                        child: Text(
+                          tr.onSetContinuityNote,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ocptOnSetBoldLabel,
+                        ),
                       ),
                     ),
                 ],
@@ -292,18 +312,15 @@ class _OcptOnSetContinuityRowTile extends StatelessWidget {
     final character = row.character;
     final shotCode = row.shotCode;
 
-    return SizedBox(
-      height: OcptOnSetMetrics.of(context).medium,
-      child: ListTile(
-        onTap: onTapped == null ? null : () => onTapped!(row.id),
-        title: Text(row.body, maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: character == null
-            ? null
-            : Text(character, maxLines: 1, overflow: TextOverflow.ellipsis),
-        trailing: shotCode == null
-            ? null
-            : Text(shotCode, style: theme.textTheme.bodyMedium?.copyWith(color: grey)),
-      ),
+    return OcptOnSetListRow(
+      onTap: onTapped == null ? null : () => onTapped!(row.id),
+      title: Text(row.body, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: character == null
+          ? null
+          : Text(character, maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: shotCode == null
+          ? null
+          : Text(shotCode, style: theme.textTheme.bodyMedium?.copyWith(color: grey)),
     );
   }
 }

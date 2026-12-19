@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_all_shots.dart';
+import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_all_shots_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_all_shots_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_all_shots_state.dart';
@@ -63,7 +64,10 @@ class OcptOnSetAllShotsPanel extends StatelessWidget {
                     shotId: shot.id,
                     code: _codeOf(tr, shot),
                     description: _descriptionOf(tr, shot),
-                    status: ocptShotStatusLabel(tr, shot.status),
+                    // The shot being shot says what the banner says of it.
+                    status: shot.id == state.liveShot?.id && shot.status == OcptShotStatus.toShoot
+                        ? tr.onSetStatusInProgress
+                        : ocptShotStatusLabel(tr, shot.status),
                     isShown: shot.id == shownId,
                   ),
               ],

@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_prep.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_prep_segment.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_segment_label.dart';
 
 /// Get the topics of the continuity notes and photos [role] reads, or null for all of them: the
 /// costume and the hair and make-up for their department, the props and the set dressing for the
@@ -39,18 +40,17 @@ class OcptOnSetPrepSegments extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: SizedBox(
-        height: OcptOnSetMetrics.of(context).small,
         width: double.infinity,
         child: SegmentedButton<OcptOnSetPrepSegment>(
           showSelectedIcon: false,
           segments: [
             ButtonSegment(
               value: OcptOnSetPrepSegment.prepare,
-              label: Text(tr.onSetPrepSegmentPrepare, maxLines: 1),
+              label: OcptOnSetSegmentLabel(tr.onSetPrepSegmentPrepare),
             ),
             ButtonSegment(
               value: OcptOnSetPrepSegment.continuity,
-              label: Text(tr.onSetPrepSegmentContinuity, maxLines: 1),
+              label: OcptOnSetSegmentLabel(tr.onSetPrepSegmentContinuity),
             ),
           ],
           selected: {segment},

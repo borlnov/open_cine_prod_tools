@@ -5,10 +5,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_neighbour_chip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_elapsed.dart';
 
 /// Get the title of [take] as the body of a role says it: `Take 4`, or `Sound only 1 · take 2` for
@@ -82,16 +82,18 @@ class OcptOnSetRoleTitle extends StatelessWidget {
         ? theme.textTheme.headlineSmall?.merge(typography.takeTitle)
         : theme.textTheme.titleMedium;
 
-    return SizedBox(
-      height: hasTime ? metrics.large : metrics.small,
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: hasTime ? metrics.large : metrics.small),
       child: Row(
         spacing: metrics.gap,
         children: [
           Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(title, maxLines: 1, style: style),
+            child: Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textScaler: hasTime ? OcptOnSetTypography.largeScalerOf(context) : null,
+              style: style,
             ),
           ),
           if (hasTime)
@@ -101,13 +103,11 @@ class OcptOnSetRoleTitle extends StatelessWidget {
               style: theme.textTheme.titleMedium?.merge(typography.timer),
             ),
           if (next != null && onNextRequested != null)
-            Tooltip(
-              message: tr.onSetTakeNextTooltip,
-              child: TextButton(
-                style: ocptOnSetSmallButtonStyle(metrics, typography),
-                onPressed: onNextRequested,
-                child: Text(tr.onSetTakeNextLabel(next)),
-              ),
+            OcptOnSetNeighbourChip(
+              label: tr.onSetTakeNextLabel(next),
+              isPrevious: false,
+              tooltip: tr.onSetTakeNextTooltip,
+              onPressed: onNextRequested!,
             ),
         ],
       ),
@@ -155,7 +155,10 @@ class OcptOnSetRoleRow extends StatelessWidget {
   Widget build(BuildContext context) => OutlinedButton(
     onPressed: onPressed,
     child: Row(
-      children: [Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis))],
+      children: [
+        Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        const Icon(Icons.chevron_right, size: 20),
+      ],
     ),
   );
 }

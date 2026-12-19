@@ -5,10 +5,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_circled_button.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_round_button.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_elapsed.dart';
@@ -149,13 +149,13 @@ class _OcptOnSetSoundOnlySheetState extends State<OcptOnSetSoundOnlySheet> {
                         OcptOnSetRoundButton(
                           label: tr.onSetTimerStop,
                           onPressed: widget.onTimerStopRequested,
-                          isFilled: true,
+                          isRunning: true,
                         )
                       else if (!isTimed && widget.onTimerStartRequested != null)
                         OcptOnSetRoundButton(
                           label: tr.onSetTimerStart,
                           onPressed: widget.onTimerStartRequested,
-                          isFilled: false,
+                          isRunning: false,
                         ),
                     ],
                   ),
@@ -174,21 +174,9 @@ class _OcptOnSetSoundOnlySheetState extends State<OcptOnSetSoundOnlySheet> {
                                 : () => widget.onVerdictSelected!(verdict),
                           ),
                         ),
-                      OutlinedButton(
-                        style: ocptOnSetCircledButtonStyle(
-                          theme,
-                          metrics,
-                          typography,
-                          isCircled: take.isCircled,
-                        ),
+                      OcptOnSetCircledButton(
+                        isCircled: take.isCircled,
                         onPressed: widget.onCircledToggled,
-                        child: Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(tr.onSetCircled, maxLines: 1, style: ocptOnSetBoldLabel),
-                          ),
-                        ),
                       ),
                     ],
                   ),

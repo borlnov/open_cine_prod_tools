@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recording_device.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 
 /// The short sheet adding a camera to a take: the cameras the project already knows and the take
@@ -148,8 +149,8 @@ class _OcptOnSetChoiceRow extends StatelessWidget {
 
   /// Build the row as a [ListTile] with a radio mark.
   @override
-  Widget build(BuildContext context) => ListTile(
-    minTileHeight: OcptOnSetMetrics.of(context).medium,
+  Widget build(BuildContext context) => OcptOnSetListRow(
+    sideMargin: 0,
     leading: Icon(isChosen ? Icons.radio_button_checked : Icons.radio_button_unchecked),
     title: Text(label),
     onTap: onPressed,
