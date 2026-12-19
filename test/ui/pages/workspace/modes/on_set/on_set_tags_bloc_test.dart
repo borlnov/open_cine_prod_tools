@@ -114,13 +114,33 @@ void main() {
     expect(await harness.readTakes(), isNotEmpty);
   });
 
-  test("the sheet closes when its take is no longer there", () async {
+  test("the sheet stays on the ready take when the last take of the shot is deleted", () async {
     final (modeBloc, bloc, takeId) = await buildLoaded();
     bloc.add(OcptOnSetTagsOpenedEvent(takeId: takeId));
     await waitFor<OcptOnSetTagsState>(bloc, (state) => state.openedTakeId == takeId);
 
     await harness.projectsManager.onSetService
         .deleteTake(database: harness.database, takeId: takeId)
+        .okOrFail;
+    await modeBloc.reload({OcptOnSetReloadScope.onSet});
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    // The shot is back to its ready first take, which has the same id: the sheet is about it.
+    expect(bloc.state.openedTakeId, takeId);
+    expect(modeBloc.state.takesOf(modeBloc.state.liveShot!.id), isEmpty);
+    expect(modeBloc.state.pendingTakeFor(takeId), isNotNull);
+  });
+
+  test("the sheet closes when its take is gone and the shot still has another", () async {
+    final (modeBloc, bloc, _) = await buildLoaded();
+    final shotId = modeBloc.state.liveShot!.id;
+    final secondId = await harness.seedTake(modeBloc.state.selectedDayId!, shotId);
+    await modeBloc.reload({OcptOnSetReloadScope.onSet});
+    bloc.add(OcptOnSetTagsOpenedEvent(takeId: secondId));
+    await waitFor<OcptOnSetTagsState>(bloc, (state) => state.openedTakeId == secondId);
+
+    await harness.projectsManager.onSetService
+        .deleteTake(database: harness.database, takeId: secondId)
         .okOrFail;
     await modeBloc.reload({OcptOnSetReloadScope.onSet});
 

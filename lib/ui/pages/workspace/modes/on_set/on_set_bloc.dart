@@ -185,6 +185,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     on<OcptOnSetPrepSegmentSelectedEvent>(_onPrepSegmentSelected);
     on<OcptOnSetSoundOnlyListOpenedEvent>(_onSoundOnlyListOpened);
     on<OcptOnSetStoryboardViewedEvent>(_onStoryboardViewed);
+    on<OcptOnSetAskedTakeNumberChangedEvent>(_onAskedTakeNumberChanged);
   }
 
   /// {@macro act_flutter_utility.MixinAsyncInitBloc.initAsyncBloc}
@@ -624,6 +625,18 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
     }
 
     emitter(state.copyWithDaySelected(dayId: event.dayId));
+  }
+
+  /// Keep the number the next take was asked to start at, which the pending take carries.
+  Future<void> _onAskedTakeNumberChanged(
+    OcptOnSetAskedTakeNumberChangedEvent event,
+    Emitter<OcptOnSetState> emitter,
+  ) async {
+    if (event.takeNumber == state.askedTakeNumber) {
+      return;
+    }
+
+    emitter(state.copyWithAskedTakeNumber(event.takeNumber));
   }
 
   /// Look at the shot the event names, or go back to the current one when it is the current one.

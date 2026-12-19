@@ -113,7 +113,7 @@ class _OcptOnSetDevicesPanelBody extends StatelessWidget {
       }
 
       final bloc = context.read<OcptOnSetMediaBloc>();
-      final media = state.media;
+      final media = state.mediaForTake(takeId);
       final isEditable = !state.isReadOnly;
       final deviceId = mediaState.subSheetDeviceId;
       final device = deviceId == null ? null : media.deviceOf(deviceId);
@@ -368,7 +368,7 @@ class _OcptOnSetDevicesPanelBody extends StatelessWidget {
       context,
       title: tr.onSetFileNumberDialogTitle,
       label: tr.onSetFileNumberLabel,
-      initialText: state.media.lineOf(takeId, deviceId)?.fileNumber ?? '',
+      initialText: state.mediaForTake(takeId).lineOf(takeId, deviceId)?.fileNumber ?? '',
     );
     if (typed == null || typed.isEmpty) {
       return;
@@ -389,7 +389,7 @@ class _OcptOnSetDevicesPanelBody extends StatelessWidget {
       context,
       title: tr.onSetLensDialogTitle,
       label: tr.onSetLensLabel,
-      initialText: state.media.lineOf(takeId, deviceId)?.lens ?? '',
+      initialText: state.mediaForTake(takeId).lineOf(takeId, deviceId)?.lens ?? '',
     );
     if (typed == null) {
       return;
@@ -406,7 +406,7 @@ class _OcptOnSetDevicesPanelBody extends StatelessWidget {
     String deviceId,
   ) async {
     final tr = Tr.of(context);
-    final device = state.media.deviceOf(deviceId);
+    final device = state.mediaForTake(takeId).deviceOf(deviceId);
     final label = device?.label ?? '';
     final confirmed = await OcptConfirmDialog.show(
       context,

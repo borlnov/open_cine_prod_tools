@@ -90,8 +90,8 @@ class OcptOnSetSoundBody extends StatelessWidget {
                     ),
             ),
           if (!current.isMos)
-            for (final line in state.media.linesOf(current.id))
-              if (state.media.deviceOf(line.deviceId) case final device?
+            for (final line in state.mediaForTake(current.id).linesOf(current.id))
+              if (state.mediaForTake(current.id).deviceOf(line.deviceId) case final device?
                   when device.kind == OcptRecordingDeviceKind.soundRecorder)
                 OcptOnSetDeviceVerdictRow(
                   kind: device.kind,

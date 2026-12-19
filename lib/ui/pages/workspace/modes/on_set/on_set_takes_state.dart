@@ -61,6 +61,9 @@ class OcptOnSetTakesState extends BlocStateForMixin<OcptOnSetTakesState> {
   OcptOnSetTakesState copyWithTakeAdded() =>
       copyWith(forceReviewedTakeNumberValue: true, forceSkipToNumberValue: true);
 
+  /// Copy this state with no number asked for, and everything else untouched.
+  OcptOnSetTakesState copyWithSkipCleared() => copyWith(forceSkipToNumberValue: true);
+
   /// Copy this state with [takeNumber] as the number of the next take.
   OcptOnSetTakesState copyWithSkipTo({required int takeNumber}) =>
       copyWith(skipToNumber: takeNumber);

@@ -10,14 +10,21 @@ import 'package:act_test_utility/act_test_utility.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_cards_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_sync_session.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
+import 'package:open_cine_prod_tools/models/ocpt_pending_take.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_new_take_plan.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_take_number.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
@@ -302,4 +309,136 @@ void main() {
     expect(live.single.verdict, OcptTakeVerdict.noGood);
     expect(live.single.isCircled, isTrue);
   });
+
+  /// Make [replica]'s clock far ahead, as a replica that worked long offline.
+  Future<void> raiseClock(OcptSyncReplica replica) async {
+    for (var i = 0; i < 25; i++) {
+      await replica.insertPerson('${replica.deviceId}-filler-$i');
+    }
+  }
+
+  /// Get the first take of `shot-1` as a device planned it, for a gesture to create.
+  OcptPendingTake pendingOf(OcptSyncReplica replica) {
+    final plan = ocptPlanNewTake(
+      shot: (id: 'shot-1', isMos: false, soundOnlyKind: null, framing: '', sceneId: null),
+      slateCode: '1/1',
+      shotTakes: const [],
+      shootingDayId: 'day-1',
+      takeNumber: 1,
+      basis: (
+        media: OcptOnSetMedia.empty,
+        recordedAtByTakeId: const {},
+        dayDate: DateTime.utc(2026, 8, 10),
+        now: DateTime.now().toUtc(),
+      ),
+    );
+
+    return OcptPendingTake(take: plan.take, media: plan.media, slateCode: '1/1');
+  }
+
+  for (final isBAhead in [true, false]) {
+    test('two devices making their first gesture on the ready take keep both gestures '
+        '(the device that circled has the clock ${isBAhead ? 'ahead' : 'behind'})', () async {
+      final (a, b) = await shared();
+      await raiseClock(isBAhead ? b : a);
+      final takeId = ocptTakeId(shotId: 'shot-1', takeNumber: 1);
+      final cameraId = pendingOf(a).media.devices
+          .firstWhere((device) => device.kind == OcptRecordingDeviceKind.camera)
+          .id;
+      OcptOnSetMediaService mediaOf(OcptSyncReplica replica) => OcptOnSetMediaService(
+        logger: const SilentLogger(),
+        deviceId: () async => replica.deviceId,
+      );
+
+      // A judges the take and types the number of the file; B only circles what it saw.
+      await serviceOf(a)
+          .writeOnTake(
+            database: a.database,
+            pending: pendingOf(a),
+            takeId: takeId,
+            write: () async {
+              final judged = await serviceOf(
+                a,
+              ).setTakeVerdict(database: a.database, takeId: takeId, verdict: OcptTakeVerdict.good);
+              if (judged.isError) {
+                return judged;
+              }
+
+              return mediaOf(a).setFileNumber(
+                database: a.database,
+                takeId: takeId,
+                deviceId: cameraId,
+                fileNumber: 'C042',
+              );
+            },
+          )
+          .okOrFail;
+      await serviceOf(b)
+          .writeOnTake(
+            database: b.database,
+            pending: pendingOf(b),
+            takeId: takeId,
+            write: () =>
+                serviceOf(b).setTakeCircled(database: b.database, takeId: takeId, isCircled: true),
+          )
+          .okOrFail;
+      await settle([a, b]);
+
+      for (final replica in [a, b]) {
+        final live = await liveTakesOf(replica);
+        expect(live, hasLength(1), reason: replica.deviceId);
+        expect(live.single.verdict, OcptTakeVerdict.good, reason: replica.deviceId);
+        expect(live.single.isCircled, isTrue, reason: replica.deviceId);
+        final media = await mediaOf(replica).loadMedia(database: replica.database).valueOrFail;
+        expect(
+          media.linesOf(takeId).where((line) => line.deviceId == cameraId).single.fileNumber,
+          'C042',
+          reason: replica.deviceId,
+        );
+        // A default nobody typed is no conflict.
+        expect(await replica.conflicts(), isEmpty, reason: replica.deviceId);
+      }
+    });
+  }
+
+  for (final isBAhead in [true, false]) {
+    test('a reel marked offloaded stays so when another device opens it with its first gesture '
+        '(the other device has the clock ${isBAhead ? 'ahead' : 'behind'})', () async {
+      final (a, b) = await shared();
+      await raiseClock(isBAhead ? b : a);
+      final takeId = ocptTakeId(shotId: 'shot-1', takeNumber: 1);
+      Future<void> circle(OcptSyncReplica replica) async => serviceOf(replica)
+          .writeOnTake(
+            database: replica.database,
+            pending: pendingOf(replica),
+            takeId: takeId,
+            write: () =>
+                serviceOf(replica)
+                    .setTakeCircled(database: replica.database, takeId: takeId, isCircled: true),
+          )
+          .okOrFail;
+
+      await circle(a);
+      final reelId = pendingOf(a).media.loads.first.id;
+      final cards = OcptOnSetMediaCardsService(
+        logger: const SilentLogger(),
+        deviceId: () async => a.deviceId,
+      );
+      await cards
+          .markReelOffloaded(database: a.database, reelId: reelId, offloadedBy: 'Zoe')
+          .okOrFail;
+      // B has seen neither the take nor the reel: its gesture opens both again.
+      await circle(b);
+      await settle([a, b]);
+
+      for (final replica in [a, b]) {
+        final reel = await (replica.database.select(
+          replica.database.ocptMediaLoadsTable,
+        )..where((table) => table.id.equals(reelId))).getSingle();
+        expect(reel.offloadedAt, isNotNull, reason: replica.deviceId);
+        expect(reel.offloadedBy, 'Zoe', reason: replica.deviceId);
+        expect(await replica.conflicts(), isEmpty, reason: replica.deviceId);
+      }
+    });
+  }
 }

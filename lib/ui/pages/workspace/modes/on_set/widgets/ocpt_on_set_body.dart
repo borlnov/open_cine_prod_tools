@@ -51,8 +51,8 @@ class OcptOnSetBody extends StatelessWidget {
   /// The instant the take looked at started being timed at, or null while it is not timed.
   final DateTime? timerStartedAt;
 
-  /// Whether one of the shot's takes is circled.
-  final bool hasCircledTake;
+  /// Whether the shot has saved takes and none of them is circled, which the hint tells.
+  final bool isCircleAsked;
 
   /// The line of the recording devices of the take, or null while there is none to show.
   final Widget? devicesLine;
@@ -112,6 +112,10 @@ class OcptOnSetBody extends StatelessWidget {
   /// The notes of the take and the button adding one, shown under what it is attached to, or null.
   final Widget? notes;
 
+  /// Whether no shot is being shot, which makes the shot looked at filled and first to make
+  /// current.
+  final bool hasNoLiveShot;
+
   /// Class constructor
   const OcptOnSetBody({
     super.key,
@@ -121,7 +125,7 @@ class OcptOnSetBody extends StatelessWidget {
     required this.previousTakeNumber,
     required this.nextTakeNumber,
     required this.timerStartedAt,
-    required this.hasCircledTake,
+    required this.isCircleAsked,
     this.devicesLine,
     required this.onPreviousRequested,
     required this.onNextRequested,
@@ -141,6 +145,7 @@ class OcptOnSetBody extends StatelessWidget {
     this.hasVerdict = true,
     this.attachments,
     this.notes,
+    this.hasNoLiveShot = false,
   });
 
   /// Build the body as a scrolling [Column].
@@ -158,6 +163,7 @@ class OcptOnSetBody extends StatelessWidget {
       onUndoRequested: onUndoRequested,
       onRedoRequested: onRedoRequested,
       onMakeCurrentRequested: onMakeCurrentRequested,
+      isPrimary: hasNoLiveShot,
     );
 
     return SingleChildScrollView(
@@ -166,6 +172,7 @@ class OcptOnSetBody extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: metrics.gap,
         children: [
+          if (decision.isPrimary && decision.isOffered) decision,
           if (current == null)
             Padding(
               padding: EdgeInsets.symmetric(vertical: metrics.large),
@@ -213,7 +220,7 @@ class OcptOnSetBody extends StatelessWidget {
             if (notes != null) notes!,
           ],
           SizedBox(height: metrics.gap),
-          if (current != null && hasVerdict && !hasCircledTake && !isValidated)
+          if (current != null && hasVerdict && isCircleAsked && !isValidated)
             Text(
               tr.onSetNoCircledTake,
               textAlign: TextAlign.center,
@@ -221,7 +228,7 @@ class OcptOnSetBody extends StatelessWidget {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-          if (decision.isOffered) decision,
+          if (!decision.isPrimary && decision.isOffered) decision,
         ],
       ),
     );

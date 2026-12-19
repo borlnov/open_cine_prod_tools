@@ -156,13 +156,13 @@ class OcptOnSetNotesPanel extends StatelessWidget {
         ];
       case OcptOnSetTagQuestion.camera:
         return [
-          for (final camera in state.media.camerasOf(take.id))
+          for (final camera in state.mediaForTake(take.id).camerasOf(take.id))
             (label: camera.label, roleId: null, deviceId: camera.id, inputId: null),
           (label: tr.onSetNotesAllCameras, roleId: null, deviceId: null, inputId: null),
         ];
       case OcptOnSetTagQuestion.microphone:
         return [
-          for (final input in state.media.microphonesOf(take.id))
+          for (final input in state.mediaForTake(take.id).microphonesOf(take.id))
             (label: input.label, roleId: null, deviceId: null, inputId: input.id),
           (label: tr.onSetNotesUnspecified, roleId: null, deviceId: null, inputId: null),
         ];

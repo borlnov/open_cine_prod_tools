@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_tag.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_pending_take.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_prep_segment.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
@@ -162,8 +163,25 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
   );
 
   /// Copy this state with [panel] open, or no sheet when it is already the open one.
-  OcptOnSetState copyWithPanelToggled({required OcptOnSetPanel panel}) =>
-      copyWith(panel: this.panel == panel ? OcptOnSetPanel.none : panel, isTakesOnSounds: false);
+  OcptOnSetState copyWithPanelToggled({required OcptOnSetPanel panel}) {
+    final next = this.panel == panel ? OcptOnSetPanel.none : panel;
+    final shown = shownPendingTake;
+
+    return copyWith(
+      panel: next,
+      isTakesOnSounds: false,
+      // A sheet about a take keeps the pending take it was opened on. Opening over another one, it
+      // may be about the take of that one or about the one shown now: both are kept.
+      retainedPendingTakes: [
+        if (ocptOnSetPanelIsAboutTake(next)) ...[
+          if (ocptOnSetPanelIsAboutTake(this.panel))
+            for (final pending in retainedPendingTakes)
+              if (pending.take.id != shown?.take.id) pending,
+          ?shown,
+        ],
+      ],
+    );
+  }
 
   /// Copy this state with the takes sheet open on its sound-only segment.
   OcptOnSetState copyWithTakesOnSounds() =>
@@ -175,7 +193,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
 
   /// Copy this state with no sheet open.
   OcptOnSetState copyWithPanelClosed() =>
-      copyWith(panel: OcptOnSetPanel.none, isTakesOnSounds: false);
+      copyWith(panel: OcptOnSetPanel.none, isTakesOnSounds: false, retainedPendingTakes: const []);
 
   /// Copy this state following day [dayId], nothing looked at and no sheet open.
   OcptOnSetState copyWithDaySelected({required String dayId}) => copyWith(

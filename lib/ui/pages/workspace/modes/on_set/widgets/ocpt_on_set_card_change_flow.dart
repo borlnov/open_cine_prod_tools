@@ -43,7 +43,10 @@ class OcptOnSetCardChangeFlow extends StatelessWidget {
   Widget build(BuildContext context) {
     final bloc = context.read<OcptOnSetCardsBloc>();
     final tr = Tr.of(context);
-    final media = state.media;
+    // A change of card during a take reads the devices of that take, which is not saved yet when
+    // it is the first of the shot: the project's own devices may then be none at all.
+    final takeId = cardsState.takeId;
+    final media = takeId == null ? state.media : state.mediaForTake(takeId);
     final deviceId = cardsState.deviceId;
     final device = deviceId == null ? null : media.deviceOf(deviceId);
     if (device == null) {
@@ -61,7 +64,16 @@ class OcptOnSetCardChangeFlow extends StatelessWidget {
       );
     }
 
-    final states = state.mediaCardStates.where((card) => card.card.kind == device.kind).toList();
+    final states =
+        (takeId == null
+                ? state.mediaCardStates
+                : ocptMediaCardStates(
+                    cards: media.cards,
+                    loads: media.loads,
+                    devices: media.devices,
+                  ))
+            .where((card) => card.card.kind == device.kind)
+            .toList();
     final isRecorder = device.kind == OcptRecordingDeviceKind.soundRecorder;
     final followedDate = state.followedDate;
     final dayFolderLabel = followedDate == null ? '' : ocptDayFolderLabel(followedDate);

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:async';
+import 'dart:math';
 
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -19,6 +20,7 @@ import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_view_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_gesture_push.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_event.dart';
@@ -96,7 +98,20 @@ class OcptOnSetTakesBloc
   ) async {
     if (event.hasSelectionMoved) {
       emitter(state.copyWithSelectionCleared());
+      _tellAskedNumber(null);
       return;
+    }
+
+    final skipTo = state.skipToNumber;
+    final askedFor = modeBloc.state.askedTakeShotId;
+    final isForAnotherShot = askedFor != null && askedFor != modeBloc.state.liveShot?.id;
+    if (event.hasReloaded &&
+        skipTo != null &&
+        (isForAnotherShot || skipTo <= _highestTakeNumberOfLiveShot())) {
+      // The number asked for was reached, by a gesture of this device or of another, or the shot
+      // it was asked for is no longer the one being shot.
+      emitter(state.copyWithSkipCleared());
+      _tellAskedNumber(null);
     }
 
     final reviewed = state.reviewedTakeNumber;
@@ -123,8 +138,13 @@ class OcptOnSetTakesBloc
     }
 
     final skipTo = state.skipToNumber;
+    // The first take of the shot is shown ready already: the gesture makes sure it exists, which
+    // leaves alone a take another device made meanwhile, where creating one would rewrite it.
+    final pending = modeBloc.state.pendingTake;
     final written = await writeImmediately(
-      () => _writeNewTake(project.database, shot.id, shot.code, dayId, skipTo),
+      () => pending != null && pending.take.shotId == shot.id
+          ? _writeOnTake(project.database, pending.take.id, _writeNothing)
+          : _writeNewTake(project.database, shot.id, shot.code, dayId, skipTo),
     );
     if (written.isError) {
       emitter(state.copyToWriteFailed());
@@ -136,6 +156,7 @@ class OcptOnSetTakesBloc
     }
 
     emitter(state.copyWithTakeAdded());
+    _tellAskedNumber(null);
     final takes = modeBloc.state.takesOf(shot.id);
 
     return takes.isEmpty ? null : takes.last;
@@ -160,6 +181,12 @@ class OcptOnSetTakesBloc
   ) async {
     var takeId = event.takeId;
     final take = _takeById(takeId);
+    if (take == null && modeBloc.state.takeById(takeId) == null) {
+      // The shot being shot changed under the gesture, and its first take was never saved.
+      emitter(state.copyToWriteFailed());
+      return;
+    }
+
     if (take?.durationMs != null) {
       if (take!.shotId != modeBloc.state.liveShot?.id) {
         return;
@@ -171,6 +198,36 @@ class OcptOnSetTakesBloc
       }
 
       takeId = added.id;
+    }
+
+    final project = _projectsManager.currentProject;
+    if (project != null && modeBloc.state.pendingTakeFor(takeId) != null) {
+      // Starting the first take of the shot creates it: the timer runs on a take that exists.
+      final written = await writeImmediately(
+        () => _writeOnTake(project.database, takeId, _writeNothing),
+      );
+      if (written.isError) {
+        emitter(state.copyToWriteFailed());
+        return;
+      }
+      unawaited(_gesturePush());
+      if (!await modeBloc.reload({OcptOnSetReloadScope.onSet})) {
+        return;
+      }
+
+      emitter(state.copyWithTakeAdded());
+      _tellAskedNumber(null);
+
+      // Another device may have made this take, shot it and saved its duration meanwhile: the
+      // take read back is what decides, and a take already timed is never timed again.
+      if (_takeById(takeId)?.durationMs != null) {
+        final added = await _addTake(emitter);
+        if (added == null) {
+          return;
+        }
+
+        takeId = added.id;
+      }
     }
 
     final timers = _projectsManager.takeTimers..start(takeId, _now());
@@ -215,7 +272,13 @@ class OcptOnSetTakesBloc
     }
 
     final verdict = take.verdict == event.verdict ? OcptTakeVerdict.undecided : event.verdict;
-    final written = await writeImmediately(() => _writeVerdict(project.database, take.id, verdict));
+    final written = await writeImmediately(
+      () => _writeOnTake(
+        project.database,
+        take.id,
+        () => _writeVerdict(project.database, take.id, verdict),
+      ),
+    );
     if (written.isError) {
       emitter(state.copyToWriteFailed());
       return;
@@ -237,7 +300,11 @@ class OcptOnSetTakesBloc
     }
 
     final written = await writeImmediately(
-      () => _writeCircled(project.database, take.id, !take.isCircled),
+      () => _writeOnTake(
+        project.database,
+        take.id,
+        () => _writeCircled(project.database, take.id, !take.isCircled),
+      ),
     );
     if (written.isError) {
       emitter(state.copyToWriteFailed());
@@ -288,6 +355,7 @@ class OcptOnSetTakesBloc
     }
 
     emitter(state.copyWithSkipTo(takeNumber: event.takeNumber));
+    _tellAskedNumber(event.takeNumber);
   }
 
   /// Dismiss the write error.
@@ -296,6 +364,40 @@ class OcptOnSetTakesBloc
     Emitter<OcptOnSetTakesState> emitter,
   ) async {
     emitter(state.copyWithWriteErrorDismissed());
+  }
+
+  /// Tell the mode which number the next take was asked to start at, which its pending take
+  /// carries.
+  void _tellAskedNumber(int? takeNumber) =>
+      addToMode(OcptOnSetAskedTakeNumberChangedEvent(takeNumber: takeNumber));
+
+  /// Write nothing, answering that it went well: the gesture of a take that only has to exist.
+  @useResult
+  Future<OcptDatabaseOutcome> _writeNothing() async =>
+      const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
+
+  /// Run [write], a write about the take [takeId], creating the take first in the same transaction
+  /// when it is the pending one, answering what the write came to.
+  @useResult
+  Future<OcptDatabaseOutcome> _writeOnTake(
+    OcptProjectDatabase database,
+    String takeId,
+    Future<OcptDatabaseOutcome> Function() write,
+  ) async {
+    final pending = modeBloc.state.pendingTakeFor(takeId);
+    if (pending == null && modeBloc.state.takeById(takeId) == null) {
+      // The take is neither saved nor one to create: the write cannot be done, which is told.
+      return const OcptDatabaseOutcome(status: OcptDatabaseStatus.databaseError);
+    }
+
+    final outcome = await _onSetService.writeOnTake(
+      database: database,
+      pending: pending,
+      takeId: takeId,
+      write: write,
+    );
+
+    return outcome;
   }
 
   /// Write a new take of [shotId] made on [dayId], answering what the write came to.
@@ -360,6 +462,15 @@ class OcptOnSetTakesBloc
     );
   }
 
+  /// Get the highest number among the live takes of the shot being shot, 0 when it has none.
+  int _highestTakeNumberOfLiveShot() {
+    final shotId = modeBloc.state.liveShot?.id;
+
+    return shotId == null
+        ? 0
+        : modeBloc.state.takesOf(shotId).fold(0, (high, take) => max(high, take.takeNumber));
+  }
+
   /// Get the live takes of the shot the mode shows, in number order.
   List<OcptTake> _takesOfShownShot() {
     final shotId = modeBloc.state.shownShot?.id;
@@ -377,6 +488,7 @@ class OcptOnSetTakesBloc
       }
     }
 
-    return null;
+    // The take the first gesture creates is the one it is made on until then.
+    return modeBloc.state.pendingTakeFor(takeId)?.take;
   }
 }

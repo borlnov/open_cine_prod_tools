@@ -41,10 +41,23 @@ Finder _targets() => find.descendant(
         widget is TextButton ||
         widget is IconButton ||
         widget is OcptOnSetControl ||
-        widget is OcptOnSetRoundButton ||
         (widget is OcptOnSetRowFrame && widget.onPressed != null),
   ),
 );
+
+/// Tell whether [widget] is a button drawn as a circle on purpose: the ring around a take's mark.
+bool _isCircleByDesign(Widget widget) =>
+    widget is OutlinedButton && widget.style?.shape?.resolve(const {}) is CircleBorder;
+
+/// Check that the round button of the timer, which is a circle as wide as its word needs, is at
+/// least as high as a deciding control and as wide as it is high.
+void _expectRoundButtonsAreCircles(WidgetTester tester, double minimum) {
+  for (final element in find.byType(OcptOnSetRoundButton).evaluate()) {
+    final size = tester.getSize(find.byWidget(element.widget));
+    expect(size.height, greaterThanOrEqualTo(minimum));
+    expect(size.width, size.height);
+  }
+}
 
 /// Run the tests freezing the heights of the on-set mode on a 390 by 844 phone.
 void main() {
@@ -67,16 +80,29 @@ void main() {
     await harness.tap(tester, find.byType(OcptOnSetRowFrame).at(1));
     // The sheet's rows and the bar are targets already.
     for (final element in _targets().evaluate()) {
-      final height = tester.getSize(find.byWidget(element.widget)).height;
+      final size = tester.getSize(find.byWidget(element.widget));
+      // The circled mark is a circle by design, which its own test checks.
+      if (_isCircleByDesign(element.widget)) {
+        continue;
+      }
+      final height = size.height;
       expect(_allowedHeights, contains(height), reason: "${element.widget.runtimeType}");
     }
     await harness.tap(tester, find.text(tr.onSetMakeCurrent));
     await harness.pumpUntil(tester, () => find.text(tr.onSetValidateShot).evaluate().isNotEmpty);
+    // The first take is shown ready, with its round timer button.
+    await harness.pumpUntil(tester, () => find.byType(OcptOnSetRoundButton).evaluate().isNotEmpty);
+    _expectRoundButtonsAreCircles(tester, OcptOnSetMetrics.touch.large);
 
     expect(tester.getSize(find.byType(OcptOnSetShotBanner)).height, OcptOnSetMetrics.touch.large);
     expect(tester.getSize(find.byType(OcptOnSetBottomBar)).height, 80);
     for (final element in _targets().evaluate()) {
-      final height = tester.getSize(find.byWidget(element.widget)).height;
+      final size = tester.getSize(find.byWidget(element.widget));
+      // The circled mark is a circle by design, which its own test checks.
+      if (_isCircleByDesign(element.widget)) {
+        continue;
+      }
+      final height = size.height;
       expect(_allowedHeights, contains(height), reason: "${element.widget.runtimeType}");
     }
 
@@ -88,7 +114,12 @@ void main() {
     expect(tester.getTopLeft(find.byType(OcptOnSetShotBanner)).dy, bannerTop);
     expect(tester.getTopLeft(find.byType(OcptOnSetBottomBar)).dy, barTop);
     for (final element in _targets().evaluate()) {
-      final height = tester.getSize(find.byWidget(element.widget)).height;
+      final size = tester.getSize(find.byWidget(element.widget));
+      // The circled mark is a circle by design, which its own test checks.
+      if (_isCircleByDesign(element.widget)) {
+        continue;
+      }
+      final height = size.height;
       expect(_allowedHeights, contains(height), reason: "${element.widget.runtimeType}");
     }
   });
@@ -117,25 +148,42 @@ void main() {
     await harness.tap(tester, find.text(tr.onSetNextUpTitle));
     await harness.tap(tester, find.byType(OcptOnSetRowFrame).at(1));
     for (final element in _targets().evaluate()) {
-      final height = tester.getSize(find.byWidget(element.widget)).height;
+      final size = tester.getSize(find.byWidget(element.widget));
+      // The circled mark is a circle by design, which its own test checks.
+      if (_isCircleByDesign(element.widget)) {
+        continue;
+      }
+      final height = size.height;
       expect(_pointerHeights, contains(height), reason: "${element.widget.runtimeType}");
     }
     await harness.tap(tester, find.text(tr.onSetMakeCurrent));
     await harness.pumpUntil(tester, () => find.text(tr.onSetValidateShot).evaluate().isNotEmpty);
+    await harness.pumpUntil(tester, () => find.byType(OcptOnSetRoundButton).evaluate().isNotEmpty);
+    _expectRoundButtonsAreCircles(tester, OcptOnSetMetrics.pointer.large);
 
     expect(
       tester.getSize(find.byType(OcptOnSetShotBanner)).height,
       greaterThanOrEqualTo(OcptOnSetMetrics.pointer.large),
     );
     for (final element in _targets().evaluate()) {
-      final height = tester.getSize(find.byWidget(element.widget)).height;
+      final size = tester.getSize(find.byWidget(element.widget));
+      // The circled mark is a circle by design, which its own test checks.
+      if (_isCircleByDesign(element.widget)) {
+        continue;
+      }
+      final height = size.height;
       expect(_pointerHeights, contains(height), reason: "${element.widget.runtimeType}");
     }
 
     await harness.tap(tester, find.text(tr.onSetValidateShot));
     await harness.pumpUntil(tester, () => find.text(tr.onSetStatusValidated).evaluate().isNotEmpty);
     for (final element in _targets().evaluate()) {
-      final height = tester.getSize(find.byWidget(element.widget)).height;
+      final size = tester.getSize(find.byWidget(element.widget));
+      // The circled mark is a circle by design, which its own test checks.
+      if (_isCircleByDesign(element.widget)) {
+        continue;
+      }
+      final height = size.height;
       expect(_pointerHeights, contains(height), reason: "${element.widget.runtimeType}");
     }
   });

@@ -164,24 +164,12 @@ class OcptOnSetBottomBar extends StatelessWidget {
                           height: metrics.large,
                           padding: const EdgeInsets.symmetric(horizontal: 6),
                           onPressed: onGestureRequested,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            mainAxisSize: MainAxisSize.min,
-                            spacing: 4,
-                            children: [
-                              if (gestureIcon != null && geometry.gestureWidth >= 120)
-                                Icon(gestureIcon, size: 18),
-                              Flexible(
-                                child: Text(
-                                  gestureLabel!,
-                                  maxLines: 2,
-                                  textAlign: TextAlign.center,
-                                  overflow: TextOverflow.ellipsis,
-                                  textScaler: OcptOnSetTypography.largeScalerOf(context),
-                                  style: typography.mediumLabel.merge(ocptOnSetBoldLabel),
-                                ),
-                              ),
-                            ],
+                          child: _OcptOnSetGestureFace(
+                            label: gestureLabel!,
+                            icon: gestureIcon,
+                            isStacked: geometry.gestureWidth < 120,
+                            style: typography.mediumLabel.merge(ocptOnSetBoldLabel),
+                            scaler: OcptOnSetTypography.largeScalerOf(context),
                           ),
                         )
                       : null,
@@ -336,4 +324,67 @@ class _OcptOnSetBarAccess extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// What the central button of the bottom bar shows: its icon and its word, side by side when the
+/// room allows it and the icon above the word like the accesses beside it when it does not.
+///
+/// The word is always whole: a stacked face shrinks to fit its button rather than cut it.
+class _OcptOnSetGestureFace extends StatelessWidget {
+  /// The word of the button.
+  final String label;
+
+  /// The icon of the button, or null for none.
+  final IconData? icon;
+
+  /// Whether the icon sits above the word instead of beside it.
+  final bool isStacked;
+
+  /// The style of the word.
+  final TextStyle style;
+
+  /// The scaler of the word.
+  final TextScaler scaler;
+
+  /// Class constructor
+  const _OcptOnSetGestureFace({
+    required this.label,
+    required this.icon,
+    required this.isStacked,
+    required this.style,
+    required this.scaler,
+  });
+
+  /// Build the icon and the word.
+  @override
+  Widget build(BuildContext context) {
+    final text = Text(
+      label,
+      maxLines: isStacked ? 1 : 2,
+      textAlign: TextAlign.center,
+      overflow: isStacked ? TextOverflow.visible : TextOverflow.ellipsis,
+      textScaler: scaler,
+      style: style,
+    );
+
+    if (isStacked) {
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [if (icon != null) Icon(icon, size: 18), text],
+        ),
+      );
+    }
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        if (icon != null) Icon(icon, size: 18),
+        Flexible(child: text),
+      ],
+    );
+  }
 }

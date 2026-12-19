@@ -26,13 +26,14 @@ class OcptOnSetTakeDevicesLine extends StatelessWidget {
   /// Build the line of the devices of [take].
   @override
   Widget build(BuildContext context) {
-    final lines = state.media.linesOf(take.id);
+    final media = state.mediaForTake(take.id);
+    final lines = media.linesOf(take.id);
 
     return OcptOnSetDevicesLine(
-      deviceLabels: [for (final line in lines) state.media.deviceOf(line.deviceId)?.label ?? ''],
+      deviceLabels: [for (final line in lines) media.deviceOf(line.deviceId)?.label ?? ''],
       deviceKinds: [
         for (final line in lines)
-          state.media.deviceOf(line.deviceId)?.kind ?? OcptRecordingDeviceKind.camera,
+          media.deviceOf(line.deviceId)?.kind ?? OcptRecordingDeviceKind.camera,
       ],
       opinions: [for (final line in lines) line.verdict],
       isWithoutSound: take.isMos,

@@ -38,6 +38,10 @@ class OcptOnSetMedia extends Equatable {
   /// Whether the crew notes the offload of its cards in the application: off until it says so.
   final bool tracksMediaOffload;
 
+  /// The ids of the devices that were deleted: the id of a device is never given again, so a device
+  /// declared with the next ordinal skips them.
+  final Set<String> deletedDeviceIds;
+
   /// Class constructor
   const OcptOnSetMedia({
     required this.devices,
@@ -47,6 +51,7 @@ class OcptOnSetMedia extends Equatable {
     this.wearers = const [],
     this.cards = const [],
     this.tracksMediaOffload = false,
+    this.deletedDeviceIds = const {},
   });
 
   /// Get the lines of the take [takeId], in the order of the devices.
@@ -162,5 +167,14 @@ class OcptOnSetMedia extends Equatable {
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [devices, loads, lines, inputs, wearers, cards, tracksMediaOffload];
+  List<Object?> get props => [
+    devices,
+    loads,
+    lines,
+    inputs,
+    wearers,
+    cards,
+    tracksMediaOffload,
+    deletedDeviceIds,
+  ];
 }

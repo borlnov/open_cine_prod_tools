@@ -19125,12 +19125,23 @@
     "type": "text",
     "placeholders": {}
   },
-  "onSetNoCurrentShotHint": "Pick the shot to shoot in Next up.",
-  "@onSetNoCurrentShotHint": {
-    "description": "Body text when no shot is being shot on the selected day",
+  "onSetPickAnotherShot": "Choose another shot",
+  "@onSetPickAnotherShot": {
+    "description": "Button of the empty shot area opening the list of what the day still holds",
     "context": "Body of the on-set mode",
     "type": "text",
     "placeholders": {}
+  },
+  "onSetShootGesture": "Shoot {code}",
+  "@onSetShootGesture": {
+    "description": "Central gesture making a shot the one being shot, named by its code",
+    "context": "Bottom bar and head of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
   },
   "onSetNoTake": "No take for this shot",
   "@onSetNoTake": {

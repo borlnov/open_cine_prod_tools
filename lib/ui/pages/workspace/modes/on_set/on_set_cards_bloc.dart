@@ -10,6 +10,7 @@ import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_cards_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_sync_device_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -53,6 +54,9 @@ class OcptOnSetCardsBloc
   /// The service writing the option, the cards and their reels.
   final OcptOnSetMediaCardsService _cardsService;
 
+  /// The service creating the first take of a shot along with the gesture made on it.
+  final OcptOnSetService _onSetService;
+
   /// The push of a gesture to the other devices once it is written.
   final OcptOnSetGesturePush _gesturePush;
 
@@ -76,6 +80,7 @@ class OcptOnSetCardsBloc
        _cardsService =
            cardsService ??
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetMediaCardsService,
+       _onSetService = (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetService,
        _gesturePush = OcptOnSetGesturePush(syncManager: syncManager),
        _deviceService = deviceService ?? syncManager?.deviceService,
        super(const OcptOnSetCardsState.init());
@@ -123,7 +128,10 @@ class OcptOnSetCardsBloc
       return;
     }
 
-    final media = modeBloc.state.media;
+    final sheetTakeId = state.takeId;
+    final media = sheetTakeId == null
+        ? modeBloc.state.media
+        : modeBloc.state.mediaForTake(sheetTakeId);
     final cardId = state.cardId;
     final deviceId = state.deviceId;
     final isGone =
@@ -543,7 +551,8 @@ class OcptOnSetCardsBloc
     OcptOnSetCardsChangeRequestedEvent event,
     Emitter<OcptOnSetCardsState> emitter,
   ) async {
-    if (modeBloc.state.isReadOnly || modeBloc.state.media.deviceOf(event.deviceId) == null) {
+    if (modeBloc.state.isReadOnly ||
+        modeBloc.state.mediaForTake(event.takeId ?? '').deviceOf(event.deviceId) == null) {
       return;
     }
 
@@ -615,7 +624,7 @@ class OcptOnSetCardsBloc
   ) async {
     final project = _projectsManager.currentProject;
     final device = _changedDevice();
-    final media = modeBloc.state.media;
+    final media = modeBloc.state.mediaForTake(state.takeId ?? '');
     final chosenId = state.isNoCardChosen ? null : state.chosenCardId;
     if (project == null ||
         device == null ||
@@ -639,6 +648,7 @@ class OcptOnSetCardsBloc
         reelLabel: event.reelLabel,
         isNotFormatted: isNotFormatted,
       ),
+      takeId: takeId,
     )) {
       return;
     }
@@ -685,7 +695,9 @@ class OcptOnSetCardsBloc
   OcptRecordingDevice? _changedDevice() {
     final deviceId = state.deviceId;
 
-    return deviceId == null ? null : modeBloc.state.media.deviceOf(deviceId);
+    return deviceId == null
+        ? null
+        : modeBloc.state.mediaForTake(state.takeId ?? '').deviceOf(deviceId);
   }
 
   /// Get the kind of the device whose card the sheet changes, or null.
@@ -722,11 +734,36 @@ class OcptOnSetCardsBloc
 
   /// Run [write] at once, push it to the other devices and read the data again; the state tells a
   /// failure. Answer whether it all went well.
+  ///
+  /// [takeId] is the take the write is about, if any: when it is the pending take, the one nobody
+  /// has written yet, the take is created first in the same transaction as [write], so that a
+  /// failure of either leaves neither.
   Future<bool> _write(
     Emitter<OcptOnSetCardsState> emitter,
-    Future<OcptDatabaseOutcome> Function() write,
-  ) async {
-    final written = await writeImmediately(write);
+    Future<OcptDatabaseOutcome> Function() write, {
+    String? takeId,
+  }) async {
+    final database = _projectsManager.currentProject?.database;
+    final written = await writeImmediately(() async {
+      if (database == null || takeId == null) {
+        return write();
+      }
+
+      final pending = modeBloc.state.pendingTakeFor(takeId);
+      if (pending == null && modeBloc.state.takeById(takeId) == null) {
+        // The take is neither saved nor one to create: the write cannot be done, which is told.
+        return const OcptDatabaseOutcome(status: OcptDatabaseStatus.databaseError);
+      }
+
+      final outcome = await _onSetService.writeOnTake(
+        database: database,
+        pending: pending,
+        takeId: takeId,
+        write: write,
+      );
+
+      return outcome;
+    });
     if (written.isError) {
       emitter(state.copyToWriteFailed());
       return false;

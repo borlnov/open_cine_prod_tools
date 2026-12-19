@@ -39,6 +39,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_duplicate_alert.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_hair_makeup_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_live_band.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_no_current_shot.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_production_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_set_props_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_banner.dart';
@@ -207,7 +208,6 @@ class OcptOnSetShotArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
-    final theme = Theme.of(context);
     final modeBloc = context.read<OcptOnSetBloc>();
     final shotBloc = context.read<OcptOnSetShotBloc>();
     final takesBloc = context.read<OcptOnSetTakesBloc>();
@@ -225,29 +225,7 @@ class OcptOnSetShotArea extends StatelessWidget {
         );
       }
 
-      final noShot = Padding(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 8,
-            children: [
-              Text(
-                tr.onSetNoCurrentShot,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleLarge,
-              ),
-              Text(
-                tr.onSetNoCurrentShotHint,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+      final noShot = OcptOnSetNoCurrentShot(state: state, isWide: isWide);
 
       return Padding(
         padding: EdgeInsets.only(right: bodyEndInset),
@@ -269,10 +247,13 @@ class OcptOnSetShotArea extends StatelessWidget {
         : (reviewedNumber == null
               ? takes.length - 1
               : takes.indexWhere((take) => take.takeNumber == reviewedNumber));
-    final take = index < 0 ? (takes.isEmpty ? null : takes.last) : takes[index];
+    final savedTake = index < 0 ? (takes.isEmpty ? null : takes.last) : takes[index];
+    // A shot with no take shows the first one ready, written by nothing until a gesture is made.
+    final pendingTake = savedTake == null ? state.shownPendingTake?.take : null;
+    final take = savedTake ?? pendingTake;
     final soundBloc = context.read<OcptOnSetSoundOnlyBloc>();
     final soundKind = current.soundOnlyKind;
-    final position = take == null ? -1 : takes.indexOf(take);
+    final position = savedTake == null ? -1 : takes.indexOf(savedTake);
     final previous = position > 0 ? takes[position - 1] : null;
     final following = position >= 0 && position < takes.length - 1 ? takes[position + 1] : null;
 
@@ -298,7 +279,8 @@ class OcptOnSetShotArea extends StatelessWidget {
 
     return Column(
       children: [
-        if (state.isConsulting)
+        // With no current shot there is nothing to go back to: the band is absent.
+        if (state.isConsulting && liveShot != null)
           OcptOnSetLiveBand(
             liveShot: liveShot,
             onRestored: () => modeBloc.add(const OcptOnSetLiveRestoredEvent()),
@@ -394,7 +376,9 @@ class OcptOnSetShotArea extends StatelessWidget {
                       previousTakeNumber: previous?.takeNumber,
                       nextTakeNumber: following?.takeNumber,
                       timerStartedAt: take == null ? null : takesState.startedAtByTakeId[take.id],
-                      hasCircledTake: takes.any((candidate) => candidate.isCircled),
+                      // The hint asks for a circled take among saved ones: a shot with none has
+                      // nothing to circle yet, whatever the ready take shown.
+                      isCircleAsked: takes.isNotEmpty && !takes.any((take) => take.isCircled),
                       devicesLine: take == null
                           ? null
                           : OcptOnSetTakeDevicesLine(state: state, take: take),
@@ -449,13 +433,14 @@ class OcptOnSetShotArea extends StatelessWidget {
                       onSkipRequested: isReadOnly || state.isConsulting
                           ? null
                           : () => _requestSkip(context, takes, takesBloc),
-                      onDeleteRequested: isReadOnly || take == null
+                      onDeleteRequested: isReadOnly || savedTake == null
                           ? null
-                          : () => _requestDeletion(context, take, takesBloc),
+                          : () => _requestDeletion(context, savedTake, takesBloc),
                       onValidateRequested: onValidate,
                       onUndoRequested: onUndo,
                       onRedoRequested: onRedo,
                       onMakeCurrentRequested: onMakeCurrent,
+                      hasNoLiveShot: liveShot == null,
                     ),
                     OcptOnSetRole.cinematographer => OcptOnSetCinematographerBody(
                       state: state,
@@ -479,6 +464,7 @@ class OcptOnSetShotArea extends StatelessWidget {
                       onUndoRequested: onUndo,
                       onRedoRequested: onRedo,
                       onMakeCurrentRequested: onMakeCurrent,
+                      hasNoLiveShot: liveShot == null,
                       onNewShotRequested:
                           isReadOnly || ocptOnSetDaySequences(state.shotLists, state.lines).isEmpty
                           ? null

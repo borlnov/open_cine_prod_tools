@@ -98,7 +98,7 @@ class OcptOnSetCinematographerBody extends StatelessWidget {
           nextTakeNumber: nextTakeNumber,
           onNextRequested: onNextRequested,
         ),
-        for (final device in state.media.camerasOf(current.id))
+        for (final device in state.mediaForTake(current.id).camerasOf(current.id))
           _OcptOnSetCameraRow(state: state, take: current, device: device),
         if (state.tagsOf(current.id).any((tag) => tag.family == OcptTakeTagFamily.image))
           OcptOnSetTakeTagChips(state: state, take: current, family: OcptTakeTagFamily.image),
@@ -176,7 +176,7 @@ class _OcptOnSetCameraRow extends StatelessWidget {
     final tr = Tr.of(context);
     final metrics = OcptOnSetMetrics.of(context);
     final isReadOnly = state.isReadOnly;
-    final line = state.media.lineOf(take.id, device.id);
+    final line = state.mediaForTake(take.id).lineOf(take.id, device.id);
     final mediaBloc = context.read<OcptOnSetMediaBloc>();
     final tagsBloc = context.read<OcptOnSetTagsBloc>();
 

@@ -67,12 +67,18 @@ void main() {
     final ids = await openOnCurrentShot(tester);
     final tr = harness.trOf(tester);
 
-    // Nothing shot yet: the body says so, and the bar offers the first take.
-    expect(find.text(tr.onSetNoTake), findsOneWidget);
+    // Nothing shot yet: the first take is shown ready, and the bar starts it.
+    await harness.pumpUntil(tester, () => _title(tr, 1).evaluate().isNotEmpty);
+    // The first take ready is not a saved take: there is nothing to circle yet.
     expect(find.text(tr.onSetNoCircledTake), findsNothing);
-    expect(_gesture(tr, 1), findsOneWidget);
+    expect(_gesture(tr, 1), findsNothing);
+    expect(await harness.readTakes(), isEmpty);
 
-    await tapUntil(tester, _gesture(tr, 1), () => _title(tr, 1).evaluate().isNotEmpty);
+    await tapUntil(
+      tester,
+      find.descendant(of: find.byType(OcptOnSetBottomBar), matching: find.text(tr.onSetTimerStart)),
+      () => _gesture(tr, 2).evaluate().isNotEmpty,
+    );
     expect(find.text(tr.onSetNoTake), findsNothing);
     expect(_gesture(tr, 2), findsOneWidget);
     // A take of a shot with takes, none circled, says so above the validation.

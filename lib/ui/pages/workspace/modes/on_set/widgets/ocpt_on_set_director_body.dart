@@ -69,6 +69,10 @@ class OcptOnSetDirectorBody extends StatelessWidget {
   /// Called to add a shot to the day, or null to withhold the button.
   final VoidCallback? onNewShotRequested;
 
+  /// Whether no shot is being shot, which makes the shot looked at filled and first to make
+  /// current.
+  final bool hasNoLiveShot;
+
   /// Class constructor
   const OcptOnSetDirectorBody({
     super.key,
@@ -86,6 +90,7 @@ class OcptOnSetDirectorBody extends StatelessWidget {
     required this.onRedoRequested,
     required this.onMakeCurrentRequested,
     required this.onNewShotRequested,
+    this.hasNoLiveShot = false,
   });
 
   /// Build the body as a scrolling [OcptOnSetRoleColumn].
@@ -102,10 +107,12 @@ class OcptOnSetDirectorBody extends StatelessWidget {
       onUndoRequested: onUndoRequested,
       onRedoRequested: onRedoRequested,
       onMakeCurrentRequested: onMakeCurrentRequested,
+      isPrimary: hasNoLiveShot,
     );
 
     return OcptOnSetRoleColumn(
       children: [
+        if (decision.isPrimary && decision.isOffered) decision,
         if (current == null)
           const OcptOnSetRoleNoTake()
         else ...[
@@ -127,8 +134,8 @@ class OcptOnSetDirectorBody extends StatelessWidget {
                     height: OcptOnSetDeviceVerdictRow.squareSize,
                     child: OcptVerdictMark(verdict: current.verdict),
                   ),
-                for (final line in state.media.linesOf(current.id))
-                  if (state.media.deviceOf(line.deviceId) case final device?)
+                for (final line in state.mediaForTake(current.id).linesOf(current.id))
+                  if (state.mediaForTake(current.id).deviceOf(line.deviceId) case final device?)
                     OcptDeviceOpinionMark(
                       icon: device.kind == OcptRecordingDeviceKind.soundRecorder
                           ? Icons.mic
@@ -156,7 +163,7 @@ class OcptOnSetDirectorBody extends StatelessWidget {
           else
             OcptOnSetTakeTagChips(state: state, take: current),
         ],
-        if (decision.isOffered) decision,
+        if (!decision.isPrimary && decision.isOffered) decision,
         if (onNewShotRequested != null)
           OutlinedButton(onPressed: onNewShotRequested, child: Text(tr.onSetNewShotOpen)),
       ],

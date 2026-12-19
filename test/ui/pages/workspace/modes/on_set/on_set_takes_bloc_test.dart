@@ -72,9 +72,11 @@ void main() {
   test("a take is created on the shot being shot, number after number", () async {
     final (modeBloc, bloc, shotIds, dayId) = await buildLoaded();
 
-    bloc
-      ..add(const OcptOnSetTakeAddedEvent())
-      ..add(const OcptOnSetTakeAddedEvent());
+    // The second tap is made once the first take shows: two taps on the very same ready take are
+    // one gesture on one take.
+    bloc.add(const OcptOnSetTakeAddedEvent());
+    await waitForTakes(modeBloc, shotIds.first, 1);
+    bloc.add(const OcptOnSetTakeAddedEvent());
     final state = await waitForTakes(modeBloc, shotIds.first, 2);
 
     expect([for (final take in state.takesOf(shotIds.first)) take.takeNumber], [1, 2]);

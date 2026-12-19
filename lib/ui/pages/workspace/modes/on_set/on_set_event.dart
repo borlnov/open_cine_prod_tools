@@ -126,3 +126,17 @@ class OcptOnSetStoryboardViewedEvent extends OcptOnSetEvent {
   /// Class constructor
   const OcptOnSetStoryboardViewedEvent({required this.index});
 }
+
+/// Tell the mode which number the next take was asked to start at, or that none was: the pending
+/// take of the shot being shot carries it.
+class OcptOnSetAskedTakeNumberChangedEvent extends OcptOnSetEvent {
+  /// The number asked for, or null for none.
+  final int? takeNumber;
+
+  /// Class constructor
+  const OcptOnSetAskedTakeNumberChangedEvent({required this.takeNumber});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, takeNumber];
+}

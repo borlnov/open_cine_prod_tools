@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/models/ocpt_on_set_note.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_photo.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_places.dart';
 import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
+import 'package:open_cine_prod_tools/models/ocpt_pending_take.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_notice.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_target.dart';
@@ -29,10 +30,12 @@ import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_tag.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_media_card_rules.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_new_take_plan.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_floor_plan.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_prep.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_progress.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_pending_take.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_prep_segment.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
@@ -118,6 +121,23 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
 
   /// The Fountain text of each episode, by the episode's id: what the text view reads.
   final Map<String, String> scriptTexts;
+
+  /// The first takes, ready and not saved, the sheets about a take were opened on since the first
+  /// of them opened: one, or a second one when a sheet opened over another after the shot being
+  /// shot changed.
+  ///
+  /// A sheet keeps the take it was opened on until it closes, whatever the day does meanwhile (the
+  /// shot being shot may change under it): what is typed in the sheet is written on that take, and
+  /// the sheet goes on reading it. They are only read while a sheet about a take is open.
+  final List<OcptPendingTake> retainedPendingTakes;
+
+  /// The number the next take was asked to start at (`Skip to number…`), a choice of this device
+  /// the takes view owns and tells the mode about, so that the pending take carries it; null for
+  /// none.
+  final int? askedTakeNumber;
+
+  /// The id of the shot being shot when [askedTakeNumber] was asked, which the number belongs to.
+  final String? askedTakeShotId;
 
   /// The id of the day the mode follows, or null while the project has none.
   final String? selectedDayId;
@@ -223,6 +243,15 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
   /// The date of each shooting day, by the day's id.
   late final Map<String, DateTime> dayDates = {for (final day in days) day.id: day.date};
 
+  /// The first take of the shot being shot while it has none, shown ready and written by nothing,
+  /// or null when there is none to show.
+  ///
+  /// It is **planned from what this state holds**, by the very rule the creation plans with from
+  /// what its transaction reads (`ocptPlanNewTake`), so that what is shown is what the first
+  /// gesture writes, and looking reads nothing and writes nothing. It is not one of the shot's
+  /// takes: no count, no log and no report ever reads it.
+  late final OcptPendingTake? pendingTake = _planPendingTake();
+
   /// Whether the last shot of the selected day, in the order the schedule runs it, is validated.
   late final bool isLastShotValidated =
       lines.whereType<OcptOnSetShotLine>().lastOrNull?.shot.status == OcptShotStatus.shot;
@@ -305,6 +334,22 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
   /// Get how many shots of the selected day are validated.
   int get validatedShotCount => dayShots.where((shot) => shot.status == OcptShotStatus.shot).length;
 
+  /// Get the pending take of the shot shown, or null: there is one only for the current shot, which
+  /// has no take yet, never for a shot that is only looked at.
+  OcptPendingTake? get shownPendingTake {
+    final pending = pendingTake;
+    final shot = shownShot;
+
+    return pending != null && !isConsulting && shot != null && pending.take.shotId == shot.id
+        ? pending
+        : null;
+  }
+
+  /// Get the shot the central gesture shoots while none is being shot, or null when nothing is left
+  /// to shoot on the selected day.
+  OcptShot? get firstShotToShoot =>
+      ocptOnSetFirstShotToShoot(lines: lines, takesByShotId: takesByShotId, dayId: selectedDayId);
+
   /// Class constructor
   ///
   /// Not `const`: [plan] and [lines] are `late final` fields.
@@ -333,6 +378,9 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     this.projectPackagePendingExport,
     this.projectPackageNotice,
     this.projectPackagePendingExportTarget,
+    this.retainedPendingTakes = const [],
+    this.askedTakeNumber,
+    this.askedTakeShotId,
     required this.selectedDayId,
     required this.consultedShotId,
     required this.panel,
@@ -372,6 +420,9 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
       projectPackagePendingExport = null,
       projectPackageNotice = null,
       projectPackagePendingExportTarget = null,
+      retainedPendingTakes = const [],
+      askedTakeNumber = null,
+      askedTakeShotId = null,
       selectedDayId = null,
       consultedShotId = null,
       panel = OcptOnSetPanel.none,
@@ -399,8 +450,30 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
       }
     }
 
-    return null;
+    // The take the first gesture will create is the one its gestures are about until then.
+    return pendingTakeFor(takeId)?.take;
   }
+
+  /// Get the pending take whose id is [takeId], or null: the one shown, or the one the sheet open
+  /// over the shot was opened on. A take that exists by now is no pending take.
+  OcptPendingTake? pendingTakeFor(String takeId) {
+    if (isReadOnly || _isSaved(takeId)) {
+      return null;
+    }
+
+    final shown = shownPendingTake;
+    if (shown != null && shown.take.id == takeId) {
+      return shown;
+    }
+
+    return ocptOnSetPanelIsAboutTake(panel)
+        ? retainedPendingTakes.where((pending) => pending.take.id == takeId).firstOrNull
+        : null;
+  }
+
+  /// Get the recording devices the take [takeId] reads: those as its creation will leave them for
+  /// the pending take, the project's own for any other.
+  OcptOnSetMedia mediaForTake(String takeId) => pendingTakeFor(takeId)?.media ?? media;
 
   /// Get the sequence the shot [shotId] belongs to, or null when the shot is gone or its sequence
   /// was deleted.
@@ -493,6 +566,10 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     bool forceProjectPackageNoticeValue = false,
     OcptProjectPackageTarget? projectPackagePendingExportTarget,
     bool forceProjectPackagePendingExportTargetValue = false,
+    List<OcptPendingTake>? retainedPendingTakes,
+    int? askedTakeNumber,
+    String? askedTakeShotId,
+    bool forceAskedTakeNumberValue = false,
     String? selectedDayId,
     bool forceSelectedDayIdValue = false,
     String? consultedShotId,
@@ -539,6 +616,13 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
         (forceProjectPackagePendingExportTargetValue
             ? null
             : this.projectPackagePendingExportTarget),
+    retainedPendingTakes: retainedPendingTakes ?? this.retainedPendingTakes,
+    askedTakeNumber: forceAskedTakeNumberValue
+        ? askedTakeNumber
+        : (askedTakeNumber ?? this.askedTakeNumber),
+    askedTakeShotId: forceAskedTakeNumberValue
+        ? askedTakeShotId
+        : (askedTakeShotId ?? this.askedTakeShotId),
     selectedDayId: forceSelectedDayIdValue ? selectedDayId : (selectedDayId ?? this.selectedDayId),
     consultedShotId: forceConsultedShotIdValue
         ? consultedShotId
@@ -552,6 +636,14 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     reloadEpoch: reloadEpoch ?? this.reloadEpoch,
     selectionEpoch: selectionEpoch ?? this.selectionEpoch,
     selectionCause: selectionCause ?? this.selectionCause,
+  );
+
+  /// Copy this state with [number] as the take number asked for, null for none, and everything
+  /// else untouched.
+  OcptOnSetState copyWithAskedTakeNumber(int? number) => copyWith(
+    askedTakeNumber: number,
+    askedTakeShotId: number == null ? null : liveShot?.id,
+    forceAskedTakeNumberValue: true,
   );
 
   /// Copy this state with [title] as the name of the project, and everything else untouched.
@@ -575,6 +667,52 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     projectPackagePendingExportTarget: projectPackagePendingExportTarget,
     forceProjectPackagePendingExportTargetValue: forceProjectPackagePendingExportTargetValue,
   );
+
+  /// Tell whether the take [takeId] is a live take of a shot or an improvised sound-only one.
+  bool _isSaved(String takeId) =>
+      takesByShotId.values.any((takes) => takes.any((take) => take.id == takeId)) ||
+      soundOnlyTakes.any((take) => take.id == takeId);
+
+  /// Plan the first take of the shot being shot, or null when it has none to show.
+  OcptPendingTake? _planPendingTake() {
+    final live = liveShot;
+    final target = ocptPendingTakeTarget(
+      liveShot: live,
+      dayId: selectedDayId,
+      liveTakes: live == null ? const [] : takesOf(live.id),
+      isReadOnly: isReadOnly,
+      askedNumber: askedTakeShotId == live?.id ? askedTakeNumber : null,
+    );
+    if (target == null) {
+      return null;
+    }
+
+    final plan = ocptPlanNewTake(
+      shot: (
+        id: target.shot.id,
+        isMos: target.shot.isMos,
+        soundOnlyKind: target.shot.soundOnlyKind,
+        framing: target.shot.framing,
+        sceneId: target.shot.sceneId,
+      ),
+      slateCode: target.shot.code,
+      shotTakes: const [],
+      shootingDayId: target.dayId,
+      takeNumber: target.takeNumber,
+      basis: (
+        media: media,
+        recordedAtByTakeId: {
+          for (final takes in takesByShotId.values)
+            for (final take in takes) take.id: take.recordedAt,
+          for (final take in soundOnlyTakes) take.id: take.recordedAt,
+        },
+        dayDate: followedDate,
+        now: DateTime.now().toUtc(),
+      ),
+    );
+
+    return OcptPendingTake(take: plan.take, media: plan.media, slateCode: target.shot.code);
+  }
 
   /// {@macro act_flutter_utility.BlocStateForMixin.props}
   @override
@@ -601,6 +739,9 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     projectFilePath,
     scriptTexts,
     pageSetup,
+    retainedPendingTakes,
+    askedTakeNumber,
+    askedTakeShotId,
     selectedDayId,
     consultedShotId,
     panel,

@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_take_tag_vocabulary.dart'
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bottom_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_new_shot_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_notes_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_storyboard_strip.dart';
@@ -242,13 +243,17 @@ void main() {
       expect(find.byType(OcptReferencedImage), findsNothing);
     });
 
-    testWidgets('keeps what needs no take before the first take of the shot', (tester) async {
+    testWidgets('sees the first take of the shot ready before any gesture made on it', (
+      tester,
+    ) async {
       await open(tester, role: OcptOnSetRole.cinematographer, takeCount: 0);
       final tr = harness.trOf(tester);
+      await harness.pumpUntil(tester, () => find.text(tr.onSetTakeTitle(1)).evaluate().isNotEmpty);
 
-      expect(find.text(tr.onSetNoTake), findsOneWidget);
-      expect(find.text(tr.onSetVerdictGood), findsNothing);
-      expect(find.text(tr.onSetRoleNumbers), findsNothing);
+      expect(find.text(tr.onSetNoTake), findsNothing);
+      expect(find.text(tr.onSetTakeTitle(1)), findsOneWidget);
+      expect(find.text(tr.onSetRoleNumbers), findsOneWidget);
+      expect(await harness.readTakes(), isEmpty);
       expect(find.textContaining(_nextShotWords(tr)), findsOneWidget);
       // The one gesture of the role is the photo.
       expect(find.text(tr.onSetContinuityPhoto), findsOneWidget);
@@ -316,15 +321,25 @@ void main() {
       },
     );
 
-    testWidgets('keeps the decisions before the first take of the shot', (tester) async {
+    testWidgets('sees the first take of the shot ready, with the decisions', (tester) async {
       await open(tester, role: OcptOnSetRole.director, takeCount: 0);
       final tr = harness.trOf(tester);
+      await harness.pumpUntil(tester, () => find.text(tr.onSetTakeTitle(1)).evaluate().isNotEmpty);
 
-      expect(find.text(tr.onSetNoTake), findsOneWidget);
+      expect(find.text(tr.onSetNoTake), findsNothing);
       expect(find.text(tr.onSetValidateShot), findsOneWidget);
       expect(find.text(tr.onSetNewShotOpen), findsOneWidget);
-      expect(find.text(tr.onSetAddTake(1)), findsOneWidget);
-      expect(find.text(tr.onSetCircled), findsNothing);
+      // The bar starts the first take, the one the director's body shows ready.
+      expect(find.text(tr.onSetTimerStart), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(OcptOnSetBottomBar),
+          matching: find.text(tr.onSetAddTake(1)),
+        ),
+        findsNothing,
+      );
+      expect(find.text(tr.onSetCircled), findsOneWidget);
+      expect(await harness.readTakes(), isEmpty);
     });
   });
 
@@ -378,15 +393,17 @@ void main() {
       expect(find.text(tr.onSetSoundOnlyKindsHintLines), findsOneWidget);
     });
 
-    testWidgets('keeps what needs no take before the first take of the shot', (tester) async {
+    testWidgets('sees the first take of the shot ready, with its sound control', (tester) async {
       await open(tester, role: OcptOnSetRole.sound, takeCount: 0, soundNote: 'Rain');
       final tr = harness.trOf(tester);
+      await harness.pumpUntil(tester, () => find.text(tr.onSetTakeTitle(1)).evaluate().isNotEmpty);
 
-      expect(find.text(tr.onSetNoTake), findsOneWidget);
-      expect(find.text(tr.onSetSoundWith), findsNothing);
+      expect(find.text(tr.onSetNoTake), findsNothing);
+      expect(find.text(tr.onSetSoundWith), findsOneWidget);
       expect(find.text('Rain'), findsOneWidget);
       expect(find.text(tr.onSetRoleSoundOnlyOfDay(0)), findsOneWidget);
-      expect(find.text(tr.onSetRoleNumbersAndMics), findsNothing);
+      expect(find.text(tr.onSetRoleNumbersAndMics), findsOneWidget);
+      expect(await harness.readTakes(), isEmpty);
     });
   });
 }

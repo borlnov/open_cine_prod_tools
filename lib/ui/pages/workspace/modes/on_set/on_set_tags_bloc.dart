@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_tags_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
@@ -43,6 +44,9 @@ class OcptOnSetTagsBloc extends AbsOcptViewBloc<OcptOnSetTagsState, OcptOnSetSta
   /// The service writing the tags.
   final OcptOnSetTagsService _tagsService;
 
+  /// The service creating the first take of a shot along with the gesture made on it.
+  final OcptOnSetService _onSetService;
+
   /// The push of a gesture to the other devices once it is written.
   final OcptOnSetGesturePush _gesturePush;
 
@@ -57,6 +61,7 @@ class OcptOnSetTagsBloc extends AbsOcptViewBloc<OcptOnSetTagsState, OcptOnSetSta
        _tagsService =
            tagsService ??
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetTagsService,
+       _onSetService = (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetService,
        _gesturePush = OcptOnSetGesturePush(syncManager: syncManager),
        super(const OcptOnSetTagsState.init());
 
@@ -109,11 +114,11 @@ class OcptOnSetTagsBloc extends AbsOcptViewBloc<OcptOnSetTagsState, OcptOnSetSta
             ? OcptOnSetTagQuestion.who
             : OcptOnSetTagQuestion.none;
       case OcptTakeTagFamily.image:
-        return mode.media.camerasOf(take.id).length >= 2
+        return mode.mediaForTake(take.id).camerasOf(take.id).length >= 2
             ? OcptOnSetTagQuestion.camera
             : OcptOnSetTagQuestion.none;
       case OcptTakeTagFamily.sound:
-        return mode.media.microphonesOf(take.id).length >= 2
+        return mode.mediaForTake(take.id).microphonesOf(take.id).length >= 2
             ? OcptOnSetTagQuestion.microphone
             : OcptOnSetTagQuestion.none;
       case OcptTakeTagFamily.acting ||
@@ -338,16 +343,42 @@ class OcptOnSetTagsBloc extends AbsOcptViewBloc<OcptOnSetTagsState, OcptOnSetSta
         cameraId: cameraId,
         inputId: inputId,
       ),
+      takeId: takeId,
     );
   }
 
   /// Run [write] as an immediate write, push it, read the shoot again and answer whether it all
   /// went well; a failed write makes the view tell it.
+  ///
+  /// [takeId] is the take the write puts a tag on: when it is the pending take, the one nobody has
+  /// written yet, the take is created first in the same transaction as [write], so that a failure
+  /// of either leaves neither.
   Future<bool> _write(
     Emitter<OcptOnSetTagsState> emitter,
-    Future<OcptDatabaseOutcome> Function() write,
-  ) async {
-    final written = await writeImmediately(write);
+    Future<OcptDatabaseOutcome> Function() write, {
+    String? takeId,
+  }) async {
+    final database = _projectsManager.currentProject?.database;
+    final written = await writeImmediately(() async {
+      if (database == null || takeId == null) {
+        return write();
+      }
+
+      final pending = modeBloc.state.pendingTakeFor(takeId);
+      if (pending == null && modeBloc.state.takeById(takeId) == null) {
+        // The take is neither saved nor one to create: the write cannot be done, which is told.
+        return const OcptDatabaseOutcome(status: OcptDatabaseStatus.databaseError);
+      }
+
+      final outcome = await _onSetService.writeOnTake(
+        database: database,
+        pending: pending,
+        takeId: takeId,
+        write: write,
+      );
+
+      return outcome;
+    });
     if (written.isError) {
       emitter(state.copyToWriteFailed());
       return false;

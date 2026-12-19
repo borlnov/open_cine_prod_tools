@@ -8,6 +8,7 @@ import 'package:act_global_manager/act_global_manager.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_media_verification.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_trailing_number.dart';
@@ -45,6 +46,9 @@ class OcptOnSetMediaBloc
   /// The service writing the devices, the reels and the lines.
   final OcptOnSetMediaService _mediaService;
 
+  /// The service creating the first take of a shot along with the gesture made on it.
+  final OcptOnSetService _onSetService;
+
   /// The push of a gesture to the other devices once it is written.
   final OcptOnSetGesturePush _gesturePush;
 
@@ -60,6 +64,7 @@ class OcptOnSetMediaBloc
        _mediaService =
            mediaService ??
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetMediaService,
+       _onSetService = (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetService,
        _gesturePush = OcptOnSetGesturePush(syncManager: syncManager),
        super(const OcptOnSetMediaState.init());
 
@@ -180,7 +185,7 @@ class OcptOnSetMediaBloc
     OcptOnSetMediaNumberSteppedEvent event,
     Emitter<OcptOnSetMediaState> emitter,
   ) async {
-    final line = modeBloc.state.media.lineOf(event.takeId, event.deviceId);
+    final line = modeBloc.state.mediaForTake(event.takeId).lineOf(event.takeId, event.deviceId);
     if (line == null || line.isVerified || ocptTrailingNumberOf(line.fileNumber) == null) {
       return;
     }
@@ -199,7 +204,7 @@ class OcptOnSetMediaBloc
     OcptOnSetMediaNumberTypedEvent event,
     Emitter<OcptOnSetMediaState> emitter,
   ) async {
-    final line = modeBloc.state.media.lineOf(event.takeId, event.deviceId);
+    final line = modeBloc.state.mediaForTake(event.takeId).lineOf(event.takeId, event.deviceId);
     final typed = event.fileNumber.trim();
     if (line == null || line.isVerified || typed == line.fileNumber) {
       return;
@@ -221,7 +226,7 @@ class OcptOnSetMediaBloc
     Emitter<OcptOnSetMediaState> emitter,
   ) async {
     final project = _projectsManager.currentProject;
-    final line = modeBloc.state.media.lineOf(event.takeId, event.deviceId);
+    final line = modeBloc.state.mediaForTake(event.takeId).lineOf(event.takeId, event.deviceId);
     if (project == null || line == null) {
       return;
     }
@@ -254,7 +259,7 @@ class OcptOnSetMediaBloc
       }
 
       return outcome;
-    });
+    }, takeId: event.takeId);
     if (!isWritten) {
       return;
     }
@@ -298,7 +303,7 @@ class OcptOnSetMediaBloc
     Emitter<OcptOnSetMediaState> emitter,
   ) async {
     final project = _projectsManager.currentProject;
-    final line = modeBloc.state.media.lineOf(event.takeId, event.deviceId);
+    final line = modeBloc.state.mediaForTake(event.takeId).lineOf(event.takeId, event.deviceId);
     if (project == null || line == null) {
       return;
     }
@@ -312,6 +317,7 @@ class OcptOnSetMediaBloc
         deviceId: event.deviceId,
         verdict: verdict,
       ),
+      takeId: event.takeId,
     );
   }
 
@@ -333,6 +339,7 @@ class OcptOnSetMediaBloc
         deviceId: event.deviceId,
         lens: event.lens.trim(),
       ),
+      takeId: event.takeId,
     );
   }
 
@@ -354,6 +361,7 @@ class OcptOnSetMediaBloc
         deviceId: event.deviceId,
         slateCode: _slateCodeOf(event.takeId),
       ),
+      takeId: event.takeId,
     )) {
       emitter(state.copyWithSubSheetClosed());
     }
@@ -378,6 +386,7 @@ class OcptOnSetMediaBloc
         label: label,
         slateCode: _slateCodeOf(event.takeId),
       ),
+      takeId: event.takeId,
     )) {
       emitter(state.copyWithSubSheetClosed());
     }
@@ -423,6 +432,7 @@ class OcptOnSetMediaBloc
         takeId: event.takeId,
         deviceId: event.deviceId,
       ),
+      takeId: event.takeId,
     );
   }
 
@@ -445,6 +455,7 @@ class OcptOnSetMediaBloc
         deviceId: event.deviceId,
         reelLabel: label,
       ),
+      takeId: event.takeId,
     )) {
       emitter(state.copyWithSubSheetClosed());
     }
@@ -471,7 +482,7 @@ class OcptOnSetMediaBloc
         );
 
         return OcptDatabaseOutcome(status: shifted.status, extraInfo: shifted.extraInfo);
-      });
+      }, takeId: question.takeId);
       if (!isWritten) {
         return;
       }
@@ -501,6 +512,7 @@ class OcptOnSetMediaBloc
         deviceId: event.deviceId,
         slateCode: _slateCodeOf(event.takeId),
       ),
+      takeId: event.takeId,
     )) {
       emitter(state.copyWithSubSheetClosed());
     }
@@ -525,6 +537,7 @@ class OcptOnSetMediaBloc
         label: label,
         slateCode: _slateCodeOf(event.takeId),
       ),
+      takeId: event.takeId,
     )) {
       emitter(state.copyWithSubSheetClosed());
     }
@@ -540,7 +553,8 @@ class OcptOnSetMediaBloc
       return;
     }
 
-    if (modeBloc.state.media.deviceOf(event.deviceId)?.numbering == event.numbering) {
+    if (modeBloc.state.mediaForTake(event.takeId).deviceOf(event.deviceId)?.numbering ==
+        event.numbering) {
       emitter(state.copyWithSubSheetClosed());
       return;
     }
@@ -554,6 +568,7 @@ class OcptOnSetMediaBloc
         numbering: event.numbering,
         slateCode: _slateCodeOf(event.takeId),
       ),
+      takeId: event.takeId,
     )) {
       emitter(state.copyWithSubSheetClosed());
     }
@@ -577,6 +592,7 @@ class OcptOnSetMediaBloc
         hasSound: event.hasSound,
         slateCode: _slateCodeOf(event.takeId),
       ),
+      takeId: event.takeId,
     );
   }
 
@@ -661,7 +677,7 @@ class OcptOnSetMediaBloc
     required String next,
   }) async {
     final project = _projectsManager.currentProject;
-    final line = modeBloc.state.media.lineOf(takeId, deviceId);
+    final line = modeBloc.state.mediaForTake(takeId).lineOf(takeId, deviceId);
     if (project == null || line == null || next == original) {
       return;
     }
@@ -674,6 +690,7 @@ class OcptOnSetMediaBloc
         deviceId: deviceId,
         fileNumber: next,
       ),
+      takeId: takeId,
     )) {
       return;
     }
@@ -692,11 +709,37 @@ class OcptOnSetMediaBloc
 
   /// Run [write], then read the data again and push the gesture. Answers whether it was written;
   /// a failure is reported on the state.
+  ///
+  /// [takeId] is the take the write is about, which defaults to the one the sheet is about. When
+  /// it is the pending take, the one nobody has written yet, the take is created first in the same
+  /// transaction as [write], so that a failure of either leaves neither.
   Future<bool> _write(
     Emitter<OcptOnSetMediaState> emitter,
-    Future<OcptDatabaseOutcome> Function() write,
-  ) async {
-    final written = await writeImmediately(write);
+    Future<OcptDatabaseOutcome> Function() write, {
+    String? takeId,
+  }) async {
+    final database = _projectsManager.currentProject?.database;
+    final aboutTakeId = takeId ?? state.sheetTakeId;
+    final written = await writeImmediately(() async {
+      if (database == null || aboutTakeId == null) {
+        return write();
+      }
+
+      final pending = modeBloc.state.pendingTakeFor(aboutTakeId);
+      if (pending == null && modeBloc.state.takeById(aboutTakeId) == null) {
+        // The take is neither saved nor one to create: the write cannot be done, which is told.
+        return const OcptDatabaseOutcome(status: OcptDatabaseStatus.databaseError);
+      }
+
+      final outcome = await _onSetService.writeOnTake(
+        database: database,
+        pending: pending,
+        takeId: aboutTakeId,
+        write: write,
+      );
+
+      return outcome;
+    });
     if (written.isError) {
       emitter(state.copyToWriteFailed());
       return false;

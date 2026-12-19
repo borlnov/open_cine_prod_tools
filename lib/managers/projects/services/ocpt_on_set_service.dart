@@ -5,20 +5,21 @@
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_database_outcome_abort.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_shot_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_create_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_media_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_scene_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_tag_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_added_on_set_origins.dart';
+import 'package:open_cine_prod_tools/models/ocpt_pending_take.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_sound_only_take.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_new_take_plan.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_number.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
-import 'package:open_cine_prod_tools/types/ocpt_take_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 /// Reads and writes what the on-set mode keeps of the shoot itself: the shot being shot on each
@@ -164,7 +165,7 @@ class OcptOnSetService extends AbsOcptService {
   /// take of a shot inherits the shot's `isMos`, a later one the `isMos` of the shot's last take,
   /// so that sound put back or taken off on set holds for the takes that follow; and the lines of
   /// the recording devices that the previous take carries, each with its number proposed
-  /// ([OcptTakeMediaOps.prefillTake]). [slateCode] is the shot's code (`2/3`), which a device that
+  /// ([ocptPlanNewTake]). [slateCode] is the shot's code (`2/3`), which a device that
   /// names its files after the slate composes with the take number.
   ///
   /// The refusal of a preview, or a shot that no longer exists, is what makes the id nullable: null
@@ -183,97 +184,58 @@ class OcptOnSetService extends AbsOcptService {
       return null;
     }
 
-    return database.transaction<String?>(() async {
-      final shot =
-          await (database.select(database.ocptShotsTable)
-                ..where((table) => table.id.equals(shotId) & table.isDeleted.equals(false)))
-              .getSingleOrNull();
-      if (shot == null) {
-        return null;
-      }
-
-      final liveTakes = [
-        for (final row
-            in await (database.select(database.ocptTakesTable)
-                  ..where((table) => table.shotId.equals(shotId) & table.isDeleted.equals(false))
-                  ..orderBy([(table) => OrderingTerm.asc(table.takeNumber)]))
-                .get())
-          // An improvised sound-only take attached to the shot is not one of its takes.
-          if (!ocptIsImprovisedSoundOnlyTake(
-            kind: row.kind,
-            id: row.id,
-            shotId: row.shotId,
-            takeNumber: row.takeNumber,
-          ))
-            row,
-      ];
-      final isSoundOnly = shot.soundOnlyKind != null;
-      // The first take of a shot has sound as the shot list plans it; a later one follows the take
-      // before it, so a correction made on set holds for the takes that follow.
-      final isMos = liveTakes.isEmpty ? shot.isMos : liveTakes.last.isMos;
-      final number = ocptNextTakeNumber(
-        liveNumbers: [for (final take in liveTakes) take.takeNumber],
-        skipTo: skipTo,
-      );
-      final id = ocptTakeId(shotId: shotId, takeNumber: number);
-      final current = await (database.select(
-        database.ocptTakesTable,
-      )..where((table) => table.id.equals(id))).getSingleOrNull();
-      final deviceIdValue = await deviceId();
-      final stamps = await OcptRowStampService.seed(database: database, deviceId: deviceIdValue);
-      await OcptRowStampService.writeAndStamp(
+    return database.transaction<String?>(
+      () async => OcptTakeCreateOps.create(
         database: database,
-        table: database.ocptTakesTable,
-        rowId: id,
-        current: current,
-        next: OcptTakeRow(
-          id: id,
-          kind: isSoundOnly ? OcptTakeKind.soundOnly : OcptTakeKind.picture,
-          soundOnlyKind: shot.soundOnlyKind,
-          shotId: shotId,
-          label: isSoundOnly ? shot.framing : '',
-          takeNumber: number,
-          shootingDayId: shootingDayId,
-          result: OcptTakeVerdict.undecided,
-          isCircled: false,
-          isMos: isMos,
-          recordedAt: DateTime.now().toUtc(),
-          sortKey: ocptFractionalKeyBetween(
-            before: liveTakes.isEmpty ? null : liveTakes.last.sortKey,
-          ),
-          isDeleted: false,
-        ),
-        stamps: stamps,
-      );
-      if (isSoundOnly) {
-        await OcptTakeMediaOps.prefillRecorders(
-          database: database,
-          stamps: stamps,
-          takeId: id,
-          takeNumber: number,
-          shootingDayId: shootingDayId,
-          slateCode: slateCode,
-        );
-        await OcptTakeSceneOps.writeSceneIds(
-          database: database,
-          stamps: stamps,
-          takeId: id,
-          sceneIds: {if (shot.sceneId != null) shot.sceneId!},
-        );
-      } else {
-        await OcptTakeMediaOps.prefillTake(
-          database: database,
-          stamps: stamps,
-          takeId: id,
-          takeNumber: number,
-          shootingDayId: shootingDayId,
-          slateCode: slateCode,
-          hasSound: !isMos,
-        );
-      }
-      await stamps.flush(database);
+        deviceId: await deviceId(),
+        shotId: shotId,
+        shootingDayId: shootingDayId,
+        skipTo: skipTo,
+        slateCode: slateCode,
+      ),
+    );
+  });
 
-      return id;
+  /// Run [write], a write about the take [takeId], and answer what it came to; when [takeId] is
+  /// the [pending] take, which nobody has written yet, the take is created first **in the same
+  /// transaction**, so that a failure of either leaves neither.
+  ///
+  /// The take is created by [OcptTakeCreateOps.ensure]: a take of that number another device made
+  /// meanwhile is left as it is, and [write] applies to it. [write] is any write of a service that
+  /// answers an outcome, which may open a transaction of its own: it then joins this one.
+  @useResult
+  Future<OcptDatabaseOutcome> writeOnTake({
+    required OcptProjectDatabase database,
+    required OcptPendingTake? pending,
+    required String takeId,
+    required Future<OcptDatabaseOutcome> Function() write,
+  }) => guardOutcome("writeOnTake", () async {
+    if (pending == null || pending.take.id != takeId) {
+      await write().okOrAbort();
+
+      return;
+    }
+
+    if (database.refusesUserWrite("writeOnTake")) {
+      return;
+    }
+
+    await database.transaction(() async {
+      final id = await OcptTakeCreateOps.ensure(
+        database: database,
+        deviceId: await deviceId(),
+        shotId: pending.take.shotId ?? '',
+        takeNumber: pending.take.takeNumber,
+        shootingDayId: pending.take.shootingDayId,
+        slateCode: pending.slateCode,
+      );
+      if (id == null) {
+        // The shot is gone: nothing to apply the gesture to.
+        await Future.value(const OcptDatabaseOutcome(status: OcptDatabaseStatus.databaseError))
+            .okOrAbort();
+      }
+
+      await write().okOrAbort();
     });
   });
 

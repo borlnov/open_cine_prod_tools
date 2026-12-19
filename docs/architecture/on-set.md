@@ -323,7 +323,9 @@ are rows) and 0043 (files travel through the relay as blobs).
   alone and never written: the take being reviewed (`reviewedTakeNumber`, null for the latest),
   the number the next take was asked to start at (`skipToNumber`) and the timers' start instants
   (`startedAtByTakeId`). A move of the selection forgets the first two; a reload forgets a reviewed
-  take that is gone.
+  take that is gone, and the number asked for once the shot being shot has a take at that number
+  or above (a gesture of this device or of another), as the mode forgets it when the shot being
+  shot changes (it keeps the shot it was asked for, `askedTakeShotId`).
 - `OcptOnSetPhotosBloc` is the view bloc of the photos, apart from the notes' because it has a
   selection of its own (the photo the viewer shows), a draft that lives while a picture is reduced
   off the UI thread, and writes through another service. It holds the draft (the two encoded files,
@@ -390,6 +392,68 @@ are rows) and 0043 (files travel through the relay as blobs).
   the instants are held; the duration is written when the timer stops. A take keeps the duration
   it was given: `Start` on a take timed already creates the next take of the shot being shot and
   times that one, and is withheld on a timed take of a shot only looked at.
+- **The first take of a shot is shown ready, and written by its first gesture.** While the shot
+  being shot has no live take and is not validated, `OcptOnSetState.pendingTake` holds the take it
+  would get (`OcptPendingTake`: the take with its deterministic id, and the recording devices as
+  the creation will leave them). It is **planned, not read**: a pure rule
+  (`ocptPlanNewTake`, `lib/models/rules/ocpt_new_take_plan.dart`) plans the rows of a new take
+  (the take, its lines, and the devices, reels and inputs it brings) from the takes and the media
+  it is given. The state plans the pending take from what the mode bloc already holds, in a
+  `late final` getter, so a designation emits **one** state carrying the new shot and its ready
+  take, and looking at a shot reads nothing and writes nothing (no transaction, hence no table
+  notification: a test watches the tables while the mode is reloaded and a shot looked at).
+  `OcptTakeCreateOps.create` plans with the same rule from what its transaction reads and writes
+  that plan, so what is shown is by construction what the first gesture writes. `ocptPendingTakeTarget`
+  (`ocpt_pending_take.dart`) says whether there is one and which number it carries, the one
+  `Skip to number…` asked for (the takes bloc tells the mode with
+  `OcptOnSetAskedTakeNumberChangedEvent`, mirrored on the mode state as `askedTakeNumber` with the
+  shot it was asked for) or 1. The take is **kept apart from the shot's takes** (`takesOf`,
+  `takesByShotId`, `hasAnyTake`, the progress, the log, the report and the all-shots filter never
+  see it); `takeById`, `mediaForTake` and `pendingTakeFor` do answer it, which is how the sheets
+  and the bodies read it: a sheet about a take (a change of card, the devices of a take) reads
+  `mediaForTake`, never the project's own media, which holds no device before the first take.
+  There is none for a shot only looked at, for a validated shot, with no day, or under a
+  read-only preview. A **sheet about a take keeps the pending take it was opened on**
+  (`retainedPendingTakes`, filled when the notes, the devices or the cards sheet opens and emptied
+  when it closes; two when one opened over another after the shot changed): if another device
+  designates another shot meanwhile, what is typed in the sheet and a timer started under it are
+  written on that take, with its own shot and day. A write whose take is neither saved nor kept is
+  reported (the view's write error), never dropped silently.
+  The rows a creation brings are **defaults nobody typed** (the verdict, the circle, the proposed
+  file numbers, the reel it opens, the devices it declares): when no row exists yet they are
+  stamped at the floor (`floorColumns`, as the other creations do), so they never beat what a
+  person typed on the same take on another device, whatever its clock, and never journal a
+  conflict. Only the columns that say which take or line a row is, and the gesture's own columns,
+  carry a real stamp; a row a deleted take left behind is rewritten with real stamps. A take
+  judged then deleted on another device, which this one had not heard of when its first gesture
+  recreated it, therefore comes back with what was said of it: nothing is lost.
+  The **first gesture** on it creates it and applies, in one transaction:
+  `OcptOnSetService.writeOnTake` runs `OcptTakeCreateOps.ensure` and then the gesture's own write,
+  and a failure of either rolls both back. `ensure` leaves a live take of that id **exactly as it
+  is**: two devices making the first gesture end on the same row (the id is deterministic), and the
+  second gesture applies to the take the first one made and judged, where `createTake` would have
+  rewritten it. A tombstone under that id is rewritten fresh. The gestures that go through it,
+  by event (every other event of a view carries no take, or a take that exists). `Start` on a
+  displayed take reads it back once ensured: if another device saved and timed it meanwhile, the
+  next take is created and timed instead, never overwriting a duration:
+
+  | Event | On the pending take |
+  | --- | --- |
+  | `OcptOnSetTakeTimerStartedEvent` | ensures, reloads, then starts the timer |
+  | `OcptOnSetTakeAddedEvent` | ensures it (never `createTake`) |
+  | `OcptOnSetTakeVerdictSelectedEvent`, `…CircledToggledEvent` | ensure + write |
+  | `OcptOnSetTakeTimerStoppedEvent`, `…DeletedEvent`, `…ReviewedEvent` | cannot target it: it has no timer, no row and no neighbour |
+  | `OcptOnSetTagsOpenedEvent` | opens the sheet, writes nothing |
+  | `OcptOnSetTagsChoiceSelectedEvent`, `…TypedEvent`, `…AnsweredEvent` | ensure + the tag |
+  | `OcptOnSetMediaSheetOpenedEvent` | opens the sheet, writes nothing |
+  | `OcptOnSetMediaNumberSteppedEvent`, `…NumberTypedEvent`, `…VerificationToggledEvent`, `…VerdictSelectedEvent`, `…LensSetEvent`, `…CameraAddedEvent`, `…CameraCreatedEvent`, `…RemovedFromTakeEvent`, `…NewReelStartedEvent`, `…RecorderAddedEvent`, `…RecorderCreatedEvent`, `…NumberingSetEvent`, `…TakeSoundSetEvent` | ensure + write (`OcptOnSetMediaBloc._write`) |
+  | `OcptOnSetMediaDeviceRenamedEvent`, `…InputSavedEvent`, `…InputRemovedEvent` (no take of their own) | ensure + write when the sheet open is the pending take's |
+  | `OcptOnSetMediaShiftAnsweredEvent`, `…VerificationUndoneEvent` | about lines that exist, so a take that exists |
+  | `OcptOnSetCardsChangeRequestedEvent` (opens), `…CardChangedEvent` (writes) | opens writes nothing; the change of card ensures + writes |
+  | `OcptOnSetSoundOnlyOpenedEvent`, `…TimerStartedEvent`, `…TimerStoppedEvent`, `…VerdictSelectedEvent`, `…CircledToggledEvent`, `…DeletedEvent`, `…LabelChangedEvent`, the attachment event | concern the sound-only takes improvised on set, which are never a shot's take: never the pending one |
+
+  A continuity photo is attached to a shot or a sequence, never to a take, so it has no pending
+  case. Opening a sheet and leaving it without a gesture writes nothing.
 - A verdict button is a toggle: pressing the verdict a take already has sets it back to undecided.
 - Deleting a take is the one confirmed gesture of the take screen: the mode opens
   `OcptConfirmDialog` from the `⋯` menu. Every other gesture on a take is undone by the next one.
@@ -443,7 +507,10 @@ are rows) and 0043 (files travel through the relay as blobs).
   `addedOnSet` and clears the flag. The sheet closes when its shot is deleted.
 - **Shown shot.** The banner and the body are about `OcptOnSetState.shownShot`: the shot looked at
   while there is one, else the current one. Looking at another shot never changes the current shot;
-  `Make it the current shot` does, and `Live` (the band, or the bottom bar, with an icon) goes back.
+  `Make it the current shot` does, and `Live` (the band, or the bottom bar, with an icon) goes back
+  **while a shot is being shot**: with none there is nothing to go back to, so the band and `Live`
+  are absent, the bottom bar's gesture shoots the shot looked at (`Shoot 2/3`) and the body keeps
+  `Make it the current shot`, filled and first.
 - **`OcptOnSetExportBloc` (the export).** It builds the script supervisor's report and writes it,
   and holds only the outcome of the last export (`OcptOnSetIoNotice`), which the mode words and
   shows through `ocptShowNotice`. It flushes the mode through `flushAllPendingWrites` first, reads
@@ -467,7 +534,8 @@ gesture wrote successfully, which calls
 `OcptSyncManager.pushLocalEditsNow` (`sync.md`) without waiting for it. The gestures are the
 designation of a shot, its validation, the undoing of it, `To redo`, the creation of a take, a
 verdict, a circle, the stop of a timer (the one moment a duration is written) and the deletion of a
-take; starting a timer, skipping to a number and reviewing a take write nothing and push nothing.
+take; starting the timer of a take that is not saved yet creates it (and pushes), starting the
+timer of a saved take, skipping to a number and reviewing a take write nothing and push nothing.
 A typed text (a note, a caption, a label, a field of the shot sheet) stays out of this path and
 keeps the debounce.
 A failed write pushes nothing, and neither does a project that is not paired or a read-only
@@ -658,13 +726,25 @@ when the push at once stops working and never because the machine was slow.
 - The toolbar chip lives in the shell's own 44 px toolbar and keeps its height; the shell's status
   bar (the validated shots of the day, `3/8`) is a few pixels shorter than 24 on the test theme
   (23), which the body absorbs.
-- The bottom bar's central gesture appears only when it means something: `{done}/{total}` with a
-  skip icon once the current shot is validated and a next shot exists, `Live` with a sensor icon
-  while another shot is looked at.
+- The bottom bar's central gesture appears only when it means something: `Start` with a stopwatch
+  while the first take of the shot is not saved, `{done}/{total}` with a skip icon once the current
+  shot is validated and a next shot exists, `Live` with a sensor icon while another shot is looked
+  at, `Shoot 2/1` while no shot is being shot (the first shot of the day in the schedule's order
+  that is not validated, not marked to redo and has no take made on this day, so a shot carried
+  over from an earlier day is offered although it has takes; failing that the first one marked to
+  redo; failing that nothing; the roles that designate a shot, the script supervisor and the
+  director; absent when nothing is left, and under a read-only preview). When the room is under
+  120 px the icon sits above the word, like the four accesses beside it and within the same
+  height, and the word stays whole at every text size (the face shrinks to fit rather than cut it).
 - `Next up` lists the day's blocks in the schedule's order and hours: a shot is a row to tap, a
   planned sound-only take shows a microphone instead of its size, anything else (a meal, a move)
   is a grey line that only gives its hour.
-- A shot with no take shows `No take for this shot` and a full-width `Validate shot`.
+- A shot **looked at** with no take shows `No take for this shot` and a full-width `Validate shot`;
+  so does a validated shot with no take. The current shot with no take shows its first take ready
+  instead (above); the hint `No circled take` needs at least one saved take. With no shot being
+  shot the area says `No current shot` (with room under it) with a filled
+  `Shoot 2/1` (the roles that designate, while a shot is left) and `Choose another shot`, which
+  opens `Next up` (absent from the wide layout, which shows that list in its left column).
 - **The take body.** A title row (previous and next chips, with chevron icons, to review the past
   takes, the title, the `⋯` menu with `Skip to number…`, the legend and the deletion, and the round
   start/stop button of the timer), the elapsed time, a verdict row (the two verdicts and a round
@@ -693,8 +773,10 @@ when the push at once stops working and never because the machine was slow.
   `Without sound` in place of the `Son` square on a take without sound. Under a read-only preview
   the cards only show.
 - **The bottom bar** holds `Takes` (the log), the central gesture and `Next up`. The gesture is
-  `+ Take n` unless another shot is looked at (`Live`) or the shot is validated and a next one
-  exists (`{done}/{total}`); that precedence is the order of the sentence.
+  `Start` while the first take is not saved, then `+ Take n`, unless another shot is looked at
+  (`Live`, or `Shoot 2/3` with no shot being shot) or the shot is validated and a next one exists
+  (`{done}/{total}`); that precedence is the order of the sentence. `Start` on a take already timed
+  still creates and times the next one.
 - **The log** (`Takes`) has three 48-pixel segments. `This shot` lists the takes of the shot shown,
   most recent first: the circled number, the verdict, the duration. `The sequence` lists the other
   shots of its sequence that have takes, one 56-pixel line each (the code, the value, the status

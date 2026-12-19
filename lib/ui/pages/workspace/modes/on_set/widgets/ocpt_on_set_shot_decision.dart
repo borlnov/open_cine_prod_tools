@@ -36,6 +36,10 @@ class OcptOnSetShotDecision extends StatelessWidget {
   /// Called to make the viewed shot the current one, or null to withhold the gesture.
   final VoidCallback? onMakeCurrentRequested;
 
+  /// Whether the decision is the main thing to do on the screen: no shot is being shot, so making
+  /// the viewed shot the current one is drawn filled, and its body puts it first.
+  final bool isPrimary;
+
   /// Tell whether the decision has something to show.
   bool get isOffered => isConsulted
       ? onMakeCurrentRequested != null
@@ -54,6 +58,7 @@ class OcptOnSetShotDecision extends StatelessWidget {
     required this.onUndoRequested,
     required this.onRedoRequested,
     required this.onMakeCurrentRequested,
+    this.isPrimary = false,
   });
 
   /// Build the decisions as a [Column] of buttons.
@@ -67,7 +72,11 @@ class OcptOnSetShotDecision extends StatelessWidget {
       spacing: metrics.gap,
       children: [
         if (isConsulted && onMakeCurrentRequested != null)
-          _OcptOnSetLargeButton(label: tr.onSetMakeCurrent, onPressed: onMakeCurrentRequested!)
+          _OcptOnSetLargeButton(
+            label: tr.onSetMakeCurrent,
+            onPressed: onMakeCurrentRequested!,
+            isFilled: isPrimary,
+          )
         else if (!isConsulted && !_isValidated && onValidateRequested != null)
           _OcptOnSetLargeButton(
             label: shot.isSoundOnly ? tr.onSetSoundOnlyValidate : tr.onSetValidateShot,
@@ -91,13 +100,34 @@ class _OcptOnSetLargeButton extends StatelessWidget {
   /// Called when the button is pressed.
   final VoidCallback onPressed;
 
-  /// Class constructor
-  const _OcptOnSetLargeButton({required this.label, required this.onPressed});
+  /// Whether the button is the one filled button of the screen.
+  final bool isFilled;
 
-  /// Build the button as an [OutlinedButton] stretched to the width of its parent.
+  /// Class constructor
+  const _OcptOnSetLargeButton({
+    required this.label,
+    required this.onPressed,
+    this.isFilled = false,
+  });
+
+  /// Build the button as an [OutlinedButton], or a [FilledButton] when it is the main one,
+  /// stretched to the width of its parent.
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    if (isFilled) {
+      return SizedBox(
+        width: double.infinity,
+        child: FilledButton(
+          style: ocptOnSetLargeButtonStyle(
+            OcptOnSetMetrics.of(context),
+            OcptOnSetTypography.of(context),
+          ),
+          onPressed: onPressed,
+          child: Text(label, textAlign: TextAlign.center),
+        ),
+      );
+    }
 
     return SizedBox(
       width: double.infinity,
