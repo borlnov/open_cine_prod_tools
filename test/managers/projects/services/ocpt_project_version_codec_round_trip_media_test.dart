@@ -56,6 +56,9 @@ void main() {
       expect(tombstone.isMos, isTrue);
       expect(tombstone.durationMs, isNull);
       expect(tombstone.isDeleted, isTrue);
+
+      final partly = roundTripped.takes.firstWhere((row) => row.id == "take-3");
+      expect(partly.result, OcptTakeVerdict.partial);
     });
 
     test('a version written before the takes existed decodes with none', () {
@@ -112,6 +115,7 @@ void main() {
       expect(line.isVerified, isTrue);
       expect(line.verdict, OcptTakeVerdict.good);
       final proposed = roundTripped.takeMedia.firstWhere((row) => row.id == "media-2");
+      expect(proposed.verdict, OcptTakeVerdict.partial);
       expect(proposed.loadId, isNull);
       expect(proposed.isDeleted, isTrue);
     });

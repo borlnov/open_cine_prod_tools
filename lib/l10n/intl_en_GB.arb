@@ -19341,6 +19341,13 @@
     "type": "text",
     "placeholders": {}
   },
+  "onSetVerdictPartial": "Partly",
+  "@onSetVerdictPartial": {
+    "description": "Verdict button and mark saying a take has good things and weaker ones",
+    "context": "On-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
   "onSetVerdictNoGood": "No good",
   "@onSetVerdictNoGood": {
     "description": "Verdict button and mark saying a take is no good",
@@ -19511,14 +19518,14 @@
     "type": "text",
     "placeholders": {}
   },
-  "onSetLegendVerdict": "The script supervisor's verdict. Tap again to remove it.",
+  "onSetLegendVerdict": "The script supervisor's verdict: good, partly good or no good. Tap again to remove it.",
   "@onSetLegendVerdict": {
     "description": "Legend text explaining the verdict marks",
     "context": "Sheet of the on-set mode",
     "type": "text",
     "placeholders": {}
   },
-  "onSetLegendDeviceOpinion": "The opinion on a camera or a recorder: good, no good, no opinion.",
+  "onSetLegendDeviceOpinion": "The opinion on a camera or a recorder: good, partly good, no good, no opinion.",
   "@onSetLegendDeviceOpinion": {
     "description": "Legend text explaining the device opinion marks",
     "context": "Sheet of the on-set mode",
@@ -24090,6 +24097,13 @@
     "type": "text",
     "placeholders": {}
   },
+  "scriptReportWordPartial": "PG",
+  "@scriptReportWordPartial": {
+    "description": "Script verdict letters of a partly good take",
+    "context": "Script supervisor's report of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
   "scriptReportWordNoGood": "NG",
   "@scriptReportWordNoGood": {
     "description": "Script verdict letters of a take that is no good",
@@ -24104,7 +24118,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "scriptReportLegendVerdict": "G: good, NG: no good",
+  "scriptReportLegendVerdict": "G: good, PG: partly good, NG: no good",
   "@scriptReportLegendVerdict": {
     "description": "Legend line of the script verdict letters",
     "context": "Script supervisor's report of the on-set mode",

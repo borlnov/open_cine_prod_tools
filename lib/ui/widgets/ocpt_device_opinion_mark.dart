@@ -12,12 +12,10 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_verdict_mark.dart';
 /// The mark of the opinion on a recording device, a camera or a recorder: a rounded square that
 /// carries the icon of the device and never a word.
 ///
-/// Filled green when the device's take is good, filled red with a bar across the icon when it is
-/// no good, a grey outline when nobody gave an opinion. It is a mark to read, never a control.
+/// Filled green when the device's take is good, split in two halves of orange when it is partly
+/// good, filled red with a bar across the icon when it is no good, a grey outline when nobody gave
+/// an opinion. It is a mark to read, never a control.
 class OcptDeviceOpinionMark extends StatelessWidget {
-  /// The radius of the mark's corners, in logical pixels.
-  static const double radius = 8;
-
   /// The icon of the device.
   final IconData icon;
 
@@ -57,11 +55,7 @@ class OcptDeviceOpinionMark extends StatelessWidget {
       child: SizedBox.square(
         dimension: size,
         child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: color,
-            border: color == null ? Border.all(color: theme.colorScheme.outline) : null,
-            borderRadius: BorderRadius.circular(radius),
-          ),
+          decoration: OcptVerdictMark.squareDecorationOf(theme, opinion),
           child: Stack(
             alignment: Alignment.center,
             children: [

@@ -45,11 +45,12 @@ int ocptScriptReportCharsIn(double widthPt, double fontSizePt) {
   return chars < 1 ? 1 : chars;
 }
 
-/// Get the letters the script supervisor writes for [verdict]: the labels' good and no good words,
-/// and nothing while it is undecided.
+/// Get the letters the script supervisor writes for [verdict]: the labels' good, partly good and
+/// no good words, and nothing while it is undecided.
 String ocptScriptReportVerdictText(OcptScriptReportLabels labels, OcptTakeVerdict verdict) =>
     switch (verdict) {
       OcptTakeVerdict.good => labels.wordGood,
+      OcptTakeVerdict.partial => labels.wordPartial,
       OcptTakeVerdict.noGood => labels.wordNoGood,
       OcptTakeVerdict.undecided => "",
     };

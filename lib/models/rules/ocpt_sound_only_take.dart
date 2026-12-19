@@ -66,13 +66,14 @@ class OcptSoundOnlyAttachments {
 }
 
 /// The take the last picture take of the shot being shot is, as far as proposing an attachment
-/// goes: its id, its shot and whether the sound recorders judged it no good.
-typedef OcptSoundOnlyLastTake = ({String id, String shotId, bool isNoGoodForSound});
+/// goes: its id, its shot and whether the sound recorders judged it flawed (no good or partly
+/// good).
+typedef OcptSoundOnlyLastTake = ({String id, String shotId, bool isFlawedForSound});
 
 /// Get what the application proposes a sound-only take of [kind] to be attached to, which the
 /// script supervisor removes with one touch.
 ///
-/// - **Wild lines**: the shot being shot ([currentShotId]) and, when its last take was no good at
+/// - **Wild lines**: the shot being shot ([currentShotId]) and, when its last take was flawed at
 ///   the sound ([lastTake]), that take.
 /// - **Ambience** and **room tone**: the set of the slot being shot ([slotSetId]), failing that
 ///   its location ([slotLocationId]); no sequence.
@@ -89,7 +90,7 @@ OcptSoundOnlyAttachments ocptProposeSoundOnlyAttachments({
 }) => switch (kind) {
   OcptSoundOnlyKind.wildLines => OcptSoundOnlyAttachments(
     shotId: currentShotId,
-    relatedTakeId: lastTake != null && lastTake.isNoGoodForSound && lastTake.shotId == currentShotId
+    relatedTakeId: lastTake != null && lastTake.isFlawedForSound && lastTake.shotId == currentShotId
         ? lastTake.id
         : null,
   ),
@@ -107,9 +108,11 @@ OcptSoundOnlyAttachments ocptProposeSoundOnlyAttachments({
 /// recorders alone.
 bool ocptSoundOnlyHasVerdict(OcptSoundOnlyKind? kind) => kind == OcptSoundOnlyKind.wildLines;
 
-/// Tell whether one of [verdicts], the opinions of the recorders of a take, says no good.
-bool ocptIsNoGoodForSound(Iterable<OcptTakeVerdict> verdicts) =>
-    verdicts.any((verdict) => verdict == OcptTakeVerdict.noGood);
+/// Tell whether one of [verdicts], the opinions of the recorders of a take, says no good or partly
+/// good: a spoiled line is why the wild lines are recorded.
+bool ocptIsFlawedForSound(Iterable<OcptTakeVerdict> verdicts) => verdicts.any(
+  (verdict) => verdict == OcptTakeVerdict.noGood || verdict == OcptTakeVerdict.partial,
+);
 
 /// Get the label of the improvised sound-only take number [takeNumber], as every
 /// place outside its own sheet says it: `J2 · Son seul 1`.

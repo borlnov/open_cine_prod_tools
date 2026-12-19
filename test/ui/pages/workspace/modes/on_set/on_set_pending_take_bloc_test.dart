@@ -161,6 +161,59 @@ void main() {
     await waitFor<OcptOnSetState>(loaded.mode, (state) => state.pendingTake == null);
   });
 
+  test("the third verdict as the first gesture creates the take partly good", () async {
+    final loaded = await buildLoaded();
+    final id = loaded.mode.state.pendingTake!.take.id;
+
+    loaded.takes.add(
+      OcptOnSetTakeVerdictSelectedEvent(takeId: id, verdict: OcptTakeVerdict.partial),
+    );
+    final state = await waitFor<OcptOnSetState>(
+      loaded.mode,
+      (state) => state.takesOf(loaded.shotIds.first).isNotEmpty,
+    );
+
+    final takes = await harness.readTakes();
+    expect(takes, hasLength(1));
+    expect(takes.single.id, id);
+    expect(takes.single.verdict, OcptTakeVerdict.partial);
+    expect(state.takesOf(loaded.shotIds.first).single.verdict, OcptTakeVerdict.partial);
+  });
+
+  test("the third opinion on a device as the first gesture, then taken back", () async {
+    final loaded = await buildLoaded();
+    final pending = loaded.mode.state.pendingTake!;
+    final camera = pending.media.camerasOf(pending.take.id).single;
+
+    loaded.media.add(
+      OcptOnSetMediaVerdictSelectedEvent(
+        takeId: pending.take.id,
+        deviceId: camera.id,
+        verdict: OcptTakeVerdict.partial,
+      ),
+    );
+    await waitFor<OcptOnSetState>(loaded.mode, (state) => state.media.lines.isNotEmpty);
+
+    expect(await harness.readTakes(), hasLength(1));
+    expect(
+      loaded.mode.state.media.lineOf(pending.take.id, camera.id)!.verdict,
+      OcptTakeVerdict.partial,
+    );
+
+    loaded.media.add(
+      OcptOnSetMediaVerdictSelectedEvent(
+        takeId: pending.take.id,
+        deviceId: camera.id,
+        verdict: OcptTakeVerdict.partial,
+      ),
+    );
+    await waitFor<OcptOnSetState>(
+      loaded.mode,
+      (state) =>
+          state.media.lineOf(pending.take.id, camera.id)?.verdict == OcptTakeVerdict.undecided,
+    );
+  });
+
   test("the first circle creates the take circled", () async {
     final loaded = await buildLoaded();
     final id = loaded.mode.state.pendingTake!.take.id;

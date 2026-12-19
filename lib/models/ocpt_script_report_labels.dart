@@ -47,6 +47,9 @@ class OcptScriptReportLabels {
   /// Letters of a take that is no good (`NG`).
   final String wordNoGood;
 
+  /// Script verdict letters of a partly good take.
+  final String wordPartial;
+
   /// Legend line of the ring around a take number.
   final String legendCircled;
 
@@ -223,6 +226,7 @@ class OcptScriptReportLabels {
     required this.headerNotes,
     required this.wordGood,
     required this.wordNoGood,
+    required this.wordPartial,
     required this.legendCircled,
     required this.legendVerdict,
     required this.legendUnverified,

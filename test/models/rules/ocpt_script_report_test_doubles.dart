@@ -399,6 +399,7 @@ final reportLabels = OcptScriptReportLabels(
   headerNotes: "headerNotes",
   wordGood: "G",
   wordNoGood: "NG",
+  wordPartial: "PG",
   legendCircled: "legendCircled",
   legendVerdict: "legendVerdict",
   legendUnverified: "legendUnverified",

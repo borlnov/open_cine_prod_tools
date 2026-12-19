@@ -71,7 +71,8 @@ script supervisor's verdict.
 
 - **Start / Stop** runs the take's timer. The timer keeps running if you leave the mode and come
   back. The duration is written when you stop.
-- **Good** and **No good** are the verdicts. Pressing the verdict a take already has clears it
+- **Good**, **Partly** and **No good** are the verdicts: **Partly** is for the take with good
+  things and weaker ones. Pressing the verdict a take already has clears it
   (**No verdict**).
 - **Circled** marks *the take the director keeps for the edit*. Its number is ringed in the log
   and on the report. A shot that has takes, none of them circled, and is not validated yet shows
@@ -128,7 +129,7 @@ which holds one card per **camera** and per **recorder**.
   **Undo**).
 - If you correct a number, the app asks **Shift the N following takes too?** so that the later
   files follow: **Shift**, or **This one only**.
-- Each device also has its own opinion, **Good** or **No good**. It never changes the script
+- Each device also has its own opinion, **Good**, **Partly** or **No good**. It never changes the script
   supervisor's verdict on the take.
 - **Mounted lens** records the lens of a camera, and **Microphones…** lists those of a recorder
   by kind (**Boom**, **Lavalier (radio)**, **Plant**, **Other**), a lavalier naming the character

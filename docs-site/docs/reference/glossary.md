@@ -58,7 +58,7 @@ departure are read.
 
 **Take** — one attempt at a shot, numbered, timed and judged on set. See [On set](../modes/on-set.md).
 
-**Verdict** — the script supervisor's judgement of a take: **Good** or **No good**. A recording
+**Verdict** — the script supervisor's judgement of a take: **Good**, **Partly** or **No good**. A recording
 device's own opinion never changes it.
 
 **Circled take** — the take the director keeps for the edit; its number is ringed in the log and

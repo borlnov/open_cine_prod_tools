@@ -8,7 +8,9 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/managers/export/services/ocpt_script_report_text_rules.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_script_report_labels.dart';
 import 'package:pdf/pdf.dart';
 
@@ -35,6 +37,7 @@ void main() {
           labels.headerDay,
           labels.headerNotes,
           labels.wordGood,
+          labels.wordPartial,
           labels.wordNoGood,
           labels.legendCircled,
           labels.legendVerdict,
@@ -108,6 +111,17 @@ void main() {
         }
       });
 
+      test("the report writes its own short word for each verdict", () async {
+        final tr = await Tr.delegate.load(locale);
+        final labels = ocptScriptReportLabelsOf(tr, locale: name);
+
+        expect(ocptScriptReportVerdictText(labels, OcptTakeVerdict.good), labels.wordGood);
+        expect(ocptScriptReportVerdictText(labels, OcptTakeVerdict.partial), labels.wordPartial);
+        expect(ocptScriptReportVerdictText(labels, OcptTakeVerdict.noGood), labels.wordNoGood);
+        expect(ocptScriptReportVerdictText(labels, OcptTakeVerdict.undecided), "");
+        expect({labels.wordGood, labels.wordPartial, labels.wordNoGood}, hasLength(3));
+      });
+
       test("the words follow the language: a recorder says folder, a reel says reel", () async {
         final tr = await Tr.delegate.load(locale);
         final labels = ocptScriptReportLabelsOf(tr, locale: name);
@@ -115,6 +129,8 @@ void main() {
         expect(labels.wordReel.toLowerCase(), "reel");
         expect(labels.wordFolder, name == "fr" ? "Dossier" : "Folder");
         expect(labels.wordNoGood, name == "fr" ? "PB" : "NG");
+        expect(labels.wordPartial, name == "fr" ? "EP" : "PG");
+        expect(labels.legendVerdict, contains(labels.wordPartial));
         expect(labels.dayTagPrefix, tr.scheduleDayTagPrefix);
       });
 

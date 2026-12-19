@@ -292,6 +292,31 @@ void main() {
       },
     );
 
+    test("a partly good take is kept when no take is circled or good", () {
+      final partly = reportShot("a");
+      final mixed = reportShot("b", code: "1/2");
+      final source = reportSource(
+        days: [day1],
+        episodes: [
+          [
+            reportSequence("scene-1", "1", [partly, mixed]),
+          ],
+        ],
+        takes: [
+          reportTake("a", 1, durationMs: 7000, verdict: OcptTakeVerdict.partial),
+          reportTake("a", 2, durationMs: 8000, verdict: OcptTakeVerdict.noGood),
+          reportTake("a", 3, durationMs: 9000, verdict: OcptTakeVerdict.partial),
+          reportTake("b", 1, durationMs: 4000, verdict: OcptTakeVerdict.good),
+          reportTake("b", 2, durationMs: 5000, verdict: OcptTakeVerdict.partial),
+        ],
+      );
+
+      final day = _report(source).days.single;
+
+      // The last partly good one when nothing better exists, the good one over a later partly one.
+      expect(day.shots.map((shot) => shot.usefulMs), [9000, 4000]);
+    });
+
     test("the planned time is left out when no shot has an estimate", () {
       final shot = reportShot("a");
       final source = reportSource(

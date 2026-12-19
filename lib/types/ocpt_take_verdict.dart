@@ -11,6 +11,17 @@ enum OcptTakeVerdict {
   /// The take is good.
   good,
 
+  /// The take has good things and weaker ones: neither good nor no good.
+  partial,
+
   /// The take is not good.
   noGood,
 }
+
+/// The verdicts a person can give, in the order every widget offers them: good, partly good, no
+/// good. `undecided` is no choice, it is what pressing a lit one again goes back to.
+const List<OcptTakeVerdict> ocptTakeVerdictChoices = [
+  OcptTakeVerdict.good,
+  OcptTakeVerdict.partial,
+  OcptTakeVerdict.noGood,
+];

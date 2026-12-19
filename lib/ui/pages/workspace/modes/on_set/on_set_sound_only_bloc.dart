@@ -660,7 +660,7 @@ class OcptOnSetSoundOnlyBloc
           : (
               id: last.id,
               shotId: last.shotId!,
-              isNoGoodForSound: ocptIsNoGoodForSound([
+              isFlawedForSound: ocptIsFlawedForSound([
                 for (final line in modeState.media.linesOf(last.id))
                   if (recorderIds.contains(line.deviceId)) line.verdict,
               ]),

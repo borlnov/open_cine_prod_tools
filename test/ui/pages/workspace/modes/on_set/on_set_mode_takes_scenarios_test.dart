@@ -104,7 +104,9 @@ void main() {
     final isDark = Theme.of(tester.element(good)).brightness == Brightness.dark;
     expect(
       unlit.foregroundColor!.resolve({}),
-      Color(isDark ? ocptVerdictGoodDarkTintColor : ocptVerdictGoodFillColor),
+      isDark
+          ? const Color(ocptVerdictGoodDarkTintColor)
+          : Color.lerp(const Color(ocptVerdictGoodFillColor), const Color(0xFF000000), 0.15),
     );
 
     await tapUntil(

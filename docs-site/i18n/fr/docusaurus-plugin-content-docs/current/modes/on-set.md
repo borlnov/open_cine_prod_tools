@@ -75,7 +75,8 @@ chronomètre et le verdict de la scripte.
 
 - **Démarrer / Arrêter** lance le chronomètre de la prise. Il continue de tourner si vous quittez
   le mode et y revenez. La durée est écrite à l'arrêt.
-- **Bonne** et **Pas bonne** sont les verdicts. Toucher le verdict qu'une prise a déjà l'efface
+- **Bonne**, **En partie** et **Pas bonne** sont les verdicts : **En partie** est pour la prise
+  qui a du bon et du moins bon. Toucher le verdict qu'une prise a déjà l'efface
   (**Sans verdict**).
 - **Cerclée** marque *la prise que la réalisation garde pour le montage*. Son numéro est entouré
   dans le journal et sur le rapport. Un plan qui a des prises, dont aucune n'est cerclée, et qui
@@ -138,7 +139,8 @@ carré par caméra, puis **N numéros à vérifier** ou **Numéros vérifiés**)
   ainsi que N prises précédentes**, avec **Annuler**).
 - Si vous corrigez un numéro, l'application demande **Décaler aussi les N prises suivantes ?**
   pour que les fichiers suivants suivent : **Décaler**, ou **Celle-ci seulement**.
-- Chaque appareil a aussi son propre avis, **Bonne** ou **Pas bonne**. Il ne change jamais le
+- Chaque appareil a aussi son propre avis, **Bonne**, **En partie** ou **Pas bonne**. Il ne change
+  jamais le
   verdict de la scripte sur la prise.
 - **Focale montée** note la focale d'une caméra, et **Micros…** liste ceux d'un enregistreur par
   genre (**Perche**, **Cravate (HF)**, **Appoint**, **Autre**), une cravate nommant le

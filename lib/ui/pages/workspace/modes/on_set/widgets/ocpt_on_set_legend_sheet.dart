@@ -48,6 +48,7 @@ class OcptOnSetLegendSheet extends StatelessWidget {
               _OcptOnSetLegendBlock(
                 marks: const [
                   OcptVerdictMark(verdict: OcptTakeVerdict.good),
+                  OcptVerdictMark(verdict: OcptTakeVerdict.partial),
                   OcptVerdictMark(verdict: OcptTakeVerdict.noGood),
                 ],
                 text: tr.onSetLegendVerdict,
@@ -58,7 +59,10 @@ class OcptOnSetLegendSheet extends StatelessWidget {
                     square: (label: 'A', opinion: OcptTakeVerdict.good),
                   ),
                   const OcptOnSetDeviceSquareMark(
-                    square: (label: 'B', opinion: OcptTakeVerdict.noGood),
+                    square: (label: 'B', opinion: OcptTakeVerdict.partial),
+                  ),
+                  const OcptOnSetDeviceSquareMark(
+                    square: (label: 'C', opinion: OcptTakeVerdict.noGood),
                   ),
                   OcptOnSetDeviceSquareMark(
                     square: (label: tr.onSetRoleChipSound, opinion: OcptTakeVerdict.undecided),

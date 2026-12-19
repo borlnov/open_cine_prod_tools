@@ -269,7 +269,7 @@ class OcptOnSetDeviceCard extends StatelessWidget {
             Row(
               spacing: metrics.gap,
               children: [
-                for (final verdict in const [OcptTakeVerdict.good, OcptTakeVerdict.noGood])
+                for (final verdict in ocptTakeVerdictChoices)
                   Expanded(
                     child: OcptOnSetVerdictButton(
                       verdict: verdict,

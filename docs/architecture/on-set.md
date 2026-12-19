@@ -47,7 +47,7 @@ are rows) and 0043 (files travel through the relay as blobs).
   that was current when the version was saved. The reason is written beside the table.
 - **`takes`** (`OcptTakesTable`) holds the takes of the shots: one row per attempt, with its
   number, the shooting day it was made on, the verdict of the script supervisor (`result`:
-  undecided, good, no good), whether it is circled, whether it was shot without sound (copied
+  undecided, good, partly good, no good), whether it is circled, whether it was shot without sound (copied
   from the shot when the take is created), how long it ran and when it was recorded. It is
   synchronised, **and in the version payload** (format 5) and its digest: unlike the designation,
   the takes are the record of the shoot, which a version must be able to bring back. Its id is
@@ -223,7 +223,8 @@ are rows) and 0043 (files travel through the relay as blobs).
   - **The script verdict and `Circled` exist for lines only** (`ocptSoundOnlyHasVerdict`); an
     ambience, a room tone and an effect carry neither. The attachments proposed at creation come
     from `ocptProposeSoundOnlyAttachments`: lines go to the current shot (and to its last take when
-    a recorder said it was no good for sound), an ambience or a room tone to the set of the
+    a recorder said it was no good or partly good for sound, `ocptIsFlawedForSound`: a spoiled line
+    is why wild lines are recorded), an ambience or a room tone to the set of the
     shot's slot, else to its location, an effect to the current sequence.
 - **Notes on a take are tags.** A note is a row of the synchronised table **`take_tags`**: the take,
   a phrase of the seeded vocabulary stored by its **key** (`phraseKey`, worded in both ARB files; a
@@ -747,7 +748,7 @@ when the push at once stops working and never because the machine was slow.
   opens `Next up` (absent from the wide layout, which shows that list in its left column).
 - **The take body.** A title row (previous and next chips, with chevron icons, to review the past
   takes, the title, the `⋯` menu with `Skip to number…`, the legend and the deletion, and the round
-  start/stop button of the timer), the elapsed time, a verdict row (the two verdicts and a round
+  start/stop button of the timer), the elapsed time, a verdict row (the three verdicts and a round
   `Circled`, which a long press explains), then `Validate shot`. A shot that has takes, none of them
   circled and is not validated shows a hint saying so. A past take shows no timer button. Under a
   read-only preview the marks are shown and every button is withheld.
@@ -755,11 +756,11 @@ when the push at once stops working and never because the machine was slow.
   40-pixel square per camera (its letter, coloured by its opinion), one sentence (`N numbers to
   check` or `Numbers verified`) and a chevron icon. It opens the sheet `Devices · take N`: a card
   per camera (header with the square, `Camera A`, the grey `Reel A003` and `⋯`; a number row with
-  `−`, the number in Roboto Mono, `+` and the lock; a row `Good` / `No good`, where a second tap
-  clears the opinion), then `Add a device`. The number is framed dashed while it is to be checked,
-  solid with a closed lock once verified (`OcptFileNumberMark`, the fourth mark of the legend). `⋯`
-  offers `New reel` (`New folder` for a recorder), `Numbering`, `Mounted lens` (cameras only),
-  `Microphones…` (recorders only), `Rename` and `Remove from this take` (confirmed through
+  `−`, the number in Roboto Mono, `+` and the lock; a row `Good` / `Partly` / `No good`, where a
+  second tap clears the opinion), then `Add a device`. The number is framed dashed while it is to
+  be checked, solid with a closed lock once verified (`OcptFileNumberMark`, the fourth mark of the
+  legend). `⋯` offers `New reel` (`New folder` for a recorder), `Numbering`, `Mounted lens`
+  (cameras only), `Microphones…` (recorders only), `Rename` and `Remove from this take` (confirmed through
   `OcptConfirmDialog`, which `OcptOnSetDevicesPanel` opens; with the card tracking on `Change card`
   stands in for `New reel`, and the grey line reads `Card 2 · Reel A003`). `Add a camera` lists the
   cameras the take lacks as 56-pixel single-choice rows, then `New camera` with a name field
@@ -868,6 +869,16 @@ when the push at once stops working and never because the machine was slow.
   bordered control of radius 12, 8 px between rows, 12 px of side margin), or with
   `OcptOnSetListRow`, its drop-in for a `ListTile`. A row that cannot be tapped (a meal, a move)
   is the `bare` variant: grey text, no frame. A selected or current row takes the accent tint, and
+- **Three verdicts.** `OcptTakeVerdict` is `undecided`, `good`, `partial` (« Partly » /
+  « En partie »: good things and weaker ones) and `noGood`, stored by name in the same text columns
+  (no schema change). Every widget offers them in the order of the one constant
+  `ocptTakeVerdictChoices` (good, partly, no good); pressing a lit one again clears it. The
+  partly good fill is a deep orange (`ocptVerdictPartialFillColor`, 5:1 with white text) with its
+  light tint for an unlit label on a dark surface, apart from the circled gold, the alert amber
+  and the no good red. The verdict buttons carry a narrow side padding
+  (`ocptOnSetVerdictButtonSidePadding`) so that the three of them and `Circled` share one line on
+  a 360 px phone at the normal text size. The report prints `PG` / `EP` for it, and its useful
+  time falls back from the circled take to the last good one, then to the last partly good one.
   a switch or a check box sits inside its framed row. A sheet's footer is an
   `OcptOnSetSheetFooter`, separated from the list by a hairline.
 - **The take row.** `OcptOnSetTakeRow` is shared by the takes sheet and the wide layout's log. Its
@@ -905,7 +916,8 @@ when the push at once stops working and never because the machine was slow.
   merged node, and a device square reads `Device A, good`. The shot area is excluded from the
   semantics and the focus while a sheet covers it, so the keyboard never reaches a control under
   a sheet. A square carries its opinion by a second cue besides the colour: a bar across a no good
-  square, a fill for good, an outline for none.
+  square, two halves (the orange and a much deeper one) for partly good, a fill for good, an
+  outline for none.
 - **The banner's code** keeps its natural width; its tags wrap under it when they do not fit.
   The take title row moves the neighbour chips under the title when the title would not fit
   between the controls, and the verdict row moves the `Circled` button under the verdicts when the

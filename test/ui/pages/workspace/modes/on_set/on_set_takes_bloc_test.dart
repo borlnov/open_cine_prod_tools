@@ -240,6 +240,26 @@ void main() {
     await press(OcptTakeVerdict.good, OcptTakeVerdict.good);
   });
 
+  test("the partly verdict is given, taken back, and replaced by both others", () async {
+    final (modeBloc, bloc, shotIds, _) = await buildLoaded(takeCount: 1);
+    final take = (await harness.readTakes()).single;
+    Future<void> press(OcptTakeVerdict verdict, OcptTakeVerdict expected) async {
+      bloc.add(OcptOnSetTakeVerdictSelectedEvent(takeId: take.id, verdict: verdict));
+      await waitFor<OcptOnSetState>(
+        modeBloc,
+        (state) => state.takesOf(shotIds.first).single.verdict == expected,
+      );
+    }
+
+    await press(OcptTakeVerdict.partial, OcptTakeVerdict.partial);
+    expect((await harness.readTakes()).single.verdict, OcptTakeVerdict.partial);
+    await press(OcptTakeVerdict.partial, OcptTakeVerdict.undecided);
+    await press(OcptTakeVerdict.partial, OcptTakeVerdict.partial);
+    await press(OcptTakeVerdict.good, OcptTakeVerdict.good);
+    await press(OcptTakeVerdict.partial, OcptTakeVerdict.partial);
+    await press(OcptTakeVerdict.noGood, OcptTakeVerdict.noGood);
+  });
+
   test("circling is toggled, and the take keeps its other marks", () async {
     final (modeBloc, bloc, shotIds, _) = await buildLoaded(takeCount: 1);
     final take = (await harness.readTakes()).single;

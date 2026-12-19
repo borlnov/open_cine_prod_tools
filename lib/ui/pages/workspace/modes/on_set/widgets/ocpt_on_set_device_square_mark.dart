@@ -14,7 +14,8 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_verdict_mark.dart';
 typedef OcptOnSetDeviceSquare = ({String label, OcptTakeVerdict opinion});
 
 /// The square of a recording device in a take row: its letter, or the short word of the recorder,
-/// on a fill given by the opinion (green good, red no good, an outline for none).
+/// on a fill given by the opinion (green good, two halves of orange partly good, red no good, an
+/// outline for none).
 class OcptOnSetDeviceSquareMark extends StatelessWidget {
   /// The side of the square, in logical pixels.
   static const double side = 26;
@@ -40,14 +41,9 @@ class OcptOnSetDeviceSquareMark extends StatelessWidget {
       label: tr.onSetDeviceMarkSemantics(square.label, ocptTakeVerdictLabel(tr, square.opinion)),
       excludeSemantics: true,
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: fill,
-          border: fill == null ? Border.all(color: theme.colorScheme.outline) : null,
-          borderRadius: BorderRadius.circular(OcptVerdictMark.radius),
-        ),
-        // A second cue besides the colour: a no good square carries a bar across it, a good one is
-        // filled, one with no opinion is an outline. A later opinion in between would be drawn as
-        // a half-filled square.
+        decoration: OcptVerdictMark.squareDecorationOf(theme, square.opinion),
+        // A second cue besides the colour: a no good square carries a bar across it, a partly good
+        // one is split in two halves, a good one is filled, one with no opinion is an outline.
         child: CustomPaint(
           foregroundPainter: square.opinion == OcptTakeVerdict.noGood
               ? _OcptOnSetNoGoodBarPainter(color: foreground)

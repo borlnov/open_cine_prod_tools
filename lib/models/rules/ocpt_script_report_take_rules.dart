@@ -40,12 +40,16 @@ List<OcptRecordingDevice> ocptScriptReportColumnsOf(
 }
 
 /// Get the useful time of a shot over its [takes] in milliseconds: the length of its first circled
-/// take, failing that of its last good one (the verdict of the script supervisor), or null when no
-/// take is circled or good, or when the take kept was not timed.
+/// take, failing that of its last good one (the verdict of the script supervisor), failing that of
+/// its last partly good one, or null when no take is circled, good or partly good, or when the take
+/// kept was not timed.
 int? ocptScriptReportUsefulMsOf(List<OcptTake> takes) {
   final sorted = [...takes]..sort((a, b) => a.takeNumber.compareTo(b.takeNumber));
   final circled = sorted.where((take) => take.isCircled).firstOrNull;
-  final kept = circled ?? sorted.where((take) => take.verdict == OcptTakeVerdict.good).lastOrNull;
+  final kept =
+      circled ??
+      sorted.where((take) => take.verdict == OcptTakeVerdict.good).lastOrNull ??
+      sorted.where((take) => take.verdict == OcptTakeVerdict.partial).lastOrNull;
 
   return kept?.durationMs;
 }

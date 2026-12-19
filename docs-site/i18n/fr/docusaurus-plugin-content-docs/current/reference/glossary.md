@@ -61,7 +61,8 @@ plan de travail.
 **Prise** — un essai d'un plan, numéroté, chronométré et jugé au plateau. Voir
 [Plateau](../modes/on-set.md).
 
-**Verdict** — le jugement de la scripte sur une prise : **Bonne** ou **Pas bonne**. L'avis d'un
+**Verdict** — le jugement de la scripte sur une prise : **Bonne**, **En partie** ou
+**Pas bonne**. L'avis d'un
 appareil d'enregistrement ne le change jamais.
 
 **Prise cerclée** — la prise que la réalisation garde pour le montage ; son numéro est entouré

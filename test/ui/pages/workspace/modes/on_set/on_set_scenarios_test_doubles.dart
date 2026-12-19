@@ -142,6 +142,9 @@ class OnSetScenarioHarness {
   /// The real projects manager.
   late OcptProjectsManager projectsManager;
 
+  /// The locale the mounted app is shown in, or null for the default one.
+  Locale? locale;
+
   /// The router the mode navigates through.
   final routerManager = OnSetScenarioRouterManager();
 
@@ -288,6 +291,7 @@ class OnSetScenarioHarness {
   /// production mode expects its page to provide.
   Widget wrap(Widget child) => MaterialApp(
     navigatorKey: onSetScenarioNavigatorKey,
+    locale: locale,
     theme: ocpt_theme.ocptTheme.lightThemeData,
     localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
     supportedLocales: Tr.delegate.supportedLocales,

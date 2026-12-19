@@ -9,9 +9,11 @@ import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
-/// Get the word of the verdict [verdict] of a take: `Good`, `No good`, or `No verdict`.
+/// Get the word of the verdict [verdict] of a take: `Good`, `Partly`, `No good`, or
+/// `No verdict`.
 String ocptTakeVerdictLabel(Tr tr, OcptTakeVerdict verdict) => switch (verdict) {
   OcptTakeVerdict.good => tr.onSetVerdictGood,
+  OcptTakeVerdict.partial => tr.onSetVerdictPartial,
   OcptTakeVerdict.noGood => tr.onSetVerdictNoGood,
   OcptTakeVerdict.undecided => tr.onSetVerdictUndecided,
 };

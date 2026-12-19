@@ -6,10 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_take_marks_palette.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_square_mark.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_circled_number.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_device_opinion_mark.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_verdict_mark.dart';
@@ -47,6 +49,130 @@ void main() {
       OcptVerdictMark.colorOf(theme, OcptTakeVerdict.noGood),
       isNot(OcptVerdictMark.colorOf(theme, OcptTakeVerdict.good)),
     );
+  });
+
+  testWidgets("a partly good verdict carries its word in an orange of its own", (tester) async {
+    await tester.pumpWidget(_wrap(const OcptVerdictMark(verdict: OcptTakeVerdict.partial)));
+    final tr = Tr.of(tester.element(find.byType(OcptVerdictMark)));
+    final theme = Theme.of(tester.element(find.byType(OcptVerdictMark)));
+
+    expect(find.text(tr.onSetVerdictPartial), findsOneWidget);
+    final fill = OcptVerdictMark.colorOf(theme, OcptTakeVerdict.partial);
+    expect(fill, const Color(ocptVerdictPartialFillColor));
+    for (final other in [OcptTakeVerdict.good, OcptTakeVerdict.noGood]) {
+      expect(fill, isNot(OcptVerdictMark.colorOf(theme, other)));
+    }
+    expect(fill, isNot(const Color(ocptCircledGoldColor)));
+  });
+
+  test("the verdict colours hold white text at 4.5:1, and the tint reads on a dark surface", () {
+    double contrast(Color a, Color b) {
+      final la = a.computeLuminance();
+      final lb = b.computeLuminance();
+
+      return (la > lb ? la + 0.05 : lb + 0.05) / (la > lb ? lb + 0.05 : la + 0.05);
+    }
+
+    const white = Color(ocptVerdictOnFillColor);
+    for (final fill in [
+      ocptVerdictGoodFillColor,
+      ocptVerdictPartialFillColor,
+      ocptVerdictNoGoodFillColor,
+      ocptVerdictPartialDeepColor,
+    ]) {
+      expect(contrast(white, Color(fill)), greaterThanOrEqualTo(4.5), reason: '$fill');
+    }
+    for (final tint in [
+      ocptVerdictGoodDarkTintColor,
+      ocptVerdictPartialDarkTintColor,
+      ocptVerdictNoGoodDarkTintColor,
+    ]) {
+      // On the near-black surface of the dark theme.
+      expect(contrast(Color(tint), const Color(0xFF121212)), greaterThanOrEqualTo(4.5));
+    }
+    // The label of an unlit button reads over its own wash, on the surface of each theme.
+    for (final theme in [
+      ocpt_theme.ocptTheme.lightThemeData!,
+      ocpt_theme.ocptTheme.darkThemeData!,
+    ]) {
+      for (final verdict in ocptTakeVerdictChoices) {
+        final style = ocpt_theme.ocptOnSetVerdictButtonStyle(
+          theme,
+          OcptOnSetMetrics.touch,
+          OcptOnSetTypography.touch,
+          verdict,
+          isLit: false,
+        );
+        final wash = Color.alphaBlend(
+          style.backgroundColor!.resolve({})!,
+          theme.scaffoldBackgroundColor,
+        );
+        expect(
+          contrast(style.foregroundColor!.resolve({})!, wash),
+          greaterThanOrEqualTo(4.5),
+          reason: '$verdict ${theme.brightness}',
+        );
+      }
+    }
+    // The orange is told apart from the red and from the gold by its hue.
+    final orange = HSLColor.fromColor(const Color(ocptVerdictPartialFillColor)).hue;
+    final red = HSLColor.fromColor(const Color(ocptVerdictNoGoodFillColor)).hue;
+    final gold = HSLColor.fromColor(const Color(ocptCircledGoldColor)).hue;
+    expect((orange - red).abs(), greaterThan(15));
+    expect((gold - orange).abs(), greaterThan(10));
+  });
+
+  testWidgets("a partly good square is split in two halves, the second much darker", (
+    tester,
+  ) async {
+    for (final theme in [ocpt_theme.ocptTheme.lightThemeData, ocpt_theme.ocptTheme.darkThemeData]) {
+      await tester.pumpWidget(
+        _wrap(
+          const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              OcptDeviceOpinionMark(
+                icon: Icons.videocam,
+                opinion: OcptTakeVerdict.partial,
+                label: 'A',
+              ),
+              OcptOnSetDeviceSquareMark(square: (label: 'B', opinion: OcptTakeVerdict.partial)),
+              OcptOnSetDeviceSquareMark(square: (label: 'C', opinion: OcptTakeVerdict.good)),
+            ],
+          ),
+          theme: theme,
+        ),
+      );
+
+      for (final square in [find.byType(OcptDeviceOpinionMark), find.text('B')]) {
+        final box = tester.widget<DecoratedBox>(
+          find
+              .descendant(
+                of: square.evaluate().first.widget is OcptDeviceOpinionMark
+                    ? square
+                    : find.ancestor(of: square, matching: find.byType(OcptOnSetDeviceSquareMark)),
+                matching: find.byType(DecoratedBox),
+              )
+              .first,
+        );
+        final gradient = (box.decoration as BoxDecoration).gradient! as LinearGradient;
+        expect(gradient.colors.first, const Color(ocptVerdictPartialFillColor));
+        expect(gradient.colors.last, const Color(ocptVerdictPartialDeepColor));
+        expect(gradient.stops, [0, 0.5, 0.5, 1]);
+      }
+      final good = tester.widget<DecoratedBox>(
+        find
+            .descendant(
+              of: find.ancestor(
+                of: find.text('C'),
+                matching: find.byType(OcptOnSetDeviceSquareMark),
+              ),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      expect((good.decoration as BoxDecoration).gradient, isNull);
+    }
   });
 
   testWidgets("no verdict draws nothing at all", (tester) async {

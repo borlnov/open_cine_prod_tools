@@ -96,7 +96,7 @@ void main() {
     test('lines also go to the last take when it was no good for sound', () {
       final proposal = propose(
         OcptSoundOnlyKind.wildLines,
-        lastTake: (id: 'take-9', shotId: 'shot-1', isNoGoodForSound: true),
+        lastTake: (id: 'take-9', shotId: 'shot-1', isFlawedForSound: true),
       );
 
       expect(proposal.relatedTakeId, 'take-9');
@@ -106,14 +106,14 @@ void main() {
       expect(
         propose(
           OcptSoundOnlyKind.wildLines,
-          lastTake: (id: 'take-9', shotId: 'shot-1', isNoGoodForSound: false),
+          lastTake: (id: 'take-9', shotId: 'shot-1', isFlawedForSound: false),
         ).relatedTakeId,
         isNull,
       );
       expect(
         propose(
           OcptSoundOnlyKind.wildLines,
-          lastTake: (id: 'take-9', shotId: 'shot-2', isNoGoodForSound: true),
+          lastTake: (id: 'take-9', shotId: 'shot-2', isFlawedForSound: true),
         ).relatedTakeId,
         isNull,
       );
@@ -144,10 +144,12 @@ void main() {
       expect(ocptSoundOnlyHasVerdict(null), isFalse);
     });
 
-    test('a take is no good for sound as soon as one recorder says so', () {
-      expect(ocptIsNoGoodForSound([OcptTakeVerdict.good, OcptTakeVerdict.noGood]), isTrue);
-      expect(ocptIsNoGoodForSound([OcptTakeVerdict.good, OcptTakeVerdict.undecided]), isFalse);
-      expect(ocptIsNoGoodForSound(const []), isFalse);
+    test('a take is flawed for sound as soon as one recorder says no good or partly good', () {
+      expect(ocptIsFlawedForSound([OcptTakeVerdict.good, OcptTakeVerdict.partial]), isTrue);
+      expect(ocptIsFlawedForSound([OcptTakeVerdict.partial]), isTrue);
+      expect(ocptIsFlawedForSound([OcptTakeVerdict.good, OcptTakeVerdict.noGood]), isTrue);
+      expect(ocptIsFlawedForSound([OcptTakeVerdict.good, OcptTakeVerdict.undecided]), isFalse);
+      expect(ocptIsFlawedForSound(const []), isFalse);
     });
   });
 

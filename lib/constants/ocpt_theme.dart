@@ -253,12 +253,17 @@ ButtonStyle ocptOnSetSelectedButtonStyle(ColorScheme scheme) => ButtonStyle(
   side: WidgetStatePropertyAll(BorderSide(color: scheme.primary)),
 );
 
+/// The padding on each side of the word of a verdict button, in logical pixels: narrow, so that
+/// three verdicts and the circled button share one line of a 360 px wide phone.
+const double ocptOnSetVerdictButtonSidePadding = 8;
+
 /// Get the style of a verdict button of the on-set mode, [OcptOnSetMetrics.large] high.
 ///
-/// Unlit, it carries a 2 px border of its verdict colour, a label of that colour (a lighter tint on
-/// a dark surface, the deep fill on a light one) and a faint wash of it, so the two buttons tell
-/// apart before they are touched. [isLit] makes it the solid fill of the verdict with a white
-/// label. A verdict that decides nothing gets the ordinary look.
+/// Unlit, it carries a 2 px border of its verdict colour, a faint wash of it and a label of that
+/// colour (a lighter tint on a dark surface, a shade deeper than the fill on a light one, so it
+/// stays readable over the wash): the buttons tell apart before they are touched. [isLit] makes it
+/// the solid fill of the verdict with a white label. A verdict that decides nothing gets the
+/// ordinary look.
 ButtonStyle ocptOnSetVerdictButtonStyle(
   ThemeData theme,
   OcptOnSetMetrics metrics,
@@ -271,17 +276,28 @@ ButtonStyle ocptOnSetVerdictButtonStyle(
       const Color(ocptVerdictGoodFillColor),
       const Color(ocptVerdictGoodDarkTintColor),
     ),
+    OcptTakeVerdict.partial => (
+      const Color(ocptVerdictPartialFillColor),
+      const Color(ocptVerdictPartialDarkTintColor),
+    ),
     OcptTakeVerdict.noGood => (
       const Color(ocptVerdictNoGoodFillColor),
       const Color(ocptVerdictNoGoodDarkTintColor),
     ),
     OcptTakeVerdict.undecided => (theme.colorScheme.primary, theme.colorScheme.onSurface),
   };
-  final label = theme.brightness == Brightness.dark ? tint : fill;
+  final label = theme.brightness == Brightness.dark
+      ? tint
+      : Color.lerp(fill, const Color(0xFF000000), 0.15)!;
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
 
   return ocptOnSetLargeButtonStyle(metrics, typography).copyWith(
     shape: WidgetStatePropertyAll(shape),
+    // A verdict button is as wide as the row gives it: three of them in a narrow column must fit.
+    minimumSize: WidgetStatePropertyAll(Size(0, metrics.large)),
+    padding: const WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: ocptOnSetVerdictButtonSidePadding),
+    ),
     backgroundColor: WidgetStatePropertyAll(isLit ? fill : fill.withValues(alpha: 0.08)),
     foregroundColor: WidgetStatePropertyAll(isLit ? const Color(ocptVerdictOnFillColor) : label),
     side: WidgetStatePropertyAll(

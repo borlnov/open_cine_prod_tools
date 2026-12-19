@@ -446,14 +446,15 @@ class _OcptOnSetTitleRow extends StatelessWidget {
   }
 }
 
-/// The verdict row of a take: the two verdict rectangles and the round "circled" button.
+/// The verdict row of a take: the verdict rectangles and the round "circled" button.
 class _OcptOnSetVerdictRow extends StatelessWidget {
   /// The verdicts the row offers, in the order of its buttons.
-  static const _verdicts = [OcptTakeVerdict.good, OcptTakeVerdict.noGood];
+  static const _verdicts = ocptTakeVerdictChoices;
 
-  /// The room a verdict button takes around its word, its padding and its border, with a little
-  /// slack so that a word measured to the pixel is never pushed to a second line by a rounding.
-  static const _buttonPadding = 34.0;
+  /// The room a verdict button takes around its word, its side paddings and its 2 px borders, with
+  /// a little slack so that a word measured to the pixel is never pushed to a second line by a
+  /// rounding.
+  static const _buttonPadding = 2 * ocptOnSetVerdictButtonSidePadding + 4 + 4.0;
 
   /// The take judged.
   final OcptTake take;

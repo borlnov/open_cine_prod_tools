@@ -32,6 +32,7 @@ OcptScriptReportLabels ocptScriptReportLabelsOf(Tr tr, {required String locale})
       headerNotes: tr.scriptReportHeaderNotes,
       wordGood: tr.scriptReportWordGood,
       wordNoGood: tr.scriptReportWordNoGood,
+      wordPartial: tr.scriptReportWordPartial,
       legendCircled: tr.scriptReportLegendCircled,
       legendVerdict: tr.scriptReportLegendVerdict,
       legendUnverified: tr.scriptReportLegendUnverified,

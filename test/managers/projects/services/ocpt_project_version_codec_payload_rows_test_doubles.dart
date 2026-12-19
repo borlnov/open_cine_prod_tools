@@ -680,7 +680,7 @@ List<OcptTakeRow> richTakes() => [
     shotId: "shot-1",
     takeNumber: 1,
     shootingDayId: "day-1",
-    result: OcptTakeVerdict.good,
+    result: OcptTakeVerdict.partial,
     isCircled: false,
     isMos: false,
     recordedAt: DateTime.utc(2026, 12, 8, 10),
@@ -883,7 +883,7 @@ List<OcptTakeMediaRow> richTakeMedia() => const [
     fileNumber: "C013",
     lens: "",
     isVerified: false,
-    verdict: OcptTakeVerdict.undecided,
+    verdict: OcptTakeVerdict.partial,
     isDeleted: true,
   ),
 ];
