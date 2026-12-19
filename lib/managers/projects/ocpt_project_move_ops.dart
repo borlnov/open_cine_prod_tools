@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_logger_manager/act_logger_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_name_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
@@ -70,12 +71,14 @@ abstract final class OcptProjectMoveOps {
   /// The recent-projects entry the old path named is updated to the new one in place
   /// ([OcptPropertiesManager.updateRecentProjectPath]), and [newFilePath]'s own parent folder is
   /// remembered as the next dialog's suggested one ([rememberProjectsDirectory]), exactly as
-  /// `createProject` already does for a freshly created project.
+  /// `createProject` already does for a freshly created project. The project goes by the name its
+  /// moved file holds ([OcptProjectNameService.loadName]).
   static Future<ResultWithStatus<OcptProjectMoveStatus, OcptOpenProjectModel>> moveProject({
     required OcptOpenProjectModel? project,
     required String newFilePath,
     required LogsHelper logger,
     required OcptPropertiesManager propertiesManager,
+    required OcptProjectNameService projectNameService,
     required void Function(OcptOpenProjectModel movedProject) onSwapped,
     required Future<void> Function(String directoryPath) rememberProjectsDirectory,
   }) async {
@@ -93,6 +96,7 @@ abstract final class OcptProjectMoveOps {
 
     OcptProjectDatabase? newDatabase;
     OcptProjectDatabase? copiedDatabase;
+    var movedName = project.name;
     final copiedFolders = <String>[];
     var ownedFolders = <String>[];
     try {
@@ -114,6 +118,12 @@ abstract final class OcptProjectMoveOps {
         await newDatabase.close();
         await deleteFileIfExists(newFilePath, logger: logger);
       } else {
+        // The moved project goes by the name its own file holds, which a rename that arrived since
+        // the project was taken may have changed.
+        final nameRead = await projectNameService.loadName(database: newDatabase);
+        if (!nameRead.isError) {
+          movedName = nameRead.value ?? movedName;
+        }
         ownedFolders = await ownedAssetFoldersOf(newDatabase);
         await copyOwnedAssetFolders(
           oldPath: project.path,
@@ -144,7 +154,7 @@ abstract final class OcptProjectMoveOps {
 
     final movedProject = OcptOpenProjectModel(
       path: newFilePath,
-      name: project.name,
+      name: movedName,
       primaryScreenplayId: project.primaryScreenplayId,
       database: copiedDatabase,
     );
@@ -176,6 +186,7 @@ abstract final class OcptProjectMoveOps {
     await moveRelaySidecarIfPresent(oldPath: oldPath, newPath: newFilePath, logger: logger);
 
     await propertiesManager.updateRecentProjectPath(oldPath: oldPath, newPath: newFilePath);
+    await propertiesManager.updateRecentProjectName(path: newFilePath, name: movedName);
     await rememberProjectsDirectory(p.dirname(newFilePath));
 
     logger.i("A project was moved: ${project.primaryScreenplayId}");

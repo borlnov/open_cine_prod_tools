@@ -65,6 +65,7 @@ class OcptScheduleState extends BlocStateForMixin<OcptScheduleState>
   final bool isLoading;
 
   /// The title shown in the toolbar: the name of the project currently open.
+  @override
   final String title;
 
   /// The whole schedule read, as last loaded from the project database, or null while nothing has
@@ -742,6 +743,10 @@ class OcptScheduleState extends BlocStateForMixin<OcptScheduleState>
             ? null
             : this.projectPackagePendingExportTarget),
   );
+
+  /// Copy this state with [title] as the name of the project, and everything else untouched.
+  @override
+  OcptScheduleState copyWithTitle({required String title}) => copyWith(title: title);
 
   /// {@macro open_cine_prod_tools.MixinOcptProjectVersionsState.copyProjectVersionsState}
   @override

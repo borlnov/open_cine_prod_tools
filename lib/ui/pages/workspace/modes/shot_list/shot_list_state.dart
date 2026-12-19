@@ -45,6 +45,7 @@ class OcptShotListState extends BlocStateForMixin<OcptShotListState>
   final bool isLoading;
 
   /// The title shown in the toolbar: the name of the project currently open.
+  @override
   final String title;
 
   /// The whole shot list as last read from the project database, or null while nothing has been
@@ -515,6 +516,10 @@ class OcptShotListState extends BlocStateForMixin<OcptShotListState>
     projectPackagePendingExportTarget: projectPackagePendingExportTarget,
     forceProjectPackagePendingExportTargetValue: forceProjectPackagePendingExportTargetValue,
   );
+
+  /// Copy this state with [title] as the name of the project, and everything else untouched.
+  @override
+  OcptShotListState copyWithTitle({required String title}) => copyWith(title: title);
 
   /// Copy this state with the data a reload read, each given part replacing its counterpart.
   ///

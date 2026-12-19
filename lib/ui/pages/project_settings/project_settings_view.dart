@@ -26,6 +26,7 @@ import 'package:open_cine_prod_tools/ui/pages/project_settings/widgets/ocpt_proj
 import 'package:open_cine_prod_tools/ui/pages/project_settings/widgets/ocpt_project_settings_file_section.dart';
 import 'package:open_cine_prod_tools/ui/pages/project_settings/widgets/ocpt_project_settings_mileage_rates_section.dart';
 import 'package:open_cine_prod_tools/ui/pages/project_settings/widgets/ocpt_project_settings_minimum_rest_section.dart';
+import 'package:open_cine_prod_tools/ui/pages/project_settings/widgets/ocpt_project_settings_name_section.dart';
 import 'package:open_cine_prod_tools/ui/pages/project_settings/widgets/ocpt_project_settings_page_format_section.dart';
 import 'package:open_cine_prod_tools/ui/pages/project_settings/widgets/ocpt_project_settings_screenplay_language_section.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
@@ -71,125 +72,133 @@ class _OcptProjectSettingsViewState extends State<OcptProjectSettingsView> {
   /// Build the project settings view as a [BlocConsumer], under the [BlocListener] that answers the
   /// deletion of an episode once per request.
   @override
-  Widget build(BuildContext context) =>
-      BlocListener<OcptProjectSettingsBloc, OcptProjectSettingsState>(
-        listenWhen: (previous, current) =>
-            previous.episodeDeletionPrompt != current.episodeDeletionPrompt,
-        listener: _onEpisodeDeletionPrompted,
-        child: BlocConsumer<OcptProjectSettingsBloc, OcptProjectSettingsState>(
-          listener: _onStateChanged,
-          builder: (context, state) {
-            if (state.isLoading) {
-              return const Scaffold(body: Center(child: CircularProgressIndicator()));
-            }
+  Widget build(
+    BuildContext context,
+  ) => BlocListener<OcptProjectSettingsBloc, OcptProjectSettingsState>(
+    listenWhen: (previous, current) =>
+        previous.episodeDeletionPrompt != current.episodeDeletionPrompt,
+    listener: _onEpisodeDeletionPrompted,
+    child: BlocConsumer<OcptProjectSettingsBloc, OcptProjectSettingsState>(
+      listener: _onStateChanged,
+      builder: (context, state) {
+        if (state.isLoading) {
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
 
-            _scheduleReveal();
+        _scheduleReveal();
 
-            return Scaffold(
-              appBar: AppBar(
-                leading: BackButton(onPressed: () => _pop(state)),
-                title: Text(Tr.of(context).projectSettingsPageTitle),
-              ),
-              body: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: _maxContentWidth),
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        OcptProjectSettingsFileSection(
-                          filePath: state.projectFilePath,
-                          onShowInFolderRequested: state.isShowInFolderAvailable
-                              ? () => _onShowInFolderRequested(context)
-                              : null,
-                          onMoveRequested: state.isMoveAvailable
-                              ? () => _onMoveRequested(context)
-                              : null,
-                          moveWithheldHint: state.isMoveWithheldByHosting
-                              ? Tr.of(context).projectSettingsMoveWithheldByHostingHint
-                              : null,
-                        ),
-                        const SizedBox(height: 16),
-                        OcptProjectSettingsCurrencySection(
-                          currencyCode: state.currencyCode,
-                          onCurrencyCodeChanged: (code) => _onCurrencyChanged(context, code),
-                        ),
-                        const SizedBox(height: 16),
-                        OcptProjectSettingsBudgetSection(
-                          defaultVatRateBasisPoints: state.defaultVatRateBasisPoints,
-                          onDefaultVatRateBasisPointsChanged: (basisPoints) =>
-                              _onDefaultVatRateBasisPointsChanged(context, basisPoints),
-                          mealPriceCents: state.mealPriceCents,
-                          onMealPriceCentsChanged: (cents) =>
-                              _onMealPriceCentsChanged(context, cents),
-                          buffetPriceCents: state.buffetPriceCents,
-                          onBuffetPriceCentsChanged: (cents) =>
-                              _onBuffetPriceCentsChanged(context, cents),
-                          currencyCode: state.currencyCode,
-                        ),
-                        const SizedBox(height: 16),
-                        OcptProjectSettingsMileageRatesSection(
-                          mileageRates: state.mileageRates,
-                          currencyCode: state.currencyCode,
-                          onRateAdded: () => _onMileageRateAdded(context),
-                          onRateLabelChanged: (rateId, label) =>
-                              _onMileageRateLabelChanged(context, rateId, label),
-                          onRateAmountChanged: (rateId, ratePerKmMilliCents) =>
-                              _onMileageRateAmountChanged(context, rateId, ratePerKmMilliCents),
-                          onRateDeletionRequested: (rate) =>
-                              unawaited(_onMileageRateDeletionRequested(context, rate)),
-                        ),
-                        const SizedBox(height: 16),
-                        OcptProjectSettingsPageFormatSection(
-                          pageFormat: state.pageFormat,
-                          onPageFormatChanged: (format) => _onPageFormatChanged(context, format),
-                        ),
-                        const SizedBox(height: 16),
-                        OcptProjectSettingsScreenplayLanguageSection(
-                          screenplayLanguage: state.screenplayLanguage,
-                          onScreenplayLanguageChanged: (language) =>
-                              _onScreenplayLanguageChanged(context, language),
-                        ),
-                        const SizedBox(height: 16),
-                        OcptProjectSettingsDictionarySection(
-                          words: state.dictionaryWords,
-                          onEditRequested: () =>
-                              unawaited(_onDictionaryEditRequested(context, state.dictionaryWords)),
-                        ),
-                        const SizedBox(height: 16),
-                        OcptProjectSettingsMinimumRestSection(
-                          minimumRestMinutes: state.minimumRestMinutes,
-                          onMinimumRestMinutesChanged: (minutes) =>
-                              _onMinimumRestMinutesChanged(context, minutes),
-                        ),
-                        const SizedBox(height: 16),
-                        OcptProjectSettingsEpisodesSection(
-                          key: _episodesSectionKey,
-                          episodes: state.episodes,
-                          onEpisodeAdded: () => _onEpisodeAdded(context),
-                          onEpisodeTitleChanged: (screenplayId, title) =>
-                              _onEpisodeTitleChanged(context, screenplayId, title),
-                          onEpisodeNumberChanged: (screenplayId, number) =>
-                              _onEpisodeNumberChanged(context, screenplayId, number),
-                          onEpisodeMoved: (screenplayId, newPosition) =>
-                              _onEpisodeMoved(context, screenplayId, newPosition),
-                          onEpisodeDeletionRequested: (episode) =>
-                              context.read<OcptProjectSettingsBloc>().add(
-                                OcptProjectSettingsEpisodeDeletionRequestedEvent(
-                                  screenplayId: episode.id,
-                                ),
-                              ),
-                        ),
-                      ],
+        return Scaffold(
+          appBar: AppBar(
+            leading: BackButton(onPressed: () => _pop(state)),
+            title: Text(Tr.of(context).projectSettingsPageTitle),
+          ),
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    OcptProjectSettingsNameSection(
+                      projectName: state.projectName,
+                      projectNameRevision: state.projectNameRevision,
+                      // The bloc is read here, not when a name is committed: a name typed and not
+                      // committed is committed as the page is left, when the context is gone.
+                      onNameChanged: _onProjectNameChangedOf(context.read()),
                     ),
-                  ),
+                    const SizedBox(height: 16),
+                    OcptProjectSettingsFileSection(
+                      filePath: state.projectFilePath,
+                      onShowInFolderRequested: state.isShowInFolderAvailable
+                          ? () => _onShowInFolderRequested(context)
+                          : null,
+                      onMoveRequested: state.isMoveAvailable
+                          ? () => _onMoveRequested(context)
+                          : null,
+                      moveWithheldHint: state.isMoveWithheldByHosting
+                          ? Tr.of(context).projectSettingsMoveWithheldByHostingHint
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
+                    OcptProjectSettingsCurrencySection(
+                      currencyCode: state.currencyCode,
+                      onCurrencyCodeChanged: (code) => _onCurrencyChanged(context, code),
+                    ),
+                    const SizedBox(height: 16),
+                    OcptProjectSettingsBudgetSection(
+                      defaultVatRateBasisPoints: state.defaultVatRateBasisPoints,
+                      onDefaultVatRateBasisPointsChanged: (basisPoints) =>
+                          _onDefaultVatRateBasisPointsChanged(context, basisPoints),
+                      mealPriceCents: state.mealPriceCents,
+                      onMealPriceCentsChanged: (cents) => _onMealPriceCentsChanged(context, cents),
+                      buffetPriceCents: state.buffetPriceCents,
+                      onBuffetPriceCentsChanged: (cents) =>
+                          _onBuffetPriceCentsChanged(context, cents),
+                      currencyCode: state.currencyCode,
+                    ),
+                    const SizedBox(height: 16),
+                    OcptProjectSettingsMileageRatesSection(
+                      mileageRates: state.mileageRates,
+                      currencyCode: state.currencyCode,
+                      onRateAdded: () => _onMileageRateAdded(context),
+                      onRateLabelChanged: (rateId, label) =>
+                          _onMileageRateLabelChanged(context, rateId, label),
+                      onRateAmountChanged: (rateId, ratePerKmMilliCents) =>
+                          _onMileageRateAmountChanged(context, rateId, ratePerKmMilliCents),
+                      onRateDeletionRequested: (rate) =>
+                          unawaited(_onMileageRateDeletionRequested(context, rate)),
+                    ),
+                    const SizedBox(height: 16),
+                    OcptProjectSettingsPageFormatSection(
+                      pageFormat: state.pageFormat,
+                      onPageFormatChanged: (format) => _onPageFormatChanged(context, format),
+                    ),
+                    const SizedBox(height: 16),
+                    OcptProjectSettingsScreenplayLanguageSection(
+                      screenplayLanguage: state.screenplayLanguage,
+                      onScreenplayLanguageChanged: (language) =>
+                          _onScreenplayLanguageChanged(context, language),
+                    ),
+                    const SizedBox(height: 16),
+                    OcptProjectSettingsDictionarySection(
+                      words: state.dictionaryWords,
+                      onEditRequested: () =>
+                          unawaited(_onDictionaryEditRequested(context, state.dictionaryWords)),
+                    ),
+                    const SizedBox(height: 16),
+                    OcptProjectSettingsMinimumRestSection(
+                      minimumRestMinutes: state.minimumRestMinutes,
+                      onMinimumRestMinutesChanged: (minutes) =>
+                          _onMinimumRestMinutesChanged(context, minutes),
+                    ),
+                    const SizedBox(height: 16),
+                    OcptProjectSettingsEpisodesSection(
+                      key: _episodesSectionKey,
+                      episodes: state.episodes,
+                      onEpisodeAdded: () => _onEpisodeAdded(context),
+                      onEpisodeTitleChanged: (screenplayId, title) =>
+                          _onEpisodeTitleChanged(context, screenplayId, title),
+                      onEpisodeNumberChanged: (screenplayId, number) =>
+                          _onEpisodeNumberChanged(context, screenplayId, number),
+                      onEpisodeMoved: (screenplayId, newPosition) =>
+                          _onEpisodeMoved(context, screenplayId, newPosition),
+                      onEpisodeDeletionRequested: (episode) =>
+                          context.read<OcptProjectSettingsBloc>().add(
+                            OcptProjectSettingsEpisodeDeletionRequestedEvent(
+                              screenplayId: episode.id,
+                            ),
+                          ),
+                    ),
+                  ],
                 ),
               ),
-            );
-          },
-        ),
-      );
+            ),
+          ),
+        );
+      },
+    ),
+  );
 
   /// Schedule the scroll bringing [OcptProjectSettingsView.reveal]'s own section into view, once
   /// the frame showing it has been laid out — nothing before that has a render object to scroll to.
@@ -311,6 +320,14 @@ class _OcptProjectSettingsViewState extends State<OcptProjectSettingsView> {
       OcptProjectSettingsMoveRequestedEvent(fileTypeLabel: Tr.of(context).homeOpenFileTypeLabel),
     );
   }
+
+  /// Get the callback dispatching the event that gives the project the newly committed name to
+  /// [bloc].
+  ValueChanged<String> _onProjectNameChangedOf(OcptProjectSettingsBloc bloc) => (name) {
+    if (!bloc.isClosed) {
+      bloc.add(OcptProjectSettingsProjectNameChangedEvent(name: name));
+    }
+  };
 
   /// Dispatch the event that writes the newly picked currency to the project.
   void _onCurrencyChanged(BuildContext context, String currencyCode) {

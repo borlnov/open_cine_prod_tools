@@ -39,3 +39,17 @@ class OcptModeReloadRequestedEvent<Scope extends Enum> extends OcptModeEvent
   @override
   List<Object?> get props => [...super.props, scopes];
 }
+
+/// Tell the mode that the open project goes by [title] now: a rename, written here or received
+/// from another device. The mode's state takes it as its title.
+class OcptModeProjectRenamedEvent extends OcptModeEvent {
+  /// The name the project goes by now.
+  final String title;
+
+  /// Class constructor
+  const OcptModeProjectRenamedEvent({required this.title});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, title];
+}

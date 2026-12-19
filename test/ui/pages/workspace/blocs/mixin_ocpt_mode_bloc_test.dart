@@ -7,6 +7,8 @@ import 'dart:async';
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/types/ocpt_pending_writes_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_mode_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_mode_state.dart';
@@ -34,20 +36,40 @@ class _State extends BlocStateForMixin<_State> with MixinOcptModeState<_State> {
   /// The scopes each reload that ran so far read, in order.
   final List<Set<_Scope>> reads;
 
+  /// The title of the state.
+  @override
+  final String title;
+
   /// Class constructor
-  const _State({this.reloadEpoch = 0, this.selectionEpoch = 0, this.reads = const []});
+  const _State({
+    this.reloadEpoch = 0,
+    this.selectionEpoch = 0,
+    this.reads = const [],
+    this.title = '',
+  });
 
   /// Copy the state with the given fields replaced.
   @override
-  _State copyWith({int? reloadEpoch, int? selectionEpoch, List<Set<_Scope>>? reads}) => _State(
+  _State copyWith({
+    int? reloadEpoch,
+    int? selectionEpoch,
+    List<Set<_Scope>>? reads,
+    String? title,
+  }) => _State(
     reloadEpoch: reloadEpoch ?? this.reloadEpoch,
     selectionEpoch: selectionEpoch ?? this.selectionEpoch,
     reads: reads ?? this.reads,
+    title: title ?? this.title,
   );
 
-  /// List the fields that decide equality: those of the base plus the epochs and the reads.
+  /// Copy the state with [title] replaced.
   @override
-  List<Object?> get props => [...super.props, reloadEpoch, selectionEpoch, reads];
+  _State copyWithTitle({required String title}) => copyWith(title: title);
+
+  /// List the fields that decide equality: those of the base plus the epochs, the reads and the
+  /// title.
+  @override
+  List<Object?> get props => [...super.props, reloadEpoch, selectionEpoch, reads, title];
 }
 
 /// A flusher that records how it was asked, answering that it wrote when it has something.
@@ -84,6 +106,10 @@ class _Flusher implements OcptPendingWritesFlusher {
   }
 }
 
+/// What the open project is published on for the double mode, one stream for the whole file.
+StreamController<OcptOpenProjectModel?> _openProjects =
+    StreamController<OcptOpenProjectModel?>.broadcast();
+
 /// A mode bloc whose reads wait on [readGates] in order, so a test decides when each one ends.
 class _ModeBloc extends BlocForMixin<_State> with MixinOcptModeBloc<_State, _Scope> {
   /// One gate per read, in the order the reads start; a read with no gate left runs at once.
@@ -102,8 +128,16 @@ class _ModeBloc extends BlocForMixin<_State> with MixinOcptModeBloc<_State, _Sco
   /// What the mode's own flush hook did last: whether any flusher had written.
   bool? lastFlushHadWritten;
 
+  /// The title the reads put in the state they emit, taken before the read waits on its gate the
+  /// way a mode takes the project's name when its load starts; null leaves the title as it is.
+  String? titleReadAtStart;
+
   /// How many reads started so far.
   int _readCount = 0;
+
+  /// Get the stream the open project is published on, the file's own.
+  @override
+  Stream<OcptOpenProjectModel?>? get currentProjectSource => _openProjects.stream;
 
   /// Class constructor
   _ModeBloc() : super(const _State());
@@ -128,6 +162,7 @@ class _ModeBloc extends BlocForMixin<_State> with MixinOcptModeBloc<_State, _Sco
   @override
   Future<bool> reloadScopesIn(Set<_Scope> scopes, Emitter<_State> emitter) async {
     final index = _readCount++;
+    final titleRead = titleReadAtStart;
     trace.add("start $index");
     if (index < readGates.length) {
       await readGates[index].future;
@@ -135,7 +170,13 @@ class _ModeBloc extends BlocForMixin<_State> with MixinOcptModeBloc<_State, _Sco
     if (index == 0 && failsFirstRead) {
       throw StateError("boom");
     }
-    emitter(state.copyWith(reloadEpoch: state.reloadEpoch + 1, reads: [...state.reads, scopes]));
+    emitter(
+      state.copyWith(
+        reloadEpoch: state.reloadEpoch + 1,
+        reads: [...state.reads, scopes],
+        title: titleRead,
+      ),
+    );
     trace.add("end $index");
     return !returnsFalse;
   }
@@ -143,6 +184,33 @@ class _ModeBloc extends BlocForMixin<_State> with MixinOcptModeBloc<_State, _Sco
 
 /// Run the tests of [MixinOcptModeBloc].
 void main() {
+  test('a read that started before a rename does not put the old title back', () async {
+    final database = OcptProjectDatabase.memory();
+    addTearDown(database.close);
+    OcptOpenProjectModel project(String name) => OcptOpenProjectModel(
+      path: 'a.ocpt',
+      name: name,
+      primaryScreenplayId: 's',
+      database: database,
+    );
+    final mode = _ModeBloc()..titleReadAtStart = 'Old';
+    final gate = Completer<void>();
+    mode.readGates.add(gate);
+
+    final reading = mode.reload({_Scope.first});
+    await pumpEventQueue();
+    _openProjects.add(project('New'));
+    await pumpEventQueue();
+    gate.complete();
+    await reading;
+    await pumpEventQueue();
+
+    expect(mode.state.title, 'New');
+    expect(mode.state.reloadEpoch, 1);
+
+    await mode.close();
+  });
+
   test('a registered flusher is asked to write, an unregistered one no longer is', () async {
     final mode = _ModeBloc();
     final flusher = _Flusher();

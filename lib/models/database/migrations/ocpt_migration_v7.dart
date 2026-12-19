@@ -30,6 +30,10 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 ///   the version payload);
 /// - adds the eight columns an on-set photo gives `assets` (its subject, its character, its topic,
 ///   the digests of its two files and the size of its image), each only when the file lacks it;
+/// - creates the synchronised `project_names`, the name a person gave the project after creating
+///   it, none until the first rename (out of the version payload and of the digest: the name says
+///   which project this is, not what it holds, and a restore must not rename the project for the
+///   whole team);
 /// - creates the local `asset_blob_transfers`, where the transfer of the files of owned assets
 ///   stands on this replica (out of the version payload and of the digest: it is no part of the
 ///   project).
@@ -55,6 +59,7 @@ Future<void> ocptMigrateToSchemaV7({
   await migrator.createTable(database.ocptTakeScenesTable);
   await migrator.createTable(database.ocptTakeTagsTable);
   await migrator.createTable(database.ocptOnSetNotesTable);
+  await migrator.createTable(database.ocptProjectNamesTable);
   await migrator.createTable(database.ocptAssetBlobTransfersTable);
   final assets = database.ocptAssetsTable;
   for (final column in [

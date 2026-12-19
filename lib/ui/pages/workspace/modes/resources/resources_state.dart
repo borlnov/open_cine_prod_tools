@@ -50,6 +50,7 @@ class OcptResourcesState extends BlocStateForMixin<OcptResourcesState>
   final bool isLoading;
 
   /// The title shown in the toolbar: the name of the project currently open.
+  @override
   final String title;
 
   /// The current project's currency, an ISO 4217 code: what the element sheet's cost field shows
@@ -583,6 +584,10 @@ class OcptResourcesState extends BlocStateForMixin<OcptResourcesState>
             ? null
             : this.projectPackagePendingExportTarget),
   );
+
+  /// Copy this state with [title] as the name of the project, and everything else untouched.
+  @override
+  OcptResourcesState copyWithTitle({required String title}) => copyWith(title: title);
 
   /// {@macro open_cine_prod_tools.MixinOcptProjectVersionsState.copyProjectVersionsState}
   @override

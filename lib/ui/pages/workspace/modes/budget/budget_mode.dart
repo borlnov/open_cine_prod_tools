@@ -218,7 +218,9 @@ class _BudgetViewState extends State<_BudgetView> {
             centre: OcptBudgetCentre(
               state: state,
               isCompact: ocptIsCompactWidth(constraints.maxWidth),
-              onProjectSettingsRequested: () => unawaited(_requestProjectSettings(context)),
+              onProjectSettingsRequested: state.isPreviewingVersion
+                  ? null
+                  : () => unawaited(_requestProjectSettings(context)),
               onAccountDeletionRequested: (accountId) =>
                   unawaited(_handleAccountDeletionRequested(context, accountId)),
               onEntryDeletionRequested: (entryId) =>

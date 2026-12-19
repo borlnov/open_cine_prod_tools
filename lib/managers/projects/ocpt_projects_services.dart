@@ -25,6 +25,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_tags
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_dictionary_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_file_compatibility_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_name_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_version_codec.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_versions_service.dart';
@@ -153,6 +154,9 @@ class OcptProjectsServices {
   /// The service used to learn, unlearn and read back the words this project's writer has taught
   /// the spell checker.
   final OcptProjectDictionaryService projectDictionaryService;
+
+  /// The service used to read the name a project goes by and to give it a new one.
+  final OcptProjectNameService projectNameService;
 
   /// The service used to write the project out as a portable package, and to read one back.
   ///
@@ -436,6 +440,10 @@ class OcptProjectsServices {
        floorPlanService = _buildFloorPlanService(propertiesManager, logger),
        projectDictionaryService = OcptProjectDictionaryService(
          logger: _sub(logger, 'project_dictionary'),
+         deviceId: _resolveDeviceId(propertiesManager),
+       ),
+       projectNameService = OcptProjectNameService(
+         logger: _sub(logger, 'project_name'),
          deviceId: _resolveDeviceId(propertiesManager),
        ),
        projectPackageService = OcptProjectPackageService(logger: _sub(logger, 'project_package')),

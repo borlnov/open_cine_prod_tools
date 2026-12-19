@@ -8448,6 +8448,20 @@
     "type": "text",
     "placeholders": {}
   },
+  "projectSettingsNameSectionTitle": "Project name",
+  "@projectSettingsNameSectionTitle": {
+    "description": "Title of the project settings page's project name section",
+    "context": "Displayed at the top of the project name section card on the project settings page",
+    "type": "text",
+    "placeholders": {}
+  },
+  "projectSettingsNameLabel": "Name",
+  "@projectSettingsNameLabel": {
+    "description": "Label of the field renaming the project, which every device of a shared project receives",
+    "context": "Displayed in the project name section card on the project settings page",
+    "type": "text",
+    "placeholders": {}
+  },
   "projectSettingsFileSectionTitle": "Project file",
   "@projectSettingsFileSectionTitle": {
     "description": "Title of the project settings page's project file section",
@@ -19733,6 +19747,13 @@
   },
   "conflictKindDictionaryWord": "Dictionary word",
   "@conflictKindDictionaryWord": {
+    "description": "Label of a field or kind of object named by a conflict card",
+    "context": "Conflict card",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindProjectName": "Project name",
+  "@conflictKindProjectName": {
     "description": "Label of a field or kind of object named by a conflict card",
     "context": "Conflict card",
     "type": "text",

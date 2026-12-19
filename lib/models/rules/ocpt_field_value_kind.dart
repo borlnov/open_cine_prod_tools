@@ -66,6 +66,7 @@ enum OcptFieldValueKind {
 const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
   OcptFieldValueKind.text: {
     'screenplays.title',
+    'project_names.name',
     'shots.shot_size',
     'shots.abbreviation',
     'shots.lens',

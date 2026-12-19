@@ -170,6 +170,7 @@ final Map<String, OcptPlaceSpec> _ocptPlaceSpecs = {
   ),
   'take_scenes': _spec(parents: [('take_id', 'takes')], nameFrom: ('scene_id', 'scenes')),
   'project_dictionary_words': _spec(textColumns: ['word']),
+  'project_names': _spec(textColumns: ['name']),
 };
 
 /// Get how the objects of the table [tableName] (its SQL name) are placed, or null for a table the

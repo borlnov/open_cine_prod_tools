@@ -75,6 +75,7 @@ const ocptConflictModelessTables = {
   'dismissed_alerts',
   'active_shots',
   'project_dictionary_words',
+  'project_names',
 };
 
 /// Get the production mode the conflicts about a row of the table [tableName] (its SQL name) are

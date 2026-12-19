@@ -190,7 +190,7 @@ void main() {
   }) async {
     // Tall enough for the episodes card's own rows to sit fully on screen, even with the budget
     // defaults card and the project file card now sharing the page above it.
-    await tester.binding.setSurfaceSize(const Size(800, 1950));
+    await tester.binding.setSurfaceSize(const Size(800, 2300));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     final bloc = OcptProjectSettingsBloc(

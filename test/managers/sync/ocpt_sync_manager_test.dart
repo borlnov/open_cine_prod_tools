@@ -3,12 +3,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_name_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.dart';
@@ -21,6 +26,9 @@ import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_session_status.dart';
+import 'package:path/path.dart' as p;
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 /// A minimal [OcptRemoteStorage]: [OcptSyncManager]'s own tests below only care that a session
 /// starts and stops around it, never about what it actually stores.
@@ -99,6 +107,9 @@ class _FakeChangesetService extends OcptChangesetService {
   /// What each sync answers it applied.
   OcptAppliedChanges applied = OcptAppliedChanges.none;
 
+  /// What each sync does before it answers, as applying changes to the file does.
+  Future<void> Function()? onApplying;
+
   /// Class constructor
   _FakeChangesetService()
     : super(
@@ -117,6 +128,7 @@ class _FakeChangesetService extends OcptChangesetService {
     Future<void> Function()? beforeApply,
   }) async {
     syncOnceCalls++;
+    await onApplying?.call();
 
     return ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: applied);
   }
@@ -318,6 +330,129 @@ void main() {
       await manager.stopSyncSession();
       changesetService.applied = OcptAppliedChanges.none;
     });
+
+    test(
+      'a rename the session applied is read into the open project before it is announced',
+      () async {
+        OcptGlobalManager.instance;
+        SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+        final propertiesManager = OcptPropertiesManager();
+        await propertiesManager.initLifeCycle();
+        final tempDir = await Directory.systemTemp.createTemp('ocpt_sync_manager_name_test_');
+        final projectsManager = OcptProjectsManager(
+          propertiesManager: propertiesManager,
+          appLanguageCode: () => 'en',
+        );
+        await projectsManager.initLifeCycle();
+        addTearDown(() async {
+          await projectsManager.disposeLifeCycle();
+          await tempDir.delete(recursive: true);
+        });
+        await projectsManager.createProject(
+          name: 'My Movie',
+          filePath: p.join(tempDir.path, 'movie.ocpt'),
+        );
+        final project = projectsManager.currentProject!;
+        final named = OcptSyncManager(
+          changesetService: changesetService,
+          projectsManager: projectsManager,
+        );
+        addTearDown(named.stopSyncSession);
+
+        // What applying the rename does to the file, then what the modes are told.
+        changesetService
+          ..onApplying = () async {
+            await project.fileDatabase
+                .into(project.fileDatabase.ocptProjectNamesTable)
+                .insertOnConflictUpdate(
+                  OcptProjectNamesTableCompanion.insert(
+                    id: OcptProjectNameService.rowId(),
+                    name: 'Les Vagues',
+                  ),
+                );
+          }
+          ..applied = const OcptAppliedChanges(tableNames: {'project_names'}, screenplayIds: {});
+        final nameWhenAnnounced = <String>[];
+        final subscription = named.appliedChanges.listen(
+          (_) => nameWhenAnnounced.add(projectsManager.currentProject!.name),
+        );
+        addTearDown(subscription.cancel);
+
+        await named.startSyncSession(
+          projectId: 'project-1',
+          database: project.fileDatabase,
+          deviceId: 'device-1',
+          relayId: 'relay-1',
+          storage: storage,
+        );
+        await pumpEventQueue();
+
+        expect(nameWhenAnnounced, ['Les Vagues']);
+        expect(projectsManager.currentProject!.name, 'Les Vagues');
+
+        await named.stopSyncSession();
+        changesetService
+          ..onApplying = null
+          ..applied = OcptAppliedChanges.none;
+      },
+    );
+
+    test(
+      'a rename announced locally is read into the open project, in order with the others',
+      () async {
+        OcptGlobalManager.instance;
+        SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+        final propertiesManager = OcptPropertiesManager();
+        await propertiesManager.initLifeCycle();
+        final tempDir = await Directory.systemTemp.createTemp('ocpt_sync_manager_local_name_');
+        final projectsManager = OcptProjectsManager(
+          propertiesManager: propertiesManager,
+          appLanguageCode: () => 'en',
+        );
+        await projectsManager.initLifeCycle();
+        addTearDown(() async {
+          await projectsManager.disposeLifeCycle();
+          await tempDir.delete(recursive: true);
+        });
+        await projectsManager.createProject(
+          name: 'My Movie',
+          filePath: p.join(tempDir.path, 'movie.ocpt'),
+        );
+        final project = projectsManager.currentProject!;
+        final named = OcptSyncManager(
+          changesetService: changesetService,
+          projectsManager: projectsManager,
+        );
+        addTearDown(named.disposeLifeCycle);
+        final announced = <String>[];
+        final subscription = named.appliedChanges.listen(
+          (changes) =>
+              announced.add('${changes.tableNames.join()}:${projectsManager.currentProject!.name}'),
+        );
+        addTearDown(subscription.cancel);
+
+        // A decision taken from the conflict journal wrote the name into the file.
+        await project.fileDatabase
+            .into(project.fileDatabase.ocptProjectNamesTable)
+            .insertOnConflictUpdate(
+              OcptProjectNamesTableCompanion.insert(
+                id: OcptProjectNameService.rowId(),
+                name: 'Les Vagues',
+              ),
+            );
+        named
+          ..announceLocalChanges(
+            const OcptAppliedChanges(tableNames: {'project_names'}, screenplayIds: {}),
+          )
+          ..announceLocalChanges(
+            const OcptAppliedChanges(tableNames: {'shots'}, screenplayIds: {}),
+          );
+        await pumpEventQueue();
+
+        expect(announced, ['project_names:Les Vagues', 'shots:Les Vagues']);
+        expect(projectsManager.currentProject!.name, 'Les Vagues');
+      },
+    );
 
     test('starting a session again replaces the one already running', () async {
       await manager.startSyncSession(

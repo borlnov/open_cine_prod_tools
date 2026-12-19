@@ -500,6 +500,35 @@ the persistence, the project versions, the sync-ready data model and the read-on
   (`OcptProjectSettingsScreenplayLanguageSection`, whose `None` entry is the honest off switch for
   a project). It is not per episode: a series is written in one language, and a bilingual one would
   be an additive nullable column on `screenplays` overriding this one.
+- The name of a project is renamed from the project settings page's own first card
+  (`OcptProjectSettingsNameSection`, one field committed on submit or on losing focus, and on the
+  way out of the page when it still holds an uncommitted name). `project_info` is local to each
+  replica, so the name a person gives cannot live there: it is the one row of the **synchronised**
+  `project_names` (`id` deterministic over the table alone, `name`, `isDeleted`), absent until the
+  first rename and written with its stamps by `OcptProjectNameService`. **The effective name** is
+  that row's name when it is live and not blank, and `project_info.name` (the name at creation,
+  never rewritten) otherwise; `ocptEffectiveProjectName` is the one place it is decided, and both
+  the project opening (the open model and the recent-projects entry) and the renames read it.
+  `OcptProjectsManager.renameCurrentProject` trims, ignores a blank or unchanged name and a
+  read-only preview, writes the row in one transaction, then publishes `currentProject` again under
+  the new name (`OcptOpenProjectModel.renamed` keeps both databases and any preview) and updates
+  the recent entry in place, keeping its position and date; `refreshCurrentProjectName` does the
+  same for a name that arrived from another device (`sync.md`). The `.ocpt` file name does not
+  change: `Move…` does that. **`project_names` stays out of the version payload, the content digest
+  and the restore**, like `active_shots`: the name says which project this is, not what it holds,
+  versions never carried it, and restoring an old version must not rename the project for the whole
+  team. A mode keeps the name as its state's `title` (the toolbar and the headings of its exports):
+  `MixinOcptModeBloc` listens to the open project and hands every mode the new name
+  (`OcptModeProjectRenamedEvent`, `copyWithTitle`), reading nothing again, and puts it back on any
+  state a load emitted with the name it read when it started (`onChange`). The operations that
+  publish a project captured before long awaits (a preview, leaving it, a restore) publish it under
+  the name the open project goes by *then* (`publishKeepingOpenName`), and a move publishes the
+  name its moved file holds. The project settings page hears of a rename received while it is open
+  (its bloc listens to the open project), writes its own with the name it shows as the edit base
+  (`ocptRunWithEditBases`, so that a name it replaces without having seen reaches the journal), and
+  has the field go back to the name that stands when a write fails; the Budget's `Edit prices`
+  button, which leads to that page, is withheld under a preview. A package carries the
+  effective name in its manifest, and moving the project or leaving a preview keeps it.
 - The project's own dictionary is `project_dictionary_words` (`id`, `word`, `isDeleted`), a
   **synchronised** table written by `OcptProjectDictionaryService` — a table rather than a key in
   `project_info.settingsJson` because that is the difference, once sync lands, between two writers
@@ -676,7 +705,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   `breakdown_tags`, `scene_breakdowns`, the eight schedule tables, the nine budget tables
   (`budget_postes`, `budget_lines`, `budget_entries`, `budget_commitments`, `budget_resources`,
   `budget_mileage_rates`, `budget_revenues`, `budget_shares`, `budget_allowances`),
-  `project_dictionary_words`, `row_field_versions`, `project_versions`, `sync_relay_cursors` (the
+  `project_dictionary_words`, `project_names` (the name a person gave the project, schema v7),
+  `row_field_versions`, `project_versions`, `sync_relay_cursors` (the
   changeset engine's per-relay delivery state), `sync_pairings` (a project's relay base URL),
   `sync_parked_changesets` (the changesets received and not yet applied) and
   `screenplay_sync_heads` (where this replica stands in a screenplay's history) and

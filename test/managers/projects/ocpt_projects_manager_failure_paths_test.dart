@@ -503,6 +503,7 @@ void main() {
       propertiesManager: propertiesManager,
       projectFileCompatibilityService: manager.projectFileCompatibilityService,
       screenplayService: service,
+      projectNameService: manager.projectNameService,
       probeProjectFile: manager.probeProjectFile,
       onOpened: (_) {},
       closeCurrentProject: () async => const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok),
@@ -577,6 +578,7 @@ void main() {
           propertiesManager: propertiesManager,
           projectFileCompatibilityService: manager.projectFileCompatibilityService,
           screenplayService: manager.screenplayService,
+          projectNameService: manager.projectNameService,
           probeProjectFile: manager.probeProjectFile,
           onOpened: (_) {},
           closeCurrentProject: () async {

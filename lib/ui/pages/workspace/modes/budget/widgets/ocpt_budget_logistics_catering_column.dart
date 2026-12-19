@@ -41,7 +41,7 @@ class OcptBudgetLogisticsCateringColumn extends StatelessWidget {
   final VoidCallback onScheduleOpenRequested;
 
   /// See [OcptBudgetLogistics.onProjectSettingsRequested].
-  final VoidCallback onProjectSettingsRequested;
+  final VoidCallback? onProjectSettingsRequested;
 
   /// The height the table card is drawn at, or null while the panes sit side by side and the card
   /// takes whatever height the heading band leaves it — see
@@ -94,10 +94,11 @@ class OcptBudgetLogisticsCateringColumn extends StatelessWidget {
                 ),
               ),
             ),
-            TextButton(
-              onPressed: onProjectSettingsRequested,
-              child: Text(tr.budgetLogisticsPricesEditAction),
-            ),
+            if (onProjectSettingsRequested != null)
+              TextButton(
+                onPressed: onProjectSettingsRequested,
+                child: Text(tr.budgetLogisticsPricesEditAction),
+              ),
           ],
         ),
         Row(

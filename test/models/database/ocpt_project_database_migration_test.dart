@@ -150,6 +150,7 @@ void main() {
         ..execute('DROP TABLE recording_devices')
         ..execute('DROP TABLE takes')
         ..execute('DROP TABLE active_shots')
+        ..execute('DROP TABLE project_names')
         ..execute('DROP TABLE asset_blob_transfers')
         ..execute('PRAGMA user_version = 6')
         ..dispose();
@@ -210,6 +211,7 @@ void main() {
       ..execute('DROP TABLE recording_devices')
       ..execute('DROP TABLE takes')
       ..execute('DROP TABLE active_shots')
+      ..execute('DROP TABLE project_names')
       ..execute('DROP TABLE asset_blob_transfers')
       ..execute('PRAGMA user_version = 6')
       ..dispose();
@@ -246,6 +248,8 @@ void main() {
     expect(await migrated.select(migrated.ocptAssetBlobTransfersTable).get(), hasLength(1));
     // And the continuity notes.
     expect(await migrated.select(migrated.ocptOnSetNotesTable).get(), isEmpty);
+    // And the name a person gave the project: none until the first rename.
+    expect(await migrated.select(migrated.ocptProjectNamesTable).get(), isEmpty);
 
     final userVersion = await migrated.customSelect('PRAGMA user_version').getSingle();
     expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);

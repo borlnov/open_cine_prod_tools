@@ -76,6 +76,8 @@ const _allowed = <String, String>{
   "consistency_bloc.dart:_reloadTimer":
       "the debounce of a read a save or a sync asked for, outside any handler",
   "mixin_ocpt_mode_bloc.dart:_isClosing": "set by close, which no handler runs in",
+  "mixin_ocpt_mode_bloc.dart:_openProjectName":
+      "set by the stream listener of the open project, outside any handler",
   "mixin_ocpt_mode_bloc.dart:_flushers": "a registry of callbacks, which a state cannot compare",
   "mixin_ocpt_mode_bloc.dart:_awaited": "a registry of completers, which a state cannot compare",
   "mixin_ocpt_project_package_bloc.dart:_isWritingProjectPackage":

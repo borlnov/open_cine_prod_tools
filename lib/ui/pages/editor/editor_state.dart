@@ -40,6 +40,7 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
   final bool isLoading;
 
   /// The title shown in the toolbar: the name of the project currently open.
+  @override
   final String title;
 
   /// The full source text as last reported to the bloc (the text controller owns the live text).
@@ -508,6 +509,10 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
     projectPackagePendingExportTarget: projectPackagePendingExportTarget,
     forceProjectPackagePendingExportTargetValue: forceProjectPackagePendingExportTargetValue,
   );
+
+  /// Copy this state with [title] as the name of the project, and everything else untouched.
+  @override
+  OcptEditorState copyWithTitle({required String title}) => copyWith(title: title);
 
   /// Copy this state as loaded when no project is open: the document and the display preferences
   /// read, no version previewed, and the reload epoch moved with the cause

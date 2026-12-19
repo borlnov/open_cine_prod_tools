@@ -14,6 +14,13 @@ class OcptProjectSettingsState extends BlocStateForMixin<OcptProjectSettingsStat
   /// Whether the project's currency and page format are still being loaded from the database.
   final bool isLoading;
 
+  /// The name the open project goes by, shown by the `Project name` card.
+  final String projectName;
+
+  /// How many times the name field was told what the project goes by, whether or not it changed:
+  /// a refused write leaves the name as it was and has the field go back to it all the same.
+  final int projectNameRevision;
+
   /// The absolute path to the currently open project's file, shown by the `Project file` card.
   final String projectFilePath;
 
@@ -105,6 +112,8 @@ class OcptProjectSettingsState extends BlocStateForMixin<OcptProjectSettingsStat
   /// Class constructor
   const OcptProjectSettingsState({
     required this.isLoading,
+    required this.projectName,
+    this.projectNameRevision = 0,
     required this.projectFilePath,
     required this.isShowInFolderAvailable,
     required this.isMoveAvailable,
@@ -130,6 +139,8 @@ class OcptProjectSettingsState extends BlocStateForMixin<OcptProjectSettingsStat
   /// [isLoading].
   const OcptProjectSettingsState.init()
     : isLoading = true,
+      projectName = "",
+      projectNameRevision = 0,
       projectFilePath = "",
       isShowInFolderAvailable = false,
       isMoveAvailable = false,
@@ -161,6 +172,8 @@ class OcptProjectSettingsState extends BlocStateForMixin<OcptProjectSettingsStat
   @override
   OcptProjectSettingsState copyWith({
     bool? isLoading,
+    String? projectName,
+    int? projectNameRevision,
     String? projectFilePath,
     bool? isShowInFolderAvailable,
     bool? isMoveAvailable,
@@ -188,6 +201,8 @@ class OcptProjectSettingsState extends BlocStateForMixin<OcptProjectSettingsStat
     bool? hasChanged,
   }) => OcptProjectSettingsState(
     isLoading: isLoading ?? this.isLoading,
+    projectName: projectName ?? this.projectName,
+    projectNameRevision: projectNameRevision ?? this.projectNameRevision,
     projectFilePath: projectFilePath ?? this.projectFilePath,
     isShowInFolderAvailable: isShowInFolderAvailable ?? this.isShowInFolderAvailable,
     isMoveAvailable: isMoveAvailable ?? this.isMoveAvailable,
@@ -217,6 +232,7 @@ class OcptProjectSettingsState extends BlocStateForMixin<OcptProjectSettingsStat
 
   /// Copy this state as loaded with the project's file location and settings.
   OcptProjectSettingsState copyToLoaded({
+    required String projectName,
     required String projectFilePath,
     required bool isShowInFolderAvailable,
     required bool isMoveAvailable,
@@ -233,6 +249,7 @@ class OcptProjectSettingsState extends BlocStateForMixin<OcptProjectSettingsStat
     required List<String> dictionaryWords,
   }) => copyWith(
     isLoading: false,
+    projectName: projectName,
     projectFilePath: projectFilePath,
     isShowInFolderAvailable: isShowInFolderAvailable,
     isMoveAvailable: isMoveAvailable,
@@ -271,6 +288,23 @@ class OcptProjectSettingsState extends BlocStateForMixin<OcptProjectSettingsStat
 
   /// Copy this state with the move error dismissed.
   OcptProjectSettingsState copyWithMoveErrorDismissed() => copyWith(forceMoveErrorValue: true);
+
+  /// Copy this state with the project renamed to [projectName] by this page.
+  OcptProjectSettingsState copyWithProjectName({required String projectName}) => copyWith(
+    projectName: projectName,
+    projectNameRevision: projectNameRevision + 1,
+    hasChanged: true,
+  );
+
+  /// Copy this state with the project going by [projectName] since a rename this page did not
+  /// make, which leaves [hasChanged] alone.
+  OcptProjectSettingsState copyWithProjectNameSeen({required String projectName}) =>
+      copyWith(projectName: projectName, projectNameRevision: projectNameRevision + 1);
+
+  /// Copy this state telling the name field again what the project goes by, after a write that
+  /// did not go through.
+  OcptProjectSettingsState copyWithProjectNameRefused() =>
+      copyWith(projectNameRevision: projectNameRevision + 1);
 
   /// Copy this state with the project's [currencyCode] edited.
   OcptProjectSettingsState copyWithCurrencyCode({required String currencyCode}) =>
@@ -369,6 +403,8 @@ class OcptProjectSettingsState extends BlocStateForMixin<OcptProjectSettingsStat
   List<Object?> get props => [
     ...super.props,
     isLoading,
+    projectName,
+    projectNameRevision,
     projectFilePath,
     isShowInFolderAvailable,
     isMoveAvailable,

@@ -489,6 +489,21 @@ class OcptPropertiesManager extends AbstractPropertiesManager
     await recentProjects.store(updated);
   }
 
+  /// Update the entry at [path] to [name], keeping its `lastOpenedAt`, episode count and position
+  /// in the list — a rename is not a fresh open. Does nothing if [path] isn't in [recentProjects]
+  /// at all.
+  Future<void> updateRecentProjectName({required String path, required String name}) async {
+    final current = await recentProjects.load() ?? const [];
+    final index = current.indexWhere((entry) => entry.path == path);
+    if (index == -1) {
+      return;
+    }
+
+    final updated = [...current];
+    updated[index] = updated[index].copyWith(name: name);
+    await recentProjects.store(updated);
+  }
+
   /// Get the local-storage key [projectId]'s own "host on launch" flag is stored under.
   static String _hostOnLaunchKey(String projectId) => 'HOST_ON_LAUNCH_$projectId';
 

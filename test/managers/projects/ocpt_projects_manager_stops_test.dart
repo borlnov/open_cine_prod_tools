@@ -289,6 +289,7 @@ void main() {
           newFilePath: newPath,
           logger: buildOcptLogsHelper("test"),
           propertiesManager: propertiesManager,
+          projectNameService: manager.projectNameService,
           onSwapped: (moved) => swapped = moved,
           rememberProjectsDirectory: (_) async => rememberedDirectory = true,
         );

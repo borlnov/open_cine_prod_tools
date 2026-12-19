@@ -16,11 +16,13 @@ import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_project_file.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_project_name.dart';
 import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_project_settings.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_project_episode_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_project_move_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_project_open_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_project_preview_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/ocpt_project_working_copy_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_services.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_breakdown_service.dart';
@@ -42,6 +44,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_tags
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_dictionary_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_file_compatibility_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_name_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_versions_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
@@ -110,7 +113,8 @@ class OcptProjectsManagerBuilder extends AbsLifeCycleFactory<OcptProjectsManager
 /// a state of the open project rather than of the database and so belongs here rather than in
 /// [projectVersionsService]: previewing swaps the database the modes read through for an in-memory
 /// one hydrated from the version's payload, and re-emits the project on [currentProjectStream].
-class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings {
+class OcptProjectsManager extends AbsWithLifeCycle
+    with MixinOcptProjectSettings, MixinOcptProjectName {
   /// The extension used by project files, without the leading dot.
   ///
   /// The one definition lives in [ocptProjectFileExtension], which the package service reads too: a
@@ -232,6 +236,10 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// The service used to learn, unlearn and read back the words taught to the spell checker.
   final OcptProjectDictionaryService projectDictionaryService;
 
+  /// The service used to read the name the project goes by and to give it a new one.
+  @override
+  final OcptProjectNameService projectNameService;
+
   /// The service used to write the project out as a portable package, and to read one back.
   final OcptProjectPackageService projectPackageService;
 
@@ -279,6 +287,10 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   /// Get the logger the failures of the project settings are written to: this manager's own.
   @override
   LogsHelper get settingsLogger => _logger;
+
+  /// Get the preferences holding the recent-projects entries: this manager's own.
+  @override
+  OcptPropertiesManager get recentProjectsStore => _propertiesManager;
 
   /// Emit the project currently open (or null) every time it changes.
   Stream<OcptOpenProjectModel?> get currentProjectStream => _currentProject.valueStream;
@@ -358,6 +370,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
        storyboardService = services.storyboardService,
        floorPlanService = services.floorPlanService,
        projectDictionaryService = services.projectDictionaryService,
+       projectNameService = services.projectNameService,
        projectPackageService = services.projectPackageService,
        projectFileCompatibilityService = services.projectFileCompatibilityService,
        breakdownService = services.breakdownService,
@@ -395,6 +408,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     await storyboardService.initLifeCycle();
     await floorPlanService.initLifeCycle();
     await projectDictionaryService.initLifeCycle();
+    await projectNameService.initLifeCycle();
     await projectPackageService.initLifeCycle();
     await projectFileCompatibilityService.initLifeCycle();
     await breakdownService.initLifeCycle();
@@ -570,6 +584,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
         propertiesManager: _propertiesManager,
         projectFileCompatibilityService: projectFileCompatibilityService,
         screenplayService: screenplayService,
+        projectNameService: projectNameService,
         probeProjectFile: probeProjectFile,
         onOpened: (project) => _currentProject.value = project,
         closeCurrentProject: closeCurrentProject,
@@ -694,38 +709,13 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   ///
   /// {@macro open_cine_prod_tools.OcptProjectsManager.versionOperations}
   @useResult
-  Future<OcptDatabaseResult<OcptProjectWorkingCopyState>> captureWorkingCopyState() async {
-    final project = currentProject;
-    if (project == null || project.isReadOnly) {
-      return const OcptDatabaseResult(status: OcptDatabaseStatus.ok);
-    }
-
-    FountainPageMargins? pageMargins;
-    OcptDatabaseResult<OcptProjectWorkingCopyState>? failure;
-    try {
-      pageMargins = await _loadPageMargins();
-    } catch (error, stackTrace) {
-      _logger.w(
-        "A problem occurred when tried to read the page margins of a working copy capture: "
-        "${error.runtimeType}",
-        null,
-        stackTrace,
+  Future<OcptDatabaseResult<OcptProjectWorkingCopyState>> captureWorkingCopyState() =>
+      OcptProjectWorkingCopyOps.capture(
+        project: currentProject,
+        projectVersionsService: projectVersionsService,
+        loadPageMargins: _loadPageMargins,
+        logger: _logger,
       );
-      failure = OcptDatabaseResult(
-        status: OcptDatabaseStatus.databaseError,
-        extraInfo: error.runtimeType,
-      );
-    }
-
-    if (failure != null) {
-      return failure;
-    }
-
-    return projectVersionsService.captureWorkingCopyState(
-      database: project.fileDatabase,
-      pageMargins: pageMargins!,
-    );
-  }
 
   /// Delete the version [versionId] of the [currentProject]. Does nothing if no project is open,
   /// or if [versionId] is the version currently being previewed.
@@ -803,7 +793,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
 
     await _propertiesManager.pageMargins.store(restoredPageSetup.margins);
 
-    _currentProject.value = project.workingCopy;
+    publishKeepingOpenName(project.workingCopy);
 
     // A restored version may hold a different number of episodes than the working copy did.
     final recorded = await recordCurrentProjectEpisodeCount();
@@ -841,7 +831,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     hasUnsavedChanges: hasUnsavedChanges,
     projectVersionsService: projectVersionsService,
     logger: _logger,
-    onPreviewed: (previewedProject) => _currentProject.value = previewedProject,
+    onPreviewed: publishKeepingOpenName,
   );
 
   /// Leave the read-only preview, putting the working copy back on screen. Does nothing if no
@@ -853,7 +843,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
   Future<OcptDatabaseOutcome> exitPreview() => OcptProjectPreviewOps.exitPreview(
     project: currentProject,
     logger: _logger,
-    onLeft: (workingCopy) => _currentProject.value = workingCopy,
+    onLeft: publishKeepingOpenName,
   );
 
   /// Stat every file the project stored at [projectFilePath] references, without writing
@@ -944,9 +934,14 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     newFilePath: newFilePath,
     logger: _logger,
     propertiesManager: _propertiesManager,
+    projectNameService: projectNameService,
     onSwapped: (movedProject) => _currentProject.value = movedProject,
     rememberProjectsDirectory: rememberProjectsDirectory,
   );
+
+  /// Publish [project] on [currentProjectStream], under the name it now goes by.
+  @override
+  void publishRenamedProject(OcptOpenProjectModel project) => _currentProject.value = project;
 
   /// Get the app-wide page margins a version is measured and restored against, falling back to the
   /// standard ones while the user has never set any.
@@ -975,6 +970,7 @@ class OcptProjectsManager extends AbsWithLifeCycle with MixinOcptProjectSettings
     await breakdownService.disposeLifeCycle();
     await projectFileCompatibilityService.disposeLifeCycle();
     await projectPackageService.disposeLifeCycle();
+    await projectNameService.disposeLifeCycle();
     await projectDictionaryService.disposeLifeCycle();
     await floorPlanService.disposeLifeCycle();
     await storyboardService.disposeLifeCycle();

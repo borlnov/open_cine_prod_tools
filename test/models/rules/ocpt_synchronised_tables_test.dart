@@ -74,6 +74,7 @@ void main() {
     'shooting_block_candidates',
     'shooting_day_events',
     'project_dictionary_words',
+    'project_names',
     'budget_postes',
     'budget_lines',
     'budget_entries',
@@ -127,7 +128,9 @@ void main() {
     // `screenplay_revisions` and `sync_conflicts` record the history of the merges, and
     // `sync_devices` who each device is, rather than what the user edits: a restore that tombstoned
     // them would remove what the other replicas merge against. The screenplay snapshots are local
-    // and were never in a version.
+    // and were never in a version. `active_shots` is the living state of the shoot and
+    // `project_names` the name a person gave the project: a restore must move neither the screen
+    // of the crew nor the name of the project for the whole team.
     final expected = {...ocptSynchronisedTables(database).map((table) => table.actualTableName)}
       ..removeAll({
         'screenplay_revisions',
@@ -138,6 +141,7 @@ void main() {
         'scene_folds',
         'dismissed_alerts',
         'active_shots',
+        'project_names',
       });
 
     expect(OcptProjectVersionsPayloadOps.payloadTableNames.toSet(), expected);

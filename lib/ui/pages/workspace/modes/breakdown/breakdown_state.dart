@@ -48,6 +48,7 @@ class OcptBreakdownState extends BlocStateForMixin<OcptBreakdownState>
   final bool isLoading;
 
   /// The title shown in the toolbar: the name of the project currently open.
+  @override
   final String title;
 
   /// The screenplay's Fountain text as last read, sliced scene by scene
@@ -560,6 +561,10 @@ class OcptBreakdownState extends BlocStateForMixin<OcptBreakdownState>
     projectPackagePendingExportTarget: projectPackagePendingExportTarget,
     forceProjectPackagePendingExportTargetValue: forceProjectPackagePendingExportTargetValue,
   );
+
+  /// Copy this state with [title] as the name of the project, and everything else untouched.
+  @override
+  OcptBreakdownState copyWithTitle({required String title}) => copyWith(title: title);
 
   /// Copy this state with the catalogue [snapshot] read again, which moves the reload epoch.
   OcptBreakdownState copyWithReloadedSnapshot({required OcptBreakdownSnapshot? snapshot}) =>

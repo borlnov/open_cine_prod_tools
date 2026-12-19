@@ -93,6 +93,7 @@ void main() {
     VoidCallback? onScheduleOpenRequested,
     VoidCallback? onBreakdownFeedRequested,
     VoidCallback? onProjectSettingsRequested,
+    bool isProjectSettingsWithheld = false,
     ValueChanged<String>? onAllowanceEditRequested,
     ValueChanged<String>? onAllowanceDeletionRequested,
     ValueChanged<String>? onPersonReimburseRequested,
@@ -141,7 +142,9 @@ void main() {
           provisionNote: provisionNote,
           onScheduleOpenRequested: onScheduleOpenRequested ?? () {},
           onBreakdownFeedRequested: onBreakdownFeedRequested ?? () {},
-          onProjectSettingsRequested: onProjectSettingsRequested ?? () {},
+          onProjectSettingsRequested: isProjectSettingsWithheld
+              ? null
+              : onProjectSettingsRequested ?? () {},
           onPersonOpenRequested: onPersonOpenRequested ?? (_) {},
         ),
       ),
@@ -154,6 +157,27 @@ void main() {
     expect(find.byType(OcptWorkspaceEmptyMode), findsOneWidget);
     // The feed card is drawn above the empty state too — see the class doc comment.
     expect(find.byType(OcptBudgetFeedCard), findsOneWidget);
+  });
+
+  testWidgets("the prices can be edited through the settings page, except where it is withheld", (
+    tester,
+  ) async {
+    final days = ocptBudgetLogisticsDaysOf(
+      days: [buildDay(id: "day-1")],
+      slotsByDayId: const {},
+      blocksByDayId: const {},
+      roleKindById: const {},
+      personIdByRoleId: const {},
+      mealPriceCents: null,
+      buffetPriceCents: null,
+    );
+    var requested = 0;
+    await pumpView(tester, days: days, onProjectSettingsRequested: () => requested++);
+    await tester.tap(find.text("Edit prices"));
+    expect(requested, 1);
+
+    await pumpView(tester, days: days, isProjectSettingsWithheld: true);
+    expect(find.text("Edit prices"), findsNothing);
   });
 
   group("the feed card", () {

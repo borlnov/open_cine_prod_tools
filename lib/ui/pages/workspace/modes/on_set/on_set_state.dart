@@ -58,6 +58,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
   final bool isLoading;
 
   /// The name of the open project.
+  @override
   final String title;
 
   /// Whether what the mode shows is a version previewed read-only: what writes is then withheld.
@@ -552,6 +553,10 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     selectionEpoch: selectionEpoch ?? this.selectionEpoch,
     selectionCause: selectionCause ?? this.selectionCause,
   );
+
+  /// Copy this state with [title] as the name of the project, and everything else untouched.
+  @override
+  OcptOnSetState copyWithTitle({required String title}) => copyWith(title: title);
 
   /// {@macro open_cine_prod_tools.MixinOcptProjectPackageState.copyProjectPackageState}
   @override

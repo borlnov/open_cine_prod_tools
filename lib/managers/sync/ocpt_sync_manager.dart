@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.d
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_secrets_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_applied_changes_pipe.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_asset_transfer_hub.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_pending_edits_registry.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_file_probe_ops.dart';
@@ -140,8 +141,9 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// [_syncStatus], cancelled when the session stops.
   StreamSubscription<OcptSyncStatus>? _sessionStatusForwarder;
 
-  /// Emits what the sessions applied, across the whole session lifecycle — see [appliedChanges].
-  final StreamController<OcptAppliedChanges> _appliedChanges;
+  /// Carries what the sessions applied and what this replica decided itself, across the whole
+  /// session lifecycle — see [appliedChanges].
+  final OcptAppliedChangesPipe _appliedChanges;
 
   /// Emits when this replica saved something the person edited, see [localEdits].
   final StreamController<void> _localEdits = StreamController<void>.broadcast();
@@ -301,7 +303,11 @@ class OcptSyncManager extends AbsWithLifeCycle {
        _projectsManagerOverride = projectsManager,
        _propertiesManagerOverride = propertiesManager,
        _syncStatus = ValueKeeperWithStream<OcptSyncStatus?>(value: null, emitUnchangedValue: true),
-       _appliedChanges = StreamController<OcptAppliedChanges>.broadcast(),
+       _appliedChanges = OcptAppliedChangesPipe(
+         readNameAgain: () => (projectsManager ?? globalGetIt().get<OcptProjectsManager>())
+             .refreshCurrentProjectName(),
+         logger: logger,
+       ),
        _presenceRoster = ValueKeeperWithStream<OcptPresenceRoster?>(
          value: null,
          emitUnchangedValue: true,
@@ -832,9 +838,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// Announce on [appliedChanges] that this replica itself changed [changes], so that the modes
   /// that read what they show again do so for a local decision as they do for a sync.
   void announceLocalChanges(OcptAppliedChanges changes) {
-    if (!_appliedChanges.isClosed) {
-      _appliedChanges.add(changes);
-    }
+    _appliedChanges.add(changes);
   }
 
   /// Get the name this person gave this device, or null when they gave none.

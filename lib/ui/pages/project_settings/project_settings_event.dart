@@ -12,6 +12,32 @@ sealed class OcptProjectSettingsEvent extends BlocEventForMixin {
   const OcptProjectSettingsEvent();
 }
 
+/// Report that the project goes by [name] since a rename this page did not make, a teammate's.
+class OcptProjectSettingsProjectRenamedEvent extends OcptProjectSettingsEvent {
+  /// The name the open project goes by now.
+  final String name;
+
+  /// Class constructor
+  const OcptProjectSettingsProjectRenamedEvent({required this.name});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, name];
+}
+
+/// Report that the user committed a new name for the project.
+class OcptProjectSettingsProjectNameChangedEvent extends OcptProjectSettingsEvent {
+  /// The name the user committed.
+  final String name;
+
+  /// Class constructor
+  const OcptProjectSettingsProjectNameChangedEvent({required this.name});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, name];
+}
+
 /// Report that the user picked a different currency in the picker.
 class OcptProjectSettingsCurrencyChangedEvent extends OcptProjectSettingsEvent {
   /// The ISO 4217 code the user picked.

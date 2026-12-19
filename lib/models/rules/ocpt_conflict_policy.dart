@@ -514,6 +514,7 @@ const _ocptConflictPolicy = <String, _OcptTablePolicy>{
     short: <String>{},
     ignored: {'id', 'word', 'is_deleted'},
   ),
+  'project_names': (longText: <String>{}, short: {'name'}, ignored: {'id', 'is_deleted'}),
   'budget_postes': (
     longText: <String>{},
     short: {'code', 'label', 'simple_label', 'estimate_to_complete_cents'},

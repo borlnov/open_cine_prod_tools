@@ -84,6 +84,7 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_person_skills_t
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_person_unavailabilities_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_project_dictionary_words_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_project_info_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_project_names_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_project_versions_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_recording_devices_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_recording_inputs_table.dart';
@@ -216,9 +217,10 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
 /// ([OcptBudgetMileageRatesTable], [OcptBudgetResourcesTable]), the revenue sharing
 /// ([OcptBudgetRevenuesTable], [OcptBudgetSharesTable]) and the per-diem allowances
 /// ([OcptBudgetAllowancesTable]); the writer's own project dictionary
-/// ([OcptProjectDictionaryWordsTable]); the user's named project versions
-/// ([OcptProjectVersionsTable]); the per-column version stamps a merge resolves conflicts with
-/// ([OcptRowFieldVersionsTable]); the changeset engine's own delivery state against each relay it
+/// ([OcptProjectDictionaryWordsTable]); the name a person gave the project
+/// ([OcptProjectNamesTable]); the user's named project versions ([OcptProjectVersionsTable]); the
+/// per-column version stamps a merge resolves conflicts with ([OcptRowFieldVersionsTable]); the
+/// changeset engine's own delivery state against each relay it
 /// talks to, local to this replica and never synchronised ([OcptSyncRelayCursorsTable],
 /// `docs/architecture/sync.md`); which relay this replica's project is paired with, also local and
 /// never synchronised ([OcptSyncPairingsTable], `docs/architecture/sync.md`); the changesets
@@ -304,6 +306,7 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
     OcptShootingBlockCandidatesTable,
     OcptShootingDayEventsTable,
     OcptProjectDictionaryWordsTable,
+    OcptProjectNamesTable,
     OcptBudgetAccountsTable,
     OcptBudgetLinesTable,
     OcptBudgetEntriesTable,

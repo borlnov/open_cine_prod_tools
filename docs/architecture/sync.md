@@ -188,6 +188,19 @@ leaves of the history it integrated and the text they merge into.
   derived.
   `OcptSyncSession` keeps no list in memory any more; the rows survive the session. Both history
   tables stay out of the version payload (see [`foundations.md`](foundations.md)).
+- **The name of the project.** A rename is the one row of `project_names`, synchronised and out of
+  the version payload (`foundations.md`). Its `name` follows the `short` policy and the table is
+  modeless, like `project_dictionary_words`: two renames made apart converge on the later one, and
+  the name it replaced is told in the journal, which a modeless table lists only under the
+  all-modes scope of the conflicts panel and from which it can be taken back like any short value.
+  When the changes a session applied include `project_names`, `OcptSyncManager` reads the name
+  again into the open project (`OcptProjectsManager.refreshCurrentProjectName`, from the project
+  file, so a version preview stays on screen) **before** it announces the changes on
+  `appliedChanges`. Every announcement goes through one path, `OcptAppliedChangesPipe`: a sync's
+  and a local decision's (`announceLocalChanges`, which a conflict taken back from the journal
+  uses) alike, handled one at a time in the order they were added, so the modes that hear of a
+  change find the new name already on the open project, and a rename taken back from the journal
+  is read as one received. The manager depends on the projects manager, never the reverse.
 - **The editor.** `OcptScreenplayService.saveScreenplayText` takes the `baseText` the editor's
   buffer was loaded from and answers the text it saved. A stored text that is no longer the base
   changed since (another replica's text was merged in): the three are merged (the stored text on one

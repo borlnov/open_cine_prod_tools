@@ -17,7 +17,8 @@ class OcptOpenProjectModel extends Equatable {
   /// The absolute path to the project file on disk.
   final String path;
 
-  /// The display name of the project, as read from `project_info.name`.
+  /// The display name of the project: the name a person gave it when there is one
+  /// (`project_names`), the one it was created with (`project_info.name`) otherwise.
   final String name;
 
   /// The id of the project's screenplay, the one shown in the editor.
@@ -118,6 +119,18 @@ class OcptOpenProjectModel extends Equatable {
     fileDatabase: fileDatabase,
     previewedVersion: version,
     previewedPageSetup: pageSetup,
+  );
+
+  /// Get the same open project under the name [newName]: its databases and the version it may be
+  /// previewing are carried over untouched.
+  OcptOpenProjectModel renamed(String newName) => OcptOpenProjectModel._(
+    path: path,
+    name: newName,
+    primaryScreenplayId: primaryScreenplayId,
+    database: database,
+    fileDatabase: fileDatabase,
+    previewedVersion: previewedVersion,
+    previewedPageSetup: previewedPageSetup,
   );
 
   /// Get a string representation of the object, useful for debugging and logging.

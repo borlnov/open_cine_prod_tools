@@ -238,8 +238,10 @@ What follows is the short list of rules that hold **everywhere**, and that a fil
   a synchronised one such as `screenplay_revisions`, `sync_conflicts`,
   `sync_conflict_decisions`, `sync_devices`, `person_erasures`, `scene_folds` and
   `dismissed_alerts` — stays out of the payload, since a restore would otherwise tombstone rows
-  other replicas need (ADR 0036, 0038); so does `active_shots`, the shot being shot on each day,
-  whose restore would move the screen of the whole crew;
+  other replicas need (ADR 0036, 0038); so do `active_shots`, the shot being shot on each day,
+  whose restore would move the screen of the whole crew, and `project_names`, the name a person
+  gave the project, which says which project this is and not what it holds, so that restoring an
+  old version never renames it for the whole team;
   say why beside it. A column that is derived from the replica's own state (`scenes.charStart`,
   `scenes.charEnd`) or is the replica's working copy of what it exchanges
   otherwise (`screenplays.fountainText`, whose revisions travel instead) is local to it and is

@@ -161,7 +161,8 @@ class OcptBudgetLogistics extends StatelessWidget {
   final VoidCallback onBreakdownFeedRequested;
 
   /// Called when the reader asks to go and edit the project's own unit prices.
-  final VoidCallback onProjectSettingsRequested;
+  /// Null under a read-only preview, which withholds the button.
+  final VoidCallback? onProjectSettingsRequested;
 
   /// Called with the id of the person whose own sheet the reader asks to open.
   final ValueChanged<String> onPersonOpenRequested;
