@@ -14,11 +14,15 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_p
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_breakdown_labels.dart';
 
 /// Tell whether the help of the breakdown mode may open by itself: not under a read-only preview
-/// ([isReadOnly]), and only when the screenplay has a scene ([hasScene]), since without one the
-/// screen shows nothing of what the pages talk about. The help is then left for the next opening
-/// of the mode, and stays reachable from the menu.
-bool ocptBreakdownCanOpenHelp({required bool isReadOnly, required bool hasScene}) =>
-    !isReadOnly && hasScene;
+/// ([isReadOnly]), only when the screenplay has a scene ([hasScene]), since without one the screen
+/// shows nothing of what the pages talk about, and not when the mode was reached to bring
+/// something into view ([hasRevealRequest]), which has a place to go to. The help is then left for
+/// the next opening of the mode, and stays reachable from the menu.
+bool ocptBreakdownCanOpenHelp({
+  required bool isReadOnly,
+  required bool hasScene,
+  required bool hasRevealRequest,
+}) => !isReadOnly && hasScene && !hasRevealRequest;
 
 /// Make the four pages of the help of the breakdown mode: tagging a passage, linking or creating
 /// an element, the scene sheet, and the legend with the recap.

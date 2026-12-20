@@ -129,7 +129,10 @@ class OcptResourcesMode extends StatelessWidget {
     child: OcptResourcesConflictHost(
       request: objectRevealRequest,
       child: OcptResourcesViewEffects(
-        child: _ResourcesView(hasRevealRequest: revealRequest != null),
+        child: _ResourcesView(
+          hasRevealRequest: revealRequest != null,
+          isReachedByReveal: revealRequest != null || objectRevealRequest != null,
+        ),
       ),
     ),
   );
@@ -146,8 +149,14 @@ class _ResourcesView extends StatefulWidget {
   /// therefore still holds one to clear.
   final bool hasRevealRequest;
 
+  /// Whether the mode was reached by a request to bring a record or a conflict's object into view,
+  /// of either kind. Only its value when the view is first built counts (the workspace takes a
+  /// request back as soon as the mode has taken it, and rebuilds the mode without), which the state
+  /// keeps.
+  final bool isReachedByReveal;
+
   /// Class constructor
-  const _ResourcesView({required this.hasRevealRequest});
+  const _ResourcesView({required this.hasRevealRequest, required this.isReachedByReveal});
 
   /// Create the [_ResourcesViewState] holding the state of the resources view.
   @override
@@ -165,10 +174,15 @@ class _ResourcesViewState extends State<_ResourcesView> {
     rightFraction: OcptWorkspaceDock.rightDefaultFraction,
   );
 
+  /// Whether the mode was reached by a request to reveal something, as it was when it was built: the
+  /// help does not open by itself over what the user came to see.
+  late final bool _isReachedByReveal;
+
   /// Tell the workspace that a reveal request was taken into account, so it applies only once.
   @override
   void initState() {
     super.initState();
+    _isReachedByReveal = widget.isReachedByReveal;
 
     if (widget.hasRevealRequest) {
       // The bloc already has the request — it was handed it at construction, above — so all that
@@ -209,7 +223,7 @@ class _ResourcesViewState extends State<_ResourcesView> {
         builder: (context, constraints) => OcptModeHelpHost(
           canOpenAutomatically: ocptResourcesCanOpenHelp(
             isReadOnly: state.isPreviewingVersion,
-            hasRevealRequest: widget.hasRevealRequest,
+            hasRevealRequest: _isReachedByReveal,
           ),
           pagesBuilder: (context) => ocptResourcesHelpPagesOf(
             context,

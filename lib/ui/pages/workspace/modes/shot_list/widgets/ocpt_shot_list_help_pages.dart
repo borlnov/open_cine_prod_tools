@@ -12,11 +12,15 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_f
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_page.dart';
 
 /// Tell whether the help of the shot list mode may open by itself: not under a read-only preview
-/// ([isReadOnly]), and only when the screenplay has a sequence ([hasSequence]), since without one
-/// the screen shows nothing of what the pages talk about. The help is then left for the next
-/// opening of the mode, and stays reachable from the menu.
-bool ocptShotListCanOpenHelp({required bool isReadOnly, required bool hasSequence}) =>
-    !isReadOnly && hasSequence;
+/// ([isReadOnly]), only when the screenplay has a sequence ([hasSequence]), since without one the
+/// screen shows nothing of what the pages talk about, and not when the mode was reached to bring
+/// something into view ([hasRevealRequest]), which has a place to go to. The help is then left for
+/// the next opening of the mode, and stays reachable from the menu.
+bool ocptShotListCanOpenHelp({
+  required bool isReadOnly,
+  required bool hasSequence,
+  required bool hasRevealRequest,
+}) => !isReadOnly && hasSequence && !hasRevealRequest;
 
 /// The drawing of a page: [child] at a fixed text size, away from the frame's edges.
 class _Framed extends StatelessWidget {

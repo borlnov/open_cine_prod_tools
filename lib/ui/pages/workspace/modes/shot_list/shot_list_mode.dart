@@ -137,7 +137,10 @@ class OcptShotListMode extends StatelessWidget {
     ],
     child: OcptShotListConflictHost(
       request: objectRevealRequest,
-      child: _ShotListView(hasRevealRequest: revealRequest != null),
+      child: _ShotListView(
+        hasRevealRequest: revealRequest != null,
+        isReachedByReveal: revealRequest != null || objectRevealRequest != null,
+      ),
     ),
   );
 }
@@ -153,8 +156,13 @@ class _ShotListView extends StatefulWidget {
   /// therefore still holds one to clear.
   final bool hasRevealRequest;
 
+  /// Whether the mode was reached to bring a set or a conflict's object into view, of either kind.
+  /// Only its value when the view is first built counts (the workspace takes a request back as soon
+  /// as the mode has taken it, and rebuilds the mode without), which the state keeps.
+  final bool isReachedByReveal;
+
   /// Class constructor
-  const _ShotListView({required this.hasRevealRequest});
+  const _ShotListView({required this.hasRevealRequest, required this.isReachedByReveal});
 
   /// Create the [_ShotListViewState] holding the state of the shot list view.
   @override
@@ -172,10 +180,15 @@ class _ShotListViewState extends State<_ShotListView> {
     rightFraction: OcptWorkspaceDock.rightDefaultFraction,
   );
 
+  /// Whether the mode was reached to reveal something, as it was when it was built: the help does
+  /// not open by itself over what the user came to see.
+  late final bool _isReachedByReveal;
+
   /// Tell the workspace that a reveal request was taken into account, so it applies only once.
   @override
   void initState() {
     super.initState();
+    _isReachedByReveal = widget.isReachedByReveal;
 
     if (widget.hasRevealRequest) {
       // The bloc was handed the request at construction: tell the workspace it was taken, here
@@ -218,6 +231,7 @@ class _ShotListViewState extends State<_ShotListView> {
               canOpenAutomatically: ocptShotListCanOpenHelp(
                 isReadOnly: state.isPreviewingVersion,
                 hasSequence: state.sequences.isNotEmpty,
+                hasRevealRequest: _isReachedByReveal,
               ),
               pagesBuilder: (context) => ocptShotListHelpPagesOf(context, isCompact: isCompact),
               child: OcptConflictsTabRequestListener(

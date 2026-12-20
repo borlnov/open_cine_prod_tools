@@ -130,7 +130,9 @@ class OcptBreakdownMode extends StatelessWidget {
     ],
     child: OcptBreakdownConflictHost(
       request: objectRevealRequest,
-      child: const OcptBreakdownViewEffects(child: _BreakdownView()),
+      child: OcptBreakdownViewEffects(
+        child: _BreakdownView(isReachedByReveal: objectRevealRequest != null),
+      ),
     ),
   );
 }
@@ -143,8 +145,13 @@ class OcptBreakdownMode extends StatelessWidget {
 /// divider is being dragged, without emitting a bloc state per frame. Mirrors
 /// `_ResourcesView`/`_ShotListView`.
 class _BreakdownView extends StatefulWidget {
+  /// Whether the mode was reached to bring a conflict's object into view. Only its value when the
+  /// view is first built counts (the workspace takes a request back as soon as the mode has taken
+  /// it, and rebuilds the mode without), which the state keeps.
+  final bool isReachedByReveal;
+
   /// Class constructor
-  const _BreakdownView();
+  const _BreakdownView({required this.isReachedByReveal});
 
   /// Create the [_BreakdownViewState] holding the state of the breakdown view.
   @override
@@ -161,6 +168,17 @@ class _BreakdownViewState extends State<_BreakdownView> {
     leftFraction: OcptWorkspaceDock.leftDefaultFraction,
     rightFraction: OcptWorkspaceDock.rightDefaultFraction,
   );
+
+  /// Whether the mode was reached to reveal something, as it was when it was built: the help does
+  /// not open by itself over what the user came to see.
+  late final bool _isReachedByReveal;
+
+  /// Keep what the mode was reached by.
+  @override
+  void initState() {
+    super.initState();
+    _isReachedByReveal = widget.isReachedByReveal;
+  }
 
   /// Flush the pending field edits of the bloc before the view leaves the tree.
   @override
@@ -193,6 +211,7 @@ class _BreakdownViewState extends State<_BreakdownView> {
         canOpenAutomatically: ocptBreakdownCanOpenHelp(
           isReadOnly: state.isPreviewingVersion,
           hasScene: state.scenes.isNotEmpty,
+          hasRevealRequest: _isReachedByReveal,
         ),
         pagesBuilder: ocptBreakdownHelpPagesOf,
         child: OcptConflictsTabRequestListener(

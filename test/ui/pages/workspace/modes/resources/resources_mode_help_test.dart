@@ -7,8 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/ocpt_conflict_go_to_request.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_object_place.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_candidate_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
@@ -87,18 +89,59 @@ void main() {
       expect(await seen(tester), isEmpty);
     });
 
-    testWidgets('not when the mode was reached by a request to reveal a record', (tester) async {
+    testWidgets('not when the mode was reached by a request to reveal a record, even once the '
+        'workspace has cleared it', (tester) async {
       await harness.propertiesManager.modeHelpAutomatic.store(true);
       final personId = await harness.seedPerson('Alice');
-      await harness.mount(
-        tester,
-        mode: OcptResourcesMode(
-          revealRequest: OcptResourcesRevealRequest(
-            tab: OcptResourcesTab.people,
-            recordId: personId,
+      tester.view.physicalSize = const Size(1600, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        harness.wrap(
+          OcptResourcesMode(
+            revealRequest: OcptResourcesRevealRequest(
+              tab: OcptResourcesTab.people,
+              recordId: personId,
+            ),
           ),
         ),
       );
+      // The workspace takes the request back as soon as the mode has taken it, and builds the mode
+      // again without it, which is what the mode sees by the time its loading ends.
+      await tester.pumpWidget(harness.wrap(const OcptResourcesMode()));
+      await harness.pumpUntil(tester, () => harness.isShown(find.text('Alice')));
+      await waitForNothing(tester);
+
+      expect(dialog, findsNothing);
+      expect(await seen(tester), isEmpty);
+    });
+
+    testWidgets('not when the mode was reached from a conflict, even once the workspace has '
+        'cleared the request', (tester) async {
+      await harness.propertiesManager.modeHelpAutomatic.store(true);
+      final personId = await harness.seedPerson('Alice');
+      tester.view.physicalSize = const Size(1600, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        harness.wrap(
+          OcptResourcesMode(
+            objectRevealRequest: OcptObjectRevealRequest(
+              request: OcptConflictGoToRequest(
+                tableName: 'people',
+                rowId: personId,
+                conflictId: 'c1',
+                mode: OcptWorkspaceMode.resources,
+                steps: [OcptPlaceStep(tableName: 'people', rowId: personId)],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(harness.wrap(const OcptResourcesMode()));
+      await harness.pumpUntil(tester, () => harness.isShown(find.text('Alice')));
       await waitForNothing(tester);
 
       expect(dialog, findsNothing);

@@ -7,11 +7,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/ocpt_conflict_go_to_request.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_object_place.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_scene_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_target_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/breakdown_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_category_legend.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_help_pages.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_match_row.dart';
@@ -118,6 +122,36 @@ void main() {
           )
           .okOrFail;
       await harness.mount(tester);
+      await waitForNothing(tester);
+
+      expect(dialog, findsNothing);
+      expect(await seen(tester), isEmpty);
+    });
+
+    testWidgets('not when the mode was reached from a conflict, even once the workspace has '
+        'cleared the request', (tester) async {
+      await harness.propertiesManager.modeHelpAutomatic.store(true);
+      tester.view.physicalSize = const Size(1800, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        harness.wrap(
+          const OcptBreakdownMode(
+            objectRevealRequest: OcptObjectRevealRequest(
+              request: OcptConflictGoToRequest(
+                tableName: 'scene_breakdowns',
+                rowId: 'sb-1',
+                conflictId: 'c1',
+                mode: OcptWorkspaceMode.breakdown,
+                steps: [OcptPlaceStep(tableName: 'scenes', rowId: 'unknown')],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(harness.wrap(const OcptBreakdownMode()));
+      await harness.pumpUntil(tester, () => harness.isShown(find.byType(OcptBreakdownScriptView)));
       await waitForNothing(tester);
 
       expect(dialog, findsNothing);

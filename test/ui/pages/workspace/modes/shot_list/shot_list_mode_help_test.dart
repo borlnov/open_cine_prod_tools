@@ -7,10 +7,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/ocpt_conflict_go_to_request.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_object_place.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_coverage_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_inspector_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_floor_plan_centre.dart';
@@ -106,6 +110,68 @@ void main() {
           )
           .okOrFail;
       await harness.mount(tester);
+      await waitForNothing(tester);
+
+      expect(dialog, findsNothing);
+      expect(await seen(tester), isEmpty);
+    });
+
+    testWidgets('not when the mode was reached to reveal a set, even once the workspace has '
+        'cleared the request', (tester) async {
+      await harness.propertiesManager.modeHelpAutomatic.store(true);
+      await harness.seedShots(1);
+      final setId = await harness.seedLinkedSet('KITCHEN');
+      final sceneId = (await harness.sceneIds()).first;
+      tester.view.physicalSize = const Size(1400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        harness.wrap(
+          OcptShotListMode(
+            revealRequest: OcptShotListRevealRequest(sceneId: sceneId, setId: setId),
+          ),
+        ),
+      );
+      // The workspace takes the request back as soon as the mode has taken it, and builds the mode
+      // again without it, which is what the mode sees by the time its loading ends.
+      await tester.pumpWidget(harness.wrap(const OcptShotListMode()));
+      await harness.pumpUntil(tester, () => harness.isShown(find.byType(OcptShotListTable)));
+      await waitForNothing(tester);
+
+      expect(dialog, findsNothing);
+      expect(await seen(tester), isEmpty);
+    });
+
+    testWidgets('not when the mode was reached from a conflict, even once the workspace has '
+        'cleared the request', (tester) async {
+      await harness.propertiesManager.modeHelpAutomatic.store(true);
+      final shotIds = await harness.seedShots(1);
+      final sceneId = (await harness.sceneIds()).first;
+      tester.view.physicalSize = const Size(1400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        harness.wrap(
+          OcptShotListMode(
+            objectRevealRequest: OcptObjectRevealRequest(
+              request: OcptConflictGoToRequest(
+                tableName: 'shots',
+                rowId: shotIds.single,
+                conflictId: 'c1',
+                mode: OcptWorkspaceMode.shotList,
+                steps: [
+                  OcptPlaceStep(tableName: 'scenes', rowId: sceneId),
+                  OcptPlaceStep(tableName: 'shots', rowId: shotIds.single),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(harness.wrap(const OcptShotListMode()));
+      await harness.pumpUntil(tester, () => harness.isShown(find.byType(OcptShotListTable)));
       await waitForNothing(tester);
 
       expect(dialog, findsNothing);
