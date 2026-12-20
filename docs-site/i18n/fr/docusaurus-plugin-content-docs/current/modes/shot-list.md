@@ -287,10 +287,11 @@ ou Échap, la ferme, et le mode ne montre alors plus l'aide de lui-même.
 
 - Cochez **Ne plus afficher l'aide à l'ouverture des modes** pour couper l'aide automatique de tous
   les modes.
-- **Aide de ce mode**, première entrée du menu **⋮** de la barre d'outils, la rouvre à tout moment.
+- **Aide de ce mode**, dans le menu **⋮** de la barre d'outils, la rouvre à tout moment.
 - Dans les réglages de l'application, l'interrupteur **Aide** remet l'aide automatique : chaque
   mode montre alors de nouveau son aide à sa prochaine ouverture.
 - Elle ne s'ouvre pas d'elle-même pendant que vous regardez une ancienne version, ni tant que le
-  scénario n'a aucune séquence ; elle attend l'ouverture suivante.
+  scénario n'a aucune séquence, ni quand vous arrivez d'un autre mode pour voir un décor ou un
+  objet précis ; elle attend l'ouverture suivante.
 
 Elle est gardée sur l'appareil, jamais dans le projet.

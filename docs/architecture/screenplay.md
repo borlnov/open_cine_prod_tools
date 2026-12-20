@@ -846,16 +846,23 @@ writing with Enter and Tab (smart Enter and the Tab cycle, with the way to choos
 keyboard), the type of a block, the notes and finding and laying out. They follow the window, read
 from the dialog's own context: the block type page names the toolbar dropdown on a wide window and
 the `Format` button on a compact one, and says nothing of a right click on a phone; the notes page
-is left out on a phone, where nothing offers to insert a note (the right click is the only way);
-the find page leaves `Page simulation` out on a phone, which has none. The first three pages say
-"in styled editing", since raw mode has neither the block type control nor the bubbles. The
-drawings are the real widgets (`OcptEditorBlockTypeDropdown`, `OcptEditorFormatMenuButton`,
-`OcptFountainNoteMarker`, `OcptNoteCard`, `OcptToolbarMenuItemLabel`, popup menu items) over a
-white Courier sheet (`OcptEditorHelpSheet`), inside `OcptModeHelpFixedText`, which keeps a picture
-at the size it was laid out for whatever the system's text size.
+is left out on a phone, where nothing offers to insert a note (the right click is the only way); the
+find page leaves `Page simulation` out on a phone, which has none. The three pages after the first
+describe styled editing, since raw mode has neither the block type control, nor the bubbles, nor the
+right-click menu: above a phone's width, where raw mode exists, the first page ends with a sentence
+saying so (`editorHelpStyledEditingSentence`), and the notes page opens with "with a mouse", since
+only a right click inserts a note. On a compact layout the block type page names the `Format` button
+by its place and its icon, an underlined A. The drawings are the real widgets
+(`OcptEditorBlockTypeDropdown`, `OcptEditorFormatMenuButton`, `OcptFountainNoteMarker`,
+`OcptNoteCard`, `OcptToolbarMenuItemLabel`, popup menu items) over a white Courier sheet
+(`OcptEditorHelpSheet`), inside `OcptModeHelpFramed`, which keeps a picture at the size it was laid
+out for whatever the system's text size and cuts it to the rounded frame.
 
-`ocptEditorCanOpenHelp` refuses only the read-only preview. The entry `Help for this mode` is the
-first of the `⋮` menu, whose other entries move after it. `editor_page_help_test.dart` makes each
-gesture of the pages in the mounted page (Enter, Tab, the dropdown, the Format menu, the right
-click and the bubble, the menu entries); the editor scenario harnesses turn the automatic help off
-in their set-up.
+`ocptEditorCanOpenHelp` refuses the read-only preview and raw editing: the help does not open by
+itself while the raw Fountain text is the live surface (the remembered mode, which a phone
+overrides), and waits, the mode unseen, for an opening in styled editing. The entry `Help for this
+mode` is the first of the `⋮` menu, whose other entries move after it. `editor_page_help_test.dart`
+makes each gesture of the pages in the mounted page (Enter, Tab, the dropdown, the Format menu, the
+right click and the bubble, the menu entries, each of which is pressed), and mounts the page in raw
+editing and under a preview to check that nothing opens; the editor scenario harnesses turn the
+automatic help off in their set-up.

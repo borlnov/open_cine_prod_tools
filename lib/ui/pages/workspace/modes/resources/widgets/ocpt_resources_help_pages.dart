@@ -4,12 +4,13 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_tab.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_help_cast_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_help_lists_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_help_role_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_help_unavailable_drawing.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_fixed_text.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_framed.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_page.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
 
@@ -20,32 +21,18 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.da
 bool ocptResourcesCanOpenHelp({required bool isReadOnly, required bool hasRevealRequest}) =>
     !isReadOnly && !hasRevealRequest;
 
-/// The drawing of a page: [child] at a fixed text size, away from the frame's edges.
-class _Framed extends StatelessWidget {
-  /// The drawing.
-  final Widget child;
-
-  /// Class constructor
-  const _Framed({required this.child});
-
-  /// Build the drawing under a text scaler that does not scale, with an inner margin.
-  @override
-  Widget build(BuildContext context) => OcptModeHelpFixedText(
-    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), child: child),
-  );
-}
-
 /// Make the four pages of the help of the resources mode: the four lists, the roles that come from
 /// the screenplay, choosing an actor among the candidates, and the unavailabilities.
 ///
-/// [context] is the context of the dialog. [isCompact] tells whether the mode is laid out
-/// compactly, where the lists are in a panel closed at first.
-List<OcptModeHelpPage> ocptResourcesHelpPagesOf(BuildContext context, {required bool isCompact}) {
+/// [context] is the context of the dialog, whose width is the one of the window: it says whether
+/// the mode is laid out compactly, where the lists are in a panel closed at first.
+List<OcptModeHelpPage> ocptResourcesHelpPagesOf(BuildContext context) {
   final tr = Tr.of(context);
+  final isCompact = ocptIsCompactWidth(MediaQuery.sizeOf(context).width);
 
   return [
     OcptModeHelpPage(
-      drawing: _Framed(child: OcptResourcesHelpListsDrawing(isCompact: isCompact)),
+      drawing: OcptModeHelpFramed(child: OcptResourcesHelpListsDrawing(isCompact: isCompact)),
       title: tr.resourcesHelpListsTitle,
       body: isCompact
           ? tr.resourcesHelpListsCompactBody
@@ -57,20 +44,21 @@ List<OcptModeHelpPage> ocptResourcesHelpPagesOf(BuildContext context, {required 
             ),
     ),
     OcptModeHelpPage(
-      drawing: const _Framed(child: OcptResourcesHelpRoleDrawing()),
+      drawing: const OcptModeHelpFramed(child: OcptResourcesHelpRoleDrawing()),
       title: tr.resourcesHelpRolesTitle,
       body: tr.resourcesHelpRolesBody(ocptResourcesTabLabel(tr, OcptResourcesTab.roles)),
     ),
     OcptModeHelpPage(
-      drawing: const _Framed(child: OcptResourcesHelpCastDrawing()),
+      drawing: const OcptModeHelpFramed(child: OcptResourcesHelpCastDrawing()),
       title: tr.resourcesHelpCastTitle,
       body: tr.resourcesHelpCastBody(
+        ocptResourcesTabLabel(tr, OcptResourcesTab.people),
         tr.resourcesRoleCandidatesCardTitle,
         tr.resourcesRoleCandidateStatusRetained,
       ),
     ),
     OcptModeHelpPage(
-      drawing: const _Framed(child: OcptResourcesHelpUnavailableDrawing()),
+      drawing: const OcptModeHelpFramed(child: OcptResourcesHelpUnavailableDrawing()),
       title: tr.resourcesHelpUnavailableTitle,
       body: tr.resourcesHelpUnavailableBody(tr.resourcesAddUnavailabilityAction),
     ),

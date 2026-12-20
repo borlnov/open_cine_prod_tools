@@ -59,7 +59,8 @@ by hand in Resources, with no tag): the inspector asks you about that as a separ
 
 Clicking a scene's heading in the script shows its **breakdown sheet** in the Inspector on the
 right: its counts, its status, the elements still to find, and its tagged targets. Picking a scene
-in the list on the left only selects it, and leaves the Inspector as it is.
+in the list on the left does not open the Inspector; if it already shows a scene's sheet, it moves
+to the one you pick.
 
 At the top sits the **sets row**, the one part of the sheet that is not about tagging. It is where
 you say **which décor a scene is shot in**, without having to tag a passage:
@@ -106,11 +107,10 @@ sheet and its state, and the legend and the recap. **Skip** or **Done**, or Esca
 the mode is then not shown the help again by itself.
 
 - Tick **Don't show the help when a mode opens** to turn the automatic help off for every mode.
-- **Help for this mode**, the first entry of the **⋮** menu of the toolbar, opens it again at any
-  time.
+- **Help for this mode**, in the **⋮** menu of the toolbar, opens it again at any time.
 - In the app settings, the **Help** switch turns the automatic help back on: each mode then shows
   its help again the next time you open it.
 - It does not open by itself while you look at an old version, nor while the screenplay has no
-  scene; it waits for the next opening.
+  scene, nor when you arrive from a conflict to see a given object; it waits for the next opening.
 
 This is kept on the device, never in the project.

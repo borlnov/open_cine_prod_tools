@@ -258,6 +258,34 @@ void main() {
       });
     }
 
+    testWidgets('a press on a row opens the shot again after the drawer was closed, at 700', (
+      tester,
+    ) async {
+      await harness.seedShots(2);
+      await harness.mount(tester, size: _compact);
+      final tr = harness.trOf(tester);
+
+      await harness.tapRow(tester, 0);
+      expect(find.byType(OcptShotInspectorPanel), findsOneWidget);
+
+      // The dimmed area beside the drawer closes it.
+      await tester.tapAt(const Offset(30, 500));
+      await tester.pumpAndSettle();
+      expect(find.byType(OcptShotInspectorPanel), findsNothing);
+
+      final code = tester.widget<OcptShotListRow>(find.byType(OcptShotListRow).at(1)).shot.code;
+      await harness.tapRow(tester, 1);
+      expect(find.byType(OcptShotInspectorPanel), findsOneWidget);
+      expect(harness.inspectorHeader(tr, code), findsOneWidget);
+
+      // The toolbar button closes it as well, and a third press opens it again.
+      await tester.tap(find.byTooltip(tr.workspaceToggleRightDockTooltip));
+      await tester.pumpAndSettle();
+      expect(find.byType(OcptShotInspectorPanel), findsNothing);
+      await harness.tapRow(tester, 0);
+      expect(find.byType(OcptShotInspectorPanel), findsOneWidget);
+    });
+
     testWidgets('the table itself holds no field to type in', (tester) async {
       await harness.seedShots(2);
       await harness.mount(tester);
@@ -300,6 +328,89 @@ void main() {
     }
   });
 
+  group('page 3: what a press on a covered word and a sound-only take do', () {
+    testWidgets('a press on a word this shot covers removes its range', (tester) async {
+      await harness.seedShots(1);
+      await harness.mount(tester, theme: ocpt_theme.ocptTheme.darkThemeData);
+      final tr = harness.trOf(tester);
+      await openInspector(tester);
+      await harness.scrollInspectorTo(tester, find.text(tr.shotListCoverageSelectAction));
+      await tester.tap(find.text(tr.shotListCoverageSelectAction));
+      await tester.pumpAndSettle();
+      final inDialog = find.byType(OcptShotCoverageDialog);
+
+      await tester.tap(find.descendant(of: inDialog, matching: find.text('SAM ')).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: inDialog, matching: find.text('enters.')).first);
+      await tester.pumpAndSettle();
+      expect((await readShots()).single.coverageRanges, hasLength(1));
+
+      await tester.tap(find.descendant(of: inDialog, matching: find.text('SAM ')).first);
+      await tester.pumpAndSettle();
+
+      expect((await readShots()).single.coverageRanges, isEmpty);
+    });
+
+    testWidgets('a sound-only take has no coverage section to press', (tester) async {
+      await harness.mount(tester);
+      final tr = harness.trOf(tester);
+      await tester.tap(find.text(tr.shotListAddAction));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(tr.shotListAddSoundOnlyMenuItem));
+      await tester.pumpAndSettle();
+      expect((await readShots()).single.isSoundOnly, isTrue);
+
+      await harness.tapRow(tester, 0);
+
+      expect(find.byType(OcptShotInspectorPanel), findsOneWidget);
+      expect(find.text(tr.shotListInspectorCoverageSectionTitle), findsNothing);
+      expect(find.text(tr.shotListCoverageSelectAction), findsNothing);
+    });
+  });
+
+  group('the pages follow a window resized with the help open', () {
+    testWidgets('a wide window narrowed has three pages and the compact words', (tester) async {
+      await harness.seedShots(1);
+      await harness.mount(tester);
+      final tr = harness.trOf(tester);
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(tr.modeHelpMenuEntry));
+      await tester.pumpAndSettle();
+      expect(dialog, findsOneWidget);
+      expect(
+        find.text(
+          tr.shotListHelpAddBody(
+            tr.shotListAddAction,
+            tr.shotListAddShotMenuItem,
+            tr.shotListAddSoundOnlyMenuItem,
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      tester.view.physicalSize = _compact;
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.text(
+          tr.shotListHelpAddCompactBody(
+            tr.shotListAddAction,
+            tr.shotListAddShotMenuItem,
+            tr.shotListAddSoundOnlyMenuItem,
+          ),
+        ),
+        findsOneWidget,
+      );
+      for (var turn = 0; turn < 2; turn++) {
+        await tester.tap(find.text(tr.modeHelpNextAction));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text(tr.modeHelpDoneAction), findsOneWidget);
+    });
+  });
+
   group('page 4: the board and the floor plans', () {
     testWidgets('a wide window offers both, and they replace the table', (tester) async {
       await harness.seedShots(1);
@@ -323,14 +434,17 @@ void main() {
       expect(find.text(tr.shotListFloorPlanSegmentLabel), findsNothing);
       expect(find.byType(OcptShotListTable), findsOneWidget);
       final context = tester.element(find.byType(OcptShotListTable));
-      expect(ocptShotListHelpPagesOf(context, isCompact: true), hasLength(3));
-      expect(ocptShotListHelpPagesOf(context, isCompact: false), hasLength(4));
+      expect(ocptShotListHelpPagesOf(context), hasLength(3));
+
+      await harness.mount(tester);
+      expect(ocptShotListHelpPagesOf(tester.element(find.byType(OcptShotListTable))), hasLength(4));
     });
   });
 
   group('the room', () {
     const sizes = <String, Size>{
       'a 360 x 640 phone': Size(360, 640),
+      'a window of 700 px': Size(700, 900),
       'a tablet': Size(900, 700),
       'a PC': Size(1400, 900),
     };
@@ -359,8 +473,7 @@ void main() {
                 builder: (context) => TextButton(
                   onPressed: () => OcptModeHelpDialog.show(
                     context,
-                    pagesBuilder: (context) =>
-                        ocptShotListHelpPagesOf(context, isCompact: isCompact),
+                    pagesBuilder: ocptShotListHelpPagesOf,
                     isAutomatic: true,
                     onAutomaticChanged: (_) {},
                   ),

@@ -66,19 +66,23 @@ class OcptBreakdownHelpLegendDrawing extends StatelessWidget {
             onShowAllRequested: () {},
           ),
         ),
-        OcptViewSwitch<OcptBreakdownCentreView>(
-          value: OcptBreakdownCentreView.recap,
-          onChanged: (view) {},
-          segments: [
-            OcptViewSwitchSegment(
-              value: OcptBreakdownCentreView.script,
-              label: tr.breakdownHeaderScriptSegmentLabel,
-            ),
-            OcptViewSwitchSegment(
-              value: OcptBreakdownCentreView.recap,
-              label: tr.breakdownHeaderRecapSegmentLabel,
-            ),
-          ],
+        // Scaled down on a window too narrow for its two labels side by side.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: OcptViewSwitch<OcptBreakdownCentreView>(
+            value: OcptBreakdownCentreView.recap,
+            onChanged: (view) {},
+            segments: [
+              OcptViewSwitchSegment(
+                value: OcptBreakdownCentreView.script,
+                label: tr.breakdownHeaderScriptSegmentLabel,
+              ),
+              OcptViewSwitchSegment(
+                value: OcptBreakdownCentreView.recap,
+                label: tr.breakdownHeaderRecapSegmentLabel,
+              ),
+            ],
+          ),
         ),
       ],
     );

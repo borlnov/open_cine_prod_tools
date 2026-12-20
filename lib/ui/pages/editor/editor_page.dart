@@ -357,7 +357,10 @@ class _EditorViewState extends State<_EditorView> {
               final workspaceState = context.watch<OcptWorkspaceBloc>().state;
 
               return OcptModeHelpHost(
-                canOpenAutomatically: ocptEditorCanOpenHelp(isReadOnly: isReadOnly),
+                canOpenAutomatically: ocptEditorCanOpenHelp(
+                  isReadOnly: isReadOnly,
+                  isRawMode: isRawMode,
+                ),
                 pagesBuilder: ocptEditorHelpPagesOf,
                 child: OcptConflictsTabRequestListener(
                   onRequested: () => context.read<OcptEditorBloc>().add(
@@ -543,12 +546,12 @@ class _EditorViewState extends State<_EditorView> {
   /// and replace, find, find and replace, the page-simulation and scene-numbers toggles, page
   /// setup, title page, and resetting the panel layout.
   ///
-  /// `Undo` and `Redo` come first, the way an edit menu always states them, and each is *withheld*
-  /// rather than shown disabled when the active editing surface has nothing left to take back or
-  /// put back (see [_historyAvailability]) — the repository rule every read-only affordance
-  /// already follows. They act on whichever surface is showing, never on a mode of their own: a
-  /// menu whose entries answered in only one of the two editing modes would be worse than no menu
-  /// at all.
+  /// The help of the mode comes first, then `Undo` and `Redo`, the way an edit menu states them;
+  /// each of the two is *withheld* rather than shown disabled when the active editing surface has
+  /// nothing left to take back or put back (see [_historyAvailability]) — the repository rule every
+  /// read-only affordance already follows. They act on whichever surface is showing, never on a
+  /// mode of their own: a menu whose entries answered in only one of the two editing modes would be
+  /// worse than no menu at all.
   ///
   /// Finding and replacing are two entries rather than one, each opening the bar the way its own
   /// shortcut does — on the find row alone, or with the replace row unfolded — since looking

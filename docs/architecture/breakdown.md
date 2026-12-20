@@ -225,21 +225,26 @@ of an object a conflict is about (through its nearest live sequence) on a reques
 ## The help
 
 The mode has help pages (the common mechanism is in `foundations.md`, "The help of a mode").
-`ocptBreakdownHelpPagesOf` (`lib/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_help_pages.dart`)
-builds four, the same on every width: tagging a passage with a first then a last click (the same
-word twice for a single word), the popover that links an existing match or creates an element by
-category, the sequence sheet opened by the heading in the script and its three states, and the
-legend with the `Recap` view. The drawings are the mode's own widgets over invented data
-(`ocpt_breakdown_help_sample.dart`): `OcptBreakdownScriptBlock` for the words, anchored then ranged,
-`OcptBreakdownSceneHeadingBlock` and `OcptBreakdownChoiceChip`, `OcptBreakdownCategoryLegend` and
-`OcptViewSwitch`, and, for the popover, `OcptBreakdownMatchRow` and
-`OcptBreakdownPopoverCategoryChip`, extracted from the popover for the purpose. The real popover is
-stateful, takes the focus and is taller than a drawing, so the drawing is a small window made of
-those rows.
+`ocptBreakdownHelpPagesOf`
+(`lib/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_help_pages.dart`) builds four,
+worded for the layout the width of the dialog's context calls for: tagging a passage with a first
+then a last click (the same word twice for a single word), the popover that links an existing match
+or creates an element by category, the sequence sheet opened by the heading in the script and its
+three states, and the legend with the `Recap` view (on a compact layout, where the scene list and
+its legend are in a left panel closed at first, the page says to open that panel). The drawings are
+the mode's own widgets over invented data (`ocpt_breakdown_help_sample.dart`):
+`OcptBreakdownScriptBlock` for the words, anchored then ranged, `OcptBreakdownSceneHeadingBlock` and
+`OcptBreakdownChoiceChip`, `OcptBreakdownCategoryLegend` and `OcptViewSwitch`, and, for the popover,
+`OcptBreakdownMatchRow` and `OcptBreakdownPopoverCategoryChip`, extracted from the popover for the
+purpose. The real popover is stateful, takes the focus and is taller than a drawing, so the drawing
+is a small window made of those rows.
 
-`ocptBreakdownCanOpenHelp` refuses a read-only preview and a screenplay with no sequence, where the
-screen shows none of what the pages talk about; the help stays reachable from the first entry of
+`ocptBreakdownCanOpenHelp` refuses a read-only preview, a screenplay with no sequence, where the
+screen shows none of what the pages talk about, and a mode reached to reveal a conflict's object,
+which the view latches at its first build since the workspace clears the request at once; the help
+stays reachable from the first entry of
 the `⋮` menu, which the reset of the panel layout follows. `breakdown_mode_help_test.dart` makes
 each gesture in the mounted mode, wide and compact (the two clicks, a match, a category, the
-heading, the state chips, the legend row, the recap switch); the breakdown scenario harnesses turn
+heading, the state chips, the legend row and the colour that leaves the script, the recap switch);
+the breakdown scenario harnesses turn
 the automatic help off in their set-up.

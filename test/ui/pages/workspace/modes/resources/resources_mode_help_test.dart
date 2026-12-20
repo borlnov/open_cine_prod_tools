@@ -246,6 +246,62 @@ void main() {
     });
   });
 
+  group('page 3: the card offers a person only once the address book holds one', () {
+    testWidgets('a role of a new project has no one to add, and the drawing shows the control', (
+      tester,
+    ) async {
+      await harness.seedRole('Ghost');
+      await harness.mount(tester);
+      final tr = harness.trOf(tester);
+
+      await harness.openTab(tester, tr.resourcesTabRoles);
+      await harness.tap(tester, find.text('Ghost'));
+      expect(find.text(tr.resourcesRoleCandidatesCardTitle), findsOneWidget);
+      expect(find.text(tr.resourcesAddCandidateToRoleAction), findsNothing);
+
+      final pages = ocptResourcesHelpPagesOf(tester.element(find.byType(OcptResourcesMode)));
+      expect(
+        pages[2].body,
+        tr.resourcesHelpCastBody(
+          tr.resourcesTabPeople,
+          tr.resourcesRoleCandidatesCardTitle,
+          tr.resourcesRoleCandidateStatusRetained,
+        ),
+      );
+    });
+
+    testWidgets('the drawing of the page shows the control that adds a candidate', (tester) async {
+      await harness.mount(tester);
+      final tr = harness.trOf(tester);
+      await harness.tap(tester, find.byIcon(Icons.more_vert));
+      await harness.tap(tester, find.text(tr.modeHelpMenuEntry));
+      for (var turn = 0; turn < 2; turn++) {
+        await harness.tap(tester, find.text(tr.modeHelpNextAction));
+      }
+
+      expect(
+        find.descendant(of: dialog, matching: find.text(tr.resourcesAddCandidateToRoleAction)),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('the pages follow a window resized with the help open', () {
+    testWidgets('a wide window narrowed has the compact words for the lists', (tester) async {
+      await harness.mount(tester);
+      final tr = harness.trOf(tester);
+      await harness.tap(tester, find.byIcon(Icons.more_vert));
+      await harness.tap(tester, find.text(tr.modeHelpMenuEntry));
+      expect(find.text(tr.resourcesHelpListsCompactBody), findsNothing);
+
+      tester.view.physicalSize = _compact;
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text(tr.resourcesHelpListsCompactBody), findsOneWidget);
+    });
+  });
+
   group('page 4: the unavailabilities', () {
     testWidgets('the button of the person sheet records a day they cannot work', (tester) async {
       final aliceId = await harness.seedPerson('Alice', lastName: 'Smith');
@@ -265,6 +321,7 @@ void main() {
   group('the room', () {
     const sizes = <String, Size>{
       'a 360 x 640 phone': Size(360, 640),
+      'a window of 700 px': Size(700, 900),
       'a tablet': Size(900, 700),
       'a PC': Size(1400, 900),
     };
@@ -278,7 +335,6 @@ void main() {
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
-          final isCompact = ocptIsCompactWidth(entry.value.width);
           await tester.pumpWidget(
             MaterialApp(
               theme: ocpt_theme.ocptTheme.darkThemeData,
@@ -293,8 +349,7 @@ void main() {
                 builder: (context) => TextButton(
                   onPressed: () => OcptModeHelpDialog.show(
                     context,
-                    pagesBuilder: (context) =>
-                        ocptResourcesHelpPagesOf(context, isCompact: isCompact),
+                    pagesBuilder: ocptResourcesHelpPagesOf,
                     isAutomatic: true,
                     onAutomaticChanged: (_) {},
                   ),

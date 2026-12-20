@@ -163,18 +163,18 @@ into the same folder is not overwritten.
 
 The first time you open the Screenplay mode on a device, a short help opens by itself: four pages
 you swipe through (or step with **Previous** / **Next**, or the arrow keys), on writing with Enter
-and Tab, the type of a block, the notes and finding and laying out. A phone has three: nothing
-there offers to insert a note, and its page simulation and right click do not exist. The wording
-follows your window: the block type is the toolbar's dropdown on a wide window and the **Format**
-button on a narrower one. **Skip** or **Done**, or Escape, closes it, and the mode is then not shown
-the help again by itself.
+and Tab, the type of a block, the notes and finding and laying out. A window of 600 px or less, a
+phone's, has three: the notes page is left out, and the find page does not name the page simulation.
+The three pages after the first describe styled editing, and the first says so where raw editing
+exists. The wording follows your window, also when you resize it with the help open: the block type
+is the toolbar's dropdown on a wide window and the **Format** button on a narrower one. **Skip** or
+**Done**, or Escape, closes it, and the mode is then not shown the help again by itself.
 
 - Tick **Don't show the help when a mode opens** to turn the automatic help off for every mode.
-- **Help for this mode**, the first entry of the **⋮** menu of the toolbar, opens it again at any
-  time.
+- **Help for this mode**, in the **⋮** menu of the toolbar, opens it again at any time.
 - In the app settings, the **Help** switch turns the automatic help back on: each mode then shows
   its help again the next time you open it.
-- It does not open by itself while you look at an old version; it waits for the next opening. An
-  empty screenplay does not prevent it.
+- It does not open by itself while you look at an old version, nor while the raw Fountain text is
+  shown; it waits for the next opening. An empty screenplay does not prevent it.
 
 This is kept on the device, never in the project.

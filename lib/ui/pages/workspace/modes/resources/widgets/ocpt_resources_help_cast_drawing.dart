@@ -20,47 +20,17 @@ class OcptResourcesHelpCastDrawing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
-    final person = OcptPerson(
+    final person = _personOf(
       id: "help-person",
       firstName: tr.resourcesHelpSampleFirstName,
       lastName: tr.resourcesHelpSampleLastName,
-      email: "",
-      phone: "",
-      addressLine1: "",
-      addressLine2: "",
-      postalCode: "",
-      city: "",
-      region: "",
-      country: "",
-      colorIndex: 0,
-      birthDate: null,
-      minorNotes: "",
-      maxDailyPresenceMinutes: null,
-      isTransportAutonomous: null,
-      accommodationNotes: "",
-      travelNotes: "",
-      dietaryNotes: "",
-      allergies: "",
-      measurementHeight: "",
-      measurementChest: "",
-      measurementWaist: "",
-      measurementHips: "",
-      sizeTop: "",
-      sizeBottom: "",
-      sizeShoes: "",
-      hmcNotes: "",
-      imageRightsStatus: OcptImageRightsStatus.notApplicable,
-      imageRightsDate: null,
-      imageRightsAssetId: null,
-      photoAssetId: null,
-      photo: null,
-      imageRightsDocument: null,
-      notes: "",
-      commuteKmMilli: null,
-      mileageRateId: null,
-      positions: const [],
-      skills: const [],
-      unavailabilities: const [],
+    );
+    // Somebody of the address book who is not a candidate yet, so that the card offers the control
+    // that adds one, as it does as soon as the address book holds anybody else.
+    final other = _personOf(
+      id: "help-other-person",
+      firstName: tr.resourcesHelpSampleOtherFirstName,
+      lastName: tr.resourcesHelpSampleOtherLastName,
     );
 
     return OcptRoleSheetCandidatesCard(
@@ -74,7 +44,7 @@ class OcptResourcesHelpCastDrawing extends StatelessWidget {
           notes: "",
         ),
       ],
-      people: const [],
+      people: [person, other],
       notesValueOf: (_) => "",
       onCandidateAdded: (_) {},
       onStatusChanged: (_, _) {},
@@ -83,4 +53,49 @@ class OcptResourcesHelpCastDrawing extends StatelessWidget {
       onCandidateRemoveRequested: (_) {},
     );
   }
+
+  /// Build a sample person named [firstName] [lastName], who has nothing else filled in.
+  OcptPerson _personOf({required String id, required String firstName, required String lastName}) =>
+      OcptPerson(
+        id: id,
+        firstName: firstName,
+        lastName: lastName,
+        email: "",
+        phone: "",
+        addressLine1: "",
+        addressLine2: "",
+        postalCode: "",
+        city: "",
+        region: "",
+        country: "",
+        colorIndex: 0,
+        birthDate: null,
+        minorNotes: "",
+        maxDailyPresenceMinutes: null,
+        isTransportAutonomous: null,
+        accommodationNotes: "",
+        travelNotes: "",
+        dietaryNotes: "",
+        allergies: "",
+        measurementHeight: "",
+        measurementChest: "",
+        measurementWaist: "",
+        measurementHips: "",
+        sizeTop: "",
+        sizeBottom: "",
+        sizeShoes: "",
+        hmcNotes: "",
+        imageRightsStatus: OcptImageRightsStatus.notApplicable,
+        imageRightsDate: null,
+        imageRightsAssetId: null,
+        photoAssetId: null,
+        photo: null,
+        imageRightsDocument: null,
+        notes: "",
+        commuteKmMilli: null,
+        mileageRateId: null,
+        positions: const [],
+        skills: const [],
+        unavailabilities: const [],
+      );
 }

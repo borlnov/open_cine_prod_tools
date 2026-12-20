@@ -35,6 +35,7 @@ class OcptEditorHelpTypingDrawing extends StatelessWidget {
                 typeLabel: ocptFountainLineTypeLabel(tr, FountainLineType.character),
                 text: tr.editorHelpSampleCharacter,
                 indent: 70,
+                trailing: enter,
               ),
               OcptEditorHelpLine(
                 typeLabel: ocptFountainLineTypeLabel(tr, FountainLineType.dialogue),
@@ -45,7 +46,6 @@ class OcptEditorHelpTypingDrawing extends StatelessWidget {
               OcptEditorHelpLine(
                 typeLabel: ocptFountainLineTypeLabel(tr, FountainLineType.action),
                 text: tr.editorHelpSampleAction,
-                trailing: enter,
               ),
             ],
           ),

@@ -17,12 +17,15 @@ import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_fountain_
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_fountain_note_marker.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_styled_note_popover.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_block_type_dropdown.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_find_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_help_pages.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_source_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_note_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_dialog.dart';
 import 'package:super_editor/super_editor.dart';
 import 'package:super_editor/super_editor_test.dart';
 
+import '../../../ocpt_result_expectations.dart';
 import 'editor_page_scenarios_test_doubles.dart';
 import 'super_editor/ocpt_styled_screenplay_editor_test_doubles.dart';
 
@@ -90,9 +93,16 @@ void main() {
     return await harness.propertiesManager.modeHelpSeenModes.load() ?? const {};
   }
 
+  /// Let the real event loop go on for a while, to prove that nothing opens.
+  Future<void> waitForNothing(WidgetTester tester) async {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+  }
+
   group('the help opens by itself', () {
     testWidgets('once, the first time, and not again at the next opening', (tester) async {
       await harness.propertiesManager.modeHelpAutomatic.store(true);
+      await harness.propertiesManager.editorMode.store(OcptEditorMode.styled);
       await harness.mount(tester);
       await harness.pumpUntil(tester, () => dialog.evaluate().isNotEmpty);
 
@@ -111,6 +121,7 @@ void main() {
 
     testWidgets('on an empty screenplay too', (tester) async {
       await harness.propertiesManager.modeHelpAutomatic.store(true);
+      await harness.propertiesManager.editorMode.store(OcptEditorMode.styled);
       await harness.seedScreenplay('');
       await harness.mount(tester);
       await harness.pumpUntil(tester, () => dialog.evaluate().isNotEmpty);
@@ -118,9 +129,50 @@ void main() {
       expect(dialog, findsOneWidget);
     });
 
-    testWidgets('never under a read-only preview', (tester) async {
-      expect(ocptEditorCanOpenHelp(isReadOnly: true), isFalse);
-      expect(ocptEditorCanOpenHelp(isReadOnly: false), isTrue);
+    testWidgets('not under a read-only preview, which leaves the mode unseen', (tester) async {
+      await harness.propertiesManager.modeHelpAutomatic.store(true);
+      final version = await harness.projectsManager
+          .createProjectVersion(name: 'v1', note: '')
+          .maybeValueOrFail;
+      expect((await harness.projectsManager.previewVersion(version!.id)).status.isSuccess, isTrue);
+      await harness.mount(tester);
+      await waitForNothing(tester);
+
+      expect(dialog, findsNothing);
+      expect(await seen(tester), isEmpty);
+    });
+
+    for (final size in [_wide, _compact]) {
+      testWidgets('not while the raw Fountain text is shown, at ${size.width.toInt()}', (
+        tester,
+      ) async {
+        await harness.propertiesManager.modeHelpAutomatic.store(true);
+        await harness.propertiesManager.editorMode.store(OcptEditorMode.raw);
+        await harness.mount(tester, size: size);
+        await waitForNothing(tester);
+
+        expect(find.byType(OcptEditorSourceField), findsOneWidget);
+        expect(dialog, findsNothing);
+        expect(await seen(tester), isEmpty);
+      });
+    }
+
+    testWidgets('on a phone, which shows styled editing whatever mode is remembered', (
+      tester,
+    ) async {
+      await harness.propertiesManager.modeHelpAutomatic.store(true);
+      await harness.propertiesManager.editorMode.store(OcptEditorMode.raw);
+      await harness.mount(tester, size: _phone);
+      await harness.pumpUntil(tester, () => dialog.evaluate().isNotEmpty);
+
+      expect(find.byType(OcptEditorSourceField), findsNothing);
+      expect(dialog, findsOneWidget);
+    });
+
+    testWidgets('the predicate says no to a preview and to raw editing', (tester) async {
+      expect(ocptEditorCanOpenHelp(isReadOnly: true, isRawMode: false), isFalse);
+      expect(ocptEditorCanOpenHelp(isReadOnly: false, isRawMode: true), isFalse);
+      expect(ocptEditorCanOpenHelp(isReadOnly: false, isRawMode: false), isTrue);
     });
 
     testWidgets('and the entry of the menu, the first one, opens it again', (tester) async {
@@ -140,6 +192,18 @@ void main() {
   });
 
   group('page 1: Enter and Tab', () {
+    for (final (size, isSaid) in [(_wide, true), (_compact, true), (_phone, false)]) {
+      testWidgets('says the three pages are about styled editing only where raw editing exists, '
+          'at ${size.width.toInt()}', (tester) async {
+        await mountStyled(tester, size);
+        final tr = harness.trOf(tester);
+        final pages = ocptEditorHelpPagesOf(tester.element(find.byType(Scaffold).first));
+
+        expect(pages.first.body.contains(tr.editorHelpStyledEditingSentence), isSaid);
+        expect(pages.first.body.contains('Without a keyboard'), isFalse);
+      });
+    }
+
     testWidgets('Enter at the end of a character name starts the dialogue', (tester) async {
       await mountStyled(tester, _wide);
       final sarah = nodeWith('SARAH');
@@ -284,21 +348,37 @@ void main() {
   });
 
   group('page 4: finding and laying out', () {
-    testWidgets('the menu has every entry the wide words name', (tester) async {
+    testWidgets('the entries of the menu find, replace, simulate pages, set up the page and the '
+        'title page', (tester) async {
       await mountStyled(tester, _wide);
       final tr = harness.trOf(tester);
-      await tester.tap(find.byType(PopupMenuButton<void>));
-      await tester.pumpAndSettle();
 
-      for (final label in [
-        tr.editorFindAction,
-        tr.editorFindAndReplaceAction,
-        tr.editorTogglePageSimulationAction,
-        tr.editorPageSetupAction,
-        tr.editorTitlePageAction,
-      ]) {
-        expect(find.text(label), findsOneWidget, reason: label);
-      }
+      await harness.tapOverflowEntry(tester, tr.editorFindAction);
+      expect(
+        find.descendant(of: find.byType(OcptEditorFindBar), matching: find.byType(TextField)),
+        findsOneWidget,
+      );
+
+      await harness.tapOverflowEntry(tester, tr.editorFindAndReplaceAction);
+      expect(
+        find.descendant(of: find.byType(OcptEditorFindBar), matching: find.byType(TextField)),
+        findsNWidgets(2),
+      );
+
+      final isSimulated = await harness.propertiesManager.isPageSimulationEnabled.load();
+      await harness.tapOverflowEntry(tester, tr.editorTogglePageSimulationAction);
+      expect(
+        await harness.propertiesManager.isPageSimulationEnabled.load(),
+        isNot(isSimulated ?? false),
+      );
+
+      await harness.tapOverflowEntry(tester, tr.editorPageSetupAction);
+      expect(find.byType(Dialog), findsOneWidget);
+      await harness.tap(tester, find.text(tr.editorPageSetupCancelAction));
+
+      await harness.tapOverflowEntry(tester, tr.editorTitlePageAction);
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.widgetWithText(TextField, tr.editorTitlePageTitleLabel), findsOneWidget);
     });
 
     testWidgets('a phone menu has the entries its words name', (tester) async {
@@ -318,9 +398,51 @@ void main() {
     });
   });
 
+  group('page 2 and 3 words on a window resized with the help open', () {
+    testWidgets('follow it, and the notes page appears with the width', (tester) async {
+      tester.view.physicalSize = _phone;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
+          supportedLocales: Tr.delegate.supportedLocales,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => OcptModeHelpDialog.show(
+                context,
+                pagesBuilder: ocptEditorHelpPagesOf,
+                isAutomatic: true,
+                onAutomaticChanged: (_) {},
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      final tr = Tr.of(tester.element(find.byType(OcptModeHelpDialog)));
+      await tester.tap(find.text(tr.modeHelpNextAction));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(tr.modeHelpNextAction));
+      await tester.pumpAndSettle();
+      expect(find.text(tr.modeHelpDoneAction), findsOneWidget);
+
+      tester.view.physicalSize = _wide;
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text(tr.modeHelpDoneAction), findsNothing);
+      expect(find.text(tr.modeHelpNextAction), findsOneWidget);
+    });
+  });
+
   group('the room', () {
     const sizes = <String, Size>{
       'a 360 x 640 phone': Size(360, 640),
+      'a window of 700 px': Size(700, 900),
       'a tablet': Size(900, 700),
       'a PC': Size(1400, 900),
     };

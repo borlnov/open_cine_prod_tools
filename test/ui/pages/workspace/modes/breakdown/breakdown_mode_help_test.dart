@@ -290,46 +290,94 @@ void main() {
       );
     }
 
-    testWidgets('a row of the legend hides its colour, and one more click shows it again', (
-      tester,
-    ) async {
+    /// Count the words of the script that are tinted with the colour of a tag.
+    int tintedWords() => find
+        .descendant(
+          of: find.byType(OcptBreakdownScriptView),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is DecoratedBox &&
+                widget.decoration is BoxDecoration &&
+                (widget.decoration as BoxDecoration).color != null &&
+                (widget.decoration as BoxDecoration).borderRadius == BorderRadius.circular(2),
+          ),
+        )
+        .evaluate()
+        .length;
+
+    testWidgets('a row of the legend hides its colour in the script, and one more click shows it '
+        'again', (tester) async {
       await seedTeapot();
       await harness.mount(tester);
       final tr = harness.trOf(tester);
       expect(inLegend(find.text(tr.breakdownLegendTitle)), findsOneWidget);
       expect(inLegend(find.text(tr.breakdownLegendShowAllAction)), findsNothing);
+      final tinted = tintedWords();
+      expect(tinted, greaterThan(0));
 
       await harness.tap(tester, inLegend(find.text(tr.resourcesElementCategoryProp)));
       expect(inLegend(find.text(tr.breakdownLegendShowAllAction)), findsOneWidget);
+      expect(tintedWords(), lessThan(tinted));
 
       await harness.tap(tester, inLegend(find.text(tr.resourcesElementCategoryProp)));
       expect(inLegend(find.text(tr.breakdownLegendShowAllAction)), findsNothing);
+      expect(tintedWords(), tinted);
     });
 
-    testWidgets('the recap replaces the script with a table scene by scene', (tester) async {
-      await seedTeapot();
-      await harness.mount(tester);
-      final tr = harness.trOf(tester);
+    for (final size in const [_compact, Size(360, 640)]) {
+      testWidgets('a narrow window has the legend in the left panel, closed at first, at '
+          '${size.width}', (tester) async {
+        await seedTeapot();
+        await harness.mount(tester, size: size);
+        final tr = harness.trOf(tester);
+        expect(find.byType(OcptBreakdownCategoryLegend), findsNothing);
 
-      await harness.tap(tester, find.text(tr.breakdownHeaderRecapSegmentLabel));
+        await harness.tap(tester, find.byTooltip(tr.workspaceToggleLeftDockTooltip));
 
-      expect(find.byType(OcptBreakdownScriptView), findsNothing);
-      final table = find.byType(OcptBreakdownRecapTable);
-      expect(table, findsOneWidget);
-      expect(
-        find.descendant(of: table, matching: find.text(tr.breakdownRecapSceneColumnLabel("1"))),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: table, matching: find.text(tr.breakdownRecapSceneColumnLabel("2"))),
-        findsOneWidget,
-      );
-    });
+        expect(inLegend(find.text(tr.breakdownLegendTitle)), findsOneWidget);
+        final pages = ocptBreakdownHelpPagesOf(
+          tester.element(find.byType(OcptBreakdownScriptView)),
+        );
+        expect(
+          pages.last.body,
+          tr.breakdownHelpLegendCompactBody(
+            tr.breakdownLegendTitle,
+            tr.breakdownHeaderRecapSegmentLabel,
+          ),
+        );
+      });
+    }
+
+    testWidgets(
+      'the recap replaces the script with a table, one row per element and one column per scene',
+      (tester) async {
+        await seedTeapot();
+        await harness.mount(tester);
+        final tr = harness.trOf(tester);
+
+        await harness.tap(tester, find.text(tr.breakdownHeaderRecapSegmentLabel));
+
+        expect(find.byType(OcptBreakdownScriptView), findsNothing);
+        final table = find.byType(OcptBreakdownRecapTable);
+        expect(table, findsOneWidget);
+        expect(
+          find.descendant(of: table, matching: find.text(tr.breakdownRecapSceneColumnLabel("1"))),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: table, matching: find.text(tr.breakdownRecapSceneColumnLabel("2"))),
+          findsOneWidget,
+        );
+        // One row per element, one column per scene.
+        expect(find.descendant(of: table, matching: find.text('Teapot')), findsOneWidget);
+      },
+    );
   });
 
   group('the room', () {
     const sizes = <String, Size>{
       'a 360 x 640 phone': Size(360, 640),
+      'a window of 700 px': Size(700, 900),
       'a tablet': Size(900, 700),
       'a PC': Size(1400, 900),
     };

@@ -24973,16 +24973,23 @@
     "type": "text",
     "placeholders": {}
   },
-  "editorHelpTypingBodyWide": "Enter at the end of a line moves to the logical next line: dialogue after a character, action after dialogue. Tab changes the type of the line, and Shift+Tab goes back. These gestures are those of styled editing.",
+  "editorHelpTypingBodyWide": "Enter at the end of a line moves to the logical next line: dialogue after a character, action after dialogue. Tab changes the type of the line, and Shift+Tab goes back.",
   "@editorHelpTypingBodyWide": {
     "description": "Text of the first page of the screenplay help on a wide window",
     "context": "Help of the screenplay mode",
     "type": "text",
     "placeholders": {}
   },
-  "editorHelpTypingBodyCompact": "Enter at the end of a line moves to the logical next line: dialogue after a character, action after dialogue. Tab changes the type of the line, and Shift+Tab goes back. Without a keyboard, choose the type yourself: that is the next page.",
+  "editorHelpTypingBodyCompact": "Enter at the end of a line moves to the logical next line: dialogue after a character, action after dialogue. Tab changes the type of the line, and Shift+Tab goes back. Without a physical keyboard, choose the type yourself: that is the next page.",
   "@editorHelpTypingBodyCompact": {
     "description": "Text of the first page of the screenplay help on a compact window or a phone",
+    "context": "Help of the screenplay mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "editorHelpStyledEditingSentence": "This page and the next two describe styled editing.",
+  "@editorHelpStyledEditingSentence": {
+    "description": "Last sentence of the first page of the screenplay help on a window above 600 px, where the raw editing also exists",
     "context": "Help of the screenplay mode",
     "type": "text",
     "placeholders": {}
@@ -24998,7 +25005,7 @@
       }
     }
   },
-  "editorHelpBlockTypeBodyCompact": "“{format}”, in the toolbar, opens a menu: “{blockType}” there changes the type of the line you are writing.",
+  "editorHelpBlockTypeBodyCompact": "In the toolbar, the “{format}” button, an underlined A, opens a menu: “{blockType}” there changes the type of the line you are writing.",
   "@editorHelpBlockTypeBodyCompact": {
     "description": "Text of the second page of the screenplay help on a compact window or a phone",
     "context": "Help of the screenplay mode",
@@ -25012,7 +25019,7 @@
       }
     }
   },
-  "editorHelpNotesBody": "Right-click in the text, then “{insertNote}”: a bubble marks the note in the line and its card opens. Click the bubble to read it again.",
+  "editorHelpNotesBody": "With a mouse, right-click in the text, then “{insertNote}”: a bubble marks the note in the line and its card opens. Click the bubble to read it again.",
   "@editorHelpNotesBody": {
     "description": "Text of the third page of the screenplay help",
     "context": "Help of the screenplay mode",
@@ -25104,9 +25111,23 @@
     "type": "text",
     "placeholders": {}
   },
-  "breakdownHelpLegendBody": "The “{legend}” legend, under the scene list, gives the colours of the script: click a row to hide or show its colour. “{recap}” replaces the script with a table, scene by scene.",
+  "breakdownHelpLegendBody": "The “{legend}” legend, under the scene list, gives the colours of the script: click a row to hide or show its colour. “{recap}” replaces the script with a table: one row per element, one column per scene.",
   "@breakdownHelpLegendBody": {
     "description": "Text of the fourth page of the breakdown help; the placeholders are the legend title and the recap segment",
+    "context": "Help of the breakdown mode",
+    "type": "text",
+    "placeholders": {
+      "legend": {
+        "type": "String"
+      },
+      "recap": {
+        "type": "String"
+      }
+    }
+  },
+  "breakdownHelpLegendCompactBody": "Open the left panel: under the scene list, the “{legend}” legend gives the colours of the script; press a row to hide or show its colour. “{recap}” replaces the script with a table: one row per element, one column per scene.",
+  "@breakdownHelpLegendCompactBody": {
+    "description": "Text of the fourth page of the breakdown help on a compact window or a phone, where the scene list and its legend are in a left panel closed at first; the placeholders are the legend title and the recap segment",
     "context": "Help of the breakdown mode",
     "type": "text",
     "placeholders": {
@@ -25187,7 +25208,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "shotListHelpOpenBody": "Press a row of the table to open the shot in the inspector. The table itself is not typed in: every field is edited in the inspector.",
+  "shotListHelpOpenBody": "Press a row of the table to open the shot in the inspector. The table itself is not typed in: the shot is described in the inspector.",
   "@shotListHelpOpenBody": {
     "description": "Text of the second page of the shot list help",
     "context": "Help of the shot list mode",
@@ -25201,7 +25222,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "shotListHelpCoverBody": "In the inspector, under “{coverage}”, press “{select}”, then the first and the last word of the text the shot films. Press a word that is already covered to remove its range.",
+  "shotListHelpCoverBody": "For an image shot, in the inspector, under “{coverage}”, press “{select}”, then the first and the last word of the text the shot films. Press a word this shot already covers to remove its range.",
   "@shotListHelpCoverBody": {
     "description": "Text of the third page of the shot list help; coverage is the title of the inspector's coverage section and select the label of its button",
     "context": "Help of the shot list mode",
@@ -25309,12 +25330,15 @@
     "type": "text",
     "placeholders": {}
   },
-  "resourcesHelpCastBody": "On a role's sheet, add people to the “{candidates}” card, then give one of them the status “{retained}”: they become the cast of the role.",
+  "resourcesHelpCastBody": "On a role's sheet, add people already created in “{people}” to the “{candidates}” card, then give one of them the status “{retained}”: they become the cast of the role.",
   "@resourcesHelpCastBody": {
-    "description": "Text of the third page of the resources help; the placeholders are the title of the candidates card and the label of the retained status",
+    "description": "Text of the third page of the resources help; the placeholders are the label of the people list, the title of the candidates card and the label of the retained status",
     "context": "Help of the resources mode",
     "type": "text",
     "placeholders": {
+      "people": {
+        "type": "String"
+      },
       "candidates": {
         "type": "String"
       },
@@ -25358,6 +25382,20 @@
   "resourcesHelpSampleLastName": "Martin",
   "@resourcesHelpSampleLastName": {
     "description": "Last name of the sample person drawn in the resources help",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesHelpSampleOtherFirstName": "Hugo",
+  "@resourcesHelpSampleOtherFirstName": {
+    "description": "First name of the second sample person drawn in the resources help, who is in the address book and not yet a candidate",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesHelpSampleOtherLastName": "Durand",
+  "@resourcesHelpSampleOtherLastName": {
+    "description": "Last name of the second sample person drawn in the resources help",
     "context": "Help of the resources mode",
     "type": "text",
     "placeholders": {}

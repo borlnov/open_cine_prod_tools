@@ -97,10 +97,11 @@ le choix d'un comédien parmi les candidats et les indisponibilités. **Passer**
 
 - Cochez **Ne plus afficher l'aide à l'ouverture des modes** pour couper l'aide automatique de tous
   les modes.
-- **Aide de ce mode**, première entrée du menu **⋮** de la barre d'outils, la rouvre à tout moment.
+- **Aide de ce mode**, dans le menu **⋮** de la barre d'outils, la rouvre à tout moment.
 - Dans les réglages de l'application, l'interrupteur **Aide** remet l'aide automatique : chaque
   mode montre alors de nouveau son aide à sa prochaine ouverture.
 - Elle ne s'ouvre pas d'elle-même pendant que vous regardez une ancienne version, ni quand vous
-  arrivez d'un autre mode pour voir une fiche précise ; elle attend l'ouverture suivante.
+  arrivez d'un autre mode ou d'un conflit pour voir une fiche précise ; elle attend l'ouverture
+  suivante.
 
 Elle est gardée sur l'appareil, jamais dans le projet.

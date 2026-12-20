@@ -12,7 +12,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_status_pill.dart';
 
 /// The code of the shot the drawings are about.
-const String _shotCode = "2A";
+const String _shotCode = "2/1";
 
 /// The width of the shot code column.
 const double _codeWidth = 52;

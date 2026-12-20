@@ -93,11 +93,10 @@ unavailabilities. **Skip** or **Done**, or Escape, closes it, and the mode is th
 help again by itself.
 
 - Tick **Don't show the help when a mode opens** to turn the automatic help off for every mode.
-- **Help for this mode**, the first entry of the **⋮** menu of the toolbar, opens it again at any
-  time.
+- **Help for this mode**, in the **⋮** menu of the toolbar, opens it again at any time.
 - In the app settings, the **Help** switch turns the automatic help back on: each mode then shows
   its help again the next time you open it.
 - It does not open by itself while you look at an old version, nor when you arrive from another
-  mode to see a given record; it waits for the next opening.
+  mode or from a conflict to see a given record; it waits for the next opening.
 
 This is kept on the device, never in the project.

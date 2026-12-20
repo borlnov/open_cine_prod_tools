@@ -380,8 +380,8 @@ class _ShotEntry extends StatelessWidget {
                   padding: EdgeInsets.only(right: 4),
                   child: Icon(Icons.mic_none_outlined, size: 12),
                 ),
-              // The code takes what it needs up to a cap, so that the summary stays the one flexible
-              // child and the dot and the delete button keep the right edge.
+              // The code takes what it needs up to a cap, so that the summary stays the one
+              // flexible child and the dot and the delete button keep the right edge.
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: _codeMaxWidth),
                 child: Text(

@@ -1207,7 +1207,11 @@ The budget is the one exception, since it has no `⋮` menu: it asks for its pag
 top of the `Help` tab of its right dock (the tab `onHelpRequested` opens, which a read-only preview
 leaves offered), and mounts the bloc and the host all the same.
 
-Three small widgets serve the drawings of every mode (`lib/ui/pages/workspace/widgets/`):
+Four small widgets serve the drawings of every mode (`lib/ui/pages/workspace/widgets/`):
 `OcptModeHelpKeyCap` draws a key of the keyboard, `OcptModeHelpPopup` a menu surface for popup menu
-items, and `OcptModeHelpFixedText` keeps a drawing at the size it was laid out for, whatever the
-system's text size, so that a large text scale cannot overflow a picture.
+items, `OcptModeHelpFixedText` keeps a drawing at the size it was laid out for, whatever the
+system's text size, so that a large text scale cannot overflow a picture, and `OcptModeHelpFramed`
+adds to it an inner margin and a clip to the rounded border of the dialog's frame, so that no
+drawing, whatever its width, sticks out of a corner (a drawing that has a margin of its own passes
+none). Each mode wraps its drawings in `OcptModeHelpFramed`, except the on-set mode, whose drawings
+are laid out for the frame as it is.

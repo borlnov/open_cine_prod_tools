@@ -233,7 +233,7 @@ class _ShotListViewState extends State<_ShotListView> {
                 hasSequence: state.sequences.isNotEmpty,
                 hasRevealRequest: _isReachedByReveal,
               ),
-              pagesBuilder: (context) => ocptShotListHelpPagesOf(context, isCompact: isCompact),
+              pagesBuilder: ocptShotListHelpPagesOf,
               child: OcptConflictsTabRequestListener(
                 onRequested: () => context.read<OcptShotListBloc>().add(
                   const OcptShotListRightDockTabSelectedEvent(

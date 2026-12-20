@@ -9,14 +9,17 @@ import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_help_bl
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_help_find_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_help_notes_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_help_typing_drawing.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_fixed_text.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_framed.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_page.dart';
 
 /// Tell whether the help of the screenplay mode may open by itself: not under a read-only preview
-/// ([isReadOnly]), where the toolbar does not carry what the pages talk about. An empty screenplay
-/// does not prevent it: it is when somebody starts to write. The help is then left for the next
-/// opening of the mode, and stays reachable from the menu.
-bool ocptEditorCanOpenHelp({required bool isReadOnly}) => !isReadOnly;
+/// ([isReadOnly]), where the toolbar does not carry what the pages talk about, and not while the
+/// raw Fountain text is the live surface ([isRawMode]), whose toolbar has no block type control,
+/// no Format menu and no right-click menu, which the pages describe. An empty screenplay does not
+/// prevent it: it is when somebody starts to write. The help is then left for the next opening of
+/// the mode, and stays reachable from the menu.
+bool ocptEditorCanOpenHelp({required bool isReadOnly, required bool isRawMode}) =>
+    !isReadOnly && !isRawMode;
 
 /// Make the pages of the help of the screenplay mode, worded and drawn for the layout the width of
 /// the screen calls for: writing with Enter and Tab, the type of a block, the notes (left out on a
@@ -41,25 +44,41 @@ List<OcptModeHelpPage> ocptEditorHelpPagesOf(BuildContext context) {
       ? tr.editorHelpFindBodyPhone
       : tr.editorHelpFindBody(tr.editorTogglePageSimulationAction);
 
+  // Raw Fountain editing exists above a phone's width, and the three pages that follow the first
+  // describe styled editing: the first says so there, where a reader may be in the other mode.
+  final typingBody = isCompact ? tr.editorHelpTypingBodyCompact : tr.editorHelpTypingBodyWide;
+
   return [
     OcptModeHelpPage(
-      drawing: const OcptModeHelpFixedText(child: OcptEditorHelpTypingDrawing()),
+      drawing: const OcptModeHelpFramed(
+        margin: EdgeInsets.zero,
+        child: OcptEditorHelpTypingDrawing(),
+      ),
       title: tr.editorHelpTypingTitle,
-      body: isCompact ? tr.editorHelpTypingBodyCompact : tr.editorHelpTypingBodyWide,
+      body: isPhone ? typingBody : '$typingBody ${tr.editorHelpStyledEditingSentence}',
     ),
     OcptModeHelpPage(
-      drawing: OcptModeHelpFixedText(child: OcptEditorHelpBlockTypeDrawing(isWide: !isCompact)),
+      drawing: OcptModeHelpFramed(
+        margin: EdgeInsets.zero,
+        child: OcptEditorHelpBlockTypeDrawing(isWide: !isCompact),
+      ),
       title: tr.editorHelpBlockTypeTitle,
       body: blockTypeBody,
     ),
     if (!isPhone)
       OcptModeHelpPage(
-        drawing: const OcptModeHelpFixedText(child: OcptEditorHelpNotesDrawing()),
+        drawing: const OcptModeHelpFramed(
+          margin: EdgeInsets.zero,
+          child: OcptEditorHelpNotesDrawing(),
+        ),
         title: tr.editorHelpNotesTitle,
         body: tr.editorHelpNotesBody(tr.editorContextMenuInsertNoteAction),
       ),
     OcptModeHelpPage(
-      drawing: OcptModeHelpFixedText(child: OcptEditorHelpFindDrawing(hasPageSimulation: !isPhone)),
+      drawing: OcptModeHelpFramed(
+        margin: EdgeInsets.zero,
+        child: OcptEditorHelpFindDrawing(hasPageSimulation: !isPhone),
+      ),
       title: tr.editorHelpFindTitle,
       body: findBody,
     ),

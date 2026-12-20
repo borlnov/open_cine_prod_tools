@@ -4,12 +4,13 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_scene_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_help_legend_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_help_link_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_help_mark_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_help_sheet_drawing.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_fixed_text.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_framed.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_page.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_breakdown_labels.dart';
 
@@ -27,38 +28,26 @@ bool ocptBreakdownCanOpenHelp({
 /// Make the four pages of the help of the breakdown mode: tagging a passage, linking or creating
 /// an element, the scene sheet, and the legend with the recap.
 ///
-/// [context] is the context of the dialog.
+/// [context] is the context of the dialog, whose width is the one of the window: it says whether
+/// the mode is laid out compactly, where the scene list and its legend are in a left panel closed
+/// at first.
 List<OcptModeHelpPage> ocptBreakdownHelpPagesOf(BuildContext context) {
   final tr = Tr.of(context);
+  final isCompact = ocptIsCompactWidth(MediaQuery.sizeOf(context).width);
 
   return [
     OcptModeHelpPage(
-      drawing: const OcptModeHelpFixedText(
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 8),
-          child: OcptBreakdownHelpMarkDrawing(),
-        ),
-      ),
+      drawing: const OcptModeHelpFramed(child: OcptBreakdownHelpMarkDrawing()),
       title: tr.breakdownHelpMarkTitle,
       body: tr.breakdownHelpMarkBody,
     ),
     OcptModeHelpPage(
-      drawing: const OcptModeHelpFixedText(
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 8),
-          child: OcptBreakdownHelpLinkDrawing(),
-        ),
-      ),
+      drawing: const OcptModeHelpFramed(child: OcptBreakdownHelpLinkDrawing()),
       title: tr.breakdownHelpLinkTitle,
       body: tr.breakdownHelpLinkBody(tr.breakdownPopoverCreateElementTitle),
     ),
     OcptModeHelpPage(
-      drawing: const OcptModeHelpFixedText(
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 8),
-          child: OcptBreakdownHelpSheetDrawing(),
-        ),
-      ),
+      drawing: const OcptModeHelpFramed(child: OcptBreakdownHelpSheetDrawing()),
       title: tr.breakdownHelpSheetTitle,
       body: tr.breakdownHelpSheetBody(
         ocptBreakdownSceneStatusLabel(tr, OcptBreakdownSceneStatus.toDo),
@@ -67,17 +56,17 @@ List<OcptModeHelpPage> ocptBreakdownHelpPagesOf(BuildContext context) {
       ),
     ),
     OcptModeHelpPage(
-      drawing: const OcptModeHelpFixedText(
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 8),
-          child: OcptBreakdownHelpLegendDrawing(),
-        ),
-      ),
+      drawing: const OcptModeHelpFramed(child: OcptBreakdownHelpLegendDrawing()),
       title: tr.breakdownHelpLegendTitle,
-      body: tr.breakdownHelpLegendBody(
-        tr.breakdownLegendTitle,
-        tr.breakdownHeaderRecapSegmentLabel,
-      ),
+      body: isCompact
+          ? tr.breakdownHelpLegendCompactBody(
+              tr.breakdownLegendTitle,
+              tr.breakdownHeaderRecapSegmentLabel,
+            )
+          : tr.breakdownHelpLegendBody(
+              tr.breakdownLegendTitle,
+              tr.breakdownHeaderRecapSegmentLabel,
+            ),
     ),
   ];
 }
