@@ -4,8 +4,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
-/// The width the drawings of the budget help are laid out at: the room the wide controls of the
-/// mode (the gauge of the resources) need.
+/// The width the drawings of the budget help are laid out at by default: the room the wide
+/// controls of the mode need.
 const double ocptBudgetModeHelpDrawingWidth = 560;
 
 /// Draw a part of the mode at the width it is laid out for, shrunk to fit when the room is

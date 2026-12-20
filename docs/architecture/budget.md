@@ -1812,9 +1812,9 @@ tap that opens them in the right dock, what pays for the film, and the tools. It
 from the width of the context it is built in, the window's. The drawings are the mode's own widgets
 over invented data (`ocpt_budget_mode_help_sample.dart`): `OcptBudgetNewGestureCard`,
 `OcptBudgetCostTrackingAccountCard` over `OcptBudgetDetailStepper`, the gauge
-`OcptBudgetFinancingCoverageBand` (laid out at a fixed width and shrunk to the room by
-`OcptBudgetModeHelpScaled`, as its row of fixed parts would not fit a phone) and the header
-`OcptBudgetHeader` on its `Tools` view. Nothing in the words depends on the simplified or the
+`OcptBudgetFinancingCoverageBand` (which stacks its figure, its bar and its button where its row
+does not fit, so the drawing shows it as the mode does) and the header `OcptBudgetHeader` on its
+`Tools` view, laid out at a fixed width and shrunk to the room by `OcptBudgetModeHelpScaled`. Nothing in the words depends on the simplified or the
 detailed reading, which only changes how a poste is named, nor on the table or the cards of a
 phone.
 
