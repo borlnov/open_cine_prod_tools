@@ -2,26 +2,21 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_surfaces.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_take_marks_palette.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_circled_button.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_neighbour_chip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_round_button.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_decision.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_elapsed.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_verdict_button.dart';
-import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_verdict_row.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_verdict_mark.dart';
 
 /// The body of the on-set mode under the shot banner: the take being shot or looked at, and what
@@ -209,12 +204,16 @@ class OcptOnSetBody extends StatelessWidget {
                 ),
               ),
             if (hasVerdict)
-              _OcptOnSetVerdictRow(
-                take: current,
-                onVerdictSelected: onVerdictSelected,
-                onCircledToggled: onCircledToggled,
-                onLegendRequested: onLegendRequested,
-              ),
+              if (onVerdictSelected == null || onCircledToggled == null)
+                _OcptOnSetReadOnlyMarks(take: current)
+              else
+                OcptOnSetVerdictRow(
+                  verdict: current.verdict,
+                  isCircled: current.isCircled,
+                  onVerdictSelected: onVerdictSelected!,
+                  onCircledToggled: onCircledToggled!,
+                  onLegendRequested: onLegendRequested,
+                ),
             if (devicesLine != null) devicesLine!,
             if (attachments != null) attachments!,
             if (notes != null) notes!,
@@ -439,105 +438,6 @@ class _OcptOnSetTitleRow extends StatelessWidget {
           children: [
             head,
             Row(spacing: metrics.gap, children: [?previousChip, const Spacer(), ?nextChip]),
-          ],
-        );
-      },
-    );
-  }
-}
-
-/// The verdict row of a take: the verdict rectangles and the round "circled" button.
-class _OcptOnSetVerdictRow extends StatelessWidget {
-  /// The verdicts the row offers, in the order of its buttons.
-  static const _verdicts = ocptTakeVerdictChoices;
-
-  /// The room a verdict button takes around its word, its side paddings and its 2 px borders, with
-  /// a little slack so that a word measured to the pixel is never pushed to a second line by a
-  /// rounding.
-  static const _buttonPadding = 2 * ocptOnSetVerdictButtonSidePadding + 4 + 4.0;
-
-  /// The take judged.
-  final OcptTake take;
-
-  /// Called with the verdict pressed, or null to withhold the gesture.
-  final ValueChanged<OcptTakeVerdict>? onVerdictSelected;
-
-  /// Called to circle the take or take its circle off, or null to withhold the gesture.
-  final VoidCallback? onCircledToggled;
-
-  /// Called to open the legend, by a long press on the circled button.
-  final VoidCallback onLegendRequested;
-
-  /// Class constructor
-  const _OcptOnSetVerdictRow({
-    required this.take,
-    required this.onVerdictSelected,
-    required this.onCircledToggled,
-    required this.onLegendRequested,
-  });
-
-  /// Build the row.
-  @override
-  Widget build(BuildContext context) {
-    final metrics = OcptOnSetMetrics.of(context);
-    final select = onVerdictSelected;
-    if (select == null || onCircledToggled == null) {
-      return _OcptOnSetReadOnlyMarks(take: take);
-    }
-
-    final typography = OcptOnSetTypography.of(context);
-    final tr = Tr.of(context);
-    final scaler = OcptOnSetTypography.largeScalerOf(context);
-    final circled = OcptOnSetCircledButton(
-      isCircled: take.isCircled,
-      onPressed: onCircledToggled,
-      onLongPressed: onLegendRequested,
-    );
-    final circledWidth = ocptOnSetRoundDiameterOf(
-      context,
-      tr.onSetCircled,
-      typography.smallLabel.merge(ocptOnSetBoldLabel),
-    );
-    final buttons = [
-      for (final verdict in _verdicts)
-        OcptOnSetVerdictButton(
-          verdict: verdict,
-          isOn: take.verdict == verdict,
-          onPressed: () => select(verdict),
-        ),
-    ];
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // A word of a verdict is never broken: the room of a button is measured against its longest
-        // word, and when the buttons do not fit beside the circled one, it goes under them.
-        final style = typography.largeLabel.merge(ocptOnSetBoldLabel);
-        var wanted = 0.0;
-        for (final verdict in _verdicts) {
-          var longest = 0.0;
-          for (final word in ocptTakeVerdictLabel(tr, verdict).split(' ')) {
-            longest = math.max(longest, ocptOnSetTextWidthOf(word, style, scaler));
-          }
-          wanted = math.max(wanted, longest + _buttonPadding);
-        }
-        final verdictsWidth = _verdicts.length * wanted + (_verdicts.length - 1) * metrics.gap;
-        final isBeside = verdictsWidth + metrics.gap + circledWidth <= constraints.maxWidth;
-        final isStacked = verdictsWidth > constraints.maxWidth;
-        final verdicts = [
-          for (final button in buttons)
-            if (isStacked) button else Expanded(child: button),
-        ];
-        if (isBeside) {
-          return Row(spacing: metrics.gap, children: [...verdicts, circled]);
-        }
-
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: metrics.gap,
-          children: [
-            if (isStacked) ...verdicts else Row(spacing: metrics.gap, children: verdicts),
-            Align(alignment: Alignment.centerRight, child: circled),
           ],
         );
       },

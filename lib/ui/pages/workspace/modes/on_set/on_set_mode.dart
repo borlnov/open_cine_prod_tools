@@ -9,7 +9,6 @@ import 'package:act_platform_manager/act_platform_manager.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_on_set_surfaces.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_picker.dart';
@@ -21,6 +20,9 @@ import 'package:open_cine_prod_tools/types/ocpt_on_set_export_document.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_photo_rejection.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_package_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_all_shots_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
@@ -60,17 +62,17 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_take
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_conflict_host.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_control.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_day_chip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_draft_guard.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_help_pages.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_script_report_export_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_status_bar_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_view.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_host.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_export_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_shell.dart';
-import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_project_package_missing_files_confirm.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_project_package_notice_message.dart';
-import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_script_report_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 
@@ -113,6 +115,7 @@ class OcptOnSetMode extends StatelessWidget {
   Widget build(BuildContext context) => MultiBlocProvider(
     providers: [
       BlocProvider(create: (context) => OcptOnSetBloc()),
+      BlocProvider(create: (context) => OcptModeHelpBloc(mode: OcptWorkspaceMode.onSet)),
       // Built with the mode rather than on first read: a view bloc registers itself with the mode
       // bloc when it is built.
       BlocProvider(
@@ -370,48 +373,50 @@ class _OnSetShell extends StatelessWidget {
       final day = state.selectedDay;
       final modeBloc = context.read<OcptOnSetBloc>();
 
-      return OcptWorkspaceShell(
-        title: state.title,
-        isDirty: false,
-        isReadOnly: state.isReadOnly,
-        onBack: () => modeBloc.add(const OcptOnSetBackRequestedEvent()),
-        modeLabel: tr.workspaceModeLabelOnSet,
-        onExportRequested: (anchor) => unawaited(_requestExport(context, state, anchor)),
-        toolbarActions: [
-          if (day != null)
-            OcptOnSetControl(
-              look: OcptOnSetControlLook.tinted,
-              height: ocptOnSetToolbarChipHeight,
-              padding: const EdgeInsets.only(left: 10, right: 4),
-              tooltip: tr.onSetDayChipTooltip,
-              onPressed: () => unawaited(
-                ocptOnSetLeaveAfterAsking(
-                  context,
-                  state,
-                  () => modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.day)),
+      return OcptModeHelpHost(
+        canOpenAutomatically: ocptOnSetCanOpenHelp(
+          isReadOnly: state.isReadOnly,
+          isSheetOpen: state.panel != OcptOnSetPanel.none,
+          hasDay: day != null,
+        ),
+        pagesBuilder: (context) => ocptOnSetHelpPagesOf(
+          context,
+          metrics: metrics,
+          textSize: state.textSize,
+          role: state.role,
+          dayNumber: day?.dayNumber ?? 1,
+        ),
+        child: OcptWorkspaceShell(
+          title: state.title,
+          isDirty: false,
+          isReadOnly: state.isReadOnly,
+          onBack: () => modeBloc.add(const OcptOnSetBackRequestedEvent()),
+          modeLabel: tr.workspaceModeLabelOnSet,
+          onExportRequested: (anchor) => unawaited(_requestExport(context, state, anchor)),
+          toolbarActions: [
+            if (day != null)
+              OcptOnSetDayChip(
+                dayNumber: day.dayNumber,
+                role: state.role,
+                tooltip: tr.onSetDayChipTooltip,
+                onPressed: () => unawaited(
+                  ocptOnSetLeaveAfterAsking(
+                    context,
+                    state,
+                    () => modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.day)),
+                  ),
                 ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      tr.onSetDayChipLabel(
-                        ocptScheduleDayTagLabel(tr, day.dayNumber),
-                        ocptOnSetRoleChipLabel(tr, state.role),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  const Icon(Icons.arrow_drop_down),
-                ],
-              ),
+          ],
+          overflowEntries: [
+            PopupMenuItem<void>(
+              onTap: () => context.read<OcptModeHelpBloc>().add(const OcptModeHelpRequestedEvent()),
+              child: Text(tr.modeHelpMenuEntry),
             ),
-        ],
-        centre: OcptOnSetView(metrics: metrics),
-        statusBar: OcptOnSetStatusBarView(state: state),
+          ],
+          centre: OcptOnSetView(metrics: metrics),
+          statusBar: OcptOnSetStatusBarView(state: state),
+        ),
       );
     },
   );

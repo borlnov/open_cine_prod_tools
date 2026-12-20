@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/types/ocpt_app_theme.dart';
 import 'package:open_cine_prod_tools/types/ocpt_first_weekday.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/settings/settings_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/settings/settings_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/settings/settings_state.dart';
@@ -291,5 +292,63 @@ void main() {
 
     await bloc.close();
     await propertiesManager.firstWeekday.store(OcptFirstWeekday.monday);
+  });
+
+  group("the help of the modes", () {
+    setUp(() async {
+      await propertiesManager.modeHelpAutomatic.delete();
+      await propertiesManager.modeHelpSeenModes.delete();
+    });
+
+    test("opens by itself until the user says otherwise", () async {
+      final bloc = OcptSettingsBloc(appVersion: "1.0.0");
+      await pumpEventQueue();
+
+      expect(bloc.state.isModeHelpAutomatic, isTrue);
+
+      await bloc.close();
+    });
+
+    test("a stored refusal is read back into the state on open", () async {
+      await propertiesManager.modeHelpAutomatic.store(false);
+
+      final bloc = OcptSettingsBloc(appVersion: "1.0.0");
+      final state = await waitForState(bloc, (state) => !state.isModeHelpAutomatic);
+
+      expect(state.isModeHelpAutomatic, isFalse);
+
+      await bloc.close();
+    });
+
+    test("turning it off is stored, and the modes seen are kept", () async {
+      await propertiesManager.modeHelpSeenModes.store({OcptWorkspaceMode.onSet});
+      final bloc = OcptSettingsBloc(appVersion: "1.0.0");
+
+      bloc.add(const OcptSettingsModeHelpChangedEvent(isAutomatic: false));
+      await waitForState(bloc, (state) => !state.isModeHelpAutomatic);
+
+      expect(await propertiesManager.modeHelpAutomatic.load(), isFalse);
+      expect(await propertiesManager.modeHelpSeenModes.load(), {OcptWorkspaceMode.onSet});
+
+      await bloc.close();
+    });
+
+    test("turning it on is stored and shows every mode's help again at its next opening", () async {
+      await propertiesManager.modeHelpAutomatic.store(false);
+      await propertiesManager.modeHelpSeenModes.store({
+        OcptWorkspaceMode.onSet,
+        OcptWorkspaceMode.budget,
+      });
+      final bloc = OcptSettingsBloc(appVersion: "1.0.0");
+      await waitForState(bloc, (state) => !state.isModeHelpAutomatic);
+
+      bloc.add(const OcptSettingsModeHelpChangedEvent(isAutomatic: true));
+      await waitForState(bloc, (state) => state.isModeHelpAutomatic);
+
+      expect(await propertiesManager.modeHelpAutomatic.load(), isTrue);
+      expect(await propertiesManager.modeHelpSeenModes.load() ?? const {}, isEmpty);
+
+      await bloc.close();
+    });
   });
 }

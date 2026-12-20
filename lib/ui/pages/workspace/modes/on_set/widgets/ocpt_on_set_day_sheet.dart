@@ -4,15 +4,13 @@
 
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_text_size_choice.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
 
@@ -71,7 +69,6 @@ class OcptOnSetDaySheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
     final theme = Theme.of(context);
-    final metrics = OcptOnSetMetrics.of(context);
     final dateFormat = DateFormat.MMMEd(Localizations.localeOf(context).toString());
 
     return Column(
@@ -137,26 +134,9 @@ class OcptOnSetDaySheet extends StatelessWidget {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: Row(
-                    spacing: metrics.gap,
-                    children: [
-                      for (final size in OcptOnSetTextSize.values)
-                        Expanded(
-                          child: size == textSize
-                              ? OutlinedButton(
-                                  style: ocptOnSetSelectedButtonStyle(theme.colorScheme).merge(
-                                    ocptOnSetSmallLabelStyle(OcptOnSetTypography.of(context)),
-                                  ),
-                                  onPressed: () => onTextSizeSelected(size),
-                                  child: Text(_labelOf(tr, size), textAlign: TextAlign.center),
-                                )
-                              : OutlinedButton(
-                                  style: ocptOnSetSmallLabelStyle(OcptOnSetTypography.of(context)),
-                                  onPressed: () => onTextSizeSelected(size),
-                                  child: Text(_labelOf(tr, size), textAlign: TextAlign.center),
-                                ),
-                        ),
-                    ],
+                  child: OcptOnSetTextSizeChoice(
+                    textSize: textSize,
+                    onSelected: onTextSizeSelected,
                   ),
                 ),
               ),
@@ -178,13 +158,6 @@ class OcptOnSetDaySheet extends StatelessWidget {
       ],
     );
   }
-
-  /// Get the label of [size].
-  String _labelOf(Tr tr, OcptOnSetTextSize size) => switch (size) {
-    OcptOnSetTextSize.normal => tr.onSetTextSizeNormal,
-    OcptOnSetTextSize.large => tr.onSetTextSizeLarge,
-    OcptOnSetTextSize.extraLarge => tr.onSetTextSizeExtraLarge,
-  };
 }
 
 /// The title of a group of the day sheet.

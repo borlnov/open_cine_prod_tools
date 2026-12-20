@@ -47,10 +47,12 @@ mixer sees the recorders (see [The seven roles](#the-seven-roles)).
 can tap; a planned [sound-only take](#sound-only-takes-wild-tracks) shows a microphone; a meal or
 a move is a grey line that only gives its hour.
 
-Tapping a shot **designates** it: it becomes the **current shot** of the day, and every device of
-the crew follows. A header banner always shows the shot's code and its description. You can also
-*look at* another shot without changing the current one: the shot reads **Viewed**, **Make it the
-current shot** promotes it, and **Live ▸** takes you back to the current one.
+Tapping a shot **shows** it: a header banner always shows the shot's code and its description, and
+the current shot of the day does not change. The script supervisor and the director then press
+**Make it the current shot** to make it the shot being shot, and every device of the crew
+follows; the other roles are not offered it, and change the current shot only by adding a **New
+shot** to shoot now. A shot you look at reads **Viewed**, and **Live ▸** takes you back to the
+current one.
 
 For the current shot:
 
@@ -250,6 +252,25 @@ panels and a larger floor plan on the other.
 The compact breakpoint described in [Working on a tablet or
 phone](../collaboration/tablet-and-phone.md) belongs to the workspace shell; this mode then
 chooses among its own three layouts.
+
+## The help
+
+The first time you open the On set mode on a device, a short help opens by itself: four pages
+you swipe through (or step with **Previous** / **Next**, or the arrow keys), showing the shot being
+shot and **Next up**, how to note a take, the bottom bar (or the three columns on a wide window),
+and the day, your role and the text size. The second and third pages follow your role: the script
+supervisor sees the timer and the verdicts, the director the verdicts as marks, the camera and
+sound the opinion of their own device, and the other roles the one gesture their big button offers.
+**Skip** or **Done**, or Escape, closes it, and the mode is then not shown the help again by itself.
+
+- Tick **Don't show the help when a mode opens** to turn the automatic help off for every mode.
+- **Help for this mode**, in the **⋮** menu of the toolbar, opens it again at any time.
+- In the app settings, the **Help** switch turns the automatic help back on: each mode then shows
+  its help again the next time you open it.
+- It does not open by itself while you look at an old version, while a sheet is open, or when the
+  project has no shooting day; it waits for the next opening.
+
+This is kept on the device, never in the project.
 
 ## The script supervisor's report
 

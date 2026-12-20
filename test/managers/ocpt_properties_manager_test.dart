@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recent_project_model.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:shared_preferences_platform_interface/types.dart';
@@ -174,6 +175,47 @@ void main() {
       await manager.deviceId.store("an-existing-device-id");
 
       expect(await manager.loadOrCreateDeviceId(), "an-existing-device-id");
+    });
+  });
+
+  group('OcptPropertiesManager.modeHelp', () {
+    test('the automatic help is not stored until it is turned off', () async {
+      expect(await manager.modeHelpAutomatic.load(), isNull);
+    });
+
+    test('the automatic help round-trips', () async {
+      await manager.modeHelpAutomatic.store(false);
+
+      expect(await manager.modeHelpAutomatic.load(), isFalse);
+    });
+
+    test('no mode is seen until one is stored', () async {
+      expect(await manager.modeHelpSeenModes.load(), isNull);
+    });
+
+    test('the modes seen round-trip', () async {
+      await manager.modeHelpSeenModes.store({OcptWorkspaceMode.onSet, OcptWorkspaceMode.budget});
+
+      expect(await manager.modeHelpSeenModes.load(), {
+        OcptWorkspaceMode.onSet,
+        OcptWorkspaceMode.budget,
+      });
+    });
+
+    test('a mode name this version does not know is dropped, the others kept', () async {
+      await SharedPreferencesAsyncPlatform.instance!.setString(
+        'MODE_HELP_SEEN_MODES',
+        'onSet,aModeOfTheFuture',
+        const SharedPreferencesOptions(),
+      );
+
+      expect(await manager.modeHelpSeenModes.load(), {OcptWorkspaceMode.onSet});
+    });
+
+    test('an empty set round-trips as empty, not as nothing', () async {
+      await manager.modeHelpSeenModes.store(<OcptWorkspaceMode>{});
+
+      expect(await manager.modeHelpSeenModes.load(), isEmpty);
     });
   });
 }

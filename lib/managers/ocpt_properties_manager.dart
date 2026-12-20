@@ -24,6 +24,7 @@ import 'package:open_cine_prod_tools/types/ocpt_schedule_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_centre_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_column.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_right_dock_tab.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:uuid/uuid.dart';
 
 /// This is the builder for the properties manager of the app
@@ -48,8 +49,9 @@ class OcptPropertiesManagerBuilder extends AbstractPropertiesBuilder<OcptPropert
 /// fractions, visible table columns and last right dock tab, the
 /// resources mode's own dock fractions, the breakdown mode's own dock fractions and last right
 /// dock tab, the schedule mode's own dock fractions and last right dock tab, the budget mode's own
-/// right dock fraction and last right dock tab, the id identifying this replica of the app
-/// ([loadOrCreateDeviceId]), and each project's own "host on launch" flag ([loadHostOnLaunch]).
+/// right dock fraction and last right dock tab, whether a mode's help opens by itself and which
+/// modes showed it already, the id identifying this replica of the app ([loadOrCreateDeviceId]),
+/// and each project's own "host on launch" flag ([loadHostOnLaunch]).
 class OcptPropertiesManager extends AbstractPropertiesManager
     with MixinLocaleProperties, MixinThemesProperties {
   /// The logger category linked to this manager.
@@ -57,6 +59,9 @@ class OcptPropertiesManager extends AbstractPropertiesManager
 
   /// The separator joining the [OcptShotListColumn] names stored for [shotListVisibleColumns].
   static const _shotListColumnsSeparator = ",";
+
+  /// The separator joining the [OcptWorkspaceMode] names stored for [modeHelpSeenModes].
+  static const _modeHelpSeparator = ",";
 
   /// This is the key used to stringify or parse the [FountainPageMargins.leftInches] from/to the
   /// JSON object stored for [pageMargins].
@@ -102,6 +107,20 @@ class OcptPropertiesManager extends AbstractPropertiesManager
   /// Loading it returns null if nothing has been stored yet, which is equivalent to
   /// [OcptOnSetRole.scriptSupervisor].
   final SharedPrefsItemWithParser<OcptOnSetRole, String> onSetRole;
+
+  /// This is the key used to store whether a mode's help opens by itself the first time the mode
+  /// is opened, on this device only.
+  ///
+  /// Loading it returns null if nothing has been stored yet, which is equivalent to `true`.
+  final SharedPreferencesItem<bool> modeHelpAutomatic;
+
+  /// This is the key used to store the modes whose help this device already showed by itself.
+  ///
+  /// Loading it returns null if nothing has been stored yet, which is equivalent to no mode. An
+  /// empty set is a meaningful value apart from "nothing stored yet". A stored name no longer
+  /// matching any [OcptWorkspaceMode] is dropped, so removing a mode in a later version can never
+  /// make this preference unreadable.
+  final SharedPrefsItemWithParser<Set<OcptWorkspaceMode>, String> modeHelpSeenModes;
 
   /// This is the key used to store which day a week starts on, app-wide.
   ///
@@ -324,6 +343,12 @@ class OcptPropertiesManager extends AbstractPropertiesManager
         "ON_SET_ROLE",
         parser: _parseOnSetRole,
         castTo: (value) => value.name,
+      ),
+      modeHelpAutomatic = const SharedPreferencesItem<bool>("MODE_HELP_AUTOMATIC"),
+      modeHelpSeenModes = const SharedPrefsItemWithParser<Set<OcptWorkspaceMode>, String>(
+        "MODE_HELP_SEEN_MODES",
+        parser: _parseModeHelpSeenModes,
+        castTo: _castModeHelpSeenModes,
       ),
       firstWeekday = SharedPrefsItemWithParser<OcptFirstWeekday, String>(
         "FIRST_WEEKDAY",
@@ -607,6 +632,22 @@ class OcptPropertiesManager extends AbstractPropertiesManager
     );
     return null;
   }
+
+  /// Parse the [value] stored in the local storage to the modes whose help was shown.
+  ///
+  /// Never returns null: an unknown name is simply skipped.
+  static Set<OcptWorkspaceMode>? _parseModeHelpSeenModes(String value) {
+    final names = value.split(_modeHelpSeparator);
+
+    return {
+      for (final mode in OcptWorkspaceMode.values)
+        if (names.contains(mode.name)) mode,
+    };
+  }
+
+  /// Cast the modes whose help was shown to the string representation stored in the local storage.
+  static String? _castModeHelpSeenModes(Set<OcptWorkspaceMode> value) =>
+      value.map((mode) => mode.name).join(_modeHelpSeparator);
 
   /// Parse the [value] stored in the local storage to the visible shot list table columns.
   ///

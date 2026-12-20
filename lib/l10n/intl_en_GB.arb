@@ -24557,5 +24557,343 @@
     "context": "Script supervisor's report of the on-set mode",
     "type": "text",
     "placeholders": {}
+  },
+  "modeHelpPreviousAction": "Previous",
+  "@modeHelpPreviousAction": {
+    "description": "Button going back to the previous page of a mode's help",
+    "context": "Help dialog of a production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "modeHelpNextAction": "Next",
+  "@modeHelpNextAction": {
+    "description": "Button going on to the next page of a mode's help",
+    "context": "Help dialog of a production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "modeHelpSkipAction": "Skip",
+  "@modeHelpSkipAction": {
+    "description": "Button closing a mode's help before its last page",
+    "context": "Help dialog of a production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "modeHelpDoneAction": "Done",
+  "@modeHelpDoneAction": {
+    "description": "Button closing a mode's help on its last page",
+    "context": "Help dialog of a production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "modeHelpDontShowAgain": "Don't show the help when a mode opens",
+  "@modeHelpDontShowAgain": {
+    "description": "Checkbox turning off the help that opens by itself when a mode is opened",
+    "context": "Help dialog of a production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "modeHelpPagePosition": "Page {current} of {total}",
+  "@modeHelpPagePosition": {
+    "description": "Spoken name of the position dots of a mode's help",
+    "context": "Help dialog of a production mode",
+    "type": "text",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "modeHelpMenuEntry": "Help for this mode",
+  "@modeHelpMenuEntry": {
+    "description": "Menu entry opening the help of the mode on screen",
+    "context": "The ⋮ menu of the workspace toolbar",
+    "type": "text",
+    "placeholders": {}
+  },
+  "settingsModeHelpSectionTitle": "Help",
+  "@settingsModeHelpSectionTitle": {
+    "description": "Title of the settings page's help section",
+    "context": "Displayed at the top of the help section card on the settings page",
+    "type": "text",
+    "placeholders": {}
+  },
+  "settingsModeHelpLabel": "Show the help when a mode opens",
+  "@settingsModeHelpLabel": {
+    "description": "Label of the switch turning the help that opens by itself on or off",
+    "context": "Help section of the settings page",
+    "type": "text",
+    "placeholders": {}
+  },
+  "settingsModeHelpDescription": "Each mode shows its help the first time you open it on this device. Turning this on shows every mode's help again the next time you open it.",
+  "@settingsModeHelpDescription": {
+    "description": "Sentence under the switch of the help, saying what turning it on does",
+    "context": "Help section of the settings page",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetHelpShotTitle": "The shot being shot",
+  "@onSetHelpShotTitle": {
+    "description": "Title of the first page of the on-set help",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetHelpTakeTitle": "Noting a take",
+  "@onSetHelpTakeTitle": {
+    "description": "Title of the second page of the on-set help",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetHelpBarTitle": "The bottom bar",
+  "@onSetHelpBarTitle": {
+    "description": "Title of the third page of the on-set help, on a layout with a bottom bar",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetHelpColumnsTitle": "The three columns",
+  "@onSetHelpColumnsTitle": {
+    "description": "Title of the third page of the on-set help, on the wide layout",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetHelpDayTitle": "The day, your role and the text size",
+  "@onSetHelpDayTitle": {
+    "description": "Title of the fourth page of the on-set help",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetHelpSampleShotSize": "Medium shot",
+  "@onSetHelpSampleShotSize": {
+    "description": "Size of the example shot drawn on the pages of the on-set help",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetHelpShotBody": "The banner names the shot being shot and where it stands. Tap a shot in “{nextUp}”, in the bottom bar, to look at it; then press “{makeCurrent}” to shoot it.",
+  "@onSetHelpShotBody": {
+    "description": "Text of the first page of the on-set help, for the roles that decide which shot is shot, on a layout with a bottom bar",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "nextUp": {
+        "type": "String"
+      },
+      "makeCurrent": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetHelpShotBodyWide": "The banner names the shot being shot and where it stands. Tap a shot in the “{nextUp}” column, on the left, to look at it; then press “{makeCurrent}” to shoot it.",
+  "@onSetHelpShotBodyWide": {
+    "description": "Text of the first page of the on-set help, for the roles that decide which shot is shot, on the wide layout",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "nextUp": {
+        "type": "String"
+      },
+      "makeCurrent": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetHelpShotBodyViewer": "The banner names the shot being shot and where it stands. Tap a shot in “{nextUp}”, in the bottom bar, to look at it: the script supervisor or the director says which one is being shot.",
+  "@onSetHelpShotBodyViewer": {
+    "description": "Text of the first page of the on-set help, for the roles that only look at the shots, on a layout with a bottom bar",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "nextUp": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetHelpShotBodyViewerWide": "The banner names the shot being shot and where it stands. Tap a shot in the “{nextUp}” column, on the left, to look at it: the script supervisor or the director says which one is being shot.",
+  "@onSetHelpShotBodyViewerWide": {
+    "description": "Text of the first page of the on-set help, for the roles that only look at the shots, on the wide layout",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "nextUp": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetHelpTakeBody": "Start the timer when the camera rolls, then give the verdict: {good}, {partly} or {noGood}. Circle the take the director keeps, and add your notes. The first gesture saves the take; press a lit verdict again to clear it.",
+  "@onSetHelpTakeBody": {
+    "description": "Text of the second page of the on-set help, for the script supervisor",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "good": {
+        "type": "String"
+      },
+      "partly": {
+        "type": "String"
+      },
+      "noGood": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetHelpTakeTitleDirector": "Following a take",
+  "@onSetHelpTakeTitleDirector": {
+    "description": "Title of the second page of the on-set help, for the director",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetHelpTakeBodyDirector": "Start the timer from the big button. The verdicts of the script supervisor, the cameras and the sound appear under the name of the take, and you circle the one you keep. Then validate the shot: you can still mark it to redo afterwards.",
+  "@onSetHelpTakeBodyDirector": {
+    "description": "Text of the second page of the on-set help, for the director",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetHelpTakeTitleDevices": "Giving your verdict",
+  "@onSetHelpTakeTitleDevices": {
+    "description": "Title of the second page of the on-set help, for the roles that give a verdict on their devices",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetHelpTakeBodyDevices": "You give your verdict on the file of each of your devices: {good}, {partly} or {noGood}. Timing and circling the takes are for the script supervisor and the director.",
+  "@onSetHelpTakeBodyDevices": {
+    "description": "Text of the second page of the on-set help, for the director of photography and the sound",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "good": {
+        "type": "String"
+      },
+      "partly": {
+        "type": "String"
+      },
+      "noGood": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetHelpTakeTitleTrades": "Photos and continuity",
+  "@onSetHelpTakeTitleTrades": {
+    "description": "Title of the second page of the on-set help, for the roles that judge no take",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetHelpTakeBodyTrades": "There is no take for your role to judge. The big button takes a photo, and you add continuity notes and photos for the shot.",
+  "@onSetHelpTakeBodyTrades": {
+    "description": "Text of the second page of the on-set help, for the production, the hair, make-up and costume and the set and props",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetHelpBarBody": "“{text}” shows the screenplay, “{continuity}” the notes and photos to match from one shot to the next, “{takes}” the log of the takes and “{nextUp}” the shots to come.",
+  "@onSetHelpBarBody": {
+    "description": "First sentence of the third page of the on-set help, on a layout with a bottom bar",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "continuity": {
+        "type": "String"
+      },
+      "takes": {
+        "type": "String"
+      },
+      "nextUp": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetHelpColumnsBody": "There is no bottom bar on a wide screen. “{nextUp}” stays in the column on the left, and the column on the right switches between “{text}”, “{continuity}” and “{takes}”.",
+  "@onSetHelpColumnsBody": {
+    "description": "First sentence of the third page of the on-set help, on the wide layout",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "nextUp": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      },
+      "continuity": {
+        "type": "String"
+      },
+      "takes": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetHelpGestureWhereBar": "in the middle",
+  "@onSetHelpGestureWhereBar": {
+    "description": "Where the big button is, on a layout with a bottom bar, in the sentence about the big button of the on-set help",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetHelpGestureWhereWide": "by the banner",
+  "@onSetHelpGestureWhereWide": {
+    "description": "Where the big button is, on the wide layout, in the sentence about the big button of the on-set help",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetHelpGestureTake": "The big button {where} does what comes next: start the take, add the next one, move on to the next shot.",
+  "@onSetHelpGestureTake": {
+    "description": "Sentence about the big button of the on-set help, for the script supervisor and the director",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "where": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetHelpGesturePhoto": "The big button {where} ({photo}) takes a photo for the continuity.",
+  "@onSetHelpGesturePhoto": {
+    "description": "Sentence about the big button of the on-set help, for the roles whose big button takes a photo",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "where": {
+        "type": "String"
+      },
+      "photo": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetHelpGestureSound": "The big button {where} ({soundOnly}) is for the sound-only takes.",
+  "@onSetHelpGestureSound": {
+    "description": "Sentence about the big button of the on-set help, for the sound",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "where": {
+        "type": "String"
+      },
+      "soundOnly": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetHelpDayBody": "The chip at the top shows the day you follow and your role. Tap it to change the day, pick your role and set the text size. The screen, and this help, follow the role you pick; the role and the text size stay on this device.",
+  "@onSetHelpDayBody": {
+    "description": "Text of the fourth page of the on-set help",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {}
   }
 }

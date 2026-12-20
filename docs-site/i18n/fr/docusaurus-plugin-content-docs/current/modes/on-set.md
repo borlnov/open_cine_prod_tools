@@ -50,11 +50,12 @@ caméras, l'ingénieur du son voit les enregistreurs (voir [Les sept rôles](#le
 est une ligne à toucher ; un [son seul](#sons-seuls) prévu montre un micro ; un repas ou un
 déplacement est une ligne grise qui ne donne que son heure.
 
-Toucher un plan le **désigne** : il devient le **plan en cours** de la journée, et tous les
-appareils de l'équipe le suivent. Une bannière en haut montre toujours le code du plan et sa
-description. Vous pouvez aussi *consulter* un autre plan sans changer le plan en cours : le plan
-est alors marqué **Consulté**, **En faire le plan en cours** le promeut, et **Direct ▸** vous
-ramène au plan en cours.
+Toucher un plan l'**affiche** : une bannière en haut montre toujours le code du plan et sa
+description, et le plan en cours de la journée ne change pas. La scripte et la réalisation
+appuient ensuite sur **En faire le plan en cours** pour en faire le plan tourné, et tous les
+appareils de l'équipe le suivent ; ce bouton n'est pas proposé aux autres rôles, qui ne changent
+le plan en cours qu'en ajoutant un **Nouveau plan** à tourner maintenant. Un plan que l'on regarde
+est marqué **Consulté**, et **Direct ▸** ramène au plan en cours.
 
 Pour le plan en cours :
 
@@ -267,6 +268,27 @@ côté, les vignettes du storyboard et un plan au sol plus grand de l'autre.
 Le seuil de la disposition compacte décrit dans [Travailler sur tablette ou
 téléphone](../collaboration/tablet-and-phone.md) relève de l'espace de travail ; ce mode choisit
 ensuite parmi ses propres trois dispositions.
+
+## L'aide
+
+La première fois que vous ouvrez le mode Plateau sur un appareil, une courte aide s'ouvre
+d'elle-même : quatre pages que l'on fait défiler (ou avec **Précédent** / **Suivant**, ou les
+flèches du clavier), montrant le plan en cours et **À suivre**, comment noter une prise, la barre
+du bas (ou les trois colonnes sur une grande fenêtre), puis la journée, votre rôle et la taille du
+texte. Les deuxième et troisième pages suivent votre rôle : la scripte voit le chrono et les
+verdicts, la réalisation les verdicts sous forme de marques, l'image et le son l'avis de leur propre
+appareil, et les autres rôles le seul geste que propose leur gros bouton. **Passer**, **Terminer**
+ou Échap la ferme, et le mode ne la remontre plus de lui-même.
+
+- Cochez **Ne plus afficher l'aide à l'ouverture des modes** pour couper l'aide automatique de
+  tous les modes.
+- **Aide de ce mode**, dans le menu **⋮** de la barre d'outils, la rouvre à tout moment.
+- Dans les réglages de l'application, l'interrupteur **Aide** rétablit l'aide automatique : chaque
+  mode remontre alors son aide à sa prochaine ouverture.
+- Elle ne s'ouvre pas d'elle-même pendant la lecture d'une ancienne version, tant qu'un volet est
+  ouvert, ou si le projet n'a aucune journée de tournage ; elle attend la prochaine ouverture.
+
+Ce réglage reste sur l'appareil, jamais dans le projet.
 
 ## Le rapport scripte
 

@@ -22,6 +22,7 @@ import 'package:open_cine_prod_tools/ui/pages/settings/settings_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/settings/widgets/ocpt_settings_about_section.dart';
 import 'package:open_cine_prod_tools/ui/pages/settings/widgets/ocpt_settings_appearance_section.dart';
 import 'package:open_cine_prod_tools/ui/pages/settings/widgets/ocpt_settings_calendar_section.dart';
+import 'package:open_cine_prod_tools/ui/pages/settings/widgets/ocpt_settings_help_section.dart';
 import 'package:open_cine_prod_tools/ui/pages/settings/widgets/ocpt_settings_language_section.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -248,6 +249,35 @@ void main() {
     expect(find.text(tr.settingsLanguageSectionTitle), findsNWidgets(2));
     expect(find.text(tr.settingsAboutSectionTitle), findsOneWidget);
     expect(find.text(tr.settingsAboutVersionLabel("9.9.9")), findsOneWidget);
+  });
+
+  testWidgets("the help section's switch says what it does and turns the help on and off", (
+    tester,
+  ) async {
+    await propertiesManager.modeHelpAutomatic.delete();
+    final bloc = await pumpSettingsView(tester);
+    final context = tester.element(find.byType(OcptSettingsView));
+    final tr = Tr.of(context);
+    final help = find.byType(OcptSettingsHelpSection);
+    await tester.ensureVisible(help);
+    await tester.pumpAndSettle();
+
+    expect(find.text(tr.settingsModeHelpSectionTitle), findsOneWidget);
+    expect(find.text(tr.settingsModeHelpLabel), findsOneWidget);
+    expect(find.text(tr.settingsModeHelpDescription), findsOneWidget);
+    expect(
+      tester.widget<Switch>(find.descendant(of: help, matching: find.byType(Switch))).value,
+      isTrue,
+    );
+
+    await tester.tap(find.descendant(of: help, matching: find.byType(Switch)));
+    await tester.pumpAndSettle();
+
+    expect(bloc.state.isModeHelpAutomatic, isFalse);
+    expect(
+      tester.widget<Switch>(find.descendant(of: help, matching: find.byType(Switch))).value,
+      isFalse,
+    );
   });
 
   testWidgets("picking a brightness option dispatches the update to the bloc", (tester) async {

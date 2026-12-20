@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_on_set_surfaces.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bar_access.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_control.dart';
 
 /// The bottom bar of the on-set mode: the accesses to the text and to the continuity notes, the one
@@ -130,18 +131,20 @@ class OcptOnSetBottomBar extends StatelessWidget {
             );
             final hasGesture = gestureLabel != null && onGestureRequested != null;
 
-            _OcptOnSetBarAccess access(
+            OcptOnSetBarAccess access(
               String label,
               IconData icon, {
               required bool isOpen,
               required VoidCallback tap,
-            }) => _OcptOnSetBarAccess(
+            }) => OcptOnSetBarAccess(
               label: label,
               icon: icon,
               isOpen: isOpen,
               onPressed: tap,
-              geometry: geometry,
+              width: geometry.accessWidth,
               height: metrics.large,
+              iconSize: geometry.iconSize,
+              labelScale: geometry.labelScale,
             );
 
             return Row(
@@ -238,21 +241,23 @@ class _OcptOnSetBarGeometry {
     }
 
     const labelPadding = 8.0;
-    if (width > OcptOnSetBottomBar.wideFrom) {
-      final accessWidth = math.max(
-        OcptOnSetBottomBar.wideAccessWidth,
-        longest * textScale + labelPadding,
-      );
-      final left = width - 2 * OcptOnSetBottomBar._edge - 4 * OcptOnSetBottomBar._gap;
+    final room = width - 2 * OcptOnSetBottomBar._edge - 4 * OcptOnSetBottomBar._gap;
+    final wideAccessWidth = math.max(
+      OcptOnSetBottomBar.wideAccessWidth,
+      longest * textScale + labelPadding,
+    );
+    final wideGestureRoom = room - 4 * wideAccessWidth;
+    // Labels too long to leave the central gesture its room are scaled down like on a narrow bar.
+    if (width > OcptOnSetBottomBar.wideFrom &&
+        wideGestureRoom >= OcptOnSetBottomBar.minGestureWidth) {
       return _OcptOnSetBarGeometry(
-        accessWidth: accessWidth,
-        gestureWidth: math.min(OcptOnSetBottomBar.wideGestureWidth, left - 4 * accessWidth),
+        accessWidth: wideAccessWidth,
+        gestureWidth: math.min(OcptOnSetBottomBar.wideGestureWidth, wideGestureRoom),
         iconSize: 24,
         labelScale: textScale,
       );
     }
 
-    final room = width - 2 * OcptOnSetBottomBar._edge - 4 * OcptOnSetBottomBar._gap;
     final widest = (room - OcptOnSetBottomBar.minGestureWidth) / 4;
     final needed = math.max(OcptOnSetBottomBar.minAccessWidth, longest * textScale + labelPadding);
     final accessWidth = math.min(needed, widest);
@@ -268,62 +273,6 @@ class _OcptOnSetBarGeometry {
       labelScale: labelScale,
     );
   }
-}
-
-/// One access of the bottom bar: an icon above its word in a bordered control, which takes the "on"
-/// look of the mode while the sheet it opens is the open one.
-class _OcptOnSetBarAccess extends StatelessWidget {
-  /// The word of the access.
-  final String label;
-
-  /// The icon of the access.
-  final IconData icon;
-
-  /// Whether the sheet the access opens is the open one.
-  final bool isOpen;
-
-  /// Called when the access is tapped.
-  final VoidCallback onPressed;
-
-  /// The measures the four accesses share.
-  final _OcptOnSetBarGeometry geometry;
-
-  /// The height of the access.
-  final double height;
-
-  /// Class constructor
-  const _OcptOnSetBarAccess({
-    required this.label,
-    required this.icon,
-    required this.isOpen,
-    required this.onPressed,
-    required this.geometry,
-    required this.height,
-  });
-
-  /// Build the access as an [OcptOnSetControl] holding the icon and the word.
-  @override
-  Widget build(BuildContext context) => OcptOnSetControl(
-    look: isOpen ? OcptOnSetControlLook.on : OcptOnSetControlLook.resting,
-    width: geometry.accessWidth,
-    height: height,
-    onPressed: onPressed,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 2,
-      children: [
-        Icon(icon, size: geometry.iconSize),
-        Text(
-          label,
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.clip,
-          textScaler: TextScaler.linear(geometry.labelScale),
-          style: OcptOnSetTypography.of(context).accessLabel,
-        ),
-      ],
-    ),
-  );
 }
 
 /// What the central button of the bottom bar shows: its icon and its word, side by side when the

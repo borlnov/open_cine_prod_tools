@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/ui/pages/settings/settings_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/settings/widgets/ocpt_settings_about_section.dart';
 import 'package:open_cine_prod_tools/ui/pages/settings/widgets/ocpt_settings_appearance_section.dart';
 import 'package:open_cine_prod_tools/ui/pages/settings/widgets/ocpt_settings_calendar_section.dart';
+import 'package:open_cine_prod_tools/ui/pages/settings/widgets/ocpt_settings_help_section.dart';
 import 'package:open_cine_prod_tools/ui/pages/settings/widgets/ocpt_settings_language_section.dart';
 import 'package:open_cine_prod_tools/ui/pages/settings/widgets/ocpt_settings_sync_section.dart';
 
@@ -64,6 +65,13 @@ class OcptSettingsView extends StatelessWidget {
                   firstWeekday: state.firstWeekday,
                   onFirstWeekdayChanged: (firstWeekday) =>
                       _onFirstWeekdayChanged(context, firstWeekday),
+                ),
+                const SizedBox(height: 16),
+                OcptSettingsHelpSection(
+                  isAutomatic: state.isModeHelpAutomatic,
+                  onAutomaticChanged: (isAutomatic) => context.read<OcptSettingsBloc>().add(
+                    OcptSettingsModeHelpChangedEvent(isAutomatic: isAutomatic),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 OcptSettingsSyncSection(

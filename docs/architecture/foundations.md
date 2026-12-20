@@ -1157,3 +1157,44 @@ remounts the mode on that episode first. The host then holds an `OcptRevealTicke
 seconds, which the lists of the mode (`OcptRevealScrollTarget`, `OcptRevealAnchor`) read to scroll
 the object into view, a row that is not built included (`sync.md`). A text field shows a value
 changed elsewhere without moving its caret (`ocptShowExternalText`).
+
+## The help of a mode
+
+A mode may carry a short help that opens by itself the first time the mode is opened on a device,
+and again whenever the user asks. The common part knows no mode: `OcptModeHelpDialog`
+(`lib/ui/pages/workspace/widgets/`) takes a list of `OcptModeHelpPage`s, each a drawing, a title
+and a sentence or two, and offers the position dots, Previous, Next, `Skip` (hidden on the last
+page), `Done` (the last page), the swipe, the arrow keys and Escape. It also holds the checkbox
+`Don't show the help when a mode opens`, which acts at once. It closes through
+`OcptRouterManager`, like every dialog. The drawings are a mode's real widgets, wrapped in
+`IgnorePointer`, `ExcludeFocus` and `ExcludeSemantics`, so no gesture reaches them and a screen
+reader never reads a picture; the page scrolls when the text size leaves it no room, and the
+buttons never leave the screen.
+
+`OcptModeHelpBloc` (`lib/ui/pages/workspace/blocs/`, built by the mode, one per opening) decides
+*when*. `OcptModeHelpHost` wraps the mode's content, below its loading spinner, and sends it
+the mode's verdict once, after the first frame: the help opens by itself only if the mode says it
+may, the automatic help is on, the mode is not already marked seen, and no other route covers the
+mode. A mode that says no (a read-only preview, a sheet open, nothing yet to describe) leaves the
+mode unseen, so the help waits for the next opening. Closing the dialog in any way marks the mode
+seen. A request from the menu opens it whatever the preference and the seen modes say.
+
+The two writes the dialog leaves behind (the checkbox, the seen mode) are made by
+`OcptModeHelpDialogBloc`, which the host creates for each opening and closes only once the close
+is written: they do not depend on the mode bloc, so rebuilding the mode under the open dialog loses
+neither. Unticking the checkbox in the dialog only undoes the tick, and clears no seen mode,
+while the settings switch clears them, on purpose. An automatic request is checked again when it
+reaches the host's listener (the route is still the current one and the mode still says yes),
+otherwise it is dropped without marking the mode seen. The dialog is as high as its tallest page at
+the current width and text size (invisible copies of the pages measure it), the same on every
+page so the buttons stay put, and no higher than the window allows, where a page scrolls. A turn
+asks for a target page, so quick presses are not lost; with reduced motion the pages jump and the
+dots do not animate. The title is a header and the position a live region.
+
+Both preferences are local to the device, in `OcptPropertiesManager`, never in the project file:
+`modeHelpAutomatic` (absent means on) and `modeHelpSeenModes` (a set of `OcptWorkspaceMode`).
+The settings page's `Help` section holds the switch that turns the automatic help back on; turning
+it on also clears the seen modes, so each mode shows its help again at its next opening, which its
+sentence says. A mode with no pages mounts no bloc, no host and no menu entry. A mode wires its
+pages by handing the host a `pagesBuilder` and an entry `Help for this mode` among its
+`overflowEntries` (the workspace's `⋮` menu, on the phone layout as well as on the wide one).

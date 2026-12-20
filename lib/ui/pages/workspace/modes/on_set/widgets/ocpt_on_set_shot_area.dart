@@ -38,6 +38,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_director_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_duplicate_alert.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_hair_makeup_body.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_head.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_live_band.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_no_current_shot.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_production_body.dart';
@@ -84,67 +85,6 @@ class _OcptOnSetPreparationBody extends StatelessWidget {
     OcptOnSetRole.setAndProps => OcptOnSetSetPropsBody(state: state, hasSegments: hasSegments),
     _ => OcptOnSetProductionBody(state: state),
   };
-}
-
-/// The head of the shot area: the banner, and the central gesture of the role to its right when
-/// the area is wide enough for both, under it otherwise.
-class _OcptOnSetHead extends StatelessWidget {
-  /// The width under which the gesture goes under the banner, in logical pixels.
-  static const double sideBySideFrom = 440;
-
-  /// The banner of the shot.
-  final Widget banner;
-
-  /// The gesture, or null while the bottom bar holds it or there is none.
-  final Widget? gesture;
-
-  /// Whether the shot is only viewed, which changes the strip drawn behind both.
-  final bool isConsulted;
-
-  /// Class constructor
-  const _OcptOnSetHead({
-    super.key,
-    required this.banner,
-    required this.gesture,
-    required this.isConsulted,
-  });
-
-  /// Build the banner alone, beside the gesture or over it.
-  @override
-  Widget build(BuildContext context) {
-    final head = gesture;
-    if (head == null) {
-      return banner;
-    }
-
-    final strip = OcptOnSetShotBanner.stripOf(
-      Theme.of(context).colorScheme,
-      isConsulted: isConsulted,
-    );
-
-    return DecoratedBox(
-      decoration: strip,
-      child: LayoutBuilder(
-        builder: (context, constraints) => constraints.maxWidth >= sideBySideFrom
-            ? IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(child: banner),
-                    head,
-                  ],
-                ),
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  banner,
-                  Align(alignment: Alignment.centerRight, child: head),
-                ],
-              ),
-      ),
-    );
-  }
 }
 
 /// The shot area: the live band while another shot is viewed, the banner and the body.
@@ -285,7 +225,7 @@ class OcptOnSetShotArea extends StatelessWidget {
             liveShot: liveShot,
             onRestored: () => modeBloc.add(const OcptOnSetLiveRestoredEvent()),
           ),
-        _OcptOnSetHead(
+        OcptOnSetHead(
           key: bannerKey,
           gesture: headGesture,
           isConsulted: state.isConsulting,

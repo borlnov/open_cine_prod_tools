@@ -933,6 +933,39 @@ when the push at once stops working and never because the machine was slow.
   between the controls, and the verdict row moves the `Circled` button under the verdicts when the
   words of the verdicts would not fit beside it: a word is never cut.
 
+## The help
+
+The on-set mode is the one mode with help pages (the common mechanism is in `foundations.md`,
+"The help of a mode"). `ocptOnSetHelpPagesOf` (`widgets/ocpt_on_set_help_pages.dart`) builds four:
+the shot being shot and `Next up`; noting a take (the timer, the three verdicts, circled, the
+notes; the first gesture saves the take, and pressing a lit verdict clears it); the bottom bar; the
+day, the role and the text size. The pages follow the role, through `OcptOnSetHelpKind`
+(`lib/types/`, an exhaustive switch on the role): the script supervisor (timer, verdict buttons,
+circled), the director (verdict marks and circled, no verdict button, no start button), the devices
+(the cinematographer and sound: the opinion buttons of their own device) and the trades (production,
+hair-make-up-costume, set-and-props: no verdict, the one gesture of their big button). The first
+page says that a tap in `Next up` only shows a shot and names `Make it the current shot` only for
+the roles that `ocptOnSetRoleDesignates` allows; the third page names the big button of the role
+(`ocptOnSetCentralGestureOf`). `on_set_mode_help_roles_test.dart` ties each claim to what the
+mounted mode offers, role by role. The drawings are the mode's real widgets (`OcptOnSetShotBanner`,
+`OcptOnSetVerdictRow`, `OcptOnSetBottomBar`, `OcptOnSetHead` (the banner and the big gesture),
+`OcptOnSetBarAccess`, `OcptOnSetDayChip` and `OcptOnSetTextSizeChoice`, which the mode and the help
+both build (the last stacks its buttons in a column when a word does not fit, so none is cut), a
+`SegmentedButton` of the side column) inside an `OcptOnSetHelpScope`, which installs the metrics,
+typography and text scaler the mode itself uses; the title and the words take the text size chosen
+for the mode too, unless the system asks for a larger one. The wide layout has no bottom bar, so
+there the third page is "the three columns", drawn as such, and the first page's words say where
+`Next up` is. The pages are built in the dialog's context, so a rotation changes them.
+
+`_OnSetShell` sends `ocptOnSetCanOpenHelp`: the help does not open by itself under a read-only
+preview, while a sheet is open, or on a project with no shooting day (the screen then shows none of
+what the pages describe). In none of those cases is the mode marked seen, and the entry `Help for
+this mode` in the `⋮` menu stays. Escape closes only the dialog: it is a route above the mode, and
+`OcptOnSetSheetExits` acts only on the current route.
+
+In the tests, `OnSetScenarioHarness` turns the automatic help off in its set-up, so the existing
+scenarios need not dismiss it; `on_set_mode_help_test.dart` turns it on.
+
 ## The script supervisor's report
 
 The mode's `Export` panel (every role sees it, and the phone folds it into the `⋮`) offers one
