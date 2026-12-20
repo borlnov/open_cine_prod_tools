@@ -117,6 +117,43 @@ void main() {
     return (sequences: selectedSequences, shots: selectedShots, deletedShots: deletedShots);
   }
 
+  testWidgets("a shot row keeps its status dot at the right edge whatever its code and summary", (
+    tester,
+  ) async {
+    final shots = [
+      _buildShot(id: "s-a", code: "1/1", shotSize: "Wide shot"),
+      _buildShot(id: "s-b", code: "1/12", shotSize: "Close-up on the hands of the old sailor"),
+      _buildShot(id: "s-c", code: "1/123", shotSize: "Wide shot"),
+    ];
+    final sequence = OcptSceneShotSequence(
+      sceneId: "scene-1",
+      heading: "INT. HOUSE - DAY",
+      sceneNumber: null,
+      displaySceneNumber: "1",
+      charStart: 0,
+      charEnd: 40,
+      shots: shots,
+    );
+    await pumpPanel(tester, selectedSequenceId: "scene-1", sequences: [sequence]);
+
+    final dots = find
+        .byWidgetPredicate(
+          (widget) =>
+              widget is Container &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration! as BoxDecoration).shape == BoxShape.circle &&
+              widget.constraints?.maxWidth == 6,
+        )
+        .evaluate()
+        .map((element) => tester.getTopRight(find.byWidget(element.widget)).dx)
+        .toList();
+
+    expect(dots, hasLength(3));
+    expect(dots.toSet(), hasLength(1), reason: "all the dots sit on the same vertical line");
+    // The row stops 16 px before the panel's right edge; the dot sits beside it.
+    expect(dots.first, greaterThan(260 - 16 - 40));
+  });
+
   testWidgets("lists every sequence with its number, heading and summary", (tester) async {
     await pumpPanel(tester, selectedSequenceId: null);
 

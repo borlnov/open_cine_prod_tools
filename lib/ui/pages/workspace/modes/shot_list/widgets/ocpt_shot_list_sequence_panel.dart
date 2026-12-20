@@ -331,6 +331,9 @@ class _OrphanedHeadingEntry extends StatelessWidget {
   }
 }
 
+/// The widest a shot's code gets in its row, in logical pixels.
+const double _codeMaxWidth = 96;
+
 /// One shot row of an expanded sequence: its code, a ⚠ when it needs checking, its shot size and
 /// a status dot, plus a delete button when the row is an orphaned shot's.
 class _ShotEntry extends StatelessWidget {
@@ -377,7 +380,10 @@ class _ShotEntry extends StatelessWidget {
                   padding: EdgeInsets.only(right: 4),
                   child: Icon(Icons.mic_none_outlined, size: 12),
                 ),
-              Flexible(
+              // The code takes what it needs up to a cap, so that the summary stays the one flexible
+              // child and the dot and the delete button keep the right edge.
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: _codeMaxWidth),
                 child: Text(
                   ocptShotCodeLabelOf(tr, shot),
                   maxLines: 1,
