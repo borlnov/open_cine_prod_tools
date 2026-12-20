@@ -230,6 +230,25 @@ void main() {
     }
   });
 
+  testWidgets('a labelled block still says its kind on a phone, where the row has no icon', (
+    tester,
+  ) async {
+    final dayId = await harness.seedDay(_day);
+    await harness.projectsManager.scheduleService
+        .createBlock(
+          database: harness.database,
+          slotId: await harness.firstSlotOf(dayId),
+          kind: OcptShootingBlockKind.meal,
+          label: 'Chez Paul',
+        )
+        .valueOrFail;
+    await harness.mount(tester, size: const Size(360, 1400));
+    final tr = harness.trOf(tester);
+
+    expect(harness.inTimetable('Chez Paul'), findsOneWidget);
+    expect(harness.inTimetable(tr.scheduleBlockKindMeal), findsOneWidget);
+  });
+
   group('page 2: placing shots', () {
     testWidgets('the block menu offers the shot, which a window then places in the slot', (
       tester,

@@ -158,25 +158,26 @@ class _OcptScheduleSegmentedSwitch<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Container(
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-        borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusMedium),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Flexible, so that on a phone the segments give way together instead of overflowing.
-          for (final segment in values)
-            Flexible(
-              child: _OcptScheduleSegment(
+    // Scaled down as a whole where the room is short, a phone's, so that no name is cut.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Container(
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          border: Border.all(color: theme.colorScheme.outlineVariant),
+          borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusMedium),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final segment in values)
+              _OcptScheduleSegment(
                 label: labelOf(segment),
                 isActive: value == segment,
                 onTap: value == segment ? null : () => onChanged(segment),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -383,8 +384,6 @@ class _OcptScheduleSegment extends StatelessWidget {
         ),
         child: Text(
           label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: theme.textTheme.labelMedium?.copyWith(
             color: isActive ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
             fontWeight: isActive ? FontWeight.w700 : FontWeight.normal,

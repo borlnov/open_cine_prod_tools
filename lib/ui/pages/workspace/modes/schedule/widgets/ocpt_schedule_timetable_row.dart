@@ -169,8 +169,8 @@ class OcptScheduleTimetableRow extends StatelessWidget {
               ),
             ),
           ),
-          // Left out where the row is too narrow for its controls, a phone's: the title says the
-          // same thing in words.
+          // Left out where the row is too narrow for its controls, a phone's: a labelled block then
+          // says its kind in its title.
           if (constraints.maxWidth >= _ocptKindIconMinRowWidth) ...[
             Icon(
               ocptShootingBlockKindIcon(block.kind),
@@ -190,7 +190,9 @@ class OcptScheduleTimetableRow extends StatelessWidget {
             ),
           Expanded(
             child: Text(
-              title,
+              constraints.maxWidth < _ocptKindIconMinRowWidth && !isShot && block.label.isNotEmpty
+                  ? "${ocptShootingBlockKindLabel(tr, block.kind)} · $title"
+                  : title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall,

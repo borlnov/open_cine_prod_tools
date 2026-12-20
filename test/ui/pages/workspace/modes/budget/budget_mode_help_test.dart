@@ -402,6 +402,7 @@ void main() {
       Widget drawing,
       Locale locale, {
       double width = 1400,
+      double? boxWidth,
     }) async {
       tester.view.physicalSize = Size(width, 900);
       tester.view.devicePixelRatio = 1;
@@ -413,7 +414,11 @@ void main() {
           locale: locale,
           localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
           supportedLocales: Tr.delegate.supportedLocales,
-          home: Scaffold(body: SingleChildScrollView(child: drawing)),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: boxWidth == null ? drawing : SizedBox(width: boxWidth, child: drawing),
+            ),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -446,6 +451,26 @@ void main() {
 
         expect(find.byType(OcptBudgetFinancingCoverageBand), findsOneWidget);
         expect(find.byType(OcptBudgetDetailStepper), findsOneWidget);
+      });
+
+      testWidgets('the resources drawing draws the band as one row on a PC and stacked on a '
+          'phone, in $locale', (tester) async {
+        // The room the dialog gives a drawing.
+        await pumpDrawing(
+          tester,
+          const OcptBudgetModeHelpResourcesDrawing(),
+          locale,
+          boxWidth: 464,
+        );
+        final tr = Tr.of(tester.element(find.byType(OcptBudgetModeHelpResourcesDrawing)));
+        final title = find.text(tr.budgetFinancingCoverageTitle.toUpperCase());
+        final button = find.byType(OutlinedButton);
+        expect(title, findsOneWidget);
+        expect(tester.getTopLeft(button).dx, greaterThan(tester.getTopLeft(title).dx + 200));
+
+        await pumpDrawing(tester, const OcptBudgetModeHelpResourcesDrawing(), locale, width: 360);
+        expect(tester.getTopLeft(button).dx, lessThan(tester.getTopLeft(title).dx + 8));
+        expect(tester.getTopLeft(button).dy, greaterThan(tester.getBottomLeft(title).dy));
       });
 
       testWidgets('the tools drawing is the header on Tools, with its New button on a PC only, '
