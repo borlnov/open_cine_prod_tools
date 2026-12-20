@@ -133,6 +133,12 @@ no file any more.
   are the questions of the bullet above, its specs and plans go to `docs/plans/` in French and are
   never committed (not `docs/superpowers/`), its worktrees go under `worktrees/`, and its
   implementers and reviewers run on the model tiers above.
+- **A change the user can see carries its help and its guide.** A feature added, changed or removed
+  in a production mode, or its look changed, updates in the same pull request: the help pages of
+  that mode (`ocpt_<mode>_help_pages.dart` and their drawings, in both languages), whose every
+  sentence and drawing must stay true of the screen, and that mode's page of the user guide in both
+  languages (`docs-site/docs/modes/` and
+  `docs-site/i18n/fr/docusaurus-plugin-content-docs/current/modes/`), its screenshots included.
 - One commit per logical change. Never reference the plan, steps, or these instructions in
   code or commit messages (issue numbers are allowed in commits/PRs).
 - Dependencies never reference their dependents.
