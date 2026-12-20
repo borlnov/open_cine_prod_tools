@@ -157,6 +157,30 @@ void main() {
       });
     }
 
+    testWidgets('not when the raw text is left once the mode has opened, which waits for the '
+        'next opening', (tester) async {
+      await harness.propertiesManager.modeHelpAutomatic.store(true);
+      await harness.propertiesManager.editorMode.store(OcptEditorMode.raw);
+      await harness.mount(tester);
+      await waitForNothing(tester);
+      expect(find.byType(OcptEditorSourceField), findsOneWidget);
+
+      await harness.tap(
+        tester,
+        find.byTooltip(harness.trOf(tester).editorSwitchToStyledModeTooltip),
+      );
+      await waitForNothing(tester);
+
+      expect(find.byType(OcptEditorSourceField), findsNothing);
+      expect(dialog, findsNothing);
+      expect(await seen(tester), isEmpty);
+
+      await harness.unmount(tester);
+      await harness.mount(tester);
+      await harness.pumpUntil(tester, () => dialog.evaluate().isNotEmpty);
+      expect(dialog, findsOneWidget);
+    });
+
     testWidgets('on a phone, which shows styled editing whatever mode is remembered', (
       tester,
     ) async {
@@ -429,13 +453,19 @@ void main() {
       await tester.tap(find.text(tr.modeHelpNextAction));
       await tester.pumpAndSettle();
       expect(find.text(tr.modeHelpDoneAction), findsOneWidget);
+      expect(find.text(tr.editorHelpFindTitle), findsOneWidget);
 
       tester.view.physicalSize = _wide;
       await tester.pumpAndSettle();
 
-      expect(tester.takeException(), isNull);
-      expect(find.text(tr.modeHelpDoneAction), findsNothing);
-      expect(find.text(tr.modeHelpNextAction), findsOneWidget);
+      // The page the reader is on is still the one shown, the notes page now coming before it.
+      expect(find.text(tr.editorHelpFindTitle), findsOneWidget);
+      expect(find.text(tr.modeHelpDoneAction), findsOneWidget);
+      expect(find.text(tr.modeHelpNextAction), findsNothing);
+
+      await tester.tap(find.text(tr.modeHelpPreviousAction));
+      await tester.pumpAndSettle();
+      expect(find.text(tr.editorHelpNotesTitle), findsOneWidget);
     });
   });
 

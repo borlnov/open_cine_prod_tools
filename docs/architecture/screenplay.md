@@ -847,7 +847,7 @@ keyboard), the type of a block, the notes and finding and laying out. They follo
 from the dialog's own context: the block type page names the toolbar dropdown on a wide window and
 the `Format` button on a compact one, and says nothing of a right click on a phone; the notes page
 is left out on a phone, where nothing offers to insert a note (the right click is the only way); the
-find page leaves `Page simulation` out on a phone, which has none. The three pages after the first
+find page leaves `Page simulation` out on a phone, which has none. The first three pages
 describe styled editing, since raw mode has neither the block type control, nor the bubbles, nor the
 right-click menu: above a phone's width, where raw mode exists, the first page ends with a sentence
 saying so (`editorHelpStyledEditingSentence`), and the notes page opens with "with a mouse", since

@@ -163,11 +163,11 @@ into the same folder is not overwritten.
 
 The first time you open the Screenplay mode on a device, a short help opens by itself: four pages
 you swipe through (or step with **Previous** / **Next**, or the arrow keys), on writing with Enter
-and Tab, the type of a block, the notes and finding and laying out. A window of 600 px or less, a
+and Tab, the type of a block, the notes and finding and laying out. The first three pages describe
+styled editing, and the first says so where raw editing exists. A window of 600 px or less, a
 phone's, has three: the notes page is left out, and the find page does not name the page simulation.
-The three pages after the first describe styled editing, and the first says so where raw editing
-exists. The wording follows your window, also when you resize it with the help open: the block type
-is the toolbar's dropdown on a wide window and the **Format** button on a narrower one. **Skip** or
+The wording follows your window, also when you resize it with the help open: the block type is the
+toolbar's dropdown on a wide window and the **Format** button on a narrower one. **Skip** or
 **Done**, or Escape, closes it, and the mode is then not shown the help again by itself.
 
 - Tick **Don't show the help when a mode opens** to turn the automatic help off for every mode.

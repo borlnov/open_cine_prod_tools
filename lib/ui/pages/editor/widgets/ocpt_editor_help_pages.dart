@@ -44,8 +44,8 @@ List<OcptModeHelpPage> ocptEditorHelpPagesOf(BuildContext context) {
       ? tr.editorHelpFindBodyPhone
       : tr.editorHelpFindBody(tr.editorTogglePageSimulationAction);
 
-  // Raw Fountain editing exists above a phone's width, and the three pages that follow the first
-  // describe styled editing: the first says so there, where a reader may be in the other mode.
+  // Raw Fountain editing exists above a phone's width, and the first three pages describe styled
+  // editing: the first says so there, where a reader may be in the other mode.
   final typingBody = isCompact ? tr.editorHelpTypingBodyCompact : tr.editorHelpTypingBodyWide;
 
   return [

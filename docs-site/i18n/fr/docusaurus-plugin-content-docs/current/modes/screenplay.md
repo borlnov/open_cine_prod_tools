@@ -175,13 +175,13 @@ autre épisode enregistré dans le même dossier.
 La première fois que vous ouvrez le mode Scénario sur un appareil, une courte aide s'ouvre
 d'elle-même : quatre pages que l'on fait défiler (ou que l'on parcourt avec **Précédent** /
 **Suivant**, ou les flèches du clavier), sur l'écriture avec Entrée et Tab, le type de bloc, les
-notes, et chercher et mettre en page. Une fenêtre de 600 px ou moins, celle d'un téléphone, n'en a
-que trois : la page des notes est omise, et la page de recherche ne nomme pas la simulation de
-pages. Les trois pages après la première décrivent l'édition mise en forme, et la première le dit là
-où l'édition du texte brut existe. Les mots suivent votre fenêtre, même redimensionnée pendant que
-l'aide est ouverte : le type de bloc est la liste de la barre d'outils sur une grande fenêtre et le
-bouton **Mise en forme** sur une plus étroite. **Passer** ou **Terminer**, ou Échap, la ferme, et le
-mode ne montre alors plus l'aide de lui-même.
+notes, et chercher et mettre en page. Les trois premières pages décrivent l'édition mise en forme,
+et la première le dit là où l'édition du texte brut existe. Une fenêtre de 600 px ou moins, celle
+d'un téléphone, n'en a que trois : la page des notes est omise, et la page de recherche ne nomme pas
+la simulation de pages. Les mots suivent votre fenêtre, même redimensionnée pendant que l'aide est
+ouverte : le type de bloc est la liste de la barre d'outils sur une grande fenêtre et le bouton
+**Mise en forme** sur une plus étroite. **Passer** ou **Terminer**, ou Échap, la ferme, et le mode
+ne montre alors plus l'aide de lui-même.
 
 - Cochez **Ne plus afficher l'aide à l'ouverture des modes** pour couper l'aide automatique de tous
   les modes.

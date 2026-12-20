@@ -387,6 +387,8 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
   /// this side). Without it the right toggle looked dead on a phone: the drawer had nothing to
   /// show.
   ///
+  /// Opening a side over the other closes the other one's dock too, for the same reason.
+  ///
   /// Closing the open side closes the mode's dock as well ([_closeCompactDrawer]): a mode that went
   /// on reading its dock as open would see no change the next time it opens that dock (a press on
   /// a shot list row, say), and the drawer would stay shut.
@@ -398,7 +400,15 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
       return;
     }
 
+    final replaced = _compactDrawer;
     setState(() => _compactDrawer = side);
+    // The side the drawer replaces is closed as it would be by its scrim: its dock flag follows,
+    // or the mode's next opening of that dock would be a change of nothing.
+    if (replaced == _OcptCompactDrawerSide.left && widget.isLeftDockOpen) {
+      widget.onToggleLeftDock?.call();
+    } else if (replaced == _OcptCompactDrawerSide.right && widget.isRightDockOpen) {
+      widget.onToggleRightDock?.call();
+    }
     if (side == _OcptCompactDrawerSide.left && !widget.isLeftDockOpen) {
       widget.onToggleLeftDock?.call();
     } else if (side == _OcptCompactDrawerSide.right && !widget.isRightDockOpen) {

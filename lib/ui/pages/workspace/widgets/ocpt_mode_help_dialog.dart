@@ -115,7 +115,8 @@ class _OcptModeHelpDialogState extends State<OcptModeHelpDialog> {
   }
 
   /// Follow a change of the number of pages (a window resized shows more or fewer of them): make
-  /// the keys of the copies match and keep the page shown, and the page asked for, among the pages.
+  /// the keys of the copies match and keep the page shown, and the page asked for, which are looked
+  /// for by their title among the new pages, and failing that by their position.
   @override
   void didUpdateWidget(OcptModeHelpDialog oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -128,13 +129,28 @@ class _OcptModeHelpDialogState extends State<OcptModeHelpDialog> {
       for (var page = 0; page < count; page++)
         if (page < _measureKeys.length) _measureKeys[page] else GlobalKey(),
     ];
-    final last = count - 1;
-    _index = _index.clamp(0, last);
-    _target = _target.clamp(0, last);
-    if (_controller.hasClients && (_controller.page?.round() ?? 0) > last) {
-      _controller.jumpToPage(last);
+    final shown = _index;
+    _index = _positionOfPage(oldWidget.pages, _index);
+    _target = _positionOfPage(oldWidget.pages, _target);
+    if (_controller.hasClients && (_index != shown || (_controller.page?.round() ?? 0) >= count)) {
+      _controller.jumpToPage(_index);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+  }
+
+  /// Get the position in the current pages of the page [oldPosition] named in [oldPages]: the one
+  /// with the same title, or failing that the position itself, kept among the pages.
+  int _positionOfPage(List<OcptModeHelpPage> oldPages, int oldPosition) {
+    final last = widget.pages.length - 1;
+    if (oldPosition < oldPages.length) {
+      final title = oldPages[oldPosition].title;
+      final found = widget.pages.indexWhere((page) => page.title == title);
+      if (found >= 0) {
+        return found;
+      }
+    }
+
+    return oldPosition.clamp(0, last);
   }
 
   /// Build the dialog as a [Dialog] over the pages and their footer.

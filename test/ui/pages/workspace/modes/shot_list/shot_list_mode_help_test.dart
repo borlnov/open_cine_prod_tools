@@ -286,6 +286,27 @@ void main() {
       expect(find.byType(OcptShotInspectorPanel), findsOneWidget);
     });
 
+    testWidgets('a press on a row opens the shot once the left panel took the drawer and was '
+        'closed, at 700', (tester) async {
+      await harness.seedShots(2);
+      await harness.mount(tester, size: _compact);
+      final tr = harness.trOf(tester);
+
+      await harness.tapRow(tester, 0);
+      expect(find.byType(OcptShotInspectorPanel), findsOneWidget);
+
+      await tester.tap(find.byTooltip(tr.workspaceToggleLeftDockTooltip));
+      await tester.pumpAndSettle();
+      expect(find.byType(OcptShotInspectorPanel), findsNothing);
+
+      // The dimmed area beside the left drawer closes it.
+      await tester.tapAt(const Offset(690, 500));
+      await tester.pumpAndSettle();
+
+      await harness.tapRow(tester, 1);
+      expect(find.byType(OcptShotInspectorPanel), findsOneWidget);
+    });
+
     testWidgets('the table itself holds no field to type in', (tester) async {
       await harness.seedShots(2);
       await harness.mount(tester);

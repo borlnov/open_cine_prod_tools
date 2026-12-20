@@ -1194,7 +1194,9 @@ page so the buttons stay put, and no higher than the window allows, where a page
 asks for a target page, so quick presses are not lost; with reduced motion the pages jump and the
 dots do not animate. The title is a header and the position a live region. A mode builds its pages
 from the dialog's own context, so that the pages follow a window resized while the dialog is open,
-even when their number changes: the dialog then keeps the page shown, or the last one.
+even when their number changes: the dialog then keeps the page shown, found among the new pages by
+its title (a page inserted before it does not change the page under the reader), and failing that
+the same position, or the last one.
 
 Both preferences are local to the device, in `OcptPropertiesManager`, never in the project file:
 `modeHelpAutomatic` (absent means on) and `modeHelpSeenModes` (a set of `OcptWorkspaceMode`). The

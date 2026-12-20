@@ -733,6 +733,63 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Title 2'), findsOneWidget);
     });
+
+    testWidgets('keeps the page shown, not its position, when a page is inserted before it', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      OcptModeHelpPage page(String title) => OcptModeHelpPage(
+        drawing: const SizedBox(height: 40),
+        title: title,
+        body: 'Body of $title',
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: _navigatorKey,
+          localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
+          supportedLocales: Tr.delegate.supportedLocales,
+          locale: const Locale('en', 'GB'),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => OcptModeHelpDialog.show(
+                context,
+                pagesBuilder: (context) => [
+                  page('Typing'),
+                  page('Block type'),
+                  if (MediaQuery.sizeOf(context).width > 600) page('Notes'),
+                  page('Find'),
+                ],
+                isAutomatic: true,
+                onAutomaticChanged: automaticChanges.add,
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      for (var turn = 0; turn < 2; turn++) {
+        await tester.tap(find.text('Next'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Find'), findsOneWidget);
+      expect(find.text('Done'), findsOneWidget);
+
+      tester.view.physicalSize = const Size(640, 900);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Find'), findsOneWidget);
+      expect(find.text('Notes'), findsNothing);
+      expect(find.text('Done'), findsOneWidget);
+
+      await tester.tap(find.text('Previous'));
+      await tester.pumpAndSettle();
+      expect(find.text('Notes'), findsOneWidget);
+    });
   });
 
   testWidgets('speaks French', (tester) async {

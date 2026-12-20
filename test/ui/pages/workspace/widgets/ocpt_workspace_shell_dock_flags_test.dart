@@ -188,6 +188,76 @@ void main() {
     );
   });
 
+  group("a compact drawer replaced by the other", () {
+    testWidgets("leaves the right dock closed, so the next press on a row opens it again", (
+      tester,
+    ) async {
+      await mount(tester, 700);
+      final tr = Tr.of(tester.element(find.byType(OcptWorkspaceShell)));
+
+      await tester.tap(find.text("press a row"));
+      await tester.pumpAndSettle();
+      expect(find.text("right panel"), findsOneWidget);
+
+      await tester.tap(find.byTooltip(tr.workspaceToggleLeftDockTooltip));
+      await tester.pumpAndSettle();
+      expect(find.text("left panel"), findsOneWidget);
+      expect(find.text("right closed"), findsOneWidget);
+      expect(find.text("left open"), findsOneWidget);
+
+      await tester.tapAt(const Offset(690, 600));
+      await tester.pumpAndSettle();
+      expect(find.text("left panel"), findsNothing);
+
+      await tester.tap(find.text("press a row"));
+      await tester.pumpAndSettle();
+      expect(find.text("right panel"), findsOneWidget);
+    });
+
+    testWidgets("leaves the left dock closed, so the next press on a sequence opens it again", (
+      tester,
+    ) async {
+      await mount(tester, 700);
+      final tr = Tr.of(tester.element(find.byType(OcptWorkspaceShell)));
+
+      await tester.tap(find.text("press a sequence"));
+      await tester.pumpAndSettle();
+      expect(find.text("left panel"), findsOneWidget);
+
+      await tester.tap(find.byTooltip(tr.workspaceToggleRightDockTooltip));
+      await tester.pumpAndSettle();
+      expect(find.text("right panel"), findsOneWidget);
+      expect(find.text("left closed"), findsOneWidget);
+      expect(find.text("right open"), findsOneWidget);
+
+      await tester.tapAt(const Offset(30, 600));
+      await tester.pumpAndSettle();
+      expect(find.text("right panel"), findsNothing);
+
+      await tester.tap(find.text("press a sequence"));
+      await tester.pumpAndSettle();
+      expect(find.text("left panel"), findsOneWidget);
+    });
+
+    testWidgets("with both docks on from the start ends with the one shown on, in both orders", (
+      tester,
+    ) async {
+      await mount(tester, 700, startsOpen: true);
+      final tr = Tr.of(tester.element(find.byType(OcptWorkspaceShell)));
+
+      await tester.tap(find.byTooltip(tr.workspaceToggleLeftDockTooltip));
+      await tester.pumpAndSettle();
+      expect(find.text("left panel"), findsOneWidget);
+      expect(find.text("left open"), findsOneWidget);
+
+      await tester.tap(find.byTooltip(tr.workspaceToggleRightDockTooltip));
+      await tester.pumpAndSettle();
+      expect(find.text("right panel"), findsOneWidget);
+      expect(find.text("right open"), findsOneWidget);
+      expect(find.text("left closed"), findsOneWidget);
+    });
+  });
+
   group("crossing the width of the compact drawers", () {
     testWidgets("with a drawer open keeps its dock open as a column", (tester) async {
       await mount(tester, 700);
