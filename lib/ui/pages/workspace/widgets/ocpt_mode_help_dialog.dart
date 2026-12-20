@@ -138,21 +138,6 @@ class _OcptModeHelpDialogState extends State<OcptModeHelpDialog> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
   }
 
-  /// Get the position in the current pages of the page [oldPosition] named in [oldPages]: the one
-  /// with the same title, or failing that the position itself, kept among the pages.
-  int _positionOfPage(List<OcptModeHelpPage> oldPages, int oldPosition) {
-    final last = widget.pages.length - 1;
-    if (oldPosition < oldPages.length) {
-      final title = oldPages[oldPosition].title;
-      final found = widget.pages.indexWhere((page) => page.title == title);
-      if (found >= 0) {
-        return found;
-      }
-    }
-
-    return oldPosition.clamp(0, last);
-  }
-
   /// Build the dialog as a [Dialog] over the pages and their footer.
   @override
   Widget build(BuildContext context) {
@@ -264,6 +249,21 @@ class _OcptModeHelpDialogState extends State<OcptModeHelpDialog> {
   }
 
   /// Keep the page that came on screen, and, when a swipe brought it and not a press, ask for it as
+  /// Get the position in the current pages of the page [oldPosition] named in [oldPages]: the one
+  /// with the same title, or failing that the position itself, kept among the pages.
+  int _positionOfPage(List<OcptModeHelpPage> oldPages, int oldPosition) {
+    final last = widget.pages.length - 1;
+    if (oldPosition < oldPages.length) {
+      final title = oldPages[oldPosition].title;
+      final found = widget.pages.indexWhere((page) => page.title == title);
+      if (found >= 0) {
+        return found;
+      }
+    }
+
+    return oldPosition.clamp(0, last);
+  }
+
   /// well, so that the next press goes on from it.
   void _onPageChanged(int index) {
     if (_turns == 0) {
