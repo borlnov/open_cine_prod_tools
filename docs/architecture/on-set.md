@@ -620,8 +620,10 @@ when the push at once stops working and never because the machine was slow.
   saves the take, and it is withheld when the shot shown has none. A shot with no coverage opens at
   the start of its sequence and says so; with no shot shown nothing is said of a passage. The
   reader is keyed by the shot shown: it opens again on the passage when the shot changes, and
-  stays where it was scrolled to when only the text does. The text view has no bloc: it only reads,
-  and writes through the tags bloc. The continuity sheet (`OcptOnSetNotesBloc`) lists the notes of
+  stays where it was scrolled to when only the text does. When the text size or the width changes,
+  the line being read stays at the top, the offset being worked out again before the list is laid
+  out. The text view has no bloc: it only reads, and writes through the tags bloc.
+  The continuity sheet (`OcptOnSetNotesBloc`) lists the notes of
   the sequence of the shot shown by topic, narrowed by character chips; a note about a shot shows
   that shot's code in grey; the "Note" sheet defaults to the shot shown and can be about the whole
   sequence; a body is written as it is typed (debounced) when editing, and a removal is confirmed by

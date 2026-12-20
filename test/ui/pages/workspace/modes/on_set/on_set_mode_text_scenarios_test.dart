@@ -297,6 +297,32 @@ void main() {
     });
   }
 
+  testWidgets('the column stays where it is read when the text size or the window changes', (
+    tester,
+  ) async {
+    await openOnShots(tester, text: _longScreenplay, size: const Size(1400, 900));
+    final bloc = tester.element(find.byType(OcptOnSetTextSheet)).read<OcptOnSetBloc>();
+    double distanceToTop() {
+      final list = find.descendant(
+        of: find.byType(OcptOnSetTextSheet),
+        matching: find.byType(ListView),
+      );
+
+      return tester.getRect(find.textContaining("SAM").last).top - tester.getRect(list).top;
+    }
+
+    expect(distanceToTop(), inInclusiveRange(0, 30));
+
+    bloc.add(const OcptOnSetTextSizeSelectedEvent(textSize: OcptOnSetTextSize.extraLarge));
+    await harness.pumpUntil(tester, () => bloc.state.textSize == OcptOnSetTextSize.extraLarge);
+    await tester.pumpAndSettle();
+    expect(distanceToTop(), inInclusiveRange(0, 40));
+
+    tester.view.physicalSize = const Size(1120, 900) * tester.view.devicePixelRatio;
+    await tester.pumpAndSettle();
+    expect(distanceToTop(), inInclusiveRange(0, 40));
+  });
+
   testWidgets('the note of a text change is whole in the largest text size', (tester) async {
     await openOnShots(tester, size: const Size(1180, 820));
     final tr = harness.trOf(tester);

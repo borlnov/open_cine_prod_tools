@@ -75,6 +75,10 @@ class _OcptOnSetScriptReaderState extends State<OcptOnSetScriptReader> {
   /// The geometry the list is laid out with.
   OcptOnSetScriptGeometry? _geometry;
 
+  /// What the geometry was computed for: the number of columns, the height of a line and the one of
+  /// a heading.
+  ({int columns, double lineHeight, double headingHeight})? _layout;
+
   /// What the sheet was last told.
   OcptOnSetScriptReaderView? _lastView;
 
@@ -122,16 +126,26 @@ class _OcptOnSetScriptReaderState extends State<OcptOnSetScriptReader> {
           glyphWidth,
           constraints.maxWidth - 2 * horizontalPadding - _ocptOnSetScriptRuleWidth,
         );
-        final geometry = OcptOnSetScriptGeometry.of(
-          script: widget.script,
+        final layout = (
           columns: (textWidth / glyphWidth).floor(),
           lineHeight: lineHeight,
-          blockGap: blockGap,
           headingHeight: metrics.small + blockGap,
+        );
+        final geometry = OcptOnSetScriptGeometry.of(
+          script: widget.script,
+          columns: layout.columns,
+          lineHeight: layout.lineHeight,
+          blockGap: blockGap,
+          headingHeight: layout.headingHeight,
           startLabelHeight: widget.passageLabel == null ? 0 : _ocptOnSetScriptLabelHeight,
         );
-        _geometry = geometry;
         final viewportHeight = constraints.maxHeight;
+        final previous = _geometry;
+        if (previous != null && layout != _layout && _controller.hasClients) {
+          _keepPlace(previous, geometry, viewportHeight);
+        }
+        _geometry = geometry;
+        _layout = layout;
         if (!_hasOpened) {
           _hasOpened = true;
           WidgetsBinding.instance.addPostFrameCallback((_) => _open());
@@ -173,14 +187,62 @@ class _OcptOnSetScriptReaderState extends State<OcptOnSetScriptReader> {
   );
 
   /// Get the offset the item at [index] is reached at, kept within what can be scrolled.
+  double _reachableOffsetOf(OcptOnSetScriptGeometry geometry, int index) => _scrollableOffsetOf(
+    geometry,
+    geometry.offsetOf(index),
+    _controller.position.viewportDimension,
+  );
+
+  /// Get [offset] kept within what a list [viewportHeight] high can scroll to.
   ///
   /// The extent is worked out from [geometry]: the one the list tells is only an estimate until its
   /// last line has been laid out, and stops short of it.
-  double _reachableOffsetOf(OcptOnSetScriptGeometry geometry, int index) {
-    final viewport = _controller.position.viewportDimension;
-    final extent = geometry.totalHeight + _trailingRoomOf(geometry, viewport) - viewport;
+  double _scrollableOffsetOf(
+    OcptOnSetScriptGeometry geometry,
+    double offset,
+    double viewportHeight,
+  ) {
+    final extent = geometry.totalHeight + _trailingRoomOf(geometry, viewportHeight);
 
-    return math.min(geometry.offsetOf(index), math.max(0, extent));
+    return math.min(offset, math.max(0, extent - viewportHeight));
+  }
+
+  /// Get the index of the item found at [offset] in [geometry].
+  int _itemIndexAt(OcptOnSetScriptGeometry geometry, double offset) {
+    var index = 0;
+    while (index + 1 < geometry.offsets.length && geometry.offsetOf(index + 1) <= offset) {
+      index++;
+    }
+
+    return index;
+  }
+
+  /// Keep the line being read at the top when the text goes from [previous] to [geometry], because
+  /// its size or the width of the list changed.
+  ///
+  /// It runs while the list is being laid out, before its lines are, so that the text is never
+  /// drawn at the former offset; the view is reported once the frame is done.
+  void _keepPlace(
+    OcptOnSetScriptGeometry previous,
+    OcptOnSetScriptGeometry geometry,
+    double viewportHeight,
+  ) {
+    final offset = _controller.offset;
+    final index = _itemIndexAt(previous, offset);
+    final height = previous.heightOf(index);
+    final readShare = height <= 0 ? 0.0 : (offset - previous.offsetOf(index)) / height;
+    _controller.position.correctPixels(
+      _scrollableOffsetOf(
+        geometry,
+        geometry.offsetOf(index) + readShare * geometry.heightOf(index),
+        viewportHeight,
+      ),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _reportView();
+      }
+    });
   }
 
   /// Measure the width of a glyph of [style], the font being fixed-pitch.
@@ -233,11 +295,7 @@ class _OcptOnSetScriptReaderState extends State<OcptOnSetScriptReader> {
 
     final top = _controller.offset;
     final bottom = top + _controller.position.viewportDimension;
-    var first = 0;
-    while (first + 1 < script.items.length && geometry.offsetOf(first + 1) <= top) {
-      first++;
-    }
-
+    final first = _itemIndexAt(geometry, top);
     final start = script.passageItemIndex;
     final end = script.passageEndItemIndex;
     final isPassageInView =
