@@ -428,8 +428,11 @@ class _OcptDashboardBalanceBar extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // A wrap, not a row: two figures that cannot shrink share a narrow card, and the second
+            // goes under the first once they no longer fit.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 12,
               children: [
                 Text(
                   "${tr.budgetDashboardBalanceResourcesLabel} $resourcesText",
