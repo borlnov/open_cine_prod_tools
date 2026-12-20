@@ -24,11 +24,14 @@ class OcptBudgetModeHelpNewDrawing extends StatelessWidget {
         alignment: Alignment.centerRight,
         // Where the room is short the mode's only button is the floating one, icon only.
         child: ocptIsCompactWidth(MediaQuery.sizeOf(context).width)
-            ? FloatingActionButton(
-                heroTag: null,
-                onPressed: () {},
-                tooltip: Tr.of(context).budgetHeaderNewAction,
-                child: const Icon(Icons.add),
+            ? Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: FloatingActionButton(
+                  heroTag: null,
+                  onPressed: () {},
+                  tooltip: Tr.of(context).budgetHeaderNewAction,
+                  child: const Icon(Icons.add),
+                ),
               )
             : FilledButton.icon(
                 onPressed: () {},

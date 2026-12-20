@@ -151,7 +151,8 @@ class OcptBudgetFinancingCoverageBand extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(16),
         // The row has fixed parts (the figure, the button) that leave the bar no width on a narrow
-        // window: there the three parts are stacked, the button at the end of its own line.
+        // window: there the three parts are stacked, the button on its own line, at its start, since
+        // the floating button of a narrow window sits at the end of the screen.
         child: LayoutBuilder(
           builder: (context, constraints) => constraints.maxWidth < _ocptStackedBelowWidth
               ? Column(
@@ -161,7 +162,7 @@ class OcptBudgetFinancingCoverageBand extends StatelessWidget {
                     const SizedBox(height: 12),
                     gaugeBlock,
                     const SizedBox(height: 12),
-                    Align(alignment: Alignment.centerRight, child: expensesButton),
+                    Align(alignment: Alignment.centerLeft, child: expensesButton),
                   ],
                 )
               : Row(
