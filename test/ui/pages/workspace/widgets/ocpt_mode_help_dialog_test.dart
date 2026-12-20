@@ -661,6 +661,80 @@ void main() {
     });
   });
 
+  group('a window resized with the dialog open', () {
+    /// Open the dialog on a window [width] wide, over three pages up to 600 px and four above.
+    Future<void> openFollowingWidth(WidgetTester tester, double width) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: _navigatorKey,
+          localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
+          supportedLocales: Tr.delegate.supportedLocales,
+          locale: const Locale('en', 'GB'),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => OcptModeHelpDialog.show(
+                context,
+                pagesBuilder: (context) => pagesOf(MediaQuery.sizeOf(context).width <= 600 ? 3 : 4),
+                isAutomatic: true,
+                onAutomaticChanged: automaticChanges.add,
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    /// Resize the window to [width] and let the dialog follow.
+    Future<void> resize(WidgetTester tester, double width) async {
+      tester.view.physicalSize = Size(width, 900);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('gains a page without throwing', (tester) async {
+      await openFollowingWidth(tester, 500);
+      expect(find.text('Title 3'), findsNothing);
+
+      await resize(tester, 700);
+
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Title 4'), findsOneWidget);
+      expect(find.text('Done'), findsOneWidget);
+    });
+
+    testWidgets('loses a page while on the last one and ends on the new last page', (tester) async {
+      await openFollowingWidth(tester, 700);
+      for (var turn = 0; turn < 3; turn++) {
+        await tester.tap(find.text('Next'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Title 4'), findsOneWidget);
+
+      await resize(tester, 500);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Title 3'), findsOneWidget);
+      expect(find.text('Done'), findsOneWidget);
+      expect(find.text('Next'), findsNothing);
+
+      await tester.tap(find.text('Previous'));
+      await tester.pumpAndSettle();
+      expect(find.text('Title 2'), findsOneWidget);
+    });
+  });
+
   testWidgets('speaks French', (tester) async {
     await open(tester, locale: const Locale('fr'));
 

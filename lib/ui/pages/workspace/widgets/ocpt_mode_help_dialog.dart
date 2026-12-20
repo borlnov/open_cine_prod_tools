@@ -85,7 +85,7 @@ class _OcptModeHelpDialogState extends State<OcptModeHelpDialog> {
   final PageController _controller = PageController();
 
   /// The keys of the invisible copies of the pages, which say how high the tallest of them is.
-  late final List<GlobalKey> _measureKeys = [for (final _ in widget.pages) GlobalKey()];
+  late List<GlobalKey> _measureKeys = [for (final _ in widget.pages) GlobalKey()];
 
   /// The index of the page shown.
   int _index = 0;
@@ -111,6 +111,29 @@ class _OcptModeHelpDialogState extends State<OcptModeHelpDialog> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+  }
+
+  /// Follow a change of the number of pages (a window resized shows more or fewer of them): make
+  /// the keys of the copies match and keep the page shown, and the page asked for, among the pages.
+  @override
+  void didUpdateWidget(OcptModeHelpDialog oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final count = widget.pages.length;
+    if (count == _measureKeys.length) {
+      return;
+    }
+
+    _measureKeys = [
+      for (var page = 0; page < count; page++)
+        if (page < _measureKeys.length) _measureKeys[page] else GlobalKey(),
+    ];
+    final last = count - 1;
+    _index = _index.clamp(0, last);
+    _target = _target.clamp(0, last);
+    if (_controller.hasClients && (_controller.page?.round() ?? 0) > last) {
+      _controller.jumpToPage(last);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
   }
 
