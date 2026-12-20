@@ -478,3 +478,23 @@ label and border while a conflict is open about them. `OcptShotListConflictHost`
 wait for what the mode holds unsaved (`flushAllPendingWrites`) and honours
 `OcptObjectRevealRequest` once the mode is loaded: the shot (or the sequence, or the floor plan set
 with its view) is selected, the nearest live container standing in for a deleted object.
+
+## The help
+
+The mode has help pages (the common mechanism is in `foundations.md`, "The help of a mode").
+`ocptShotListHelpPagesOf` (`lib/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_help_pages.dart`)
+builds four on a wide layout and three on a compact one, which has neither the board nor the floor
+plans: adding a shot (the `+ Add` button under the sequence list, or floating on a compact layout,
+and its `Shot` and `Sound only` entries), opening a shot from its table row in the inspector,
+covering the screenplay text with a first then a last word, and the two extra views. The drawings
+are the mode's own widgets over invented data: `OcptShotListRow` and `OcptShotStatusPill`,
+`OcptShotCoverageSummary`, `OcptViewSwitch`, and the popup surface `OcptModeHelpPopup` for the add
+menu, whose real entries need a live menu anchor.
+
+`ocptShotListCanOpenHelp` refuses a read-only preview and a screenplay with no sequence, where the
+screen shows none of what the pages talk about. The mode builds the host inside its width
+`LayoutBuilder`, so the pages follow the layout; the entry `Help for this mode` is the first of the
+`⋮` menu, which the reset of the panel layout follows. `shot_list_mode_help_test.dart` makes each
+gesture in the mounted mode (the two add entries, a row press, the two clicks of a coverage, the
+view switch), wide and compact; the shot list scenario harness turns the automatic help off in its
+set-up.

@@ -25138,5 +25138,116 @@
     "context": "Help of the breakdown mode",
     "type": "text",
     "placeholders": {}
+  },
+  "shotListHelpAddTitle": "Add a shot",
+  "@shotListHelpAddTitle": {
+    "description": "Title of the first page of the shot list help",
+    "context": "Help of the shot list mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListHelpAddBody": "Press “{add}” under the list of sequences, then “{shot}” for an image shot or “{sound}” for a sound-only take. It goes at the end of the selected sequence.",
+  "@shotListHelpAddBody": {
+    "description": "Text of the first page of the shot list help on a wide layout; add, shot and sound are the labels of the add button and of its two entries",
+    "context": "Help of the shot list mode",
+    "type": "text",
+    "placeholders": {
+      "add": {
+        "type": "String"
+      },
+      "shot": {
+        "type": "String"
+      },
+      "sound": {
+        "type": "String"
+      }
+    }
+  },
+  "shotListHelpAddCompactBody": "Press the “{add}” button at the bottom right, then “{shot}” for an image shot or “{sound}” for a sound-only take. It goes at the end of the selected sequence.",
+  "@shotListHelpAddCompactBody": {
+    "description": "Text of the first page of the shot list help on a compact layout, where the add button floats at the bottom right; add, shot and sound are the labels of the button and of its two entries",
+    "context": "Help of the shot list mode",
+    "type": "text",
+    "placeholders": {
+      "add": {
+        "type": "String"
+      },
+      "shot": {
+        "type": "String"
+      },
+      "sound": {
+        "type": "String"
+      }
+    }
+  },
+  "shotListHelpOpenTitle": "Open a shot",
+  "@shotListHelpOpenTitle": {
+    "description": "Title of the second page of the shot list help",
+    "context": "Help of the shot list mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListHelpOpenBody": "Press a row of the table to open the shot in the inspector. The table itself is not typed in: every field is edited in the inspector.",
+  "@shotListHelpOpenBody": {
+    "description": "Text of the second page of the shot list help",
+    "context": "Help of the shot list mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListHelpCoverTitle": "Cover the screenplay text",
+  "@shotListHelpCoverTitle": {
+    "description": "Title of the third page of the shot list help",
+    "context": "Help of the shot list mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListHelpCoverBody": "In the inspector, under “{coverage}”, press “{select}”, then the first and the last word of the text the shot films. Press a word that is already covered to remove its range.",
+  "@shotListHelpCoverBody": {
+    "description": "Text of the third page of the shot list help; coverage is the title of the inspector's coverage section and select the label of its button",
+    "context": "Help of the shot list mode",
+    "type": "text",
+    "placeholders": {
+      "coverage": {
+        "type": "String"
+      },
+      "select": {
+        "type": "String"
+      }
+    }
+  },
+  "shotListHelpViewsTitle": "Board and floor plans",
+  "@shotListHelpViewsTitle": {
+    "description": "Title of the fourth page of the shot list help, shown on a wide layout only",
+    "context": "Help of the shot list mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListHelpViewsBody": "Above the table, “{board}” lines up the frames of each shot and “{plans}” draws the set from above with its cameras.",
+  "@shotListHelpViewsBody": {
+    "description": "Text of the fourth page of the shot list help; board and plans are the labels of the two view buttons",
+    "context": "Help of the shot list mode",
+    "type": "text",
+    "placeholders": {
+      "board": {
+        "type": "String"
+      },
+      "plans": {
+        "type": "String"
+      }
+    }
+  },
+  "shotListHelpSampleAction": "Sam puts the old teapot on the table.",
+  "@shotListHelpSampleAction": {
+    "description": "Sample action line of the shot list help drawings; the words at indexes 3 and 4 are the covered passage",
+    "context": "Help of the shot list mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListHelpSampleFraming": "Close on the teapot",
+  "@shotListHelpSampleFraming": {
+    "description": "Sample framing of the shot drawn in the shot list help",
+    "context": "Help of the shot list mode",
+    "type": "text",
+    "placeholders": {}
   }
 }

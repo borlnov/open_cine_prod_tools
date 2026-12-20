@@ -3316,5 +3316,16 @@
   "breakdownHelpLegendBody": "La légende « {legend} », sous la liste des séquences, donne les couleurs du scénario : cliquez sur une ligne pour masquer ou rétablir sa couleur. « {recap} » remplace le scénario par un tableau, séquence par séquence.",
   "breakdownHelpSampleHeading": "INT. CUISINE - JOUR",
   "breakdownHelpSampleAction": "Une vieille lampe est posée là.",
-  "breakdownHelpSampleElement": "Vieille lampe"
+  "breakdownHelpSampleElement": "Vieille lampe",
+  "shotListHelpAddTitle": "Ajouter un plan",
+  "shotListHelpAddBody": "Touchez « {add} » sous la liste des séquences, puis « {shot} » pour un plan image ou « {sound} » pour une prise de son seule. Il s'ajoute à la fin de la séquence choisie.",
+  "shotListHelpAddCompactBody": "Touchez le bouton « {add} » en bas à droite, puis « {shot} » pour un plan image ou « {sound} » pour une prise de son seule. Il s'ajoute à la fin de la séquence choisie.",
+  "shotListHelpOpenTitle": "Ouvrir un plan",
+  "shotListHelpOpenBody": "Touchez une ligne du tableau pour ouvrir le plan dans l'inspecteur. On ne tape pas dans le tableau : tous les champs se modifient dans l'inspecteur.",
+  "shotListHelpCoverTitle": "Couvrir le texte du scénario",
+  "shotListHelpCoverBody": "Dans l'inspecteur, sous « {coverage} », touchez « {select} », puis le premier et le dernier mot du texte que le plan filme. Touchez un mot déjà couvert pour retirer sa plage.",
+  "shotListHelpViewsTitle": "Storyboard et plans au sol",
+  "shotListHelpViewsBody": "Au-dessus du tableau, « {board} » aligne les images de chaque plan et « {plans} » dessine le décor vu de dessus, avec ses caméras.",
+  "shotListHelpSampleAction": "Sam pose la vieille théière sur la table.",
+  "shotListHelpSampleFraming": "Gros plan sur la théière"
 }

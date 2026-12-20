@@ -24,7 +24,7 @@ Three zones, all resizable (the **⋮** menu → **Reset panel layout** restores
   heading and a summary (shot count · average difficulty). Click a scene to select it; it expands
   and lists its shots. A special **"orphan"** group gathers shots whose scene was deleted from
   the screenplay — deleting a scene never destroys its shots. The panel footer holds the **`+
-  Shot`** button.
+  Add`** button, which opens a menu: **Shot** or **Sound only**.
 - **Centre — the shot table, the board or the floor plans.** A **`Table · Board · Floor
   plans`** switch in the centre header swaps this zone between the dense shot table described
   below, the [storyboard](#the-storyboard) and the [floor plans](#floor-plans). All three share the
@@ -34,14 +34,17 @@ Three zones, all resizable (the **⋮** menu → **Reset panel layout** restores
   difficulty. The **`Columns ▾`** menu adds others (set, lens, format, duration, takes, sound,
   shooting day, status). Clicking a row selects the shot and opens the inspector — no editing in
   the table.
+- **A narrow window** (a phone, a small tablet) shows the shot table alone: the **Board** and
+  **Floor plans** views are only there on a wide window.
 - **Right panel — the tabbed dock**: **Inspector** (edit the shot), **Metadata** (a read-only
   summary) and **Versions**.
 - **Status bar**: number of scenes, total shots, filmed shots, shots to check.
 
 ## Adding, editing, deleting a shot
 
-- **Add**: select a real scene (not the orphan group), then **`+ Shot`**. A shot is created at
-  the end of the scene and selected.
+- **Add**: select a real scene (not the orphan group), then **`+ Add`** and **Shot** (or **Sound
+  only**, for a planned take with no image). A shot is created at the end of the scene and
+  selected. On a narrow window the same button floats at the bottom right.
 - **Edit**: click a shot to open the **inspector**, then edit the fields in place. Text fields
   save themselves a couple of seconds after you stop typing.
 - **Reorder**: shot codes are `scene/rank` and are derived automatically; the application
@@ -157,8 +160,8 @@ The palette down the canvas's left names **where a placed element lands**:
   the room itself. Drag a tool onto the canvas, or click it to arm it and click the canvas to
   place, then draw or resize it in metres.
 - **`Sequence <n> — this sequence only`** — chips for the focused sequence's own breakdown props
-  (the [breakdown](breakdown.md)'s tagged elements), each placed with its own name, plus an
-  **`Other…`** chip for a free label; and this sequence's own re-dressed furniture.
+  (the [breakdown](breakdown.md)'s tagged elements), each placed with its own name, plus a
+  **`Prop`** chip for a free label; and this sequence's own re-dressed furniture.
 - **`Shot <code> — this shot only`** — camera, character and light, for what belongs to this one
   shot alone.
 - **`View`** — layer visibility, the underlay, onion skin, metrics and field-of-view toggles (see
@@ -251,3 +254,21 @@ The **shooting day** and the **planned takes** appear here, but it is the Schedu
 them: the shot list only reads them out.
 
 :::
+
+## The help
+
+The first time you open the Shot list mode on a device, a short help opens by itself: four pages
+you swipe through (or step with **Previous** / **Next**, or the arrow keys), on adding a shot, on
+opening a shot from its row, on covering the screenplay text, and, on a wide window, on the board
+and the floor plans. On a narrow window it has the first three pages only. **Skip** or **Done**, or
+Escape, closes it, and the mode is then not shown the help again by itself.
+
+- Tick **Don't show the help when a mode opens** to turn the automatic help off for every mode.
+- **Help for this mode**, the first entry of the **⋮** menu of the toolbar, opens it again at any
+  time.
+- In the app settings, the **Help** switch turns the automatic help back on: each mode then shows
+  its help again the next time you open it.
+- It does not open by itself while you look at an old version, nor while the screenplay has no
+  scene; it waits for the next opening.
+
+This is kept on the device, never in the project.

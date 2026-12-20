@@ -377,13 +377,17 @@ class _ShotEntry extends StatelessWidget {
                   padding: EdgeInsets.only(right: 4),
                   child: Icon(Icons.mic_none_outlined, size: 12),
                 ),
-              Text(
-                ocptShotCodeLabelOf(tr, shot),
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontFamily: ocptMonospaceFontFamily,
-                  color: isSelected
-                      ? theme.colorScheme.onSurface
-                      : theme.colorScheme.onSurfaceVariant,
+              Flexible(
+                child: Text(
+                  ocptShotCodeLabelOf(tr, shot),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontFamily: ocptMonospaceFontFamily,
+                    color: isSelected
+                        ? theme.colorScheme.onSurface
+                        : theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
               if (shot.needsCheck)
