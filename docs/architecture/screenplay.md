@@ -837,3 +837,25 @@ model, the title page, the spell-checking, the docks and the syntax guide.
   `OcptFountainSyntaxTopic`) as read-only snippets in both editing modes (the *panel* is
   mode-agnostic; only the toolbar shortcut opening it is raw-mode only); its titles reuse the 11
   existing `editorBlockType*` ARB keys where a topic already had one.
+
+## The help
+
+The mode has help pages (the common mechanism is in `foundations.md`, "The help of a mode").
+`ocptEditorHelpPagesOf` (`lib/ui/pages/editor/widgets/ocpt_editor_help_pages.dart`) builds four:
+writing with Enter and Tab (smart Enter and the Tab cycle, with the way to choose the type with no
+keyboard), the type of a block, the notes and finding and laying out. They follow the window, read
+from the dialog's own context: the block type page names the toolbar dropdown on a wide window and
+the `Format` button on a compact one, and says nothing of a right click on a phone; the notes page
+is left out on a phone, where nothing offers to insert a note (the right click is the only way);
+the find page leaves `Page simulation` out on a phone, which has none. The first three pages say
+"in styled editing", since raw mode has neither the block type control nor the bubbles. The
+drawings are the real widgets (`OcptEditorBlockTypeDropdown`, `OcptEditorFormatMenuButton`,
+`OcptFountainNoteMarker`, `OcptNoteCard`, `OcptToolbarMenuItemLabel`, popup menu items) over a
+white Courier sheet (`OcptEditorHelpSheet`), inside `OcptModeHelpFixedText`, which keeps a picture
+at the size it was laid out for whatever the system's text size.
+
+`ocptEditorCanOpenHelp` refuses only the read-only preview. The entry `Help for this mode` is the
+first of the `⋮` menu, whose other entries move after it. `editor_page_help_test.dart` makes each
+gesture of the pages in the mounted page (Enter, Tab, the dropdown, the Format menu, the right
+click and the bubble, the menu entries); the editor scenario harnesses turn the automatic help off
+in their set-up.

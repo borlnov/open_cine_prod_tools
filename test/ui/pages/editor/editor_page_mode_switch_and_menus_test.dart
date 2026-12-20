@@ -132,6 +132,8 @@ void main() {
     // the simulated first page that a caret-placing tap could no longer reach them. Force it off
     // here; the two tests that are actually about page simulation store their own `true`.
     await propertiesManager.isPageSimulationEnabled.store(false);
+    // The help opens by itself the first time a mode opens: these scenarios start with it off.
+    await propertiesManager.modeHelpAutomatic.store(false);
     routerManager.popped = false;
 
     tempDir = await Directory.systemTemp.createTemp("ocpt_editor_page_test_");

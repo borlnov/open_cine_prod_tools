@@ -20,8 +20,10 @@ you write on a formatted page, or you edit the raw Fountain text with a preview 
 - **Raw Fountain text** — a text field where you type the Fountain source directly, with a
   **paper-simulated preview side by side** that shows the formatted result as you go.
 
-To switch between the two: **Ctrl+Shift+M** (or the **⋮** menu). Undo history belongs to the
-surface you are on: switching starts a fresh history, so finish an edit before you toggle.
+To switch between the two: **Ctrl+Shift+M**, or the button of the toolbar that names the other
+mode. On a phone the styled editor is the only one: the button is there but changes nothing you
+see. Undo history belongs to the surface you are on: switching starts a fresh history, so finish
+an edit before you toggle.
 
 ## Zooming the page
 
@@ -111,7 +113,7 @@ line, which would split that paragraph in two; a note standing on lines of its o
 A resizable panel lists your scenes so you can navigate and jump between them.
 
 About **scene numbers**: an explicit `#N#` is always respected. In styled mode, the editor can
-also **display a computed number** for a heading that has none (the *Show scene numbers* toggle
+also **display a computed number** for a heading that has none (the *Scene numbers* toggle
 in the **⋮** menu, on by default). Computed numbers are display only: they are never written into
 your file, and an explicit `#N#` always wins. The preview and the PDF print only explicit
 numbers.
@@ -156,3 +158,23 @@ application has you **confirm** before it overwrites your text.
 
 Both suggest a file name that includes the episode, so a screenplay from another episode saved
 into the same folder is not overwritten.
+
+## The help
+
+The first time you open the Screenplay mode on a device, a short help opens by itself: four pages
+you swipe through (or step with **Previous** / **Next**, or the arrow keys), on writing with Enter
+and Tab, the type of a block, the notes and finding and laying out. A phone has three: nothing
+there offers to insert a note, and its page simulation and right click do not exist. The wording
+follows your window: the block type is the toolbar's dropdown on a wide window and the **Format**
+button on a narrower one. **Skip** or **Done**, or Escape, closes it, and the mode is then not shown
+the help again by itself.
+
+- Tick **Don't show the help when a mode opens** to turn the automatic help off for every mode.
+- **Help for this mode**, the first entry of the **⋮** menu of the toolbar, opens it again at any
+  time.
+- In the app settings, the **Help** switch turns the automatic help back on: each mode then shows
+  its help again the next time you open it.
+- It does not open by itself while you look at an old version; it waits for the next opening. An
+  empty screenplay does not prevent it.
+
+This is kept on the device, never in the project.

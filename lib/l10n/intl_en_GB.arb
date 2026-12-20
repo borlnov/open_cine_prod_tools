@@ -24895,5 +24895,150 @@
     "context": "Help of the on-set mode",
     "type": "text",
     "placeholders": {}
+  },
+  "editorHelpTypingTitle": "Writing with Enter and Tab",
+  "@editorHelpTypingTitle": {
+    "description": "Title of the first page of the screenplay help",
+    "context": "Help of the screenplay mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "editorHelpBlockTypeTitle": "The type of a block",
+  "@editorHelpBlockTypeTitle": {
+    "description": "Title of the second page of the screenplay help",
+    "context": "Help of the screenplay mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "editorHelpNotesTitle": "Notes",
+  "@editorHelpNotesTitle": {
+    "description": "Title of the third page of the screenplay help",
+    "context": "Help of the screenplay mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "editorHelpFindTitle": "Finding and laying out",
+  "@editorHelpFindTitle": {
+    "description": "Title of the fourth page of the screenplay help",
+    "context": "Help of the screenplay mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "editorHelpKeyEnter": "Enter",
+  "@editorHelpKeyEnter": {
+    "description": "Name of the Enter key, drawn on a key in the screenplay help",
+    "context": "Help of the screenplay mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "editorHelpKeyTab": "Tab",
+  "@editorHelpKeyTab": {
+    "description": "Name of the Tab key, drawn on a key in the screenplay help",
+    "context": "Help of the screenplay mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "editorHelpKeyShiftTab": "Shift+Tab",
+  "@editorHelpKeyShiftTab": {
+    "description": "Name of the Shift and Tab keys, drawn on a key in the screenplay help",
+    "context": "Help of the screenplay mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "editorHelpSampleCharacter": "SARAH",
+  "@editorHelpSampleCharacter": {
+    "description": "Sample character name drawn in the screenplay help",
+    "context": "Help of the screenplay mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "editorHelpSampleDialogue": "Smells like Sunday.",
+  "@editorHelpSampleDialogue": {
+    "description": "Sample line of dialogue drawn in the screenplay help",
+    "context": "Help of the screenplay mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "editorHelpSampleAction": "She opens the window.",
+  "@editorHelpSampleAction": {
+    "description": "Sample line of action drawn in the screenplay help",
+    "context": "Help of the screenplay mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "editorHelpSampleNote": "Whisper this line.",
+  "@editorHelpSampleNote": {
+    "description": "Sample note drawn in the screenplay help",
+    "context": "Help of the screenplay mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "editorHelpTypingBodyWide": "Enter at the end of a line moves to the logical next line: dialogue after a character, action after dialogue. Tab changes the type of the line, and Shift+Tab goes back. These gestures are those of styled editing.",
+  "@editorHelpTypingBodyWide": {
+    "description": "Text of the first page of the screenplay help on a wide window",
+    "context": "Help of the screenplay mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "editorHelpTypingBodyCompact": "Enter at the end of a line moves to the logical next line: dialogue after a character, action after dialogue. Tab changes the type of the line, and Shift+Tab goes back. Without a keyboard, choose the type yourself: that is the next page.",
+  "@editorHelpTypingBodyCompact": {
+    "description": "Text of the first page of the screenplay help on a compact window or a phone",
+    "context": "Help of the screenplay mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "editorHelpBlockTypeBodyWide": "“{blockType}”, in the toolbar, names the type of the line you are writing and changes it. A right click in the text offers the same choice.",
+  "@editorHelpBlockTypeBodyWide": {
+    "description": "Text of the second page of the screenplay help on a wide window",
+    "context": "Help of the screenplay mode",
+    "type": "text",
+    "placeholders": {
+      "blockType": {
+        "type": "String"
+      }
+    }
+  },
+  "editorHelpBlockTypeBodyCompact": "“{format}”, in the toolbar, opens a menu: “{blockType}” there changes the type of the line you are writing.",
+  "@editorHelpBlockTypeBodyCompact": {
+    "description": "Text of the second page of the screenplay help on a compact window or a phone",
+    "context": "Help of the screenplay mode",
+    "type": "text",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      },
+      "blockType": {
+        "type": "String"
+      }
+    }
+  },
+  "editorHelpNotesBody": "Right-click in the text, then “{insertNote}”: a bubble marks the note in the line and its card opens. Click the bubble to read it again.",
+  "@editorHelpNotesBody": {
+    "description": "Text of the third page of the screenplay help",
+    "context": "Help of the screenplay mode",
+    "type": "text",
+    "placeholders": {
+      "insertNote": {
+        "type": "String"
+      }
+    }
+  },
+  "editorHelpFindBody": "The three-dot menu finds and replaces in the text. It also sets the page layout, the title page and “{simulation}”, which shows the screenplay sheet by sheet.",
+  "@editorHelpFindBody": {
+    "description": "Text of the fourth page of the screenplay help",
+    "context": "Help of the screenplay mode",
+    "type": "text",
+    "placeholders": {
+      "simulation": {
+        "type": "String"
+      }
+    }
+  },
+  "editorHelpFindBodyPhone": "The three-dot menu finds and replaces in the text. It also sets the page layout and the title page.",
+  "@editorHelpFindBodyPhone": {
+    "description": "Text of the fourth page of the screenplay help on a phone",
+    "context": "Help of the screenplay mode",
+    "type": "text",
+    "placeholders": {}
   }
 }

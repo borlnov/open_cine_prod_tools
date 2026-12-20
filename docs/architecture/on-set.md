@@ -938,8 +938,8 @@ when the push at once stops working and never because the machine was slow.
 
 ## The help
 
-The on-set mode is the one mode with help pages (the common mechanism is in `foundations.md`,
-"The help of a mode"). `ocptOnSetHelpPagesOf` (`widgets/ocpt_on_set_help_pages.dart`) builds four:
+The on-set mode has help pages (the common mechanism is in `foundations.md`, "The help of a
+mode"). `ocptOnSetHelpPagesOf` (`widgets/ocpt_on_set_help_pages.dart`) builds four:
 the shot being shot and `Next up`; noting a take (the timer, the three verdicts, circled, the
 notes; the first gesture saves the take, and pressing a lit verdict clears it); the bottom bar; the
 day, the role and the text size. The pages follow the role, through `OcptOnSetHelpKind`
