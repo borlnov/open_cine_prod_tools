@@ -25479,5 +25479,117 @@
     "context": "Help of the schedule mode",
     "type": "text",
     "placeholders": {}
+  },
+  "budgetModeHelpNewTitle": "The “{newButton}” button",
+  "@budgetModeHelpNewTitle": {
+    "description": "Title of the first page of the budget help; the placeholder is the label of the new button",
+    "context": "Help of the budget mode",
+    "type": "text",
+    "placeholders": {
+      "newButton": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetModeHelpNewBody": "The “{newButton}” button at the top right first asks what happened: a quote line to add, a spend to commit, a payment to record. Pick it, then fill in the form. From a view such as “{view}”, the list is narrowed to what belongs there; “{showAll}” brings it all back.",
+  "@budgetModeHelpNewBody": {
+    "description": "Text of the first page of the budget help on a wide layout; the placeholders are the labels of the new button, of the expenses view and of the show all button of the new window",
+    "context": "Help of the budget mode",
+    "type": "text",
+    "placeholders": {
+      "newButton": {
+        "type": "String"
+      },
+      "view": {
+        "type": "String"
+      },
+      "showAll": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetModeHelpNewCompactBody": "The round “+” button at the bottom right of the screen first asks what happened: a quote line to add, a spend to commit, a payment to record. Pick it, then fill in the form. From a view such as “{view}”, the list is narrowed to what belongs there; “{showAll}” brings it all back.",
+  "@budgetModeHelpNewCompactBody": {
+    "description": "Text of the first page of the budget help on a compact layout, where the new button is a round one at the bottom of the screen; the placeholders are the labels of the expenses view and of the show all button of the new window",
+    "context": "Help of the budget mode",
+    "type": "text",
+    "placeholders": {
+      "view": {
+        "type": "String"
+      },
+      "showAll": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetModeHelpFiguresTitle": "Quote, committed, paid",
+  "@budgetModeHelpFiguresTitle": {
+    "description": "Title of the second page of the budget help",
+    "context": "Help of the budget mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "budgetModeHelpFiguresBody": "A poste reads in three figures: what the quote plans, what is committed (promised, not yet settled) and what is paid (out of the account). Tap a poste in “{expenses}”: its figures open in the right panel.",
+  "@budgetModeHelpFiguresBody": {
+    "description": "Text of the second page of the budget help; the placeholder is the label of the expenses view",
+    "context": "Help of the budget mode",
+    "type": "text",
+    "placeholders": {
+      "expenses": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetModeHelpResourcesTitle": "What pays for the film",
+  "@budgetModeHelpResourcesTitle": {
+    "description": "Title of the third page of the budget help",
+    "context": "Help of the budget mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "budgetModeHelpResourcesBody": "“{resources}” lists what pays for the film: subsidies, contributions and takings. A resource is promised first, then received once you record its receipt. The gauge at the top compares it all with the quote and says what is still missing.",
+  "@budgetModeHelpResourcesBody": {
+    "description": "Text of the third page of the budget help; the placeholder is the label of the resources view",
+    "context": "Help of the budget mode",
+    "type": "text",
+    "placeholders": {
+      "resources": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetModeHelpToolsTitle": "The tools",
+  "@budgetModeHelpToolsTitle": {
+    "description": "Title of the fourth page of the budget help",
+    "context": "Help of the budget mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "budgetModeHelpToolsBody": "“{tools}” holds three helpers: “{cashFlow}”, the journal of all the money in and out; “{logistics}”, the meals read off the schedule and the allowances owed to people; “{sharing}”, how the takings are divided.",
+  "@budgetModeHelpToolsBody": {
+    "description": "Text of the fourth page of the budget help; the placeholders are the labels of the tools view and of its three pages",
+    "context": "Help of the budget mode",
+    "type": "text",
+    "placeholders": {
+      "tools": {
+        "type": "String"
+      },
+      "cashFlow": {
+        "type": "String"
+      },
+      "logistics": {
+        "type": "String"
+      },
+      "sharing": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetModeHelpSampleAccount": "Camera",
+  "@budgetModeHelpSampleAccount": {
+    "description": "Name of the sample poste drawn in the budget help",
+    "context": "Help of the budget mode",
+    "type": "text",
+    "placeholders": {}
   }
 }

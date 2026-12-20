@@ -1799,3 +1799,33 @@ what was typed and the retry creates the row once. A creation that also makes wh
 entry with a taking, a resource or a share still to be made) writes them in one transaction. The
 outcomes that dispatch several events (an accepted suggestion, the lines of the breakdown
 selector) and the settlement and direct-payment shortcuts close once dispatched.
+
+## The help
+
+The mode has help pages (the common mechanism is in `foundations.md`, "The help of a mode"), and
+the budget is the one mode that asks for them from somewhere other than a `⋮` menu, which it does
+not have. `ocptBudgetModeHelpPagesOf`
+(`lib/ui/pages/workspace/modes/budget/widgets/ocpt_budget_mode_help_pages.dart`) builds four: the
+`New` button and the first answers of the window it opens (on a compact layout the button is the
+round one at the bottom of the screen, which the page says), the three figures of a poste and the
+tap that opens them in the right dock, what pays for the film, and the tools. It reads the layout
+from the width of the context it is built in, the window's. The drawings are the mode's own widgets
+over invented data (`ocpt_budget_mode_help_sample.dart`): `OcptBudgetNewGestureCard`,
+`OcptBudgetCostTrackingAccountCard` over `OcptBudgetDetailStepper`, the gauge
+`OcptBudgetFinancingCoverageBand` (laid out at a fixed width and shrunk to the room by
+`OcptBudgetModeHelpScaled`, as its row of fixed parts would not fit a phone) and the header
+`OcptBudgetHeader` on its `Tools` view. Nothing in the words depends on the simplified or the
+detailed reading, which only changes how a poste is named, nor on the table or the cards of a
+phone.
+
+The `Help` tab of the right dock (`OcptBudgetHelp`) opens with a button, the entry `Help for this
+mode`, that sends `OcptModeHelpRequestedEvent`; the right dock view hands it in as a callback and
+the tab leaves it out when given none. It is offered under a read-only preview, since it only reads.
+
+`ocptBudgetCanOpenModeHelp` refuses a read-only preview and a mode reached by a request to reveal
+an object, which the view latches at its first build since the workspace clears the request at
+once; a budget just created, with its ten postes and nothing else, does not prevent it.
+`budget_mode_help_test.dart` makes each gesture in the mounted mode (the `New` button and its
+filter, the tap on a poste in the table, the simplified reading and the cards of a compact window,
+the receipt of a resource, the three pages of the tools); the budget test harnesses turn the
+automatic help off in their set-up.

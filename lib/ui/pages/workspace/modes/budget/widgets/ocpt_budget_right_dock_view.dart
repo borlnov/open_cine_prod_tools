@@ -8,6 +8,8 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_event.dart';
@@ -96,7 +98,12 @@ class OcptBudgetRightDockView extends StatelessWidget {
       conflictsChild: const OcptConflictsPanel(mode: OcptWorkspaceMode.budget),
       // Never withheld under a preview, since it writes nothing (`OcptBudgetHelp`'s own doc
       // comment).
-      helpChild: OcptBudgetHelp(view: state.view, toolsView: state.toolsView),
+      helpChild: OcptBudgetHelp(
+        view: state.view,
+        toolsView: state.toolsView,
+        onModeHelpRequested: () =>
+            context.read<OcptModeHelpBloc>().add(const OcptModeHelpRequestedEvent()),
+      ),
       onTabSelected: (tab) =>
           context.read<OcptBudgetBloc>().add(OcptBudgetRightDockTabSelectedEvent(tab: tab)),
       onClose: () => context.read<OcptBudgetBloc>().add(const OcptBudgetRightDockClosedEvent()),

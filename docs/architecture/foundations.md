@@ -341,8 +341,9 @@ the persistence, the project versions, the sync-ready data model and the read-on
   rendered only when the mode wired it, so a mode with no dock, nothing to save, nothing to open
   there, or no help panel of its own simply shows fewer of them. `onHelpRequested` is never withheld
   under a version preview the way `onProjectSettingsRequested` is: only the budget mode wires it in
-  today, opening its own right dock onto a `Help` tab that only ever reads (`budget.md`), so a
-  preview has nothing about it to protect. A mode's own
+  today, opening its own right dock onto a `Help` tab that only ever reads (`budget.md`), which also
+  holds the button that opens the help pages of the mode, so a preview has nothing about it to
+  protect. A mode's own
   `toolbarActions` sit before that group, and the **episode selector** is the shell's own chrome at
   the *other* end, right after the project title, for the same reason (below). Two further slots
   serve the read-only preview of a project version: `isReadOnly`, which swaps the unsaved-changes
@@ -1198,6 +1199,9 @@ it on also clears the seen modes, so each mode shows its help again at its next 
 sentence says. A mode with no pages mounts no bloc, no host and no menu entry. A mode wires its
 pages by handing the host a `pagesBuilder` and an entry `Help for this mode` among its
 `overflowEntries` (the workspace's `⋮` menu, on the phone layout as well as on the wide one).
+The budget is the one exception, since it has no `⋮` menu: it asks for its pages by a button at the
+top of the `Help` tab of its right dock (the tab `onHelpRequested` opens, which a read-only preview
+leaves offered), and mounts the bloc and the host all the same.
 
 Three small widgets serve the drawings of every mode (`lib/ui/pages/workspace/widgets/`):
 `OcptModeHelpKeyCap` draws a key of the keyboard, `OcptModeHelpPopup` a menu surface for popup menu

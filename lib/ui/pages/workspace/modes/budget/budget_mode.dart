@@ -21,6 +21,8 @@ import 'package:open_cine_prod_tools/types/ocpt_budget_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_version_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_package_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_bloc.dart';
@@ -35,11 +37,13 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_stat
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_centre.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_conflict_host.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_logistics_view.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_mode_help_pages.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_read_only_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_right_dock_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_status_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_view_effects.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_host.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock_layout_controller.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_shell.dart';
@@ -59,6 +63,10 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 ///
 /// **No episode selector**: one budget serves the whole production (ADR 0019), its catalogue
 /// naming no episode at all, exactly the schedule mode's own reason — not for want of a bloc.
+///
+/// **The help of the mode** opens by itself the first time (`ocptBudgetCanOpenModeHelp`), and is
+/// asked for again by the button at the top of the Help tab of the right dock: the mode has no `⋮`
+/// menu to hold the entry the other modes have.
 ///
 /// **The `Export` control now opens onto four real documents**: the quote, the financing plan, the
 /// cash journal and the financial report (`OcptBudgetExportDocument`), each with its own card in
@@ -89,6 +97,7 @@ class OcptBudgetMode extends StatelessWidget {
 
     return MultiBlocProvider(
       providers: [
+        BlocProvider(create: (context) => OcptModeHelpBloc(mode: OcptWorkspaceMode.budget)),
         BlocProvider(create: (context) => OcptBudgetBloc(seed: seed)),
         BlocProvider(
           lazy: false,
@@ -113,7 +122,9 @@ class OcptBudgetMode extends StatelessWidget {
       ],
       child: OcptBudgetConflictHost(
         request: objectRevealRequest,
-        child: const OcptBudgetViewEffects(child: _BudgetView()),
+        child: OcptBudgetViewEffects(
+          child: _BudgetView(hasRevealRequest: objectRevealRequest != null),
+        ),
       ),
     );
   }
@@ -125,8 +136,11 @@ class OcptBudgetMode extends StatelessWidget {
 /// A StatefulWidget (the documented exception) because it owns the dock layout controller,
 /// mirroring `_ScheduleView`.
 class _BudgetView extends StatefulWidget {
+  /// Whether the mode was handed a request to reveal an object, which the workspace clears at once.
+  final bool hasRevealRequest;
+
   /// Class constructor
-  const _BudgetView();
+  const _BudgetView({required this.hasRevealRequest});
 
   /// Create the [_BudgetViewState] holding the state of the budget view.
   @override
@@ -144,6 +158,18 @@ class _BudgetViewState extends State<_BudgetView> {
     leftFraction: OcptWorkspaceDock.leftDefaultFraction,
     rightFraction: OcptWorkspaceDock.rightDefaultFraction,
   );
+
+  /// Whether the mode was reached to reveal an object, kept from its first build: the workspace
+  /// clears the request at once and rebuilds the mode with none, while the help still has a place
+  /// to leave alone.
+  late final bool _hasRevealRequest;
+
+  /// Remember whether the mode was reached by a request to reveal an object.
+  @override
+  void initState() {
+    super.initState();
+    _hasRevealRequest = widget.hasRevealRequest;
+  }
 
   /// Flush the pending field edits of the bloc before the view leaves the tree.
   @override
@@ -169,93 +195,101 @@ class _BudgetViewState extends State<_BudgetView> {
       final previewedVersion = state.previewedVersion;
       final rightDockTab = state.rightDockTab;
 
-      return LayoutBuilder(
-        builder: (context, constraints) => OcptConflictsTabRequestListener(
-          onRequested: () => context.read<OcptBudgetBloc>().add(
-            const OcptBudgetRightDockTabSelectedEvent(tab: OcptBudgetRightDockTab.conflicts),
-          ),
-          child: OcptWorkspaceShell(
-            title: state.title,
-            isDirty: false,
-            isReadOnly: state.isPreviewingVersion,
-            onBack: () => context.read<OcptBudgetBloc>().add(const OcptBudgetBackRequestedEvent()),
-            // No episode selector: see the class doc comment.
-            modeLabel: Tr.of(context).workspaceModeLabelBudget,
-            onExportRequested: (anchor) =>
-                unawaited(ocptBudgetRequestExport(context, state, anchor)),
-            isRightDockOpen: rightDockTab != null,
-            onToggleRightDock: () =>
-                context.read<OcptBudgetBloc>().add(const OcptBudgetRightDockToggledEvent()),
-            onProjectSettingsRequested: state.isPreviewingVersion
-                ? null
-                : () => unawaited(_requestProjectSettings(context)),
-            // Never withheld under a preview — see `OcptWorkspaceShell.onHelpRequested`'s own doc
-            // comment: a help panel only reads.
-            onHelpRequested: () => context.read<OcptBudgetBloc>().add(
-              const OcptBudgetRightDockTabSelectedEvent(tab: OcptBudgetRightDockTab.help),
+      return OcptModeHelpHost(
+        canOpenAutomatically: ocptBudgetCanOpenModeHelp(
+          isReadOnly: state.isPreviewingVersion,
+          hasRevealRequest: _hasRevealRequest,
+        ),
+        pagesBuilder: ocptBudgetModeHelpPagesOf,
+        child: LayoutBuilder(
+          builder: (context, constraints) => OcptConflictsTabRequestListener(
+            onRequested: () => context.read<OcptBudgetBloc>().add(
+              const OcptBudgetRightDockTabSelectedEvent(tab: OcptBudgetRightDockTab.conflicts),
             ),
-            banner: previewedVersion == null
-                ? null
-                : OcptBudgetReadOnlyBanner(previewedVersion: previewedVersion),
-            rightPanel: rightDockTab == null
-                ? null
-                : OcptBudgetRightDockView(
-                    state: state,
-                    storedTab: rightDockTab,
-                    onLineDeletionRequested: (lineId) =>
-                        unawaited(_handleLineDeletionRequested(context, lineId)),
-                    onLineUncommitRequested: (lineId) =>
-                        unawaited(_handleLineUncommitRequested(context, state, lineId)),
-                    onCommitmentDeletionRequested: (commitmentId) =>
-                        unawaited(_handleCommitmentDeletionRequested(context, commitmentId)),
-                    onEntryDeletionRequested: (entryId) =>
-                        unawaited(_handleEntryDeletionRequested(context, entryId)),
-                    onResourceDeletionRequested: (resourceId) =>
-                        unawaited(_handleResourceDeletionRequested(context, resourceId)),
-                    onRevenueDeletionRequested: (revenueId) =>
-                        unawaited(_handleRevenueDeletionRequested(context, revenueId)),
-                  ),
-            centre: OcptBudgetCentre(
-              state: state,
-              isCompact: ocptIsCompactWidth(constraints.maxWidth),
+            child: OcptWorkspaceShell(
+              title: state.title,
+              isDirty: false,
+              isReadOnly: state.isPreviewingVersion,
+              onBack: () =>
+                  context.read<OcptBudgetBloc>().add(const OcptBudgetBackRequestedEvent()),
+              // No episode selector: see the class doc comment.
+              modeLabel: Tr.of(context).workspaceModeLabelBudget,
+              onExportRequested: (anchor) =>
+                  unawaited(ocptBudgetRequestExport(context, state, anchor)),
+              isRightDockOpen: rightDockTab != null,
+              onToggleRightDock: () =>
+                  context.read<OcptBudgetBloc>().add(const OcptBudgetRightDockToggledEvent()),
               onProjectSettingsRequested: state.isPreviewingVersion
                   ? null
                   : () => unawaited(_requestProjectSettings(context)),
-              onAccountDeletionRequested: (accountId) =>
-                  unawaited(_handleAccountDeletionRequested(context, accountId)),
-              onEntryDeletionRequested: (entryId) =>
-                  unawaited(_handleEntryDeletionRequested(context, entryId)),
-              onCommitmentDeletionRequested: (commitmentId) =>
-                  unawaited(_handleCommitmentDeletionRequested(context, commitmentId)),
-              onResourceDeletionRequested: (resourceId) =>
-                  unawaited(_handleResourceDeletionRequested(context, resourceId)),
-              onResourceReceiptUndoRequested: (resource) =>
-                  unawaited(_handleResourceReceiptUndoRequested(context, state, resource)),
-              onRevenueDeletionRequested: (revenueId) =>
-                  unawaited(_handleRevenueDeletionRequested(context, revenueId)),
-              onAllowanceDeletionRequested: (allowanceId) =>
-                  unawaited(_handleAllowanceDeletionRequested(context, allowanceId)),
-              onProvisionRequested: () => unawaited(_handleProvisionRequested(context, state)),
-              onShareDeletionRequested: (shareId) =>
-                  unawaited(_handleShareDeletionRequested(context, shareId)),
+              // Never withheld under a preview — see `OcptWorkspaceShell.onHelpRequested`'s own doc
+              // comment: a help panel only reads.
+              onHelpRequested: () => context.read<OcptBudgetBloc>().add(
+                const OcptBudgetRightDockTabSelectedEvent(tab: OcptBudgetRightDockTab.help),
+              ),
+              banner: previewedVersion == null
+                  ? null
+                  : OcptBudgetReadOnlyBanner(previewedVersion: previewedVersion),
+              rightPanel: rightDockTab == null
+                  ? null
+                  : OcptBudgetRightDockView(
+                      state: state,
+                      storedTab: rightDockTab,
+                      onLineDeletionRequested: (lineId) =>
+                          unawaited(_handleLineDeletionRequested(context, lineId)),
+                      onLineUncommitRequested: (lineId) =>
+                          unawaited(_handleLineUncommitRequested(context, state, lineId)),
+                      onCommitmentDeletionRequested: (commitmentId) =>
+                          unawaited(_handleCommitmentDeletionRequested(context, commitmentId)),
+                      onEntryDeletionRequested: (entryId) =>
+                          unawaited(_handleEntryDeletionRequested(context, entryId)),
+                      onResourceDeletionRequested: (resourceId) =>
+                          unawaited(_handleResourceDeletionRequested(context, resourceId)),
+                      onRevenueDeletionRequested: (revenueId) =>
+                          unawaited(_handleRevenueDeletionRequested(context, revenueId)),
+                    ),
+              centre: OcptBudgetCentre(
+                state: state,
+                isCompact: ocptIsCompactWidth(constraints.maxWidth),
+                onProjectSettingsRequested: state.isPreviewingVersion
+                    ? null
+                    : () => unawaited(_requestProjectSettings(context)),
+                onAccountDeletionRequested: (accountId) =>
+                    unawaited(_handleAccountDeletionRequested(context, accountId)),
+                onEntryDeletionRequested: (entryId) =>
+                    unawaited(_handleEntryDeletionRequested(context, entryId)),
+                onCommitmentDeletionRequested: (commitmentId) =>
+                    unawaited(_handleCommitmentDeletionRequested(context, commitmentId)),
+                onResourceDeletionRequested: (resourceId) =>
+                    unawaited(_handleResourceDeletionRequested(context, resourceId)),
+                onResourceReceiptUndoRequested: (resource) =>
+                    unawaited(_handleResourceReceiptUndoRequested(context, state, resource)),
+                onRevenueDeletionRequested: (revenueId) =>
+                    unawaited(_handleRevenueDeletionRequested(context, revenueId)),
+                onAllowanceDeletionRequested: (allowanceId) =>
+                    unawaited(_handleAllowanceDeletionRequested(context, allowanceId)),
+                onProvisionRequested: () => unawaited(_handleProvisionRequested(context, state)),
+                onShareDeletionRequested: (shareId) =>
+                    unawaited(_handleShareDeletionRequested(context, shareId)),
+              ),
+              statusBar: OcptBudgetStatusBar(
+                accountCount: state.accountCount,
+                lineCount: state.lineCount,
+                quotedTotalCents: ocptBudgetProjectQuotedTotalCents(state.accounts),
+                currencyCode: state.currencyCode,
+              ),
+              dockLayoutController: _dockLayoutController,
+              // Only the right divider can ever report a drag here — the mode carries no left dock,
+              // so `fractions.left` is always null (see the class doc comment).
+              onDockFractionsChanged: (fractions) {
+                final right = fractions.right;
+                if (right != null) {
+                  context.read<OcptBudgetBloc>().add(
+                    OcptBudgetRightDockFractionChangedEvent(fraction: right),
+                  );
+                }
+              },
             ),
-            statusBar: OcptBudgetStatusBar(
-              accountCount: state.accountCount,
-              lineCount: state.lineCount,
-              quotedTotalCents: ocptBudgetProjectQuotedTotalCents(state.accounts),
-              currencyCode: state.currencyCode,
-            ),
-            dockLayoutController: _dockLayoutController,
-            // Only the right divider can ever report a drag here — the mode carries no left dock,
-            // so `fractions.left` is always null (see the class doc comment).
-            onDockFractionsChanged: (fractions) {
-              final right = fractions.right;
-              if (right != null) {
-                context.read<OcptBudgetBloc>().add(
-                  OcptBudgetRightDockFractionChangedEvent(fraction: right),
-                );
-              }
-            },
           ),
         ),
       );

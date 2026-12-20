@@ -3350,5 +3350,15 @@
   "scheduleHelpPeopleTitle": "Convocations et alertes",
   "scheduleHelpPeopleBody": "Une fois la journée créée, « {assign} », dans un de ses créneaux, convoque équipe, comédiens et invités ; l'onglet « {convocations} » du panneau de droite en déduit l'heure d'arrivée de chacun. L'onglet « {alerts} » signale ce qui ne tiendra pas, comme une personne indisponible ou convoquée deux fois en même temps.",
   "scheduleHelpSampleShotSize": "Gros plan",
-  "scheduleHelpSamplePerson": "Léa"
+  "scheduleHelpSamplePerson": "Léa",
+  "budgetModeHelpNewTitle": "Le bouton « {newButton} »",
+  "budgetModeHelpNewBody": "Le bouton « {newButton} », en haut à droite, demande d'abord ce qui s'est passé : une ligne de devis à ajouter, une dépense à engager, un paiement à noter. Choisissez, puis remplissez le formulaire. Depuis une vue comme « {view} », la liste se limite à ce qui s'y rapporte ; « {showAll} » la rend entière.",
+  "budgetModeHelpNewCompactBody": "Le bouton rond « + », en bas à droite de l'écran, demande d'abord ce qui s'est passé : une ligne de devis à ajouter, une dépense à engager, un paiement à noter. Choisissez, puis remplissez le formulaire. Depuis une vue comme « {view} », la liste se limite à ce qui s'y rapporte ; « {showAll} » la rend entière.",
+  "budgetModeHelpFiguresTitle": "Devis, engagé, payé",
+  "budgetModeHelpFiguresBody": "Un poste se lit en trois chiffres : ce que le devis prévoit, ce qui est engagé (promis, pas encore réglé) et ce qui est payé (sorti du compte). Touchez un poste de « {expenses} » : ses chiffres s'ouvrent dans le panneau de droite.",
+  "budgetModeHelpResourcesTitle": "Ce qui paie le film",
+  "budgetModeHelpResourcesBody": "« {resources} » liste ce qui paie le film : subventions, apports et recettes. Une ressource est d'abord promise, puis rentrée quand vous enregistrez son encaissement. La jauge du haut compare le tout au devis et dit ce qui manque encore.",
+  "budgetModeHelpToolsTitle": "Les outils",
+  "budgetModeHelpToolsBody": "« {tools} » réunit trois aides : « {cashFlow} », le journal de tout l'argent entré et sorti ; « {logistics} », les repas tirés du plan de tournage et les défraiements ; « {sharing} », la répartition des recettes.",
+  "budgetModeHelpSampleAccount": "Caméra"
 }
