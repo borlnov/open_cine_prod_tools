@@ -49,7 +49,7 @@ class OcptScheduleHelpPeopleDrawing extends StatelessWidget {
         ],
         personById: {person.id: person},
         roleById: const {},
-        slotById: {ocptScheduleHelpSlotId: ocptScheduleHelpSlot()},
+        slotById: {ocptScheduleHelpSlotId: ocptScheduleHelpSlot(Tr.of(context))},
       ),
     );
   }

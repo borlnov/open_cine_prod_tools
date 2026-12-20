@@ -27,9 +27,9 @@ import 'package:open_cine_prod_tools/types/ocpt_budget_view.dart';
 ///
 /// **Its first control is the button that opens the help pages of the whole mode** (the four pages
 /// that open by themselves the first time): this tab is where the mode asks for them again, since
-/// it has no `⋮` menu to hold the entry the other modes have. The button is offered under a
-/// previewed version too, the pages only reading, and is left out where [onModeHelpRequested] is
-/// null.
+/// the mode adds no entry of its own to the `⋮` menu, where the other modes put theirs. The button
+/// is offered under a previewed version too, the pages only reading, and is left out where
+/// [onModeHelpRequested] is null.
 ///
 /// **[view] and [toolsView] together answer every question this file asks**, the mode's six routes
 /// being a chip and, under `Tools`, one of the drawer's own three pages. Each route's own strings

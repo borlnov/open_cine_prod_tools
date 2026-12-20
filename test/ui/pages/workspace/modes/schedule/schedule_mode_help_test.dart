@@ -18,7 +18,11 @@ import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_alerts_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_convocations_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_help_days_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_help_pages.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_help_people_drawing.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_help_times_drawing.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_inspector.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_left_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_dialog.dart';
 
@@ -159,7 +163,14 @@ void main() {
       await harness.mount(tester);
       final tr = harness.trOf(tester);
 
-      await harness.tap(tester, find.byTooltip(tr.scheduleNewDayAction));
+      final newDay = find.descendant(
+        of: find.byType(OcptScheduleLeftDock),
+        matching: find.widgetWithIcon(IconButton, Icons.add),
+      );
+      expect(newDay, findsOneWidget);
+      expect(tester.widget<IconButton>(newDay).tooltip, tr.scheduleNewDayAction);
+
+      await harness.tap(tester, newDay);
       await harness.tap(tester, find.text('OK'));
 
       final schedule = await harness.readSchedule();
@@ -187,11 +198,34 @@ void main() {
         expect(find.byType(OcptScheduleLeftDock), findsNothing);
 
         await toggleLeftPanel(tester);
-        // The drawer sliding open squeezes the list for a few frames, which the layout reports.
-        tester.takeException();
-        await tester.pumpAndSettle();
 
         expect(find.byTooltip(tr.scheduleNewDayAction), findsOneWidget);
+      });
+
+      testWidgets('and a block pressed a second time, once the right panel is closed, opens it '
+          'again, at ${size.width}', (tester) async {
+        final dayId = await harness.seedDay(_day);
+        await harness.projectsManager.scheduleService
+            .createBlock(
+              database: harness.database,
+              slotId: await harness.firstSlotOf(dayId),
+              kind: OcptShootingBlockKind.meal,
+            )
+            .valueOrFail;
+        await harness.mount(tester, size: Size(size.width, 1400));
+        final tr = harness.trOf(tester);
+        // The time of the row: on a phone the title has no room left.
+        final block = harness.inTimetable('→');
+        expect(find.byType(OcptScheduleInspector), findsNothing);
+
+        await harness.tap(tester, block);
+        expect(find.byType(OcptScheduleInspector), findsOneWidget);
+
+        await harness.tap(tester, find.byTooltip(tr.workspaceToggleRightDockTooltip));
+        expect(find.byType(OcptScheduleInspector), findsNothing);
+
+        await harness.tap(tester, block);
+        expect(find.byType(OcptScheduleInspector), findsOneWidget);
       });
     }
   });
@@ -281,48 +315,69 @@ void main() {
   });
 
   group('page 3: computed times', () {
-    testWidgets('the menu of the time fixes one edge of the slot, then the other', (tester) async {
+    testWidgets('the menu of the time fixes one edge of the slot, then the other, which '
+        'follows the durations', (tester) async {
       final dayId = await harness.seedDay(_day);
+      final slotId = await harness.firstSlotOf(dayId);
+      await harness.projectsManager.scheduleService
+          .createBlock(
+            database: harness.database,
+            slotId: slotId,
+            kind: OcptShootingBlockKind.meal,
+            durationMinutes: 60,
+          )
+          .valueOrFail;
       await harness.mount(tester);
       final tr = harness.trOf(tester);
+      final start = (await harness.readSchedule()).slotsByDayId[dayId]!.single.anchorMinute;
+      expect(start, isNotNull);
 
       await harness.tap(tester, find.byTooltip(tr.scheduleSlotAnchorTooltip));
       await harness.tap(tester, find.text(tr.scheduleSlotAnchorEndFixed));
       var slot = (await harness.readSchedule()).slotsByDayId[dayId]!.single;
       expect(slot.anchorEdge, OcptShootingSlotAnchorEdge.end);
+      // The edge now fixed is the one the durations led to.
+      expect(slot.anchorMinute, start! + 60);
 
       await harness.tap(tester, find.byTooltip(tr.scheduleSlotAnchorTooltip));
       await harness.tap(tester, find.text(tr.scheduleSlotAnchorStartFixed));
       slot = (await harness.readSchedule()).slotsByDayId[dayId]!.single;
       expect(slot.anchorEdge, OcptShootingSlotAnchorEdge.start);
+      expect(slot.anchorMinute, start);
     });
 
-    testWidgets('the buttons by the duration change it by five minutes', (tester) async {
+    testWidgets('the buttons by the duration change it by exactly five minutes', (tester) async {
       final dayId = await harness.seedDay(_day);
       await harness.projectsManager.scheduleService
           .createBlock(
             database: harness.database,
             slotId: await harness.firstSlotOf(dayId),
             kind: OcptShootingBlockKind.meal,
+            durationMinutes: 60,
           )
           .valueOrFail;
       await harness.mount(tester);
 
-      final before = (await harness.readSchedule()).blocksByDayId[dayId]!.single;
       await harness.tap(
         tester,
         find.byWidgetPredicate(
           (widget) => widget is Icon && widget.icon == Icons.add && widget.size == 13,
         ),
       );
-      final after = (await harness.readSchedule()).blocksByDayId[dayId]!.single;
+      expect((await harness.readSchedule()).blocksByDayId[dayId]!.single.durationMinutes, 65);
 
-      expect(before.durationMinutes, isNull);
-      expect(after.durationMinutes, isNotNull);
-      expect(after.durationMinutes! % 5, 0);
+      await harness.tap(
+        tester,
+        find.byWidgetPredicate(
+          (widget) => widget is Icon && widget.icon == Icons.remove && widget.size == 13,
+        ),
+      );
+      expect((await harness.readSchedule()).blocksByDayId[dayId]!.single.durationMinutes, 60);
     });
 
-    testWidgets('the pin of a block fixes it at its current time', (tester) async {
+    testWidgets('the pin of a block fixes it at its current time, the start the slot gives it', (
+      tester,
+    ) async {
       final dayId = await harness.seedDay(_day);
       await harness.projectsManager.scheduleService
           .createBlock(
@@ -333,11 +388,13 @@ void main() {
           .valueOrFail;
       await harness.mount(tester);
       final tr = harness.trOf(tester);
-      expect((await harness.readSchedule()).blocksByDayId[dayId]!.single.anchorMinute, isNull);
+      final schedule = await harness.readSchedule();
+      expect(schedule.blocksByDayId[dayId]!.single.anchorMinute, isNull);
+      final start = schedule.slotsByDayId[dayId]!.single.anchorMinute;
 
       await harness.tap(tester, find.byTooltip(tr.scheduleAnchorPinTooltip));
 
-      expect((await harness.readSchedule()).blocksByDayId[dayId]!.single.anchorMinute, isNotNull);
+      expect((await harness.readSchedule()).blocksByDayId[dayId]!.single.anchorMinute, start);
     });
   });
 
@@ -350,16 +407,53 @@ void main() {
       await harness.mount(tester);
       final tr = harness.trOf(tester);
 
+      expect(find.text(tr.scheduleSlotPeopleSectionTitle.toUpperCase()), findsOneWidget);
       await harness.tap(tester, find.text(tr.scheduleAddCrewMemberAction));
       await harness.tap(tester, find.widgetWithText(PopupMenuItem<String>, 'Alice'));
       await harness.openDockTab(tester, tr.scheduleRightDockConvocationsTabLabel);
 
+      final panel = find.byType(OcptScheduleConvocationsPanel);
+      expect(find.descendant(of: panel, matching: find.textContaining('Alice')), findsWidgets);
+      // The hour of arrival the mode works out for them.
+      expect(
+        find.descendant(of: panel, matching: find.textContaining(RegExp(r'\d{1,2}[:h]\d{2}'))),
+        findsWidgets,
+      );
+    });
+
+    testWidgets('a person convoked on two slots at the same time raises an alert', (tester) async {
+      final dayId = await harness.seedDay(_day);
+      final personId = await harness.seedPerson('Alice');
+      final service = harness.projectsManager.scheduleService;
+      final first = await harness.firstSlotOf(dayId);
+      final startMinute = (await harness.readSchedule()).slotsByDayId[dayId]!.single.anchorMinute!;
+      final second = await service
+          .createSlot(database: harness.database, shootingDayId: dayId, anchorMinute: startMinute)
+          .valueOrFail;
+      for (final slotId in [first, second]) {
+        await service
+            .createBlock(
+              database: harness.database,
+              slotId: slotId,
+              kind: OcptShootingBlockKind.meal,
+              durationMinutes: 60,
+            )
+            .valueOrFail;
+        await service
+            .addSlotCrewMember(database: harness.database, slotId: slotId, personId: personId)
+            .valueOrFail;
+      }
+      await harness.mount(tester, size: const Size(1600, 1400));
+      final tr = harness.trOf(tester);
+
+      await harness.openDockTab(tester, tr.scheduleRightDockAlertsTabLabel);
+
       expect(
         find.descendant(
-          of: find.byType(OcptScheduleConvocationsPanel),
-          matching: find.textContaining('Alice'),
+          of: find.byType(OcptScheduleAlertsPanel),
+          matching: find.text(tr.scheduleAlertKindPersonDoubleBooked),
         ),
-        findsWidgets,
+        findsOneWidget,
       );
     });
 
@@ -396,6 +490,57 @@ void main() {
         findsOneWidget,
       );
     });
+  });
+
+  group('the drawings', () {
+    /// Mount [drawing] in a window the width of a PC, in [locale].
+    Future<void> pumpDrawing(WidgetTester tester, Widget drawing, Locale locale) async {
+      tester.view.physicalSize = const Size(1400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ocpt_theme.ocptTheme.darkThemeData,
+          locale: locale,
+          localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
+          supportedLocales: Tr.delegate.supportedLocales,
+          home: Scaffold(body: SingleChildScrollView(child: drawing)),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    for (final locale in const [Locale('en', 'GB'), Locale('fr')]) {
+      testWidgets('the days drawing shows the days list and a slot button, in $locale', (
+        tester,
+      ) async {
+        await pumpDrawing(tester, const OcptScheduleHelpDaysDrawing(), locale);
+
+        expect(find.byType(OcptScheduleLeftDock), findsOneWidget);
+        expect(find.byIcon(Icons.add), findsWidgets);
+      });
+
+      testWidgets('the times drawing pins the block at the minute it starts, in $locale', (
+        tester,
+      ) async {
+        await pumpDrawing(tester, const OcptScheduleHelpTimesDrawing(), locale);
+
+        // The pinned block starts at half past nine, which its pin says and its time says.
+        expect(find.textContaining('09:30 →'), findsOneWidget);
+        expect(find.widgetWithText(TextField, '09:30'), findsOneWidget);
+      });
+
+      testWidgets('the people drawing names the slot the person is convoked on, in $locale', (
+        tester,
+      ) async {
+        await pumpDrawing(tester, const OcptScheduleHelpPeopleDrawing(), locale);
+        final tr = Tr.of(tester.element(find.byType(OcptScheduleHelpPeopleDrawing)));
+
+        expect(find.textContaining(tr.scheduleHelpSampleSlot), findsWidgets);
+        expect(find.textContaining(tr.scheduleHelpSamplePerson), findsWidgets);
+      });
+    }
   });
 
   group('the room', () {
@@ -443,7 +588,6 @@ void main() {
           final tr = Tr.of(tester.element(find.byType(OcptModeHelpDialog)));
 
           for (var page = 0; page < 4; page++) {
-            expect(tester.takeException(), isNull);
             final button = find.text(page < 3 ? tr.modeHelpNextAction : tr.modeHelpDoneAction);
             expect(button, findsOneWidget);
             expect(tester.getBottomLeft(button).dy, lessThanOrEqualTo(entry.value.height));
@@ -455,5 +599,47 @@ void main() {
         });
       }
     }
+
+    testWidgets('the window narrowing to a phone with the help open keeps it whole', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ocpt_theme.ocptTheme.darkThemeData,
+          localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
+          supportedLocales: Tr.delegate.supportedLocales,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => OcptModeHelpDialog.show(
+                context,
+                pagesBuilder: ocptScheduleHelpPagesOf,
+                isAutomatic: true,
+                onAutomaticChanged: (_) {},
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      final tr = Tr.of(tester.element(find.byType(OcptModeHelpDialog)));
+      await tester.tap(find.text(tr.modeHelpNextAction));
+      await tester.pumpAndSettle();
+
+      tester.view.physicalSize = const Size(360, 640);
+      await tester.pumpAndSettle();
+
+      expect(dialog, findsOneWidget);
+      expect(find.text(tr.modeHelpNextAction), findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.text(tr.modeHelpNextAction)).dy,
+        lessThanOrEqualTo(tester.view.physicalSize.height),
+      );
+    });
   });
 }

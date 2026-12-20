@@ -14,10 +14,19 @@ import 'package:open_cine_prod_tools/models/sync/ocpt_object_place.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_cash_journal_view.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_cost_tracking_account_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_detail.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_detail_stepper.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_financing_coverage_band.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_financing_total_row.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_header.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_help.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_logistics_view.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_mode_help_figures_drawing.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_mode_help_new_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_mode_help_pages.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_mode_help_resources_drawing.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_mode_help_tools_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_new_fullscreen.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_sharing_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_dialog.dart';
@@ -154,10 +163,25 @@ void main() {
       expect(dialog, findsOneWidget);
     });
 
-    testWidgets('and the mode adds no three-dot menu', (tester) async {
+    testWidgets('and the mode adds no entry of its own to the three-dot menu, on a PC', (
+      tester,
+    ) async {
       await harness.mount(tester);
 
       expect(find.byIcon(Icons.more_vert), findsNothing);
+    });
+
+    testWidgets("nor on a phone, where the menu is there for the toolbar's own entries", (
+      tester,
+    ) async {
+      await harness.mount(tester, size: _phone);
+      final tr = harness.trOf(tester);
+
+      await harness.tap(tester, find.byIcon(Icons.more_vert));
+
+      expect(find.text(tr.modeHelpMenuEntry), findsNothing);
+      // The toolbar's own help entry is what a phone has instead of the `?`.
+      expect(find.text(tr.workspaceHelpTooltip), findsOneWidget);
     });
   });
 
@@ -186,14 +210,21 @@ void main() {
     });
 
     for (final size in const [_compact, _phone]) {
-      testWidgets('on a compact window the button is a round one at the bottom of the screen, '
-          'at ${size.width}', (tester) async {
+      testWidgets('on a compact window the only button is the floating plus, at the bottom '
+          'right of the screen, at ${size.width}', (tester) async {
         await harness.mount(tester, size: size);
         final tr = harness.trOf(tester);
         expect(ocptIsCompactWidth(size.width), isTrue);
         expect(find.byKey(const Key('ocptBudgetHeaderCaptureButton')), findsNothing);
+        expect(find.text(tr.budgetHeaderNewAction), findsNothing);
+        final button = find.byType(FloatingActionButton);
+        expect(button, findsOneWidget);
+        expect(find.descendant(of: button, matching: find.byIcon(Icons.add)), findsOneWidget);
+        expect(tester.getCenter(button).dx, greaterThan(size.width / 2));
+        expect(tester.getCenter(button).dy, greaterThan(size.height / 2));
+        expect(tester.widget<FloatingActionButton>(button).tooltip, tr.budgetHeaderNewAction);
 
-        await harness.tap(tester, find.byType(FloatingActionButton));
+        await harness.tap(tester, button);
 
         expect(find.byType(OcptBudgetNewFullscreen), findsOneWidget);
         expect(find.text(tr.budgetNewGestureAddQuoteLineLabel), findsOneWidget);
@@ -229,6 +260,22 @@ void main() {
       await harness.tap(tester, find.text('Camera'));
 
       expect(find.byType(OcptBudgetDetail), findsOneWidget);
+      // The three figures of the poste are in the panel.
+      for (final figure in [
+        tr.budgetInspectorFigureQuote,
+        tr.budgetInspectorFigureCommitted,
+        tr.budgetInspectorFigurePaid,
+      ]) {
+        expect(
+          find.descendant(
+            of: find.byType(OcptBudgetDetail),
+            matching: find.byWidgetPredicate(
+              (widget) => widget is Text && widget.data?.toLowerCase() == figure.toLowerCase(),
+            ),
+          ),
+          findsWidgets,
+        );
+      }
     });
 
     testWidgets('and the simplified reading changes nothing about it', (tester) async {
@@ -253,13 +300,15 @@ void main() {
         expect(find.byType(OcptBudgetDetail), findsNothing);
 
         await tester.tap(find.text('Camera'));
-        await tester.pump(const Duration(milliseconds: 100));
-        // The drawer sliding open squeezes the panel for a few frames, which the layout reports.
-        tester.takeException();
         await tester.pumpAndSettle();
 
         expect(find.byType(OcptBudgetDetail), findsOneWidget);
-        expect(tester.takeException(), isNull);
+
+        // Closed again, the panel opens again at a second press on the same poste.
+        await harness.tap(tester, find.byTooltip(tr.workspaceToggleRightDockTooltip));
+        expect(find.byType(OcptBudgetDetail), findsNothing);
+        await harness.tap(tester, find.text('Camera'));
+        expect(find.byType(OcptBudgetDetail), findsOneWidget);
       });
     }
   });
@@ -290,6 +339,22 @@ void main() {
         ),
         findsOneWidget,
       );
+      // The gauge sits under the table.
+      expect(
+        tester.getTopLeft(find.byType(OcptBudgetFinancingCoverageBand)).dy,
+        greaterThan(tester.getBottomLeft(find.byType(OcptBudgetFinancingTotalRow)).dy),
+      );
+    });
+
+    testWidgets('and a quote with no amount draws no gauge', (tester) async {
+      await harness.seedResource('Regional grant', 4000);
+      await harness.mount(tester);
+      final tr = harness.trOf(tester);
+
+      await harness.tapHeader(tester, tr.budgetHeaderResourcesSegmentLabel);
+
+      expect(find.byType(OcptBudgetFinancingTotalRow), findsOneWidget);
+      expect(find.byType(OcptBudgetFinancingCoverageBand), findsNothing);
     });
 
     testWidgets('and a resource is received when its receipt is recorded', (tester) async {
@@ -328,6 +393,72 @@ void main() {
       await harness.tapHeader(tester, tr.budgetHeaderCashFlowSegmentLabel);
       expect(find.byType(OcptBudgetCashJournalView), findsOneWidget);
     });
+  });
+
+  group('the drawings', () {
+    /// Mount [drawing] in a window the width of [width], in [locale].
+    Future<void> pumpDrawing(
+      WidgetTester tester,
+      Widget drawing,
+      Locale locale, {
+      double width = 1400,
+    }) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ocpt_theme.ocptTheme.darkThemeData,
+          locale: locale,
+          localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
+          supportedLocales: Tr.delegate.supportedLocales,
+          home: Scaffold(body: SingleChildScrollView(child: drawing)),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    for (final locale in const [Locale('en', 'GB'), Locale('fr')]) {
+      testWidgets('the new drawing shows the New button on a PC and the floating plus on a '
+          'phone, in $locale', (tester) async {
+        await pumpDrawing(tester, const OcptBudgetModeHelpNewDrawing(), locale);
+        final tr = Tr.of(tester.element(find.byType(OcptBudgetModeHelpNewDrawing)));
+        expect(find.text(tr.budgetHeaderNewAction), findsOneWidget);
+        expect(find.byType(FloatingActionButton), findsNothing);
+
+        await pumpDrawing(tester, const OcptBudgetModeHelpNewDrawing(), locale, width: 360);
+        expect(find.text(tr.budgetHeaderNewAction), findsNothing);
+        expect(find.byType(FloatingActionButton), findsOneWidget);
+      });
+
+      testWidgets('the figures drawing is the poste alone, with no stepper, in $locale', (
+        tester,
+      ) async {
+        await pumpDrawing(tester, const OcptBudgetModeHelpFiguresDrawing(), locale);
+
+        expect(find.byType(OcptBudgetCostTrackingAccountCard), findsOneWidget);
+        expect(find.byType(OcptBudgetDetailStepper), findsNothing);
+      });
+
+      testWidgets('the resources drawing is the gauge over a stepper, in $locale', (tester) async {
+        await pumpDrawing(tester, const OcptBudgetModeHelpResourcesDrawing(), locale);
+
+        expect(find.byType(OcptBudgetFinancingCoverageBand), findsOneWidget);
+        expect(find.byType(OcptBudgetDetailStepper), findsOneWidget);
+      });
+
+      testWidgets('the tools drawing is the header on Tools, with its New button on a PC only, '
+          'in $locale', (tester) async {
+        await pumpDrawing(tester, const OcptBudgetModeHelpToolsDrawing(), locale);
+        final tr = Tr.of(tester.element(find.byType(OcptBudgetModeHelpToolsDrawing)));
+        expect(find.byType(OcptBudgetHeader), findsOneWidget);
+        expect(find.text(tr.budgetHeaderNewAction), findsOneWidget);
+
+        await pumpDrawing(tester, const OcptBudgetModeHelpToolsDrawing(), locale, width: 360);
+        expect(find.text(tr.budgetHeaderNewAction), findsNothing);
+      });
+    }
   });
 
   group('the room', () {
@@ -375,7 +506,6 @@ void main() {
           final tr = Tr.of(tester.element(find.byType(OcptModeHelpDialog)));
 
           for (var page = 0; page < 4; page++) {
-            expect(tester.takeException(), isNull);
             final button = find.text(page < 3 ? tr.modeHelpNextAction : tr.modeHelpDoneAction);
             expect(button, findsOneWidget);
             expect(tester.getBottomLeft(button).dy, lessThanOrEqualTo(entry.value.height));
@@ -387,5 +517,47 @@ void main() {
         });
       }
     }
+
+    testWidgets('the window narrowing to a phone with the help open keeps it whole', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ocpt_theme.ocptTheme.darkThemeData,
+          localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
+          supportedLocales: Tr.delegate.supportedLocales,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => OcptModeHelpDialog.show(
+                context,
+                pagesBuilder: ocptBudgetModeHelpPagesOf,
+                isAutomatic: true,
+                onAutomaticChanged: (_) {},
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      final tr = Tr.of(tester.element(find.byType(OcptModeHelpDialog)));
+      await tester.tap(find.text(tr.modeHelpNextAction));
+      await tester.pumpAndSettle();
+
+      tester.view.physicalSize = const Size(360, 640);
+      await tester.pumpAndSettle();
+
+      expect(dialog, findsOneWidget);
+      expect(find.text(tr.modeHelpNextAction), findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.text(tr.modeHelpNextAction)).dy,
+        lessThanOrEqualTo(tester.view.physicalSize.height),
+      );
+    });
   });
 }

@@ -167,11 +167,14 @@ class _OcptScheduleSegmentedSwitch<T> extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // Flexible, so that on a phone the segments give way together instead of overflowing.
           for (final segment in values)
-            _OcptScheduleSegment(
-              label: labelOf(segment),
-              isActive: value == segment,
-              onTap: value == segment ? null : () => onChanged(segment),
+            Flexible(
+              child: _OcptScheduleSegment(
+                label: labelOf(segment),
+                isActive: value == segment,
+                onTap: value == segment ? null : () => onChanged(segment),
+              ),
             ),
         ],
       ),
@@ -380,6 +383,8 @@ class _OcptScheduleSegment extends StatelessWidget {
         ),
         child: Text(
           label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: theme.textTheme.labelMedium?.copyWith(
             color: isActive ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
             fontWeight: isActive ? FontWeight.w700 : FontWeight.normal,

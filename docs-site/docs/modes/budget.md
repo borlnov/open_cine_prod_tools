@@ -55,7 +55,7 @@ To build a quote:
 **New** is the one door to everything you record: it first asks what happened (a quote line to
 add, a spend to commit, something you paid, a financing payment you received...), then shows the
 matching form. Opened from a view, it only offers what belongs there, and **Show all** brings the
-whole list back. On a narrow window or a phone it is the round **+** button at the bottom of the
+whole list back. On a narrow window or a phone it is the **+** button at the bottom of the
 screen, and the form takes the whole screen.
 
 ## The cash journal and commitments
@@ -74,8 +74,9 @@ balance is always the whole account's.
 
 The expenses table reads each poste in six columns: **Quote, Committed, Paid, Remaining, Final
 cost** and **Variance**. The *estimate to complete* is a field of the poste's own sheet, in the
-right panel, where a tap on a poste opens its figures; on a phone each poste is a card showing the
-quote, then what is committed, paid, remaining and the variance.
+right panel, where a tap on a poste opens its figures; where room is short (a narrow window, a
+phone) each poste is a card showing the quote, then what is committed, paid, remaining and the
+variance.
 
 ## The financing plan and catering & travel
 
@@ -112,9 +113,9 @@ figures of a poste, what pays for the film, and the tools. **Skip** or **Done**,
 it, and the mode is then not shown the help again by itself.
 
 - Tick **Don't show the help when a mode opens** to turn the automatic help off for every mode.
-- The Budget has no **⋮** menu: **Help for this mode** is the button at the top of the **Help** tab
-  of the right panel, which the **?** of the toolbar opens. It is offered while you look at an old
-  version too.
+- **Help for this mode** is the button at the top of the **Help** tab of the right panel. The **?**
+  of the toolbar opens that tab; on a phone, the **Help** entry of the **⋮** menu does. It is
+  offered while you look at an old version too.
 - In the app settings, the **Help** switch turns the automatic help back on: each mode then shows
   its help again the next time you open it.
 - It does not open by itself while you look at an old version, nor when you arrive from another

@@ -20,8 +20,8 @@ l'absence de sélecteur d'épisode. Une même journée couvre couramment des sé
 épisodes dans un décor.
 
 Sur une fenêtre étroite (téléphone, petite tablette), le panneau de gauche est fermé au départ :
-ouvrez-le avec le bouton du panneau de gauche de la barre d'outils, la liste des journées et son
-bouton de nouvelle journée n'y sont que là.
+ouvrez-le avec le bouton du panneau de gauche de la barre d'outils. La liste des journées et son
+bouton **+** ne se trouvent que là.
 
 ## Les objets que vous manipulez
 
@@ -50,7 +50,7 @@ bouton de nouvelle journée n'y sont que là.
 ## Les quatre vues
 
 - **Vue Journée** — la surface de travail. Une carte par créneau, chacune avec une section
-  « Affecter des personnes » (équipe, casting, invités) et son emploi du temps. C'est là qu'on
+  « Assigner des personnes » (équipe, casting, invités) et son emploi du temps. C'est là qu'on
   place des plans, qu'on déplace des blocs, qu'on fixe l'état d'un plan.
 - **Agenda** — trois présentations : une **bande** (ce que porte chaque journée), une **semaine**
   en grille horaire teintée par les heures de soleil, et un **mois**. Un contrôle « Colorer par »
@@ -75,17 +75,18 @@ bande.
 
 ## Les alertes
 
-Le mode lève dix sortes d'alertes. **Dures** : une personne convoquée alors qu'elle est indisponible
-; une personne en double sur deux créneaux qui se chevauchent ; un créneau hors de toute fenêtre
-déclarée par son décor. **Douces** : un rôle placé mais convoqué sur aucun créneau ; un rôle sans
-acteur ; un dépassement d'horaire contre un bord épinglé ; un créneau dont la fin fixée n'est pas
-tenue par ses propres blocs ; une journée au-delà du maximum d'une personne ; un repos sous le
-minimum du projet ; une autorisation de décor qui ne couvre pas la date. Les alertes vivent dans un
-onglet dédié, la barre d'état en porte le compte, et chaque journée en défaut porte un badge.
+Le mode lève dix sortes d'alertes. **Dures** : une personne convoquée alors qu'elle est
+indisponible ; une personne en double sur deux créneaux qui se chevauchent ; un créneau hors de
+toute fenêtre déclarée par son décor. **Douces** : un rôle placé mais convoqué sur aucun créneau ;
+un rôle sans acteur ; un dépassement d'horaire contre un bord épinglé ; un créneau dont la fin fixée
+n'est pas tenue par ses propres blocs ; une journée au-delà du maximum d'une personne ; un repos
+sous le minimum du projet ; une autorisation de décor qui ne couvre pas la date. Les alertes vivent
+dans un onglet dédié, la barre d'état en porte le compte, et chaque journée en défaut porte un
+badge.
 
 ## L'aide
 
-La première fois que vous ouvrez le Plan de tournage sur un appareil, une courte aide s'ouvre
+La première fois que vous ouvrez le Plan de travail sur un appareil, une courte aide s'ouvre
 d'elle-même : quatre pages que l'on fait défiler (ou que l'on parcourt avec **Précédent** /
 **Suivant**, ou les flèches du clavier), sur la création d'une journée et de ses créneaux, la pose
 des plans, les horaires calculés, et les convocations et alertes. **Passer** ou **Terminer**, ou

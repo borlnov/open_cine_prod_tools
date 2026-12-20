@@ -65,8 +65,8 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 /// naming no episode at all, exactly the schedule mode's own reason — not for want of a bloc.
 ///
 /// **The help of the mode** opens by itself the first time (`ocptBudgetCanOpenModeHelp`), and is
-/// asked for again by the button at the top of the Help tab of the right dock: the mode has no `⋮`
-/// menu to hold the entry the other modes have.
+/// asked for again by the button at the top of the Help tab of the right dock: the mode adds no
+/// entry of its own to the `⋮` menu, where the other modes put theirs.
 ///
 /// **The `Export` control now opens onto four real documents**: the quote, the financing plan, the
 /// cash journal and the financial report (`OcptBudgetExportDocument`), each with its own card in

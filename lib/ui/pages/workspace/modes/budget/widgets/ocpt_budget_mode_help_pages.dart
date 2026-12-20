@@ -31,17 +31,12 @@ List<OcptModeHelpPage> ocptBudgetModeHelpPagesOf(BuildContext context) {
   return [
     OcptModeHelpPage(
       drawing: const OcptModeHelpFramed(child: OcptBudgetModeHelpNewDrawing()),
-      title: tr.budgetModeHelpNewTitle(tr.budgetHeaderNewAction),
+      title: isCompact
+          ? tr.budgetModeHelpNewCompactTitle
+          : tr.budgetModeHelpNewTitle(tr.budgetHeaderNewAction),
       body: isCompact
-          ? tr.budgetModeHelpNewCompactBody(
-              tr.budgetHeaderExpensesSegmentLabel,
-              tr.budgetNewShowAllGesturesAction,
-            )
-          : tr.budgetModeHelpNewBody(
-              tr.budgetHeaderNewAction,
-              tr.budgetHeaderExpensesSegmentLabel,
-              tr.budgetNewShowAllGesturesAction,
-            ),
+          ? tr.budgetModeHelpNewCompactBody
+          : tr.budgetModeHelpNewBody(tr.budgetHeaderNewAction),
     ),
     OcptModeHelpPage(
       drawing: const OcptModeHelpFramed(child: OcptBudgetModeHelpFiguresDrawing()),

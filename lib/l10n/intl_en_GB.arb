@@ -25407,29 +25407,23 @@
     "type": "text",
     "placeholders": {}
   },
-  "scheduleHelpDaysBody": "The “{newDay}” button at the top of the days list asks for a date, then creates the day with a first slot. “{slot}”, at the bottom of the day, adds others.",
+  "scheduleHelpDaysBody": "The “+” button at the top of the days list asks for a date, then creates the day with a first slot. “{slot}”, at the bottom of the day, adds others.",
   "@scheduleHelpDaysBody": {
-    "description": "Text of the first page of the schedule help on a wide layout; the placeholders are the labels of the new day button and of the slot button",
+    "description": "Text of the first page of the schedule help on a wide layout; the placeholder is the label of the slot button",
     "context": "Help of the schedule mode",
     "type": "text",
     "placeholders": {
-      "newDay": {
-        "type": "String"
-      },
       "slot": {
         "type": "String"
       }
     }
   },
-  "scheduleHelpDaysCompactBody": "Press the left panel button of the toolbar to open the days list, then “{newDay}” at its top: it asks for a date, then creates the day with a first slot. “{slot}”, at the bottom of the day, adds others.",
+  "scheduleHelpDaysCompactBody": "Open the days list with the left panel button of the toolbar. The “+” at its top asks for a date, then creates the day with a first slot; “{slot}”, at the bottom of the day, adds others.",
   "@scheduleHelpDaysCompactBody": {
-    "description": "Text of the first page of the schedule help on a compact layout, where the days list is in a panel closed at first; the placeholders are the labels of the new day button and of the slot button",
+    "description": "Text of the first page of the schedule help on a compact layout, where the days list is in a panel closed at first; the placeholder is the label of the slot button",
     "context": "Help of the schedule mode",
     "type": "text",
     "placeholders": {
-      "newDay": {
-        "type": "String"
-      },
       "slot": {
         "type": "String"
       }
@@ -25442,9 +25436,9 @@
     "type": "text",
     "placeholders": {}
   },
-  "scheduleHelpPlaceBody": "Once the day is created, “{block}” then “{shot}” in one of its slots opens a window to choose the shot to place; the shots of “{unplaced}” are not dragged. The handle of a row reorders it within the slot; the rest of the row drags it to another slot of the day.",
+  "scheduleHelpPlaceBody": "In a slot, “{block}” then “{shot}” opens a window to choose the shot. The handle of a row reorders it within the slot; if the day has several slots, drag the rest of the row to another one.",
   "@scheduleHelpPlaceBody": {
-    "description": "Text of the second page of the schedule help; the placeholders are the labels of the block button, of the shot kind and of the list of shots still to place",
+    "description": "Text of the second page of the schedule help; the placeholders are the label of the block button and of the shot kind",
     "context": "Help of the schedule mode",
     "type": "text",
     "placeholders": {
@@ -25452,9 +25446,6 @@
         "type": "String"
       },
       "shot": {
-        "type": "String"
-      },
-      "unplaced": {
         "type": "String"
       }
     }
@@ -25487,13 +25478,16 @@
     "type": "text",
     "placeholders": {}
   },
-  "scheduleHelpPeopleBody": "Once the day is created, “{assign}” in one of its slots convokes crew, cast and guests; the “{convocations}” tab of the right panel works out when each one arrives. The “{alerts}” tab flags what will not hold, such as a person who is unavailable or convoked twice at the same time.",
+  "scheduleHelpPeopleBody": "In a slot, under “{assign}”, add the crew, cast and guests already created in “{resources}”. The “{convocations}” tab of the right panel works out when each one arrives; “{alerts}” flags a person who is unavailable or booked twice at the same time.",
   "@scheduleHelpPeopleBody": {
-    "description": "Text of the fourth page of the schedule help; the placeholders are the label of the people section of a slot and the labels of the two tabs of the right panel",
+    "description": "Text of the fourth page of the schedule help; the placeholders are the label of the people section of a slot, the label of the resources mode and the labels of the two tabs of the right panel",
     "context": "Help of the schedule mode",
     "type": "text",
     "placeholders": {
       "assign": {
+        "type": "String"
+      },
+      "resources": {
         "type": "String"
       },
       "convocations": {
@@ -25529,36 +25523,23 @@
       }
     }
   },
-  "budgetModeHelpNewBody": "The “{newButton}” button at the top right first asks what happened: a quote line to add, a spend to commit, a payment to record. Pick it, then fill in the form. From a view such as “{view}”, the list is narrowed to what belongs there; “{showAll}” brings it all back.",
+  "budgetModeHelpNewBody": "The “{newButton}” button at the top right first asks what happened: a quote line to add, a spend to commit, a payment to record. Pick it, then fill in the form.",
   "@budgetModeHelpNewBody": {
-    "description": "Text of the first page of the budget help on a wide layout; the placeholders are the labels of the new button, of the expenses view and of the show all button of the new window",
+    "description": "Text of the first page of the budget help on a wide layout; the placeholder is the label of the new button",
     "context": "Help of the budget mode",
     "type": "text",
     "placeholders": {
       "newButton": {
         "type": "String"
-      },
-      "view": {
-        "type": "String"
-      },
-      "showAll": {
-        "type": "String"
       }
     }
   },
-  "budgetModeHelpNewCompactBody": "The round “+” button at the bottom right of the screen first asks what happened: a quote line to add, a spend to commit, a payment to record. Pick it, then fill in the form. From a view such as “{view}”, the list is narrowed to what belongs there; “{showAll}” brings it all back.",
+  "budgetModeHelpNewCompactBody": "The “+” button at the bottom right of the screen first asks what happened: a quote line to add, a spend to commit, a payment to record. Pick it, then fill in the form.",
   "@budgetModeHelpNewCompactBody": {
-    "description": "Text of the first page of the budget help on a compact layout, where the new button is a round one at the bottom of the screen; the placeholders are the labels of the expenses view and of the show all button of the new window",
+    "description": "Text of the first page of the budget help on a compact layout, where the new button is the one of the bottom of the screen",
     "context": "Help of the budget mode",
     "type": "text",
-    "placeholders": {
-      "view": {
-        "type": "String"
-      },
-      "showAll": {
-        "type": "String"
-      }
-    }
+    "placeholders": {}
   },
   "budgetModeHelpFiguresTitle": "Quote, committed, paid",
   "@budgetModeHelpFiguresTitle": {
@@ -25585,7 +25566,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "budgetModeHelpResourcesBody": "“{resources}” lists what pays for the film: subsidies, contributions and takings. A resource is promised first, then received once you record its receipt. The gauge at the top compares it all with the quote and says what is still missing.",
+  "budgetModeHelpResourcesBody": "“{resources}” lists what pays for the film: subsidies, contributions and takings. A promised sum becomes received once you record its receipt. As soon as the quote holds an amount, the gauge at the bottom says what is still missing.",
   "@budgetModeHelpResourcesBody": {
     "description": "Text of the third page of the budget help; the placeholder is the label of the resources view",
     "context": "Help of the budget mode",
@@ -25626,6 +25607,20 @@
   "budgetModeHelpSampleAccount": "Camera",
   "@budgetModeHelpSampleAccount": {
     "description": "Name of the sample poste drawn in the budget help",
+    "context": "Help of the budget mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scheduleHelpSampleSlot": "Morning",
+  "@scheduleHelpSampleSlot": {
+    "description": "Name of the sample slot drawn in the schedule help",
+    "context": "Help of the schedule mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "budgetModeHelpNewCompactTitle": "The “+” button",
+  "@budgetModeHelpNewCompactTitle": {
+    "description": "Title of the first page of the budget help on a compact layout, where the new button shows only a plus",
     "context": "Help of the budget mode",
     "type": "text",
     "placeholders": {}

@@ -39,20 +39,20 @@ OcptShootingDay ocptScheduleHelpDay() => OcptShootingDay(
   notes: "",
 );
 
-/// Make the sample slot, whose start is the fixed edge.
-OcptShootingSlot ocptScheduleHelpSlot() => const OcptShootingSlot(
+/// Make the sample slot, whose start is the fixed edge, named as the text of [tr] words it.
+OcptShootingSlot ocptScheduleHelpSlot(Tr tr) => OcptShootingSlot(
   id: ocptScheduleHelpSlotId,
   shootingDayId: "help-day",
-  label: "",
+  label: tr.scheduleHelpSampleSlot,
   locationId: null,
   setId: null,
   anchorEdge: OcptShootingSlotAnchorEdge.start,
   anchorMinute: ocptScheduleHelpStartMinute,
   anchorSlotId: null,
   notes: "",
-  crew: [],
-  cast: [],
-  guests: [],
+  crew: const [],
+  cast: const [],
+  guests: const [],
 );
 
 /// Make the sample shot of the slot, as the text of [tr] words it.

@@ -1197,15 +1197,15 @@ from the dialog's own context, so that the pages follow a window resized while t
 even when their number changes: the dialog then keeps the page shown, or the last one.
 
 Both preferences are local to the device, in `OcptPropertiesManager`, never in the project file:
-`modeHelpAutomatic` (absent means on) and `modeHelpSeenModes` (a set of `OcptWorkspaceMode`).
-The settings page's `Help` section holds the switch that turns the automatic help back on; turning
-it on also clears the seen modes, so each mode shows its help again at its next opening, which its
+`modeHelpAutomatic` (absent means on) and `modeHelpSeenModes` (a set of `OcptWorkspaceMode`). The
+settings page's `Help` section holds the switch that turns the automatic help back on; turning it on
+also clears the seen modes, so each mode shows its help again at its next opening, which its
 sentence says. A mode with no pages mounts no bloc, no host and no menu entry. A mode wires its
 pages by handing the host a `pagesBuilder` and an entry `Help for this mode` among its
-`overflowEntries` (the workspace's `⋮` menu, on the phone layout as well as on the wide one).
-The budget is the one exception, since it has no `⋮` menu: it asks for its pages by a button at the
-top of the `Help` tab of its right dock (the tab `onHelpRequested` opens, which a read-only preview
-leaves offered), and mounts the bloc and the host all the same.
+`overflowEntries` (the workspace's `⋮` menu, on the phone layout as well as on the wide one). The
+budget is the one exception, since it adds no entry of its own to the `⋮` menu: it asks for its
+pages by a button at the top of the `Help` tab of its right dock (the tab `onHelpRequested` opens,
+which a read-only preview leaves offered), and mounts the bloc and the host all the same.
 
 Four small widgets serve the drawings of every mode (`lib/ui/pages/workspace/widgets/`):
 `OcptModeHelpKeyCap` draws a key of the keyboard, `OcptModeHelpPopup` a menu surface for popup menu

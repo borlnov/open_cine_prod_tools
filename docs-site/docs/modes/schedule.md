@@ -19,7 +19,7 @@ the absence of an episode selector. A single day routinely covers scenes from tw
 location.
 
 On a narrow window (a phone, a small tablet) the left panel is closed at first: open it with the
-left panel button of the toolbar, the days list and its new day button are only there.
+left panel button of the toolbar. The days list and its **+** button are only there.
 
 ## The objects you work with
 

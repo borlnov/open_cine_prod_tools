@@ -1803,20 +1803,24 @@ selector) and the settlement and direct-payment shortcuts close once dispatched.
 ## The help
 
 The mode has help pages (the common mechanism is in `foundations.md`, "The help of a mode"), and
-the budget is the one mode that asks for them from somewhere other than a `⋮` menu, which it does
-not have. `ocptBudgetModeHelpPagesOf`
+the budget is the one mode that asks for them from somewhere other than an entry of its own in the
+`⋮` menu. `ocptBudgetModeHelpPagesOf`
 (`lib/ui/pages/workspace/modes/budget/widgets/ocpt_budget_mode_help_pages.dart`) builds four: the
-`New` button and the first answers of the window it opens (on a compact layout the button is the
-round one at the bottom of the screen, which the page says), the three figures of a poste and the
-tap that opens them in the right dock, what pays for the film, and the tools. It reads the layout
-from the width of the context it is built in, the window's. The drawings are the mode's own widgets
-over invented data (`ocpt_budget_mode_help_sample.dart`): `OcptBudgetNewGestureCard`,
-`OcptBudgetCostTrackingAccountCard` over `OcptBudgetDetailStepper`, the gauge
-`OcptBudgetFinancingCoverageBand` (which stacks its figure, its bar and its button where its row
-does not fit, so the drawing shows it as the mode does) and the header `OcptBudgetHeader` on its
-`Tools` view, laid out at a fixed width and shrunk to the room by `OcptBudgetModeHelpScaled`. Nothing in the words depends on the simplified or the
-detailed reading, which only changes how a poste is named, nor on the table or the cards of a
-phone.
+new button and the first answers of the window it opens (below the compact breakpoint the only
+button is the floating `+`, and the page and its drawing say and show that one), the three figures
+of a poste and the tap that opens them in the right dock, what pays for the film (the gauge sits
+under the table, and only once the quote holds an amount), and the tools. It reads the layout from
+the width of the context it is built in, the window's.
+
+The drawings are the mode's own widgets over invented data (`ocpt_budget_mode_help_sample.dart`):
+`OcptBudgetNewGestureCard`, `OcptBudgetCostTrackingAccountCard` (the poste alone: a poste is not a
+debt moving through steps, so it has no stepper), the gauge `OcptBudgetFinancingCoverageBand`
+(which stacks its figure, its bar and its button where its row does not fit, so the drawing shows
+it as the mode does) over `OcptBudgetDetailStepper` for a resource, and the header
+`OcptBudgetHeader` on its `Tools` view, with its new button where the layout is wide, laid out at a
+fixed width and shrunk to the room by `OcptBudgetModeHelpScaled`. Nothing in the words depends on
+the simplified or the detailed reading, which only changes how a poste is named, nor on the table
+or the cards of a narrow window.
 
 The `Help` tab of the right dock (`OcptBudgetHelp`) opens with a button, the entry `Help for this
 mode`, that sends `OcptModeHelpRequestedEvent`; the right dock view hands it in as a callback and

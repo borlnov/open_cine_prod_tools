@@ -60,7 +60,7 @@ Pour construire un devis :
 passé (une ligne de devis à ajouter, une dépense à engager, quelque chose que vous avez payé, un
 financement encaissé...), puis affiche le formulaire correspondant. Ouvert depuis une vue, il ne
 propose que ce qui s'y rapporte, et **Tout afficher** rend la liste entière. Sur une fenêtre
-étroite ou un téléphone, c'est le bouton rond **+** en bas de l'écran, et le formulaire prend tout
+étroite ou un téléphone, c'est le bouton **+** en bas de l'écran, et le formulaire prend tout
 l'écran.
 
 ## Le journal de caisse et les engagements
@@ -79,8 +79,8 @@ de pièce (J-001, J-002…). Son solde est toujours celui du compte entier.
 
 Le tableau des dépenses lit chaque poste en six colonnes : **Devis, Engagé, Payé, Reste, Coût
 final** et **Écart**. Le *reste à dépenser (estimé)* est un champ de la fiche du poste, dans le
-panneau de droite, où un appui sur un poste ouvre ses chiffres ; sur un téléphone, chaque poste est
-une carte qui montre le devis, puis l'engagé, le payé, le reste et l'écart.
+panneau de droite, où un appui sur un poste ouvre ses chiffres ; quand la place manque (fenêtre étroite,
+téléphone), chaque poste est une carte qui montre le devis, puis l'engagé, le payé, le reste et l'écart.
 
 ## Le plan de financement et la régie
 
@@ -118,9 +118,9 @@ l'aide de lui-même.
 
 - Cochez **Ne plus afficher l'aide à l'ouverture des modes** pour couper l'aide automatique de tous
   les modes.
-- Le Budget n'a pas de menu **⋮** : **Aide de ce mode** est le bouton en haut de l'onglet **Aide**
-  du panneau de droite, que le **?** de la barre d'outils ouvre. Il reste proposé pendant que vous
-  regardez une ancienne version.
+- **Aide de ce mode** est le bouton en haut de l'onglet **Aide** du panneau de droite. Le **?** de
+  la barre d'outils ouvre cet onglet ; sur un téléphone, c'est l'entrée **Aide** du menu **⋮**. Il
+  reste proposé pendant que vous regardez une ancienne version.
 - Dans les réglages de l'application, l'interrupteur **Aide** remet l'aide automatique : chaque
   mode montre alors de nouveau son aide à sa prochaine ouverture.
 - Elle ne s'ouvre pas d'elle-même pendant que vous regardez une ancienne version, ni quand vous

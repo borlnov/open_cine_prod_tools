@@ -35,8 +35,8 @@ List<OcptModeHelpPage> ocptScheduleHelpPagesOf(BuildContext context) {
       drawing: const OcptModeHelpFramed(child: OcptScheduleHelpDaysDrawing()),
       title: tr.scheduleHelpDaysTitle,
       body: isCompact
-          ? tr.scheduleHelpDaysCompactBody(tr.scheduleNewDayAction, tr.scheduleAddSlotAction)
-          : tr.scheduleHelpDaysBody(tr.scheduleNewDayAction, tr.scheduleAddSlotAction),
+          ? tr.scheduleHelpDaysCompactBody(tr.scheduleAddSlotAction)
+          : tr.scheduleHelpDaysBody(tr.scheduleAddSlotAction),
     ),
     OcptModeHelpPage(
       drawing: const OcptModeHelpFramed(child: OcptScheduleHelpPlaceDrawing()),
@@ -44,7 +44,6 @@ List<OcptModeHelpPage> ocptScheduleHelpPagesOf(BuildContext context) {
       body: tr.scheduleHelpPlaceBody(
         tr.scheduleAddBlockAction,
         ocptShootingBlockKindLabel(tr, OcptShootingBlockKind.shot),
-        tr.scheduleUnplacedPanelTitle,
       ),
     ),
     OcptModeHelpPage(
@@ -60,6 +59,7 @@ List<OcptModeHelpPage> ocptScheduleHelpPagesOf(BuildContext context) {
       title: tr.scheduleHelpPeopleTitle,
       body: tr.scheduleHelpPeopleBody(
         tr.scheduleSlotPeopleSectionTitle,
+        tr.workspaceModeResources,
         tr.scheduleRightDockConvocationsTabLabel,
         tr.scheduleRightDockAlertsTabLabel,
       ),
