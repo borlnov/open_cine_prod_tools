@@ -49,7 +49,8 @@ Bon à savoir :
 - L'application **nettoie** votre sélection : guillemets, parenthèses, virgules, points et
   marques d'emphase collés aux extrémités sont retirés pour ne garder que la chose elle-même.
 - On ne peut créer ici que des **éléments** et des **décors** : un rôle, lui, naît du scénario.
-  Quand la recherche ne nomme ni rôle ni décor, la bulle propose **Créer un décor**.
+  La bulle propose toujours **Créer un décor** ; quand la recherche ne nomme ni rôle ni décor,
+  elle propose aussi **Ouvrir dans Ressources**.
 - Les étiquettes ne se chevauchent jamais. Cliquer un mot déjà étiqueté **sélectionne** cette
   étiquette (et ouvre sa fiche) au lieu d'en commencer une nouvelle.
 - Si le même libellé apparaît ailleurs, l'application **propose** d'étiqueter ces occurrences,
@@ -61,9 +62,10 @@ comme une confirmation séparée.
 
 ## La fiche de dépouillement de la séquence (nommer son décor)
 
-Sélectionner une séquence — dans la liste des séquences à gauche, ou en cliquant son en-tête dans
-le scénario — affiche sa **fiche de dépouillement** dans l'Inspecteur à droite : ses décomptes,
-son état, les éléments encore à trouver, et ses cibles étiquetées.
+Cliquer l'en-tête d'une séquence dans le scénario affiche sa **fiche de dépouillement** dans
+l'Inspecteur à droite : ses décomptes, son état, les éléments encore à trouver, et ses cibles
+étiquetées. Choisir une séquence dans la liste à gauche la sélectionne seulement, et laisse
+l'Inspecteur tel qu'il est.
 
 En haut se trouve la **ligne des décors**, la seule partie de la fiche qui ne relève pas de
 l'étiquetage. C'est là que vous indiquez **dans quel décor la séquence est tournée**, sans avoir à
@@ -100,4 +102,24 @@ récap.
 - **Classeur (XLSX)** — un tableur à deux feuilles retravaillé par la production : une feuille
   *Séquences* et une feuille *Dépouillement* en forme longue et filtrable.
 
-Aucun des deux ne pose de question : choisir sa carte va droit au dialogue d'enregistrement.
+Le classeur ne pose aucune question : choisir sa carte va droit au dialogue d'enregistrement. Les
+fiches ouvrent d'abord un dialogue d'options, puis le dialogue d'enregistrement.
+
+## L'aide
+
+La première fois que vous ouvrez le mode Dépouillement sur un appareil, une courte aide s'ouvre
+d'elle-même : quatre pages que l'on fait défiler (ou que l'on parcourt avec **Précédent** /
+**Suivant**, ou les flèches du clavier), sur le marquage d'un passage par un premier et un dernier
+clic, le choix ou la création d'un élément dans la fenêtre qui s'ouvre, la fiche de la séquence et
+son état, et la légende et le récapitulatif. **Passer** ou **Terminer**, ou Échap, la ferme, et le
+mode ne montre alors plus l'aide de lui-même.
+
+- Cochez **Ne plus afficher l'aide à l'ouverture des modes** pour couper l'aide automatique de tous
+  les modes.
+- **Aide de ce mode**, première entrée du menu **⋮** de la barre d'outils, la rouvre à tout moment.
+- Dans les réglages de l'application, l'interrupteur **Aide** remet l'aide automatique : chaque
+  mode montre alors de nouveau son aide à sa prochaine ouverture.
+- Elle ne s'ouvre pas d'elle-même pendant que vous regardez une ancienne version, ni tant que le
+  scénario n'a aucune séquence ; elle attend l'ouverture suivante.
+
+Elle est gardée sur l'appareil, jamais dans le projet.

@@ -1198,3 +1198,8 @@ it on also clears the seen modes, so each mode shows its help again at its next 
 sentence says. A mode with no pages mounts no bloc, no host and no menu entry. A mode wires its
 pages by handing the host a `pagesBuilder` and an entry `Help for this mode` among its
 `overflowEntries` (the workspace's `⋮` menu, on the phone layout as well as on the wide one).
+
+Three small widgets serve the drawings of every mode (`lib/ui/pages/workspace/widgets/`):
+`OcptModeHelpKeyCap` draws a key of the keyboard, `OcptModeHelpPopup` a menu surface for popup menu
+items, and `OcptModeHelpFixedText` keeps a drawing at the size it was laid out for, whatever the
+system's text size, so that a large text scale cannot overflow a picture.

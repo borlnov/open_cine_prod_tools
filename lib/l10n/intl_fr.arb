@@ -3305,5 +3305,16 @@
   "editorHelpBlockTypeBodyCompact": "« {format} », dans la barre d'outils, ouvre un menu : « {blockType} » y change le type de la ligne où vous écrivez.",
   "editorHelpNotesBody": "Clic droit dans le texte, puis « {insertNote} » : une bulle marque la note dans la ligne et sa fiche s'ouvre. Cliquez sur la bulle pour la relire.",
   "editorHelpFindBody": "Le menu à trois points cherche et remplace dans le texte. Il règle aussi la mise en page, la page de titre et « {simulation} », qui montre le scénario feuille par feuille.",
-  "editorHelpFindBodyPhone": "Le menu à trois points cherche et remplace dans le texte. Il règle aussi la mise en page et la page de titre."
+  "editorHelpFindBodyPhone": "Le menu à trois points cherche et remplace dans le texte. Il règle aussi la mise en page et la page de titre.",
+  "breakdownHelpMarkTitle": "Marquer un passage",
+  "breakdownHelpMarkBody": "Cliquez sur le premier mot d'un passage, puis sur le dernier, dans la même séquence. Pour un seul mot, cliquez deux fois dessus.",
+  "breakdownHelpLinkTitle": "Relier ou créer un élément",
+  "breakdownHelpLinkBody": "Une fenêtre s'ouvre : cliquez sur une correspondance pour relier ce qui existe déjà, ou sur une catégorie sous « {create} » pour créer un nouvel élément et le relier aussitôt.",
+  "breakdownHelpSheetTitle": "La fiche de la séquence",
+  "breakdownHelpSheetBody": "Cliquez sur l'intitulé d'une séquence dans le scénario pour ouvrir sa fiche. Vous y réglez son état : « {todo} », « {inProgress} » ou « {done} ».",
+  "breakdownHelpLegendTitle": "Légende et récapitulatif",
+  "breakdownHelpLegendBody": "La légende « {legend} », sous la liste des séquences, donne les couleurs du scénario : cliquez sur une ligne pour masquer ou rétablir sa couleur. « {recap} » remplace le scénario par un tableau, séquence par séquence.",
+  "breakdownHelpSampleHeading": "INT. CUISINE - JOUR",
+  "breakdownHelpSampleAction": "Une vieille lampe est posée là.",
+  "breakdownHelpSampleElement": "Vieille lampe"
 }

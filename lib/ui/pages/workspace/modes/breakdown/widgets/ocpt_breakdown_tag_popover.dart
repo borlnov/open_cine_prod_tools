@@ -12,6 +12,8 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_breakdown_search_candidat
 import 'package:open_cine_prod_tools/models/rules/ocpt_breakdown_search_results.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_target_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_match_row.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_popover_category_chip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_tag_popover_anchor.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_breakdown_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
@@ -388,67 +390,8 @@ class _Group extends StatelessWidget {
           ),
         ),
         for (final candidate in candidates)
-          _MatchRow(candidate: candidate, onTap: () => onCandidateSelected(candidate)),
+          OcptBreakdownMatchRow(candidate: candidate, onTap: () => onCandidateSelected(candidate)),
       ],
-    );
-  }
-}
-
-/// One clickable match row: its own swatch, its name and — while already tagged somewhere — the
-/// number of scenes it is tagged in.
-class _MatchRow extends StatelessWidget {
-  /// The candidate the row shows.
-  final OcptBreakdownSearchCandidate candidate;
-
-  /// Called when the row is clicked.
-  final VoidCallback onTap;
-
-  /// Class constructor
-  const _MatchRow({required this.candidate, required this.onTap});
-
-  /// Build the match row as an [InkWell].
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return InkWell(
-      onTap: onTap,
-      mouseCursor: ocpt_theme.ocptClickableCursor,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        child: Row(
-          children: [
-            Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(
-                color: Color(
-                  ocptBreakdownColorOf(kind: candidate.kind, category: candidate.category),
-                ),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                candidate.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall,
-              ),
-            ),
-            if (candidate.taggedSceneCount > 0) ...[
-              const SizedBox(width: 8),
-              Text(
-                Tr.of(context).breakdownInspectorSceneCountLabel(candidate.taggedSceneCount),
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
     );
   }
 }
@@ -479,7 +422,7 @@ class _CategoryGrid extends StatelessWidget {
       childAspectRatio: 3.4,
       children: [
         for (final category in OcptElementCategory.values)
-          _OcptBreakdownPopoverCategoryChip(
+          OcptBreakdownPopoverCategoryChip(
             label: ocptElementCategoryLabel(tr, category),
             swatchColor: Color(
               ocptBreakdownColorOf(kind: OcptBreakdownTargetKind.element, category: category),
@@ -538,67 +481,6 @@ class _SetCreationControl extends StatelessWidget {
       child: Chip(
         avatar: const Icon(Icons.add, size: 14),
         label: Text(tr.breakdownPopoverCreateSetAction),
-      ),
-    );
-  }
-}
-
-/// One entry of the popover's category grid: a swatch and a label, mirroring
-/// `OcptBreakdownTargetInspector`'s own category chip minus the "currently selected" state, which
-/// has no meaning here — nothing is selected before a category is clicked, clicking one *is* the
-/// creation.
-class _OcptBreakdownPopoverCategoryChip extends StatelessWidget {
-  /// The chip's own label.
-  final String label;
-
-  /// The category's own palette colour, shown as a small swatch.
-  final Color swatchColor;
-
-  /// Called when the chip is clicked.
-  final VoidCallback onTap;
-
-  /// Class constructor
-  const _OcptBreakdownPopoverCategoryChip({
-    required this.label,
-    required this.swatchColor,
-    required this.onTap,
-  });
-
-  /// Build the breakdown popover category chip as an [InkWell].
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return InkWell(
-      onTap: onTap,
-      mouseCursor: ocpt_theme.ocptClickableCursor,
-      borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusSmall),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusSmall),
-          border: Border.all(color: theme.colorScheme.outlineVariant),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(color: swatchColor, borderRadius: BorderRadius.circular(2)),
-            ),
-            const SizedBox(width: 7),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

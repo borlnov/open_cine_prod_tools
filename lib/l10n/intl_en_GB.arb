@@ -25040,5 +25040,103 @@
     "context": "Help of the screenplay mode",
     "type": "text",
     "placeholders": {}
+  },
+  "breakdownHelpMarkTitle": "Tag a passage",
+  "@breakdownHelpMarkTitle": {
+    "description": "Title of the first page of the breakdown help",
+    "context": "Help of the breakdown mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "breakdownHelpMarkBody": "Click the first word of a passage, then its last word, in the same scene. For a single word, click it twice.",
+  "@breakdownHelpMarkBody": {
+    "description": "Text of the first page of the breakdown help",
+    "context": "Help of the breakdown mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "breakdownHelpLinkTitle": "Link or create an element",
+  "@breakdownHelpLinkTitle": {
+    "description": "Title of the second page of the breakdown help",
+    "context": "Help of the breakdown mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "breakdownHelpLinkBody": "A window opens: click a match to link what already exists, or a category under “{create}” to create a new element and link it at once.",
+  "@breakdownHelpLinkBody": {
+    "description": "Text of the second page of the breakdown help; create is the title of the popover's category grid",
+    "context": "Help of the breakdown mode",
+    "type": "text",
+    "placeholders": {
+      "create": {
+        "type": "String"
+      }
+    }
+  },
+  "breakdownHelpSheetTitle": "The scene sheet",
+  "@breakdownHelpSheetTitle": {
+    "description": "Title of the third page of the breakdown help",
+    "context": "Help of the breakdown mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "breakdownHelpSheetBody": "Click a scene's heading in the script to open its sheet. There you set its state: “{todo}”, “{inProgress}” or “{done}”.",
+  "@breakdownHelpSheetBody": {
+    "description": "Text of the third page of the breakdown help; the placeholders are the three scene states",
+    "context": "Help of the breakdown mode",
+    "type": "text",
+    "placeholders": {
+      "todo": {
+        "type": "String"
+      },
+      "inProgress": {
+        "type": "String"
+      },
+      "done": {
+        "type": "String"
+      }
+    }
+  },
+  "breakdownHelpLegendTitle": "Legend and recap",
+  "@breakdownHelpLegendTitle": {
+    "description": "Title of the fourth page of the breakdown help",
+    "context": "Help of the breakdown mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "breakdownHelpLegendBody": "The “{legend}” legend, under the scene list, gives the colours of the script: click a row to hide or show its colour. “{recap}” replaces the script with a table, scene by scene.",
+  "@breakdownHelpLegendBody": {
+    "description": "Text of the fourth page of the breakdown help; the placeholders are the legend title and the recap segment",
+    "context": "Help of the breakdown mode",
+    "type": "text",
+    "placeholders": {
+      "legend": {
+        "type": "String"
+      },
+      "recap": {
+        "type": "String"
+      }
+    }
+  },
+  "breakdownHelpSampleHeading": "INT. KITCHEN - DAY",
+  "@breakdownHelpSampleHeading": {
+    "description": "Sample scene heading drawn on the breakdown help pages",
+    "context": "Help of the breakdown mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "breakdownHelpSampleAction": "An old lamp sits on the desk.",
+  "@breakdownHelpSampleAction": {
+    "description": "Sample action line drawn on the breakdown help pages: its second and third words are the tagged passage",
+    "context": "Help of the breakdown mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "breakdownHelpSampleElement": "Old lamp",
+  "@breakdownHelpSampleElement": {
+    "description": "Sample element name drawn on the breakdown help pages: the passage tagged in the sample action line",
+    "context": "Help of the breakdown mode",
+    "type": "text",
+    "placeholders": {}
   }
 }
