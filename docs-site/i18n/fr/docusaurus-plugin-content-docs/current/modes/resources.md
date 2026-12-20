@@ -8,8 +8,10 @@ SPDX-License-Identifier: CC-BY-4.0
 
 Le mode Ressources répond à la question : « qui tourne le film, où, et avec quoi ? » Il
 s'organise en quatre onglets dans le panneau de gauche — **Personnes**, **Rôles** (le casting),
-**Décors** et **Éléments**. Sélectionner une fiche ouvre au centre sa feuille éditable (qui est
-elle-même l'inspecteur), avec un onglet **Versions** partagé à droite.
+**Lieux** et **Éléments**. Sélectionner une fiche ouvre au centre sa feuille éditable (qui est
+elle-même l'inspecteur), avec un onglet **Versions** partagé à droite. Sur une fenêtre étroite
+(téléphone, petite tablette), le panneau de gauche est fermé au départ : ouvrez-le avec le bouton
+du panneau de gauche de la barre d'outils, les listes et leurs boutons d'ajout n'y sont que là.
 
 ![Le mode Ressources et une fiche de personne](/img/screenshots/resources.png)
 
@@ -33,8 +35,8 @@ Rôles est la liste du casting. Les rôles sont **réconciliés depuis le scéna
 saisis : chaque personnage du script — qu'il soit signalé dans un dialogue ou seulement nommé en
 majuscules dans une action — reçoit un rôle. On peut aussi en ajouter à la main.
 
-**Distribuer un rôle**, c'est le relier à une personne (jamais recopier un nom). Vous pouvez le
-faire directement depuis le sélecteur de l'en-tête du rôle, ou passer par des **candidatures** :
+**Distribuer un rôle**, c'est le relier à une personne (jamais recopier un nom). Cela passe par
+les **candidatures**, sur la feuille du rôle :
 
 - La feuille du rôle liste qui a été vu pour le personnage. Chaque candidature porte un statut,
   une date d'audition, des notes privées, et le classement de la direction de casting.
@@ -84,3 +86,21 @@ candidat** demandent d'abord confirmation, par un dialogue dont le libellé vari
 
 Une recherche dans la barre d'outils filtre la liste de l'onglet actif, en ignorant les accents
 (« lea » trouve « Léa »).
+
+## L'aide
+
+La première fois que vous ouvrez le mode Ressources sur un appareil, une courte aide s'ouvre
+d'elle-même : quatre pages que l'on fait défiler (ou que l'on parcourt avec **Précédent** /
+**Suivant**, ou les flèches du clavier), sur les quatre listes, les rôles qui viennent du scénario,
+le choix d'un comédien parmi les candidats et les indisponibilités. **Passer** ou **Terminer**, ou
+Échap, la ferme, et le mode ne montre alors plus l'aide de lui-même.
+
+- Cochez **Ne plus afficher l'aide à l'ouverture des modes** pour couper l'aide automatique de tous
+  les modes.
+- **Aide de ce mode**, première entrée du menu **⋮** de la barre d'outils, la rouvre à tout moment.
+- Dans les réglages de l'application, l'interrupteur **Aide** remet l'aide automatique : chaque
+  mode montre alors de nouveau son aide à sa prochaine ouverture.
+- Elle ne s'ouvre pas d'elle-même pendant que vous regardez une ancienne version, ni quand vous
+  arrivez d'un autre mode pour voir une fiche précise ; elle attend l'ouverture suivante.
+
+Elle est gardée sur l'appareil, jamais dans le projet.

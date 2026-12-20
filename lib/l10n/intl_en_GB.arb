@@ -25249,5 +25249,117 @@
     "context": "Help of the shot list mode",
     "type": "text",
     "placeholders": {}
+  },
+  "resourcesHelpListsTitle": "The four lists",
+  "@resourcesHelpListsTitle": {
+    "description": "Title of the first page of the resources help",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesHelpListsBody": "The left panel holds four lists: “{people}”, “{roles}”, “{locations}” and “{elements}”. Pick a tab, then use the add button at the foot of the list to create an entry.",
+  "@resourcesHelpListsBody": {
+    "description": "Text of the first page of the resources help on a wide layout; the placeholders are the four tab labels",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {
+      "people": {
+        "type": "String"
+      },
+      "roles": {
+        "type": "String"
+      },
+      "locations": {
+        "type": "String"
+      },
+      "elements": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesHelpListsCompactBody": "The four lists are in the left panel, closed at first. Press the left panel button of the toolbar to open it, pick a tab, then use the add button at the foot of the list.",
+  "@resourcesHelpListsCompactBody": {
+    "description": "Text of the first page of the resources help on a compact layout, where the left panel is a drawer closed at first",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesHelpRolesTitle": "Roles come from the screenplay",
+  "@resourcesHelpRolesTitle": {
+    "description": "Title of the second page of the resources help",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesHelpRolesBody": "Each character of the screenplay appears by itself in “{roles}”. The name of such a role follows the screenplay: it is changed there, not here.",
+  "@resourcesHelpRolesBody": {
+    "description": "Text of the second page of the resources help; roles is the label of the roles tab",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {
+      "roles": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesHelpCastTitle": "Choose an actor",
+  "@resourcesHelpCastTitle": {
+    "description": "Title of the third page of the resources help",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesHelpCastBody": "On a role's sheet, add people to the “{candidates}” card, then give one of them the status “{retained}”: they become the cast of the role.",
+  "@resourcesHelpCastBody": {
+    "description": "Text of the third page of the resources help; the placeholders are the title of the candidates card and the label of the retained status",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {
+      "candidates": {
+        "type": "String"
+      },
+      "retained": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesHelpUnavailableTitle": "Unavailabilities",
+  "@resourcesHelpUnavailableTitle": {
+    "description": "Title of the fourth page of the resources help",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesHelpUnavailableBody": "On a person's sheet, “{add}” records the days they cannot work. The shooting schedule then warns when a day plans them.",
+  "@resourcesHelpUnavailableBody": {
+    "description": "Text of the fourth page of the resources help; add is the label of the unavailability button",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {
+      "add": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesHelpSampleRole": "SAM",
+  "@resourcesHelpSampleRole": {
+    "description": "Name of the sample role drawn in the resources help",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesHelpSampleFirstName": "Léa",
+  "@resourcesHelpSampleFirstName": {
+    "description": "First name of the sample person drawn in the resources help",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesHelpSampleLastName": "Martin",
+  "@resourcesHelpSampleLastName": {
+    "description": "Last name of the sample person drawn in the resources help",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
   }
 }

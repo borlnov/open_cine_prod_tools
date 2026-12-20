@@ -3327,5 +3327,17 @@
   "shotListHelpViewsTitle": "Storyboard et plans au sol",
   "shotListHelpViewsBody": "Au-dessus du tableau, « {board} » aligne les images de chaque plan et « {plans} » dessine le décor vu de dessus, avec ses caméras.",
   "shotListHelpSampleAction": "Sam pose la vieille théière sur la table.",
-  "shotListHelpSampleFraming": "Gros plan sur la théière"
+  "shotListHelpSampleFraming": "Gros plan sur la théière",
+  "resourcesHelpListsTitle": "Les quatre listes",
+  "resourcesHelpListsBody": "Le panneau de gauche contient quatre listes : « {people} », « {roles} », « {locations} » et « {elements} ». Choisissez un onglet, puis le bouton d'ajout au pied de la liste pour créer une fiche.",
+  "resourcesHelpListsCompactBody": "Les quatre listes sont dans le panneau de gauche, fermé au départ. Touchez le bouton du panneau de gauche, dans la barre d'outils, pour l'ouvrir, choisissez un onglet, puis le bouton d'ajout au pied de la liste.",
+  "resourcesHelpRolesTitle": "Les rôles viennent du scénario",
+  "resourcesHelpRolesBody": "Chaque personnage du scénario apparaît tout seul dans « {roles} ». Le nom d'un tel rôle suit le scénario : on le change là-bas, pas ici.",
+  "resourcesHelpCastTitle": "Choisir un comédien",
+  "resourcesHelpCastBody": "Sur la fiche d'un rôle, ajoutez des personnes à la carte « {candidates} », puis donnez le statut « {retained} » à l'une d'elles : elle devient le comédien du rôle.",
+  "resourcesHelpUnavailableTitle": "Indisponibilités",
+  "resourcesHelpUnavailableBody": "Sur la fiche d'une personne, « {add} » note les jours où elle ne peut pas tourner. Le planning avertit alors si une journée la prévoit.",
+  "resourcesHelpSampleRole": "SAM",
+  "resourcesHelpSampleFirstName": "Léa",
+  "resourcesHelpSampleLastName": "Martin"
 }

@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_export_entry.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_export_pick.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_role_origin.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_version_notice_kind.dart';
@@ -22,6 +23,8 @@ import 'package:open_cine_prod_tools/types/ocpt_resources_export_document.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_package_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_bloc.dart';
@@ -35,6 +38,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resource
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_contact_list_export_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_centre.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_conflict_host.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_help_pages.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_list_panel_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_read_only_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_right_dock_view.dart';
@@ -42,6 +46,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_status_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_view_effects.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_host.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_project_version_create_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock_layout_controller.dart';
@@ -89,6 +94,7 @@ class OcptResourcesMode extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MultiBlocProvider(
     providers: [
+      BlocProvider(create: (context) => OcptModeHelpBloc(mode: OcptWorkspaceMode.resources)),
       BlocProvider(
         create: (context) => OcptResourcesBloc(
           revealRequest: revealRequest,
@@ -199,79 +205,104 @@ class _ResourcesViewState extends State<_ResourcesView> {
       final workspaceState = context.watch<OcptWorkspaceBloc>().state;
       final previewedVersion = state.previewedVersion;
 
-      return OcptConflictsTabRequestListener(
-        onRequested: () => context.read<OcptResourcesBloc>().add(
-          const OcptResourcesRightDockTabSelectedEvent(tab: OcptResourcesRightDockTab.conflicts),
-        ),
-        child: OcptWorkspaceShell(
-          title: state.title,
-          isDirty: false,
-          isReadOnly: state.isPreviewingVersion,
-          onBack: () =>
-              context.read<OcptResourcesBloc>().add(const OcptResourcesBackRequestedEvent()),
-          episodes: workspaceState.episodes,
-          selectedEpisodeId: workspaceState.selectedEpisodeId,
-          onEpisodeSelected: (episodeId) => context.read<OcptWorkspaceBloc>().add(
-            OcptWorkspaceEpisodeSelectedEvent(episodeId: episodeId),
+      return LayoutBuilder(
+        builder: (context, constraints) => OcptModeHelpHost(
+          canOpenAutomatically: ocptResourcesCanOpenHelp(
+            isReadOnly: state.isPreviewingVersion,
+            hasRevealRequest: widget.hasRevealRequest,
           ),
-          modeLabel: Tr.of(context).workspaceModeLabelResources,
-          toolbarActions: [OcptResourcesSearchToggle(isSearchVisible: state.isSearchVisible)],
-          onExportRequested: (anchor) => unawaited(_requestExport(context, state, anchor)),
-          // The mode's `⋮` overflow menu: resetting the panel layout, alone — the exports are the
-          // toolbar's own `Export` button and its panel (see [_requestExport]). A `⋮` holding one
-          // entry is thin, but honest: moving it somewhere else is a separate question.
-          overflowEntries: [
-            PopupMenuItem<void>(
-              onTap: () =>
-                  context.read<OcptResourcesBloc>().add(const OcptResourcesDockLayoutResetEvent()),
-              child: Text(Tr.of(context).resourcesResetPanelLayoutAction),
+          pagesBuilder: (context) => ocptResourcesHelpPagesOf(
+            context,
+            isCompact: ocptIsCompactWidth(constraints.maxWidth),
+          ),
+          child: OcptConflictsTabRequestListener(
+            onRequested: () => context.read<OcptResourcesBloc>().add(
+              const OcptResourcesRightDockTabSelectedEvent(
+                tab: OcptResourcesRightDockTab.conflicts,
+              ),
             ),
-          ],
-          isLeftDockOpen: state.isListPanelVisible,
-          onToggleLeftDock: () =>
-              context.read<OcptResourcesBloc>().add(const OcptResourcesLeftPanelToggledEvent()),
-          isRightDockOpen: state.rightDockTab != null,
-          onToggleRightDock: () =>
-              context.read<OcptResourcesBloc>().add(const OcptResourcesRightDockToggledEvent()),
-          onProjectSettingsRequested: state.isPreviewingVersion
-              ? null
-              : () => _requestProjectSettings(context),
-          banner: previewedVersion == null
-              ? null
-              : OcptResourcesReadOnlyBanner(previewedVersion: previewedVersion),
-          leftPanel: state.isListPanelVisible
-              ? OcptResourcesListPanelView(state: state, episodes: workspaceState.episodes)
-              : null,
-          rightPanel: state.rightDockTab == null
-              ? null
-              : OcptResourcesRightDockView(
-                  state: state,
-                  onVersionCreationRequested: () => unawaited(_requestVersionCreation(context)),
+            child: OcptWorkspaceShell(
+              title: state.title,
+              isDirty: false,
+              isReadOnly: state.isPreviewingVersion,
+              onBack: () =>
+                  context.read<OcptResourcesBloc>().add(const OcptResourcesBackRequestedEvent()),
+              episodes: workspaceState.episodes,
+              selectedEpisodeId: workspaceState.selectedEpisodeId,
+              onEpisodeSelected: (episodeId) => context.read<OcptWorkspaceBloc>().add(
+                OcptWorkspaceEpisodeSelectedEvent(episodeId: episodeId),
+              ),
+              modeLabel: Tr.of(context).workspaceModeLabelResources,
+              toolbarActions: [OcptResourcesSearchToggle(isSearchVisible: state.isSearchVisible)],
+              onExportRequested: (anchor) => unawaited(_requestExport(context, state, anchor)),
+              // The mode's `⋮` overflow menu: the help of the mode, then resetting the panel
+              // layout — the exports are the toolbar's own `Export` button and its panel (see
+              // [_requestExport]).
+              overflowEntries: [
+                PopupMenuItem<void>(
+                  onTap: () =>
+                      context.read<OcptModeHelpBloc>().add(const OcptModeHelpRequestedEvent()),
+                  child: Text(Tr.of(context).modeHelpMenuEntry),
                 ),
-          centre: OcptResourcesCentre(
-            state: state,
-            episodes: workspaceState.episodes,
-            onPersonDeleteRequested: () => unawaited(_handlePersonDeleteRequested(context, state)),
-            onRoleDeleteRequested: () => unawaited(_handleRoleDeleteRequested(context, state)),
-            onCandidateRemoveRequested: (candidateId) =>
-                unawaited(_handleCandidateRemoveRequested(context, candidateId)),
-            onRoleMergeRequested: (sourceRoleId, targetRoleId) =>
-                unawaited(_handleRoleMergeRequested(context, state, sourceRoleId, targetRoleId)),
-            onLocationDeleteRequested: () =>
-                unawaited(_handleLocationDeleteRequested(context, state)),
-            onElementDeleteRequested: () =>
-                unawaited(_handleElementDeleteRequested(context, state)),
-          ),
-          statusBar: OcptResourcesStatusBar(
-            peopleCount: state.peopleCount,
-            roleCount: state.roleCount,
-            positionCount: state.positionCount,
-            locationCount: state.locationCount,
-            elementCount: state.elementCount,
-          ),
-          dockLayoutController: _dockLayoutController,
-          onDockFractionsChanged: (fractions) => context.read<OcptResourcesBloc>().add(
-            OcptResourcesDockFractionsChangedEvent(left: fractions.left, right: fractions.right),
+                PopupMenuItem<void>(
+                  onTap: () => context.read<OcptResourcesBloc>().add(
+                    const OcptResourcesDockLayoutResetEvent(),
+                  ),
+                  child: Text(Tr.of(context).resourcesResetPanelLayoutAction),
+                ),
+              ],
+              isLeftDockOpen: state.isListPanelVisible,
+              onToggleLeftDock: () =>
+                  context.read<OcptResourcesBloc>().add(const OcptResourcesLeftPanelToggledEvent()),
+              isRightDockOpen: state.rightDockTab != null,
+              onToggleRightDock: () =>
+                  context.read<OcptResourcesBloc>().add(const OcptResourcesRightDockToggledEvent()),
+              onProjectSettingsRequested: state.isPreviewingVersion
+                  ? null
+                  : () => _requestProjectSettings(context),
+              banner: previewedVersion == null
+                  ? null
+                  : OcptResourcesReadOnlyBanner(previewedVersion: previewedVersion),
+              leftPanel: state.isListPanelVisible
+                  ? OcptResourcesListPanelView(state: state, episodes: workspaceState.episodes)
+                  : null,
+              rightPanel: state.rightDockTab == null
+                  ? null
+                  : OcptResourcesRightDockView(
+                      state: state,
+                      onVersionCreationRequested: () => unawaited(_requestVersionCreation(context)),
+                    ),
+              centre: OcptResourcesCentre(
+                state: state,
+                episodes: workspaceState.episodes,
+                onPersonDeleteRequested: () =>
+                    unawaited(_handlePersonDeleteRequested(context, state)),
+                onRoleDeleteRequested: () => unawaited(_handleRoleDeleteRequested(context, state)),
+                onCandidateRemoveRequested: (candidateId) =>
+                    unawaited(_handleCandidateRemoveRequested(context, candidateId)),
+                onRoleMergeRequested: (sourceRoleId, targetRoleId) => unawaited(
+                  _handleRoleMergeRequested(context, state, sourceRoleId, targetRoleId),
+                ),
+                onLocationDeleteRequested: () =>
+                    unawaited(_handleLocationDeleteRequested(context, state)),
+                onElementDeleteRequested: () =>
+                    unawaited(_handleElementDeleteRequested(context, state)),
+              ),
+              statusBar: OcptResourcesStatusBar(
+                peopleCount: state.peopleCount,
+                roleCount: state.roleCount,
+                positionCount: state.positionCount,
+                locationCount: state.locationCount,
+                elementCount: state.elementCount,
+              ),
+              dockLayoutController: _dockLayoutController,
+              onDockFractionsChanged: (fractions) => context.read<OcptResourcesBloc>().add(
+                OcptResourcesDockFractionsChangedEvent(
+                  left: fractions.left,
+                  right: fractions.right,
+                ),
+              ),
+            ),
           ),
         ),
       );
