@@ -755,3 +755,31 @@ the weather, crew and block notes, the slot, guest and event notes tint their la
 a conflict is open about them. `OcptScheduleConflictHost` flushes what is typed before a decision
 and, on a request to go to an object, selects its day (and its block), opens the inspector and,
 for a slot or an event, the day view.
+
+## The help
+
+The mode has help pages (the common mechanism is in `foundations.md`, "The help of a mode").
+`ocptScheduleHelpPagesOf`
+(`lib/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_help_pages.dart`) builds four: a day
+and its slots (on a compact layout, where the days list is in a left panel closed at first, the
+page says to open it with the toolbar's left panel button), placing shots, the computed times, and
+the convocations and alerts. It reads the layout from the width of the context it is built in, the
+window's. The drawings are the mode's own widgets over invented data
+(`ocpt_schedule_help_sample.dart`):
+`OcptScheduleLeftDock`, `OcptScheduleTimetable`, `OcptScheduleSlotAnchorControl`,
+`OcptScheduleTimetableRow` and `OcptScheduleConvocationsPanel`. A row of the timetable has too many
+fixed controls to be squeezed on a phone, so the two drawings made of rows are laid out at a fixed
+width and shrunk to the room (`OcptScheduleHelpScaled`).
+
+What the second page says is what the mode does: a shot is placed from the `Block` menu of a slot
+and never dragged from the `Shots to place` list, the handle of a row reorders it within its slot,
+and the rest of the row (a `Draggable`, present only while the day has another slot) moves it to
+another slot.
+
+`ocptScheduleCanOpenHelp` refuses a read-only preview and a mode reached by a request to reveal an
+object, which the view latches at its first build since the workspace clears the request at once;
+a project with no shooting day does not prevent it. The entry `Help for this mode` is in the `⋮`
+menu of the toolbar, before the reset of the panel layout. `schedule_mode_help_test.dart` makes
+each gesture in the mounted mode (the new day, the slot, the block menu, both drags, the anchor
+menu, the pin, the duration steps, a convoked person, an alert); the schedule scenario harness and
+`schedule_mode_test.dart` turn the automatic help off in their set-up.

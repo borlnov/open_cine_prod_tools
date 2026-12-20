@@ -87,6 +87,9 @@ void main() {
   });
 
   setUp(() async {
+    // The help opens by itself the first time a mode opens: these tests start with it off.
+    await propertiesManager.modeHelpAutomatic.store(false);
+    await propertiesManager.modeHelpSeenModes.delete();
     tempDir = await Directory.systemTemp.createTemp("ocpt_schedule_mode_test_");
     final result = await projectsManager.createProject(
       name: "My Movie",

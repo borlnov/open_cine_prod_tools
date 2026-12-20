@@ -3339,5 +3339,16 @@
   "resourcesHelpUnavailableBody": "Sur la fiche d'une personne, « {add} » note les jours où elle ne peut pas tourner. Le planning avertit alors si une journée la prévoit.",
   "resourcesHelpSampleRole": "SAM",
   "resourcesHelpSampleFirstName": "Léa",
-  "resourcesHelpSampleLastName": "Martin"
+  "resourcesHelpSampleLastName": "Martin",
+  "scheduleHelpDaysTitle": "Une journée et ses créneaux",
+  "scheduleHelpDaysBody": "Le bouton « {newDay} », en haut de la liste des journées, demande une date puis crée la journée avec un premier créneau. « {slot} », en bas de la journée, en ajoute d'autres.",
+  "scheduleHelpDaysCompactBody": "Touchez le bouton du panneau de gauche, dans la barre d'outils, pour ouvrir la liste des journées, puis « {newDay} » en haut : il demande une date puis crée la journée avec un premier créneau. « {slot} », en bas de la journée, en ajoute d'autres.",
+  "scheduleHelpPlaceTitle": "Placer des plans",
+  "scheduleHelpPlaceBody": "Une fois la journée créée, « {block} » puis « {shot} », dans un de ses créneaux, ouvre une fenêtre où choisir le plan à placer ; les plans de « {unplaced} » ne se glissent pas. La poignée d'une ligne la réordonne dans le créneau ; le reste de la ligne la glisse vers un autre créneau de la journée.",
+  "scheduleHelpTimesTitle": "Des horaires calculés",
+  "scheduleHelpTimesBody": "Dans le menu de l'horaire d'un créneau, « {startFixed} » ou « {endFixed} » ne fixe qu'une borne : l'autre découle des durées des blocs, que les boutons de part et d'autre de la durée changent de 5 minutes. L'épingle d'un bloc le fixe à son horaire actuel.",
+  "scheduleHelpPeopleTitle": "Convocations et alertes",
+  "scheduleHelpPeopleBody": "Une fois la journée créée, « {assign} », dans un de ses créneaux, convoque équipe, comédiens et invités ; l'onglet « {convocations} » du panneau de droite en déduit l'heure d'arrivée de chacun. L'onglet « {alerts} » signale ce qui ne tiendra pas, comme une personne indisponible ou convoquée deux fois en même temps.",
+  "scheduleHelpSampleShotSize": "Gros plan",
+  "scheduleHelpSamplePerson": "Léa"
 }

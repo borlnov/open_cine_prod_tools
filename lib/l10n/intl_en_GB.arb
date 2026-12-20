@@ -25361,5 +25361,123 @@
     "context": "Help of the resources mode",
     "type": "text",
     "placeholders": {}
+  },
+  "scheduleHelpDaysTitle": "A day and its slots",
+  "@scheduleHelpDaysTitle": {
+    "description": "Title of the first page of the schedule help",
+    "context": "Help of the schedule mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scheduleHelpDaysBody": "The “{newDay}” button at the top of the days list asks for a date, then creates the day with a first slot. “{slot}”, at the bottom of the day, adds others.",
+  "@scheduleHelpDaysBody": {
+    "description": "Text of the first page of the schedule help on a wide layout; the placeholders are the labels of the new day button and of the slot button",
+    "context": "Help of the schedule mode",
+    "type": "text",
+    "placeholders": {
+      "newDay": {
+        "type": "String"
+      },
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleHelpDaysCompactBody": "Press the left panel button of the toolbar to open the days list, then “{newDay}” at its top: it asks for a date, then creates the day with a first slot. “{slot}”, at the bottom of the day, adds others.",
+  "@scheduleHelpDaysCompactBody": {
+    "description": "Text of the first page of the schedule help on a compact layout, where the days list is in a panel closed at first; the placeholders are the labels of the new day button and of the slot button",
+    "context": "Help of the schedule mode",
+    "type": "text",
+    "placeholders": {
+      "newDay": {
+        "type": "String"
+      },
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleHelpPlaceTitle": "Placing shots",
+  "@scheduleHelpPlaceTitle": {
+    "description": "Title of the second page of the schedule help",
+    "context": "Help of the schedule mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scheduleHelpPlaceBody": "Once the day is created, “{block}” then “{shot}” in one of its slots opens a window to choose the shot to place; the shots of “{unplaced}” are not dragged. The handle of a row reorders it within the slot; the rest of the row drags it to another slot of the day.",
+  "@scheduleHelpPlaceBody": {
+    "description": "Text of the second page of the schedule help; the placeholders are the labels of the block button, of the shot kind and of the list of shots still to place",
+    "context": "Help of the schedule mode",
+    "type": "text",
+    "placeholders": {
+      "block": {
+        "type": "String"
+      },
+      "shot": {
+        "type": "String"
+      },
+      "unplaced": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleHelpTimesTitle": "Computed times",
+  "@scheduleHelpTimesTitle": {
+    "description": "Title of the third page of the schedule help",
+    "context": "Help of the schedule mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scheduleHelpTimesBody": "In the menu of a slot's time, “{startFixed}” or “{endFixed}” fixes one edge only: the other follows from the durations of the blocks, which the buttons on either side of the duration change by 5 minutes. A block's pin fixes it at its current time.",
+  "@scheduleHelpTimesBody": {
+    "description": "Text of the third page of the schedule help; the placeholders are the two entries of the menu of a slot's time",
+    "context": "Help of the schedule mode",
+    "type": "text",
+    "placeholders": {
+      "startFixed": {
+        "type": "String"
+      },
+      "endFixed": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleHelpPeopleTitle": "Convocations and alerts",
+  "@scheduleHelpPeopleTitle": {
+    "description": "Title of the fourth page of the schedule help",
+    "context": "Help of the schedule mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scheduleHelpPeopleBody": "Once the day is created, “{assign}” in one of its slots convokes crew, cast and guests; the “{convocations}” tab of the right panel works out when each one arrives. The “{alerts}” tab flags what will not hold, such as a person who is unavailable or convoked twice at the same time.",
+  "@scheduleHelpPeopleBody": {
+    "description": "Text of the fourth page of the schedule help; the placeholders are the label of the people section of a slot and the labels of the two tabs of the right panel",
+    "context": "Help of the schedule mode",
+    "type": "text",
+    "placeholders": {
+      "assign": {
+        "type": "String"
+      },
+      "convocations": {
+        "type": "String"
+      },
+      "alerts": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleHelpSampleShotSize": "Close-up",
+  "@scheduleHelpSampleShotSize": {
+    "description": "Shot size of the sample shot drawn in the schedule help",
+    "context": "Help of the schedule mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "scheduleHelpSamplePerson": "Léa",
+  "@scheduleHelpSamplePerson": {
+    "description": "First name of the sample person drawn in the schedule help",
+    "context": "Help of the schedule mode",
+    "type": "text",
+    "placeholders": {}
   }
 }
