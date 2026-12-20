@@ -595,7 +595,9 @@ the persistence, the project versions, the sync-ready data model and the read-on
   below `ocptCompactWidthBreakpoint` the two side docks present as edge drawers over a full-width
   centre (`OcptWorkspaceShell`, in `_OcptWorkspaceCompactDrawers`) — summoned by the very same
   toolbar dock toggles that open a persistent column above the breakpoint, dismissed by tapping
-  the scrim beside the open drawer, full-width on a phone (`ocptIsPhoneWidth`) and, above that (a
+  the scrim beside the open drawer (closing a drawer, by the scrim or by its toggle, also turns the
+  mode's own dock flag off, so that the mode's next opening of that dock is a change the shell sees
+  and the drawer opens again), full-width on a phone (`ocptIsPhoneWidth`) and, above that (a
   tablet in portrait), a resizable drawer opened to its dock's own fraction and carrying the same
   `OcptWorkspaceDockDivider` a persistent column has on its centre-facing edge, so its width is
   dragged by touch and reuses the very same `OcptWorkspaceDockLayoutController` fraction the landscape
@@ -1190,7 +1192,9 @@ otherwise it is dropped without marking the mode seen. The dialog is as high as 
 the current width and text size (invisible copies of the pages measure it), the same on every
 page so the buttons stay put, and no higher than the window allows, where a page scrolls. A turn
 asks for a target page, so quick presses are not lost; with reduced motion the pages jump and the
-dots do not animate. The title is a header and the position a live region.
+dots do not animate. The title is a header and the position a live region. A mode builds its pages
+from the dialog's own context, so that the pages follow a window resized while the dialog is open,
+even when their number changes: the dialog then keeps the page shown, or the last one.
 
 Both preferences are local to the device, in `OcptPropertiesManager`, never in the project file:
 `modeHelpAutomatic` (absent means on) and `modeHelpSeenModes` (a set of `OcptWorkspaceMode`).

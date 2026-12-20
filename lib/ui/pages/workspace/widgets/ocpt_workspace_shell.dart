@@ -386,15 +386,19 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
   /// built; [didUpdateWidget] then re-syncs [_compactDrawer] to the flag that just flipped (already
   /// this side). Without it the right toggle looked dead on a phone: the drawer had nothing to
   /// show.
+  ///
+  /// Closing the open side closes the mode's dock as well ([_closeCompactDrawer]): a mode that went
+  /// on reading its dock as open would see no change the next time it opens that dock (a press on
+  /// a shot list row, say), and the drawer would stay shut.
   void _toggleCompactDrawer(_OcptCompactDrawerSide side) {
     final isOpening = _compactDrawer != side;
-    setState(() {
-      _compactDrawer = isOpening ? side : _OcptCompactDrawerSide.none;
-    });
-
     if (!isOpening) {
+      _closeCompactDrawer();
+
       return;
     }
+
+    setState(() => _compactDrawer = side);
     if (side == _OcptCompactDrawerSide.left && !widget.isLeftDockOpen) {
       widget.onToggleLeftDock?.call();
     } else if (side == _OcptCompactDrawerSide.right && !widget.isRightDockOpen) {
@@ -402,9 +406,21 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
     }
   }
 
-  /// Close whichever drawer is open — the scrim's own tap handler.
+  /// Close whichever drawer is open, and the dock of the mode behind it — the scrim's own tap
+  /// handler, and the toolbar toggle's when it closes the drawer showing.
+  ///
+  /// A mode reads its dock flags above the breakpoint and opens a dock by turning its flag on, so
+  /// the flag has to follow the drawer: left open, the flag would make the mode's next opening a
+  /// change of nothing, and a window widened afterwards would show a dock the user had closed.
   void _closeCompactDrawer() {
+    final side = _compactDrawer;
     setState(() => _compactDrawer = _OcptCompactDrawerSide.none);
+
+    if (side == _OcptCompactDrawerSide.left && widget.isLeftDockOpen) {
+      widget.onToggleLeftDock?.call();
+    } else if (side == _OcptCompactDrawerSide.right && widget.isRightDockOpen) {
+      widget.onToggleRightDock?.call();
+    }
   }
 }
 
