@@ -10,7 +10,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/o
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_help_people_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_help_place_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_help_times_drawing.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_fixed_text.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_framed.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_page.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
 
@@ -20,21 +20,6 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dar
 /// case it is for, so it does not prevent it.
 bool ocptScheduleCanOpenHelp({required bool isReadOnly, required bool hasRevealRequest}) =>
     !isReadOnly && !hasRevealRequest;
-
-/// The drawing of a page: [child] at a fixed text size, away from the frame's edges.
-class _Framed extends StatelessWidget {
-  /// The drawing.
-  final Widget child;
-
-  /// Class constructor
-  const _Framed({required this.child});
-
-  /// Build the drawing under a text scaler that does not scale, with an inner margin.
-  @override
-  Widget build(BuildContext context) => OcptModeHelpFixedText(
-    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), child: child),
-  );
-}
 
 /// Make the four pages of the help of the schedule mode: a day and its slots, placing shots, the
 /// computed times, and the convocations and alerts.
@@ -47,14 +32,14 @@ List<OcptModeHelpPage> ocptScheduleHelpPagesOf(BuildContext context) {
 
   return [
     OcptModeHelpPage(
-      drawing: const _Framed(child: OcptScheduleHelpDaysDrawing()),
+      drawing: const OcptModeHelpFramed(child: OcptScheduleHelpDaysDrawing()),
       title: tr.scheduleHelpDaysTitle,
       body: isCompact
           ? tr.scheduleHelpDaysCompactBody(tr.scheduleNewDayAction, tr.scheduleAddSlotAction)
           : tr.scheduleHelpDaysBody(tr.scheduleNewDayAction, tr.scheduleAddSlotAction),
     ),
     OcptModeHelpPage(
-      drawing: const _Framed(child: OcptScheduleHelpPlaceDrawing()),
+      drawing: const OcptModeHelpFramed(child: OcptScheduleHelpPlaceDrawing()),
       title: tr.scheduleHelpPlaceTitle,
       body: tr.scheduleHelpPlaceBody(
         tr.scheduleAddBlockAction,
@@ -63,7 +48,7 @@ List<OcptModeHelpPage> ocptScheduleHelpPagesOf(BuildContext context) {
       ),
     ),
     OcptModeHelpPage(
-      drawing: const _Framed(child: OcptScheduleHelpTimesDrawing()),
+      drawing: const OcptModeHelpFramed(child: OcptScheduleHelpTimesDrawing()),
       title: tr.scheduleHelpTimesTitle,
       body: tr.scheduleHelpTimesBody(
         tr.scheduleSlotAnchorStartFixed,
@@ -71,7 +56,7 @@ List<OcptModeHelpPage> ocptScheduleHelpPagesOf(BuildContext context) {
       ),
     ),
     OcptModeHelpPage(
-      drawing: const _Framed(child: OcptScheduleHelpPeopleDrawing()),
+      drawing: const OcptModeHelpFramed(child: OcptScheduleHelpPeopleDrawing()),
       title: tr.scheduleHelpPeopleTitle,
       body: tr.scheduleHelpPeopleBody(
         tr.scheduleSlotPeopleSectionTitle,

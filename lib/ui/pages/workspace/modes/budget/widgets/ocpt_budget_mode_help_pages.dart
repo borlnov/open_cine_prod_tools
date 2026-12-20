@@ -9,7 +9,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_mode_help_new_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_mode_help_resources_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_mode_help_tools_drawing.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_fixed_text.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_framed.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_page.dart';
 
 /// Tell whether the help of the budget mode may open by itself: not under a read-only preview
@@ -18,21 +18,6 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_p
 /// for, so it does not prevent it.
 bool ocptBudgetCanOpenModeHelp({required bool isReadOnly, required bool hasRevealRequest}) =>
     !isReadOnly && !hasRevealRequest;
-
-/// The drawing of a page: [child] at a fixed text size, away from the frame's edges.
-class _Framed extends StatelessWidget {
-  /// The drawing.
-  final Widget child;
-
-  /// Class constructor
-  const _Framed({required this.child});
-
-  /// Build the drawing under a text scaler that does not scale, with an inner margin.
-  @override
-  Widget build(BuildContext context) => OcptModeHelpFixedText(
-    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), child: child),
-  );
-}
 
 /// Make the four pages of the help of the budget mode: the new button, the three figures of a
 /// poste, what pays for the film, and the tools.
@@ -45,7 +30,7 @@ List<OcptModeHelpPage> ocptBudgetModeHelpPagesOf(BuildContext context) {
 
   return [
     OcptModeHelpPage(
-      drawing: const _Framed(child: OcptBudgetModeHelpNewDrawing()),
+      drawing: const OcptModeHelpFramed(child: OcptBudgetModeHelpNewDrawing()),
       title: tr.budgetModeHelpNewTitle(tr.budgetHeaderNewAction),
       body: isCompact
           ? tr.budgetModeHelpNewCompactBody(
@@ -59,17 +44,17 @@ List<OcptModeHelpPage> ocptBudgetModeHelpPagesOf(BuildContext context) {
             ),
     ),
     OcptModeHelpPage(
-      drawing: const _Framed(child: OcptBudgetModeHelpFiguresDrawing()),
+      drawing: const OcptModeHelpFramed(child: OcptBudgetModeHelpFiguresDrawing()),
       title: tr.budgetModeHelpFiguresTitle,
       body: tr.budgetModeHelpFiguresBody(tr.budgetHeaderExpensesSegmentLabel),
     ),
     OcptModeHelpPage(
-      drawing: const _Framed(child: OcptBudgetModeHelpResourcesDrawing()),
+      drawing: const OcptModeHelpFramed(child: OcptBudgetModeHelpResourcesDrawing()),
       title: tr.budgetModeHelpResourcesTitle,
       body: tr.budgetModeHelpResourcesBody(tr.budgetHeaderResourcesSegmentLabel),
     ),
     OcptModeHelpPage(
-      drawing: const _Framed(child: OcptBudgetModeHelpToolsDrawing()),
+      drawing: const OcptModeHelpFramed(child: OcptBudgetModeHelpToolsDrawing()),
       title: tr.budgetModeHelpToolsTitle,
       body: tr.budgetModeHelpToolsBody(
         tr.budgetHeaderToolsSegmentLabel,
