@@ -172,7 +172,9 @@ void main() {
     );
 
     expect(find.text("2/5"), findsOneWidget);
-    expect(tester.widget<OutlinedButton>(find.byType(OutlinedButton)).onPressed, isNull);
+    final tr = Tr.of(tester.element(find.byType(OcptOnSetNewShotSheet)));
+    expect(find.text(tr.onSetNewShotNow), findsNothing);
+    expect(find.byType(OutlinedButton), findsNothing);
     expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
     expect(tester.widget<Checkbox>(find.byType(Checkbox)).onChanged, isNull);
   });

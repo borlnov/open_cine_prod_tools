@@ -466,11 +466,14 @@ are rows) and 0043 (files travel through the relay as blobs).
   shot's and absent when there is no current shot. Two 64 px buttons close it: `For later` places
   the shot after the current one and leaves the current shot as it is, `Shoot now` does the same
   and then designates it through the shot view's own designation (`OcptOnSetShotDesignatedEvent`,
-  dispatched by the panel from `shotToDesignateId`, since a view bloc never knows a sibling). There
-  is no `Not today`. Whichever button added it, the new shot's sheet opens at once, since the
-  creation sheet asks nothing of the shot itself and this is where it is filled in: the panel
-  hands `createdShotId` to the shot sheet view, which, after `Shoot now`, waits for the shot to be
-  the current one before it opens (`isOnceLive`), since a designation closes whatever is open.
+  dispatched by the panel from `shotToDesignateId`, since a view bloc never knows a sibling).
+  `Shoot now` is left out for the roles that `ocptOnSetRoleDesignates` refuses: they add a shot, and
+  only the script supervisor and the director say it is the one being shot; `For later`, alone, is
+  then the filled button. There is no `Not today`. Whichever button added it, the new shot's sheet
+  opens at once, since the creation sheet asks nothing of the shot itself and this is where it is
+  filled in: the panel hands `createdShotId` to the shot sheet view, which, after `Shoot now`, waits
+  for the shot to be the current one before it opens (`isOnceLive`), since a designation closes
+  whatever is open.
   `OcptOnSetService.createShotOnSet` (`OcptOnSetShotOps`) does it in **one transaction**: the shot
   is appended at the end of its sequence through the shot list's own creation
   (`OcptShotListCreateOps.appendShot`), so nobody is renumbered, with `needsCheck` and the

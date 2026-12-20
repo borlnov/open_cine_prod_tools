@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_sheet_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_sheet_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_central_gesture.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_new_shot_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_pick_sheet.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
@@ -127,7 +128,7 @@ class OcptOnSetNewShotPanel extends StatelessWidget {
         onForLaterRequested: isReadOnly
             ? null
             : () => bloc.add(const OcptOnSetNewShotCreatedEvent(isShotNow: false)),
-        onNowRequested: isReadOnly
+        onNowRequested: isReadOnly || !ocptOnSetRoleDesignates(state.role)
             ? null
             : () => bloc.add(const OcptOnSetNewShotCreatedEvent(isShotNow: true)),
         onClosed: () => bloc.add(const OcptOnSetNewShotClosedEvent()),

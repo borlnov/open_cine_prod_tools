@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_shot_ops.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_reload_scope.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_check_reason.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_sheet_bloc.dart';
@@ -37,7 +38,8 @@ void main() {
     await harness.mount(tester, size: const Size(900, 900));
     final tr = harness.trOf(tester);
     await harness.tap(tester, find.text(tr.onSetNextUpTitle));
-    await harness.tap(tester, find.text(tr.onSetNewShotOpen));
+    // The director's own screen carries the button too: the sheet's one is the last.
+    await harness.tap(tester, find.text(tr.onSetNewShotOpen).last);
 
     return (dayId: dayId, shotIds: shotIds);
   }
@@ -86,6 +88,37 @@ void main() {
     expect((await harness.readActiveShots())[seeded.dayId]!.shotId, added.id);
     expect(find.byType(OcptOnSetShotSheet), findsOneWidget);
     expect(_openedSheetShotId(tester), added.id);
+  });
+
+  for (final role in OcptOnSetRole.values) {
+    testWidgets("${role.name}: shoot now is offered only to the roles that designate", (
+      tester,
+    ) async {
+      await harness.propertiesManager.onSetRole.store(role);
+      await openSheet(tester);
+      final tr = harness.trOf(tester);
+
+      expect(
+        find.text(tr.onSetNewShotNow),
+        role == OcptOnSetRole.scriptSupervisor || role == OcptOnSetRole.director
+            ? findsOneWidget
+            : findsNothing,
+      );
+      expect(find.text(tr.onSetNewShotForLater), findsOneWidget);
+    });
+  }
+
+  testWidgets("a role that does not designate adds a shot and the current one stays", (
+    tester,
+  ) async {
+    await harness.propertiesManager.onSetRole.store(OcptOnSetRole.cinematographer);
+    final seeded = await openSheet(tester);
+
+    await harness.tap(tester, find.text(harness.trOf(tester).onSetNewShotForLater));
+    await harness.pumpUntil(tester, () => find.byType(OcptOnSetShotSheet).evaluate().isNotEmpty);
+
+    expect((await harness.readShots()).length, seeded.shotIds.length + 1);
+    expect((await harness.readActiveShots())[seeded.dayId]!.shotId, seeded.shotIds.first);
   });
 
   /// Add a shot for later, then one from another device, and wait for the banner. Give the id of

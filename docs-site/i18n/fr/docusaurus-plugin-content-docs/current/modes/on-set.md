@@ -51,11 +51,10 @@ est une ligne à toucher ; un [son seul](#sons-seuls) prévu montre un micro ; u
 déplacement est une ligne grise qui ne donne que son heure.
 
 Toucher un plan l'**affiche** : une bannière en haut montre toujours le code du plan et sa
-description, et le plan en cours de la journée ne change pas. La scripte et la réalisation
-appuient ensuite sur **En faire le plan en cours** pour en faire le plan tourné, et tous les
-appareils de l'équipe le suivent ; ce bouton n'est pas proposé aux autres rôles, qui ne changent
-le plan en cours qu'en ajoutant un **Nouveau plan** à tourner maintenant. Un plan que l'on regarde
-est marqué **Consulté**, et **Direct ▸** ramène au plan en cours.
+description, et le plan en cours de la journée ne change pas. La scripte et la réalisation appuient
+ensuite sur **En faire le plan en cours** pour en faire le plan tourné, et tous les appareils de
+l'équipe le suivent ; ce bouton n'est pas proposé aux autres rôles, qui ne changent jamais le plan
+en cours. Un plan que l'on regarde est marqué **Consulté**, et **Direct ▸** ramène au plan en cours.
 
 Pour le plan en cours :
 
@@ -187,13 +186,13 @@ ligne de caméra, et consomme le numéro suivant de chaque enregistreur.
 
 ## Un plan ajouté au plateau
 
-Quand la réalisation ajoute un plan que le scénario n'avait pas prévu, **Nouveau plan**, au pied
-de **À suivre**, annonce le code qu'il aura (par exemple `2/5`) et demande sa séquence.
-**Reprendre le plan en cours** en copie les personnages, la valeur de plan et la focale. **Pour
-la suite** place le nouveau plan juste après le plan en cours ; **Tourner maintenant** fait de
-même et en fait le plan en cours. Le plan est marqué **ajouté au tournage**, et sa feuille
-s'ouvre aussitôt pour que vous remplissiez sa valeur, son cadre, son mouvement de caméra, ses
-personnages et sa note. **Marquer comme complet** retire la marque. Le découpage compte ensuite
+Quand la réalisation ajoute un plan que le scénario n'avait pas prévu, **Nouveau plan**, au pied de
+**À suivre**, annonce le code qu'il aura (par exemple `2/5`) et demande sa séquence. **Reprendre le
+plan en cours** en copie les personnages, la valeur de plan et la focale. **Pour la suite** place le
+nouveau plan juste après le plan en cours ; **Tourner maintenant**, réservé à la scripte et à la
+réalisation, fait de même et en fait le plan en cours. Le plan est marqué **ajouté au tournage**, et
+sa feuille s'ouvre aussitôt pour que vous remplissiez sa valeur, son cadre, son mouvement de caméra,
+ses personnages et sa note. **Marquer comme complet** retire la marque. Le découpage compte ensuite
 un plan ordinaire, à vérifier.
 
 Si deux appareils ajoutent un plan à la même séquence presque en même temps, l'application ne

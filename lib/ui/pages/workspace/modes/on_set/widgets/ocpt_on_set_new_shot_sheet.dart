@@ -13,7 +13,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
 /// The sheet adding a shot during the shoot: the code the shot will get, the sequence it joins,
-/// whether it takes over the current shot, and the two ways to add it.
+/// whether it takes over the current shot, and the one or two ways to add it.
 ///
 /// Every callback that writes is null under a read-only preview, and the matching control is then
 /// withheld.
@@ -42,7 +42,8 @@ class OcptOnSetNewShotSheet extends StatelessWidget {
   /// Called to add the shot after the current one and leave the current shot as it is, or null.
   final VoidCallback? onForLaterRequested;
 
-  /// Called to add the shot after the current one and make it the current shot, or null.
+  /// Called to add the shot after the current one and make it the current shot, or null to leave
+  /// the button out: only the roles that designate the shot being shot have it.
   final VoidCallback? onNowRequested;
 
   /// Called when the sheet is closed.
@@ -129,19 +130,27 @@ class OcptOnSetNewShotSheet extends StatelessWidget {
             spacing: metrics.gap,
             children: [
               Expanded(
-                child: OutlinedButton(
-                  style: style,
-                  onPressed: onForLaterRequested,
-                  child: Text(tr.onSetNewShotForLater, maxLines: 1),
-                ),
+                // Alone in the footer, it is the one thing to press and takes the filled look.
+                child: onNowRequested == null
+                    ? FilledButton(
+                        style: style,
+                        onPressed: onForLaterRequested,
+                        child: Text(tr.onSetNewShotForLater, maxLines: 1),
+                      )
+                    : OutlinedButton(
+                        style: style,
+                        onPressed: onForLaterRequested,
+                        child: Text(tr.onSetNewShotForLater, maxLines: 1),
+                      ),
               ),
-              Expanded(
-                child: FilledButton(
-                  style: style,
-                  onPressed: onNowRequested,
-                  child: Text(tr.onSetNewShotNow, maxLines: 1),
+              if (onNowRequested != null)
+                Expanded(
+                  child: FilledButton(
+                    style: style,
+                    onPressed: onNowRequested,
+                    child: Text(tr.onSetNewShotNow, maxLines: 1),
+                  ),
                 ),
-              ),
             ],
           ),
         ),

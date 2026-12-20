@@ -49,10 +49,9 @@ a move is a grey line that only gives its hour.
 
 Tapping a shot **shows** it: a header banner always shows the shot's code and its description, and
 the current shot of the day does not change. The script supervisor and the director then press
-**Make it the current shot** to make it the shot being shot, and every device of the crew
-follows; the other roles are not offered it, and change the current shot only by adding a **New
-shot** to shoot now. A shot you look at reads **Viewed**, and **Live ▸** takes you back to the
-current one.
+**Make it the current shot** to make it the shot being shot, and every device of the crew follows;
+the other roles are not offered it and never change the current shot. A shot you look at reads
+**Viewed**, and **Live ▸** takes you back to the current one.
 
 For the current shot:
 
@@ -175,12 +174,12 @@ lines, and consumes the next number of each recorder.
 ## A shot added on set
 
 When the director adds a shot the screenplay never planned, **New shot**, at the foot of **Next
-up**, announces the code it will get (for example `2/5`) and asks for its sequence. **Take over
-the current shot** copies its characters, shot size and lens. **For later** places the new shot
-right after the current one; **Shoot now** does so and makes it the current shot. The shot is
-marked as **added on set**, and its sheet opens at once so you can fill in its size, framing,
-camera move, characters and note. **Mark as complete** clears the flag. The shot list then
-carries a normal shot that needs checking.
+up**, announces the code it will get (for example `2/5`) and asks for its sequence. **Take over the
+current shot** copies its characters, shot size and lens. **For later** places the new shot right
+after the current one; **Shoot now**, which only the script supervisor and the director have, does
+so and makes it the current shot. The shot is marked as **added on set**, and its sheet opens at
+once so you can fill in its size, framing, camera move, characters and note. **Mark as complete**
+clears the flag. The shot list then carries a normal shot that needs checking.
 
 If two devices add a shot to the same sequence at nearly the same moment, the app **never merges
 them**: an amber banner says **Name also added a shot to sequence N** and offers **Keep both** or
