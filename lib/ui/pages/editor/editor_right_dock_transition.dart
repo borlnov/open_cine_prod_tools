@@ -14,7 +14,7 @@ abstract final class OcptEditorRightDockTransition {
   /// its load once the persisted mode is known.
   ///
   /// - becoming a mode with no preview tab while that tab is active closes the dock and remembers
-  ///   it in `autoClosedRightDockTab` (decision 4: styled mode has no preview tab at all, and
+  ///   it in `autoClosedRightDockTab` (the styled mode has no preview tab at all, and
   ///   neither has a read-only preview, whose whole centre already *is* the formatted screenplay);
   /// - becoming a mode that has one again, with the dock closed and a tab remembered, reopens it on
   ///   that tab and forgets it;

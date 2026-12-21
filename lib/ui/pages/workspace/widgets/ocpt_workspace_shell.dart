@@ -72,8 +72,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_s
 /// `isRightDockOpen` flags keep driving the desktop side-by-side docks exactly as before, and the
 /// compact reduction below is a presentation choice this widget makes entirely on its own (see
 /// [_OcptWorkspaceShellState._compactDrawer]'s own doc comment). At a compact width it also turns
-/// off, through the mode's own toggle, a flag no drawer shows, and turns it back on once the layout
-/// is wide again (see [_OcptWorkspaceShellState._syncDockFlags]). That is the only reason this is a
+/// off, through the mode's by-width callbacks when it gives them and its toggle otherwise, a flag
+/// no drawer shows, and turns it back on once the layout is wide again (see
+/// [_OcptWorkspaceShellState._syncDockFlags]). That is the only reason this is a
 /// [StatefulWidget] rather than the [StatelessWidget] it otherwise reads as.
 class OcptWorkspaceShell extends StatefulWidget {
   /// The open project's name, shown in the toolbar.
@@ -147,7 +148,8 @@ class OcptWorkspaceShell extends StatefulWidget {
   ///
   /// Below [ocptCompactWidthBreakpoint], which drawer (if any) is visible is this shell's own local
   /// state, since both drawers start closed there regardless of this flag: a flag that is on with
-  /// no drawer showing is turned off through [onToggleLeftDock], and turned back on once the
+  /// no drawer showing is turned off through [onLeftDockHiddenByWidth] (or [onToggleLeftDock] when
+  /// that is null), and turned back on through [onLeftDockRestoredByWidth] (or the toggle) once the
   /// layout is wide again (see the class doc comment).
   final bool isLeftDockOpen;
 
@@ -156,8 +158,9 @@ class OcptWorkspaceShell extends StatefulWidget {
   ///
   /// Below [ocptCompactWidthBreakpoint], the toolbar's toggle drives this shell's own local drawer
   /// state instead (see the class doc comment), which calls this to keep the flag in step: when a
-  /// drawer opens or closes, and when the shell turns a flag off that no drawer shows, or back on
-  /// once the layout is wide again.
+  /// drawer opens or closes. The shell's own turning of a flag off that no drawer shows, and back
+  /// on once the layout is wide again, goes through [onLeftDockHiddenByWidth] and
+  /// [onLeftDockRestoredByWidth] when they are given, and through this callback otherwise.
   final VoidCallback? onToggleLeftDock;
 
   /// Whether the right dock is open, driving its toolbar toggle's selected state.
@@ -501,11 +504,11 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
   /// Keep the dock flags in step with the drawers.
   ///
   /// At a compact width, a flag on with no drawer showing its side is turned off through the mode's
-  /// own toggle, and the side remembered: the mode's next opening of that dock is then a change,
-  /// which [didUpdateWidget] turns into a drawer. Once the layout is wide again, each remembered
-  /// side still off is turned back on, so a window widened (a phone turned to landscape) gets back
-  /// the column the mode gave it by default. Everything is read afresh here, as the frame that
-  /// scheduled this may have changed it.
+  /// by-width callback (its toggle when there is none), and the side remembered: the mode's next
+  /// opening of that dock is then a change, which [didUpdateWidget] turns into a drawer. Once the
+  /// layout is wide again, each remembered side still off is turned back on the same way, so a
+  /// window widened (a phone turned to landscape) gets back the column the mode gave it by default.
+  /// Everything is read afresh here, as the frame that scheduled this may have changed it.
   void _syncDockFlags() {
     _isDockSyncScheduled = false;
     if (!mounted) {

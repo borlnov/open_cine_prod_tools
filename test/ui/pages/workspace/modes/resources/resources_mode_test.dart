@@ -147,6 +147,37 @@ void main() {
     expect(find.text(tr.resourcesExportPanelTitle), findsOneWidget);
   });
 
+  testWidgets("the toolbar search button reads selected only while its field is on screen", (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_wrapWithLocalization(const OcptResourcesMode()));
+    await tester.pumpAndSettle();
+    final tr = Tr.of(tester.element(find.byType(OcptResourcesMode)));
+    final searchButton = find.widgetWithIcon(IconButton, Icons.search);
+    bool isSelected() => tester.widget<IconButton>(searchButton).isSelected ?? false;
+
+    expect(isSelected(), isFalse);
+
+    await tester.tap(searchButton);
+    await tester.pumpAndSettle();
+    expect(isSelected(), isTrue);
+
+    // The search stays on while its dock is hidden, but nobody sees the field.
+    await tester.tap(find.byTooltip(tr.workspaceToggleLeftDockTooltip));
+    await tester.pumpAndSettle();
+    expect(isSelected(), isFalse);
+
+    // One press shows the dock and its field again.
+    await tester.tap(searchButton);
+    await tester.pumpAndSettle();
+    expect(isSelected(), isTrue);
+  });
+
   testWidgets(
     "once a person exists, picking the workbook card dispatches the export request directly",
     (tester) async {

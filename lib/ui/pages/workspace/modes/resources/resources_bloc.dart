@@ -840,8 +840,8 @@ class OcptResourcesBloc extends BlocForMixin<OcptResourcesState>
   /// already was) — a field in a hidden dock would be a toggle that visibly does nothing — while
   /// closing it leaves the dock exactly as the user left it. A press while the search is on but its
   /// dock is hidden is an opening: it shows the dock and keeps the query, rather than closing a
-  /// field nobody sees. Closing it clears [OcptResourcesState.searchQuery], so a hidden field can
-  /// never keep filtering a list nobody can see any more.
+  /// field nobody sees. Closing it clears [OcptResourcesState.searchQuery]; while the dock is
+  /// hidden the query stays, as the list it filters is off screen and returns filtered.
   Future<void> _onSearchToggled(
     OcptResourcesSearchToggledEvent event,
     Emitter<OcptResourcesState> emitter,
