@@ -306,6 +306,10 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
   /// mode or the user opened it, so what follows is theirs.
   final Set<_OcptCompactDrawerSide> _sidesToRestore = {};
 
+  /// The sides whose flag the shell itself is turning back on, which [didUpdateWidget] must not
+  /// take for an opening by the mode or the user: no drawer follows it.
+  final Set<_OcptCompactDrawerSide> _sidesBeingRestored = {};
+
   /// Whether the last build was at a compact width, read by [_syncDockFlags] after the frame.
   bool _isCompactLayout = false;
 
@@ -318,6 +322,16 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
     super.didUpdateWidget(oldWidget);
 
     // A dock opened from now on is the mode's or the user's own doing: forget any restoring owed.
+    // The one the shell restored itself is no opening to answer: it keeps the drawers as they are,
+    // so that narrowing again shows none and the flag is turned off once more.
+    final isLeftRestored =
+        !oldWidget.isLeftDockOpen &&
+        widget.isLeftDockOpen &&
+        _sidesBeingRestored.remove(_OcptCompactDrawerSide.left);
+    final isRightRestored =
+        !oldWidget.isRightDockOpen &&
+        widget.isRightDockOpen &&
+        _sidesBeingRestored.remove(_OcptCompactDrawerSide.right);
     if (!oldWidget.isLeftDockOpen && widget.isLeftDockOpen) {
       _sidesToRestore.remove(_OcptCompactDrawerSide.left);
     }
@@ -329,13 +343,14 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
     // panel opens the right dock the moment a line is created or selected, say. Below the
     // breakpoint that open has to reach [_compactDrawer], the sole driver of drawer visibility
     // there; left unsynced it would be swallowed and the drawer stay shut. Only a false→true
-    // transition opens (a flag that merely *starts* on opens nothing — this never runs on the first
-    // build — and [_syncDockFlags] turns it off instead, so that the mode's own first opening is
-    // such a transition), and a true→false one closes that side when it is the one showing.
-    // Assigning a single enum value keeps the drawers mutually exclusive here too.
+    // transition opens (a flag that merely *starts* on opens nothing — this never runs on the
+    // first build — and [_syncDockFlags] turns it off instead, so that the mode's own first opening
+    // is such a transition; a side the shell restored itself is none), and a true→false one closes
+    // that side when it is the one showing. Assigning a single enum value keeps the drawers
+    // mutually exclusive here too.
     // It is harmless above the breakpoint, where [_compactDrawer] is unused; no `setState` is
     // needed, the rebuild that follows `didUpdateWidget` reads the field as it now stands.
-    if (!oldWidget.isLeftDockOpen && widget.isLeftDockOpen) {
+    if (!oldWidget.isLeftDockOpen && widget.isLeftDockOpen && !isLeftRestored) {
       _compactDrawer = _OcptCompactDrawerSide.left;
     } else if (oldWidget.isLeftDockOpen &&
         !widget.isLeftDockOpen &&
@@ -343,7 +358,7 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
       _compactDrawer = _OcptCompactDrawerSide.none;
     }
 
-    if (!oldWidget.isRightDockOpen && widget.isRightDockOpen) {
+    if (!oldWidget.isRightDockOpen && widget.isRightDockOpen && !isRightRestored) {
       _compactDrawer = _OcptCompactDrawerSide.right;
     } else if (oldWidget.isRightDockOpen &&
         !widget.isRightDockOpen &&
@@ -469,7 +484,8 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
 
     for (final side in _sidesToRestore.toList()) {
       _sidesToRestore.remove(side);
-      if (!_isDockOpen(side)) {
+      if (!_isDockOpen(side) && _dockToggle(side) != null) {
+        _sidesBeingRestored.add(side);
         _dockToggle(side)?.call();
       }
     }

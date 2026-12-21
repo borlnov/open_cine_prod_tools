@@ -17,8 +17,12 @@ class _ModeHarness extends StatefulWidget {
   /// The dock flags the mode starts with.
   final bool startsOpen;
 
+  /// Whether the right dock starts open too, which is [startsOpen] unless a mode opens only its
+  /// left dock by default.
+  final bool? rightStartsOpen;
+
   /// Class constructor
-  const _ModeHarness({this.startsOpen = false});
+  const _ModeHarness({this.startsOpen = false, this.rightStartsOpen});
 
   /// Create the state holding the flags.
   @override
@@ -37,7 +41,7 @@ class _ModeHarnessState extends State<_ModeHarness> {
   late bool _isLeftOpen = widget.startsOpen;
 
   /// Whether the mode's right dock is open.
-  late bool _isRightOpen = widget.startsOpen;
+  late bool _isRightOpen = widget.rightStartsOpen ?? widget.startsOpen;
 
   /// Build the shell around two panels and a centre that can open each dock.
   @override
@@ -79,12 +83,19 @@ class _ModeHarnessState extends State<_ModeHarness> {
 /// Run the tests of the dock flags a compact drawer keeps in step with.
 void main() {
   /// Mount the harness on a window [width] wide.
-  Future<void> mount(WidgetTester tester, double width, {bool startsOpen = false}) async {
+  Future<void> mount(
+    WidgetTester tester,
+    double width, {
+    bool startsOpen = false,
+    bool? rightStartsOpen,
+  }) async {
     tester.view.physicalSize = Size(width, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(wrapInApp(_ModeHarness(startsOpen: startsOpen)));
+    await tester.pumpWidget(
+      wrapInApp(_ModeHarness(startsOpen: startsOpen, rightStartsOpen: rightStartsOpen)),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -354,6 +365,62 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text("left open"), findsOneWidget);
       expect(find.text("right open"), findsOneWidget);
+    });
+
+    testWidgets("narrowed again after a widening shows no drawer, both docks on by default", (
+      tester,
+    ) async {
+      await mount(tester, 700, startsOpen: true);
+      tester.view.physicalSize = const Size(1400, 900);
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(700, 900);
+      await tester.pumpAndSettle();
+
+      expect(find.text("left panel"), findsNothing);
+      expect(find.text("right panel"), findsNothing);
+      expect(find.text("left closed"), findsOneWidget);
+      expect(find.text("right closed"), findsOneWidget);
+
+      await tester.tap(find.text("press a row"));
+      await tester.pumpAndSettle();
+      expect(find.text("right panel"), findsOneWidget);
+
+      await tester.tapAt(const Offset(30, 600));
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(1400, 900);
+      await tester.pumpAndSettle();
+      expect(find.text("left panel"), findsOneWidget);
+      expect(find.text("right closed"), findsOneWidget);
+    });
+
+    testWidgets("narrowed again after a widening shows no drawer, left dock on by default", (
+      tester,
+    ) async {
+      await mount(tester, 700, startsOpen: true, rightStartsOpen: false);
+      tester.view.physicalSize = const Size(1400, 900);
+      await tester.pumpAndSettle();
+      expect(find.text("left panel"), findsOneWidget);
+      tester.view.physicalSize = const Size(700, 900);
+      await tester.pumpAndSettle();
+
+      expect(find.text("left panel"), findsNothing);
+      expect(find.text("left closed"), findsOneWidget);
+
+      await tester.tap(find.text("press a sequence"));
+      await tester.pumpAndSettle();
+      expect(find.text("left panel"), findsOneWidget);
+      await tester.tapAt(const Offset(690, 600));
+      await tester.pumpAndSettle();
+
+      tester.view.physicalSize = const Size(1400, 900);
+      await tester.pumpAndSettle();
+      expect(find.text("left closed"), findsOneWidget);
+
+      tester.view.physicalSize = const Size(700, 900);
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(1400, 900);
+      await tester.pumpAndSettle();
+      expect(find.text("left closed"), findsOneWidget);
     });
 
     testWidgets("narrowed from wide lets the right dock open on a press on a row", (tester) async {
