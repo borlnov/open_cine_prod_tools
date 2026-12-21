@@ -5488,6 +5488,13 @@
     "type": "text",
     "placeholders": {}
   },
+  "resourcesCrewPositionColourist": "Colourist",
+  "@resourcesCrewPositionColourist": {
+    "description": "Label of the colourist crew position",
+    "context": "Displayed wherever a person's crew positions are listed",
+    "type": "text",
+    "placeholders": {}
+  },
   "resourcesCrewPositionSupervisingSoundEditor": "Supervising sound editor",
   "@resourcesCrewPositionSupervisingSoundEditor": {
     "description": "Label of the supervising sound editor crew position",
