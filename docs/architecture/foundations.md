@@ -109,8 +109,9 @@ the persistence, the project versions, the sync-ready data model and the read-on
   `application` entry (its level, and the logger it came from, in the line; the first line of the
   message, never the stack trace, which stays in the file). A line logged under the manager's own
   `diagnostics` category is skipped, since it is an entry coming back, and a site that records into
-  the buffer does not also log the same event itself: it hands `OcptDiagnosticsManager.log` the
-  stack trace, which goes to the logger alone.
+  the buffer does not also log the same event at warning or above: it hands
+  `OcptDiagnosticsManager.log` the stack trace, which goes to the logger alone (a sync session already
+  offline logs a repeated failure at debug, the first one being the buffer's entry).
 
 - Routes: `enum OcptRoute with MixinRoute { home, workspace, settings, licenses }` +
   `OcptRouterManager extends AbstractRouterManager<OcptRoute>` (go_router underneath).

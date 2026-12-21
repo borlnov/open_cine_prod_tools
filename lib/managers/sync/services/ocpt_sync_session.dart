@@ -559,8 +559,7 @@ class OcptSyncSession extends AbsOcptService {
     StackTrace? stackTrace, {
     required String failureLabel,
   }) async {
-    logger.w('$failureLabel for project $projectId: ${_typeOf(error)}', null, stackTrace);
-    _logOfflineCause(error);
+    _logOfflineCause(error, failureLabel: failureLabel, stackTrace: stackTrace);
     _setStatus(
       OcptSyncStatusOffline(
         pendingEditCount: await _pendingEditCountOrNull(),
@@ -622,13 +621,15 @@ class OcptSyncSession extends AbsOcptService {
   }
 
   /// Record the [error] that has just knocked this session offline into the device-local
-  /// diagnostics buffer — the message alone, since the stack trace stays in the file log
-  /// ([logger]) — but **only on the way into** offline, not while it stays there. The offline
-  /// status itself logs every push interval it fails on; its cause is logged once, so the
-  /// diagnostics view names *why* syncing stopped (an unreachable relay, a closed database, …)
-  /// without the reason scrolling past on every retry.
-  void _logOfflineCause(Object error) {
+  /// diagnostics buffer — the message alone, the file log getting the [failureLabel], the type of
+  /// the error and its [stackTrace] — but **only on the way into** offline, not while it stays
+  /// there, so the diagnostics view names *why* syncing stopped (an unreachable relay, a closed
+  /// database, …) without the reason scrolling past on every retry. A failure while already
+  /// offline only reaches the file log, at debug level: a warning from [logger] would be listed
+  /// again as an application entry beside the one recorded here.
+  void _logOfflineCause(Object error, {required String failureLabel, StackTrace? stackTrace}) {
     if (_wasOffline) {
+      logger.d('$failureLabel for project $projectId: ${_typeOf(error)}', null, stackTrace);
       return;
     }
 
@@ -638,7 +639,8 @@ class OcptSyncSession extends AbsOcptService {
       level: OcptDiagnosticsLevel.error,
       message: 'offline cause: project=$projectId $error',
       // An error's text can name a host or a path.
-      logMessage: 'offline cause: project=$projectId ${_typeOf(error)}',
+      logMessage: '$failureLabel for project $projectId: ${_typeOf(error)}',
+      stackTrace: stackTrace,
     );
   }
 

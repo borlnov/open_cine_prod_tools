@@ -11,7 +11,7 @@ import 'package:open_cine_prod_tools/types/ocpt_diagnostics_level.dart';
 /// it is already in the buffer, and [OcptDiagnosticsExternalLogger] lets it by.
 const ocptDiagnosticsLoggerCategory = 'diagnostics';
 
-/// Called with one warning or error the app logged.
+/// The callback receiving one warning or error the app logged.
 typedef OcptDiagnosticsLogged = void Function({
   required OcptDiagnosticsLevel level,
   required String message,

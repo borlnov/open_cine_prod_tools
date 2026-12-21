@@ -17907,6 +17907,42 @@
   "@diagnosticsEmpty": {
     "description": "Shown in the diagnostics log panel while it holds no entry for the current filter"
   },
+  "diagnosticsCategoryHosting": "Hosting",
+  "@diagnosticsCategoryHosting": {
+    "description": "Label, in the diagnostics log list, of the hosting of a project on this computer"
+  },
+  "diagnosticsCategorySync": "Sync",
+  "@diagnosticsCategorySync": {
+    "description": "Label, in the diagnostics log list, of the synchronisation of a project"
+  },
+  "diagnosticsCategoryJoin": "Join",
+  "@diagnosticsCategoryJoin": {
+    "description": "Label, in the diagnostics log list, of joining a shared project"
+  },
+  "diagnosticsCategoryRelayServer": "Relay",
+  "@diagnosticsCategoryRelayServer": {
+    "description": "Label, in the diagnostics log list, of the relay server hosted on this computer"
+  },
+  "diagnosticsCategoryPresence": "Presence",
+  "@diagnosticsCategoryPresence": {
+    "description": "Label, in the diagnostics log list, of the roster of the devices connected to the project"
+  },
+  "diagnosticsCategoryApplication": "Application",
+  "@diagnosticsCategoryApplication": {
+    "description": "Label, in the diagnostics log list, of a message logged by any other part of the app"
+  },
+  "diagnosticsLevelInfo": "Info",
+  "@diagnosticsLevelInfo": {
+    "description": "Label, in the diagnostics log list, of an ordinary event"
+  },
+  "diagnosticsLevelWarning": "Warning",
+  "@diagnosticsLevelWarning": {
+    "description": "Label, in the diagnostics log list, of a warning"
+  },
+  "diagnosticsLevelError": "Error",
+  "@diagnosticsLevelError": {
+    "description": "Label, in the diagnostics log list, of an error"
+  },
   "diagnosticsSettingsEntry": "Diagnostics log",
   "@diagnosticsSettingsEntry": {
     "description": "Label of the settings row opening the dedicated diagnostics log screen",

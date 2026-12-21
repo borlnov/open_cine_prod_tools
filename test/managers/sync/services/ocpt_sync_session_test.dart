@@ -835,16 +835,21 @@ void main() {
       ),
     };
 
-    test('two failed runs in a row tell the diagnostics once and the file log twice', () async {
-      changesetService.syncOnceOutcomes.add(Exception('connection refused'));
-      await session.start();
-      changesetService.syncOnceOutcomes.add(Exception('connection refused'));
-      await session.syncNow();
+    test(
+      'two failed runs in a row tell the diagnostics once and log the repeat at debug level',
+      () async {
+        changesetService.syncOnceOutcomes.add(Exception('connection refused'));
+        await session.start();
+        changesetService.syncOnceOutcomes.add(Exception('connection refused'));
+        await session.syncNow();
 
-      expect(session.status, isA<OcptSyncStatusOffline>());
-      expect(causes(), ['offline cause: project=$projectId Exception: connection refused']);
-      expect(fakeLogger.recordsAtLevel(LogsLevel.warn), hasLength(2));
-    }, timeout: const Timeout(Duration(seconds: 5)));
+        expect(session.status, isA<OcptSyncStatusOffline>());
+        expect(causes(), ['offline cause: project=$projectId Exception: connection refused']);
+        expect(fakeLogger.recordsAtLevel(LogsLevel.warn), isEmpty);
+        expect(fakeLogger.recordsAtLevel(LogsLevel.debug), hasLength(1));
+      },
+      timeout: const Timeout(Duration(seconds: 5)),
+    );
 
     test('a run that failed again after a success tells the diagnostics again', () async {
       changesetService.syncOnceOutcomes.add(Exception('connection refused'));
@@ -858,25 +863,21 @@ void main() {
     }, timeout: const Timeout(Duration(seconds: 5)));
 
     for (final isPullOnly in [false, true]) {
-      final label = isPullOnly ? 'Sync pull failed' : 'Sync failed';
       final path = isPullOnly ? 'pulling alone' : 'pushing then pulling';
 
       causesByOutcome.forEach((name, expected) {
-        final (outcome, diagnosticText, typeName) = expected;
+        final (outcome, diagnosticText, _) = expected;
 
         test(
-          '$name while $path is told in the diagnostics with its text and logged with its type',
+          '$name while $path is told in the diagnostics with its text, and in no warning',
           () async {
             await failOn(isPullOnly: isPullOnly, outcome: outcome);
 
             expect(session.status, isA<OcptSyncStatusOffline>());
             expect(causes(), ['offline cause: project=$projectId $diagnosticText']);
-            final warnings = fakeLogger.recordsAtLevel(LogsLevel.warn);
-            expect(warnings.first.message.toString(), '$label for project $projectId: $typeName');
-            expect(
-              warnings.map((record) => record.message.toString()),
-              everyElement(isNot(contains('connection refused'))),
-            );
+            // The failure is told once, by the diagnostics entry above: a warning of its own would
+            // be listed a second time as an application entry.
+            expect(fakeLogger.recordsAtLevel(LogsLevel.warn), isEmpty);
           },
           timeout: const Timeout(Duration(seconds: 5)),
         );

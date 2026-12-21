@@ -19,7 +19,8 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_diagnostics_log_list.dart';
 /// inside a bounded-height body — [OcptDiagnosticsLogList] fills whatever space it is given
 /// (an `Expanded` inside its own body), so a test needs a bounded ancestor rather than the
 /// unbounded height a bare `MaterialApp`/`Scaffold` body would otherwise give it.
-Widget _wrap(Widget child) => MaterialApp(
+Widget _wrap(Widget child, {Locale? locale}) => MaterialApp(
+  locale: locale,
   theme: ocpt_theme.ocptTheme.lightThemeData,
   localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
   supportedLocales: Tr.delegate.supportedLocales,
@@ -99,6 +100,16 @@ void main() {
         find.textContaining('APPLICATION · WARNING · resources · no such file'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('words the category and the level through the translations', (tester) async {
+      manager.record(category: OcptDiagnosticsCategory.hosting, message: 'starting hosting');
+      manager.recordLogged(level: OcptDiagnosticsLevel.error, message: 'boom');
+
+      await tester.pumpWidget(_wrap(const OcptDiagnosticsLogList(), locale: const Locale('fr')));
+
+      expect(find.textContaining('HÉBERGEMENT · starting hosting'), findsOneWidget);
+      expect(find.textContaining('APPLICATION · ERREUR · boom'), findsOneWidget);
     });
 
     testWidgets('filters entries down to the given categories', (tester) async {

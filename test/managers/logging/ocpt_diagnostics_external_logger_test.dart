@@ -112,17 +112,6 @@ void main() {
       expect(manager.entries, isEmpty);
     });
 
-    test('a sync entry is listed once', () {
-      manager.record(
-        category: OcptDiagnosticsCategory.sync,
-        level: OcptDiagnosticsLevel.warning,
-        message: 'offline: project=p',
-      );
-
-      expect(manager.entries, hasLength(1));
-      expect(manager.entries.single.category, OcptDiagnosticsCategory.sync);
-    });
-
     test('keeps the buffer cap', () {
       for (var i = 0; i < ocptDiagnosticsBufferCap + 3; i++) {
         logLine(LogsLevel.warn, 'warning-$i');

@@ -273,10 +273,7 @@ void main() {
     await session.start();
 
     expect(session.status, isA<OcptSyncStatusOffline>());
-    expect(
-      fakeLogger.recordsAtLevel(LogsLevel.warn).first.message.toString(),
-      'Sync failed for project $projectId: SqliteException',
-    );
+    expect(fakeLogger.recordsAtLevel(LogsLevel.warn), isEmpty);
     expect(causes(), ['offline cause: project=$projectId SqliteException']);
     expect(await lastAppliedSequence(), 0, reason: 'the cursor did not advance');
 
@@ -300,10 +297,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
 
-    expect(
-      fakeLogger.recordsAtLevel(LogsLevel.warn).first.message.toString(),
-      'Sync pull failed for project $projectId: SqliteException',
-    );
+    expect(fakeLogger.recordsAtLevel(LogsLevel.warn), isEmpty);
     expect(causes(), ['offline cause: project=$projectId SqliteException']);
     expect(await lastAppliedSequence(), cursorBeforeFailure, reason: 'the cursor did not advance');
 

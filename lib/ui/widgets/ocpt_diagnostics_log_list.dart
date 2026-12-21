@@ -115,7 +115,8 @@ class _OcptDiagnosticsBody extends StatelessWidget {
               icon: const Icon(Icons.copy_outlined),
               onPressed: entries.isEmpty
                   ? null
-                  : () => unawaited(Clipboard.setData(ClipboardData(text: _joinedText(entries)))),
+                  : () =>
+                        unawaited(Clipboard.setData(ClipboardData(text: _joinedText(tr, entries)))),
             ),
             IconButton(
               tooltip: tr.diagnosticsClearTooltip,
@@ -138,8 +139,8 @@ class _OcptDiagnosticsBody extends StatelessWidget {
   }
 
   /// Get every [entries] line, joined by newlines — what the copy-all button puts on the clipboard.
-  static String _joinedText(List<OcptDiagnosticsEntry> entries) =>
-      entries.map(_lineText).join('\n');
+  static String _joinedText(Tr tr, List<OcptDiagnosticsEntry> entries) =>
+      entries.map((entry) => _lineText(tr, entry)).join('\n');
 }
 
 /// [OcptDiagnosticsLogList]'s own empty state, shown both when no manager can be resolved at all
@@ -185,7 +186,7 @@ class _OcptDiagnosticsLine extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 16),
     child: Text(
-      _lineText(entry),
+      _lineText(Tr.of(context), entry),
       style: theme.textTheme.bodySmall?.copyWith(
         fontFamily: ocptMonospaceFontFamily,
         color: switch (entry.level) {
@@ -201,15 +202,28 @@ class _OcptDiagnosticsLine extends StatelessWidget {
 /// Get one [entry]'s own text: `HH:mm:ss · CATEGORY · message`, or, for a warning or an error the
 /// app logged, `HH:mm:ss · APPLICATION · WARNING · logger · message`: its level, and the logger it
 /// came from when it names one.
-String _lineText(OcptDiagnosticsEntry entry) {
+String _lineText(Tr tr, OcptDiagnosticsEntry entry) {
   final time = intl.DateFormat('HH:mm:ss').format(entry.time.toLocal());
-  final category = entry.category.name.toUpperCase();
+  final category = switch (entry.category) {
+    OcptDiagnosticsCategory.hosting => tr.diagnosticsCategoryHosting,
+    OcptDiagnosticsCategory.sync => tr.diagnosticsCategorySync,
+    OcptDiagnosticsCategory.join => tr.diagnosticsCategoryJoin,
+    OcptDiagnosticsCategory.relayServer => tr.diagnosticsCategoryRelayServer,
+    OcptDiagnosticsCategory.presence => tr.diagnosticsCategoryPresence,
+    OcptDiagnosticsCategory.application => tr.diagnosticsCategoryApplication,
+  }.toUpperCase();
   if (entry.category != OcptDiagnosticsCategory.application) {
     return "$time · $category · ${entry.message}";
   }
 
   final source = entry.source;
 
-  return "$time · $category · ${entry.level.name.toUpperCase()} · "
+  final level = switch (entry.level) {
+    OcptDiagnosticsLevel.info => tr.diagnosticsLevelInfo,
+    OcptDiagnosticsLevel.warning => tr.diagnosticsLevelWarning,
+    OcptDiagnosticsLevel.error => tr.diagnosticsLevelError,
+  }.toUpperCase();
+
+  return "$time · $category · $level · "
       "${source == null ? "" : "$source · "}${entry.message}";
 }
