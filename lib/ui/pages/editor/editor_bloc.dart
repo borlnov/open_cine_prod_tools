@@ -180,6 +180,7 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
     on<OcptEditorScenePanelToggledEvent>(_onScenePanelToggled);
     on<OcptEditorRightDockTabSelectedEvent>(_onRightDockTabSelected);
     on<OcptEditorRightDockToggledEvent>(_onRightDockToggled);
+    on<OcptEditorCompactLayoutChangedEvent>(_onCompactLayoutChanged);
     on<OcptEditorRightDockHiddenByWidthEvent>(_onRightDockHiddenByWidth);
     on<OcptEditorRightDockRestoredByWidthEvent>(_onRightDockRestoredByWidth);
     on<OcptEditorRightDockClosedEvent>(_onRightDockClosed);
@@ -323,6 +324,7 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
       isReadOnly: project?.isReadOnly ?? false,
       rightDockTab: state.rightDockTab,
       autoClosedRightDockTab: state.autoClosedRightDockTab,
+      isCompactLayout: state.isCompactLayout,
     );
 
     if (project == null) {
@@ -593,6 +595,14 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
     );
   }
 
+  /// Record whether the window is at a compact width, for the dock transitions that follow.
+  Future<void> _onCompactLayoutChanged(
+    OcptEditorCompactLayoutChangedEvent event,
+    Emitter<OcptEditorState> emitter,
+  ) async {
+    emitter(state.copyWith(isCompactLayout: event.isCompact));
+  }
+
   /// Close the right dock because the window has no room for it, remembering the tab it showed in
   /// [OcptEditorState.autoClosedRightDockTab] as a switch to the styled mode does the preview.
   Future<void> _onRightDockHiddenByWidth(
@@ -685,6 +695,7 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
       isReadOnly: state.isPreviewingVersion,
       rightDockTab: state.rightDockTab,
       autoClosedRightDockTab: state.autoClosedRightDockTab,
+      isCompactLayout: state.isCompactLayout,
     );
 
     emitter(

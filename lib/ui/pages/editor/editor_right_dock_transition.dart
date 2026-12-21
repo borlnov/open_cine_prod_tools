@@ -17,7 +17,9 @@ abstract final class OcptEditorRightDockTransition {
   ///   it in `autoClosedRightDockTab` (the styled mode has no preview tab at all, and
   ///   neither has a read-only preview, whose whole centre already *is* the formatted screenplay);
   /// - becoming a mode that has one again, with the dock closed and a tab remembered, reopens it on
-  ///   that tab and forgets it;
+  ///   that tab and forgets it, unless the layout is compact ([isCompactLayout]): the dock would
+  ///   open as a drawer over the text, so it stays closed and the tab stays remembered, for the
+  ///   toolbar to open or for the width to bring back;
   /// - any other combination (the syntax tab active, the dock already closed with nothing
   ///   remembered, switching to the mode it's already in, …) is left untouched — in particular,
   ///   this never touches a dock the user closed by hand (which never leaves anything in
@@ -33,6 +35,7 @@ abstract final class OcptEditorRightDockTransition {
     required bool isReadOnly,
     required OcptEditorRightDockTab? rightDockTab,
     required OcptEditorRightDockTab? autoClosedRightDockTab,
+    bool isCompactLayout = false,
   }) {
     final isPreviewTabAvailable = OcptEditorState.isPreviewTabAvailableFor(
       mode: newMode,
@@ -47,7 +50,10 @@ abstract final class OcptEditorRightDockTransition {
         forceAutoClosedRightDockTabValue: false,
       );
     }
-    if (isPreviewTabAvailable && rightDockTab == null && autoClosedRightDockTab != null) {
+    if (isPreviewTabAvailable &&
+        !isCompactLayout &&
+        rightDockTab == null &&
+        autoClosedRightDockTab != null) {
       return (
         rightDockTab: autoClosedRightDockTab,
         forceRightDockTabValue: false,

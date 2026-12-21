@@ -623,6 +623,48 @@ void main() {
     await bloc.close();
   });
 
+  test('returning to raw mode at a compact width keeps the dock closed and the preview remembered, '
+      'and a restoring once wide brings the preview back', () async {
+    await propertiesManager.editorMode.store(OcptEditorMode.raw);
+    final bloc = buildBloc();
+    await waitForState(bloc, (state) => !state.isLoading);
+    bloc.add(const OcptEditorCompactLayoutChangedEvent(isCompact: true));
+    await waitForState(bloc, (state) => state.isCompactLayout);
+
+    bloc.add(const OcptEditorModeToggledEvent());
+    final styled = await waitForState(bloc, (state) => state.mode == OcptEditorMode.styled);
+    expect(styled.rightDockTab, isNull);
+    expect(styled.autoClosedRightDockTab, OcptEditorRightDockTab.preview);
+
+    bloc.add(const OcptEditorModeToggledEvent());
+    final raw = await waitForState(bloc, (state) => state.mode == OcptEditorMode.raw);
+    expect(raw.rightDockTab, isNull);
+    expect(raw.autoClosedRightDockTab, OcptEditorRightDockTab.preview);
+
+    bloc.add(const OcptEditorCompactLayoutChangedEvent(isCompact: false));
+    bloc.add(const OcptEditorRightDockRestoredByWidthEvent());
+    final wide = await waitForState(bloc, (state) => state.rightDockTab != null);
+    expect(wide.rightDockTab, OcptEditorRightDockTab.preview);
+    expect(wide.autoClosedRightDockTab, isNull);
+
+    await bloc.close();
+  });
+
+  test('an editor loaded in styled mode at a compact width keeps the preview remembered when it '
+      'goes to raw', () async {
+    await propertiesManager.editorMode.store(OcptEditorMode.styled);
+    final bloc = buildBloc();
+    bloc.add(const OcptEditorCompactLayoutChangedEvent(isCompact: true));
+    await waitForState(bloc, (state) => !state.isLoading && state.isCompactLayout);
+
+    bloc.add(const OcptEditorModeToggledEvent());
+    final raw = await waitForState(bloc, (state) => state.mode == OcptEditorMode.raw);
+    expect(raw.rightDockTab, isNull);
+    expect(raw.autoClosedRightDockTab, OcptEditorRightDockTab.preview);
+
+    await bloc.close();
+  });
+
   test('switching to styled mode with the preview tab active closes the dock and remembers it, '
       'switching back to raw restores it', () async {
     await propertiesManager.editorMode.store(OcptEditorMode.raw);

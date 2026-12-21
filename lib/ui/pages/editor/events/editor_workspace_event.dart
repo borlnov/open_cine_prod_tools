@@ -78,6 +78,24 @@ class OcptEditorRightDockRestoredByWidthEvent extends OcptEditorWorkspaceEvent {
   const OcptEditorRightDockRestoredByWidthEvent();
 }
 
+/// Tell the editor whether the window is laid out at a compact width ([isCompact]), dispatched by
+/// the page whenever that changes.
+///
+/// A compact width shows the right dock as a drawer over the text, which a mode switch must not
+/// open by itself: with this known, going back to raw mode there keeps the dock closed and the
+/// preview remembered (see `OcptEditorRightDockTransition`).
+class OcptEditorCompactLayoutChangedEvent extends OcptEditorWorkspaceEvent {
+  /// Whether the window is at a compact width.
+  final bool isCompact;
+
+  /// Class constructor
+  const OcptEditorCompactLayoutChangedEvent({required this.isCompact});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, isCompact];
+}
+
 /// Close the right dock via its own × close button, whichever tab is currently active.
 ///
 /// Just like [OcptEditorRightDockTabSelectedEvent], this is an explicit user action, so it also

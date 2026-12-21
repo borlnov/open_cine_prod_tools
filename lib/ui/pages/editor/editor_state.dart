@@ -75,6 +75,10 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
   /// Whether the scene panel is shown.
   final bool isScenePanelVisible;
 
+  /// Whether the window is at a compact width, as the page last told the bloc
+  /// (`OcptEditorCompactLayoutChangedEvent`); false until it does.
+  final bool isCompactLayout;
+
   /// The right dock's currently active tab, or null if the dock is closed.
   ///
   /// Session-local, like [isScenePanelVisible]: it always starts on [OcptEditorRightDockTab
@@ -267,6 +271,7 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
     required this.hasSaveError,
     required this.currentLine,
     required this.isScenePanelVisible,
+    required this.isCompactLayout,
     required this.rightDockTab,
     required this.lastRightDockTab,
     required this.autoClosedRightDockTab,
@@ -309,6 +314,7 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
       hasSaveError = false,
       currentLine = 0,
       isScenePanelVisible = true,
+      isCompactLayout = false,
       rightDockTab = OcptEditorRightDockTab.preview,
       lastRightDockTab = OcptEditorRightDockTab.preview,
       autoClosedRightDockTab = null,
@@ -361,6 +367,7 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
     bool? hasSaveError,
     int? currentLine,
     bool? isScenePanelVisible,
+    bool? isCompactLayout,
     OcptEditorRightDockTab? rightDockTab,
     bool forceRightDockTabValue = false,
     OcptEditorRightDockTab? lastRightDockTab,
@@ -413,6 +420,7 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
     hasSaveError: hasSaveError ?? this.hasSaveError,
     currentLine: currentLine ?? this.currentLine,
     isScenePanelVisible: isScenePanelVisible ?? this.isScenePanelVisible,
+    isCompactLayout: isCompactLayout ?? this.isCompactLayout,
     rightDockTab: rightDockTab ?? (forceRightDockTabValue ? null : this.rightDockTab),
     lastRightDockTab: lastRightDockTab ?? this.lastRightDockTab,
     autoClosedRightDockTab:
@@ -781,6 +789,7 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
     hasSaveError,
     currentLine,
     isScenePanelVisible,
+    isCompactLayout,
     rightDockTab,
     lastRightDockTab,
     autoClosedRightDockTab,

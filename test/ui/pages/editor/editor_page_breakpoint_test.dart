@@ -90,6 +90,57 @@ void main() {
     }
   });
 
+  testWidgets("at a compact width, going back to raw opens no preview drawer, and widening "
+      "brings the preview column back", (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    try {
+      await harness.propertiesManager.editorMode.store(OcptEditorMode.raw);
+      await harness.mountWorkspace(tester, size: const Size(700, 900));
+      final tr = harness.trOf(tester);
+
+      await harness.tap(tester, find.byTooltip(tr.editorSwitchToStyledModeTooltip));
+      await harness.tap(tester, find.byTooltip(tr.editorSwitchToRawModeTooltip));
+      expect(find.byType(OcptEditorRightDock), findsNothing);
+
+      await resizeTo(tester, 1400);
+      await tester.pumpAndSettle();
+      expect(find.byType(OcptEditorRightDock), findsOneWidget);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets("an editor loaded styled at a compact width opens no preview drawer going to raw, "
+      "and widening brings the preview column back", (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    try {
+      await harness.propertiesManager.editorMode.store(OcptEditorMode.styled);
+      await harness.mountWorkspace(tester, size: const Size(700, 900));
+      final tr = harness.trOf(tester);
+
+      await harness.tap(tester, find.byTooltip(tr.editorSwitchToRawModeTooltip));
+      expect(find.byType(OcptEditorRightDock), findsNothing);
+
+      await resizeTo(tester, 1400);
+      await tester.pumpAndSettle();
+      expect(find.byType(OcptEditorRightDock), findsOneWidget);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets("at a compact width the preview button still opens the preview drawer", (
+    tester,
+  ) async {
+    await harness.propertiesManager.editorMode.store(OcptEditorMode.raw);
+    await harness.mountWorkspace(tester, size: const Size(700, 900));
+    final tr = harness.trOf(tester);
+    expect(find.byType(OcptEditorRightDock), findsNothing);
+
+    await harness.tap(tester, find.byTooltip(tr.editorTogglePreviewTooltip));
+    expect(find.byType(OcptEditorRightDock), findsOneWidget);
+  });
+
   testWidgets("leaving the page right after a styled edit flushes it to the project", (
     tester,
   ) async {

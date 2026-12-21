@@ -52,6 +52,7 @@ import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_read_on
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_right_dock_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_scene_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_status_bar.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_width_reporter.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_zoom_intent.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_event.dart';
@@ -123,7 +124,7 @@ class OcptEditorPage extends StatelessWidget {
         create: (context) => OcptEditorStatisticsBloc(modeBloc: context.read<OcptEditorBloc>()),
       ),
     ],
-    child: _EditorView(revealRequest: revealRequest),
+    child: OcptEditorWidthReporter(child: _EditorView(revealRequest: revealRequest)),
   );
 }
 
@@ -265,11 +266,10 @@ class _EditorViewState extends State<_EditorView> {
   bool get _isPhoneWidth => ocptIsPhoneWidth(MediaQuery.sizeOf(context).width);
 
   /// Tell whether the window this page is laid out in is narrow enough ([ocptIsCompactWidth]) that
-  /// the
-  /// styled editor — forced on by [_isPhoneWidth], or simply the user's own live preference at any
-  /// width — should carry its block hierarchy by style rather than by the real screenplay indents
-  /// (see [OcptStyledScreenplayEditor.isCompact]): a tablet window has more
-  /// room than a phone, but still not the width a real screenplay page wants.
+  /// the styled editor — forced on by [_isPhoneWidth], or simply the user's own live preference at
+  /// any width — should carry its block hierarchy by style rather than by the real screenplay
+  /// indents (see [OcptStyledScreenplayEditor.isCompact]): a tablet window has more room than a
+  /// phone, but still not the width a real screenplay page wants.
   bool get _isCompactWidth => ocptIsCompactWidth(MediaQuery.sizeOf(context).width);
 
   /// Register [_onTextControllerChanged] as a listener of [_textController] and
@@ -665,9 +665,8 @@ class _EditorViewState extends State<_EditorView> {
   }
 
   /// Get what the editing surface [state] currently shows has left to take back and to put back:
-  /// the
-  /// raw field's own Flutter history in raw mode, the styled editor's `Editor` history in styled
-  /// mode.
+  /// the raw field's own Flutter history in raw mode, the styled editor's `Editor` history in
+  /// styled mode.
   ///
   /// Asking the *active* surface is the whole rule here — the undo history belongs to the surface,
   /// and switching surface starts a fresh one, which is what every editor with two views does.

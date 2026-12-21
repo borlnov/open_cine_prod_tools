@@ -827,6 +827,13 @@ model, the title page, the spell-checking, the docks and the syntax guide.
   to its toggle): a dock hidden for want of width is remembered as auto-closed, and widening
   reopens that tab when it can be shown — a preview that cannot (styled mode, read-only preview)
   keeps the dock closed and the memory, so raw mode brings it back.
+  At a compact width the dock is a drawer over the text, so going back to raw mode there (or
+  leaving a version preview) does not reopen the remembered tab: the page tells the bloc its width
+  class (`OcptEditorWidthReporter`, `OcptEditorCompactLayoutChangedEvent`,
+  `OcptEditorState.isCompactLayout`), the dock stays closed and the memory stays, and the toolbar
+  can still open the drawer. When the window turns wide the reporter asks for the same restoring the
+  shell does, which is a no-op once the dock is open or nothing is remembered, so the preview
+  column comes back whichever of the two ran first.
 
 - Right dock content: `OcptEditorInspectorPanel` shows the scene under the caret (heading, speaking
   characters, estimated duration, page-eighths) from `FountainSceneStatistics.of` (`fountain_kit`,
