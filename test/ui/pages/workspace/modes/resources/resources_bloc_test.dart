@@ -455,6 +455,51 @@ void main() {
     await bloc.close();
   });
 
+  test("a press on search with its field hidden by a closed left dock shows it again, "
+      "keeping the query", () async {
+    final bloc = buildBloc();
+    await waitForState(bloc, (state) => !state.isLoading);
+
+    bloc.add(const OcptResourcesSearchToggledEvent());
+    await waitForState(bloc, (state) => state.isSearchVisible);
+    bloc.add(const OcptResourcesSearchQueryChangedEvent(query: "léa"));
+    await waitForState(bloc, (state) => state.searchQuery == "léa");
+    bloc.add(const OcptResourcesLeftPanelToggledEvent());
+    await waitForState(bloc, (state) => !state.isListPanelVisible);
+
+    bloc.add(const OcptResourcesSearchToggledEvent());
+    final state = await waitForState(bloc, (state) => state.isListPanelVisible);
+
+    expect(state.isSearchVisible, isTrue);
+    expect(state.searchQuery, "léa");
+
+    bloc.add(const OcptResourcesSearchToggledEvent());
+    final closed = await waitForState(bloc, (state) => !state.isSearchVisible);
+    expect(closed.searchQuery, isEmpty);
+    expect(closed.isListPanelVisible, isTrue);
+
+    await bloc.close();
+  });
+
+  test(
+    "the field counts as on screen only with its search and its list panel both shown",
+    () async {
+      final bloc = buildBloc();
+      final loaded = await waitForState(bloc, (state) => !state.isLoading);
+      expect(loaded.isSearchFieldOnScreen, isFalse);
+
+      bloc.add(const OcptResourcesSearchToggledEvent());
+      final opened = await waitForState(bloc, (state) => state.isSearchVisible);
+      expect(opened.isSearchFieldOnScreen, isTrue);
+
+      bloc.add(const OcptResourcesLeftPanelToggledEvent());
+      final hidden = await waitForState(bloc, (state) => !state.isListPanelVisible);
+      expect(hidden.isSearchFieldOnScreen, isFalse);
+
+      await bloc.close();
+    },
+  );
+
   test("a typed query is applied to the state immediately, with no debounce", () async {
     final bloc = buildBloc();
     await waitForState(bloc, (state) => !state.isLoading);

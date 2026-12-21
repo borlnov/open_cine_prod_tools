@@ -208,6 +208,11 @@ class OcptResourcesState extends BlocStateForMixin<OcptResourcesState>
   @override
   final OcptProjectPackageTarget? projectPackagePendingExportTarget;
 
+  /// Whether the search field is actually on screen: the search is on and the left dock holding its
+  /// field is shown. The search can stay on while the dock is hidden — by the user, or by the
+  /// shell for want of width — in which case the field is on but nobody sees it.
+  bool get isSearchFieldOnScreen => isSearchVisible && isListPanelVisible;
+
   /// Get every person of [snapshot], in display order (empty while nothing is loaded).
   List<OcptPerson> get people => snapshot?.people ?? const [];
 

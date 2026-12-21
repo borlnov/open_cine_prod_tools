@@ -239,7 +239,9 @@ class _ResourcesViewState extends State<_ResourcesView> {
               OcptWorkspaceEpisodeSelectedEvent(episodeId: episodeId),
             ),
             modeLabel: Tr.of(context).workspaceModeLabelResources,
-            toolbarActions: [OcptResourcesSearchToggle(isSearchVisible: state.isSearchVisible)],
+            toolbarActions: [
+              OcptResourcesSearchToggle(isSearchVisible: state.isSearchFieldOnScreen),
+            ],
             onExportRequested: (anchor) => unawaited(_requestExport(context, state, anchor)),
             // The mode's `⋮` overflow menu: the help of the mode, then resetting the panel
             // layout — the exports are the toolbar's own `Export` button and its panel (see
