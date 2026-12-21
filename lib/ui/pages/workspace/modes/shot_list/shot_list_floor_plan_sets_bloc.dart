@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart' show useResult;
 import 'package:open_cine_prod_tools/constants/ocpt_asset_file_types.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_file_selector_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
@@ -628,7 +629,7 @@ class OcptShotListFloorPlanSetsBloc
   Future<String?> _pickUnderlayPath({required String fileTypeLabel}) async {
     final fileSelectorManager = _fileSelectorManager ?? globalGetIt().get<FileSelectorManager>();
 
-    final selection = await fileSelectorManager.openSelector(
+    final selection = await fileSelectorManager.openSelectorIgnoringCase(
       allowedExtensions: ocptFloorPlanUnderlayImageFileExtensions,
       label: fileTypeLabel,
     );

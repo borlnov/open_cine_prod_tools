@@ -20,6 +20,7 @@ import 'package:open_cine_prod_tools/managers/export/services/ocpt_scenario_cove
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_script_import_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_shot_list_xlsx_export_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_storyboard_pdf_service.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_file_selector_extension.dart';
 import 'package:open_cine_prod_tools/models/ocpt_breakdown_sheets_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_breakdown_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_breakdown_xlsx_labels.dart';
@@ -463,7 +464,7 @@ abstract final class OcptDocumentExportOps {
     required OcptScriptImportService scriptImportService,
     required LogsHelper logger,
   }) async {
-    final selection = await fileSelectorManager.openSelector(
+    final selection = await fileSelectorManager.openSelectorIgnoringCase(
       allowedExtensions: OcptScriptImportService.importableExtensions,
       label: fileTypeLabel,
     );

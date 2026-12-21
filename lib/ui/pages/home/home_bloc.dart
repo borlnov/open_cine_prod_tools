@@ -11,6 +11,7 @@ import 'package:act_global_manager/act_global_manager.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_file_selector_extension.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
@@ -316,7 +317,7 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
 
     var filePath = event.filePath;
     if (filePath == null) {
-      final selection = await _fileSelectorManager.openSelector(
+      final selection = await _fileSelectorManager.openSelectorIgnoringCase(
         allowedExtensions: [OcptProjectsManager.projectFileExtension],
         label: event.fileTypeLabel,
       );
@@ -539,7 +540,7 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
   ) async {
     emitter(state.copyWithProjectPackageImportStarted());
 
-    final selection = await _fileSelectorManager.openSelector(
+    final selection = await _fileSelectorManager.openSelectorIgnoringCase(
       allowedExtensions: [ocptPackageFileExtension],
       label: event.packageFileTypeLabel,
     );

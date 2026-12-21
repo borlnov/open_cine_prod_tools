@@ -9,6 +9,7 @@ import 'package:act_global_manager/act_global_manager.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_asset_file_types.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_file_selector_extension.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_account.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_allowance.dart';
@@ -874,7 +875,7 @@ class _OcptBudgetNewDialogState extends State<OcptBudgetNewDialog>
   /// Open the file selector for the movement's receipt and keep the picked path.
   Future<void> _pickReceipt() async {
     final label = Tr.of(context).budgetEntryDialogReceiptFieldLabel;
-    final selection = await globalGetIt().get<FileSelectorManager>().openSelector(
+    final selection = await globalGetIt().get<FileSelectorManager>().openSelectorIgnoringCase(
       allowedExtensions: ocptDocumentFileExtensions,
       label: label,
     );
