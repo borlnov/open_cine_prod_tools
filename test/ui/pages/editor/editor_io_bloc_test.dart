@@ -203,6 +203,26 @@ class _ThrowingPdfExportManager extends OcptExportManager {
   }) async => throw StateError("PDF export intentionally failed for the test");
 }
 
+/// An export manager whose [exportPdf] answers a file that could not be written, as the write
+/// funnel does when the target is open in another application.
+class _UnwritablePdfExportManager extends OcptExportManager {
+  /// Class constructor
+  _UnwritablePdfExportManager() : super(fileSelectorManager: const FileSelectorManager());
+
+  /// Answer a failed export.
+  @override
+  Future<OcptExportOutcome?> exportPdf({
+    required FountainDocument document,
+    required OcptPageSetup pageSetup,
+    required String projectName,
+    required bool includeSceneNumbers,
+    required bool includeTitlePage,
+    required String fileTypeLabel,
+    String? episodeTag,
+    Rect? shareAnchor,
+  }) async => const OcptExportFailed();
+}
+
 /// The fields of both blocs these tests read, each answered by the bloc that owns it.
 class _EditorStates {
   /// The mode bloc's state.
@@ -482,6 +502,30 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
     expect(bloc.state.ioNotice, isNull);
+
+    await bloc.close();
+  });
+
+  test('a PDF that could not be written raises the PDF export error', () async {
+    final bloc = buildBloc(exportManager: _UnwritablePdfExportManager());
+    await waitForState(bloc, (state) => !state.isLoading);
+
+    bloc.add(
+      const OcptEditorExportPdfRequestedEvent(
+        options: OcptPdfExportOptions(
+          format: OcptPageFormat.usLetter,
+          margins: FountainPageMargins.standard(),
+          includeSceneNumbers: true,
+          includeTitlePage: true,
+        ),
+        fileTypeLabel: "PDF document",
+      ),
+    );
+    final failedState = await waitForState(
+      bloc,
+      (state) => state.ioNotice?.kind == OcptEditorIoNoticeKind.pdfExportFailed,
+    );
+    expect(failedState.ioNotice?.path, isNull);
 
     await bloc.close();
   });

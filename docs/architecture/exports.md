@@ -183,8 +183,9 @@ sit.
   thin `share_plus` wrapper reached through the manager rather than `globalGetIt()`, so a test can
   replace it exactly as `OcptSaveLocationService` already is). Every export method now returns a
   sealed `OcptExportOutcome` (`lib/models/`) — `OcptExportSaved(path)` or `OcptExportShared()` —
-  rather than a nullable path, since a null return still means "cancelled or failed" but a
-  successful one no longer always names a path; the success notice degrades accordingly, from
+  rather than a nullable path, since a successful one no longer always names a path (a null return
+  is a cancelled dialog alone: a write or a share that fails, a PDF open in a reader for one, is
+  `OcptExportFailed`); the success notice degrades accordingly, from
   "saved to `<path>`" on desktop to "Shared" on mobile, each mode's `IoNotice` carrying a
   `wasShared` flag rather than assuming a path is always there to word. A `Rect? shareAnchor`,
   resolved from the tapped export control's own `RenderBox` (`ocptExportShareAnchorOf`,
@@ -193,8 +194,11 @@ sit.
   toolbar's folded overflow entry hands down null, having no control of its own to anchor from.
   The five XLSX services answer their workbook as a `ResultWithStatus<OcptXlsxExportStatus,
   Uint8List>` rather than throwing when `excel_community` cannot encode it; the manager logs that
-  and answers a third outcome, `OcptExportFailed`, before any save dialog opens, which each mode's
-  bloc words with its own failed-export notice, where a null stays a silent cancellation.
+  and answers a third outcome, `OcptExportFailed`, before any save dialog opens, and the write
+  funnel answers the same outcome when the file cannot be written or shared. Each mode's bloc
+  words it with its own failed-export notice (every one says to check the file is not open in
+  another application), where
+  a null stays a silent cancellation.
 
 - The script supervisor's report is the on-set mode's one document (`on-set.md` for what it holds).
   `OcptScriptReportPdfService` (`lib/managers/export/services/`, helped by the

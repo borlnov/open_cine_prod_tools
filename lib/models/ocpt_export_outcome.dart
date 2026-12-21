@@ -11,9 +11,9 @@ import 'package:equatable/equatable.dart';
 /// or a failed write. On mobile there is no "save as" dialog to pick a path from at all —
 /// `file_selector`'s `getSaveLocation` has no Android or iOS implementation — so the bytes are
 /// instead handed to the OS share sheet, which is [OcptExportShared] rather than
-/// [OcptExportSaved]. A null return still means "cancelled or failed to write"; a workbook that
-/// could not even be built comes back as [OcptExportFailed], which the caller words as a failed
-/// export rather than a cancellation.
+/// [OcptExportSaved]. A null return means the user cancelled; a file that could not be
+/// written or shared, or a workbook that could not even be built, comes back as
+/// [OcptExportFailed], which the caller words as a failed export rather than a cancellation.
 sealed class OcptExportOutcome {
   /// Get the path the file was written to, only non-null for [OcptExportSaved].
   String? get savedPath => switch (this) {
@@ -52,8 +52,8 @@ final class OcptExportShared extends OcptExportOutcome with Equatable {
   List<Object?> get props => const [];
 }
 
-/// The export could not be built, so nothing was offered to the user: the XLSX exports answer it
-/// when the workbook cannot be encoded.
+/// The export produced nothing for the user: the workbook could not be encoded, or the file could
+/// not be written or shared (typically because it is open in another application).
 final class OcptExportFailed extends OcptExportOutcome with Equatable {
   /// Class constructor
   const OcptExportFailed();

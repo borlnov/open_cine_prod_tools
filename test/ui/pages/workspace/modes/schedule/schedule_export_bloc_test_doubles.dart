@@ -242,6 +242,10 @@ class FakeScheduleExportManager extends OcptExportManager {
   /// The path [exportOneLineSchedule] returns, or null to simulate a cancelled save dialog.
   final String? oneLineScheduleResult;
 
+  /// Whether the exports answer [OcptExportFailed], as the write funnel does when the file cannot
+  /// be written. Set by a test before it dispatches.
+  bool returnsFailedOutcome = false;
+
   /// Whether [exportGeneralCallSheets] throws, to exercise the bloc's export-failed path.
   final bool generalCallSheetsFails;
 
@@ -390,6 +394,10 @@ class FakeScheduleExportManager extends OcptExportManager {
     Rect? shareAnchor,
   }) async {
     lastShootingPlanDayIds = dayIds;
+
+    if (returnsFailedOutcome) {
+      return const OcptExportFailed();
+    }
 
     if (shootingPlanFails) {
       throw StateError("shooting plan export intentionally failed for the test");

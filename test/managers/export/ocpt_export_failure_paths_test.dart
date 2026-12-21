@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_export_write_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_save_location_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_share_service.dart';
+import 'package:open_cine_prod_tools/models/ocpt_export_outcome.dart';
 import 'package:path/path.dart' as p;
 
 import 'ocpt_export_manager_test_doubles.dart';
@@ -62,7 +63,7 @@ void main() {
     platformManager: _StubPlatformManager(isMobile: isMobile),
   );
 
-  test("a desktop write into a missing folder is answered as a null outcome", () async {
+  test("a desktop write into a missing folder is answered as a failed export", () async {
     final missing = p.join(tempDir.path, "missing", "export.pdf");
     final service = serviceOf(
       isMobile: false,
@@ -76,15 +77,28 @@ void main() {
       bytes: bytes,
     );
 
+    expect(outcome, const OcptExportFailed());
+  });
+
+  test("a cancelled save dialog is answered as a null outcome", () async {
+    final service = serviceOf(isMobile: false, saveLocation: FakeSaveLocationService());
+
+    final outcome = await service.writeToPickedLocation(
+      suggestedFileName: "export.pdf",
+      fileTypeLabel: "PDF",
+      extensions: const ["pdf"],
+      bytes: bytes,
+    );
+
     expect(outcome, isNull);
   });
 
-  test("a share whose temporary directory fails is answered as a null outcome", () async {
+  test("a share whose temporary directory fails is answered as a failed export", () async {
     final service = serviceOf(isMobile: true, share: const _ThrowingShareService());
 
     final outcome = await service.shareBytes(fileName: "export.pdf", bytes: bytes);
 
-    expect(outcome, isNull);
+    expect(outcome, const OcptExportFailed());
   });
 
   test("a folder write into a missing folder is answered as false", () async {

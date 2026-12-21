@@ -53,6 +53,10 @@ class FakeExportManager extends OcptExportManager {
   /// Whether either export throws, to exercise the bloc's export failure path.
   final bool fails;
 
+  /// Whether the exports answer [OcptExportFailed], as the write funnel does when the file cannot
+  /// be written. Set by a test before it dispatches.
+  bool returnsFailedOutcome = false;
+
   /// Whether the workbook export answers [OcptExportFailed], as the manager does when the
   /// workbook cannot be encoded.
   final bool buildFails;
@@ -209,6 +213,10 @@ class FakeExportManager extends OcptExportManager {
       includeFloorPlans: includeFloorPlansAfterEachSequence,
     );
     lastStoryboardFloorPlanSnapshot = floorPlanSnapshot;
+
+    if (returnsFailedOutcome) {
+      return const OcptExportFailed();
+    }
 
     if (fails) {
       throw StateError("storyboard export intentionally failed for the test");

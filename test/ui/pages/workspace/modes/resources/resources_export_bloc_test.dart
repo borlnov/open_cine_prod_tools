@@ -57,6 +57,10 @@ class _FakeExportManager extends OcptExportManager {
   /// Whether [exportResourcesXlsx] throws, to exercise the bloc's export failure path.
   final bool fails;
 
+  /// Whether the exports answer [OcptExportFailed], as the write funnel does when the file cannot
+  /// be written.
+  final bool returnsFailedOutcome;
+
   /// The snapshot of the last [exportResourcesXlsx] call.
   OcptResourcesSnapshot? lastExportedSnapshot;
 
@@ -85,7 +89,7 @@ class _FakeExportManager extends OcptExportManager {
   String? lastExportedContactListFileTypeLabel;
 
   /// Class constructor
-  _FakeExportManager({this.exportResult, this.fails = false})
+  _FakeExportManager({this.exportResult, this.fails = false, this.returnsFailedOutcome = false})
     : super(fileSelectorManager: const FileSelectorManager());
 
   /// Remember what was exported, fail when told to, and answer with the canned saved path, or with
@@ -128,6 +132,10 @@ class _FakeExportManager extends OcptExportManager {
     lastExportedContactListLabels = labels;
     lastExportedContactListProjectName = projectName;
     lastExportedContactListFileTypeLabel = fileTypeLabel;
+
+    if (returnsFailedOutcome) {
+      return const OcptExportFailed();
+    }
 
     if (fails) {
       throw StateError("contact list export intentionally failed for the test");
@@ -497,6 +505,29 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       expect(exportBloc.state.ioNotice, isNull);
+
+      await exportBloc.close();
+      await modeBloc.close();
+    });
+
+    test("raises the failure notice when the file could not be written", () async {
+      final modeBloc = buildBloc();
+      final exportBloc = buildExportBloc(
+        modeBloc,
+        exportManager: _FakeExportManager(returnsFailedOutcome: true),
+      );
+      await waitForState(modeBloc, (state) => !state.isLoading);
+
+      exportBloc.add(
+        const OcptResourcesContactListExportRequestedEvent(
+          options: _contactListOptions,
+          labels: _contactListLabels,
+          fileTypeLabel: "PDF document",
+        ),
+      );
+      final state = await waitForState(exportBloc, (state) => state.ioNotice != null);
+
+      expect(state.ioNotice!.kind, OcptResourcesIoNoticeKind.contactListExportFailed);
 
       await exportBloc.close();
       await modeBloc.close();

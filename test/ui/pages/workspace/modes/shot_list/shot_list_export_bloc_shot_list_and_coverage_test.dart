@@ -573,4 +573,31 @@ void main() {
     await exportBloc.close();
     await bloc.close();
   });
+
+  test("a storyboard that could not be written raises the failed notice", () async {
+    await writeScreenplay(twoSceneText);
+
+    final bloc = buildBloc();
+    await waitForState(bloc, (state) => !state.isLoading);
+    final exportBloc = buildExportBloc(
+      bloc,
+      exportManager: FakeExportManager()..returnsFailedOutcome = true,
+    );
+
+    exportBloc.add(
+      const OcptShotListStoryboardExportRequestedEvent(
+        options: storyboardOptions,
+        labels: storyboardLabels,
+        floorPlanLabels: testFloorPlanLabels,
+        fileTypeLabel: "PDF document",
+      ),
+    );
+    final state = await waitForExportState(exportBloc, (state) => state.ioNotice != null);
+
+    expect(state.ioNotice!.kind, OcptShotListIoNoticeKind.storyboardExportFailed);
+    expect(state.ioNotice!.path, isNull);
+
+    await exportBloc.close();
+    await bloc.close();
+  });
 }

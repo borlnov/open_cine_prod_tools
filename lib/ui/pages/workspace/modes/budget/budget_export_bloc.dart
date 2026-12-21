@@ -98,7 +98,14 @@ class OcptBudgetExportBloc
         shareAnchor: event.shareAnchor,
       );
       // The user cancelled the save dialog (a null outcome): nothing is reported.
-      if (outcome != null) {
+      if (outcome is OcptExportFailed) {
+        // The write itself failed (already logged), which is not a cancellation.
+        emitter(
+          state.copyWithIoNotice(
+            ioNotice: const OcptBudgetIoNotice(kind: OcptBudgetIoNoticeKind.exportFailed),
+          ),
+        );
+      } else if (outcome != null) {
         emitter(
           state.copyWithIoNotice(
             ioNotice: OcptBudgetIoNotice(
@@ -153,7 +160,14 @@ class OcptBudgetExportBloc
         shareAnchor: event.shareAnchor,
       );
       // The user cancelled the save dialog (a null outcome): nothing is reported.
-      if (outcome != null) {
+      if (outcome is OcptExportFailed) {
+        // The write itself failed (already logged), which is not a cancellation.
+        emitter(
+          state.copyWithIoNotice(
+            ioNotice: const OcptBudgetIoNotice(kind: OcptBudgetIoNoticeKind.exportFailed),
+          ),
+        );
+      } else if (outcome != null) {
         emitter(
           state.copyWithIoNotice(
             ioNotice: OcptBudgetIoNotice(
@@ -272,7 +286,14 @@ class OcptBudgetExportBloc
         shareAnchor: event.shareAnchor,
       );
       // The user cancelled the save dialog (a null outcome): nothing is reported.
-      if (outcome != null) {
+      if (outcome is OcptExportFailed) {
+        // The write itself failed (already logged), which is not a cancellation.
+        emitter(
+          state.copyWithIoNotice(
+            ioNotice: const OcptBudgetIoNotice(kind: OcptBudgetIoNoticeKind.exportFailed),
+          ),
+        );
+      } else if (outcome != null) {
         emitter(
           state.copyWithIoNotice(
             ioNotice: OcptBudgetIoNotice(

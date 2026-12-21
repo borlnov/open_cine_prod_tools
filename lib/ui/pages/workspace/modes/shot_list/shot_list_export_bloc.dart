@@ -272,7 +272,10 @@ class OcptShotListExportBloc
     try {
       final outcome = await export();
       // The user cancelled the save dialog (a null outcome): nothing is reported.
-      if (outcome != null) {
+      if (outcome is OcptExportFailed) {
+        // The write itself failed (already logged), which is not a cancellation.
+        emitter(state.copyWithIoNotice(ioNotice: OcptShotListIoNotice(kind: failedKind)));
+      } else if (outcome != null) {
         emitter(
           state.copyWithIoNotice(
             ioNotice: OcptShotListIoNotice(

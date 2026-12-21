@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_service.dart';
+import 'package:open_cine_prod_tools/models/ocpt_export_outcome.dart';
 import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
 import 'package:open_cine_prod_tools/types/ocpt_screenplay_import_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
@@ -96,7 +97,14 @@ class OcptEditorIoBloc extends AbsOcptViewBloc<OcptEditorIoState, OcptEditorStat
         shareAnchor: event.shareAnchor,
       );
       // A null outcome is the user cancelling the save dialog: nothing is reported.
-      if (outcome != null) {
+      if (outcome is OcptExportFailed) {
+        // The write itself failed (already logged), which is not a cancellation.
+        emitter(
+          state.copyWithIoNotice(
+            ioNotice: const OcptEditorIoNotice(kind: OcptEditorIoNoticeKind.exportFailed),
+          ),
+        );
+      } else if (outcome != null) {
         emitter(
           state.copyWithIoNotice(
             ioNotice: OcptEditorIoNotice(
@@ -149,7 +157,14 @@ class OcptEditorIoBloc extends AbsOcptViewBloc<OcptEditorIoState, OcptEditorStat
         shareAnchor: event.shareAnchor,
       );
       // A null outcome is the user cancelling the save dialog: nothing is reported.
-      if (outcome != null) {
+      if (outcome is OcptExportFailed) {
+        // The write itself failed (already logged), which is not a cancellation.
+        emitter(
+          state.copyWithIoNotice(
+            ioNotice: const OcptEditorIoNotice(kind: OcptEditorIoNoticeKind.pdfExportFailed),
+          ),
+        );
+      } else if (outcome != null) {
         emitter(
           state.copyWithIoNotice(
             ioNotice: OcptEditorIoNotice(
