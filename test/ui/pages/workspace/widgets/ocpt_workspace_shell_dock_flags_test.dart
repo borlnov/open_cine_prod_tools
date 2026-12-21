@@ -258,6 +258,116 @@ void main() {
     });
   });
 
+  group("a mode whose docks are on by default", () {
+    testWidgets("opens the left drawer on its first own opening at a compact width", (
+      tester,
+    ) async {
+      await mount(tester, 700, startsOpen: true);
+      expect(find.text("left panel"), findsNothing);
+      expect(find.text("right panel"), findsNothing);
+
+      await tester.tap(find.text("press a sequence"));
+      await tester.pumpAndSettle();
+      expect(find.text("left panel"), findsOneWidget);
+    });
+
+    testWidgets("opens the right drawer on its first own opening at a compact width", (
+      tester,
+    ) async {
+      await mount(tester, 700, startsOpen: true);
+
+      await tester.tap(find.text("press a row"));
+      await tester.pumpAndSettle();
+      expect(find.text("right panel"), findsOneWidget);
+    });
+
+    testWidgets("gets both columns back once the window is wide", (tester) async {
+      await mount(tester, 700, startsOpen: true);
+
+      tester.view.physicalSize = const Size(1400, 900);
+      await tester.pumpAndSettle();
+
+      expect(find.text("left open"), findsOneWidget);
+      expect(find.text("right open"), findsOneWidget);
+      expect(find.text("left panel"), findsOneWidget);
+      expect(find.text("right panel"), findsOneWidget);
+    });
+
+    testWidgets("leaves a left dock the user closed at a compact width closed once wide", (
+      tester,
+    ) async {
+      await mount(tester, 700, startsOpen: true);
+      final tr = Tr.of(tester.element(find.byType(OcptWorkspaceShell)));
+
+      await tester.tap(find.text("press a sequence"));
+      await tester.pumpAndSettle();
+      expect(find.text("left panel"), findsOneWidget);
+      await tester.tap(find.byTooltip(tr.workspaceToggleLeftDockTooltip));
+      await tester.pumpAndSettle();
+      expect(find.text("left panel"), findsNothing);
+
+      tester.view.physicalSize = const Size(1400, 900);
+      await tester.pumpAndSettle();
+
+      expect(find.text("left closed"), findsOneWidget);
+      expect(find.text("left panel"), findsNothing);
+      expect(find.text("right open"), findsOneWidget);
+    });
+
+    testWidgets("leaves a left dock the scrim closed at a compact width closed once wide", (
+      tester,
+    ) async {
+      await mount(tester, 700, startsOpen: true);
+
+      await tester.tap(find.text("press a sequence"));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(690, 600));
+      await tester.pumpAndSettle();
+      expect(find.text("left panel"), findsNothing);
+
+      tester.view.physicalSize = const Size(1400, 900);
+      await tester.pumpAndSettle();
+
+      expect(find.text("left closed"), findsOneWidget);
+      expect(find.text("left panel"), findsNothing);
+    });
+
+    testWidgets("narrowed from wide turns off the docks no drawer shows, and restores them", (
+      tester,
+    ) async {
+      await mount(tester, 1400, startsOpen: true);
+      expect(find.text("left panel"), findsOneWidget);
+      expect(find.text("right panel"), findsOneWidget);
+
+      tester.view.physicalSize = const Size(700, 900);
+      await tester.pumpAndSettle();
+      expect(find.text("left closed"), findsOneWidget);
+      expect(find.text("right closed"), findsOneWidget);
+      expect(find.text("left panel"), findsNothing);
+      expect(find.text("right panel"), findsNothing);
+
+      await tester.tap(find.text("press a sequence"));
+      await tester.pumpAndSettle();
+      expect(find.text("left panel"), findsOneWidget);
+
+      tester.view.physicalSize = const Size(1400, 900);
+      await tester.pumpAndSettle();
+      expect(find.text("left open"), findsOneWidget);
+      expect(find.text("right open"), findsOneWidget);
+    });
+
+    testWidgets("narrowed from wide lets the right dock open on a press on a row", (tester) async {
+      await mount(tester, 1400, startsOpen: true);
+
+      tester.view.physicalSize = const Size(700, 900);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text("press a row"));
+      await tester.pumpAndSettle();
+      expect(find.text("right panel"), findsOneWidget);
+    });
+  });
+
   group("crossing the width of the compact drawers", () {
     testWidgets("with a drawer open keeps its dock open as a column", (tester) async {
       await mount(tester, 700);

@@ -71,7 +71,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_s
 /// any, is open at a compact width — is chrome too, not content: a mode's `isLeftDockOpen`/
 /// `isRightDockOpen` flags keep driving the desktop side-by-side docks exactly as before, and the
 /// compact reduction below is a presentation choice this widget makes entirely on its own (see
-/// [_OcptWorkspaceShellState._compactDrawer]'s own doc comment). That is the only reason this is a
+/// [_OcptWorkspaceShellState._compactDrawer]'s own doc comment). At a compact width it also turns
+/// off, through the mode's own toggle, a flag no drawer shows, and turns it back on once the layout
+/// is wide again (see [_OcptWorkspaceShellState._syncDockFlags]). That is the only reason this is a
 /// [StatefulWidget] rather than the [StatelessWidget] it otherwise reads as.
 class OcptWorkspaceShell extends StatefulWidget {
   /// The open project's name, shown in the toolbar.
@@ -143,28 +145,30 @@ class OcptWorkspaceShell extends StatefulWidget {
 
   /// Whether the left dock is open, driving its toolbar toggle's selected state.
   ///
-  /// Only above [ocptCompactWidthBreakpoint]: below it, which drawer (if any) is visible is this
-  /// shell's own local state, since both docks start closed there regardless of this flag (see the
-  /// class doc comment).
+  /// Below [ocptCompactWidthBreakpoint], which drawer (if any) is visible is this shell's own local
+  /// state, since both drawers start closed there regardless of this flag: a flag that is on with
+  /// no drawer showing is turned off through [onToggleLeftDock], and turned back on once the
+  /// layout is wide again (see the class doc comment).
   final bool isLeftDockOpen;
 
   /// Called when the toolbar's left dock toggle is clicked, or null when the mode has no left dock
   /// to toggle — no toggle is rendered at all then.
   ///
-  /// Only reached above [ocptCompactWidthBreakpoint]: below it, the very same toggle drives this
-  /// shell's own local drawer state instead (see the class doc comment), since a mode's flag would
-  /// otherwise start the drawer open on a phone the moment its mode does.
+  /// Below [ocptCompactWidthBreakpoint], the toolbar's toggle drives this shell's own local drawer
+  /// state instead (see the class doc comment), which calls this to keep the flag in step: when a
+  /// drawer opens or closes, and when the shell turns a flag off that no drawer shows, or back on
+  /// once the layout is wide again.
   final VoidCallback? onToggleLeftDock;
 
   /// Whether the right dock is open, driving its toolbar toggle's selected state.
   ///
-  /// Only above [ocptCompactWidthBreakpoint]; see [isLeftDockOpen]'s own doc comment.
+  /// See [isLeftDockOpen]'s own doc comment, which holds for this flag too.
   final bool isRightDockOpen;
 
   /// Called when the toolbar's right dock toggle is clicked, or null when the mode has no right
   /// dock to toggle — no toggle is rendered at all then.
   ///
-  /// Only reached above [ocptCompactWidthBreakpoint]; see [onToggleLeftDock]'s own doc comment.
+  /// See [onToggleLeftDock]'s own doc comment, which holds for this callback too.
   final VoidCallback? onToggleRightDock;
 
   /// Called when the toolbar's save action is clicked, or null when the mode has nothing to save —
@@ -277,7 +281,8 @@ enum _OcptCompactDrawerSide {
   right,
 }
 
-/// State of [OcptWorkspaceShell]: tracks which compact drawer, if any, is open.
+/// State of [OcptWorkspaceShell]: tracks which compact drawer, if any, is open, and keeps the
+/// mode's dock flags in step with it.
 class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
   /// Which side drawer, if any, is open below [ocptCompactWidthBreakpoint].
   ///
@@ -292,18 +297,42 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
   /// write by hand.
   _OcptCompactDrawerSide _compactDrawer = _OcptCompactDrawerSide.none;
 
+  /// The sides whose dock flag the shell turned off because no drawer showed them at a compact
+  /// width, and which it turns back on once the layout is wide again.
+  ///
+  /// A mode that defaults a dock to open (most do) would otherwise be left with a flag on and a
+  /// drawer shut: its own next opening of that dock changes nothing, so nothing shows. A side
+  /// leaves this set when it is restored, or when a false→true transition of its flag is seen — a
+  /// mode or the user opened it, so what follows is theirs.
+  final Set<_OcptCompactDrawerSide> _sidesToRestore = {};
+
+  /// Whether the last build was at a compact width, read by [_syncDockFlags] after the frame.
+  bool _isCompactLayout = false;
+
+  /// Whether a [_syncDockFlags] call is already scheduled for the end of the frame.
+  bool _isDockSyncScheduled = false;
+
   /// Open or close the compact drawer of a side when its dock opens or closes programmatically.
   @override
   void didUpdateWidget(OcptWorkspaceShell oldWidget) {
     super.didUpdateWidget(oldWidget);
 
+    // A dock opened from now on is the mode's or the user's own doing: forget any restoring owed.
+    if (!oldWidget.isLeftDockOpen && widget.isLeftDockOpen) {
+      _sidesToRestore.remove(_OcptCompactDrawerSide.left);
+    }
+    if (!oldWidget.isRightDockOpen && widget.isRightDockOpen) {
+      _sidesToRestore.remove(_OcptCompactDrawerSide.right);
+    }
+
     // A mode opens a dock programmatically as well as by the toolbar's toggle — the budget detail
     // panel opens the right dock the moment a line is created or selected, say. Below the
     // breakpoint that open has to reach [_compactDrawer], the sole driver of drawer visibility
     // there; left unsynced it would be swallowed and the drawer stay shut. Only a false→true
-    // transition opens (so a mode that merely *defaults* a flag to open still starts closed on a
-    // phone — this never runs on the first build), and a true→false one closes that side when it is
-    // the one showing. Assigning a single enum value keeps the drawers mutually exclusive here too.
+    // transition opens (a flag that merely *starts* on opens nothing — this never runs on the first
+    // build — and [_syncDockFlags] turns it off instead, so that the mode's own first opening is
+    // such a transition), and a true→false one closes that side when it is the one showing.
+    // Assigning a single enum value keeps the drawers mutually exclusive here too.
     // It is harmless above the breakpoint, where [_compactDrawer] is unused; no `setState` is
     // needed, the rebuild that follows `didUpdateWidget` reads the field as it now stands.
     if (!oldWidget.isLeftDockOpen && widget.isLeftDockOpen) {
@@ -336,6 +365,8 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
       // button are dropped from the toolbar entirely, and the docks row reduces to drawers (see
       // [_OcptWorkspaceDocksRow]).
       final isCompact = ocptIsCompactWidth(constraints.maxWidth);
+      _isCompactLayout = isCompact;
+      _scheduleDockSync();
 
       return Column(
         children: [
@@ -374,6 +405,75 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
       );
     },
   );
+
+  /// Tell whether the dock flag of [side] is on.
+  bool _isDockOpen(_OcptCompactDrawerSide side) =>
+      side == _OcptCompactDrawerSide.left ? widget.isLeftDockOpen : widget.isRightDockOpen;
+
+  /// Get the callback toggling the dock flag of [side], or null when the mode has no such dock.
+  VoidCallback? _dockToggle(_OcptCompactDrawerSide side) =>
+      side == _OcptCompactDrawerSide.left ? widget.onToggleLeftDock : widget.onToggleRightDock;
+
+  /// Tell whether the dock flags and the drawers are out of step for the layout last built.
+  ///
+  /// At a compact width, a side whose flag is on while its drawer is not the one showing is stale.
+  /// At a wide width, a side turned off by [_syncDockFlags] is still owed its restoring.
+  bool _needsDockSync() {
+    if (!_isCompactLayout) {
+      return _sidesToRestore.isNotEmpty;
+    }
+
+    return _staleSides().isNotEmpty;
+  }
+
+  /// Get the sides whose flag is on at a compact width with no drawer showing them.
+  List<_OcptCompactDrawerSide> _staleSides() => [
+    for (final side in [_OcptCompactDrawerSide.left, _OcptCompactDrawerSide.right])
+      if (_isDockOpen(side) && _compactDrawer != side && _dockToggle(side) != null) side,
+  ];
+
+  /// Schedule one [_syncDockFlags] at the end of the frame when the flags need it.
+  ///
+  /// A flag is the mode's own state, which cannot be changed while the tree is being built.
+  void _scheduleDockSync() {
+    if (_isDockSyncScheduled || !_needsDockSync()) {
+      return;
+    }
+
+    _isDockSyncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncDockFlags());
+  }
+
+  /// Keep the dock flags in step with the drawers.
+  ///
+  /// At a compact width, a flag on with no drawer showing its side is turned off through the mode's
+  /// own toggle, and the side remembered: the mode's next opening of that dock is then a change,
+  /// which [didUpdateWidget] turns into a drawer. Once the layout is wide again, each remembered
+  /// side still off is turned back on, so a window widened (a phone turned to landscape) gets back
+  /// the column the mode gave it by default. Everything is read afresh here, as the frame that
+  /// scheduled this may have changed it.
+  void _syncDockFlags() {
+    _isDockSyncScheduled = false;
+    if (!mounted) {
+      return;
+    }
+
+    if (_isCompactLayout) {
+      for (final side in _staleSides()) {
+        _sidesToRestore.add(side);
+        _dockToggle(side)?.call();
+      }
+
+      return;
+    }
+
+    for (final side in _sidesToRestore.toList()) {
+      _sidesToRestore.remove(side);
+      if (!_isDockOpen(side)) {
+        _dockToggle(side)?.call();
+      }
+    }
+  }
 
   /// Open [side], or close it back to [_OcptCompactDrawerSide.none] when it is already the open
   /// one — the compact dock toggle's own tap handler. Assigning a single enum value is what keeps
