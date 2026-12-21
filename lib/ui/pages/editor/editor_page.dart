@@ -392,11 +392,9 @@ class _EditorViewState extends State<_EditorView> {
                     // at all then (the centre is the formatted preview whichever mode is active,
                     // and the dock's preview tab doesn't exist). Every dock tab stays reachable
                     // from the dock's own tab row. Below the compact breakpoint the format controls
-                    // fold into the overflow menu: the fixed-width inline row has no room left
-                    // beside everything else the toolbar already carries there. Both widgets read
-                    // and write the very same controller, so this is never a second flow, only how
-                    // it is presented. The preview and syntax selectors are raw-mode only: the
-                    // styled mode has no preview tab at all.
+                    // fold into the overflow menu: the inline row has no room left there. Both
+                    // widgets read and write the same controller, so this is never a second flow.
+                    // The preview and syntax selectors are raw-mode only: styled has no preview.
                     toolbarActions: isReadOnly
                         ? const []
                         : [
@@ -433,6 +431,12 @@ class _EditorViewState extends State<_EditorView> {
                     isRightDockOpen: state.rightDockTab != null,
                     onToggleRightDock: () =>
                         context.read<OcptEditorBloc>().add(const OcptEditorRightDockToggledEvent()),
+                    onRightDockHiddenByWidth: () => context.read<OcptEditorBloc>().add(
+                      const OcptEditorRightDockHiddenByWidthEvent(),
+                    ),
+                    onRightDockRestoredByWidth: () => context.read<OcptEditorBloc>().add(
+                      const OcptEditorRightDockRestoredByWidthEvent(),
+                    ),
                     // A previewed version has nothing to save: the whole point of the preview is
                     // that nothing the user does reaches the project.
                     onSave: isReadOnly ? null : _requestManualSave,

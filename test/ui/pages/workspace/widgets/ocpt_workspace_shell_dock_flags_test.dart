@@ -21,8 +21,15 @@ class _ModeHarness extends StatefulWidget {
   /// left dock by default.
   final bool? rightStartsOpen;
 
+  /// Whether the mode answers the shell's restoring of its right dock by leaving it closed.
+  final bool leavesRightClosedWhenRestored;
+
   /// Class constructor
-  const _ModeHarness({this.startsOpen = false, this.rightStartsOpen});
+  const _ModeHarness({
+    this.startsOpen = false,
+    this.rightStartsOpen,
+    this.leavesRightClosedWhenRestored = false,
+  });
 
   /// Create the state holding the flags.
   @override
@@ -53,6 +60,7 @@ class _ModeHarnessState extends State<_ModeHarness> {
     onToggleLeftDock: () => setState(() => _isLeftOpen = !_isLeftOpen),
     isRightDockOpen: _isRightOpen,
     onToggleRightDock: () => setState(() => _isRightOpen = !_isRightOpen),
+    onRightDockRestoredByWidth: widget.leavesRightClosedWhenRestored ? () {} : null,
     leftPanel: _isLeftOpen ? const Text("left panel") : null,
     rightPanel: _isRightOpen ? const Text("right panel") : null,
     dockLayoutController: _controller,
@@ -88,13 +96,20 @@ void main() {
     double width, {
     bool startsOpen = false,
     bool? rightStartsOpen,
+    bool leavesRightClosedWhenRestored = false,
   }) async {
     tester.view.physicalSize = Size(width, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
-      wrapInApp(_ModeHarness(startsOpen: startsOpen, rightStartsOpen: rightStartsOpen)),
+      wrapInApp(
+        _ModeHarness(
+          startsOpen: startsOpen,
+          rightStartsOpen: rightStartsOpen,
+          leavesRightClosedWhenRestored: leavesRightClosedWhenRestored,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
   }
@@ -421,6 +436,23 @@ void main() {
       tester.view.physicalSize = const Size(1400, 900);
       await tester.pumpAndSettle();
       expect(find.text("left closed"), findsOneWidget);
+    });
+
+    testWidgets("a restoring the mode leaves unanswered does not swallow its next opening", (
+      tester,
+    ) async {
+      await mount(tester, 700, startsOpen: true, leavesRightClosedWhenRestored: true);
+      tester.view.physicalSize = const Size(1400, 900);
+      await tester.pumpAndSettle();
+      expect(find.text("left panel"), findsOneWidget);
+      expect(find.text("right closed"), findsOneWidget);
+
+      tester.view.physicalSize = const Size(700, 900);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text("press a row"));
+      await tester.pumpAndSettle();
+
+      expect(find.text("right panel"), findsOneWidget);
     });
 
     testWidgets("narrowed from wide lets the right dock open on a press on a row", (tester) async {

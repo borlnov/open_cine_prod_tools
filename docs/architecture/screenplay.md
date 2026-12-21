@@ -822,6 +822,11 @@ model, the title page, the spell-checking, the docks and the syntax guide.
   back to `syntax` when that tab is `preview` and the styled mode is active. Switching to styled
   mode auto-closes an open preview tab and remembers it (`autoClosedRightDockTab`, a separate
   memory) for the next switch back to raw, unless the user explicitly closed the dock themselves.
+  The shell's own width sync works the same way (`OcptEditorRightDockHiddenByWidthEvent` and
+  `OcptEditorRightDockRestoredByWidthEvent`, wired to the shell's by-width callbacks rather than
+  to its toggle): a dock hidden for want of width is remembered as auto-closed, and widening
+  reopens that tab when it can be shown — a preview that cannot (styled mode, read-only preview)
+  keeps the dock closed and the memory, so raw mode brings it back.
 
 - Right dock content: `OcptEditorInspectorPanel` shows the scene under the caret (heading, speaking
   characters, estimated duration, page-eighths) from `FountainSceneStatistics.of` (`fountain_kit`,

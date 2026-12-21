@@ -171,6 +171,28 @@ class OcptWorkspaceShell extends StatefulWidget {
   /// See [onToggleLeftDock]'s own doc comment, which holds for this callback too.
   final VoidCallback? onToggleRightDock;
 
+  /// Called when the shell hides the left dock because its width left no room for a drawer, or null
+  /// to use [onToggleLeftDock] for it.
+  ///
+  /// A mode whose toggle is an explicit close that forgets what the dock showed (a tab it would
+  /// reopen on, say) answers here with a close that keeps that memory.
+  final VoidCallback? onLeftDockHiddenByWidth;
+
+  /// Called when the shell gives the left dock back because the layout is wide again, or null to
+  /// use [onToggleLeftDock] for it.
+  ///
+  /// The mode may leave the dock closed, when what it showed cannot be shown now: the shell then
+  /// owes nothing more for that side.
+  final VoidCallback? onLeftDockRestoredByWidth;
+
+  /// Called when the shell hides the right dock because its width left no room for a drawer, or
+  /// null to use [onToggleRightDock] for it. See [onLeftDockHiddenByWidth].
+  final VoidCallback? onRightDockHiddenByWidth;
+
+  /// Called when the shell gives the right dock back because the layout is wide again, or null to
+  /// use [onToggleRightDock] for it. See [onLeftDockRestoredByWidth].
+  final VoidCallback? onRightDockRestoredByWidth;
+
   /// Called when the toolbar's save action is clicked, or null when the mode has nothing to save —
   /// no save control is rendered at all then.
   final VoidCallback? onSave;
@@ -244,6 +266,10 @@ class OcptWorkspaceShell extends StatefulWidget {
     this.onToggleLeftDock,
     this.isRightDockOpen = false,
     this.onToggleRightDock,
+    this.onLeftDockHiddenByWidth,
+    this.onLeftDockRestoredByWidth,
+    this.onRightDockHiddenByWidth,
+    this.onRightDockRestoredByWidth,
     this.onSave,
     this.isSaving = false,
     this.onProjectSettingsRequested,
@@ -429,6 +455,19 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
   VoidCallback? _dockToggle(_OcptCompactDrawerSide side) =>
       side == _OcptCompactDrawerSide.left ? widget.onToggleLeftDock : widget.onToggleRightDock;
 
+  /// Get the callback hiding the dock of [side] for want of width: the mode's own, or its toggle.
+  VoidCallback? _dockHiddenByWidth(_OcptCompactDrawerSide side) =>
+      side == _OcptCompactDrawerSide.left
+      ? widget.onLeftDockHiddenByWidth ?? widget.onToggleLeftDock
+      : widget.onRightDockHiddenByWidth ?? widget.onToggleRightDock;
+
+  /// Get the callback giving the dock of [side] back once the layout is wide: the mode's own, or
+  /// its toggle.
+  VoidCallback? _dockRestoredByWidth(_OcptCompactDrawerSide side) =>
+      side == _OcptCompactDrawerSide.left
+      ? widget.onLeftDockRestoredByWidth ?? widget.onToggleLeftDock
+      : widget.onRightDockRestoredByWidth ?? widget.onToggleRightDock;
+
   /// Tell whether the dock flags and the drawers are out of step for the layout last built.
   ///
   /// At a compact width, a side whose flag is on while its drawer is not the one showing is stale.
@@ -476,18 +515,27 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
     if (_isCompactLayout) {
       for (final side in _staleSides()) {
         _sidesToRestore.add(side);
-        _dockToggle(side)?.call();
+        _dockHiddenByWidth(side)?.call();
       }
 
       return;
     }
 
+    _sidesBeingRestored.clear();
     for (final side in _sidesToRestore.toList()) {
       _sidesToRestore.remove(side);
-      if (!_isDockOpen(side) && _dockToggle(side) != null) {
+      final restore = _dockRestoredByWidth(side);
+      if (!_isDockOpen(side) && restore != null) {
         _sidesBeingRestored.add(side);
-        _dockToggle(side)?.call();
+        restore();
       }
+    }
+
+    // A mode may leave the flag off, in which case nothing consumes the mark: it goes with the
+    // frame the restoring was meant to cause, so that a later opening is taken for what it is.
+    if (_sidesBeingRestored.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _sidesBeingRestored.clear());
+      WidgetsBinding.instance.scheduleFrame();
     }
   }
 

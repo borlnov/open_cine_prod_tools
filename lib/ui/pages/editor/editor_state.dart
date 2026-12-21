@@ -658,6 +658,16 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
   OcptEditorState copyWithRightDockClosed() =>
       copyWith(forceRightDockTabValue: true, forceAutoClosedRightDockTabValue: true);
 
+  /// Copy this state with the right dock closed for want of width, remembering [tab] as the one to
+  /// reopen on; the last tab selected is left as it was.
+  OcptEditorState copyWithRightDockHiddenByWidth({required OcptEditorRightDockTab tab}) =>
+      copyWith(forceRightDockTabValue: true, autoClosedRightDockTab: tab);
+
+  /// Copy this state with the right dock reopened on [tab] now that there is width again, and the
+  /// tab it was auto-closed from forgotten.
+  OcptEditorState copyWithRightDockRestoredByWidth({required OcptEditorRightDockTab tab}) =>
+      copyWith(rightDockTab: tab, forceAutoClosedRightDockTabValue: true);
+
   /// Copy this state with the right dock reopened on [rightDockTab], and the tab it was
   /// auto-closed from forgotten.
   OcptEditorState copyWithRightDockReopened({required OcptEditorRightDockTab? rightDockTab}) =>

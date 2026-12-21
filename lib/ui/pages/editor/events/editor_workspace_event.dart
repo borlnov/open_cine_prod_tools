@@ -55,6 +55,29 @@ class OcptEditorRightDockToggledEvent extends OcptEditorWorkspaceEvent {
   const OcptEditorRightDockToggledEvent();
 }
 
+/// Hide the right dock because the window left no room for it, dispatched by the workspace shell.
+///
+/// Unlike [OcptEditorRightDockToggledEvent] this is no explicit close: the tab the dock showed is
+/// remembered in `OcptEditorState.autoClosedRightDockTab`, exactly as switching to the styled mode
+/// does with the preview, and `OcptEditorState.lastRightDockTab` is left as it was. A dock that is
+/// already closed is left alone.
+class OcptEditorRightDockHiddenByWidthEvent extends OcptEditorWorkspaceEvent {
+  /// Class constructor
+  const OcptEditorRightDockHiddenByWidthEvent();
+}
+
+/// Give the right dock back because the window has room for it again, dispatched by the
+/// workspace shell.
+///
+/// It reopens `OcptEditorState.autoClosedRightDockTab` when there is one and it can be shown now,
+/// and forgets it. A preview that cannot be shown (the styled mode, a read-only preview) leaves
+/// the dock closed and the memory in place, so that raw mode brings it back; with nothing
+/// remembered, nothing happens.
+class OcptEditorRightDockRestoredByWidthEvent extends OcptEditorWorkspaceEvent {
+  /// Class constructor
+  const OcptEditorRightDockRestoredByWidthEvent();
+}
+
 /// Close the right dock via its own × close button, whichever tab is currently active.
 ///
 /// Just like [OcptEditorRightDockTabSelectedEvent], this is an explicit user action, so it also

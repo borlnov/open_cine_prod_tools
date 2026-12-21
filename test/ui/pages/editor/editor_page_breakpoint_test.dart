@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_styled_screenplay_editor.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_right_dock.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 import 'package:super_editor/super_editor.dart';
 import 'package:super_editor/super_editor_test.dart';
@@ -63,6 +64,27 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
       expect(await harness.storedText(), contains("@SOMETHING MOVES IN THE DARK."));
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets("a raw preview hidden by a narrow window stays shut in styled mode once wide, and "
+      "comes back in raw mode", (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    try {
+      await harness.propertiesManager.editorMode.store(OcptEditorMode.raw);
+      await harness.mountWorkspace(tester, size: const Size(700, 900));
+      final tr = harness.trOf(tester);
+      expect(find.byType(OcptEditorRightDock), findsNothing);
+
+      await harness.tap(tester, find.byTooltip(tr.editorSwitchToStyledModeTooltip));
+      await resizeTo(tester, 1400);
+      await tester.pumpAndSettle();
+      expect(find.byType(OcptEditorRightDock), findsNothing);
+
+      await harness.tap(tester, find.byTooltip(tr.editorSwitchToRawModeTooltip));
+      expect(find.byType(OcptEditorRightDock), findsOneWidget);
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
