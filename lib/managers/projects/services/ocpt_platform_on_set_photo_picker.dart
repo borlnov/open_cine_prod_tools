@@ -5,6 +5,7 @@
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_file_selector_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_picker.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_photo_pick.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_photo_spec.dart';
@@ -75,7 +76,7 @@ class OcptPlatformOnSetPhotoPicker extends OcptOnSetPhotoPicker {
   /// Open the file chooser and read the file picked.
   Future<OcptOnSetPhotoPick> _pickFile() async {
     final manager = _fileSelectorManager ?? globalGetIt().get<FileSelectorManager>();
-    final result = await manager.openSelectorAndGetBytes(
+    final result = await manager.openSelectorAndGetBytesIgnoringCase(
       allowedExtensions: _ocptPhotoExtensions,
       label: _ocptPhotoChooserLabel,
     );

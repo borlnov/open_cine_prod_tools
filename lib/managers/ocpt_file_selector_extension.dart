@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:typed_data';
+
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:act_global_manager/act_global_manager.dart';
@@ -13,6 +15,9 @@ extension OcptFileSelectorManagerExtension on FileSelectorManager {
   /// Open a file selector dialog, and refuse the picked file when its extension is none of
   /// [allowedExtensions], whatever the case it is written in (`.JPG` is accepted by `jpg`).
   ///
+  /// The dialog is handed both spellings of each extension (`jpg` and `JPG`), since some platforms
+  /// build case-sensitive filters from them (a GTK `*.jpg` pattern would hide `P1050262.JPG`).
+  ///
   /// A refused file answers an error status and logs a warning, as the manager's own strict check
   /// does; a cancelled dialog answers a success holding no file.
   Future<ResultWithBoolStatus<XFile>> openSelectorIgnoringCase({
@@ -20,7 +25,7 @@ extension OcptFileSelectorManagerExtension on FileSelectorManager {
     required String label,
   }) async {
     final selection = await openSelector(
-      allowedExtensions: allowedExtensions,
+      allowedExtensions: ocptBothCaseExtensions(allowedExtensions),
       label: label,
       strictOnExtensions: false,
     );
@@ -41,4 +46,37 @@ extension OcptFileSelectorManagerExtension on FileSelectorManager {
 
     return selection;
   }
+
+  /// Open a file selector dialog as [openSelectorIgnoringCase] does, and read the bytes of the
+  /// picked file.
+  ///
+  /// A cancelled dialog answers a success holding no bytes, and a refused or unreadable file an
+  /// error status.
+  Future<ResultWithBoolStatus<Uint8List>> openSelectorAndGetBytesIgnoringCase({
+    required List<String> allowedExtensions,
+    required String label,
+  }) async {
+    final selection = await openSelectorIgnoringCase(
+      allowedExtensions: allowedExtensions,
+      label: label,
+    );
+
+    final file = selection.value;
+    if (!selection.status.isSuccess || file == null) {
+      return ResultWithBoolStatus(status: selection.status);
+    }
+
+    final bytes = await XFileUtilities.getBinaryFileContent(xFile: file);
+    if (bytes == null) {
+      return const ResultWithBoolStatus(status: BoolResultStatus.error);
+    }
+
+    return ResultWithBoolStatus(status: BoolResultStatus.success, value: bytes);
+  }
 }
+
+/// Get [extensions] with the upper-case spelling of each added beside its lower-case one, without
+/// duplicates, in order.
+List<String> ocptBothCaseExtensions(List<String> extensions) => {
+  for (final extension in extensions) ...[extension.toLowerCase(), extension.toUpperCase()],
+}.toList();
