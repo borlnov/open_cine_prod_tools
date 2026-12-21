@@ -599,16 +599,17 @@ the persistence, the project versions, the sync-ready data model and the read-on
   mode's own dock flag off, so that the mode's next opening of that dock is a change the shell sees
   and the drawer opens again; a flag that is on with no drawer showing its side — a mode that
   defaults a dock to open, or a window narrowed from wide — is turned off the same way once the
-  frame is built, and turned back on when the layout is wide again (a restoring that opens no
-  drawer, so that narrowing again repeats the same turn-off), unless a mode or the user opened or
-  closed that dock in between; a mode may answer through the shell's own by-width callbacks instead
-  of its toggle, and leave the dock closed when what it held cannot be shown), full-width on a phone
-  (`ocptIsPhoneWidth`) and, above that (a tablet in portrait), a resizable drawer opened to its
-  dock's own fraction and carrying the same `OcptWorkspaceDockDivider` a persistent column has on
-  its centre-facing edge, so its width is dragged by touch and reuses the very same
-  `OcptWorkspaceDockLayoutController` fraction the landscape columns do. That divider is a 1 px seam
-  carrying a small three-dot grip that reads as grabbable on a tablet where no hover cursor ever
-  appears; the right dock defaults to 0.40 of the row.
+  frame is built, and turned back on when the layout is wide again (a dock opened while the layout
+  is wide is a column and never a drawer, so narrowing again repeats the same turn-off), unless a
+  mode or the user opened or closed that dock in between; a mode may answer through the shell's own
+  by-width callbacks instead of its toggle, and leave the dock closed when what it held cannot be
+  shown), full-width on a phone (`ocptIsPhoneWidth`) and, above that (a tablet in portrait), a
+  resizable drawer opened to its dock's own fraction and carrying the same
+  `OcptWorkspaceDockDivider` a persistent column has on its centre-facing edge, so its width is
+  dragged by touch and reuses the very same `OcptWorkspaceDockLayoutController` fraction the
+  landscape columns do. That divider is a 1 px seam carrying a small three-dot grip that reads as
+  grabbable on a tablet where no hover cursor ever appears; the right dock defaults to 0.40 of the
+  row.
   `OcptWorkspaceModeSwitcher` drops its seven labelled entries for an icon-only
   band, each keeping its label as its tooltip, once the row is narrower than its own labelled band
   (`OcptWorkspaceMode.values.length * _entryWidth`). On a phone (`ocptIsPhoneWidth`) the toolbar

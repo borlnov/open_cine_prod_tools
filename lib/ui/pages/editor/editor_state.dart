@@ -666,6 +666,10 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
   OcptEditorState copyWithRightDockClosed() =>
       copyWith(forceRightDockTabValue: true, forceAutoClosedRightDockTabValue: true);
 
+  /// Copy this state knowing whether the window is at a compact width, [isCompactLayout].
+  OcptEditorState copyWithCompactLayout({required bool isCompactLayout}) =>
+      copyWith(isCompactLayout: isCompactLayout);
+
   /// Copy this state with the right dock closed for want of width, remembering [tab] as the one to
   /// reopen on; the last tab selected is left as it was.
   OcptEditorState copyWithRightDockHiddenByWidth({required OcptEditorRightDockTab tab}) =>

@@ -495,7 +495,7 @@ void main() {
     });
 
     testWidgets(
-      "from a wide window with the dock open keeps it as a drawer, which the scrim closes",
+      "from a wide window with the dock open hides it, and a press on a row opens its drawer",
       (tester) async {
         await mount(tester, 1200);
         await tester.tap(find.text("press a row"));
@@ -503,6 +503,11 @@ void main() {
         expect(find.text("right panel"), findsOneWidget);
 
         tester.view.physicalSize = const Size(700, 900);
+        await tester.pumpAndSettle();
+        expect(find.text("right panel"), findsNothing);
+        expect(find.text("right closed"), findsOneWidget);
+
+        await tester.tap(find.text("press a row"));
         await tester.pumpAndSettle();
         expect(find.text("right panel"), findsOneWidget);
 
@@ -512,6 +517,46 @@ void main() {
         expect(find.text("right closed"), findsOneWidget);
       },
     );
+  });
+
+  group("a dock opened while the window is wide", () {
+    testWidgets("is no drawer once the window narrows, and its next opening is one", (
+      tester,
+    ) async {
+      await mount(tester, 1400);
+      await tester.tap(find.text("press a row"));
+      await tester.pumpAndSettle();
+      expect(find.text("right panel"), findsOneWidget);
+
+      tester.view.physicalSize = const Size(700, 900);
+      await tester.pumpAndSettle();
+      expect(find.text("right panel"), findsNothing);
+      expect(find.text("right closed"), findsOneWidget);
+
+      await tester.tap(find.text("press a row"));
+      await tester.pumpAndSettle();
+      expect(find.text("right panel"), findsOneWidget);
+      await tester.tapAt(const Offset(30, 600));
+      await tester.pumpAndSettle();
+
+      tester.view.physicalSize = const Size(1400, 900);
+      await tester.pumpAndSettle();
+      expect(find.text("right closed"), findsOneWidget);
+    });
+
+    testWidgets("comes back as a column when the window widens again", (tester) async {
+      await mount(tester, 1400);
+      await tester.tap(find.text("press a row"));
+      await tester.pumpAndSettle();
+
+      tester.view.physicalSize = const Size(700, 900);
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(1400, 900);
+      await tester.pumpAndSettle();
+
+      expect(find.text("right open"), findsOneWidget);
+      expect(find.text("right panel"), findsOneWidget);
+    });
   });
 
   group("a wide window", () {

@@ -600,7 +600,7 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
     OcptEditorCompactLayoutChangedEvent event,
     Emitter<OcptEditorState> emitter,
   ) async {
-    emitter(state.copyWith(isCompactLayout: event.isCompact));
+    emitter(state.copyWithCompactLayout(isCompactLayout: event.isCompact));
   }
 
   /// Close the right dock because the window has no room for it, remembering the tab it showed in
