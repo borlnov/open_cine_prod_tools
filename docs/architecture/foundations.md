@@ -103,7 +103,14 @@ the persistence, the project versions, the sync-ready data model and the read-on
   `OcptDiagnosticsManager` keeps the in-app buffer, which its
   own user reads, intact and forwards each entry to its logger: an entry whose text carries one of
   the above passes a `logMessage` without it, and an entry repeating on a timer is `isRoutine`,
-  forwarded at debug.
+  forwarded at debug. The "Diagnostics log" screen lists that buffer and, beside its entries, every
+  warning and error the whole app logs during the session: `OcptDiagnosticsManager` registers an
+  `OcptDiagnosticsExternalLogger` on the logger manager, which hands each such line over as an
+  `application` entry (its level, and the logger it came from, in the line; the first line of the
+  message, never the stack trace, which stays in the file). A line logged under the manager's own
+  `diagnostics` category is skipped, since it is an entry coming back, and a site that records into
+  the buffer does not also log the same event itself: it hands `OcptDiagnosticsManager.log` the
+  stack trace, which goes to the logger alone.
 
 - Routes: `enum OcptRoute with MixinRoute { home, workspace, settings, licenses }` +
   `OcptRouterManager extends AbstractRouterManager<OcptRoute>` (go_router underneath).

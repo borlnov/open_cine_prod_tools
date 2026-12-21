@@ -9,7 +9,8 @@ import 'package:act_dart_utility/act_dart_utility.dart';
 /// is there to let through.
 ///
 /// [allowedExtensions] hold no leading dot, as the file selector's own filter does. A name with no
-/// extension is never allowed, and only the last dot of a dotted name counts (`a.b.JPG` is a `jpg`).
+/// extension is never allowed, and only the last dot of a dotted name counts (`a.b.JPG` is a
+/// `jpg`).
 bool ocptHasAllowedFileExtension(String fileName, List<String> allowedExtensions) {
   final extension = PathUtility.extensionWithoutDot(fileName).toLowerCase();
   if (extension.isEmpty) {

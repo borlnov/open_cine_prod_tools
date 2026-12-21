@@ -17,7 +17,8 @@ import 'package:open_cine_prod_tools/types/ocpt_diagnostics_level.dart';
 
 /// The full, live "Journaux (diagnostic)" list: a window onto `OcptDiagnosticsManager`'s own
 /// device-local ring buffer, so Benoit can see, on each device, what the relay server (when
-/// hosting) and the sync client are doing. Filled by `OcptDiagnosticsPage`, the dedicated
+/// hosting) and the sync client are doing, and every warning and error the app logs.
+/// Filled by `OcptDiagnosticsPage`, the dedicated
 /// diagnostics screen reachable from Settings — every category by default, or narrowed to
 /// [categories] when a caller only cares about some of them.
 ///
@@ -165,7 +166,7 @@ class _OcptDiagnosticsEmptyBody extends StatelessWidget {
   }
 }
 
-/// One log line: `HH:mm:ss · CATEGORY · message`, tinted with [theme]'s own error colour for
+/// One log line (see [_lineText]), tinted with [theme]'s own error colour for
 /// [OcptDiagnosticsLevel.error] and a dimmer, still legible tone for
 /// [OcptDiagnosticsLevel.warning] — [OcptDiagnosticsLevel.info] renders in the ordinary body
 /// colour.
@@ -197,10 +198,18 @@ class _OcptDiagnosticsLine extends StatelessWidget {
   );
 }
 
-/// Get one [entry]'s own text: `HH:mm:ss · CATEGORY · message`.
+/// Get one [entry]'s own text: `HH:mm:ss · CATEGORY · message`, or, for a warning or an error the
+/// app logged, `HH:mm:ss · APPLICATION · WARNING · logger · message`: its level, and the logger it
+/// came from when it names one.
 String _lineText(OcptDiagnosticsEntry entry) {
   final time = intl.DateFormat('HH:mm:ss').format(entry.time.toLocal());
   final category = entry.category.name.toUpperCase();
+  if (entry.category != OcptDiagnosticsCategory.application) {
+    return "$time · $category · ${entry.message}";
+  }
 
-  return "$time · $category · ${entry.message}";
+  final source = entry.source;
+
+  return "$time · $category · ${entry.level.name.toUpperCase()} · "
+      "${source == null ? "" : "$source · "}${entry.message}";
 }

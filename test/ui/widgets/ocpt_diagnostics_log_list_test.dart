@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_diagnostics_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/types/ocpt_diagnostics_category.dart';
+import 'package:open_cine_prod_tools/types/ocpt_diagnostics_level.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_diagnostics_log_list.dart';
 
 /// Wraps [child] with the app theme and the localization delegates so `Tr.of` lookups resolve,
@@ -83,6 +84,21 @@ void main() {
       expect(find.textContaining('in sync'), findsOneWidget);
       expect(find.textContaining('HOSTING'), findsOneWidget);
       expect(find.textContaining('SYNC'), findsOneWidget);
+    });
+
+    testWidgets('shows the level and the logger of an entry the app logged', (tester) async {
+      manager.recordLogged(
+        level: OcptDiagnosticsLevel.warning,
+        message: 'no such file',
+        source: 'resources',
+      );
+
+      await tester.pumpWidget(_wrap(const OcptDiagnosticsLogList()));
+
+      expect(
+        find.textContaining('APPLICATION · WARNING · resources · no such file'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('filters entries down to the given categories', (tester) async {

@@ -25,20 +25,27 @@ class OcptDiagnosticsEntry extends Equatable {
   /// This entry's own short, human-readable text.
   final String message;
 
+  /// The logger an [OcptDiagnosticsCategory.application] entry was logged by (its categories,
+  /// joined by `/`), or null for an entry recorded by the sync and hosting call sites, and for a
+  /// log line that names none.
+  final String? source;
+
   /// Class constructor
   const OcptDiagnosticsEntry({
     required this.time,
     required this.category,
     required this.level,
     required this.message,
+    this.source,
   });
 
   /// Get a string representation of the object, useful for debugging and logging.
   @override
   String toString() =>
-      "OcptDiagnosticsEntry(time: $time, category: $category, level: $level, message: $message)";
+      "OcptDiagnosticsEntry(time: $time, category: $category, level: $level, message: $message, "
+      "source: $source)";
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [time, category, level, message];
+  List<Object?> get props => [time, category, level, message, source];
 }

@@ -590,12 +590,12 @@ class OcptRelayHostManager extends AbsWithLifeCycle {
   Future<void> _failStart(Object error, StackTrace? stackTrace) async {
     final cause = error is OcptSyncTransportFailure ? error.error : error;
     await _teardown();
-    _logger.e('Could not start hosting project: ${cause.runtimeType}', null, stackTrace);
     OcptDiagnosticsManager.log(
       category: OcptDiagnosticsCategory.hosting,
       level: OcptDiagnosticsLevel.error,
       message: 'could not start hosting: $error',
       logMessage: 'could not start hosting: ${cause.runtimeType}',
+      stackTrace: stackTrace,
     );
     _setState(OcptRelayHostFailed('Could not start hosting: $error'));
   }
