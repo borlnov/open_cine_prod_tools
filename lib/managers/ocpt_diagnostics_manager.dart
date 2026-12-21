@@ -27,15 +27,15 @@ class OcptDiagnosticsManagerBuilder extends AbsLifeCycleFactory<OcptDiagnosticsM
   Iterable<Type> dependsOn() => [LoggerManager];
 }
 
-/// A device-local diagnostics buffer — the last [ocptDiagnosticsBufferCap]
-/// [OcptDiagnosticsEntry] records, oldest first — so Benoit can see, on each device, what the
-/// relay server (when hosting) and the sync client are doing, and every warning and error the rest
-/// of the app logs during the session (an [OcptDiagnosticsExternalLogger] registered on the logger
-/// manager feeds them in, as [OcptDiagnosticsCategory.application] entries). Debugging why one PC's
-/// hosting stops the moment a phone joins needs to see both sides at once, and neither a hosting laptop
-/// nor a joining phone on set has a real log file within reach. `OcptDiagnosticsLogList` is the
-/// in-app "Journaux (diagnostic)" section reading it, placed where the hosting and joining actions
-/// themselves live, so each device shows its own logs.
+/// A device-local diagnostics buffer — the last [ocptDiagnosticsBufferCap] [OcptDiagnosticsEntry]
+/// records, oldest first — so Benoit can see, on each device, what the relay server (when hosting)
+/// and the sync client are doing, and every warning and error the rest of the app logs during the
+/// session (an [OcptDiagnosticsExternalLogger] registered on the logger manager feeds them in, as
+/// [OcptDiagnosticsCategory.application] entries). Debugging why one PC's hosting stops the moment
+/// a phone joins needs to see both sides at once, and neither a hosting laptop nor a joining phone
+/// on set has a real log file within reach. `OcptDiagnosticsLogList` is the in-app "Journaux
+/// (diagnostic)" section reading it, placed where the hosting and joining actions themselves live,
+/// so each device shows its own logs.
 ///
 /// Every call site that records into this buffer goes through the guarded [log] convenience
 /// rather than resolving this manager directly — exactly `OcptSyncSession._logWarning`'s own
