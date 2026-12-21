@@ -335,7 +335,8 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
   /// mode or the user opened it, so what follows is theirs.
   final Set<_OcptCompactDrawerSide> _sidesToRestore = {};
 
-  /// Whether the last build was at a compact width, read by [_syncDockFlags] after the frame.
+  /// Whether the last layout was at a compact width, read by [didUpdateWidget] and, after the
+  /// frame, by [_syncDockFlags].
   bool _isCompactLayout = false;
 
   /// Whether a [_syncDockFlags] call is already scheduled for the end of the frame.
@@ -347,6 +348,8 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
     super.didUpdateWidget(oldWidget);
 
     // A dock opened from now on is the mode's or the user's own doing: forget any restoring owed.
+    // The shell's own restoring flips a flag on too, which is harmless: [_syncDockFlags] forgets
+    // the side before it calls the mode.
     if (!oldWidget.isLeftDockOpen && widget.isLeftDockOpen) {
       _sidesToRestore.remove(_OcptCompactDrawerSide.left);
     }
@@ -397,6 +400,11 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
       // [_OcptWorkspaceDocksRow]).
       final isCompact = ocptIsCompactWidth(constraints.maxWidth);
       _isCompactLayout = isCompact;
+      // A drawer is a compact presentation: once wide, the docks are columns and none is left
+      // open, so that narrowing again finds the flags on with no drawer showing.
+      if (!isCompact) {
+        _compactDrawer = _OcptCompactDrawerSide.none;
+      }
       _scheduleDockSync();
 
       return Column(

@@ -519,6 +519,49 @@ void main() {
     );
   });
 
+  group("a drawer opened at a compact width", () {
+    testWidgets("is no drawer when the window narrows again after a widening", (tester) async {
+      await mount(tester, 700);
+      await tester.tap(find.text("press a sequence"));
+      await tester.pumpAndSettle();
+      expect(find.text("left panel"), findsOneWidget);
+
+      tester.view.physicalSize = const Size(1400, 900);
+      await tester.pumpAndSettle();
+      expect(find.text("left open"), findsOneWidget);
+      await tester.tap(find.text("press a row"));
+      await tester.pumpAndSettle();
+      expect(find.text("right panel"), findsOneWidget);
+
+      tester.view.physicalSize = const Size(700, 900);
+      await tester.pumpAndSettle();
+      expect(find.text("left panel"), findsNothing);
+      expect(find.text("right panel"), findsNothing);
+      expect(find.text("left closed"), findsOneWidget);
+      expect(find.text("right closed"), findsOneWidget);
+
+      tester.view.physicalSize = const Size(1400, 900);
+      await tester.pumpAndSettle();
+      expect(find.text("left panel"), findsOneWidget);
+      expect(find.text("right panel"), findsOneWidget);
+    });
+
+    testWidgets("does not come back over the centre for the right dock either", (tester) async {
+      await mount(tester, 700);
+      await tester.tap(find.text("press a row"));
+      await tester.pumpAndSettle();
+      expect(find.text("right panel"), findsOneWidget);
+
+      tester.view.physicalSize = const Size(1400, 900);
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(700, 900);
+      await tester.pumpAndSettle();
+
+      expect(find.text("right panel"), findsNothing);
+      expect(find.text("right closed"), findsOneWidget);
+    });
+  });
+
   group("a dock opened while the window is wide", () {
     testWidgets("is no drawer once the window narrows, and its next opening is one", (
       tester,

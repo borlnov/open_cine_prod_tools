@@ -38,8 +38,9 @@ class _OcptEditorWidthReporterState extends State<OcptEditorWidthReporter> {
   void didChangeDependencies() {
     super.didChangeDependencies();
 
-    // The window width (MediaQuery), where the shell reads its own constraints: they agree, as the
-    // shell spans the whole window.
+    // The window width (MediaQuery), where the shell reads its own constraints: they agree unless
+    // system insets narrow the shell (every route sits in a SafeArea), which does not happen on
+    // the platforms the app runs on today.
     final isCompact = ocptIsCompactWidth(MediaQuery.sizeOf(context).width);
     if (isCompact == _isCompact) {
       return;
