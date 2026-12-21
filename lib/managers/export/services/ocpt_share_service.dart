@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/types/ocpt_share_status.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -17,8 +18,11 @@ import 'package:share_plus/share_plus.dart';
 /// it can be replaced by a test double — exactly as `OcptSaveLocationService` is for the native
 /// save dialog.
 class OcptShareService extends AbsOcptService {
+  /// The call showing the share sheet, or null for `share_plus`'s own (a test hands another in).
+  final Future<ShareResult> Function(ShareParams params)? _share;
+
   /// Class constructor
-  const OcptShareService({required super.logger});
+  const OcptShareService({required super.logger, this._share});
 
   /// Resolve a writable, per-run temporary directory the share sheet's own files are staged into.
   Future<Directory> temporaryDirectory() => getTemporaryDirectory();
@@ -30,18 +34,24 @@ class OcptShareService extends AbsOcptService {
   /// one down from the tapped `Export` control's own `RenderBox` (a manager sees no
   /// `BuildContext`). It is ignored, and safe to leave null, on every other platform.
   ///
-  /// Returns whether the share sheet was shown — an exception is caught, logged and reported as
-  /// false, exactly like the manager's own writes.
-  Future<bool> shareFiles({required List<String> paths, Rect? sharePositionOrigin}) async {
-    var isShown = false;
+  /// Answers [OcptShareStatus.shared] when the platform says the share went through or cannot say
+  /// (`unavailable`), [OcptShareStatus.dismissed] when the user closed the sheet, and
+  /// [OcptShareStatus.failed] when the call raised — logged, exactly like the manager's own writes.
+  Future<OcptShareStatus> shareFiles({
+    required List<String> paths,
+    Rect? sharePositionOrigin,
+  }) async {
+    OcptShareStatus status;
     try {
-      await SharePlus.instance.share(
+      final result = await (_share ?? SharePlus.instance.share)(
         ShareParams(
           files: [for (final path in paths) XFile(path)],
           sharePositionOrigin: sharePositionOrigin,
         ),
       );
-      isShown = true;
+      status = result.status == ShareResultStatus.dismissed
+          ? OcptShareStatus.dismissed
+          : OcptShareStatus.shared;
     } catch (error, stackTrace) {
       logger.e(
         "A problem occurred when tried to share ${paths.length} file(s), error: "
@@ -49,8 +59,9 @@ class OcptShareService extends AbsOcptService {
         null,
         stackTrace,
       );
+      status = OcptShareStatus.failed;
     }
 
-    return isShown;
+    return status;
   }
 }

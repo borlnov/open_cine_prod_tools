@@ -492,6 +492,10 @@ class FakeScheduleExportManager extends OcptExportManager {
       for (final pair in documents) pair.screenplayId: pair.document.sourceText,
     };
 
+    if (returnsFailedOutcome) {
+      return const OcptExportFailed();
+    }
+
     if (sidesFails) {
       throw StateError("sides export intentionally failed for the test");
     }

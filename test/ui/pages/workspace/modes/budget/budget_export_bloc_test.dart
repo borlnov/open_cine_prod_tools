@@ -455,9 +455,11 @@ void main() {
           fileTypeLabel: "PDF document",
         ),
       );
-      final state = await waitForState(exportBloc, (state) => state.ioNotice != null);
+      await waitForState(exportBloc, (state) => state.ioNotice != null);
+      // Let any later notice land: the failure must be the last one told.
+      await Future<void>.delayed(const Duration(milliseconds: 50));
 
-      expect(state.ioNotice?.kind, OcptBudgetIoNoticeKind.exportFailed);
+      expect(exportBloc.state.ioNotice?.kind, OcptBudgetIoNoticeKind.exportFailed);
 
       await exportBloc.close();
 

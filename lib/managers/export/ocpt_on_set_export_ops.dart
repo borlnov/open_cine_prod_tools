@@ -19,8 +19,8 @@ abstract final class OcptOnSetExportOps {
   /// [labels] carries every localized string the document holds, the file name's suffix included,
   /// and [fileTypeLabel] the one the native dialog needs: this manager has no `Tr` of its own. It
   /// is a **single** file, through `pickSaveLocation`. Returns the write funnel's own outcome, or
-  /// null if the user cancelled or the save failed (failures are logged; the OS dialog already
-  /// reported a cancellation to the user).
+  /// null if the user cancelled the dialog, or
+  /// [OcptExportFailed] if the file could not be written (logged).
   static Future<OcptExportOutcome?> exportScriptReport({
     required OcptScriptReport report,
     required OcptPageSetup pageSetup,

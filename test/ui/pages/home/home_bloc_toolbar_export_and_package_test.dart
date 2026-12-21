@@ -324,7 +324,8 @@ void main() {
       expect(report.projectName, "Les Vagues");
       expect(report.skippedAssets, isEmpty);
       expect(File(report.projectFilePath).existsSync(), isTrue);
-      expect(fileSelectorManager.lastAllowedExtensions, ["ocptz"]);
+      // The dialog is handed both spellings of the extension.
+      expect(fileSelectorManager.lastAllowedExtensions, ["ocptz", "OCPTZ"]);
       expect(saveLocationService.lastDirectoryConfirmButtonText, "Import here");
       expect(
         projectsManager.currentProject,

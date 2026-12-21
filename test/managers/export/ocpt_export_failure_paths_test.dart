@@ -12,7 +12,9 @@ import 'package:open_cine_prod_tools/managers/export/services/ocpt_export_write_
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_save_location_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_share_service.dart';
 import 'package:open_cine_prod_tools/models/ocpt_export_outcome.dart';
+import 'package:open_cine_prod_tools/types/ocpt_share_status.dart';
 import 'package:path/path.dart' as p;
+import 'package:share_plus/share_plus.dart';
 
 import 'ocpt_export_manager_test_doubles.dart';
 
@@ -133,11 +135,38 @@ void main() {
     expect(path, isNull);
   });
 
-  test("a share sheet that cannot be shown is answered as false", () async {
-    const service = OcptShareService(logger: SilentLogger());
+  group("the share sheet", () {
+    OcptShareService serviceOfResult(Future<ShareResult> Function(ShareParams) share) =>
+        OcptShareService(logger: const SilentLogger(), share: share);
 
-    final isShown = await service.shareFiles(paths: [p.join(tempDir.path, "a.pdf")]);
+    const paths = ["a.pdf"];
 
-    expect(isShown, isFalse);
+    test("a share the user went through with is answered as shared", () async {
+      final service = serviceOfResult(
+        (params) async => const ShareResult("done", ShareResultStatus.success),
+      );
+
+      expect(await service.shareFiles(paths: paths), OcptShareStatus.shared);
+    });
+
+    test("a platform that cannot say what happened is answered as shared", () async {
+      final service = serviceOfResult((params) async => ShareResult.unavailable);
+
+      expect(await service.shareFiles(paths: paths), OcptShareStatus.shared);
+    });
+
+    test("a sheet the user closed is answered as dismissed", () async {
+      final service = serviceOfResult(
+        (params) async => const ShareResult("", ShareResultStatus.dismissed),
+      );
+
+      expect(await service.shareFiles(paths: paths), OcptShareStatus.dismissed);
+    });
+
+    test("a sheet that cannot be shown is answered as failed", () async {
+      final service = serviceOfResult((params) async => throw StateError("no sheet"));
+
+      expect(await service.shareFiles(paths: paths), OcptShareStatus.failed);
+    });
   });
 }

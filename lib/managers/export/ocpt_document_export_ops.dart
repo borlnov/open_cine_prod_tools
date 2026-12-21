@@ -48,9 +48,9 @@ abstract final class OcptDocumentExportOps {
   /// is the selected episode's own tag, resolved by the caller (this manager has no `Tr` of its
   /// own) and present only while the open project holds more than one episode — a screenplay is one
   /// episode's own text, so two episodes exported into the same folder must not silently overwrite
-  /// one another (issue #55, ADR 0019). Returns the write funnel's own outcome, or null if the user
-  /// cancelled or the save failed (failures are logged; the OS dialog already reported a
-  /// cancellation to the user).
+  /// one another (issue #55, ADR 0019). Returns the write funnel's own outcome,
+  /// or null if the user cancelled the dialog, or
+  /// [OcptExportFailed] if the file could not be written (logged).
   static Future<OcptExportOutcome?> exportFountain({
     required String fountainText,
     required String projectName,
@@ -77,8 +77,8 @@ abstract final class OcptDocumentExportOps {
   /// is the selected episode's own tag, resolved by the caller (this manager has no `Tr` of its
   /// own) and present only while the open project holds more than one episode — see
   /// [exportFountain]'s own doc comment for why. Returns the write funnel's own outcome, or null if
-  /// the user cancelled or the save failed (failures are logged; the OS dialog already reported a
-  /// cancellation to the user).
+  /// the user cancelled the dialog, or
+  /// [OcptExportFailed] if the file could not be written (logged).
   static Future<OcptExportOutcome?> exportPdf({
     required FountainDocument document,
     required OcptPageSetup pageSetup,
@@ -119,8 +119,8 @@ abstract final class OcptDocumentExportOps {
   /// passed to the native dialog's type filter — this manager has no `Tr` of its own. [episodeTag]
   /// is the selected episode's own tag, resolved by the caller and present only while the open
   /// project holds more than one episode — see [exportFountain]'s own doc comment for why. Returns
-  /// the write funnel's own outcome, or null if the user cancelled or the save failed (failures are
-  /// logged; the OS dialog already reported a cancellation to the user).
+  /// the write funnel's own outcome, or null if the user cancelled the dialog, or
+  /// [OcptExportFailed] if the file could not be written (logged).
   static Future<OcptExportOutcome?> exportShotListXlsx({
     required OcptShotListSnapshot snapshot,
     required OcptShotListXlsxLabels labels,
@@ -151,8 +151,8 @@ abstract final class OcptDocumentExportOps {
   /// needs — this manager has no `Tr` of its own. [episodeTag] is the selected episode's own tag,
   /// resolved by the caller and present only while the open project holds more than one episode —
   /// see [exportFountain]'s own doc comment for why. Returns the write funnel's own outcome, or
-  /// null if the user cancelled or the save failed (failures are logged; the OS dialog already
-  /// reported a cancellation to the user).
+  /// null if the user cancelled the dialog, or
+  /// [OcptExportFailed] if the file could not be written (logged).
   static Future<OcptExportOutcome?> exportScenarioCoverage({
     required FountainDocument document,
     required String screenplayText,
@@ -205,8 +205,8 @@ abstract final class OcptDocumentExportOps {
   /// holds and [fileTypeLabel] the one the native dialog needs — this manager has no `Tr` of its
   /// own. [episodeTag] is the selected episode's own tag, present only while the open project
   /// holds more than one episode — see [exportFountain]'s own doc comment for why. Returns the
-  /// write funnel's own outcome, or null if the user cancelled or the save failed (failures are
-  /// logged; the OS dialog already reported a cancellation to the user).
+  /// write funnel's own outcome, or null if the user cancelled the dialog, or
+  /// [OcptExportFailed] if the file could not be written (logged).
   static Future<OcptExportOutcome?> exportStoryboard({
     required OcptShotListSnapshot snapshot,
     required OcptStoryboardSnapshot storyboardSnapshot,
@@ -257,8 +257,8 @@ abstract final class OcptDocumentExportOps {
   /// the native dialog needs — this manager has no `Tr` of its own. [episodeTag] is the selected
   /// episode's own tag, present only while the open project holds more than one episode — see
   /// [exportFountain]'s own doc comment for why. Returns the write funnel's own outcome, or null if
-  /// the user cancelled or the save failed (failures are logged; the OS dialog already reported a
-  /// cancellation to the user).
+  /// the user cancelled the dialog, or
+  /// [OcptExportFailed] if the file could not be written (logged).
   static Future<OcptExportOutcome?> exportFloorPlans({
     required OcptShotListSnapshot snapshot,
     required OcptFloorPlanSnapshot floorPlanSnapshot,
@@ -297,8 +297,9 @@ abstract final class OcptDocumentExportOps {
   ///
   /// [labels] carries every localized string the four sheets themselves hold, and [fileTypeLabel]
   /// is the localized label passed to the native dialog's type filter — this manager has no `Tr`
-  /// of its own. Returns the write funnel's own outcome, or null if the user cancelled or the save
-  /// failed (failures are logged; the OS dialog already reported a cancellation to the user).
+  /// of its own. Returns the write funnel's own outcome,
+  /// or null if the user cancelled the dialog, or
+  /// [OcptExportFailed] if the file could not be written (logged).
   static Future<OcptExportOutcome?> exportResourcesXlsx({
     required OcptResourcesSnapshot snapshot,
     required OcptResourcesXlsxLabels labels,
@@ -326,8 +327,8 @@ abstract final class OcptDocumentExportOps {
   /// native dialog needs — this manager has no `Tr` of its own. [exportDate] is resolved by the
   /// caller, exactly as the schedule mode's own PDF exports resolve theirs, so a test can pin it
   /// rather than race a midnight rollover. Returns the write funnel's own outcome, or null if the
-  /// user cancelled or the save failed (failures are logged; the OS dialog already reported a
-  /// cancellation to the user).
+  /// user the user cancelled the dialog, or
+  /// [OcptExportFailed] if the file could not be written (logged).
   static Future<OcptExportOutcome?> exportContactList({
     required OcptResourcesSnapshot snapshot,
     required OcptPageSetup pageSetup,
@@ -369,8 +370,8 @@ abstract final class OcptDocumentExportOps {
   /// this manager has no `Tr` of its own. [episodeTag] is the selected episode's own tag, resolved
   /// by the caller and present only while the open project holds more than one episode — see
   /// [exportFountain]'s own doc comment for why. Returns the write funnel's own outcome, or null if
-  /// the user cancelled or the save failed (failures are logged; the OS dialog already reported a
-  /// cancellation to the user).
+  /// the user cancelled the dialog, or
+  /// [OcptExportFailed] if the file could not be written (logged).
   static Future<OcptExportOutcome?> exportBreakdownSheets({
     required FountainDocument document,
     required OcptBreakdownSnapshot snapshot,
@@ -421,8 +422,8 @@ abstract final class OcptDocumentExportOps {
   /// the caller and present only while the open project holds more than one episode — see
   /// [exportFountain]'s own doc comment for why. Unlike the breakdown sheets, this export takes no
   /// options dialog: there is nothing to ask before writing it out. Returns the write funnel's own
-  /// outcome, or null if the user cancelled or the save failed (failures are logged; the OS dialog
-  /// already reported a cancellation to the user).
+  /// outcome, or null if the user cancelled the dialog, or
+  /// [OcptExportFailed] if the file could not be written (logged).
   static Future<OcptExportOutcome?> exportBreakdownXlsx({
     required FountainDocument document,
     required OcptBreakdownSnapshot snapshot,

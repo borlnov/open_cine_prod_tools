@@ -163,7 +163,7 @@ class OcptBreakdownExportBloc
       // The user cancelled the save dialog (a null outcome): nothing is reported.
       if (outcome != null) {
         if (outcome is OcptExportFailed) {
-          // The manager already logged why the workbook could not be built.
+          // The manager already logged why the file could not be built or written.
           emitter(
             state.copyWithIoNotice(
               ioNotice: const OcptBreakdownIoNotice(

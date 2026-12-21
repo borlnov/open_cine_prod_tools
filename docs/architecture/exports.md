@@ -195,7 +195,11 @@ sit.
   The five XLSX services answer their workbook as a `ResultWithStatus<OcptXlsxExportStatus,
   Uint8List>` rather than throwing when `excel_community` cannot encode it; the manager logs that
   and answers a third outcome, `OcptExportFailed`, before any save dialog opens, and the write
-  funnel answers the same outcome when the file cannot be written or shared. Each mode's bloc
+  funnel answers the same outcome when the file cannot be written or when the share
+  sheet cannot be shown. `OcptShareService.shareFiles` answers an `OcptShareStatus`: `shared` (also
+  when the platform cannot say what the user did, `ShareResultStatus.unavailable`, rather than
+  calling it a failure), `dismissed` (a null outcome, a silent cancellation) or `failed`. A
+  call sheet run and the project package read the same status. Each mode's bloc
   words it with its own failed-export notice (every one says to check the file is not open in
   another application), where
   a null stays a silent cancellation.

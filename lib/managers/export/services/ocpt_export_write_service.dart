@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/models/ocpt_call_sheet_export_result.dart';
 import 'package:open_cine_prod_tools/models/ocpt_export_outcome.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_plan_snapshot.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_day_convocation.dart';
+import 'package:open_cine_prod_tools/types/ocpt_share_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_xlsx_export_status.dart';
 import 'package:path/path.dart' as p;
 
@@ -117,9 +118,9 @@ class OcptExportWriteService extends AbsOcptService {
   /// [OcptShareService.temporaryDirectory] and hands that file to `shareService`, anchored at
   /// [shareAnchor].
   ///
-  /// Returns [OcptExportShared] once the share sheet was shown, null if the user dismissed it, or
-  /// [OcptExportFailed] if the temporary file could not be written or the share sheet itself could
-  /// not be shown (logged, exactly like the desktop write).
+  /// Returns [OcptExportShared] once the share went through (or the platform cannot say), null if
+  /// the user dismissed the share sheet, or [OcptExportFailed] if the temporary file could not be
+  /// written or the share sheet itself could not be shown (logged, exactly like the desktop write).
   Future<OcptExportOutcome?> shareBytes({
     required String fileName,
     required Uint8List bytes,
@@ -135,10 +136,14 @@ class OcptExportWriteService extends AbsOcptService {
         paths: [path],
         sharePositionOrigin: shareAnchor,
       );
-      if (shared) {
+      outcome = switch (shared) {
+        OcptShareStatus.shared => const OcptExportShared(),
+        OcptShareStatus.dismissed => null,
+        OcptShareStatus.failed => const OcptExportFailed(),
+      };
+      if (outcome is OcptExportShared) {
         logger.i("An export was handed to the share sheet");
       }
-      outcome = shared ? const OcptExportShared() : null;
     } catch (error, stackTrace) {
       logger.e(
         "A problem occurred when tried to share a file, error: ${error.runtimeType}",
@@ -191,6 +196,8 @@ class OcptExportWriteService extends AbsOcptService {
   /// together, in the one gesture, anchored at [shareAnchor] — rather than leaving them sitting in
   /// the temporary folder [resolveCallSheetFolder] wrote them into. A no-op on desktop, and when
   /// [written] is empty (nothing came out of the run to share).
+  /// A share the user dismissed, or that could not be shown, leaves the result as not shared: the
+  /// files stay in the folder the result names.
   Future<OcptCallSheetExportResult> finishCallSheetExport({
     required String folderPath,
     required List<String> written,
@@ -199,10 +206,11 @@ class OcptExportWriteService extends AbsOcptService {
   }) async {
     var wasShared = false;
     if (platformManager.isMobile && written.isNotEmpty) {
-      wasShared = await _shareService.shareFiles(
+      final status = await _shareService.shareFiles(
         paths: [for (final fileName in written) p.join(folderPath, fileName)],
         sharePositionOrigin: shareAnchor,
       );
+      wasShared = status == OcptShareStatus.shared;
     }
 
     return OcptCallSheetExportResult(

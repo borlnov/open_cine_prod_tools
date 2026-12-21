@@ -437,6 +437,24 @@ void main() {
       await bloc.close();
     });
 
+    test("a sides PDF that could not be written ends on the failed notice", () async {
+      final fixture = await writePlacedShot();
+      final exportManager = FakeScheduleExportManager()..returnsFailedOutcome = true;
+      final bloc = buildBloc();
+      await waitForState(bloc, (state) => !state.isLoading);
+      final exportBloc = buildExportBloc(bloc, exportManager: exportManager);
+
+      exportBloc.add(requestFor(fixture.dayId));
+      await waitForExportState(exportBloc, (state) => state.ioNotice != null);
+      // Let any later notice land: the failure must be the last one told.
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(exportBloc.state.ioNotice?.kind, OcptScheduleIoNoticeKind.exportFailed);
+
+      await exportBloc.close();
+      await bloc.close();
+    });
+
     test(
       "a day playing two episodes hands the manager both episodes' documents, in episode order",
       () async {

@@ -525,6 +525,9 @@ void main() {
       bloc,
       (state) => state.ioNotice?.kind == OcptEditorIoNoticeKind.pdfExportFailed,
     );
+    // Let any later notice land: the failure must be the last one told.
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(bloc.state.ioNotice?.kind, OcptEditorIoNoticeKind.pdfExportFailed);
     expect(failedState.ioNotice?.path, isNull);
 
     await bloc.close();
