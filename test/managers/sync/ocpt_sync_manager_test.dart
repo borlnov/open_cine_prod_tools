@@ -32,6 +32,40 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
+/// A relay transport that opens no socket and notes what the manager asks of it on a return.
+class _RecordingRelayStorage extends OcptRelayRemoteStorage {
+  /// How many times the events socket was asked to reconnect.
+  int reconnectCount = 0;
+
+  /// The presence payloads sent.
+  final List<String> sentPresence = [];
+
+  /// Emit nothing, opening no socket.
+  @override
+  Stream<void> get newWorkStream => const Stream.empty();
+
+  /// Emit nothing, opening no socket.
+  @override
+  Stream<String> get presenceStream => const Stream.empty();
+
+  /// Class constructor
+  _RecordingRelayStorage()
+    : super(
+        logger: const SilentLogger(),
+        relayBaseUri: Uri.https('relay.example.org'),
+        projectId: 'project-1',
+        token: 'token-1',
+      );
+
+  /// Note the payload.
+  @override
+  void sendPresence(String opaquePayload) => sentPresence.add(opaquePayload);
+
+  /// Count the request instead of opening a socket.
+  @override
+  void reconnectEventsSocket() => reconnectCount++;
+}
+
 /// An app life cycle manager whose states a test pushes through [emit], with no widgets binding
 /// underneath it.
 class _FakeAppLifeCycleManager extends AppLifeCycleManager {
@@ -252,6 +286,27 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       expect(changesetService.syncOnceCalls, 2);
+    });
+
+    test('coming back reconnects the relay socket and sends a heartbeat', () async {
+      final relay = _RecordingRelayStorage();
+      addTearDown(relay.dispose);
+      await manager.startSyncSession(
+        projectId: 'project-2',
+        database: database,
+        deviceId: 'device-1',
+        relayId: 'relay-2',
+        storage: relay,
+      );
+      final heartbeatsBefore = relay.sentPresence.length;
+
+      lifeCycle
+        ..emit(AppLifecycleState.paused)
+        ..emit(AppLifecycleState.resumed);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(relay.reconnectCount, 1);
+      expect(relay.sentPresence.length, heartbeatsBefore + 1);
     });
 
     test('a window merely losing focus leaves the sync alone', () async {

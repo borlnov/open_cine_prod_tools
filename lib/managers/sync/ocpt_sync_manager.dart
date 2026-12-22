@@ -10,7 +10,6 @@ import 'package:act_dart_value_keeper/act_dart_value_keeper.dart';
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:act_life_cycle/act_life_cycle.dart';
 import 'package:act_logger_manager/act_logger_manager.dart';
-import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
@@ -20,7 +19,9 @@ import 'package:open_cine_prod_tools/managers/sync/ocpt_applied_changes_pipe.dar
 import 'package:open_cine_prod_tools/managers/sync/ocpt_asset_transfer_hub.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_pending_edits_registry.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_file_probe_ops.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_foreground_recovery.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_join_ops.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_repoint_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_conflict_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_consistency_service.dart';
@@ -131,12 +132,12 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// registered one when this manager starts (and to do without when there is none).
   final AppLifeCycleManager? _appLifeCycleManager;
 
-  /// The subscription to the app's life cycle, open from [initLifeCycle] to [disposeLifeCycle].
-  StreamSubscription<AppLifecycleState?>? _lifeCycleSubscription;
-
-  /// Whether the app went to the background since it was last in the foreground: only a return
-  /// after that one recovers the sync, since a window merely losing focus leaves the socket alive.
-  bool _wasBackgrounded = false;
+  /// Tells when the app is back after the background, open from [initLifeCycle] to
+  /// [disposeLifeCycle].
+  late final OcptSyncForegroundRecovery _foregroundRecovery = OcptSyncForegroundRecovery(
+    appLifeCycleManager: _appLifeCycleManager,
+    onReturned: _recoverSession,
+  );
 
   /// This project's current presence service, or null when none is running — see
   /// [startSyncSession].
@@ -364,9 +365,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
     await changesetService.initLifeCycle();
     await snapshotService.initLifeCycle();
     await _pairingService?.initLifeCycle();
-    _lifeCycleSubscription = (_appLifeCycleManager ?? _registeredLifeCycleManager())
-        ?.lifeCycleStream
-        .listen(_onLifeCycleChanged);
+    _foregroundRecovery.start();
 
     _logger.i("The sync manager started");
   }
@@ -546,67 +545,34 @@ class OcptSyncManager extends AbsWithLifeCycle {
     required Uri relayBaseUri,
     required String enrolmentSecret,
     required String deviceId,
-  }) async {
-    final pairing = await pairingService.loadPairing(database: database, projectId: projectId);
-    if (pairing == null) {
-      // Re-pointing only ever moves an already-paired project to a new relay; pairing a new one is
-      // [pairProjectToRelay]'s job.
-      return const StatusWithExtraInfo(status: OcptSyncFlowStatus.notPaired);
-    }
-    final token = pairing.token;
-
-    await pairingService.savePairing(
-      database: database,
-      projectId: projectId,
-      relayBaseUri: relayBaseUri,
-      token: token,
-    );
-
-    final newPairing = OcptProjectPairing(relayBaseUri: relayBaseUri, token: token);
-    final relayId = relayIdFor(newPairing);
-    final storage = openRelayRemoteStorage(newPairing, projectId, enrolmentSecret: enrolmentSecret);
-
-    final pushed = await changesetService.pushLocalEdits(
-      database: database,
-      storage: storage,
-      relayId: relayId,
-      deviceId: deviceId,
-    );
-    if (!pushed.status.isSuccess) {
-      return StatusWithExtraInfo(
-        status: OcptSyncJoinOps.flowStatusOf(pushed.status),
-        extraInfo: pushed.extraInfo,
-      );
-    }
-
-    final sequenceUpTo = await changesetService.appliedSequence(
-      database: database,
-      relayId: relayId,
-    );
-    final published = await publishSnapshot(
+  }) => OcptSyncRepointOps.repoint(
+    pairingService: pairingService,
+    changesetService: changesetService,
+    database: database,
+    projectId: projectId,
+    relayBaseUri: relayBaseUri,
+    enrolmentSecret: enrolmentSecret,
+    deviceId: deviceId,
+    relayIdOf: relayIdFor,
+    openStorage: (pairing) =>
+        openRelayRemoteStorage(pairing, projectId, enrolmentSecret: enrolmentSecret),
+    publishSnapshot: (storage, sequenceUpTo) => publishSnapshot(
       storage: storage,
       projectFilePath: projectFilePath,
       projectName: projectName,
       appVersion: appVersion,
       sequenceUpTo: sequenceUpTo,
-    );
-    if (!published.status.isSuccess) {
-      return published;
-    }
-
-    await startSyncSession(
+    ),
+    startSession: (storage, relayId) => startSyncSession(
       projectId: projectId,
       database: database,
       deviceId: deviceId,
       relayId: relayId,
       storage: storage,
       projectFilePath: projectFilePath,
-    );
-
-    _logger.i("A project was re-pointed at another relay: $projectId");
-
-    return const StatusWithExtraInfo(status: OcptSyncFlowStatus.ok);
-  }
+    ),
+    logger: _logger,
+  );
 
   /// Package the project at [projectFilePath] as a snapshot and upload it to [storage].
   ///
@@ -963,37 +929,6 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// nothing when no presence service is running.
   void updatePresenceMode(OcptWorkspaceMode mode) => _presenceService?.updateMode(mode);
 
-  /// Get the registered [AppLifeCycleManager], or null when there is none, as in a test that
-  /// registers no manager at all.
-  AppLifeCycleManager? _registeredLifeCycleManager() {
-    if (AbsGlobalManager.instance == null || !globalGetIt().isRegistered<AppLifeCycleManager>()) {
-      return null;
-    }
-
-    return globalGetIt().get<AppLifeCycleManager>();
-  }
-
-  /// Recover the running session when the app is back in the foreground after having been in the
-  /// background.
-  ///
-  /// A locked phone suspends the app: the relay's `events` socket then dies, often without ever
-  /// reporting it, and nothing but the session's own timer would notice. A mere `inactive`, which
-  /// a desktop emits on every window focus change, is not a return and leaves a healthy socket
-  /// alone.
-  void _onLifeCycleChanged(AppLifecycleState? lifeCycleState) {
-    switch (lifeCycleState) {
-      case AppLifecycleState.paused || AppLifecycleState.hidden:
-        _wasBackgrounded = true;
-      case AppLifecycleState.resumed:
-        if (_wasBackgrounded) {
-          _wasBackgrounded = false;
-          unawaited(_recoverSession());
-        }
-      case AppLifecycleState.inactive || AppLifecycleState.detached || null:
-        break;
-    }
-  }
-
   /// Open the relay's events socket again, tell the peers this replica is back, then push and pull
   /// at once. Does nothing when no session runs.
   Future<void> _recoverSession() async {
@@ -1046,8 +981,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
   @override
   Future<void> disposeLifeCycle() async {
     _logger.i("The sync manager is being disposed");
-    await _lifeCycleSubscription?.cancel();
-    _lifeCycleSubscription = null;
+    await _foregroundRecovery.stop();
     await stopSyncSession();
     await _syncStatus.disposeLifeCycle();
     await _appliedChanges.close();
