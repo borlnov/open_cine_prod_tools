@@ -142,12 +142,25 @@ carré par caméra, puis **N numéros à vérifier** ou **Numéros vérifiés**)
 - Chaque appareil a aussi son propre avis, **Bonne**, **En partie** ou **Pas bonne**. Il ne change
   jamais le
   verdict de la scripte sur la prise.
-- **Focale montée** note la focale d'une caméra, et **Micros…** liste ceux d'un enregistreur par
-  genre (**Perche**, **Cravate (HF)**, **Appoint**, **Autre**), une cravate nommant le
+- **Focale montée** note la focale d'une caméra : touchez-la pour la saisir, ou choisissez l'une
+  des focales déjà saisies sur le projet. Quand le découpage prévoit une focale, elle est
+  proposée là et rien n'est écrit avant que vous enregistriez. **Micros…** liste ceux d'un
+  enregistreur par genre (**Perche**, **Cravate (HF)**, **Appoint**, **Autre**), une cravate
+  nommant le
   personnage qui la porte.
 - **Avec son** / **Sans son** : une prise peut être mise sans son pour elle seule. Un plan prévu
   sans son au découpage commence là, et ce que vous réglez au plateau vaut pour les prises
   suivantes alors que le découpage reste tel qu'il était prévu.
+
+Le **chef opérateur** et le **son** n'ont pas besoin de la ligne des appareils : sous chacun de
+leurs appareils, **une ligne d'équipement** dit ce qui y est monté. Sur une caméra, elle donne la
+focale (**Focale…**, en tirets, tant qu'aucune n'est montée ; **prévue 50 mm** en gris quand le
+découpage en prévoyait une autre), puis la carte, le reel et le numéro de fichier avec son
+cadenas ; sur un enregistreur, le dossier du jour, le numéro de fichier, son cadenas et le nombre
+de micros. Touchez la focale pour la changer, ou le reste pour ouvrir la feuille des appareils.
+Celle-ci ne contient que les caméras pour le chef opérateur, et que le réglage du son et les
+enregistreurs pour le son ; une dernière ligne (**Son · N enregistreurs**, **Image · N
+caméras**) montre les appareils de l'autre métier quand vous les voulez.
 
 Un appareil qui a des prises ne peut pas être supprimé ; **Retirer de cette prise** n'ôte que sa
 ligne d'une prise, et demande d'abord confirmation.
@@ -157,9 +170,14 @@ ligne d'une prise, et demande d'abord confirmation.
 L'image et le son changent souvent de carte entre deux prises. S'ils se servent de l'application
 pour noter leurs déchargements, activez **Suivi des cartes** dans la feuille **Journée** : il
 vaut pour **toute l'équipe**, et il est désactivé par défaut. Tout ce qui touche aux cartes est
-absent tant qu'il est désactivé.
+absent tant qu'il est désactivé, sauf pour le chef opérateur et le son : ils trouvent une ligne en
+tirets **Suivi des cartes · désactivé**, à la place de la ligne des cartes de leur écran, qui
+ouvre l'option ; l'option se trouve aussi sous les rôles de la feuille **Journée** pour eux.
 
-Une fois activé, **Cartes** liste les cartes physiques (**Image** et **Son**), chacune avec son
+Une fois activé, la ligne des cartes du chef opérateur et du son dit ce que demandent les
+cartes de leur métier, avec un triangle rouge pour les cartes **à décharger** (**1 carte d'hier à
+décharger**) et un triangle ambre pour les cartes en **une seule copie** ; elle ne passe jamais au
+vert. Elle ouvre **Cartes**, qui liste les cartes physiques (**Image** et **Son**), chacune avec son
 état : *à décharger*, *une seule copie*, *dans la caméra A*, *réutilisable*. **Déchargée** marque
 le reel d'une carte comme copié, **+ 1 copie** ajoute une copie, et **Changer de carte…** dit
 quelle carte est maintenant dans un appareil ; l'application propose alors de reprendre le reel
@@ -224,12 +242,14 @@ Chaque rôle a son propre corps sous la bannière du plan, alimenté par les mê
 - **Scripte** — la prise, son verdict, **Cerclée**, les notes, les appareils et **Valider le
   plan**. C'est le rôle par défaut.
 - **Chef opérateur** — une ligne par caméra avec son avis, un bouton de note sur la famille
-  image, les vignettes du **storyboard** du plan, un **plan au sol** en lecture seule du décor, et
-  **Numéros ›** pour les appareils.
+  image, la focale, la carte, le reel et le numéro de fichier de chaque caméra, l'état des cartes,
+  les vignettes du **storyboard** du plan et un **plan au sol** en lecture seule du décor. Une
+  prise réglée sans son le dit dans son titre.
 - **Réalisation / 1er assistant** — le verdict et le cercle, les notes avec leurs croix, **Valider
   le plan** et **Nouveau plan**.
 - **Son** — le réglage **Avec son** / **Sans son**, une ligne par enregistreur, les notes de son,
-  **Sons seuls du jour** et **Numéros et micros ›**.
+  l'état des cartes, **Sons seuls du jour**, avec le dossier, le numéro de fichier et les micros
+  de chaque enregistreur sous sa ligne.
 - **Production / régie** — le prochain repas, le prochain déplacement et où il mène, la fin
   prévue, **N plans tournés sur M** et les plans **à compléter**, puis ce que les séquences
   suivantes demandent à la production, à l'intendance et aux véhicules.

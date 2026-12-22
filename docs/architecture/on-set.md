@@ -149,10 +149,26 @@ are rows) and 0043 (files travel through the relay as blobs).
     whose latest reel has no day and is out of its device is *reusable*, not to offload. With the
     option off every pre-fill is unchanged.
 - **The cards screens.** Everything about a card is **absent, not greyed out** while the option is
-  off: the one exception is the last row of the day sheet, `Card tracking · off` (`on`) with a
-  chevron icon, which opens the short sheet of the option (`OcptOnSetPanel.cardTracking`): a switch
-  row and the sentence saying it applies to the whole crew. Under a read-only preview the row reads
+  off, with two exceptions that both open the short sheet of the option
+  (`OcptOnSetPanel.cardTracking`: a switch row and the sentence saying it applies to the whole
+  crew). The first is a row of the day sheet, `Card tracking · off` (`on`) with a chevron icon:
+  last for the roles that do not note cards, and right under the roles for the director of
+  photography and the sound. The second is the dashed row `Card tracking · off` that
+  `OcptOnSetCardsRoleRow` draws, for those two roles alone, at the very place where it draws its
+  state once the option is on, so that the option is found where the cards will be; it is withheld
+  under a read-only preview, which cannot turn it on. Under a read-only preview the row reads
   and the switch is withheld. The option turned off keeps its data. With it on:
+  - **The cards row** of the director of photography and the sound (`OcptOnSetCardsRoleRow`) is
+    one 56-pixel row under their devices: an icon, one phrase and a chevron, opening the cards
+    sheet on the segment of the role. The phrase is the answer of `ocptMediaCardsSummaryOf` for
+    the kind of device (`OcptMediaCardsSummary`: a level, a count and the age of the oldest reel
+    to offload, in `lib/models/rules/ocpt_media_card_rules.dart`), worded by
+    `ocptOnSetCardsSummaryTextOf`: `Cards · none declared`, `Cards · nothing to offload`,
+    `N cards to offload` (`1 card from yesterday to offload`, `N cards to offload, some from a
+    past day`), `N cards with a single copy`. A red warning triangle (the error colour of the
+    cards sheet) goes with cards to offload and an amber one with single copies, with an outline of
+    the same colour; the quiet states have neither, and no state is green. The alert row stays the
+    script supervisor's and the director's.
   - **The cards sheet** (`OcptOnSetPanel.cards`, `OcptOnSetCardsSheet`) has two segments, `Picture`
     and `Sound`, and one 56-pixel row per card in the order of `ocptMediaCardStates`: its label and
     one sentence naming the reel (`to offload · reel B001, yesterday`, `single copy · reel A002`,
@@ -446,7 +462,8 @@ are rows) and 0043 (files travel through the relay as blobs).
   | `OcptOnSetTakeTimerStoppedEvent`, `…DeletedEvent`, `…ReviewedEvent` | cannot target it: it has no timer, no row and no neighbour |
   | `OcptOnSetTagsOpenedEvent` | opens the sheet, writes nothing |
   | `OcptOnSetTagsChoiceSelectedEvent`, `…TypedEvent`, `…AnsweredEvent` | ensure + the tag |
-  | `OcptOnSetMediaSheetOpenedEvent` | opens the sheet, writes nothing |
+  | `OcptOnSetMediaSheetOpenedEvent` | opens the sheet (with the trade it is scoped to), writes nothing |
+  | `OcptOnSetMediaSheetScopeWidenedEvent` | widens a scoped sheet to every device, writes nothing |
   | `OcptOnSetMediaNumberSteppedEvent`, `…NumberTypedEvent`, `…VerificationToggledEvent`, `…VerdictSelectedEvent`, `…LensSetEvent`, `…CameraAddedEvent`, `…CameraCreatedEvent`, `…RemovedFromTakeEvent`, `…NewReelStartedEvent`, `…RecorderAddedEvent`, `…RecorderCreatedEvent`, `…NumberingSetEvent`, `…TakeSoundSetEvent` | ensure + write (`OcptOnSetMediaBloc._write`) |
   | `OcptOnSetMediaDeviceRenamedEvent`, `…InputSavedEvent`, `…InputRemovedEvent` (no take of their own) | ensure + write when the sheet open is the pending take's |
   | `OcptOnSetMediaShiftAnsweredEvent`, `…VerificationUndoneEvent` | about lines that exist, so a take that exists |
@@ -769,13 +786,22 @@ when the push at once stops working and never because the machine was slow.
 - **The devices.** Under the verdict row a single 64-pixel button, the devices line, holds a
   40-pixel square per camera (its letter, coloured by its opinion), one sentence (`N numbers to
   check` or `Numbers verified`) and a chevron icon. It opens the sheet `Devices · take N`: a card
-  per camera (header with the square, `Camera A`, the grey `Reel A003` and `⋯`; a number row with
+  per camera (when the sheet is opened from the director of photography's or the sound's equipment
+  line it is scoped, `OcptOnSetMediaState.sheetScope`, to the cameras or to the sound control and
+  the recorders, adds a device of that kind straight away, and ends on a row `Sound · N recorders`
+  or `Picture · N cameras` that widens it to every device with
+  `OcptOnSetMediaSheetScopeWidenedEvent`; the script supervisor's and the director's sheet has no
+  scope; header with the square, `Camera A`, the grey `Reel A003` and `⋯`; a number row with
   `−`, the number in Roboto Mono, `+` and the lock; a row `Good` / `Partly` / `No good`, where a
   second tap clears the opinion), then `Add a device`. The number is framed dashed while it is to
   be checked, solid with a closed lock once verified (`OcptFileNumberMark`, the fourth mark of the
-  legend). `⋯` offers `New reel` (`New folder` for a recorder), `Numbering`, `Mounted lens`
-  (cameras only), `Microphones…` (recorders only), `Rename` and `Remove from this take` (confirmed through
-  `OcptConfirmDialog`, which `OcptOnSetDevicesPanel` opens; with the card tracking on `Change card`
+  legend; the lens, once typed, is written in the card's subtitle after the reel). `⋯` offers
+  `New reel` (`New folder` for a recorder), `Numbering`, `Mounted lens`
+  (cameras only; its dialog proposes the lenses already typed on the project, from
+  `ocptKnownLenses` through `OcptOnSetState.knownLenses`, as chips, and starts from the lens the
+  shot list plans when none is mounted yet), `Microphones…` (recorders only), `Rename` and
+  `Remove from this take` (confirmed through `OcptConfirmDialog`, which `OcptOnSetDevicesPanel`
+  opens; with the card tracking on `Change card`
   stands in for `New reel`, and the grey line reads `Card 2 · Reel A003`). `Add a camera` lists the
   cameras the take lacks as 56-pixel single-choice rows, then `New camera` with a name field
   proposed with the next free letter; `Add a device` first asks `Camera` or `Recorder`. The sheet
@@ -824,15 +850,24 @@ when the push at once stops working and never because the machine was slow.
     image family with that camera already known, the take's image tags, a 96 high strip of the
     shot's storyboard panels in order (each opening full screen, read only, in the `storyboard`
     panel; absent when the shot has none), a 200 high read-only floor plan opening full screen
-    (the `floorPlan` panel), "Next shot" (shot sheet) and "Numbers" (devices sheet). The central
-    gesture is the photo flow.
+    (the `floorPlan` panel) and "Next shot" (shot sheet). The central gesture is the photo flow.
+    Under each camera's row the **equipment line** (`OcptOnSetDeviceStrip`) puts side by side, or
+    one over the other when the room is narrow, the mounted lens (a dashed `Lens…` while none is
+    typed, `50 mm planned` while only the shot list plans one, a grey `planned 50 mm` beside a
+    lens that differs from the planned one, compared by `ocptLensDiffers`) and the support: card,
+    reel and file number in its mark, with its lock. The lens opens the lens dialog and the
+    support the devices sheet, scoped to the cameras. A take set without sound says `without
+    sound` in its title. A take with no camera shows a dashed `No camera on this take · Add`
+    row, which opens the same sheet on the form adding a camera.
   - the director (`OcptOnSetDirectorBody`) shows the read-only verdict and device squares, the
     circled toggle, the take's notes with their crosses or "No note", "Validate shot" and "New
     shot". The central gesture is the script supervisor's.
   - the sound mixer (`OcptOnSetSoundBody`) shows the with/without sound control, one row per
-    recorder, a note button on the sound family, the take's sound tags, the shot's sound note,
-    "Sound only of the day" (the takes sheet opened on its sound-only segment) and "Numbers and
-    mics". The central gesture is the sound-only one.
+    recorder, a note button on the sound family, the take's sound tags, the cards row, the shot's
+    sound note and "Sound only of the day" (the takes sheet opened on its sound-only segment).
+    Each recorder row carries the same equipment line, its prefix being the folder of the day, its
+    support closing with the number of microphones, and no lens. The central gesture is the
+    sound-only one.
   - the three roles that prepare what follows read the breakdown and the schedule instead of the
     take, and all three keep the photo flow as their central gesture (withheld, like every write,
     under a read-only preview and while no shot is being shot). They need no current shot: with
@@ -852,8 +887,8 @@ when the push at once stops working and never because the machine was slow.
     costume and hair and make-up, or to props and set dressing. The chosen segment is
     `OcptOnSetState.prepSegment`, never stored and never written.
   Before the first take the verdict rows give way to "No take for this shot"; what depends on no
-  take stays. "Numbers" and "Numbers and mics" need a take, as the devices sheet is a take's, so
-  they are withheld without one. Each body follows the latest take of the shot, or the past one
+  take stays. The equipment lines need a take, as the devices sheet is a take's, so they are
+  withheld without one. Each body follows the latest take of the shot, or the past one
   reviewed. The floor plan is the shared painter of `lib/ui/widgets/`, read only, for the
   set linked to the sequence that holds a symbol of the shot itself (its cameras, characters or
   lights), else the first one that holds any drawing (`ocptOnSetFloorPlanSheetOf`).

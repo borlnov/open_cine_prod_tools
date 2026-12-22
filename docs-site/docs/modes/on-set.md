@@ -132,12 +132,24 @@ which holds one card per **camera** and per **recorder**.
   files follow: **Shift**, or **This one only**.
 - Each device also has its own opinion, **Good**, **Partly** or **No good**. It never changes the script
   supervisor's verdict on the take.
-- **Mounted lens** records the lens of a camera, and **Microphones…** lists those of a recorder
-  by kind (**Boom**, **Lavalier (radio)**, **Plant**, **Other**), a lavalier naming the character
+- **Mounted lens** records the lens of a camera: touch it to type it, or pick one of the lenses
+  already typed on the project. When the shot list plans a lens, it is proposed there and nothing
+  is written until you save. **Microphones…** lists those of a recorder by kind (**Boom**,
+  **Lavalier (radio)**, **Plant**, **Other**), a lavalier naming the character
   who wears it.
 - **With sound** / **MOS (no sound)**: a take can be set without sound for that take alone. A
   shot planned without sound in the shot list starts there, and what you set on set holds for the
   takes that follow while the shot list stays as planned.
+
+The **director of photography** and the **sound** do not need the devices line: under each of
+their devices, **an equipment line** says what is mounted on it. On a camera it reads the lens
+(**Lens…**, dashed, while none is mounted; **planned 50 mm** in grey when the shot list planned
+another one), then the card, the reel and the file number with its lock; on a recorder, the day
+folder, the file number, its lock and the number of microphones. Touch the lens to change it, or
+the rest to open the devices sheet. The sheet opened from there holds only the cameras for the
+director of photography, and only the sound control and the recorders for the sound; a last row
+(**Sound · N recorders**, **Picture · N cameras**) shows the other trade's devices when you want
+them.
 
 A device that holds takes cannot be deleted; **Remove from this take** only removes its line from
 one take, and asks first.
@@ -146,9 +158,14 @@ one take, and asks first.
 
 Camera and sound departments often change cards between takes. If they use the app to note their
 offloads, turn on **Card tracking** in the **Day** sheet: it applies to **the whole crew**, and is
-off by default. Everything about the cards is absent while it is off.
+off by default. While it is off, only the director of photography and the sound find a dashed row
+**Card tracking · off**, in the place of the cards row of their screen, which opens the option;
+the option also sits under the roles of the **Day** sheet for them.
 
-When it is on, **Cards** lists the physical cards (**Picture** and **Sound**), each with its
+When it is on, the cards row of the director of photography and of the sound says what the cards
+of their trade ask, with a red triangle for cards **to offload** (**1 card from yesterday to
+offload**) and an amber one for cards on a **single copy**; it never turns green. It opens
+**Cards**, which lists the physical cards (**Picture** and **Sound**), each with its
 state: *to offload*, *single copy*, *in camera A*, *reusable*. **Offloaded** marks a card's reel
 as copied, **+ 1 copy** adds a copy, and **Change card…** says which card is now in a device; the
 app then offers to carry on the reel if the card was not formatted. The script supervisor and the
@@ -209,12 +226,14 @@ Each role has its own body under the shot banner, driven by the same takes:
 - **Script supervisor** — the take, its verdict, **Circled**, notes, devices and **Validate
   shot**. The default.
 - **Director of photography (DoP)** — one row per camera with its opinion, a note button on
-  the image family, the shot's **storyboard** panels, a read-only **floor plan** of the set, and
-  **Numbers ›** for the devices.
+  the image family, the lens, card, reel and file number of each camera, the state of the cards,
+  the shot's **storyboard** panels and a read-only **floor plan** of the set. A take set without
+  sound says so in its title.
 - **Director / 1st AD** — the verdict and the circle, the notes with their crosses, **Validate
   shot** and **New shot**.
 - **Sound** — the **With sound** / **MOS (no sound)** control, one row per recorder, the sound
-  notes, **Sound only of the day** and **Numbers and mics ›**.
+  notes, the state of the cards, **Sound only of the day**, with the folder, the file number and the
+  microphones of each recorder under its row.
 - **Production / unit** — the next meal, the next move and where it leads, the expected wrap,
   **N shots shot out of M** and the shots **to complete**, then what the following sequences ask
   of production, catering and vehicles.
