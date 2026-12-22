@@ -171,7 +171,9 @@ List<OcptMediaCardState> ocptMediaCardStates({
 ///   not offloaded (the end-of-day level). A card still in its device counts, since it is to be
 ///   offloaded before leaving.
 ///
-/// Nothing rises during the shoot: a card in the camera is no alert. Only the reels that carry a
+/// Nothing rises during the shoot for a reel of the day: a card in the camera is no alert, while a
+/// reel of an earlier day that was never offloaded raises the earlier-day level even with the card
+/// still in its device. Only the reels that carry a
 /// card count, so that turning the option on in the middle of a shoot does not raise the reels
 /// from before, and only the latest reel of each card: a card put back in service without being
 /// offloaded leaves its old reel out of the alert. [dayDates] gives the date of each shooting day

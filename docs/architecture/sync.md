@@ -275,7 +275,15 @@ pooled connection the network dropped cannot hang the sync that follows, while a
 is left alone), has the presence service send a heartbeat (`OcptPresenceService.beatNow`), re-arms
 the file transfers (the next in-sync status, whichever run brings it, makes them catch up, since a
 photo upload the cut connection failed is resent by nothing else) and runs `syncNow`. The HTTP
-calls carry no response timeout: a snapshot or a photo may legitimately take long.
+calls of the changesets carry no response timeout: a snapshot may legitimately take long. A
+request in flight when the owned client is retired by that return ends at once as unreachable, at
+the transport (one completer per client generation, raced with the request, body read included),
+since closing a client by force does not end a request over TLS until its write buffer drains: the
+digest guard of a cut upload is freed and the catch-up that follows resends it, and a hung
+changeset run cannot delay the sync of the return. The late answer of the abandoned request is
+ignored. A client handed in keeps its requests. Apart from any return, a blob request (get, put,
+list or head) is given up on after `OcptRelayRemoteStorage.defaultBlobTimeout`, 5 minutes,
+answering unreachable, so a relay gone silent cannot block the catch-ups for ever.
 
 ### What a pending edit does to a changeset
 

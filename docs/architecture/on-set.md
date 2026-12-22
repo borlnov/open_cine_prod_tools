@@ -177,8 +177,8 @@ are rows) and 0043 (files travel through the relay as blobs).
     above the single copies): its label and one sentence naming the reel (`to offload · reel
     B001, yesterday`, `single copy · reel A002`, `in camera A · reel A003`, `reusable`, `never
     used`; `folder 261208` for a recorder; a card in its device that rings the alert reads `to
-    offload · reel A003`). Red triangle for the cards to offload and for those cards in their
-    device, amber for the single copies, and nothing is ever green. `Add a card` proposes the
+    offload, in camera A · reel A003`). Red triangle for the cards to offload and for those cards in
+    their device, amber for the single copies, and nothing is ever green. `Add a card` proposes the
     next name from `ocptNextMediaCardLabel` (`Card 3`, `Card S1` for sound); a name is unique
     among the live cards of the project, case apart (`ocptIsMediaCardLabelTaken`). **Read only**
     (the list the alert and the production row open, and a preview): the same rows, none opens,
