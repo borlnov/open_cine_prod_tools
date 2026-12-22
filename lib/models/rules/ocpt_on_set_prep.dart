@@ -153,13 +153,18 @@ class OcptOnSetPrepBlock extends Equatable {
   List<Object?> get props => [startMinute, label, locationId];
 }
 
-/// What a trade prepares for the rest of the day: the sequences that follow the current shot and
-/// the next blocks of the day that are not shots.
+/// What a trade prepares for the rest of the day: the sequence of the current shot, the sequences
+/// that follow it and the next blocks of the day that are not shots.
 class OcptOnSetPrep extends Equatable {
   /// The prep of a day with nothing ahead.
   static const empty = OcptOnSetPrep(sequences: [], nextMeal: null, nextTravel: null, wrap: null);
 
-  /// The sequences that follow, the next one first, at most [ocptOnSetPrepSequenceCount].
+  /// The sequence of the current shot, whole, since the breakdown links an element to a sequence
+  /// and not to a shot, or null when no shot is current or the shot has no sequence.
+  final OcptOnSetPrepSequence? current;
+
+  /// The sequences that follow, the next one first, at most [ocptOnSetPrepSequenceCount]. The
+  /// current shot's own is never among them.
   final List<OcptOnSetPrepSequence> sequences;
 
   /// The next meal of the day, or null when none is left.
@@ -173,6 +178,7 @@ class OcptOnSetPrep extends Equatable {
 
   /// Class constructor
   const OcptOnSetPrep({
+    this.current,
     required this.sequences,
     required this.nextMeal,
     required this.nextTravel,
@@ -181,11 +187,14 @@ class OcptOnSetPrep extends Equatable {
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [sequences, nextMeal, nextTravel, wrap];
+  List<Object?> get props => [current, sequences, nextMeal, nextTravel, wrap];
 }
 
 /// Read what the day [lines] leave to prepare after the shot [currentShotId] (the first line when
 /// it is null or no longer on the day).
+///
+/// **The current sequence** is the one of the current shot, read whole: [OcptOnSetPrep.current] is
+/// null with no current shot or when the shot has no sequence the shot lists still have.
 ///
 /// **The following sequences** are the sequences of the shot lines after the current shot, in the
 /// order the schedule runs them, each once and never the current shot's own: the next one then the
@@ -214,6 +223,7 @@ OcptOnSetPrep ocptOnSetPrep({
       ? null
       : (lines[currentIndex] as OcptOnSetShotLine).shot.sceneId;
   final after = lines.sublist(currentIndex + 1);
+  final currentSequence = currentSceneId == null ? null : sequenceBySceneId[currentSceneId];
 
   final seen = <String?>{currentSceneId};
   final sequences = <OcptOnSetPrepSequence>[];
@@ -234,6 +244,7 @@ OcptOnSetPrep ocptOnSetPrep({
   }
 
   return OcptOnSetPrep(
+    current: currentSequence == null ? null : _prepSequenceOf(currentSequence, elements),
     sequences: sequences,
     nextMeal: _firstBlockOf(after, OcptShootingBlockKind.meal, blocks, slots, isMove: false),
     nextTravel: _firstBlockOf(after, OcptShootingBlockKind.travel, blocks, slots, isMove: true),

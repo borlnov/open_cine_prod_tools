@@ -254,9 +254,10 @@ Chaque rôle a son propre corps sous la bannière du plan, alimenté par les mê
   prévue, **N plans tournés sur M** et les plans **à compléter**, puis ce que les séquences
   suivantes demandent à la production, à l'intendance et aux véhicules.
 - **HMC** et **Décor / accessoires / effets** — deux segments, **À préparer** et **Raccords** :
-  les éléments du dépouillement pour les **deux séquences suivantes** (costumes et maquillage par
-  personnage, avec la dernière photo de ce personnage ; ou accessoires, décor, véhicules,
-  animaux et matériel spécial), et la vue des raccords restreinte aux sujets du rôle.
+  les éléments du dépouillement pour la séquence en cours (en tête, marquée **En cours**) et les
+  **deux séquences suivantes** (costumes et maquillage par personnage, avec la dernière photo de
+  ce personnage ; ou accessoires, décor, véhicules, animaux et matériel spécial), et la vue des
+  raccords restreinte aux sujets du rôle.
 
 Avant la première prise, les lignes de verdict laissent place à **Aucune prise pour ce plan** ;
 ce qui ne dépend d'aucune prise reste (le storyboard, les notes sur la séquence, la

@@ -326,6 +326,25 @@ void main() {
       expect(find.text(tr.onSetContinuityPhoto), findsOneWidget);
     });
 
+    testWidgets('lists the costume of the sequence being shot first, marked as current', (
+      tester,
+    ) async {
+      final ids = await seed(OcptOnSetRole.hairMakeUpCostume);
+      await need('Night gown', OcptElementCategory.costume, ids.firstSceneId, roleId: ids.roleId);
+      await harness.mount(tester);
+      final tr = harness.trOf(tester);
+
+      expect(find.text(tr.onSetPrepCurrentSequence), findsOneWidget);
+      expect(find.text(tr.onSetPrepSequenceTitle('1', 'INT. KITCHEN - DAY')), findsOneWidget);
+      expect(find.text('Night gown'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text(tr.onSetPrepSequenceTitle('1', 'INT. KITCHEN - DAY'))).dy,
+        lessThan(
+          tester.getTopLeft(find.text(tr.onSetPrepSequenceTitle('2', 'EXT. GARDEN - NIGHT'))).dy,
+        ),
+      );
+    });
+
     testWidgets('shows the latest continuity photo of the character, which opens its viewer', (
       tester,
     ) async {
@@ -387,7 +406,8 @@ void main() {
       await harness.mount(tester);
       final tr = harness.trOf(tester);
 
-      expect(find.text(tr.onSetPrepNoBreakdown), findsOneWidget);
+      // The sequence being shot and the one that follows hold nothing.
+      expect(find.text(tr.onSetPrepNoBreakdown), findsNWidgets(2));
       expect(find.text('Léa'), findsNothing);
     });
 
@@ -459,6 +479,18 @@ void main() {
       expect(find.text(tr.onSetContinuityPhoto), findsOneWidget);
     });
 
+    testWidgets('lists the prop of the sequence being shot first, marked as current', (
+      tester,
+    ) async {
+      final ids = await seed(OcptOnSetRole.setAndProps);
+      await need('Teapot', OcptElementCategory.prop, ids.firstSceneId);
+      await harness.mount(tester);
+      final tr = harness.trOf(tester);
+
+      expect(find.text(tr.onSetPrepCurrentSequence), findsOneWidget);
+      expect(find.text('Teapot'), findsOneWidget);
+    });
+
     testWidgets('says so when the sequence has no element, and when no sequence follows', (
       tester,
     ) async {
@@ -466,7 +498,8 @@ void main() {
       await harness.mount(tester);
       final tr = harness.trOf(tester);
 
-      expect(find.text(tr.onSetPrepNoBreakdown), findsOneWidget);
+      // The sequence being shot and the one that follows hold nothing.
+      expect(find.text(tr.onSetPrepNoBreakdown), findsNWidgets(2));
     });
 
     testWidgets('says no sequence follows after the last shot of the day', (tester) async {
@@ -510,7 +543,8 @@ void main() {
       await harness.mount(tester);
       expect(find.text(tr.onSetProdBringTitle), findsNothing);
       expect(find.byType(OcptOnSetContinuitySheet), findsNothing);
-      expect(find.text(tr.onSetPrepNoBreakdown), findsOneWidget);
+      // The sequence being shot and the one that follows hold nothing.
+      expect(find.text(tr.onSetPrepNoBreakdown), findsNWidgets(2));
     });
   });
 

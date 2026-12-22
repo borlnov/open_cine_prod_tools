@@ -20,8 +20,8 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.da
 /// The body of the on-set mode for the set decoration, props and effects department, who ask what
 /// the next sequences need.
 ///
-/// Two segments: what the breakdown plans for the sequence that follows the one being shot and the
-/// one after it (props, set dressing, vehicles, animals and special equipment, one 56 px row each
+/// Two segments: what the breakdown plans for the sequence being shot, first and marked as the
+/// current one, and for the one that follows it and the one after (props, set dressing, vehicles, animals and special equipment, one 56 px row each
 /// with its quantity and note), and the continuity notes and photos of the props and the set. The
 /// body only reads: the segment is a choice of the view, never written.
 class OcptOnSetSetPropsBody extends StatelessWidget {
@@ -77,28 +77,55 @@ class _OcptOnSetSetPropsPrepare extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
-    final theme = Theme.of(context);
 
     return OcptOnSetRoleColumn(
       children: [
+        if (prep.current != null)
+          _OcptOnSetSetPropsSequence(sequence: prep.current!, isCurrent: true),
         if (prep.sequences.isEmpty) OcptOnSetPrepEmptyLine(text: tr.onSetPrepNoSequence),
-        for (final sequence in prep.sequences) ...[
-          OcptOnSetPrepSequenceTitle(sequence: sequence),
-          if (sequence.itemsOf(ocptOnSetSetAndPropsCategories).isEmpty)
-            OcptOnSetPrepEmptyLine(text: tr.onSetPrepNoBreakdown)
-          else
-            for (final category in ocptOnSetSetAndPropsCategories)
-              if (sequence.itemsOf([category]).isNotEmpty) ...[
-                Text(
-                  ocptElementCategoryLabel(tr, category),
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                for (final item in sequence.itemsOf([category])) OcptOnSetPrepItemRow(item: item),
-              ],
-        ],
+        for (final sequence in prep.sequences)
+          _OcptOnSetSetPropsSequence(sequence: sequence, isCurrent: false),
         SizedBox(height: OcptOnSetMetrics.of(context).gap),
+      ],
+    );
+  }
+}
+
+/// One sequence of the prep: its title, then what the department prepares for it by category, or
+/// the line saying the breakdown holds nothing for it.
+class _OcptOnSetSetPropsSequence extends StatelessWidget {
+  /// The sequence.
+  final OcptOnSetPrepSequence sequence;
+
+  /// Whether the sequence is the one of the current shot.
+  final bool isCurrent;
+
+  /// Class constructor
+  const _OcptOnSetSetPropsSequence({required this.sequence, required this.isCurrent});
+
+  /// Build the title and the elements by category.
+  @override
+  Widget build(BuildContext context) {
+    final tr = Tr.of(context);
+    final theme = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OcptOnSetPrepSequenceTitle(sequence: sequence, isCurrent: isCurrent),
+        if (sequence.itemsOf(ocptOnSetSetAndPropsCategories).isEmpty)
+          OcptOnSetPrepEmptyLine(text: tr.onSetPrepNoBreakdown)
+        else
+          for (final category in ocptOnSetSetAndPropsCategories)
+            if (sequence.itemsOf([category]).isNotEmpty) ...[
+              Text(
+                ocptElementCategoryLabel(tr, category),
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              for (final item in sequence.itemsOf([category])) OcptOnSetPrepItemRow(item: item),
+            ],
       ],
     );
   }

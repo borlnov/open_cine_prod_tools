@@ -238,10 +238,10 @@ Each role has its own body under the shot banner, driven by the same takes:
   **N shots shot out of M** and the shots **to complete**, then what the following sequences ask
   of production, catering and vehicles.
 - **Costume, hair and make-up (HMC)** and **Set, props and effects** — two segments, **To
-  prepare** and **Continuity**: the elements of the breakdown for the **next two sequences**
-  (costumes and make-up per character, with that character's latest photo; or props, set
-  dressing, vehicles, animals and special equipment), and the continuity view narrowed to the
-  role's topics.
+  prepare** and **Continuity**: the elements of the breakdown for the sequence being shot (listed
+  first, marked **Now**) and the **next two sequences** (costumes and make-up per character, with
+  that character's latest photo; or props, set dressing, vehicles, animals and special equipment),
+  and the continuity view narrowed to the role's topics.
 
 Before the first take the verdict rows give way to **No take for this shot**; what depends on no
 take (the storyboard, the notes about the sequence, the preparation) stays. The roles that

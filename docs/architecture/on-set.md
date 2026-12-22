@@ -871,40 +871,42 @@ when the push at once stops working and never because the machine was slow.
   - the three roles that prepare what follows read the breakdown and the schedule instead of the
     take, and all three keep the photo flow as their central gesture (withheld, like every write,
     under a read-only preview and while no shot is being shot). They need no current shot: with
-    none they start from the first sequence of the day. Production
-    (`OcptOnSetProductionBody`) is a column of 56 high rows: the next meal, the next move with
-    the location it leads to, the expected wrap, "n shots shot out of m" and, when some shot is
-    flagged to be completed, "n shots to complete", both opening the `nextUp` sheet (which marks a
-    shot to complete with the orange dot of the banner), then what the following sequences ask of
-    production, catering and vehicles. A row whose data does not exist is absent. The costume /
-    hair / make-up body (`OcptOnSetHairMakeUpBody`) and the set and props body
-    (`OcptOnSetSetPropsBody`) have two 48 high segments, "To prepare" and "Continuity". The first
-    lists, for the two following sequences, the elements of their categories (props, set
-    dressing, vehicles, animals and special equipment; or costumes and make-up grouped by present
-    character, with that character's latest continuity photo beside, opening the photo viewer),
-    one grey line saying so when a sequence has none; the second is the continuity view embedded
-    (`OcptOnSetContinuityPanel` with `isEmbedded` and `topics`: no header, no footer), narrowed to
-    costume and hair and make-up, or to props and set dressing. The chosen segment is
-    `OcptOnSetState.prepSegment`, never stored and never written.
-  Before the first take the verdict rows give way to "No take for this shot"; what depends on no
-  take stays. The equipment lines need a take, as the devices sheet is a take's, so they are
-  withheld without one. Each body follows the latest take of the shot, or the past one
-  reviewed. The floor plan is the shared painter of `lib/ui/widgets/`, read only, for the
-  set linked to the sequence that holds a symbol of the shot itself (its cameras, characters or
-  lights), else the first one that holds any drawing (`ocptOnSetFloorPlanSheetOf`).
+    none they start from the first sequence of the day. Production (`OcptOnSetProductionBody`) is
+    a column of 56 high rows: the next meal, the next move with the location it leads to, the
+    expected wrap, "n shots shot out of m" and, when some shot is flagged to be completed, "n
+    shots to complete", both opening the `nextUp` sheet (which marks a shot to complete with the
+    orange dot of the banner), then what the following sequences ask of production, catering and
+    vehicles. A row whose data does not exist is absent. The costume / hair / make-up body
+    (`OcptOnSetHairMakeUpBody`) and the set and props body (`OcptOnSetSetPropsBody`) have two 48
+    high segments, "To prepare" and "Continuity". The first lists, for the sequence being shot
+    (first, its title marked "Now") and for the two following sequences, the elements of their
+    categories (props, set dressing, vehicles, animals and special equipment; or costumes and
+    make-up grouped by present character, with that character's latest continuity photo beside,
+    opening the photo viewer), one grey line saying so when a sequence has none; the second is the
+    continuity view embedded (`OcptOnSetContinuityPanel` with `isEmbedded` and `topics`: no
+    header, no footer), narrowed to costume and hair and make-up, or to props and set dressing.
+    The chosen segment is `OcptOnSetState.prepSegment`, never stored and never written. Before the
+    first take the verdict rows give way to "No take for this shot"; what depends on no take
+    stays. The equipment lines need a take, as the devices sheet is a take's, so they are withheld
+    without one. Each body follows the latest take of the shot, or the past one reviewed. The
+    floor plan is the shared painter of `lib/ui/widgets/`, read only, for the set linked to the
+    sequence that holds a symbol of the shot itself (its cameras, characters or lights), else the
+    first one that holds any drawing (`ocptOnSetFloorPlanSheetOf`).
 - **The two readings behind these bodies are pure rules.** `ocpt_on_set_progress.dart` says a shot
   was *shot this day* when it is validated and the latest of its takes carries that day (or, with
   no take, the schedule placed it there), *retaken this day* when it has takes that day and on an
   earlier one (days ranked by their position in the schedule), *to redo* when its status is
   `retake` and *to complete* when it is flagged `needsCheck`; `OcptOnSetState.progress` applies it
-  to the day's shots. `ocpt_on_set_prep.dart` gives the *following sequences* (the sequences of the
-  shot lines after the current shot, each once, never the current shot's own, at most two; the
-  first sequence of the day when no shot is current), their elements from `scene_elements` (the
-  sequence's own quantity over the element's), the present characters' costumes and make-up
-  through `role_elements` and the shots' characters (those linked to no present character going
-  apart), and the first meal, move and wrap after the current shot with the hour the day timeline
-  gave them. A move leads to the location of the next slot, failing that of its own slot.
-  `OcptOnSetState.prep` applies it; the elements are read with the `plan` scope.
+  to the day's shots. `ocpt_on_set_prep.dart` gives the *current sequence*
+  (`OcptOnSetPrep.current`: the whole sequence of the current shot, since the breakdown links an
+  element to a sequence, or null with no current shot) and the *following sequences* (the
+  sequences of the shot lines after the current shot, each once, never the current shot's own, at
+  most two; the first sequence of the day when no shot is current), their elements from
+  `scene_elements` (the sequence's own quantity over the element's), the present characters'
+  costumes and make-up through `role_elements` and the shots' characters (those linked to no
+  present character going apart), and the first meal, move and wrap after the current shot with
+  the hour the day timeline gave them. A move leads to the location of the next slot, failing that
+  of its own slot. `OcptOnSetState.prep` applies it; the elements are read with the `plan` scope.
 - **The marks** are three widgets of `lib/ui/widgets/`, never mistaken for each other: the verdict
   is a coloured rectangle carrying its word (`OcptVerdictMark`), a device's opinion is a square
   carrying an icon and never a word (`OcptDeviceOpinionMark`), and a circled take is its number in a

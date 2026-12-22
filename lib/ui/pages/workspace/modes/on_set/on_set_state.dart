@@ -222,8 +222,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     dayRankById: {for (final (index, day) in days.indexed) day.id: index},
   );
 
-  /// What the trades prepare after the shot being shot: the following sequences and the next
-  /// blocks that are not shots.
+  /// What the trades prepare around the shot being shot: its own sequence, the following
+  /// sequences and the next blocks that are not shots.
   late final OcptOnSetPrep prep = plan == null || selectedDayId == null
       ? OcptOnSetPrep.empty
       : ocptOnSetPrep(

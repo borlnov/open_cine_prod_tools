@@ -23345,7 +23345,7 @@
   },
   "onSetPrepSequenceTitle": "Sequence {number} · {heading}",
   "@onSetPrepSequenceTitle": {
-    "description": "Heading of a following sequence in a preparation body",
+    "description": "Heading of a sequence in a preparation body, the current one or one that follows",
     "context": "Body of the on-set mode",
     "type": "text",
     "placeholders": {
@@ -23361,6 +23361,13 @@
   "@onSetPrepNoBreakdown": {
     "description": "Line saying the breakdown holds nothing for a sequence",
     "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetPrepCurrentSequence": "Now",
+  "@onSetPrepCurrentSequence": {
+    "description": "Mark placed before the title of the sequence being shot, in what a trade prepares",
+    "context": "Displayed before the number and heading of the first sequence of the costume, hair and make-up and the set and props views",
     "type": "text",
     "placeholders": {}
   },

@@ -61,25 +61,46 @@ class OcptOnSetPrepSegments extends StatelessWidget {
   }
 }
 
-/// The heading of a following sequence: its number and its heading.
+/// The heading of a sequence of the prep: its number and its heading, marked as the current one
+/// when it is the sequence being shot.
 class OcptOnSetPrepSequenceTitle extends StatelessWidget {
   /// The sequence.
   final OcptOnSetPrepSequence sequence;
 
-  /// Class constructor
-  const OcptOnSetPrepSequenceTitle({super.key, required this.sequence});
+  /// Whether the sequence is the one of the current shot.
+  final bool isCurrent;
 
-  /// Build the heading, on one line.
+  /// Class constructor
+  const OcptOnSetPrepSequenceTitle({super.key, required this.sequence, this.isCurrent = false});
+
+  /// Build the heading, on one line, behind the mark of the current sequence when it is one.
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 8),
-    child: Text(
-      Tr.of(context).onSetPrepSequenceTitle(sequence.number, sequence.heading),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: Theme.of(context).textTheme.titleMedium,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final tr = Tr.of(context);
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        spacing: 8,
+        children: [
+          if (isCurrent)
+            Text(
+              tr.onSetPrepCurrentSequence,
+              style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary),
+            ),
+          Expanded(
+            child: Text(
+              tr.onSetPrepSequenceTitle(sequence.number, sequence.heading),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// The grey line saying there is nothing to list.

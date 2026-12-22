@@ -193,6 +193,38 @@ void main() {
     slots: slots,
   );
 
+  group('the current sequence', () {
+    test('is the whole sequence of the current shot, with what the breakdown holds for it', () {
+      final prep = prepAfter('b');
+
+      expect(prep.current?.sceneId, 'scene-2');
+      expect(prep.current?.number, '2');
+      expect([
+        for (final item in prep.current!.items) item.elementId,
+      ], containsAll(['hat', 'coat', 'scar']));
+      expect([for (final s in prep.sequences) s.sceneId], ['scene-3', 'scene-4']);
+    });
+
+    test('is the first sequence of the day for its first shot, which the next ones skip', () {
+      final prep = prepAfter('a');
+
+      expect(prep.current?.sceneId, 'scene-1');
+      expect([for (final s in prep.sequences) s.sceneId], ['scene-2', 'scene-3']);
+    });
+
+    test('is none when no shot is current or the shot is no longer on the day', () {
+      expect(prepAfter(null).current, isNull);
+      expect(prepAfter('gone').current, isNull);
+    });
+
+    test('is still there after the last shot of the day, with none following', () {
+      final prep = prepAfter('d');
+
+      expect(prep.current?.sceneId, 'scene-4');
+      expect(prep.sequences, isEmpty);
+    });
+  });
+
   group('the following sequences', () {
     test('are the next two sequences after the current shot, never its own', () {
       final prep = prepAfter('a');

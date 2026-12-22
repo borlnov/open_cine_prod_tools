@@ -33,8 +33,8 @@ const double _ocptOnSetCharacterPhotoWidth = 96;
 /// The body of the on-set mode for the costume, hair and make-up department, who ask what each
 /// character of the next sequences wears and how they are made up.
 ///
-/// Two segments: what the breakdown plans for the sequence that follows the one being shot and the
-/// one after it, character by character (the costumes and the make-up, with the latest continuity
+/// Two segments: what the breakdown plans for the sequence being shot, first and marked as the
+/// current one, and for the one that follows it and the one after, character by character (the costumes and the make-up, with the latest continuity
 /// photo of the character beside them), and the continuity notes and photos of the costume and the
 /// hair and make-up. The body only reads: the segment is a choice of the view, never written.
 class OcptOnSetHairMakeUpBody extends StatelessWidget {
@@ -96,26 +96,23 @@ class _OcptOnSetHairMakeUpPrepare extends StatelessWidget {
     return BlocBuilder<OcptOnSetPhotosBloc, OcptOnSetPhotosState>(
       builder: (context, photosState) => OcptOnSetRoleColumn(
         children: [
+          if (prep.current != null)
+            _OcptOnSetHairMakeUpSequence(
+              sequence: prep.current!,
+              isCurrent: true,
+              state: state,
+              photosState: photosState,
+              latestPhotoOf: _latestPhotoOf,
+            ),
           if (prep.sequences.isEmpty) OcptOnSetPrepEmptyLine(text: tr.onSetPrepNoSequence),
-          for (final sequence in prep.sequences) ...[
-            OcptOnSetPrepSequenceTitle(sequence: sequence),
-            if (sequence.characters.every((character) => character.items.isEmpty) &&
-                sequence.unassignedItems.isEmpty)
-              OcptOnSetPrepEmptyLine(text: tr.onSetPrepNoBreakdown)
-            else ...[
-              for (final character in sequence.characters)
-                _OcptOnSetCharacterRow(
-                  character: character,
-                  photo: _latestPhotoOf(character.roleId),
-                  photosState: photosState,
-                  state: state,
-                ),
-              if (sequence.unassignedItems.isNotEmpty) ...[
-                Text(tr.onSetPrepWithoutCharacter, style: Theme.of(context).textTheme.titleSmall),
-                for (final item in sequence.unassignedItems) OcptOnSetPrepItemRow(item: item),
-              ],
-            ],
-          ],
+          for (final sequence in prep.sequences)
+            _OcptOnSetHairMakeUpSequence(
+              sequence: sequence,
+              isCurrent: false,
+              state: state,
+              photosState: photosState,
+              latestPhotoOf: _latestPhotoOf,
+            ),
           SizedBox(height: OcptOnSetMetrics.of(context).gap),
         ],
       ),
@@ -138,7 +135,64 @@ class _OcptOnSetHairMakeUpPrepare extends StatelessWidget {
   }
 }
 
-/// A character of a following sequence: its name and what it wears, with its latest photo beside.
+/// One sequence of the prep: its title, then its characters and what they wear, or the line saying
+/// the breakdown holds nothing for it.
+class _OcptOnSetHairMakeUpSequence extends StatelessWidget {
+  /// The sequence.
+  final OcptOnSetPrepSequence sequence;
+
+  /// Whether the sequence is the one of the current shot.
+  final bool isCurrent;
+
+  /// The mode's state.
+  final OcptOnSetState state;
+
+  /// The state of the photos, which says where each photo's files stand.
+  final OcptOnSetPhotosState photosState;
+
+  /// Get the latest photo of a character, or null.
+  final OcptOnSetPhoto? Function(String roleId) latestPhotoOf;
+
+  /// Class constructor
+  const _OcptOnSetHairMakeUpSequence({
+    required this.sequence,
+    required this.isCurrent,
+    required this.state,
+    required this.photosState,
+    required this.latestPhotoOf,
+  });
+
+  /// Build the title and the characters.
+  @override
+  Widget build(BuildContext context) {
+    final tr = Tr.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OcptOnSetPrepSequenceTitle(sequence: sequence, isCurrent: isCurrent),
+        if (sequence.characters.every((character) => character.items.isEmpty) &&
+            sequence.unassignedItems.isEmpty)
+          OcptOnSetPrepEmptyLine(text: tr.onSetPrepNoBreakdown)
+        else ...[
+          for (final character in sequence.characters)
+            _OcptOnSetCharacterRow(
+              character: character,
+              photo: latestPhotoOf(character.roleId),
+              photosState: photosState,
+              state: state,
+            ),
+          if (sequence.unassignedItems.isNotEmpty) ...[
+            Text(tr.onSetPrepWithoutCharacter, style: Theme.of(context).textTheme.titleSmall),
+            for (final item in sequence.unassignedItems) OcptOnSetPrepItemRow(item: item),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+/// A character of a sequence of the prep: its name and what it wears, with its latest photo beside.
 class _OcptOnSetCharacterRow extends StatelessWidget {
   /// The character and its costume and make-up.
   final OcptOnSetPrepCharacter character;

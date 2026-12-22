@@ -3109,6 +3109,7 @@
   "onSetPrepSegmentContinuity": "Raccords",
   "onSetPrepSequenceTitle": "Séquence {number} · {heading}",
   "onSetPrepNoBreakdown": "Rien dans le dépouillement pour cette séquence.",
+  "onSetPrepCurrentSequence": "En cours",
   "onSetPrepNoSequence": "Aucune séquence ne suit aujourd'hui.",
   "onSetPrepWithoutCharacter": "Sans personnage",
   "onSetPrepCharacterNothing": "Rien de prévu",
