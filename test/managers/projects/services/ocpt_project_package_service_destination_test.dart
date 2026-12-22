@@ -248,6 +248,20 @@ void main() {
       expect(File(p.join(named.path, "desktop.ini")).existsSync(), isTrue);
     });
 
+    test("a failed import into a folder holding a system file leaves that file", () async {
+      final named = Directory(p.join(importsParent.path, "Les Vagues"))..createSync();
+      File(p.join(named.path, ".DS_Store")).writeAsStringSync("finder");
+
+      final imported = await service.readPackage(
+        packageFilePath: await escapingPackage(),
+        parentDirectoryPath: named.path,
+      );
+
+      expect(imported.status, OcptProjectPackageStatus.unreadableArchive);
+      expect(named.listSync().map((entry) => p.basename(entry.path)), [".DS_Store"]);
+      expect(File(p.join(named.path, ".DS_Store")).readAsStringSync(), "finder");
+    });
+
     test("a failed import never deletes a file someone added to the folder meanwhile", () {
       final folder = Directory(p.join(importsParent.path, "Les Vagues"))..createSync();
       final written = File(p.join(folder.path, "Les Vagues.ocpt"))..writeAsStringSync("half");
