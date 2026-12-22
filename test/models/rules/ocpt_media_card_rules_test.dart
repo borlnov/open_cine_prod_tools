@@ -5,13 +5,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_card.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_card_alert.dart';
+import 'package:open_cine_prod_tools/models/ocpt_media_card_state.dart';
+import 'package:open_cine_prod_tools/models/ocpt_media_cards_summary.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_load.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recording_device.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_media.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_media_card_rules.dart';
 import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
+import 'package:open_cine_prod_tools/types/ocpt_media_card_age.dart';
 import 'package:open_cine_prod_tools/types/ocpt_media_card_alert_level.dart';
 import 'package:open_cine_prod_tools/types/ocpt_media_card_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_media_cards_summary_level.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
@@ -712,6 +716,114 @@ void main() {
 
       expect(alert.count, 3);
       expect(alert.cardCount, 2);
+    });
+  });
+  group('ocptMediaCardsSummaryOf', () {
+    final today = DateTime.utc(2026, 12, 8);
+    final camera = OcptRecordingDeviceKind.camera;
+
+    OcptMediaCardsSummary summary(
+      List<OcptMediaCardState> states, {
+      OcptRecordingDeviceKind? kind,
+    }) => ocptMediaCardsSummaryOf(
+      states,
+      kind: kind ?? camera,
+      dayDates: dayDates,
+      currentDate: today,
+    );
+
+    List<OcptMediaCardState> statesOf(List<OcptMediaCard> cards, List<OcptMediaLoad> loads) =>
+        ocptMediaCardStates(cards: cards, loads: loads, devices: [cameraA, cameraB]);
+
+    test('is none when the trade declared no card', () {
+      final states = statesOf([card('s1', kind: OcptRecordingDeviceKind.soundRecorder)], const []);
+
+      expect(summary(states).level, OcptMediaCardsSummaryLevel.none);
+      expect(summary(const []).level, OcptMediaCardsSummaryLevel.none);
+    });
+
+    test('is quiet when nothing is to offload and no copy is single', () {
+      final states = statesOf([card('c1'), card('c2', sortKey: 'a1')], [reel('a1', cardId: 'c1')]);
+
+      expect(summary(states).level, OcptMediaCardsSummaryLevel.quiet);
+    });
+
+    test('counts the cards to offload, of the day, with no age', () {
+      final states = statesOf(
+        [card('c1'), card('c2', sortKey: 'a1')],
+        [
+          reel('a1', cardId: 'c1'),
+          reel('a2', cardId: 'c2', deviceId: 'cam-b'),
+          reel('a3', hour: 9, cardId: 'c3'),
+        ],
+      );
+
+      final result = summary(states);
+
+      expect(result.level, OcptMediaCardsSummaryLevel.toOffload);
+      expect(result.count, 1);
+      expect(result.age, isNull);
+    });
+
+    test('says yesterday when the older reels were opened the day before', () {
+      final states = statesOf(
+        [card('c1'), card('c2', sortKey: 'a1')],
+        [
+          reel('a1', cardId: 'c1', dayId: 'day-1'),
+          reel('b1', cardId: 'c2', deviceId: 'cam-b'),
+          reel('a2', hour: 9),
+        ],
+      );
+
+      final result = summary(states);
+
+      expect(result.level, OcptMediaCardsSummaryLevel.toOffload);
+      expect(result.age, OcptMediaCardAge.yesterday);
+    });
+
+    test('says earlier when a reel is older than the day before', () {
+      final dates = {...dayDates, 'day-0': DateTime.utc(2026, 12, 5)};
+      final states = statesOf(
+        [card('c1')],
+        [reel('a1', cardId: 'c1', dayId: 'day-0'), reel('a2', hour: 9)],
+      );
+
+      final result = ocptMediaCardsSummaryOf(
+        states,
+        kind: camera,
+        dayDates: dates,
+        currentDate: today,
+      );
+
+      expect(result.age, OcptMediaCardAge.earlier);
+    });
+
+    test('says single copy once nothing is to offload', () {
+      final states = statesOf(
+        [card('c1'), card('c2', sortKey: 'a1')],
+        [
+          reel('a1', cardId: 'c1', offloaded: true, copies: 1),
+          reel('a2', hour: 9, cardId: 'c2', offloaded: true, copies: 2),
+        ],
+      );
+
+      final result = summary(states);
+
+      expect(result.level, OcptMediaCardsSummaryLevel.singleCopy);
+      expect(result.count, 1);
+    });
+
+    test('does not count the other trade', () {
+      final states = statesOf(
+        [card('c1'), card('s1', kind: OcptRecordingDeviceKind.soundRecorder, sortKey: 'a1')],
+        [reel('a1', cardId: 'c1', offloaded: true, copies: 2)],
+      );
+
+      expect(summary(states).level, OcptMediaCardsSummaryLevel.quiet);
+      expect(
+        summary(states, kind: OcptRecordingDeviceKind.soundRecorder).level,
+        OcptMediaCardsSummaryLevel.quiet,
+      );
     });
   });
 }

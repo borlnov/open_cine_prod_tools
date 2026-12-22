@@ -21,6 +21,7 @@ OcptShot onSetRuleShot({
   String shotSize = "Wide shot",
   String framing = "Eye level",
   bool needsCheck = false,
+  String lens = "",
 }) => OcptShot(
   id: id,
   screenplayId: "screenplay-1",
@@ -31,7 +32,7 @@ OcptShot onSetRuleShot({
   abbreviation: "WS",
   framing: framing,
   cameraMove: "",
-  lens: "",
+  lens: lens,
   recordingFormat: "",
   estimatedDurationMs: null,
   shootingDay: null,

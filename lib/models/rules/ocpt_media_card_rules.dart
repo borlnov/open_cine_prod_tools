@@ -5,13 +5,16 @@
 import 'package:open_cine_prod_tools/models/ocpt_media_card.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_card_alert.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_card_state.dart';
+import 'package:open_cine_prod_tools/models/ocpt_media_cards_summary.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_load.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recording_device.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_media.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_recorder_numbering.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_prefill.dart';
+import 'package:open_cine_prod_tools/types/ocpt_media_card_age.dart';
 import 'package:open_cine_prod_tools/types/ocpt_media_card_alert_level.dart';
 import 'package:open_cine_prod_tools/types/ocpt_media_card_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_media_cards_summary_level.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 
 /// The placeholder of the number in the pattern [ocptNextMediaCardLabel] is given.
@@ -230,11 +233,73 @@ bool _ocptIsOnEarlierDay(
   String currentDayId,
   DateTime currentDate,
   Map<String, DateTime> dayDates,
-) {
+) => load.shootingDayId != currentDayId && _ocptIsOnDayBefore(load, currentDate, dayDates);
+
+/// Tell whether [load] was opened on a shooting day dated before [currentDate].
+bool _ocptIsOnDayBefore(OcptMediaLoad load, DateTime currentDate, Map<String, DateTime> dayDates) {
   final dayId = load.shootingDayId;
   final date = dayId == null ? null : dayDates[dayId];
 
-  return dayId != currentDayId && date != null && date.isBefore(currentDate);
+  return date != null && date.isBefore(currentDate);
+}
+
+/// Sum up what the cards of [kind] ask of the crew, among the [states] of every card, in one
+/// reading the body of a role shows.
+///
+/// - no card of that kind: [OcptMediaCardsSummaryLevel.none];
+/// - some are out of their device and not offloaded: to offload, with how many, and how old the
+///   oldest reel is against [currentDate], the date of the day followed ([dayDates] gives the date
+///   of each shooting day by id): nothing when every reel is of that day, yesterday when the ones
+///   older than it were opened the calendar day before, earlier otherwise;
+/// - none to offload and some on a single copy: single copy, with how many;
+/// - otherwise quiet.
+///
+/// The other trade's cards count for nothing.
+OcptMediaCardsSummary ocptMediaCardsSummaryOf(
+  Iterable<OcptMediaCardState> states, {
+  required OcptRecordingDeviceKind kind,
+  required Map<String, DateTime> dayDates,
+  required DateTime? currentDate,
+}) {
+  final own = [
+    for (final state in states)
+      if (state.card.kind == kind) state,
+  ];
+  if (own.isEmpty) {
+    return OcptMediaCardsSummary.none;
+  }
+
+  final toOffload = [
+    for (final state in own)
+      if (state.status == OcptMediaCardStatus.toOffload) state,
+  ];
+  if (toOffload.isNotEmpty) {
+    final older = [
+      for (final state in toOffload)
+        if (state.reel != null &&
+            currentDate != null &&
+            _ocptIsOnDayBefore(state.reel!, currentDate, dayDates))
+          state.reel!,
+    ];
+    final age = older.isEmpty
+        ? null
+        : older.every((load) => ocptIsReelOfYesterday(load, currentDate!, dayDates))
+        ? OcptMediaCardAge.yesterday
+        : OcptMediaCardAge.earlier;
+
+    return OcptMediaCardsSummary(
+      level: OcptMediaCardsSummaryLevel.toOffload,
+      count: toOffload.length,
+      age: age,
+    );
+  }
+
+  final singleCopy = own.where((state) => state.status == OcptMediaCardStatus.singleCopy).length;
+  if (singleCopy > 0) {
+    return OcptMediaCardsSummary(level: OcptMediaCardsSummaryLevel.singleCopy, count: singleCopy);
+  }
+
+  return const OcptMediaCardsSummary(level: OcptMediaCardsSummaryLevel.quiet, count: 0);
 }
 
 /// Get the label the next new card is proposed: the first number from 1 that none of [usedLabels]
