@@ -19026,20 +19026,6 @@
       }
     }
   },
-  "onSetRoleNumbers": "Numbers",
-  "@onSetRoleNumbers": {
-    "description": "Row opening the numbers of the files of the take",
-    "context": "Body of the on-set mode",
-    "type": "text",
-    "placeholders": {}
-  },
-  "onSetRoleNumbersAndMics": "Numbers and mics",
-  "@onSetRoleNumbersAndMics": {
-    "description": "Row opening the numbers of the files and the microphones of the take",
-    "context": "Body of the on-set mode",
-    "type": "text",
-    "placeholders": {}
-  },
   "onSetRoleCameraNote": "Note on camera {camera}",
   "@onSetRoleCameraNote": {
     "description": "Tooltip of the button noting something about one camera of the take",
@@ -25678,5 +25664,107 @@
     "context": "Help of the budget mode",
     "type": "text",
     "placeholders": {}
+  },
+  "onSetStripLensEmpty": "Lens…",
+  "@onSetStripLensEmpty": {
+    "description": "Words of the dashed lens control of a camera when no lens is mounted and none is planned",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetStripLensPlanned": "{lens} planned",
+  "@onSetStripLensPlanned": {
+    "description": "Words of the dashed lens control of a camera when no lens is mounted yet and the shot list plans one; nothing is written until the lens is confirmed",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "lens": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetStripLensGap": "planned {lens}",
+  "@onSetStripLensGap": {
+    "description": "Grey words after the mounted lens, naming the lens the shot list planned when it differs",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "lens": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetStripLensSemantics": "Mounted lens, {lens}",
+  "@onSetStripLensSemantics": {
+    "description": "Tooltip and screen reader label of the lens control of a camera once a lens is mounted",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "lens": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetStripNumberToVerify": "Number {number}, to check",
+  "@onSetStripNumberToVerify": {
+    "description": "Screen reader label of a file number that was not verified yet",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetStripNumberVerified": "Number {number}, verified",
+  "@onSetStripNumberVerified": {
+    "description": "Screen reader label of a file number that was verified",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetRoleTakeWithoutSound": "{title} · without sound",
+  "@onSetRoleTakeWithoutSound": {
+    "description": "Title of the take of a role body when the take is shot without sound",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetRoleNoCameraAdd": "No camera on this take · Add",
+  "@onSetRoleNoCameraAdd": {
+    "description": "Dashed row of the director of photography's body when the take has no camera, opening the devices sheet to add one",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDevicesOtherSound": "{count, plural, =0{Sound} =1{Sound · 1 recorder} other{Sound · {count} recorders}}",
+  "@onSetDevicesOtherSound": {
+    "description": "Last row of the devices sheet narrowed to the cameras: what the sound recorders of the take hold, opening the whole sheet",
+    "context": "Devices sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetDevicesOtherPicture": "{count, plural, =1{Picture · 1 camera} other{Picture · {count} cameras}}",
+  "@onSetDevicesOtherPicture": {
+    "description": "Last row of the devices sheet narrowed to the sound recorders: what the cameras of the take hold, opening the whole sheet",
+    "context": "Devices sheet of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

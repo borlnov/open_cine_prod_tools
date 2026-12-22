@@ -4,6 +4,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_surfaces.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_dashed_border.dart';
 
 /// How a [OcptOnSetControl] is filled and bordered.
 enum OcptOnSetControlLook {
@@ -18,9 +19,13 @@ enum OcptOnSetControlLook {
 
   /// The solid accent: the one decisive gesture.
   accent,
+
+  /// A dashed outline over no fill: what is not there yet and is offered, an empty lens.
+  dashed,
 }
 
-/// A tappable control of the on-set mode: a fill and a border, with the corners of
+/// A tappable control of the on-set mode: a fill and a border (dashed for what is offered but not
+/// there yet), with the corners of
 /// [ocptOnSetControlRadiusFor] its height.
 ///
 /// It is the one place where "what can be tapped has a fill and a border" is drawn, so a chip, a
@@ -82,12 +87,17 @@ class OcptOnSetControl extends StatelessWidget {
       OcptOnSetControlLook.on => (scheme.onSetOnFill, scheme.onSetOnBorder, scheme.onSurface),
       OcptOnSetControlLook.tinted => (scheme.onSetTintFill, scheme.onSetTintBorder, scheme.primary),
       OcptOnSetControlLook.accent => (scheme.primary, scheme.primary, scheme.onPrimary),
-    };
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(
-        radius ?? ocptOnSetControlRadiusFor(height ?? double.infinity),
+      OcptOnSetControlLook.dashed => (
+        Colors.transparent,
+        scheme.onSetControlBorder,
+        scheme.onSetControlForeground,
       ),
-      side: BorderSide(color: line),
+    };
+    final isDashed = look == OcptOnSetControlLook.dashed;
+    final cornerRadius = radius ?? ocptOnSetControlRadiusFor(height ?? double.infinity);
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(cornerRadius),
+      side: isDashed ? BorderSide.none : BorderSide(color: line),
     );
     final body = DefaultTextStyle.merge(
       style: TextStyle(color: foreground),
@@ -103,21 +113,24 @@ class OcptOnSetControl extends StatelessWidget {
         ),
       ),
     );
+    final surface = Material(
+      color: fill,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        customBorder: shape,
+        onTap: onPressed,
+        onLongPress: onLongPressed,
+        child: SizedBox(width: width, height: height, child: body),
+      ),
+    );
     final control = Semantics(
       button: true,
       enabled: onPressed != null,
       selected: look == OcptOnSetControlLook.on,
-      child: Material(
-        color: fill,
-        shape: shape,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          customBorder: shape,
-          onTap: onPressed,
-          onLongPress: onLongPressed,
-          child: SizedBox(width: width, height: height, child: body),
-        ),
-      ),
+      child: isDashed
+          ? OcptOnSetDashedBorder(radius: cornerRadius, color: line, child: surface)
+          : surface,
     );
     final message = tooltip;
 

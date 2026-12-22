@@ -4,12 +4,17 @@
 
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_control.dart';
 
 /// A dialog asking for one short text, as a file number or a lens: a field and a save button.
 ///
-/// It answers the text typed, which may be empty, or null when it was dismissed.
+/// Values that were already typed elsewhere may be proposed as chips over the field: touching one
+/// answers it at once. It answers the text typed, which may be empty, or null when it was
+/// dismissed.
 class OcptOnSetTextDialog extends StatefulWidget {
   /// The title of the dialog.
   final String title;
@@ -20,12 +25,16 @@ class OcptOnSetTextDialog extends StatefulWidget {
   /// The text the field starts on.
   final String initialText;
 
+  /// The values proposed as chips over the field, or none.
+  final List<String> suggestions;
+
   /// Class constructor
   const OcptOnSetTextDialog({
     super.key,
     required this.title,
     required this.label,
     required this.initialText,
+    this.suggestions = const [],
   });
 
   /// Create the state owning the field.
@@ -38,9 +47,15 @@ class OcptOnSetTextDialog extends StatefulWidget {
     required String title,
     required String label,
     required String initialText,
+    List<String> suggestions = const [],
   }) => showDialog<String>(
     context: context,
-    builder: (context) => OcptOnSetTextDialog(title: title, label: label, initialText: initialText),
+    builder: (context) => OcptOnSetTextDialog(
+      title: title,
+      label: label,
+      initialText: initialText,
+      suggestions: suggestions,
+    ),
   );
 }
 
@@ -53,14 +68,37 @@ class _OcptOnSetTextDialogState extends State<OcptOnSetTextDialog> {
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
+    final metrics = OcptOnSetMetrics.of(context);
+    final typography = OcptOnSetTypography.of(context);
 
     return AlertDialog(
       title: Text(widget.title),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        decoration: InputDecoration(labelText: widget.label),
-        onSubmitted: (_) => _submit(),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: metrics.gap,
+        children: [
+          if (widget.suggestions.isNotEmpty)
+            Wrap(
+              spacing: metrics.gap,
+              runSpacing: metrics.gap,
+              children: [
+                for (final suggestion in widget.suggestions)
+                  OcptOnSetControl(
+                    height: metrics.small,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    onPressed: () => globalGetIt().get<OcptRouterManager>().pop(suggestion),
+                    child: Text(suggestion, style: typography.smallLabel),
+                  ),
+              ],
+            ),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            decoration: InputDecoration(labelText: widget.label),
+            onSubmitted: (_) => _submit(),
+          ),
+        ],
       ),
       actions: [
         TextButton(

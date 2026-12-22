@@ -9,10 +9,15 @@ import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_card.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sound_control.dart';
 
 /// The sheet of the recording devices of a take: a card per camera, then the button adding one.
+///
+/// A sheet [scope]d to one kind of device holds that trade's cards alone (and the sound control
+/// only when the scope is the recorders'), adds a device of that kind straight away, and ends with
+/// a row naming what the other trade holds, which widens the sheet to every device.
 ///
 /// A callback taking a device id is null to withhold the gesture it stands for, which the
 /// read-only preview does for every one of them.
@@ -81,6 +86,12 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
   /// Called when the sheet is closed.
   final VoidCallback onClosed;
 
+  /// The kind of device the sheet is narrowed to, or null while it shows every device.
+  final OcptRecordingDeviceKind? scope;
+
+  /// Called to show every device, or null to leave out the row that does.
+  final VoidCallback? onScopeWidened;
+
   /// Whether the take records sound alone: the control giving it sound or taking it away is then
   /// not shown.
   final bool isSoundOnly;
@@ -120,6 +131,8 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
     required this.onAddDeviceRequested,
     required this.onVerificationUndone,
     required this.onClosed,
+    this.scope,
+    this.onScopeWidened,
     this.isSoundOnly = false,
     this.cardLabelByReelId = const {},
     this.onChangeCardRequested,
@@ -132,8 +145,13 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
     final tr = Tr.of(context);
     final theme = Theme.of(context);
     final metrics = OcptOnSetMetrics.of(context);
-    final lines = media.linesOf(takeId);
+    final allLines = media.linesOf(takeId);
+    final lines = [
+      for (final line in allLines)
+        if (scope == null || media.deviceOf(line.deviceId)?.kind == scope) line,
+    ];
     final text = verificationText ?? departureText;
+    final otherCount = scope == null ? 0 : allLines.length - lines.length;
 
     return Column(
       children: [
@@ -142,7 +160,7 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
             children: [
-              if (!isSoundOnly)
+              if (!isSoundOnly && scope != OcptRecordingDeviceKind.camera)
                 Padding(
                   padding: EdgeInsets.only(bottom: metrics.gap),
                   child: OcptOnSetSoundControl(
@@ -151,7 +169,7 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
                     onChanged: onSoundChanged,
                   ),
                 ),
-              if (lines.isEmpty)
+              if (lines.isEmpty && scope != OcptRecordingDeviceKind.soundRecorder)
                 Padding(
                   padding: EdgeInsets.symmetric(vertical: metrics.large),
                   child: Center(
@@ -199,7 +217,18 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: onAddDeviceRequested,
                   icon: const Icon(Icons.add),
-                  label: Text(tr.onSetDevicesAddDevice),
+                  label: Text(switch (scope) {
+                    OcptRecordingDeviceKind.camera => tr.onSetDevicesAddCamera,
+                    OcptRecordingDeviceKind.soundRecorder => tr.onSetAddRecorderTitle,
+                    null => tr.onSetDevicesAddDevice,
+                  }),
+                ),
+              if (onScopeWidened != null && scope != null)
+                _OcptOnSetOtherTradeRow(
+                  scope: scope!,
+                  otherCount: otherCount,
+                  hasSound: hasSound,
+                  onPressed: onScopeWidened!,
                 ),
             ],
           ),
@@ -231,4 +260,51 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
   /// Bind [callback] to [deviceId], or null when the gesture is withheld.
   VoidCallback? _bind(ValueChanged<String>? callback, String deviceId) =>
       callback == null ? null : () => callback(deviceId);
+}
+
+/// The row ending a scoped sheet: what the other trade holds on the take, opening the whole
+/// sheet. It is left out when the other trade holds nothing to show.
+class _OcptOnSetOtherTradeRow extends StatelessWidget {
+  /// The kind of device the sheet is narrowed to.
+  final OcptRecordingDeviceKind scope;
+
+  /// How many lines of the other kind the take holds.
+  final int otherCount;
+
+  /// Whether the take has sound.
+  final bool hasSound;
+
+  /// Called to show every device.
+  final VoidCallback onPressed;
+
+  /// Class constructor
+  const _OcptOnSetOtherTradeRow({
+    required this.scope,
+    required this.otherCount,
+    required this.hasSound,
+    required this.onPressed,
+  });
+
+  /// Build the row, or nothing when the other trade has no line and the take has nothing to say of
+  /// it.
+  @override
+  Widget build(BuildContext context) {
+    final tr = Tr.of(context);
+    final isPicture = scope == OcptRecordingDeviceKind.soundRecorder;
+    if (otherCount == 0 && (isPicture || hasSound)) {
+      return const SizedBox.shrink();
+    }
+
+    return OcptOnSetListRow(
+      sideMargin: 0,
+      leading: Icon(isPicture ? Icons.videocam : Icons.mic),
+      title: Text(
+        isPicture ? tr.onSetDevicesOtherPicture(otherCount) : tr.onSetDevicesOtherSound(otherCount),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: onPressed,
+    );
+  }
 }

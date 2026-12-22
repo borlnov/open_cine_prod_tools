@@ -25,6 +25,13 @@ class OcptFileNumberMark extends StatelessWidget {
   /// The height of the mark, in logical pixels.
   final double height;
 
+  /// The room kept between the frame and the number on each side, in logical pixels.
+  final double horizontalPadding;
+
+  /// Whether the closed lock is drawn inside the frame of a verified number, which a caller that
+  /// draws the lock itself turns off.
+  final bool isLockShown;
+
   /// Class constructor
   const OcptFileNumberMark({
     super.key,
@@ -32,6 +39,8 @@ class OcptFileNumberMark extends StatelessWidget {
     required this.isVerified,
     required this.height,
     this.style,
+    this.horizontalPadding = 0,
+    this.isLockShown = true,
   });
 
   /// Build the mark as a framed number, the lock closed on a verified one.
@@ -45,22 +54,25 @@ class OcptFileNumberMark extends StatelessWidget {
       child: SizedBox(
         height: height,
         child: Center(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 8,
-            children: [
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    isVerified || fileNumber.isEmpty ? fileNumber : '$fileNumber ?',
-                    maxLines: 1,
-                    style: theme.textTheme.titleLarge?.merge(style),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      isVerified || fileNumber.isEmpty ? fileNumber : '$fileNumber ?',
+                      maxLines: 1,
+                      style: theme.textTheme.titleLarge?.merge(style),
+                    ),
                   ),
                 ),
-              ),
-              if (isVerified) Icon(Icons.lock, size: 20, color: color),
-            ],
+                if (isVerified && isLockShown) Icon(Icons.lock, size: 20, color: color),
+              ],
+            ),
           ),
         ),
       ),

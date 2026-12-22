@@ -4,10 +4,12 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_surfaces.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_dashed_border.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_neighbour_chip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_elapsed.dart';
 
@@ -140,6 +142,9 @@ class OcptOnSetRoleNoTake extends StatelessWidget {
 
 /// A row of the body of a role that opens something: one secondary button,
 /// [OcptOnSetMetrics.medium] high, its words at the start.
+///
+/// A [leading] icon may open it, and a [borderColor] outlines it in a state's colour; a row that
+/// is [isDashed] has a dashed outline over no fill, the look of what is offered and not there yet.
 class OcptOnSetRoleRow extends StatelessWidget {
   /// The words of the row.
   final String label;
@@ -147,18 +152,52 @@ class OcptOnSetRoleRow extends StatelessWidget {
   /// Called when the row is pressed.
   final VoidCallback onPressed;
 
+  /// What comes before the words, or null.
+  final Widget? leading;
+
+  /// The colour of the outline, or null for the theme's.
+  final Color? borderColor;
+
+  /// Whether the outline is dashed and the row has no fill.
+  final bool isDashed;
+
   /// Class constructor
-  const OcptOnSetRoleRow({super.key, required this.label, required this.onPressed});
+  const OcptOnSetRoleRow({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.leading,
+    this.borderColor,
+    this.isDashed = false,
+  });
 
   /// Build the row as an [OutlinedButton].
   @override
-  Widget build(BuildContext context) => OutlinedButton(
-    onPressed: onPressed,
-    child: Row(
-      children: [
-        Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
-        const Icon(Icons.chevron_right, size: 20),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final metrics = OcptOnSetMetrics.of(context);
+    final color = borderColor;
+    final outline = Theme.of(context).colorScheme.outline;
+    final button = OutlinedButton(
+      onPressed: onPressed,
+      style: isDashed
+          ? OutlinedButton.styleFrom(side: BorderSide.none, backgroundColor: Colors.transparent)
+          : (color == null ? null : OutlinedButton.styleFrom(side: BorderSide(color: color))),
+      child: Row(
+        spacing: metrics.gap,
+        children: [
+          ?leading,
+          Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
+          const Icon(Icons.chevron_right, size: 20),
+        ],
+      ),
+    );
+
+    return isDashed
+        ? OcptOnSetDashedBorder(
+            radius: ocptOnSetControlRadiusFor(metrics.medium),
+            color: outline,
+            child: button,
+          )
+        : button;
+  }
 }

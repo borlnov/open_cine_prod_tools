@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:math' as math;
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
@@ -26,8 +28,10 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_stat
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_tags_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_tags_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_cards_rows.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_strip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_verdict_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_floor_plan.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_lens_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_role_parts.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_storyboard_strip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_tag_chips.dart';
@@ -38,9 +42,11 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.da
 ///
 /// A take is judged camera by camera: one row each, with the opinion buttons of the camera and the
 /// button noting something about it, which opens the notes sheet on the picture family with the
-/// camera already known. Under them the notes on the picture, the photos of the shot, its floor
-/// plan, and the shot that follows. A shot with no take yet says so and keeps what depends on no
-/// take. Whatever writes is withheld, not disabled, under a read-only preview.
+/// camera already known, and under it the line of what is mounted on the camera (its lens, its
+/// card, its reel and the number of its file). Under them the notes on the picture, the state of
+/// the cards, the photos of the shot, its floor plan, and the shot that follows. A shot with no
+/// take yet says so and keeps what depends on no take. Whatever writes is withheld, not disabled,
+/// under a read-only preview.
 class OcptOnSetCinematographerBody extends StatelessWidget {
   /// The height of the floor plan, in logical pixels.
   static const double floorPlanHeight = 200;
@@ -89,20 +95,43 @@ class OcptOnSetCinematographerBody extends StatelessWidget {
     final sheet = state.floorPlanSheetOf(shot.id);
     final modeBloc = context.read<OcptOnSetBloc>();
 
+    final cameras = current == null
+        ? const <OcptRecordingDevice>[]
+        : state.mediaForTake(current.id).camerasOf(current.id);
     final cameraBlocks = <Widget>[
       if (current == null)
         const OcptOnSetRoleNoTake()
       else ...[
         OcptOnSetRoleTitle(
-          title: ocptOnSetRoleTakeTitle(tr, shot, current),
+          title: current.isMos
+              ? tr.onSetRoleTakeWithoutSound(ocptOnSetRoleTakeTitle(tr, shot, current))
+              : ocptOnSetRoleTakeTitle(tr, shot, current),
           nextTakeNumber: nextTakeNumber,
           onNextRequested: onNextRequested,
         ),
-        for (final device in state.mediaForTake(current.id).camerasOf(current.id))
-          _OcptOnSetCameraRow(state: state, take: current, device: device),
+        for (final device in cameras)
+          _OcptOnSetCameraRow(
+            state: state,
+            shot: shot,
+            take: current,
+            device: device,
+            isLensGapShown: cameras.length == 1,
+          ),
+        if (cameras.isEmpty && !shot.isSoundOnly && !state.isReadOnly)
+          OcptOnSetRoleRow(
+            label: tr.onSetRoleNoCameraAdd,
+            isDashed: true,
+            onPressed: () => context.read<OcptOnSetMediaBloc>().add(
+              OcptOnSetMediaSheetOpenedEvent(
+                takeId: current.id,
+                scope: OcptRecordingDeviceKind.camera,
+              ),
+            ),
+          ),
         if (state.tagsOf(current.id).any((tag) => tag.family == OcptTakeTagFamily.image))
           OcptOnSetTakeTagChips(state: state, take: current, family: OcptTakeTagFamily.image),
       ],
+      OcptOnSetCardsRoleRow(state: state, kind: OcptRecordingDeviceKind.camera),
     ];
     final pictureBlocks = <Widget>[
       OcptOnSetStoryboardStrip(state: state, shotId: shot.id),
@@ -124,14 +153,6 @@ class OcptOnSetCinematographerBody extends StatelessWidget {
             OcptOnSetShotSheetOpenedEvent(shotId: following.id),
           ),
         ),
-      if (current != null)
-        OcptOnSetRoleRow(
-          label: tr.onSetRoleNumbers,
-          onPressed: () => context.read<OcptOnSetMediaBloc>().add(
-            OcptOnSetMediaSheetOpenedEvent(takeId: current.id),
-          ),
-        ),
-      OcptOnSetCardsRoleRow(state: state, kind: OcptRecordingDeviceKind.camera),
     ];
 
     if (isSplit) {
@@ -156,10 +177,21 @@ class OcptOnSetCinematographerBody extends StatelessWidget {
   }
 }
 
-/// The row of one camera of the take: its opinion buttons and the button of its note.
+/// The part of one camera of the take: its opinion buttons and the button of its note, then the
+/// line of what is mounted on it. On a row wide enough the line sits to the right of the opinions.
 class _OcptOnSetCameraRow extends StatelessWidget {
+  /// The width of the row from which the line of what is mounted sits beside the opinions rather
+  /// than under them, in logical pixels.
+  static const double _sideBySideWidth = 680;
+
+  /// The widest the line of what is mounted gets beside the opinions, in logical pixels.
+  static const double _stripMaxWidth = 360;
+
   /// The mode's state.
   final OcptOnSetState state;
+
+  /// The shot of the take, whose planned lens the line proposes.
+  final OcptShot shot;
 
   /// The take judged.
   final OcptTake take;
@@ -167,20 +199,31 @@ class _OcptOnSetCameraRow extends StatelessWidget {
   /// The camera.
   final OcptRecordingDevice device;
 
-  /// Class constructor
-  const _OcptOnSetCameraRow({required this.state, required this.take, required this.device});
+  /// Whether the planned lens is told when a different one is mounted: the take has one camera.
+  final bool isLensGapShown;
 
-  /// Build the row, with no gesture at all under a read-only preview.
+  /// Class constructor
+  const _OcptOnSetCameraRow({
+    required this.state,
+    required this.shot,
+    required this.take,
+    required this.device,
+    required this.isLensGapShown,
+  });
+
+  /// Build the part, with no gesture at all under a read-only preview.
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
     final metrics = OcptOnSetMetrics.of(context);
     final isReadOnly = state.isReadOnly;
-    final line = state.mediaForTake(take.id).lineOf(take.id, device.id);
+    final media = state.mediaForTake(take.id);
+    final line = media.lineOf(take.id, device.id);
+    final reel = media.loadOf(line?.loadId);
+    final card = state.tracksMediaOffload ? media.cardOf(reel?.cardId) : null;
     final mediaBloc = context.read<OcptOnSetMediaBloc>();
     final tagsBloc = context.read<OcptOnSetTagsBloc>();
-
-    return OcptOnSetDeviceVerdictRow(
+    final opinions = OcptOnSetDeviceVerdictRow(
       kind: OcptRecordingDeviceKind.camera,
       label: device.label,
       opinion: line?.verdict ?? OcptTakeVerdict.undecided,
@@ -214,5 +257,61 @@ class _OcptOnSetCameraRow extends StatelessWidget {
               ),
             ),
     );
+    final strip = OcptOnSetDeviceStrip(
+      kind: OcptRecordingDeviceKind.camera,
+      lens: line?.lens ?? '',
+      plannedLens: shot.lens,
+      isLensGapShown: isLensGapShown,
+      cardLabel: card?.label,
+      reelLabel: reel?.label,
+      fileNumber: line?.fileNumber ?? '',
+      isVerified: line?.isVerified ?? false,
+      microphoneCount: 0,
+      onLensRequested: isReadOnly ? null : () => _askLens(context, line?.lens ?? ''),
+      onNumbersRequested: isReadOnly
+          ? null
+          : () => mediaBloc.add(
+              OcptOnSetMediaSheetOpenedEvent(
+                takeId: take.id,
+                scope: OcptRecordingDeviceKind.camera,
+              ),
+            ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < _sideBySideWidth) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: metrics.gap,
+            children: [opinions, strip],
+          );
+        }
+
+        return Row(
+          spacing: metrics.gap,
+          children: [
+            Expanded(child: opinions),
+            SizedBox(width: math.min(_stripMaxWidth, constraints.maxWidth * 0.4), child: strip),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Ask for the lens mounted on the camera, proposed the planned one while none is mounted, then
+  /// tell the devices bloc; nothing is written before the dialog is confirmed.
+  Future<void> _askLens(BuildContext context, String mounted) async {
+    final mediaBloc = context.read<OcptOnSetMediaBloc>();
+    final typed = await ocptOnSetAskLens(
+      context,
+      initialText: mounted.isEmpty ? shot.lens : mounted,
+      knownLenses: state.knownLenses,
+    );
+    if (typed == null) {
+      return;
+    }
+
+    mediaBloc.add(OcptOnSetMediaLensSetEvent(takeId: take.id, deviceId: device.id, lens: typed));
   }
 }

@@ -2560,8 +2560,6 @@
   "onSetRoleChipSound": "Son",
   "onSetDayChipLabel": "{day} · {role}",
   "onSetRoleNextShot": "Plan suivant : {shot}",
-  "onSetRoleNumbers": "Numéros",
-  "onSetRoleNumbersAndMics": "Numéros et micros",
   "onSetRoleCameraNote": "Note sur la caméra {camera}",
   "onSetRoleNoNote": "Aucune note",
   "onSetRoleSoundOnlyOfDay": "Sons seuls du jour · {count}",
@@ -3377,5 +3375,15 @@
   "budgetModeHelpToolsBody": "« {tools} » réunit trois aides : « {cashFlow} », le journal de tout l'argent entré et sorti ; « {logistics} », les repas tirés du plan de tournage et les défraiements ; « {sharing} », la répartition des recettes.",
   "budgetModeHelpSampleAccount": "Caméra",
   "scheduleHelpSampleSlot": "Matin",
-  "budgetModeHelpNewCompactTitle": "Le bouton « + »"
+  "budgetModeHelpNewCompactTitle": "Le bouton « + »",
+  "onSetStripLensEmpty": "Focale…",
+  "onSetStripLensPlanned": "{lens} prévue",
+  "onSetStripLensGap": "prévue {lens}",
+  "onSetStripLensSemantics": "Focale montée, {lens}",
+  "onSetStripNumberToVerify": "Numéro {number}, à vérifier",
+  "onSetStripNumberVerified": "Numéro {number}, vérifié",
+  "onSetRoleTakeWithoutSound": "{title} · sans son",
+  "onSetRoleNoCameraAdd": "Aucune caméra sur cette prise · Ajouter",
+  "onSetDevicesOtherSound": "{count, plural, =0{Son} =1{Son · 1 enregistreur} other{Son · {count} enregistreurs}}",
+  "onSetDevicesOtherPicture": "{count, plural, =1{Image · 1 caméra} other{Image · {count} caméras}}"
 }

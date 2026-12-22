@@ -21,6 +21,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_add_device_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_card_change_flow.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_lens_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_microphone_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_microphones_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_new_reel_sheet.dart';
@@ -341,12 +342,15 @@ class _OcptOnSetDevicesPanelBody extends StatelessWidget {
             : null,
         onRemoveRequested: isEditable ? (id) => _requestRemoval(context, bloc, takeId, id) : null,
         isSoundOnly: take.isSoundOnly,
+        scope: mediaState.sheetScope,
+        onScopeWidened: () => bloc.add(const OcptOnSetMediaSheetScopeWidenedEvent()),
         onAddDeviceRequested: isEditable
-            ? () => openSub(
-                take.isSoundOnly
-                    ? OcptOnSetMediaSubSheet.addRecorder
-                    : OcptOnSetMediaSubSheet.addDevice,
-              )
+            ? () => openSub(switch (mediaState.sheetScope) {
+                _ when take.isSoundOnly => OcptOnSetMediaSubSheet.addRecorder,
+                OcptRecordingDeviceKind.camera => OcptOnSetMediaSubSheet.addCamera,
+                OcptRecordingDeviceKind.soundRecorder => OcptOnSetMediaSubSheet.addRecorder,
+                null => OcptOnSetMediaSubSheet.addDevice,
+              })
             : null,
         onVerificationUndone: isEditable
             ? () => bloc.add(const OcptOnSetMediaVerificationUndoneEvent())
@@ -384,12 +388,12 @@ class _OcptOnSetDevicesPanelBody extends StatelessWidget {
     String takeId,
     String deviceId,
   ) async {
-    final tr = Tr.of(context);
-    final typed = await OcptOnSetTextDialog.show(
+    final mounted = state.mediaForTake(takeId).lineOf(takeId, deviceId)?.lens ?? '';
+    final shotId = state.takeById(takeId)?.shotId;
+    final typed = await ocptOnSetAskLens(
       context,
-      title: tr.onSetLensDialogTitle,
-      label: tr.onSetLensLabel,
-      initialText: state.mediaForTake(takeId).lineOf(takeId, deviceId)?.lens ?? '',
+      initialText: mounted.isEmpty ? (state.plan?.shotsById[shotId]?.lens ?? '') : mounted,
+      knownLenses: state.knownLenses,
     );
     if (typed == null) {
       return;

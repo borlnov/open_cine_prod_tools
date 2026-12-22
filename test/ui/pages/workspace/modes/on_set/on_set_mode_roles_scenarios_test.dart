@@ -9,9 +9,12 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_tag_vocabulary.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bottom_bar.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_strip.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_new_shot_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_notes_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_storyboard_strip.dart';
@@ -25,6 +28,14 @@ final _day = DateTime(2099, 3);
 
 /// Get the words every row going to the shot that follows starts with.
 String _nextShotWords(Tr tr) => tr.onSetRoleNextShot('').trim();
+
+/// Get the open or closed lock of the support control inside [strip].
+Finder _lockOf(Finder strip) => find.descendant(
+  of: strip,
+  matching: find.byWidgetPredicate(
+    (widget) => widget is Icon && (widget.icon == Icons.lock || widget.icon == Icons.lock_open),
+  ),
+);
 
 /// Scroll the day sheet until [target] is built and visible.
 Future<void> _reveal(WidgetTester tester, Finder target) => tester.scrollUntilVisible(
@@ -57,12 +68,13 @@ void main() {
     String soundNote = '',
     List<String> tagKeys = const [],
     int panels = 0,
+    String plannedLens = '',
   }) async {
     await harness.propertiesManager.onSetRole.store(role);
     final shotIds = await harness.seedShots(shotCount);
     await (harness.database.update(harness.database.ocptShotsTable)
           ..where((table) => table.id.equals(shotIds.first)))
-        .write(OcptShotsTableCompanion(sound: Value(soundNote)));
+        .write(OcptShotsTableCompanion(sound: Value(soundNote), lens: Value(plannedLens)));
     final dayId = await harness.seedDayWithShots(_day, shotIds);
     await harness.designate(dayId, shotIds.first);
     for (var index = 0; index < takeCount; index++) {
@@ -176,7 +188,7 @@ void main() {
 
       expect(find.text(tr.onSetTakeTitle(1)), findsOneWidget);
       expect(find.text(tr.onSetVerdictGood), findsNWidgets(2));
-      expect(find.text(tr.onSetRoleNumbers), findsOneWidget);
+      expect(find.byType(OcptOnSetDeviceStrip), findsNWidgets(2));
       expect(find.text(tr.onSetCircled), findsNothing);
 
       // The opinion of the first camera goes through the devices' own write.
@@ -208,17 +220,75 @@ void main() {
       expect(find.byType(InputChip), findsOneWidget);
     });
 
-    testWidgets('opens the shot that follows and the numbers of the take', (tester) async {
+    testWidgets('opens the shot that follows and the numbers of the take, on its own cameras', (
+      tester,
+    ) async {
       await open(tester, role: OcptOnSetRole.cinematographer);
       final tr = harness.trOf(tester);
 
-      await harness.tap(tester, find.text(tr.onSetRoleNumbers));
+      // The line of what is mounted replaces the row that was named "Numbers".
+      await harness.tap(tester, _lockOf(find.byType(OcptOnSetDeviceStrip)));
       expect(find.text(tr.onSetDevicesTitle(1)), findsOneWidget);
+      // The sheet holds the cameras only: the sound control is the sound mixer's.
+      expect(find.text(tr.onSetSoundWith), findsNothing);
       await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
 
       await harness.tap(tester, find.textContaining(_nextShotWords(tr)));
       expect(find.text(tr.onSetShotSheetNote), findsWidgets);
     });
+
+    testWidgets('reads the lens under the camera and changes it with one touch', (tester) async {
+      await open(tester, role: OcptOnSetRole.cinematographer);
+      final tr = harness.trOf(tester);
+      final takeId = (await harness.readTakes()).single.id;
+      final media = await harness.projectsManager.onSetMediaService
+          .loadMedia(database: harness.database)
+          .valueOrFail;
+      final cameraId = media.devices
+          .firstWhere((device) => device.kind == OcptRecordingDeviceKind.camera)
+          .id;
+
+      // No lens is mounted yet: the control is open to say one.
+      expect(find.text(tr.onSetStripLensEmpty), findsOneWidget);
+      await harness.tap(tester, find.text(tr.onSetStripLensEmpty));
+      expect(find.text(tr.onSetLensDialogTitle), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '35 mm');
+      await tester.tap(find.text(tr.onSetSaveAction));
+      await harness.pumpUntil(tester, () => find.text('35 mm').evaluate().isNotEmpty);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+
+      expect(find.text('35 mm'), findsOneWidget);
+      final line = (await tester.runAsync(readLines))!
+          .singleWhere((line) => line.deviceId == cameraId);
+      expect(line.lens, '35 mm');
+      expect(line.takeId, takeId);
+
+      // The next take of the camera is born with the lens, which is read where it is shot.
+      final first = (await harness.readTakes()).single;
+      await harness.seedTake(first.shootingDayId, first.shotId!);
+      expect(
+        (await readLines()).where((line) => line.deviceId == cameraId).map((line) => line.lens),
+        ['35 mm', '35 mm'],
+      );
+    });
+
+    testWidgets(
+      'proposes the lens the shot list plans and writes nothing before the dialog is saved',
+      (tester) async {
+        await open(tester, role: OcptOnSetRole.cinematographer, plannedLens: '50 mm');
+        final tr = harness.trOf(tester);
+
+        expect(find.text(tr.onSetStripLensPlanned('50 mm')), findsOneWidget);
+        expect((await readLines()).map((line) => line.lens), everyElement(isEmpty));
+        await harness.tap(tester, find.text(tr.onSetStripLensPlanned('50 mm')));
+
+        // The dialog opens on the planned lens, and cancelling leaves the take as it was.
+        expect(tester.widget<TextField>(find.byType(TextField)).controller?.text, '50 mm');
+        await tester.tap(find.text(tr.onSetCancelAction));
+        await tester.pumpAndSettle();
+        expect((await readLines()).map((line) => line.lens), everyElement(isEmpty));
+      },
+    );
 
     testWidgets('shows the storyboard panels of the shot, and each opens full screen', (
       tester,
@@ -252,7 +322,7 @@ void main() {
 
       expect(find.text(tr.onSetNoTake), findsNothing);
       expect(find.text(tr.onSetTakeTitle(1)), findsOneWidget);
-      expect(find.text(tr.onSetRoleNumbers), findsOneWidget);
+      expect(find.byType(OcptOnSetDeviceStrip), findsOneWidget);
       expect(await harness.readTakes(), isEmpty);
       expect(find.textContaining(_nextShotWords(tr)), findsOneWidget);
       // The one gesture of the role is the photo.
@@ -351,7 +421,9 @@ void main() {
       expect(find.text(tr.onSetTakeTitle(1)), findsOneWidget);
       expect(find.text(tr.onSetSoundWith), findsOneWidget);
       expect(find.text('Wind from the east'), findsOneWidget);
-      expect(find.text(tr.onSetRoleNumbersAndMics), findsOneWidget);
+      expect(find.byType(OcptOnSetDeviceStrip), findsOneWidget);
+      // No camera line shows to the sound mixer.
+      expect(find.byIcon(Icons.camera_outlined), findsNothing);
 
       await tester.tap(find.text(tr.onSetVerdictGood));
       await harness.pumpUntil(tester, () => true);
@@ -385,8 +457,18 @@ void main() {
       expect(find.text(tr.onSetSoundOnlyEmpty), findsOneWidget);
       await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
 
-      await harness.tap(tester, find.text(tr.onSetRoleNumbersAndMics));
+      await harness.tap(tester, _lockOf(find.byType(OcptOnSetDeviceStrip)));
       expect(find.text(tr.onSetDevicesTitle(1)), findsOneWidget);
+      // The sheet opens on the recorders and the sound control, not on the cameras.
+      expect(
+        find.descendant(
+          of: find.byType(OcptOnSetDevicesSheet),
+          matching: find.text(tr.onSetSoundWith),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(tr.onSetCameraName('A')), findsNothing);
+      expect(find.text(tr.onSetDevicesOtherPicture(1)), findsOneWidget);
       await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
 
       await harness.tap(tester, find.text(tr.onSetSoundOnlyGesture));
@@ -402,7 +484,7 @@ void main() {
       expect(find.text(tr.onSetSoundWith), findsOneWidget);
       expect(find.text('Rain'), findsOneWidget);
       expect(find.text(tr.onSetRoleSoundOnlyOfDay(0)), findsOneWidget);
-      expect(find.text(tr.onSetRoleNumbersAndMics), findsOneWidget);
+      expect(find.byType(OcptOnSetDeviceStrip), findsOneWidget);
       expect(await harness.readTakes(), isEmpty);
     });
   });

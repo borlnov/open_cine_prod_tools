@@ -287,13 +287,17 @@ class OcptOnSetDeviceCard extends StatelessWidget {
     );
   }
 
-  /// Get the grey line under the name: the reel of a camera, or the day folder of a recorder with
-  /// the count of its microphones.
+  /// Get the grey line under the name: the reel of a camera with the lens mounted, or the day
+  /// folder of a recorder with the count of its microphones.
   String _subtitle(Tr tr, bool isRecorder) {
     final reel = reelLabel;
     final card = cardLabel == null ? '' : '$cardLabel · ';
     if (!isRecorder) {
-      return card + (reel == null ? tr.onSetReelNone : tr.onSetReelName(reel));
+      final lens = line.lens.trim();
+
+      return card +
+          (reel == null ? tr.onSetReelNone : tr.onSetReelName(reel)) +
+          (lens.isEmpty ? '' : ' · $lens');
     }
 
     final folder = reel == null ? tr.onSetRecorderFolderNone : tr.onSetRecorderFolder(reel);

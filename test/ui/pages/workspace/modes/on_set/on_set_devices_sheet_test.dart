@@ -21,17 +21,20 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shift_sheet.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_file_number_mark.dart';
 
+/// The cameras of the take: the camera A.
+const _cameraDevices = [
+  OcptRecordingDevice(
+    id: 'd-a',
+    kind: OcptRecordingDeviceKind.camera,
+    label: 'A',
+    numbering: OcptFileNumbering.sequential,
+    sortKey: 'a0',
+  ),
+];
+
 /// The media of a take with one verified camera A on the reel A003.
 final _media = OcptOnSetMedia(
-  devices: const [
-    OcptRecordingDevice(
-      id: 'd-a',
-      kind: OcptRecordingDeviceKind.camera,
-      label: 'A',
-      numbering: OcptFileNumbering.sequential,
-      sortKey: 'a0',
-    ),
-  ],
+  devices: _cameraDevices,
   loads: [OcptMediaLoad(id: 'l1', deviceId: 'd-a', label: 'A003', mountedAt: DateTime.utc(2026))],
   lines: const [
     OcptTakeMedia(
@@ -45,6 +48,66 @@ final _media = OcptOnSetMedia(
       verdict: OcptTakeVerdict.good,
     ),
   ],
+);
+
+/// The media of a take with the camera A of [_media] and a recorder `Son`, each with a line.
+final _mediaWithRecorder = OcptOnSetMedia(
+  devices: const [
+    ..._cameraDevices,
+    OcptRecordingDevice(
+      id: 'd-s',
+      kind: OcptRecordingDeviceKind.soundRecorder,
+      label: 'Son',
+      numbering: OcptFileNumbering.sequential,
+      sortKey: 'a1',
+    ),
+  ],
+  loads: _media.loads,
+  lines: [
+    ..._media.lines,
+    const OcptTakeMedia(
+      id: 'm2',
+      takeId: 't1',
+      deviceId: 'd-s',
+      loadId: null,
+      fileNumber: '0042',
+      lens: '',
+      isVerified: false,
+      verdict: OcptTakeVerdict.undecided,
+    ),
+  ],
+);
+
+/// Build the sheet of the take `t1` over [media], narrowed to [scope], with every gesture offered.
+OcptOnSetDevicesSheet _sheet({
+  required OcptOnSetMedia media,
+  OcptRecordingDeviceKind? scope,
+  bool hasSound = true,
+  VoidCallback? onScopeWidened,
+}) => OcptOnSetDevicesSheet(
+  takeNumber: 4,
+  takeId: 't1',
+  media: media,
+  hasSound: hasSound,
+  isPlannedWithoutSound: false,
+  verificationText: null,
+  onNumberLowered: (_) {},
+  onNumberRaised: (_) {},
+  onNumberTyping: (_) {},
+  onLockPressed: (_) {},
+  onOpinionSelected: (_, _) {},
+  onSoundChanged: (_) {},
+  onNewReelRequested: (_) {},
+  onNumberingRequested: (_) {},
+  onMicrophonesRequested: (_) {},
+  onLensRequested: (_) {},
+  onRenameRequested: (_) {},
+  onRemoveRequested: (_) {},
+  onAddDeviceRequested: () {},
+  onVerificationUndone: () {},
+  onClosed: () {},
+  scope: scope,
+  onScopeWidened: onScopeWidened,
 );
 
 /// Mount [child] on a phone surface, in the on-set theme.
@@ -174,6 +237,95 @@ void main() {
         expect(height, anyOf(48, 56, 64), reason: '$height for ${element.widget}');
       }
     }
+  });
+
+  group('a sheet narrowed to one trade', () {
+    testWidgets('holds the cameras alone, adds one straight away and ends on the sound row', (
+      tester,
+    ) async {
+      var widened = 0;
+      await _mount(
+        tester,
+        _sheet(
+          media: _mediaWithRecorder,
+          scope: OcptRecordingDeviceKind.camera,
+          onScopeWidened: () => widened++,
+        ),
+      );
+      final tr = Tr.of(tester.element(find.byType(OcptOnSetDevicesSheet)));
+
+      expect(find.text(tr.onSetCameraName('A')), findsOneWidget);
+      expect(find.text('Son'), findsNothing);
+      expect(find.text(tr.onSetSoundWith), findsNothing);
+      expect(find.text(tr.onSetDevicesAddCamera), findsOneWidget);
+      expect(find.text(tr.onSetDevicesAddDevice), findsNothing);
+      await tester.tap(find.text(tr.onSetDevicesOtherSound(1)));
+      expect(widened, 1);
+    });
+
+    testWidgets('holds the sound control and the recorders alone, and ends on the picture row', (
+      tester,
+    ) async {
+      await _mount(
+        tester,
+        _sheet(
+          media: _mediaWithRecorder,
+          scope: OcptRecordingDeviceKind.soundRecorder,
+          onScopeWidened: () {},
+        ),
+      );
+      final tr = Tr.of(tester.element(find.byType(OcptOnSetDevicesSheet)));
+
+      expect(find.text(tr.onSetSoundWith), findsOneWidget);
+      expect(find.text('Son'), findsWidgets);
+      expect(find.text(tr.onSetCameraName('A')), findsNothing);
+      expect(find.text(tr.onSetAddRecorderTitle), findsOneWidget);
+      expect(find.text(tr.onSetDevicesOtherPicture(1)), findsOneWidget);
+    });
+
+    testWidgets('has no row for a trade with nothing to show, unless the take has no sound', (
+      tester,
+    ) async {
+      await _mount(
+        tester,
+        _sheet(media: _media, scope: OcptRecordingDeviceKind.camera, onScopeWidened: () {}),
+      );
+      final tr = Tr.of(tester.element(find.byType(OcptOnSetDevicesSheet)));
+
+      expect(find.text(tr.onSetDevicesOtherSound(0)), findsNothing);
+
+      await _mount(
+        tester,
+        _sheet(
+          media: _media,
+          scope: OcptRecordingDeviceKind.camera,
+          hasSound: false,
+          onScopeWidened: () {},
+        ),
+      );
+      expect(find.text(tr.onSetDevicesOtherSound(0)), findsOneWidget);
+
+      await _mount(
+        tester,
+        _sheet(
+          media: _mediaWithRecorder,
+          scope: OcptRecordingDeviceKind.soundRecorder,
+          onScopeWidened: () {},
+        ),
+      );
+      expect(find.text(tr.onSetDevicesOtherPicture(1)), findsOneWidget);
+    });
+
+    testWidgets('is the whole sheet, with no row, when no scope is given', (tester) async {
+      await _mount(tester, _sheet(media: _mediaWithRecorder));
+      final tr = Tr.of(tester.element(find.byType(OcptOnSetDevicesSheet)));
+
+      expect(find.text(tr.onSetCameraName('A')), findsOneWidget);
+      expect(find.text('Son'), findsWidgets);
+      expect(find.text(tr.onSetSoundWith), findsOneWidget);
+      expect(find.text(tr.onSetDevicesAddDevice), findsOneWidget);
+      expect(find.text(tr.onSetDevicesOtherSound(1)), findsNothing);
+    });
   });
 
   testWidgets('the new reel sheet steps the label and hands it over', (tester) async {
