@@ -133,10 +133,11 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
   /// How long a blob request may stay unanswered.
   final Duration _blobTimeout;
 
-  /// Completes when the client of the current generation is retired by [reconnectEventsSocket]: a
-  /// request sent with it ends at once as unreachable, since closing a client by force does not
-  /// end a request over TLS until its write buffer drains. Never completes for a client handed in.
-  Completer<void> _retired = Completer<void>();
+  /// The requests waiting for their answer, each held by nothing else once it settled, so that no
+  /// answer stays in memory. [reconnectEventsSocket] ends those sent with the client it retires at
+  /// once, since closing a client by force does not end a request over TLS until its write buffer
+  /// drains. The requests of a client handed in are never ended that way.
+  final Set<Completer<Object?>> _requestsInFlight = {};
 
   /// Builds the client this transport owns when none was handed in.
   final http.Client Function() _buildOwnedHttpClient;
@@ -161,6 +162,10 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
 
   /// Whether a stream has a listener, so the `events` socket should be open.
   bool _socketWanted;
+
+  /// Get how many requests wait for their answer: none is held once it settled.
+  @visibleForTesting
+  int get requestsInFlightCount => _requestsInFlight.length;
 
   /// Get a broadcast stream emitting one event per opaque ping the relay's `events` WebSocket
   /// sends.
@@ -428,9 +433,11 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     if (_ownsHttpClient) {
       final stale = _httpClient;
       _httpClient = _buildOwnedHttpClient();
-      final retired = _retired;
-      _retired = Completer<void>();
-      retired.complete();
+      final cut = _requestsInFlight.toList();
+      _requestsInFlight.clear();
+      for (final request in cut) {
+        request.completeError(const _OcptRequestCutException());
+      }
       stale.close();
     }
 
@@ -607,16 +614,32 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     return result;
   }
 
-  /// Wait for [request], sent with the client of the current generation, or fail as soon as that
-  /// client is retired. What the abandoned request answers or throws later is ignored.
-  Future<R> _untilRetired<R>(Future<R> request) {
-    final retired = _retired;
-    unawaited(request.then<void>((_) {}, onError: (Object _) {}));
+  /// Wait for [request], sent with the current client, or fail as soon as that client is retired or
+  /// [limit] has passed, when one is given. What the abandoned request answers or throws later is
+  /// ignored.
+  Future<R> _untilRetired<R>(Future<R> request, {Duration? limit}) async {
+    final waiting = Completer<R>();
+    _requestsInFlight.add(waiting);
+    unawaited(
+      request.then<void>(
+        (answer) {
+          if (_requestsInFlight.remove(waiting)) {
+            waiting.complete(answer);
+          }
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          if (_requestsInFlight.remove(waiting)) {
+            waiting.completeError(error, stackTrace);
+          }
+        },
+      ),
+    );
 
-    return Future.any([
-      request,
-      retired.future.then<R>((_) => throw const _OcptRequestCutException()),
-    ]);
+    try {
+      return await (limit == null ? waiting.future : waiting.future.timeout(limit));
+    } finally {
+      _requestsInFlight.remove(waiting);
+    }
   }
 
   /// Run [call], answering [OcptBlobStatus.unreachable] with the failure it caught when it throws
@@ -626,7 +649,7 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
   ) async {
     ResultWithStatus<OcptBlobStatus, T> result;
     try {
-      result = await _untilRetired(call()).timeout(_blobTimeout);
+      result = await _untilRetired(call(), limit: _blobTimeout);
     } catch (error, stackTrace) {
       result = ResultWithStatus(
         status: OcptBlobStatus.unreachable,

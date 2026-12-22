@@ -493,6 +493,47 @@ void main() {
       expect(settled, isFalse);
     }, timeout: const Timeout(Duration(seconds: 5)));
 
+    test('nothing is held of a request once it settled, whatever its end', () async {
+      var isAnswering = true;
+      final client = MockClient((request) async {
+        if (!isAnswering) {
+          throw const SocketException('gone');
+        }
+
+        return http.Response('[]', 200);
+      });
+      final storage = OcptRelayRemoteStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: relayBaseUri,
+        projectId: projectId,
+        token: token,
+        buildOwnedHttpClient: () => client,
+      );
+      addTearDown(storage.dispose);
+
+      final listing = storage.listBlobs();
+      expect(storage.requestsInFlightCount, 1);
+      expect((await listing).status, OcptBlobStatus.ok);
+      expect(storage.requestsInFlightCount, 0);
+
+      isAnswering = false;
+      expect((await storage.listBlobs()).status, OcptBlobStatus.unreachable);
+      expect(storage.requestsInFlightCount, 0);
+
+      final hanging = _HangingClient();
+      final stuck = OcptRelayRemoteStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: relayBaseUri,
+        projectId: projectId,
+        token: token,
+        buildOwnedHttpClient: () => hanging,
+        blobTimeout: const Duration(milliseconds: 20),
+      );
+      addTearDown(stuck.dispose);
+      expect((await stuck.listBlobs()).status, OcptBlobStatus.unreachable);
+      expect(stuck.requestsInFlightCount, 0);
+    }, timeout: const Timeout(Duration(seconds: 5)));
+
     test('a client handed in keeps its requests when the transport is reconnected', () async {
       final hanging = _HangingClient();
       final storage = OcptRelayRemoteStorage(
