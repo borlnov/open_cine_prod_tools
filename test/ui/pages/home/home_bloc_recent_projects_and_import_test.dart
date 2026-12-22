@@ -22,6 +22,7 @@ import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recent_project_model.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_host_state.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_file_verdict.dart';
+import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_sharing.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
@@ -565,6 +566,79 @@ void main() {
       expect(projectsManager.currentProject?.path, filePath);
       expect(routerManager.pushedRoute, OcptRoute.workspace);
       expect(File(backupPath).existsSync(), isTrue);
+
+      await bloc.close();
+    }, skip: olderFileFlowSkip);
+
+    test("the folder an import landed in is stated once the project is open, not before", () async {
+      final filePath = p.join(tempDir.path, "movie.ocpt");
+      await createProjectAtPreviousFormat(filePath);
+      final routerManager = RecordingRouterManager();
+      final bloc = buildBloc(routerManager: routerManager);
+      final states = <OcptHomeState>[];
+      final subscription = bloc.stream.listen(states.add);
+
+      bloc.add(
+        OcptHomeOpenProjectRequestedEvent(
+          filePath: filePath,
+          fileTypeLabel: "Project",
+          importedFolder: "/landed",
+        ),
+      );
+      final asked = await waitForState(bloc, (state) => state.pendingFileCompatibility != null);
+
+      // The migration question is up: nothing is said yet, the folder waits in the state.
+      expect(asked.projectPackageNotice, isNull);
+      expect(asked.importedFolder, "/landed");
+      expect(states.where((state) => state.projectPackageNotice != null), isEmpty);
+
+      // The answer is a plain open of the same file: it keeps the folder, and the notice comes
+      // with the open project.
+      bloc.add(
+        OcptHomeOpenProjectRequestedEvent(
+          filePath: filePath,
+          fileTypeLabel: "Project",
+          allowMigration: true,
+        ),
+      );
+      while (routerManager.pushedRoute == null) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      final opened = states.firstWhere(
+        (state) => state.projectPackageNotice?.kind == OcptProjectPackageNoticeKind.importedInto,
+      );
+
+      expect(opened.projectPackageNotice?.path, "/landed");
+      expect(opened.importedFolder, isNull);
+      expect(projectsManager.currentProject?.path, filePath);
+
+      await subscription.cancel();
+      await bloc.close();
+    }, skip: olderFileFlowSkip);
+
+    test("a question left unanswered forgets the folder of the import", () async {
+      final filePath = p.join(tempDir.path, "movie.ocpt");
+      await createProjectAtPreviousFormat(filePath);
+      final bloc = buildBloc();
+
+      bloc.add(
+        OcptHomeOpenProjectRequestedEvent(
+          filePath: filePath,
+          fileTypeLabel: "Project",
+          importedFolder: "/landed",
+        ),
+      );
+      await waitForState(bloc, (state) => state.pendingFileCompatibility != null);
+      bloc.add(const OcptHomeFileCompatibilityStatedEvent());
+
+      // Opening the file again by hand is another open: it no longer owes the import's notice.
+      bloc.add(OcptHomeOpenProjectRequestedEvent(filePath: filePath, fileTypeLabel: "Project"));
+      final again = await waitForState(
+        bloc,
+        (state) => state.pendingFileCompatibility != null && state.importedFolder == null,
+      );
+
+      expect(again.projectPackageNotice, isNull);
 
       await bloc.close();
     }, skip: olderFileFlowSkip);

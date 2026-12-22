@@ -55,37 +55,6 @@ void main() {
     });
   }
 
-  testWidgets("a notice given a longer duration outlasts the default one", (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => TextButton(
-              onPressed: () => ocptShowNotice(
-                context,
-                "Long notice",
-                isError: false,
-                duration: const Duration(seconds: 15),
-              ),
-              child: const Text("show"),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text("show"));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump(const Duration(seconds: 8));
-
-    expect(find.text("Long notice"), findsOneWidget);
-
-    await tester.pump(const Duration(seconds: 8));
-    await tester.pumpAndSettle(const Duration(seconds: 1));
-
-    expect(find.text("Long notice"), findsNothing);
-  });
-
   testWidgets("a neutral notice keeps the default look and has no icon", (tester) async {
     await _showNotice(tester, isError: false);
 

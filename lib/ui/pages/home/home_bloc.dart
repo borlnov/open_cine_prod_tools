@@ -313,7 +313,14 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
     OcptHomeOpenProjectRequestedEvent event,
     Emitter<OcptHomeState> emitter,
   ) async {
-    emitter(state.copyWithBusy());
+    // An answered migration question opens the very project it was asked about, which keeps the
+    // folder its import named; any other open forgets it.
+    emitter(
+      state.copyWithOpening(
+        importedFolder:
+            event.importedFolder ?? (event.allowMigration ? state.importedFolder : null),
+      ),
+    );
 
     var filePath = event.filePath;
     if (filePath == null) {
@@ -347,7 +354,7 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
     }
 
     await _refreshRecentProjects(emitter);
-    emitter(state.copyWithIdle());
+    emitter(state.copyWithOpened());
     await _pushRouteAndRefreshOnReturn(OcptRoute.workspace, emitter);
   }
 

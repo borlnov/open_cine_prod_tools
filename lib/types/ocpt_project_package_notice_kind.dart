@@ -22,6 +22,10 @@ enum OcptProjectPackageNoticeKind {
   /// where there is no save location to name: the OS took the file from here, so this notice
   /// carries no path.
   exportShared,
+
+  /// A package was imported and its project is now open: the notice carries the folder the project
+  /// file was written to.
+  importedInto,
 }
 
 /// What the kind of a package notice says about its outcome.

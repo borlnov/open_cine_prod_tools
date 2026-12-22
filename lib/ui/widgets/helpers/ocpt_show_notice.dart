@@ -10,19 +10,12 @@ import 'package:material_ui/material_ui.dart';
 /// Every outcome the app reports in passing goes through here, and nowhere else shows a
 /// `SnackBar`, so a failure never looks like a success: when [isError] is true the notice takes
 /// the error container colours of the theme and an error icon, and otherwise it keeps the
-/// default look of a SnackBar. A notice that has to outlast a dialog opened behind it passes a
-/// longer [duration] than the SnackBar's own.
-void ocptShowNotice(
-  BuildContext context,
-  String message, {
-  required bool isError,
-  Duration? duration,
-}) {
+/// default look of a SnackBar.
+void ocptShowNotice(BuildContext context, String message, {required bool isError}) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        duration: duration ?? const Duration(milliseconds: 4000),
         backgroundColor: isError ? Theme.of(context).colorScheme.errorContainer : null,
         content: OcptNoticeContent(message: message, isError: isError),
       ),

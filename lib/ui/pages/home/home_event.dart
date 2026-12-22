@@ -59,16 +59,29 @@ class OcptHomeOpenProjectRequestedEvent extends OcptHomeEvent {
   /// unanswered file stop rather than migrate.
   final bool allowMigration;
 
+  /// The folder a project package import landed this project in, to state once the project is
+  /// open, or null.
+  ///
+  /// The open the user answers a migration question with does not carry it again: the state does.
+  final String? importedFolder;
+
   /// Class constructor
   const OcptHomeOpenProjectRequestedEvent({
     this.filePath,
     required this.fileTypeLabel,
     this.allowMigration = false,
+    this.importedFolder,
   });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, filePath, fileTypeLabel, allowMigration];
+  List<Object?> get props => [
+    ...super.props,
+    filePath,
+    fileTypeLabel,
+    allowMigration,
+    importedFolder,
+  ];
 }
 
 /// Request opening the project at [filePath], then navigating to its Partager screen
