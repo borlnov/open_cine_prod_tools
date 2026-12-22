@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_add_device_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bottom_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_cinematographer_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_control.dart';
@@ -75,6 +76,7 @@ void main() {
     String plannedLens = '',
     bool isWithoutSound = false,
     bool isWithoutCamera = false,
+    bool isPreviewed = false,
   }) async {
     await harness.propertiesManager.onSetRole.store(role);
     final shotIds = await harness.seedShots(shotCount);
@@ -132,6 +134,12 @@ void main() {
             path: '/missing/panel-$index.png',
           )
           .okOrFail;
+    }
+    if (isPreviewed) {
+      final version = await harness.projectsManager
+          .createProjectVersion(name: 'v1', note: '')
+          .maybeValueOrFail;
+      await tester.runAsync(() => harness.projectsManager.previewVersion(version!.id));
     }
     await harness.mount(tester);
 
@@ -365,6 +373,26 @@ void main() {
       expect(find.text(tr.onSetAddDeviceRecorder), findsNothing);
     });
 
+    testWidgets('has no dashed row to add a camera under a preview, which only looks', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        role: OcptOnSetRole.cinematographer,
+        isWithoutCamera: true,
+        isPreviewed: true,
+      );
+      final tr = harness.trOf(tester);
+
+      // A preview has no current shot: it looks at one through the list of the shots.
+      await harness.tap(tester, find.text(tr.onSetPickAnotherShot));
+      await harness.tap(tester, find.text('08:00'));
+
+      expect(find.text(tr.onSetNoCurrentShot), findsNothing);
+      expect(find.text(tr.onSetRoleNoCameraAdd), findsNothing);
+      expect(find.byType(OcptOnSetDeviceStrip), findsNothing);
+    });
+
     testWidgets('has no row to add a camera when the take has one', (tester) async {
       await open(tester, role: OcptOnSetRole.cinematographer);
       final tr = harness.trOf(tester);
@@ -573,6 +601,20 @@ void main() {
 
       await harness.tap(tester, find.text(tr.onSetSoundOnlyGesture));
       expect(find.text(tr.onSetSoundOnlyKindsHintLines), findsOneWidget);
+    });
+
+    testWidgets('adds a recorder from the sound sheet, without asking which kind of device', (
+      tester,
+    ) async {
+      await open(tester, role: OcptOnSetRole.sound);
+      final tr = harness.trOf(tester);
+
+      await harness.tap(tester, _lockOf(find.byType(OcptOnSetDeviceStrip)));
+      await harness.tap(tester, find.text(tr.onSetAddRecorderTitle));
+
+      expect(find.byType(OcptOnSetAddDeviceSheet), findsNothing);
+      expect(find.text(tr.onSetAddDeviceCamera), findsNothing);
+      expect(find.text(tr.onSetAddRecorderTitle), findsWidgets);
     });
 
     testWidgets('sees the first take of the shot ready, with its sound control', (tester) async {

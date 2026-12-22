@@ -124,4 +124,36 @@ void main() {
 
     await waitFor<OcptOnSetState>(modeBloc, (state) => state.panel == OcptOnSetPanel.devices);
   });
+
+  test('opening the sheet on another take asks first what the corrected numbers owe', () async {
+    final shotIds = await harness.seedShots(1);
+    final dayId = await harness.seedDayWithShots(DateTime(2099, 3), shotIds);
+    await harness.designate(dayId, shotIds.first);
+    final firstId = await harness.seedTake(dayId, shotIds.first);
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    final secondId = await harness.seedTake(dayId, shotIds.first);
+    final modeBloc = OcptOnSetBloc(
+      projectsManager: harness.projectsManager,
+      propertiesManager: harness.propertiesManager,
+      routerManager: harness.routerManager,
+    );
+    addTearDown(modeBloc.close);
+    await waitFor<OcptOnSetState>(modeBloc, (state) => !state.isLoading);
+    final bloc = OcptOnSetMediaBloc(modeBloc: modeBloc, projectsManager: harness.projectsManager);
+    addTearDown(bloc.close);
+
+    bloc.add(OcptOnSetMediaSheetOpenedEvent(takeId: firstId));
+    await waitFor<OcptOnSetMediaState>(bloc, (state) => state.sheetTakeId == firstId);
+    final deviceId = modeBloc.state.media.linesOf(firstId).first.deviceId;
+    bloc.add(
+      OcptOnSetMediaNumberTypedEvent(takeId: firstId, deviceId: deviceId, fileNumber: 'C099'),
+    );
+    await waitFor<OcptOnSetMediaState>(bloc, (state) => state.corrections.isNotEmpty);
+
+    bloc.add(OcptOnSetMediaSheetOpenedEvent(takeId: secondId));
+    await waitFor<OcptOnSetMediaState>(bloc, (state) => state.shiftQuestions.isNotEmpty);
+
+    expect(bloc.state.sheetTakeId, firstId, reason: 'the sheet stays on the take being corrected');
+    expect(bloc.state.corrections, isNotEmpty);
+  });
 }

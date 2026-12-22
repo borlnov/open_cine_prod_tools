@@ -520,6 +520,18 @@ void main() {
       await harness.mount(tester);
     }
 
+    testWidgets('names the card of the recorder on the line of the sound body', (tester) async {
+      await seedEndOfDay(tester, OcptOnSetRole.sound);
+
+      final line = find.descendant(
+        of: find.byType(OcptOnSetDeviceStrip),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Tooltip && (widget.message ?? '').startsWith('Card S1'),
+        ),
+      );
+      expect(line, findsOneWidget);
+    });
+
     testWidgets('is the same story for the alert, the picture row and the sound row', (
       tester,
     ) async {
@@ -566,6 +578,28 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await harness.mount(tester);
       expect(find.text(tr.onSetCardsProductionRow(2)), findsOneWidget);
+    });
+  });
+
+  group('under a read-only preview', () {
+    testWidgets('has no dashed row to turn the card tracking on, which would write', (
+      tester,
+    ) async {
+      await open(tester, cardCount: 2, mount: false, tracks: false);
+      final version = await harness.projectsManager
+          .createProjectVersion(name: 'v1', note: '')
+          .maybeValueOrFail;
+      await tester.runAsync(() => harness.projectsManager.previewVersion(version!.id));
+      await harness.mount(tester);
+      final tr = harness.trOf(tester);
+
+      // A preview has no current shot: it looks at one through the list of the shots.
+      await harness.tap(tester, find.text(tr.onSetPickAnotherShot));
+      await harness.tap(tester, find.text('08:00'));
+
+      expect(find.text(tr.onSetNoCurrentShot), findsNothing);
+      expect(find.text(tr.onSetCardsOptionOff), findsNothing);
+      expect(find.byType(OcptOnSetDeviceStrip), findsOneWidget);
     });
   });
 
