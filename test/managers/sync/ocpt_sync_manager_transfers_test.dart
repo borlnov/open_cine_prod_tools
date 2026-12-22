@@ -21,8 +21,11 @@ import 'services/ocpt_asset_transfer_test_doubles.dart';
 
 /// A changeset service whose syncs can be held open, to see what the return does meanwhile.
 class _HoldableChangesetService extends OcptChangesetService {
-  /// While set, a sync waits for it to complete before it answers.
-  Completer<void>? gate;
+  /// The gates the next syncs wait for, one each, in order; a sync finding none answers at once.
+  final List<Completer<void>> gates = [];
+
+  /// How many syncs started.
+  int started = 0;
 
   /// Class constructor
   _HoldableChangesetService()
@@ -41,7 +44,10 @@ class _HoldableChangesetService extends OcptChangesetService {
     bool retriesEveryParked = false,
     Future<void> Function()? beforeApply,
   }) async {
-    await gate?.future;
+    started++;
+    if (gates.isNotEmpty) {
+      await gates.removeAt(0).future;
+    }
 
     return const ResultWithStatus(
       status: OcptRemoteStorageStatus.ok,
@@ -123,12 +129,19 @@ void main() {
     storage.cutPuts = 2;
     await startSession();
     await eventually(() => storage.putCounts.length == 2);
-    final gate = changesets.gate = Completer<void>();
+    final returnSync = Completer<void>();
+    final gesturePush = Completer<void>();
+    changesets.gates.addAll([returnSync, gesturePush]);
+    final startedBefore = changesets.started;
 
+    // The life cycle stream delivers the return later: its sync starts first, then the gesture
+    // pushes while it runs, and the push is still held when the return's sync is let go.
     lifeCycle.leaveAndReturn();
+    await eventually(() => changesets.started == startedBefore + 1);
     final gesture = manager.pushLocalEditsNow();
-    await Future<void>.delayed(const Duration(milliseconds: 50));
-    gate.complete();
+    returnSync.complete();
+    await eventually(() => changesets.started == startedBefore + 2);
+    gesturePush.complete();
     await gesture;
 
     await eventually(relayHoldsPhoto);
