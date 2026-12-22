@@ -33,6 +33,7 @@ import 'package:open_cine_prod_tools/ui/pages/home/widgets/ocpt_home_import_dial
 import 'package:open_cine_prod_tools/ui/pages/home/widgets/ocpt_project_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/home/widgets/ocpt_project_file_newer_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/home/widgets/ocpt_project_package_skipped_files_dialog.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -536,7 +537,11 @@ void main() {
     ///
     /// The writing itself runs through [WidgetTester.runAsync]: zipping a file is real I/O, and
     /// real I/O never completes under the faked clock a widget test otherwise runs on.
-    Future<void> writePackageOf(WidgetTester tester, {String? missingLabel}) async {
+    Future<void> writePackageOf(
+      WidgetTester tester, {
+      String? missingLabel,
+      int schemaOffset = 1,
+    }) async {
       final projectPath = p.join(tempDir.path, "source", "movie.ocpt");
       Directory(p.dirname(projectPath)).createSync(recursive: true);
 
@@ -558,7 +563,9 @@ void main() {
         ]);
       }
       database
-        ..execute("PRAGMA user_version = ${OcptProjectDatabase.currentSchemaVersion + 1}")
+        ..execute(
+          "PRAGMA user_version = ${OcptProjectDatabase.currentSchemaVersion + schemaOffset}",
+        )
         ..dispose();
 
       final packagePath = p.join(tempDir.path, "sent", "My Movie.ocptz");
@@ -640,18 +647,58 @@ void main() {
       expect(find.byType(OcptProjectFileNewerDialog), findsOneWidget);
     });
 
-    testWidgets("names the folder the project file was written to", (tester) async {
+    /// What the notice naming the folder of the import says, as the page words it.
+    String landedNotice(WidgetTester tester) =>
+        Tr.of(tester.element(find.byType(OcptHomePage)))
+            .homeProjectPackageImportedInto(p.join(importsParent.path, "My Movie"));
+
+    testWidgets("names the folder once the refusal dialog is closed, and keeps it there", (
+      tester,
+    ) async {
       await writePackageOf(tester);
 
       await importTheProject(tester);
 
+      // The dialog outlasts the notice's own duration: nothing may have run out behind it.
+      expect(find.byType(OcptProjectFileNewerDialog), findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.text(landedNotice(tester)), findsNothing);
+
       final context = tester.element(find.byType(OcptHomePage));
-      expect(
-        find.text(
-          Tr.of(context).homeProjectPackageImportedInto(p.join(importsParent.path, "My Movie")),
-        ),
-        findsOneWidget,
-      );
+      await tester.tap(find.text(Tr.of(context).homeProjectFileNewerCloseAction));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      expect(find.text(landedNotice(tester)), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text(landedNotice(tester)), findsOneWidget);
+    });
+
+    testWidgets("names the folder when the migration question is cancelled", (tester) async {
+      await writePackageOf(tester, schemaOffset: -1);
+
+      await importTheProject(tester);
+
+      expect(find.byType(OcptConfirmDialog), findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.text(landedNotice(tester)), findsNothing);
+
+      final context = tester.element(find.byType(OcptHomePage));
+      await tester.tap(find.text(Tr.of(context).homeMigrateProjectCancelAction));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      expect(find.text(landedNotice(tester)), findsOneWidget);
+    }, skip: OcptProjectDatabase.currentSchemaVersion < 2);
+
+    testWidgets("names the folder beside the error when the open fails", (tester) async {
+      await writePackageOf(tester, schemaOffset: 0);
+
+      await importTheProject(tester);
+
+      expect(find.byType(OcptProjectFileNewerDialog), findsNothing);
+      expect(find.textContaining(landedNotice(tester)), findsOneWidget);
+      expect(find.byType(OcptNoticeContent), findsOneWidget);
     });
 
     testWidgets("lands the project in a folder of its own inside the picked one", (tester) async {

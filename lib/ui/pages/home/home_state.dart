@@ -8,7 +8,6 @@ import 'package:open_cine_prod_tools/models/ocpt_project_package_import_report.d
 import 'package:open_cine_prod_tools/models/ocpt_project_package_notice.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_target.dart';
-import 'package:open_cine_prod_tools/types/ocpt_project_file_verdict.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_status.dart';
@@ -241,44 +240,35 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
 
   /// Copy this state no longer busy, the project being open: the folder an import landed it in is
   /// stated once, in a notice, and forgotten.
-  OcptHomeState copyWithOpened() {
-    final folder = importedFolder;
-
-    return copyWith(
-      isBusy: false,
-      projectPackageNotice: folder == null
-          ? null
-          : OcptProjectPackageNotice(kind: OcptProjectPackageNoticeKind.importedInto, path: folder),
-      forceImportedFolderValue: true,
-    );
-  }
+  OcptHomeState copyWithOpened() => copyWith(isBusy: false).copyWithImportedFolderStated();
 
   /// Copy this state no longer busy.
   OcptHomeState copyWithIdle() => copyWith(isBusy: false);
 
   /// Copy this state no longer busy, the action having ended on [error].
   OcptHomeState copyWithFailure({required OcptProjectStatus error}) =>
-      copyWith(isBusy: false, error: error);
+      copyWith(isBusy: false, error: error).copyWithImportedFolderStated();
 
   /// Copy this state no longer busy, with the [compatibility] verdict of the file to open pending
   /// the page's answer.
-  ///
-  /// A refusal is final, so the folder of an import is stated with it, which only an answer to a
-  /// migration question waits for.
   OcptHomeState copyWithPendingFileCompatibility({
     required OcptProjectFileCompatibility compatibility,
-  }) {
+  }) => copyWith(isBusy: false, pendingFileCompatibility: compatibility);
+
+  /// Copy this state with the folder an import landed in raised as a notice, and forgotten; this
+  /// state itself when no import is waiting to be stated.
+  OcptHomeState copyWithImportedFolderStated() {
     final folder = importedFolder;
-    final isFinal = compatibility.verdict != OcptProjectFileVerdict.older;
+    if (folder == null) {
+      return this;
+    }
 
     return copyWith(
-      isBusy: false,
-      pendingFileCompatibility: compatibility,
-      projectPackageNotice: isFinal && folder != null
-          ? OcptProjectPackageNotice(kind: OcptProjectPackageNoticeKind.importedInto, path: folder)
-          : null,
-      importedFolder: isFinal ? null : folder,
-      forceImportedFolderValue: isFinal,
+      projectPackageNotice: OcptProjectPackageNotice(
+        kind: OcptProjectPackageNoticeKind.importedInto,
+        path: folder,
+      ),
+      forceImportedFolderValue: true,
     );
   }
 
@@ -286,8 +276,13 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
   OcptHomeState copyWithFileCompatibilityStated() =>
       copyWith(forcePendingFileCompatibilityValue: true);
 
-  /// Copy this state with the error dismissed.
-  OcptHomeState copyWithErrorDismissed() => copyWith(forceErrorValue: true);
+  /// Copy this state with the error dismissed, and with it the import folder notice the page said
+  /// in the very same message.
+  OcptHomeState copyWithErrorDismissed() => copyWith(
+    forceErrorValue: true,
+    forceProjectPackageNoticeValue:
+        projectPackageNotice?.kind == OcptProjectPackageNoticeKind.importedInto,
+  );
 
   /// Copy this state busy with a screenplay import, and the previous errors forgotten.
   OcptHomeState copyWithScreenplayImportStarted() =>

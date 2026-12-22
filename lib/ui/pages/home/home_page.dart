@@ -157,8 +157,14 @@ class _HomeView extends StatelessWidget {
     }
 
     final error = state.error;
+    final importedNotice = state.projectPackageNotice;
     if (error != null) {
-      ocptShowNotice(context, _errorMessage(context, error), isError: true);
+      // A failed open still owes the folder of its import: both are said in the one notice, so
+      // neither hides the other.
+      final importedLine = importedNotice?.kind == OcptProjectPackageNoticeKind.importedInto
+          ? "\n${ocptProjectPackageNoticeMessage(context, importedNotice!)}"
+          : "";
+      ocptShowNotice(context, "${_errorMessage(context, error)}$importedLine", isError: true);
 
       context.read<OcptHomeBloc>().add(const OcptHomeErrorDismissedEvent());
     }
@@ -169,7 +175,10 @@ class _HomeView extends StatelessWidget {
       unawaited(_askAboutMissingPackagedFiles(context, packagePendingExport));
     }
 
-    final packageNotice = state.projectPackageNotice;
+    final packageNotice =
+        error != null && importedNotice?.kind == OcptProjectPackageNoticeKind.importedInto
+        ? null
+        : importedNotice;
     if (packageNotice != null) {
       ocptShowNotice(
         context,
@@ -209,8 +218,8 @@ class _HomeView extends StatelessWidget {
   ///
   /// The dialog is shown **before** the open, on purpose: it is a modal, and it would be gone with
   /// the page once the workspace is pushed. The folder the project file was written to is named
-  /// in a notice the bloc raises once the project is open, after the migration question a project
-  /// of an older format asks first, and which the app's one root messenger carries over to the
+  /// in a notice the bloc raises once the outcome is known, whatever it is, and after any dialog
+  /// the open led to has closed, and which the app's one root messenger carries over to the
   /// workspace's own scaffold when it is pushed. The open reuses the very same compatibility gate
   /// every other door into a project file goes through: a package built by an older build lands as
   /// files here and *then* asks its migration question, exactly as tapping a recent project card
@@ -306,6 +315,8 @@ class _HomeView extends StatelessWidget {
           isDestructive: false,
         );
         if (confirmed != true) {
+          bloc.add(const OcptHomeImportedFolderStatedEvent());
+
           return;
         }
 
@@ -320,7 +331,9 @@ class _HomeView extends StatelessWidget {
       case OcptProjectFileVerdict.foreignDevBuild:
         // One dialog answers both: neither is anything this build can do anything about, and
         // OcptProjectFileNewerDialog itself picks the wording the verdict calls for.
+        final bloc = context.read<OcptHomeBloc>();
         await OcptProjectFileNewerDialog.show(context, compatibility: compatibility);
+        bloc.add(const OcptHomeImportedFolderStatedEvent());
       case OcptProjectFileVerdict.current:
       case OcptProjectFileVerdict.unreadable:
         // Never raised: a file this build opens as it is has nothing to state.

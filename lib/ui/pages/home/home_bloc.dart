@@ -138,6 +138,7 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
     on<OcptHomeRemoveRecentProjectRequestedEvent>(_onRemoveRecentProjectRequested);
     on<OcptHomeRelayHostChangedEvent>(_onRelayHostChanged);
     on<OcptHomeFileCompatibilityStatedEvent>(_onFileCompatibilityStated);
+    on<OcptHomeImportedFolderStatedEvent>(_onImportedFolderStated);
     on<OcptHomeErrorDismissedEvent>(_onErrorDismissed);
     on<OcptHomeImportScreenplayRequestedEvent>(_onImportScreenplayRequested);
     on<OcptHomeImportProjectPackageRequestedEvent>(_onImportProjectPackageRequested);
@@ -423,6 +424,15 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
     Emitter<OcptHomeState> emitter,
   ) async {
     emitter(state.copyWithFileCompatibilityStated());
+  }
+
+  /// State the folder an import landed in, once the dialog that stood between it and the user has
+  /// closed.
+  Future<void> _onImportedFolderStated(
+    OcptHomeImportedFolderStatedEvent event,
+    Emitter<OcptHomeState> emitter,
+  ) async {
+    emitter(state.copyWithImportedFolderStated());
   }
 
   /// Remove a recent project from the list and refresh it.

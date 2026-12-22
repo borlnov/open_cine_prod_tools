@@ -32,6 +32,7 @@ import 'package:open_cine_prod_tools/ui/pages/home/home_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/home/home_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/home/home_recent_project_entry.dart';
 import 'package:open_cine_prod_tools/ui/pages/home/home_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_package_events.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -616,7 +617,7 @@ void main() {
       await bloc.close();
     }, skip: olderFileFlowSkip);
 
-    test("a question left unanswered forgets the folder of the import", () async {
+    test("a question the page stated is followed by the folder once it is closed", () async {
       final filePath = p.join(tempDir.path, "movie.ocpt");
       await createProjectAtPreviousFormat(filePath);
       final bloc = buildBloc();
@@ -628,20 +629,68 @@ void main() {
           importedFolder: "/landed",
         ),
       );
-      await waitForState(bloc, (state) => state.pendingFileCompatibility != null);
-      bloc.add(const OcptHomeFileCompatibilityStatedEvent());
+      final asked = await waitForState(bloc, (state) => state.pendingFileCompatibility != null);
+      expect(asked.projectPackageNotice, isNull);
 
-      // Opening the file again by hand is another open: it no longer owes the import's notice.
+      bloc.add(const OcptHomeImportedFolderStatedEvent());
+      final stated = await waitForState(bloc, (state) => state.projectPackageNotice != null);
+
+      expect(stated.projectPackageNotice?.path, "/landed");
+      expect(stated.importedFolder, isNull);
+
+      // A later open is another one: it owes nothing of the import.
+      bloc.add(const OcptProjectPackageNoticeDismissedEvent());
       bloc.add(OcptHomeOpenProjectRequestedEvent(filePath: filePath, fileTypeLabel: "Project"));
       final again = await waitForState(
         bloc,
-        (state) => state.pendingFileCompatibility != null && state.importedFolder == null,
+        (state) => state.pendingFileCompatibility != null && state.projectPackageNotice == null,
       );
-
-      expect(again.projectPackageNotice, isNull);
+      expect(again.importedFolder, isNull);
 
       await bloc.close();
     }, skip: olderFileFlowSkip);
+
+    test("a refused file's folder is stated only once the page says so", () async {
+      final filePath = p.join(tempDir.path, "movie.ocpt");
+      await createProjectFromTheFuture(filePath);
+      final bloc = buildBloc();
+
+      bloc.add(
+        OcptHomeOpenProjectRequestedEvent(
+          filePath: filePath,
+          fileTypeLabel: "Project",
+          importedFolder: "/landed",
+        ),
+      );
+      final refused = await waitForState(bloc, (state) => state.pendingFileCompatibility != null);
+      expect(refused.projectPackageNotice, isNull);
+
+      bloc.add(const OcptHomeImportedFolderStatedEvent());
+      final stated = await waitForState(bloc, (state) => state.projectPackageNotice != null);
+
+      expect(stated.projectPackageNotice?.path, "/landed");
+
+      await bloc.close();
+    });
+
+    test("a failed open states the folder beside its error", () async {
+      final filePath = p.join(tempDir.path, "missing.ocpt");
+      final bloc = buildBloc();
+
+      bloc.add(
+        OcptHomeOpenProjectRequestedEvent(
+          filePath: filePath,
+          fileTypeLabel: "Project",
+          importedFolder: "/landed",
+        ),
+      );
+      final failed = await waitForState(bloc, (state) => state.error != null);
+
+      expect(failed.projectPackageNotice?.path, "/landed");
+      expect(failed.importedFolder, isNull);
+
+      await bloc.close();
+    });
 
     test("a newer one is raised as a refusal, and nothing is opened", () async {
       final filePath = p.join(tempDir.path, "movie.ocpt");

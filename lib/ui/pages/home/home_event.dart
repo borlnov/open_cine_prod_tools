@@ -123,6 +123,14 @@ class OcptHomeFileCompatibilityStatedEvent extends OcptHomeEvent {
   const OcptHomeFileCompatibilityStatedEvent();
 }
 
+/// Report that the project an import landed is not going to be opened, or has been refused or
+/// failed, and that the dialog stating it is closed: the folder the import landed it in is then
+/// stated, once.
+class OcptHomeImportedFolderStatedEvent extends OcptHomeEvent {
+  /// Class constructor
+  const OcptHomeImportedFolderStatedEvent();
+}
+
 /// Report that the relay hosted on this computer changed state, [onlineProjectId] being the
 /// relay-side id of the project it serves now, or null when it serves none.
 class OcptHomeRelayHostChangedEvent extends OcptHomeEvent {
