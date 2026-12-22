@@ -229,6 +229,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
       : ocptOnSetPrep(
           lines: lines,
           currentShotId: liveShot?.id,
+          currentSceneId: liveShot?.sceneId,
           sequenceBySceneId: plan!.sceneSequenceBySceneId,
           elements: elements,
           blocks: plan!.schedule.blocksByDayId[selectedDayId] ?? const <OcptShootingDayBlock>[],

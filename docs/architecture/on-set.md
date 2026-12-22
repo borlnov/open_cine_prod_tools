@@ -906,9 +906,10 @@ when the push at once stops working and never because the machine was slow.
   `retake` and *to complete* when it is flagged `needsCheck`; `OcptOnSetState.progress` applies it
   to the day's shots. `ocpt_on_set_prep.dart` gives the *current sequence*
   (`OcptOnSetPrep.current`: the whole sequence of the current shot, since the breakdown links an
-  element to a sequence, or null with no current shot) and the *following sequences* (the
-  sequences of the shot lines after the current shot, each once, never the current shot's own, at
-  most two; the first sequence of the day when no shot is current), their elements from
+  element to a sequence, even when the day does not schedule that shot, or null with no current
+  shot) and the *following sequences* (the sequences of the shot lines after the current shot,
+  each once, never the current shot's own, at most two; the first sequence of the day when no
+  shot is current or the day does not hold it), their elements from
   `scene_elements` (the sequence's own quantity over the element's), the present characters'
   costumes and make-up through `role_elements` and the shots' characters (those linked to no
   present character going apart), and the first meal, move and wrap after the current shot with

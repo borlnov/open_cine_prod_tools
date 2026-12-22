@@ -184,9 +184,13 @@ void main() {
     _element('elsewhere', OcptElementCategory.prop, sceneIds: ['scene-9']),
   ];
 
-  OcptOnSetPrep prepAfter(String? currentShotId) => ocptOnSetPrep(
+  final sceneOfShot = {
+    for (final shot in [shotA, shotB, shotB2, shotC, shotD]) shot.id: shot.sceneId,
+  };
+  OcptOnSetPrep prepAfter(String? currentShotId, {String? offDayScene}) => ocptOnSetPrep(
     lines: lines,
     currentShotId: currentShotId,
+    currentSceneId: offDayScene ?? sceneOfShot[currentShotId],
     sequenceBySceneId: sequences,
     elements: elements,
     blocks: blocks,
@@ -212,9 +216,19 @@ void main() {
       expect([for (final s in prep.sequences) s.sceneId], ['scene-2', 'scene-3']);
     });
 
-    test('is none when no shot is current or the shot is no longer on the day', () {
+    test('is none when no shot is current', () {
       expect(prepAfter(null).current, isNull);
-      expect(prepAfter('gone').current, isNull);
+    });
+
+    test('is the sequence of a current shot the day does not schedule, which none repeats', () {
+      final prep = prepAfter('gone', offDayScene: 'scene-3');
+
+      expect(prep.current?.sceneId, 'scene-3');
+      expect([for (final s in prep.sequences) s.sceneId], ['scene-1', 'scene-2']);
+    });
+
+    test('is none for a current shot whose sequence the shot lists no longer have', () {
+      expect(prepAfter('gone', offDayScene: 'scene-9').current, isNull);
     });
 
     test('is still there after the last shot of the day, with none following', () {
@@ -309,6 +323,7 @@ void main() {
       final prep = ocptOnSetPrep(
         lines: lines,
         currentShotId: 'a',
+        currentSceneId: shotA.sceneId,
         sequenceBySceneId: sequences,
         elements: elements,
         blocks: blocks,

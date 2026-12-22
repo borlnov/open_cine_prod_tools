@@ -160,7 +160,8 @@ class OcptOnSetPrep extends Equatable {
   static const empty = OcptOnSetPrep(sequences: [], nextMeal: null, nextTravel: null, wrap: null);
 
   /// The sequence of the current shot, whole, since the breakdown links an element to a sequence
-  /// and not to a shot, or null when no shot is current or the shot has no sequence.
+  /// and not to a shot, even when the day does not schedule that shot, or null when no shot is
+  /// current or the shot has no sequence.
   final OcptOnSetPrepSequence? current;
 
   /// The sequences that follow, the next one first, at most [ocptOnSetPrepSequenceCount]. The
@@ -193,12 +194,15 @@ class OcptOnSetPrep extends Equatable {
 /// Read what the day [lines] leave to prepare after the shot [currentShotId] (the first line when
 /// it is null or no longer on the day).
 ///
-/// **The current sequence** is the one of the current shot, read whole: [OcptOnSetPrep.current] is
-/// null with no current shot or when the shot has no sequence the shot lists still have.
+/// **The current sequence** is the one of the current shot ([currentSceneId], its sequence, whether
+/// or not the shot is among the day's [lines]: the banner shows it all the same), read whole:
+/// [OcptOnSetPrep.current] is null with no current shot or when the shot has no sequence the shot
+/// lists still have.
 ///
 /// **The following sequences** are the sequences of the shot lines after the current shot, in the
 /// order the schedule runs them, each once and never the current shot's own: the next one then the
-/// one after it. With no current shot the day's first sequence is the next one. A sequence the shot
+/// one after it. With no current shot, or one the day does not hold, the day's first sequence is
+/// the next one. A sequence the shot
 /// lists no longer have ([sequenceBySceneId]) is skipped.
 ///
 /// **What each needs** comes from the breakdown [elements]: the elements whose scene links name the
@@ -211,6 +215,7 @@ class OcptOnSetPrep extends Equatable {
 OcptOnSetPrep ocptOnSetPrep({
   required List<OcptOnSetLine> lines,
   required String? currentShotId,
+  required String? currentSceneId,
   required Map<String, OcptSceneShotSequence> sequenceBySceneId,
   required List<OcptElement> elements,
   required List<OcptShootingDayBlock> blocks,
@@ -219,9 +224,6 @@ OcptOnSetPrep ocptOnSetPrep({
   final currentIndex = lines.indexWhere(
     (line) => line is OcptOnSetShotLine && line.shot.id == currentShotId,
   );
-  final currentSceneId = currentIndex < 0
-      ? null
-      : (lines[currentIndex] as OcptOnSetShotLine).shot.sceneId;
   final after = lines.sublist(currentIndex + 1);
   final currentSequence = currentSceneId == null ? null : sequenceBySceneId[currentSceneId];
 
