@@ -112,6 +112,7 @@ class _OcptOnSetSetPropsSequence extends StatelessWidget {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: OcptOnSetMetrics.of(context).gap,
       children: [
         OcptOnSetPrepSequenceTitle(sequence: sequence, isCurrent: isCurrent),
         if (sequence.itemsOf(ocptOnSetSetAndPropsCategories).isEmpty)

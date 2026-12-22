@@ -5,6 +5,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
@@ -326,6 +327,20 @@ void main() {
       expect(find.text(tr.onSetContinuityPhoto), findsOneWidget);
     });
 
+    testWidgets('keeps the gap of the role column between two rows of a character', (tester) async {
+      final ids = await seed(OcptOnSetRole.hairMakeUpCostume);
+      await need('Night gown', OcptElementCategory.costume, ids.firstSceneId, roleId: ids.roleId);
+      await need('Slippers', OcptElementCategory.costume, ids.firstSceneId, roleId: ids.roleId);
+      await harness.mount(tester);
+
+      final rows = find.byType(OcptOnSetPrepItemRow);
+      expect(rows, findsNWidgets(2));
+      expect(
+        tester.getTopLeft(rows.last).dy - tester.getBottomLeft(rows.first).dy,
+        OcptOnSetMetrics.touch.gap,
+      );
+    });
+
     testWidgets('lists the costume of the sequence being shot first, marked as current', (
       tester,
     ) async {
@@ -489,6 +504,20 @@ void main() {
 
       expect(find.text(tr.onSetPrepCurrentSequence), findsOneWidget);
       expect(find.text('Teapot'), findsOneWidget);
+    });
+
+    testWidgets('keeps the gap of the role column between two rows of a sequence', (tester) async {
+      final ids = await seed(OcptOnSetRole.setAndProps);
+      await need('Teapot', OcptElementCategory.prop, ids.firstSceneId);
+      await need('Teacup', OcptElementCategory.prop, ids.firstSceneId);
+      await harness.mount(tester);
+
+      final rows = find.byType(OcptOnSetPrepItemRow);
+      expect(rows, findsNWidgets(2));
+      expect(
+        tester.getTopLeft(rows.last).dy - tester.getBottomLeft(rows.first).dy,
+        OcptOnSetMetrics.touch.gap,
+      );
     });
 
     testWidgets('says so when the sequence has no element, and when no sequence follows', (

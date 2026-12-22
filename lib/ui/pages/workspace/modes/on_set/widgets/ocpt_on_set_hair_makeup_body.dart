@@ -170,6 +170,7 @@ class _OcptOnSetHairMakeUpSequence extends StatelessWidget {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: OcptOnSetMetrics.of(context).gap,
       children: [
         OcptOnSetPrepSequenceTitle(sequence: sequence, isCurrent: isCurrent),
         if (sequence.characters.every((character) => character.items.isEmpty) &&
