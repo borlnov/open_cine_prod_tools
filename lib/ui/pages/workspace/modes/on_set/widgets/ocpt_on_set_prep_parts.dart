@@ -20,8 +20,8 @@ Set<OcptOnSetTopic>? ocptOnSetTopicsOf(OcptOnSetRole role) => switch (role) {
   _ => null,
 };
 
-/// The two segments of the body of a department that prepares the next sequences,
-/// [OcptOnSetMetrics.small] high.
+/// The two segments of the body of a department that prepares the sequence being
+/// shot and the next ones, [OcptOnSetMetrics.small] high.
 class OcptOnSetPrepSegments extends StatelessWidget {
   /// The segment shown.
   final OcptOnSetPrepSegment segment;

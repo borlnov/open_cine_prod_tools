@@ -31,7 +31,7 @@ const _ocptOnSetHairMakeUpTopics = {OcptOnSetTopic.costume, OcptOnSetTopic.hairM
 const double _ocptOnSetCharacterPhotoWidth = 96;
 
 /// The body of the on-set mode for the costume, hair and make-up department, who ask what each
-/// character of the next sequences wears and how they are made up.
+/// character of the sequence being shot and of the next ones wears and how they are made up.
 ///
 /// Two segments: what the breakdown plans for the sequence being shot, first and marked as the
 /// current one, and for the one that follows it and the one after, character by character (the
@@ -79,8 +79,8 @@ class OcptOnSetHairMakeUpBody extends StatelessWidget {
   }
 }
 
-/// What the next sequences ask of the department, sequence by sequence then character by
-/// character.
+/// What the sequence being shot and the next ones ask of the department, sequence by sequence then
+/// character by character.
 class _OcptOnSetHairMakeUpPrepare extends StatelessWidget {
   /// The mode's state.
   final OcptOnSetState state;

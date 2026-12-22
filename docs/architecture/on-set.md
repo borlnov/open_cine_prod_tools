@@ -415,7 +415,10 @@ are rows) and 0043 (files travel through the relay as blobs).
   cleared when the project closes, so it keeps running when the mode is left and comes back. Only
   the instants are held; the duration is written when the timer stops. A take keeps the duration
   it was given: `Start` on a take timed already creates the next take of the shot being shot and
-  times that one, and is withheld on a timed take of a shot only looked at.
+  times that one, and is withheld on a timed take of a shot only looked at. A `Start` on the take
+  just stopped is ignored while its duration is being saved and for 600 ms after the stop, the
+  time a second tap on the same spot takes, since `Start` sits where `Stop` was; a deliberate
+  `Start` later makes the next take.
 - **The first take of a shot is shown ready, and written by its first gesture.** While the shot
   being shot has no live take and is not validated, `OcptOnSetState.pendingTake` holds the take it
   would get (`OcptPendingTake`: the take with its deterministic id, and the recording devices as
@@ -892,13 +895,13 @@ when the push at once stops working and never because the machine was slow.
     opening the photo viewer), one grey line saying so when a sequence has none; the second is the
     continuity view embedded (`OcptOnSetContinuityPanel` with `isEmbedded` and `topics`: no
     header, no footer), narrowed to costume and hair and make-up, or to props and set dressing.
-    The chosen segment is `OcptOnSetState.prepSegment`, never stored and never written. Before the
-    first take the verdict rows give way to "No take for this shot"; what depends on no take
-    stays. The equipment lines need a take, as the devices sheet is a take's, so they are withheld
-    without one. Each body follows the latest take of the shot, or the past one reviewed. The
-    floor plan is the shared painter of `lib/ui/widgets/`, read only, for the set linked to the
-    sequence that holds a symbol of the shot itself (its cameras, characters or lights), else the
-    first one that holds any drawing (`ocptOnSetFloorPlanSheetOf`).
+    The chosen segment is `OcptOnSetState.prepSegment`, never stored and never written.
+  Before the first take the verdict rows give way to "No take for this shot"; what depends on no
+  take stays. The equipment lines need a take, as the devices sheet is a take's, so they are
+  withheld without one. Each body follows the latest take of the shot, or the past one reviewed.
+  The floor plan is the shared painter of `lib/ui/widgets/`, read only, for the set linked to the
+  sequence that holds a symbol of the shot itself (its cameras, characters or lights), else the
+  first one that holds any drawing (`ocptOnSetFloorPlanSheetOf`).
 - **The two readings behind these bodies are pure rules.** `ocpt_on_set_progress.dart` says a shot
   was *shot this day* when it is validated and the latest of its takes carries that day (or, with
   no take, the schedule placed it there), *retaken this day* when it has takes that day and on an

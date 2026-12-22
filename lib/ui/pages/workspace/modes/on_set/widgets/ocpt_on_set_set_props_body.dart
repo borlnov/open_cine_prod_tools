@@ -18,7 +18,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
 
 /// The body of the on-set mode for the set decoration, props and effects department, who ask what
-/// the next sequences need.
+/// the sequence being shot and the next ones need.
 ///
 /// Two segments: what the breakdown plans for the sequence being shot, first and marked as the
 /// current one, and for the one that follows it and the one after (props, set dressing, vehicles,
@@ -66,7 +66,7 @@ class OcptOnSetSetPropsBody extends StatelessWidget {
   }
 }
 
-/// What the next sequences need from the department, sequence by sequence.
+/// What the sequence being shot and the next ones need from the department, sequence by sequence.
 class _OcptOnSetSetPropsPrepare extends StatelessWidget {
   /// What the trades prepare after the current shot.
   final OcptOnSetPrep prep;
