@@ -205,6 +205,29 @@ void main() {
     expect(bloc.state.takeAsStopped(unwritten).durationMs, isNull);
   });
 
+  test("a Start right after Stop neither times the take again nor shoots the next one", () async {
+    final (modeBloc, bloc, shotIds, _) = await buildLoaded(takeCount: 1);
+    final take = (await harness.readTakes()).single;
+    bloc.add(OcptOnSetTakeTimerStartedEvent(takeId: take.id));
+    await waitFor<OcptOnSetTakesState>(bloc, (state) => state.startedAtByTakeId.isNotEmpty);
+    clock = clock.add(const Duration(seconds: 42));
+
+    // The second tap lands while the duration is still being saved.
+    bloc
+      ..add(OcptOnSetTakeTimerStoppedEvent(takeId: take.id))
+      ..add(OcptOnSetTakeTimerStartedEvent(takeId: take.id));
+    await waitFor<OcptOnSetState>(
+      modeBloc,
+      (state) => state.takesOf(shotIds.first).single.durationMs == 42000,
+    );
+    await waitFor<OcptOnSetTakesState>(bloc, (state) => state.stoppedDurationMsByTakeId.isEmpty);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    expect(harness.projectsManager.takeTimers.snapshot, isEmpty);
+    expect(modeBloc.state.takesOf(shotIds.first), hasLength(1));
+    expect((await harness.readTakes()).single.durationMs, 42000);
+  });
+
   test("starting a take timed already times a new take and keeps the duration", () async {
     final (modeBloc, bloc, shotIds, _) = await buildLoaded(takeCount: 1);
     final first = (await harness.readTakes()).single;

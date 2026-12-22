@@ -181,6 +181,12 @@ class OcptOnSetTakesBloc
   ) async {
     var takeId = event.takeId;
     final take = _takeById(takeId);
+    if (take?.durationMs == null && state.stoppedDurationMsByTakeId.containsKey(takeId)) {
+      // The take was just stopped and its duration is still being saved: a second tap on Stop
+      // reaches here as a Start, which must neither time it again nor shoot a next take.
+      return;
+    }
+
     if (take == null && modeBloc.state.takeById(takeId) == null) {
       // The shot being shot changed under the gesture, and its first take was never saved.
       emitter(state.copyToWriteFailed());
@@ -272,7 +278,10 @@ class OcptOnSetTakesBloc
     }
     unawaited(_gesturePush());
 
-    final _ = await modeBloc.reload({OcptOnSetReloadScope.onSet});
+    if (!await modeBloc.reload({OcptOnSetReloadScope.onSet})) {
+      return;
+    }
+
     emitter(
       state.copyWithStopped(
         stoppedDurationMsByTakeId: {...state.stoppedDurationMsByTakeId}..remove(event.takeId),

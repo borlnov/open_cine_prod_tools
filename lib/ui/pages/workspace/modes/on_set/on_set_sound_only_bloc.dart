@@ -262,7 +262,9 @@ class OcptOnSetSoundOnlyBloc
     Emitter<OcptOnSetSoundOnlyState> emitter,
   ) async {
     final take = modeBloc.state.takeById(event.takeId);
-    if (take == null || take.durationMs != null) {
+    if (take == null ||
+        take.durationMs != null ||
+        state.stoppedDurationMsByTakeId.containsKey(event.takeId)) {
       return;
     }
 
@@ -295,7 +297,7 @@ class OcptOnSetSoundOnlyBloc
             },
           ),
     );
-    await _write(
+    final isWritten = await _write(
       emitter,
       () => _onSetService.setTakeDuration(
         database: project.database,
@@ -303,6 +305,10 @@ class OcptOnSetSoundOnlyBloc
         durationMs: elapsedMs,
       ),
     );
+    if (!isWritten) {
+      return;
+    }
+
     emitter(
       state.copyWithStopped(
         stoppedDurationMsByTakeId: {...state.stoppedDurationMsByTakeId}..remove(event.takeId),
