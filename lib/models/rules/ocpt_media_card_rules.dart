@@ -185,7 +185,8 @@ int ocptMediaCardsToOffloadCount(
 ///   offloaded before leaving.
 ///
 /// Nothing rises during the shoot: a card in the camera is no alert. Only the reels that carry a
-/// card count, so that turning the option on in the middle of a shoot does not raise the reels
+/// card count, and only the latest reel of each card: a card put back in service without being
+/// offloaded leaves its old reel out of the alert, so that turning the option on in the middle of a shoot does not raise the reels
 /// from before. [dayDates] gives the date of each shooting day by id; a reel with no day, or of a
 /// day it does not know, is left out.
 OcptMediaCardAlert? ocptMediaCardAlert({
@@ -200,9 +201,19 @@ OcptMediaCardAlert? ocptMediaCardAlert({
     return null;
   }
 
+  // A card is read from its latest reel, as the row and the list of cards read it: a card put
+  // back in service without being offloaded leaves its old reel behind for good.
+  final latestOfCard = <String, OcptMediaLoad>{};
+  for (final load in loads) {
+    final cardId = load.cardId;
+    final latest = cardId == null ? null : latestOfCard[cardId];
+    if (cardId != null && (latest == null || _ocptReelIsLater(load, latest))) {
+      latestOfCard[cardId] = load;
+    }
+  }
   final pending = [
-    for (final load in loads)
-      if (load.cardId != null && load.offloadedAt == null) load,
+    for (final load in latestOfCard.values)
+      if (load.offloadedAt == null) load,
   ]..sort((a, b) => _ocptReelIsLater(a, b) ? 1 : -1);
   OcptMediaCardAlertLevel? levelOf(OcptMediaLoad load) => _ocptReelAlertLevelOf(
     load,

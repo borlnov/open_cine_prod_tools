@@ -283,6 +283,54 @@ void main() {
       expect(alert?.reels.single.id, 'A001');
     });
 
+    for (final kind in OcptRecordingDeviceKind.values) {
+      test('leaves the old reel of a card put back in service without offload ($kind)', () {
+        final deviceId = kind == OcptRecordingDeviceKind.camera ? 'cam-a' : 'rec-a';
+        final loads = [
+          reel('A001', deviceId: deviceId, cardId: 'c1', dayId: 'day-1'),
+          reel('A002', deviceId: deviceId, hour: 9, cardId: 'c1'),
+        ];
+
+        final states = ocptMediaCardStates(
+          cards: [card('c1', kind: kind)],
+          loads: loads,
+          devices: [
+            OcptRecordingDevice(
+              id: deviceId,
+              kind: kind,
+              label: 'A',
+              numbering: OcptFileNumbering.sequential,
+              sortKey: 'a0',
+            ),
+          ],
+        );
+
+        expect(
+          ocptMediaCardAlert(
+            tracksMediaOffload: true,
+            loads: loads,
+            currentDayId: 'day-2',
+            dayDates: dayDates,
+            isLastShotValidated: false,
+          ),
+          isNull,
+          reason: 'the card reads from its latest reel, which is in its device mid-day',
+        );
+        expect(states.single.status, OcptMediaCardStatus.inDevice);
+        expect(
+          ocptMediaCardAlert(
+            tracksMediaOffload: true,
+            loads: loads,
+            currentDayId: 'day-2',
+            dayDates: dayDates,
+            isLastShotValidated: true,
+          )?.reels.map((load) => load.id),
+          ['A002'],
+          reason: 'at the end of the day it is the latest reel that counts',
+        );
+      });
+    }
+
     test('is amber when the last shot is validated and a reel of the day is not offloaded', () {
       final alert = ocptMediaCardAlert(
         tracksMediaOffload: true,

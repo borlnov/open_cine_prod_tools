@@ -114,8 +114,10 @@ are rows) and 0043 (files travel through the relay as blobs).
     cases only, and never when the option is off: a reel of an earlier shooting day is not offloaded
     (the red `earlierDay` level), or the last shot of the day is validated and a reel of the day is
     not offloaded (the amber `endOfDay` level; a card still in its device counts, since it is to be
-    offloaded before leaving). The first wins over the second. Nothing rises during the shoot: a
-    card in the camera is no alert.
+    offloaded before leaving). Only the latest reel of each card counts, as on the cards row and in
+    the list: a card put back in service without being offloaded leaves its old reel out of the
+    alert. The first wins over the second. Nothing rises during the shoot: a card in the camera
+    is no alert.
   - **`OcptOnSetMediaCardsService`** (exposed as `OcptProjectsManager.onSetMediaCardsService`)
     writes it: `setTracksMediaOffload`, `createCard`, `renameCard`, `deleteCard`, `putCardInDevice`,
     `markReelOffloaded` (now, by whom, one copy), `addReelCopy`, `setReelOffloadedBy` and
