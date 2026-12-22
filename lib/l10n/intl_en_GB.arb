@@ -1408,6 +1408,17 @@
     "type": "text",
     "placeholders": {}
   },
+  "homeProjectPackageImportedInto": "Imported into {folder}",
+  "@homeProjectPackageImportedInto": {
+    "description": "Notice telling where an imported project package was unpacked",
+    "context": "Shown on the home page once the package is unpacked, as the project opens",
+    "type": "text",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
   "homeImportFileTypeLabel": "Screenplay",
   "@homeImportFileTypeLabel": {
     "description": "Label of the screenplay file types shown in the native open-file dialog",

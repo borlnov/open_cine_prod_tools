@@ -193,6 +193,7 @@
   "homeNewProjectDialogCancelAction": "Annuler",
   "homeNewProjectDialogCreateAction": "Créer",
   "homeOpenFileTypeLabel": "Projet Open Cine Prod Tools",
+  "homeProjectPackageImportedInto": "Importé dans {folder}",
   "homeImportFileTypeLabel": "Scénario",
   "homeErrorFileNotFound": "Ce fichier de projet est introuvable.",
   "homeErrorCorruptedFile": "Ce fichier de projet semble corrompu.",

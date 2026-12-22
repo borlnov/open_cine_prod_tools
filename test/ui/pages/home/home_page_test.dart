@@ -640,6 +640,20 @@ void main() {
       expect(find.byType(OcptProjectFileNewerDialog), findsOneWidget);
     });
 
+    testWidgets("names the folder the project file was written to", (tester) async {
+      await writePackageOf(tester);
+
+      await importTheProject(tester);
+
+      final context = tester.element(find.byType(OcptHomePage));
+      expect(
+        find.text(
+          Tr.of(context).homeProjectPackageImportedInto(p.join(importsParent.path, "My Movie")),
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets("lands the project in a folder of its own inside the picked one", (tester) async {
       await writePackageOf(tester);
 

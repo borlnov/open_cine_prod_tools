@@ -43,6 +43,11 @@ Si vous avez déjà un scénario, l'accueil propose un bouton **Importer…** av
 - **Un scénario** — un fichier `.fountain`, `.fdx` (Final Draft) ou `.celtx` (Celtx). Les deux
   derniers sont convertis en Fountain à l'import.
 
+L'import d'un projet demande où le ranger. Le projet reçoit un dossier à son nom, à l'endroit que
+vous choisissez. Si le dossier choisi porte déjà le nom du projet et qu'il est vide, le projet y est
+dépaqueté directement, au lieu d'un second dossier du même nom. Une fois le projet dépaqueté, une
+notification indique le dossier où il a été écrit, puis le projet s'ouvre.
+
 ## Se repérer ensuite
 
 L'espace de travail est le même cadre autour de tous les outils. La page

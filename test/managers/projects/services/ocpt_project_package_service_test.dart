@@ -871,6 +871,54 @@ void main() {
       expect(File(p.join(importsParent.path, "evil.txt")).existsSync(), isFalse);
       expect(Directory(p.join(importsParent.path, "Les Vagues")).existsSync(), isFalse);
     });
+    test("a parent folder named after the project, empty, is filled directly, with no second folder inside it", () async {
+      await export();
+      final named = Directory(p.join(importsParent.path, "Les Vagues"))..createSync();
+
+      final imported = await service.readPackage(
+        packageFilePath: packagePath,
+        parentDirectoryPath: named.path,
+      );
+
+      expect(imported.status, OcptProjectPackageStatus.ok);
+      expect(imported.value!.projectFilePath, p.join(named.path, "Les Vagues.ocpt"));
+      expect(File(imported.value!.projectFilePath).existsSync(), isTrue);
+      expect(Directory(p.join(named.path, "Les Vagues")).existsSync(), isFalse);
+      expect(imported.value!.takenProjectFilePath, isNull);
+    });
+
+    test("a parent folder named after the project that holds something gets the usual folder inside it", () async {
+      await export();
+      final named = Directory(p.join(importsParent.path, "Les Vagues"))..createSync();
+      File(p.join(named.path, "notes.txt")).writeAsStringSync("mine");
+
+      final imported = await service.readPackage(
+        packageFilePath: packagePath,
+        parentDirectoryPath: named.path,
+      );
+
+      expect(imported.status, OcptProjectPackageStatus.ok);
+      expect(imported.value!.projectFilePath, p.join(named.path, "Les Vagues", "Les Vagues.ocpt"));
+    });
+
+    test("a failed import into a parent folder named after the project leaves the folder and removes only what it wrote", () async {
+      await export();
+      final named = Directory(p.join(importsParent.path, "Les Vagues"))..createSync();
+      final malicious = await repackagedWith(
+        packagePath,
+        name: "../evil.txt",
+        bytes: utf8.encode("this must never land outside the destination folder"),
+      );
+
+      final imported = await service.readPackage(
+        packageFilePath: malicious,
+        parentDirectoryPath: named.path,
+      );
+
+      expect(imported.status, OcptProjectPackageStatus.unreadableArchive);
+      expect(named.existsSync(), isTrue);
+      expect(named.listSync(), isEmpty);
+    });
   });
 
   group("the photos the app owns", () {

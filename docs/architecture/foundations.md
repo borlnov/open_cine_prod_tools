@@ -975,6 +975,12 @@ the persistence, the project versions, the sync-ready data model and the read-on
   thumbnail of an on-set photo are added to the archive under the very path the row holds, the
   manifest entry says `owned`, and the import leaves the row alone instead of rewiring it onto an
   absolute path, since the files land beside the unpacked `.ocpt` exactly where the row points.
+  An import unpacks into `<parent>/<name>/<name>.ocpt`, `<name>` being the project name made safe
+  for a file name, unless the parent the person picked is itself an empty folder of that name: it
+  is then filled directly (`<parent>/<name>.ocpt`) rather than given a twin inside it. That folder
+  is theirs, so a failed import empties it of what it wrote and never deletes it; a folder the
+  import created is deleted whole. The home page names the folder the project file landed in
+  through a notice, carried over to the workspace by the app's root messenger.
   Moving a project (`OcptProjectMoveOps`) copies the asset folders its rows name to beside the new
   file before anything is swapped, and removes the old ones once the move has succeeded.
   `project_versions` travel **scrubbed**: on the staged copy alone, every stored

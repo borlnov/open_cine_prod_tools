@@ -227,6 +227,12 @@ class OcptProjectPackageService extends AbsOcptService {
   /// like a project and is not one, and leaving it behind would be a worse failure than the one
   /// that caused it.
   ///
+  /// When [parentDirectoryPath] is itself a folder named after the project (the name
+  /// [ocptSafeFileNameOf] gives it) and empty, the project is unpacked directly into it, as
+  /// `<parent>/<name>.ocpt`, rather than into a second folder of the same name inside it. That
+  /// folder is the person's own, so a failure removes only what this import wrote into it and
+  /// leaves the folder.
+  ///
   /// With [numberIfTaken], a destination folder already there is no refusal: the project is
   /// unpacked into the first free numbered folder beside it instead (`Name (2)`, `Name (3)`…, the
   /// numbering `ocptFreeFilePath` gives a file), and the report's
@@ -299,7 +305,8 @@ class OcptProjectPackageService extends AbsOcptService {
   }
 
   /// Unpack [archive], already decoded out of the package at [packageFilePath], into a new folder
-  /// inside [parentDirectoryPath].
+  /// inside [parentDirectoryPath], or directly into [parentDirectoryPath] when it is an empty folder
+  /// already named after the project.
   ///
   /// Split out of [readPackage] so that every way out of the unpacking — the four refusals, the
   /// failures and the success alike — passes through the one place that closes the archive again.
@@ -351,7 +358,8 @@ class OcptProjectPackageService extends AbsOcptService {
     );
     var folderName = baseFolderName;
     String? takenProjectFilePath;
-    if (Directory(p.join(parentDirectoryPath, baseFolderName)).existsSync()) {
+    final isReusingParent = _isEmptyFolderNamedFor(parentDirectoryPath, baseFolderName);
+    if (!isReusingParent && Directory(p.join(parentDirectoryPath, baseFolderName)).existsSync()) {
       if (!numberIfTaken) {
         logger.w("The import of a package is refused: its destination folder already exists");
         return const ResultWithStatus(status: OcptProjectPackageStatus.destinationExists);
@@ -368,7 +376,9 @@ class OcptProjectPackageService extends AbsOcptService {
       }
       folderName = "$baseFolderName ($attempt)";
     }
-    final destinationDirectory = Directory(p.join(parentDirectoryPath, folderName));
+    final destinationDirectory = Directory(
+      isReusingParent ? parentDirectoryPath : p.join(parentDirectoryPath, folderName),
+    );
 
     ResultWithStatus<OcptProjectPackageStatus, OcptProjectPackageImportReport> result;
     try {
@@ -388,7 +398,7 @@ class OcptProjectPackageService extends AbsOcptService {
         // folder the user picked. The entry's name is the archive's own wording, so it isn't
         // logged.
         logger.e("A package can't be trusted: an entry resolves outside the destination folder");
-        await _deleteQuietly(destinationDirectory);
+        await _discardUnpacked(destinationDirectory, isReusingParent: isReusingParent);
         result = const ResultWithStatus(status: OcptProjectPackageStatus.unreadableArchive);
       } else {
         _rewireUnpackedAssetPaths(
@@ -415,7 +425,7 @@ class OcptProjectPackageService extends AbsOcptService {
         null,
         stackTrace,
       );
-      await _deleteQuietly(destinationDirectory);
+      await _discardUnpacked(destinationDirectory, isReusingParent: isReusingParent);
       result = const ResultWithStatus(status: OcptProjectPackageStatus.ioError);
     }
 
@@ -846,6 +856,54 @@ class OcptProjectPackageService extends AbsOcptService {
       return action(database);
     } finally {
       database.dispose();
+    }
+  }
+
+  /// Tell whether [parentDirectoryPath] is an existing, empty folder already named [folderName]:
+  /// the folder the person picked to hold this very project, which the import fills directly
+  /// rather than nesting a second folder of the same name inside it.
+  ///
+  /// The names are compared without regard to case on Windows, whose folders are not case
+  /// sensitive, and exactly elsewhere.
+  bool _isEmptyFolderNamedFor(String parentDirectoryPath, String folderName) {
+    final parentName = p.basename(parentDirectoryPath);
+    final isSameName = Platform.isWindows
+        ? parentName.toLowerCase() == folderName.toLowerCase()
+        : parentName == folderName;
+    if (!isSameName) {
+      return false;
+    }
+
+    final parent = Directory(parentDirectoryPath);
+
+    return parent.existsSync() && parent.listSync().isEmpty;
+  }
+
+  /// Remove what an import that failed wrote into [destinationDirectory].
+  ///
+  /// A folder the import created is deleted whole. A folder the person picked
+  /// ([isReusingParent]) is theirs and stays: it was empty when the import began, so only what it
+  /// holds now is removed.
+  Future<void> _discardUnpacked(
+    Directory destinationDirectory, {
+    required bool isReusingParent,
+  }) async {
+    if (!isReusingParent) {
+      await _deleteQuietly(destinationDirectory);
+      return;
+    }
+
+    try {
+      for (final child in destinationDirectory.listSync()) {
+        await child.delete(recursive: true);
+      }
+    } catch (error, stackTrace) {
+      logger.w(
+        "What a failed import wrote can't be removed: "
+        "${error.runtimeType}",
+        null,
+        stackTrace,
+      );
     }
   }
 

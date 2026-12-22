@@ -883,7 +883,9 @@ class OcptProjectsManager extends AbsWithLifeCycle
   );
 
   /// Unpack the package at [packageFilePath] into a new folder inside [parentDirectoryPath], and
-  /// report what landed.
+  /// report what landed. A [parentDirectoryPath] that is already an empty folder named after the
+  /// project is filled directly instead, so the person who picked it is not given the same folder
+  /// twice.
   ///
   /// **It does not open the project it just unpacked.** The `.ocpt` this writes may be at any
   /// schema version — a package carries the database exactly as it was exported, unmigrated (see

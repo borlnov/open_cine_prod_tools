@@ -36,6 +36,7 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_project_package_mis
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_project_package_notice_message.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
+import 'package:path/path.dart' as p;
 
 /// Display the project card grid: the app's real landing page.
 ///
@@ -206,9 +207,10 @@ class _HomeView extends StatelessWidget {
   /// State the skipped files a landed project package import carries, if any, then dispatch the
   /// open that finishes bringing it in.
   ///
-  /// The dialog is shown **before** the open, on purpose: a SnackBar
-  /// would be covered by the pushed workspace within the second, and nothing at all is said when
-  /// [report] carries no skipped file, the project opening being the report then. The open reuses
+  /// The dialog is shown **before** the open, on purpose: it is a modal, and it would be gone with
+  /// the page once the workspace is pushed. The folder the project file was written to is then
+  /// named in a notice, which the app's one root messenger carries over to the workspace's own
+  /// scaffold when it is pushed, so it stays on screen as the project opens. The open reuses
   /// the very same compatibility gate every other door into a project file goes through: a package
   /// built by an older build lands as files here and *then* asks its migration question, exactly as
   /// tapping a recent project card would.
@@ -223,6 +225,11 @@ class _HomeView extends StatelessWidget {
       return;
     }
 
+    ocptShowNotice(
+      context,
+      Tr.of(context).homeProjectPackageImportedInto(p.dirname(report.projectFilePath)),
+      isError: false,
+    );
     context.read<OcptHomeBloc>().add(
       OcptHomeOpenProjectRequestedEvent(
         filePath: report.projectFilePath,

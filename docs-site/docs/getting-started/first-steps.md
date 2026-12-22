@@ -47,6 +47,11 @@ If you already have a screenplay, the home screen offers an **Import…** button
 - **A screenplay** — a `.fountain`, `.fdx` (Final Draft) or `.celtx` (Celtx) file. The last two
   are converted to Fountain on import.
 
+Importing a project asks where to put it. The project gets a folder of its own, named after it, in
+the place you pick. If the folder you pick is already named after the project and is empty, the
+project is unpacked straight into it instead of into a second folder of the same name. Once the
+project is unpacked, a notice names the folder it was written to, and the project opens.
+
 ## Finding your way next
 
 The workspace is the same frame around every tool. The page [The workspace](workspace-tour.md)
