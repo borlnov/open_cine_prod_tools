@@ -851,9 +851,8 @@ class OcptSyncManager extends AbsWithLifeCycle {
   }
 
   /// Get the relay-side project id [database]'s own single `sync_pairings` row carries, or null
-  /// when
-  /// the project is not paired to any relay yet — the read `OcptRelayHostManager` uses to decide
-  /// between re-pointing an already-paired project at its own hosted relay and pairing a
+  /// when the project is not paired to any relay yet — the read `OcptRelayHostManager` uses to
+  /// decide between re-pointing an already-paired project at its own hosted relay and pairing a
   /// never-paired one afresh.
   ///
   /// Read straight off the table, exactly as `OcptSyncJoinOps.readSnapshottedProjectId` is,
@@ -867,9 +866,8 @@ class OcptSyncManager extends AbsWithLifeCycle {
   }
 
   /// Stop the current sync session, if any — cancels its timer and its `newWorkStream` subscription
-  /// and close its status stream — and dispose the current presence service
-  /// alongside it, if any (which stops it). Safe to call with no session (or presence service)
-  /// running.
+  /// and close its status stream — and dispose the current presence service alongside it, if any
+  /// (which stops it). Safe to call with no session (or presence service) running.
   ///
   /// Closes the manager-level [syncStatusChanges]/[presenceRosterChanges] out with a null, so an
   /// indicator listening to them hides again when the session ends, and stops forwarding the
@@ -930,7 +928,8 @@ class OcptSyncManager extends AbsWithLifeCycle {
   void updatePresenceMode(OcptWorkspaceMode mode) => _presenceService?.updateMode(mode);
 
   /// Open the relay's events socket again, tell the peers this replica is back, then push and pull
-  /// at once. Does nothing when no session runs.
+  /// at once and, once in sync, make the file transfers catch up. Does nothing when no session
+  /// runs.
   Future<void> _recoverSession() async {
     final storage = _sessionStorage;
     if (_syncSession == null || storage == null) {
@@ -944,6 +943,9 @@ class OcptSyncManager extends AbsWithLifeCycle {
     _presenceService?.beatNow();
     try {
       await syncNow();
+      if (_syncSession?.status is OcptSyncStatusInSync) {
+        await _assetTransfers.catchUpNow();
+      }
     } on Object catch (error, stackTrace) {
       _logger.w("The sync on the app's return failed", null, stackTrace);
       _logger.d("${error.runtimeType}");

@@ -40,6 +40,9 @@ class _RecordingRelayStorage extends OcptRelayRemoteStorage {
   /// The presence payloads sent.
   final List<String> sentPresence = [];
 
+  /// How many times the relay was asked which blobs it holds, which every catch-up begins with.
+  int listBlobsCount = 0;
+
   /// Emit nothing, opening no socket.
   @override
   Stream<void> get newWorkStream => const Stream.empty();
@@ -64,6 +67,14 @@ class _RecordingRelayStorage extends OcptRelayRemoteStorage {
   /// Count the request instead of opening a socket.
   @override
   void reconnectEventsSocket() => reconnectCount++;
+
+  /// Count the request and say the relay holds nothing.
+  @override
+  Future<ResultWithStatus<OcptBlobStatus, List<String>>> listBlobs() async {
+    listBlobsCount++;
+
+    return const ResultWithStatus(status: OcptBlobStatus.ok, value: <String>[]);
+  }
 }
 
 /// An app life cycle manager whose states a test pushes through [emit], with no widgets binding
@@ -307,6 +318,28 @@ void main() {
 
       expect(relay.reconnectCount, 1);
       expect(relay.sentPresence.length, heartbeatsBefore + 1);
+    });
+
+    test('coming back catches the file transfers up once the sync succeeded', () async {
+      final relay = _RecordingRelayStorage();
+      addTearDown(relay.dispose);
+      await manager.startSyncSession(
+        projectId: 'project-3',
+        database: database,
+        deviceId: 'device-1',
+        relayId: 'relay-3',
+        storage: relay,
+        projectFilePath: p.join(Directory.systemTemp.path, 'ocpt_return_transfers.ocpt'),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final listedBefore = relay.listBlobsCount;
+
+      lifeCycle
+        ..emit(AppLifecycleState.paused)
+        ..emit(AppLifecycleState.resumed);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      expect(relay.listBlobsCount, greaterThan(listedBefore));
     });
 
     test('a window merely losing focus leaves the sync alone', () async {

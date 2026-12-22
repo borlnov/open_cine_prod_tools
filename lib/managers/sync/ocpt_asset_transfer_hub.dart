@@ -89,6 +89,11 @@ class OcptAssetTransferHub {
     _announce();
   }
 
+  /// Make the running transfers catch up now, which a return to the foreground needs: the
+  /// connection it cut may have failed an upload that nothing else resends while the status never
+  /// went through offline. Does nothing when no transfer runs.
+  Future<void> catchUpNow() async => await _transfers?.catchUp();
+
   /// Stop the running transfers, if any, and tell [changes] when there were some.
   Future<void> stop() async {
     await _statusListener?.cancel();
