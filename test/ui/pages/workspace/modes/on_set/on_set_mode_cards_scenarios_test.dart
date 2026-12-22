@@ -544,7 +544,8 @@ void main() {
       );
       expect(find.text(tr.onSetCardsAlertEndOfDay(2)), findsOneWidget);
 
-      // The same cards, the same day, read by the other trades: both rows count what the alert does.
+      // The same cards, the same day, read by the other trades: both rows count what the alert
+      // does.
       for (final (role, kind) in [
         (OcptOnSetRole.cinematographer, 'Card 1'),
         (OcptOnSetRole.sound, 'Card S1'),

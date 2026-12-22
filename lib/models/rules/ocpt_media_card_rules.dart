@@ -185,10 +185,10 @@ int ocptMediaCardsToOffloadCount(
 ///   offloaded before leaving.
 ///
 /// Nothing rises during the shoot: a card in the camera is no alert. Only the reels that carry a
-/// card count, and only the latest reel of each card: a card put back in service without being
-/// offloaded leaves its old reel out of the alert, so that turning the option on in the middle of a shoot does not raise the reels
-/// from before. [dayDates] gives the date of each shooting day by id; a reel with no day, or of a
-/// day it does not know, is left out.
+/// card count, so that turning the option on in the middle of a shoot does not raise the reels
+/// from before, and only the latest reel of each card: a card put back in service without being
+/// offloaded leaves its old reel out of the alert. [dayDates] gives the date of each shooting day
+/// by id; a reel with no day, or of a day it does not know, is left out.
 OcptMediaCardAlert? ocptMediaCardAlert({
   required bool tracksMediaOffload,
   required Iterable<OcptMediaLoad> loads,
