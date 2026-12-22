@@ -928,8 +928,8 @@ class OcptSyncManager extends AbsWithLifeCycle {
   void updatePresenceMode(OcptWorkspaceMode mode) => _presenceService?.updateMode(mode);
 
   /// Open the relay's events socket again, tell the peers this replica is back, then push and pull
-  /// at once, the next in-sync status making the file transfers catch up. Does nothing when no session
-  /// runs.
+  /// at once, the next in-sync status making the file transfers catch up. Does nothing when no
+  /// session runs.
   Future<void> _recoverSession() async {
     final storage = _sessionStorage;
     if (_syncSession == null || storage == null) {
