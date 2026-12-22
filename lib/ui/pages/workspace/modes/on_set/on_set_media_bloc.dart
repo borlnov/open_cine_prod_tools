@@ -132,6 +132,8 @@ class OcptOnSetMediaBloc
       final questions = state.shiftQuestions.isNotEmpty ? state.shiftQuestions : _shiftQuestions();
       if (state.sheetTakeId == event.takeId) {
         emitter(state.copyWithSheetScope(scope: event.scope));
+        _showDevicesPanel();
+
         return;
       }
       if (questions.isNotEmpty) {
@@ -141,6 +143,11 @@ class OcptOnSetMediaBloc
     }
 
     emitter(state.copyWithSheetOpened(takeId: event.takeId, scope: event.scope));
+    _showDevicesPanel();
+  }
+
+  /// Make the devices panel the one the mode shows.
+  void _showDevicesPanel() {
     if (modeBloc.state.panel != OcptOnSetPanel.devices) {
       modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.devices));
     }

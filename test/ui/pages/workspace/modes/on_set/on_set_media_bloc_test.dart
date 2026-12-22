@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_state.dart';
@@ -108,5 +109,19 @@ void main() {
 
     expect(bloc.state.corrections, isNotEmpty);
     expect(bloc.state.sheetTakeId, takeId);
+  });
+
+  test('opening an already open sheet shows the devices panel again', () async {
+    final (modeBloc, bloc, takeId) = await buildLoaded();
+    bloc.add(OcptOnSetMediaSheetOpenedEvent(takeId: takeId));
+    await waitFor<OcptOnSetState>(modeBloc, (state) => state.panel == OcptOnSetPanel.devices);
+
+    modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.devices));
+    await waitFor<OcptOnSetState>(modeBloc, (state) => state.panel != OcptOnSetPanel.devices);
+    expect(bloc.state.sheetTakeId, takeId);
+
+    bloc.add(OcptOnSetMediaSheetOpenedEvent(takeId: takeId, scope: OcptRecordingDeviceKind.camera));
+
+    await waitFor<OcptOnSetState>(modeBloc, (state) => state.panel == OcptOnSetPanel.devices);
   });
 }
