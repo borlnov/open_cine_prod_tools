@@ -163,7 +163,9 @@ void main() {
       required List<OcptMediaCardState> states,
       ValueChanged<String>? onCardOpened,
       VoidCallback? onAddRequested,
+      Set<String> alertingCardIds = const {},
     }) => OcptOnSetCardsSheet(
+      alertingCardIds: alertingCardIds,
       segment: OcptRecordingDeviceKind.camera,
       states: states,
       currentDate: null,
@@ -174,6 +176,20 @@ void main() {
       onAddRequested: onAddRequested,
       onClosed: () {},
     );
+
+    testWidgets('marks a card still in its device that the cards row counts', (tester) async {
+      await _mount(
+        tester,
+        list(
+          states: [_state('Card 1', OcptMediaCardStatus.inDevice, reel: _reel('A001'))],
+          alertingCardIds: const {'Card 1'},
+        ),
+      );
+      final context = tester.element(find.byType(OcptOnSetCardsSheet));
+
+      final triangle = tester.widget<Icon>(find.byIcon(Icons.warning_amber_rounded));
+      expect(triangle.color, Theme.of(context).colorScheme.error);
+    });
 
     testWidgets('marks the first two states with a triangle and none is ever green', (
       tester,

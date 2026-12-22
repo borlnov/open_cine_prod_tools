@@ -204,21 +204,24 @@ OcptMediaCardAlert? ocptMediaCardAlert({
     for (final load in loads)
       if (load.cardId != null && load.offloadedAt == null) load,
   ]..sort((a, b) => _ocptReelIsLater(a, b) ? 1 : -1);
+  OcptMediaCardAlertLevel? levelOf(OcptMediaLoad load) => _ocptReelAlertLevelOf(
+    load,
+    currentDayId: currentDayId,
+    currentDate: currentDate,
+    dayDates: dayDates,
+    isLastShotValidated: isLastShotValidated,
+  );
   final earlier = [
     for (final load in pending)
-      if (_ocptIsOnEarlierDay(load, currentDayId, currentDate, dayDates)) load,
+      if (levelOf(load) == OcptMediaCardAlertLevel.earlierDay) load,
   ];
   if (earlier.isNotEmpty) {
     return OcptMediaCardAlert(level: OcptMediaCardAlertLevel.earlierDay, reels: earlier);
   }
 
-  if (!isLastShotValidated) {
-    return null;
-  }
-
   final today = [
     for (final load in pending)
-      if (load.shootingDayId == currentDayId) load,
+      if (levelOf(load) == OcptMediaCardAlertLevel.endOfDay) load,
   ];
 
   return today.isEmpty
@@ -226,14 +229,26 @@ OcptMediaCardAlert? ocptMediaCardAlert({
       : OcptMediaCardAlert(level: OcptMediaCardAlertLevel.endOfDay, reels: today);
 }
 
-/// Tell whether [load] was opened on a shooting day dated before [currentDate], the date of
-/// [currentDayId].
-bool _ocptIsOnEarlierDay(
-  OcptMediaLoad load,
-  String currentDayId,
-  DateTime currentDate,
-  Map<String, DateTime> dayDates,
-) => load.shootingDayId != currentDayId && _ocptIsOnDayBefore(load, currentDate, dayDates);
+/// Get the level at which the reel [load], not offloaded and carried by a card, calls for an alert,
+/// or null while it does not: it is of a day before [currentDayId] (dated before [currentDate]), or
+/// of [currentDayId] once the last shot of the day is validated ([isLastShotValidated]).
+///
+/// The alert and the cards row of a role read this one answer.
+OcptMediaCardAlertLevel? _ocptReelAlertLevelOf(
+  OcptMediaLoad load, {
+  required String currentDayId,
+  required DateTime currentDate,
+  required Map<String, DateTime> dayDates,
+  required bool isLastShotValidated,
+}) {
+  if (load.shootingDayId != currentDayId && _ocptIsOnDayBefore(load, currentDate, dayDates)) {
+    return OcptMediaCardAlertLevel.earlierDay;
+  }
+
+  return isLastShotValidated && load.shootingDayId == currentDayId
+      ? OcptMediaCardAlertLevel.endOfDay
+      : null;
+}
 
 /// Tell whether [load] was opened on a shooting day dated before [currentDate].
 bool _ocptIsOnDayBefore(OcptMediaLoad load, DateTime currentDate, Map<String, DateTime> dayDates) {
@@ -243,11 +258,45 @@ bool _ocptIsOnDayBefore(OcptMediaLoad load, DateTime currentDate, Map<String, Da
   return date != null && date.isBefore(currentDate);
 }
 
+/// Tell whether the card of [state], still in its device, rings the alert of the script supervisor:
+/// its reel is not offloaded and is of a day before [currentDayId], or of that day once its last
+/// shot is validated ([isLastShotValidated]).
+///
+/// A card out of its device is not concerned: it is to be offloaded whatever the day. The cards
+/// row of a role and the list of the cards both read this answer.
+bool ocptIsMediaCardAlerting(
+  OcptMediaCardState state, {
+  required String? currentDayId,
+  required DateTime? currentDate,
+  required Map<String, DateTime> dayDates,
+  required bool isLastShotValidated,
+}) {
+  final reel = state.reel;
+  if (state.status != OcptMediaCardStatus.inDevice ||
+      reel == null ||
+      reel.offloadedAt != null ||
+      currentDayId == null ||
+      currentDate == null) {
+    return false;
+  }
+
+  return _ocptReelAlertLevelOf(
+        reel,
+        currentDayId: currentDayId,
+        currentDate: currentDate,
+        dayDates: dayDates,
+        isLastShotValidated: isLastShotValidated,
+      ) !=
+      null;
+}
+
 /// Sum up what the cards of [kind] ask of the crew, among the [states] of every card, in one
 /// reading the body of a role shows.
 ///
 /// - no card of that kind: [OcptMediaCardsSummaryLevel.none];
-/// - some are out of their device and not offloaded: to offload, with how many, and how old the
+/// - some are out of their device and not offloaded, or still in it with a reel that rings the
+///   alert of the script supervisor ([currentDayId], [isLastShotValidated]: a day before, or the
+///   day itself once its last shot is validated): to offload, with how many, and how old the
 ///   oldest reel is against [currentDate], the date of the day followed ([dayDates] gives the date
 ///   of each shooting day by id): nothing when every reel is of that day, yesterday when the ones
 ///   older than it were opened the calendar day before, earlier otherwise;
@@ -260,6 +309,8 @@ OcptMediaCardsSummary ocptMediaCardsSummaryOf(
   required OcptRecordingDeviceKind kind,
   required Map<String, DateTime> dayDates,
   required DateTime? currentDate,
+  String? currentDayId,
+  bool isLastShotValidated = false,
 }) {
   final own = [
     for (final state in states)
@@ -271,7 +322,15 @@ OcptMediaCardsSummary ocptMediaCardsSummaryOf(
 
   final toOffload = [
     for (final state in own)
-      if (state.status == OcptMediaCardStatus.toOffload) state,
+      if (state.status == OcptMediaCardStatus.toOffload ||
+          ocptIsMediaCardAlerting(
+            state,
+            currentDayId: currentDayId,
+            currentDate: currentDate,
+            dayDates: dayDates,
+            isLastShotValidated: isLastShotValidated,
+          ))
+        state,
   ];
   if (toOffload.isNotEmpty) {
     final older = [

@@ -725,11 +725,14 @@ void main() {
     OcptMediaCardsSummary summary(
       List<OcptMediaCardState> states, {
       OcptRecordingDeviceKind? kind,
+      bool isLastShotValidated = false,
     }) => ocptMediaCardsSummaryOf(
       states,
       kind: kind ?? camera,
       dayDates: dayDates,
       currentDate: today,
+      currentDayId: 'day-2',
+      isLastShotValidated: isLastShotValidated,
     );
 
     List<OcptMediaCardState> statesOf(List<OcptMediaCard> cards, List<OcptMediaLoad> loads) =>
@@ -813,17 +816,63 @@ void main() {
       expect(result.count, 1);
     });
 
-    test('does not count the other trade', () {
+    test('does not count the other trade, even when its card is to offload', () {
       final states = statesOf(
         [card('c1'), card('s1', kind: OcptRecordingDeviceKind.soundRecorder, sortKey: 'a1')],
-        [reel('a1', cardId: 'c1', offloaded: true, copies: 2)],
+        [
+          reel('a1', cardId: 'c1', offloaded: true, copies: 2),
+          reel('s-reel', deviceId: 'rec', cardId: 's1'),
+        ],
       );
 
       expect(summary(states).level, OcptMediaCardsSummaryLevel.quiet);
-      expect(
-        summary(states, kind: OcptRecordingDeviceKind.soundRecorder).level,
-        OcptMediaCardsSummaryLevel.quiet,
-      );
+      final sound = summary(states, kind: OcptRecordingDeviceKind.soundRecorder);
+      expect(sound.level, OcptMediaCardsSummaryLevel.toOffload);
+      expect(sound.count, 1);
+    });
+
+    group('a card still in its device', () {
+      OcptMediaCardsSummary read({required String dayId, required bool isLastShotValidated}) =>
+          summary(
+            statesOf([card('c1')], [reel('a1', cardId: 'c1', dayId: dayId)]),
+            isLastShotValidated: isLastShotValidated,
+          );
+
+      test('stays quiet in the middle of the day, whatever its reel', () {
+        expect(
+          read(dayId: 'day-2', isLastShotValidated: false).level,
+          OcptMediaCardsSummaryLevel.quiet,
+        );
+      });
+
+      test('is to offload once the last shot of the day is validated', () {
+        final result = read(dayId: 'day-2', isLastShotValidated: true);
+
+        expect(result.level, OcptMediaCardsSummaryLevel.toOffload);
+        expect(result.count, 1);
+        expect(result.age, isNull);
+      });
+
+      test('is to offload, from yesterday, when its reel is of an earlier day', () {
+        final result = read(dayId: 'day-1', isLastShotValidated: false);
+
+        expect(result.level, OcptMediaCardsSummaryLevel.toOffload);
+        expect(result.age, OcptMediaCardAge.yesterday);
+      });
+
+      test('says what the alert says, for the cards of its trade', () {
+        final loads = [reel('a1', cardId: 'c1', dayId: 'day-1')];
+        final alert = ocptMediaCardAlert(
+          tracksMediaOffload: true,
+          loads: loads,
+          currentDayId: 'day-2',
+          dayDates: dayDates,
+          isLastShotValidated: false,
+        );
+        final result = summary(statesOf([card('c1')], loads));
+
+        expect(alert?.cardCount, result.count);
+      });
     });
   });
 }

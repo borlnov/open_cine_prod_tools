@@ -36,6 +36,9 @@ class OcptOnSetCardsSheet extends StatelessWidget {
   /// The date of each shooting day, by the day's id.
   final Map<String, DateTime> dayDates;
 
+  /// The ids of the cards still in their device that are to be offloaded all the same.
+  final Set<String> alertingCardIds;
+
   /// The line saying a card just left its device before it was offloaded, or null.
   final String? departureText;
 
@@ -59,6 +62,7 @@ class OcptOnSetCardsSheet extends StatelessWidget {
     required this.currentDate,
     required this.dayDates,
     required this.departureText,
+    this.alertingCardIds = const {},
     required this.onSegmentSelected,
     required this.onCardOpened,
     required this.onAddRequested,
@@ -132,6 +136,8 @@ class OcptOnSetCardsSheet extends StatelessWidget {
                           Icons.warning_amber_rounded,
                           color: ocptWarningColor(context),
                         ),
+                        OcptMediaCardStatus.inDevice when alertingCardIds.contains(state.card.id) =>
+                          Icon(Icons.warning_amber_rounded, color: theme.colorScheme.error),
                         OcptMediaCardStatus.inDevice || OcptMediaCardStatus.reusable => null,
                       },
                       title: Text(

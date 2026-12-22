@@ -275,6 +275,21 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     isLastShotValidated: isLastShotValidated,
   );
 
+  /// The ids of the cards still in their device that ring the alert of the offload, which the list
+  /// of the cards marks as it marks the cards to offload.
+  late final Set<String> alertingCardIds = {
+    for (final state in mediaCardStates)
+      if (tracksMediaOffload &&
+          ocptIsMediaCardAlerting(
+            state,
+            currentDayId: selectedDayId,
+            currentDate: followedDate,
+            dayDates: dayDates,
+            isLastShotValidated: isLastShotValidated,
+          ))
+        state.card.id,
+  };
+
   /// What the cards of the cameras ask of the crew, in one reading.
   late final OcptMediaCardsSummary _cameraCardsSummary = _cardsSummaryOf(
     OcptRecordingDeviceKind.camera,
@@ -702,6 +717,8 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     kind: kind,
     dayDates: dayDates,
     currentDate: followedDate,
+    currentDayId: selectedDayId,
+    isLastShotValidated: isLastShotValidated,
   );
 
   /// Plan the first take of the shot being shot, or null when it has none to show.

@@ -158,6 +158,7 @@ class _OcptOnSetCardsPanelBody extends StatelessWidget {
       final departure = cardsState.departure;
 
       return OcptOnSetCardsSheet(
+        alertingCardIds: state.alertingCardIds,
         segment: cardsState.segment,
         states: [
           for (final card in state.mediaCardStates)
