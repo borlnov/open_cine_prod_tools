@@ -120,6 +120,10 @@ class OcptOnSetSoundOnlyBloc
     OcptViewModeStateChangedEvent<OcptOnSetState> event,
     Emitter<OcptOnSetSoundOnlyState> emitter,
   ) async {
+    if (event.hasReloaded) {
+      _releaseCarriedDurations(emitter);
+    }
+
     final takeId = state.openedTakeId;
     if (takeId == null) {
       return;
@@ -256,6 +260,20 @@ class OcptOnSetSoundOnlyBloc
     }
   }
 
+  /// Stop showing the duration of each take stopped that the stored take now carries, or that is
+  /// gone: a reload that failed right after the write leaves it held until the next one.
+  void _releaseCarriedDurations(Emitter<OcptOnSetSoundOnlyState> emitter) {
+    final held = state.stoppedDurationMsByTakeId;
+    final stillHeld = {
+      for (final entry in held.entries)
+        if (modeBloc.state.takeById(entry.key) case final take? when take.durationMs == null)
+          entry.key: entry.value,
+    };
+    if (stillHeld.length != held.length) {
+      emitter(state.copyWithStopped(stoppedDurationMsByTakeId: stillHeld));
+    }
+  }
+
   /// Start timing the take, from now.
   Future<void> _onTimerStarted(
     OcptOnSetSoundOnlyTimerStartedEvent event,
@@ -297,15 +315,25 @@ class OcptOnSetSoundOnlyBloc
             },
           ),
     );
-    final isWritten = await _write(
-      emitter,
+    final written = await writeImmediately(
       () => _onSetService.setTakeDuration(
         database: project.database,
         takeId: event.takeId,
         durationMs: elapsedMs,
       ),
     );
-    if (!isWritten) {
+    if (written.isError) {
+      // A time that was never saved is not shown, and the take can be timed again.
+      emitter(
+        state.copyToWriteFailed().copyWithStopped(
+          stoppedDurationMsByTakeId: {...state.stoppedDurationMsByTakeId}..remove(event.takeId),
+        ),
+      );
+      return;
+    }
+    unawaited(_gesturePush());
+
+    if (!await modeBloc.reload({OcptOnSetReloadScope.onSet})) {
       return;
     }
 

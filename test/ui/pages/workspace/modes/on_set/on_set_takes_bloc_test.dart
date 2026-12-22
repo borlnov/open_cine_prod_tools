@@ -2,9 +2,13 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:act_test_utility/act_test_utility.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
+import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
+import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
@@ -16,6 +20,45 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_take
 
 import '../../../../../ocpt_result_expectations.dart';
 import 'on_set_scenarios_test_doubles.dart';
+
+/// A mode bloc whose reads can be made to fail, to see what a view does when the read that follows
+/// its write does not come.
+class _FlakyModeBloc extends OcptOnSetBloc {
+  /// Whether [reload] answers that the read failed.
+  bool isReloadFailing = false;
+
+  /// Class constructor
+  _FlakyModeBloc({
+    required super.projectsManager,
+    required super.propertiesManager,
+    required super.routerManager,
+  });
+
+  /// Answer false while [isReloadFailing], else read as usual.
+  @override
+  Future<bool> reload(Set<OcptOnSetReloadScope> scopes) async =>
+      !isReloadFailing && await super.reload(scopes);
+}
+
+/// An on-set service whose duration writes are refused.
+class _RefusingOnSetService extends OcptOnSetService {
+  /// Class constructor
+  _RefusingOnSetService() : super(logger: const SilentLogger(), deviceId: _deviceId);
+
+  /// Refuse as a database that cannot be written does.
+  @override
+  Future<OcptDatabaseOutcome> setTakeDuration({
+    required OcptProjectDatabase database,
+    required String takeId,
+    required int durationMs,
+  }) async => const OcptDatabaseOutcome(
+    status: OcptDatabaseStatus.databaseError,
+    extraInfo: "duration write intentionally refused for the test",
+  );
+
+  /// Get a fixed device id.
+  static Future<String> _deviceId() async => 'device';
+}
 
 /// Run the tests of [OcptOnSetTakesBloc], event by event.
 void main() {
@@ -39,7 +82,7 @@ void main() {
 
   /// Seed a day with two shots, the first one being shot, then build the loaded mode bloc and its
   /// takes view.
-  Future<(OcptOnSetBloc, OcptOnSetTakesBloc, List<String>, String)> buildLoaded({
+  Future<(_FlakyModeBloc, OcptOnSetTakesBloc, List<String>, String)> buildLoaded({
     int takeCount = 0,
   }) async {
     clock = DateTime.utc(2099, 3, 1, 9);
@@ -49,7 +92,7 @@ void main() {
     for (var index = 0; index < takeCount; index++) {
       await harness.seedTake(dayId, shotIds.first);
     }
-    final modeBloc = OcptOnSetBloc(
+    final modeBloc = _FlakyModeBloc(
       projectsManager: harness.projectsManager,
       propertiesManager: harness.propertiesManager,
       routerManager: harness.routerManager,
@@ -228,6 +271,75 @@ void main() {
     expect((await harness.readTakes()).single.durationMs, 42000);
   });
 
+  test("a Start landing after the reload, within the window, is still a second tap", () async {
+    final (modeBloc, bloc, shotIds, _) = await buildLoaded(takeCount: 1);
+    final take = (await harness.readTakes()).single;
+    bloc.add(OcptOnSetTakeTimerStartedEvent(takeId: take.id));
+    await waitFor<OcptOnSetTakesState>(bloc, (state) => state.startedAtByTakeId.isNotEmpty);
+    clock = clock.add(const Duration(seconds: 42));
+
+    bloc.add(OcptOnSetTakeTimerStoppedEvent(takeId: take.id));
+    await waitFor<OcptOnSetState>(
+      modeBloc,
+      (state) => state.takesOf(shotIds.first).single.durationMs == 42000,
+    );
+    await waitFor<OcptOnSetTakesState>(bloc, (state) => state.stoppedDurationMsByTakeId.isEmpty);
+    clock = clock.add(const Duration(milliseconds: 300));
+    bloc.add(OcptOnSetTakeTimerStartedEvent(takeId: take.id));
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+
+    expect(modeBloc.state.takesOf(shotIds.first), hasLength(1));
+    expect(harness.projectsManager.takeTimers.snapshot, isEmpty);
+  });
+
+  test("a take stopped whose write failed shows no time and can be timed again", () async {
+    final (modeBloc, _, shotIds, _) = await buildLoaded(takeCount: 1);
+    final bloc = OcptOnSetTakesBloc(
+      modeBloc: modeBloc,
+      projectsManager: harness.projectsManager,
+      onSetService: _RefusingOnSetService(),
+      now: () => clock,
+    );
+    addTearDown(bloc.close);
+    final take = (await harness.readTakes()).single;
+    bloc.add(OcptOnSetTakeTimerStartedEvent(takeId: take.id));
+    await waitFor<OcptOnSetTakesState>(bloc, (state) => state.startedAtByTakeId.isNotEmpty);
+    clock = clock.add(const Duration(seconds: 42));
+
+    bloc.add(OcptOnSetTakeTimerStoppedEvent(takeId: take.id));
+    await waitFor<OcptOnSetTakesState>(bloc, (state) => state.hasWriteError);
+    expect(bloc.state.stoppedDurationMsByTakeId, isEmpty);
+
+    clock = clock.add(const Duration(seconds: 2));
+    bloc.add(OcptOnSetTakeTimerStartedEvent(takeId: take.id));
+    await waitFor<OcptOnSetTakesState>(bloc, (state) => state.startedAtByTakeId.isNotEmpty);
+
+    expect(modeBloc.state.takesOf(shotIds.first), hasLength(1));
+  });
+
+  test("a time saved but not read back is held until the next read, which releases it", () async {
+    final (modeBloc, bloc, shotIds, _) = await buildLoaded(takeCount: 1);
+    final take = (await harness.readTakes()).single;
+    bloc.add(OcptOnSetTakeTimerStartedEvent(takeId: take.id));
+    await waitFor<OcptOnSetTakesState>(bloc, (state) => state.startedAtByTakeId.isNotEmpty);
+    clock = clock.add(const Duration(seconds: 42));
+    modeBloc.isReloadFailing = true;
+
+    bloc.add(OcptOnSetTakeTimerStoppedEvent(takeId: take.id));
+    await waitFor<OcptOnSetTakesState>(bloc, (state) => state.stoppedDurationMsByTakeId.isNotEmpty);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+
+    expect((await harness.readTakes()).single.durationMs, 42000);
+    expect(bloc.state.stoppedDurationMsByTakeId, {take.id: 42000});
+
+    modeBloc.isReloadFailing = false;
+    final reloaded = await modeBloc.reload({OcptOnSetReloadScope.onSet});
+    await waitFor<OcptOnSetTakesState>(bloc, (state) => state.stoppedDurationMsByTakeId.isEmpty);
+
+    expect(reloaded, isTrue);
+    expect(modeBloc.state.takesOf(shotIds.first).single.durationMs, 42000);
+  });
+
   test("starting a take timed already times a new take and keeps the duration", () async {
     final (modeBloc, bloc, shotIds, _) = await buildLoaded(takeCount: 1);
     final first = (await harness.readTakes()).single;
@@ -240,6 +352,8 @@ void main() {
       (state) => state.takesOf(shotIds.first).single.durationMs == 42000,
     );
 
+    // A deliberate start comes later than a second tap on the stop would.
+    clock = clock.add(const Duration(seconds: 2));
     bloc.add(OcptOnSetTakeTimerStartedEvent(takeId: first.id));
     final state = await waitForTakes(modeBloc, shotIds.first, 2);
     final second = state.takesOf(shotIds.first).last;

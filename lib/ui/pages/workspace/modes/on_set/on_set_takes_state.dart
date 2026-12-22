@@ -21,6 +21,10 @@ class OcptOnSetTakesState extends BlocStateForMixin<OcptOnSetTakesState> {
   /// carries it.
   final Map<String, int> stoppedDurationMsByTakeId;
 
+  /// The instant the latest take stopped was stopped at, by the take's id, which tells a second tap
+  /// on the stop from a deliberate start: it is kept after the stored take carries its duration.
+  final Map<String, DateTime> stoppedAtByTakeId;
+
   /// Whether a write failed and the view has not told the person yet.
   final bool hasWriteError;
 
@@ -30,6 +34,7 @@ class OcptOnSetTakesState extends BlocStateForMixin<OcptOnSetTakesState> {
     required this.skipToNumber,
     required this.startedAtByTakeId,
     required this.stoppedDurationMsByTakeId,
+    required this.stoppedAtByTakeId,
     required this.hasWriteError,
   });
 
@@ -38,6 +43,7 @@ class OcptOnSetTakesState extends BlocStateForMixin<OcptOnSetTakesState> {
     : reviewedTakeNumber = null,
       skipToNumber = null,
       stoppedDurationMsByTakeId = const {},
+      stoppedAtByTakeId = const {},
       hasWriteError = false;
 
   /// Copy this state, replacing the given fields. A nullable field is cleared by its `force…Value`
@@ -50,6 +56,7 @@ class OcptOnSetTakesState extends BlocStateForMixin<OcptOnSetTakesState> {
     bool forceSkipToNumberValue = false,
     Map<String, DateTime>? startedAtByTakeId,
     Map<String, int>? stoppedDurationMsByTakeId,
+    Map<String, DateTime>? stoppedAtByTakeId,
     bool? hasWriteError,
   }) => OcptOnSetTakesState(
     reviewedTakeNumber: forceReviewedTakeNumberValue
@@ -58,6 +65,7 @@ class OcptOnSetTakesState extends BlocStateForMixin<OcptOnSetTakesState> {
     skipToNumber: forceSkipToNumberValue ? skipToNumber : (skipToNumber ?? this.skipToNumber),
     startedAtByTakeId: startedAtByTakeId ?? this.startedAtByTakeId,
     stoppedDurationMsByTakeId: stoppedDurationMsByTakeId ?? this.stoppedDurationMsByTakeId,
+    stoppedAtByTakeId: stoppedAtByTakeId ?? this.stoppedAtByTakeId,
     hasWriteError: hasWriteError ?? this.hasWriteError,
   );
 
@@ -86,9 +94,15 @@ class OcptOnSetTakesState extends BlocStateForMixin<OcptOnSetTakesState> {
   OcptOnSetTakesState copyWithTimers({required Map<String, DateTime> startedAtByTakeId}) =>
       copyWith(startedAtByTakeId: startedAtByTakeId);
 
-  /// Copy this state with the durations of the takes just stopped.
-  OcptOnSetTakesState copyWithStopped({required Map<String, int> stoppedDurationMsByTakeId}) =>
-      copyWith(stoppedDurationMsByTakeId: stoppedDurationMsByTakeId);
+  /// Copy this state with the durations of the takes just stopped, and the instant the latest one
+  /// was stopped at when [stoppedAtByTakeId] is given.
+  OcptOnSetTakesState copyWithStopped({
+    required Map<String, int> stoppedDurationMsByTakeId,
+    Map<String, DateTime>? stoppedAtByTakeId,
+  }) => copyWith(
+    stoppedDurationMsByTakeId: stoppedDurationMsByTakeId,
+    stoppedAtByTakeId: stoppedAtByTakeId,
+  );
 
   /// Get [take] as it ran: with the duration just measured while the stored one is not written
   /// yet, else untouched.
@@ -114,6 +128,7 @@ class OcptOnSetTakesState extends BlocStateForMixin<OcptOnSetTakesState> {
     skipToNumber,
     startedAtByTakeId,
     stoppedDurationMsByTakeId,
+    stoppedAtByTakeId,
     hasWriteError,
   ];
 }

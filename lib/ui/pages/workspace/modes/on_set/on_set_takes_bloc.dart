@@ -26,6 +26,10 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_stat
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_takes_state.dart';
 
+/// How long after a take was stopped a start on that same take is taken for a second tap on the
+/// stop, whose spot the start then occupies, and ignored.
+const _ocptOnSetStopGuard = Duration(milliseconds: 600);
+
 /// The bloc of the takes view of the on-set mode: the take being looked at, its timer, its verdict.
 ///
 /// It writes what a tap on a take does — creating the next one, judging it, circling it, writing
@@ -120,6 +124,24 @@ class OcptOnSetTakesBloc
         !_takesOfShownShot().any((take) => take.takeNumber == reviewed)) {
       emitter(state.copyWithReviewed(takeNumber: null));
     }
+
+    if (event.hasReloaded) {
+      _releaseCarriedDurations(emitter);
+    }
+  }
+
+  /// Stop showing the duration of each take stopped that the stored take now carries, or that is
+  /// gone: a reload that failed right after the write leaves it held until the next one.
+  void _releaseCarriedDurations(Emitter<OcptOnSetTakesState> emitter) {
+    final held = state.stoppedDurationMsByTakeId;
+    final stillHeld = {
+      for (final entry in held.entries)
+        if (modeBloc.state.takeById(entry.key) case final take? when take.durationMs == null)
+          entry.key: entry.value,
+    };
+    if (stillHeld.length != held.length) {
+      emitter(state.copyWithStopped(stoppedDurationMsByTakeId: stillHeld));
+    }
   }
 
   /// Create the next take of the shot being shot, with the number asked for if any.
@@ -181,9 +203,9 @@ class OcptOnSetTakesBloc
   ) async {
     var takeId = event.takeId;
     final take = _takeById(takeId);
-    if (take?.durationMs == null && state.stoppedDurationMsByTakeId.containsKey(takeId)) {
-      // The take was just stopped and its duration is still being saved: a second tap on Stop
-      // reaches here as a Start, which must neither time it again nor shoot a next take.
+    if (_isJustStopped(takeId, take)) {
+      // The take was just stopped: a second tap on Stop reaches here as a Start, which must
+      // neither time it again nor shoot a next take.
       return;
     }
 
@@ -240,6 +262,19 @@ class OcptOnSetTakesBloc
     emitter(state.copyWithTimers(startedAtByTakeId: timers.snapshot));
   }
 
+  /// Tell whether the take [takeId] was stopped a moment ago: its duration is still being saved, or
+  /// it was stopped less than [_ocptOnSetStopGuard] ago, the time a second tap on the same spot
+  /// takes.
+  bool _isJustStopped(String takeId, OcptTake? take) {
+    if (take?.durationMs == null && state.stoppedDurationMsByTakeId.containsKey(takeId)) {
+      return true;
+    }
+
+    final stoppedAt = state.stoppedAtByTakeId[takeId];
+
+    return stoppedAt != null && _now().difference(stoppedAt) < _ocptOnSetStopGuard;
+  }
+
   /// Stop timing the take the event names and write how long it ran.
   Future<void> _onTimerStopped(
     OcptOnSetTakeTimerStoppedEvent event,
@@ -263,6 +298,7 @@ class OcptOnSetTakesBloc
               ...state.stoppedDurationMsByTakeId,
               event.takeId: elapsedMs,
             },
+            stoppedAtByTakeId: {event.takeId: _now()},
           ),
     );
     final written = await writeImmediately(
@@ -272,6 +308,7 @@ class OcptOnSetTakesBloc
       emitter(
         state.copyToWriteFailed().copyWithStopped(
           stoppedDurationMsByTakeId: {...state.stoppedDurationMsByTakeId}..remove(event.takeId),
+          stoppedAtByTakeId: const {},
         ),
       );
       return;
