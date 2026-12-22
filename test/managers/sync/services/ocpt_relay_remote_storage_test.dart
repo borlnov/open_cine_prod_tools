@@ -446,6 +446,104 @@ void main() {
     }, timeout: const Timeout(Duration(seconds: 5)));
   });
 
+  group('reconnectEventsSocket', () {
+    test('opens a new socket at once and ignores the old one ending late', () async {
+      final incoming = <StreamController<dynamic>>[];
+      final storage = OcptRelayRemoteStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: relayBaseUri,
+        projectId: projectId,
+        token: token,
+        reconnectDelay: const Duration(milliseconds: 10),
+        httpClient: MockClient((request) async => http.Response('', 500)),
+        webSocketConnector: (uri) {
+          final controller = StreamController<dynamic>.broadcast();
+          incoming.add(controller);
+
+          return _FakeWebSocketChannel(controller);
+        },
+      );
+      addTearDown(() async {
+        for (final controller in incoming) {
+          await controller.close();
+        }
+      });
+      final events = <void>[];
+      final subscription = storage.newWorkStream.listen(events.add);
+      addTearDown(subscription.cancel);
+      await Future<void>.delayed(Duration.zero);
+      expect(incoming, hasLength(1));
+
+      storage.reconnectEventsSocket();
+      expect(incoming, hasLength(2));
+
+      // The dropped socket reports its end: no third connection follows.
+      await incoming.first.close();
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(incoming, hasLength(2));
+
+      incoming.last.add('new-work');
+      await Future<void>.delayed(Duration.zero);
+      expect(events, hasLength(1));
+    }, timeout: const Timeout(Duration(seconds: 5)));
+
+    test('replaces a pending reconnection instead of adding to it', () async {
+      final incoming = <StreamController<dynamic>>[];
+      final storage = OcptRelayRemoteStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: relayBaseUri,
+        projectId: projectId,
+        token: token,
+        reconnectDelay: const Duration(milliseconds: 100),
+        httpClient: MockClient((request) async => http.Response('', 500)),
+        webSocketConnector: (uri) {
+          final controller = StreamController<dynamic>.broadcast();
+          incoming.add(controller);
+
+          return _FakeWebSocketChannel(controller);
+        },
+      );
+      addTearDown(() async {
+        for (final controller in incoming) {
+          await controller.close();
+        }
+      });
+      final subscription = storage.newWorkStream.listen((_) {});
+      addTearDown(subscription.cancel);
+      await Future<void>.delayed(Duration.zero);
+
+      // The socket drops and a reconnection is waiting when the app comes back.
+      await incoming.first.close();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      storage.reconnectEventsSocket();
+      expect(incoming, hasLength(2));
+
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(incoming, hasLength(2));
+    }, timeout: const Timeout(Duration(seconds: 5)));
+
+    test('does nothing while no stream listens', () {
+      final incoming = <StreamController<dynamic>>[];
+      final storage = OcptRelayRemoteStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: relayBaseUri,
+        projectId: projectId,
+        token: token,
+        httpClient: MockClient((request) async => http.Response('', 500)),
+        webSocketConnector: (uri) {
+          final controller = StreamController<dynamic>.broadcast();
+          incoming.add(controller);
+
+          return _FakeWebSocketChannel(controller);
+        },
+      );
+
+      storage.reconnectEventsSocket();
+
+      expect(incoming, isEmpty);
+    });
+  });
+
   group('presenceStream', () {
     test('a literal new-work frame goes to newWorkStream, not presenceStream', () async {
       final incoming = StreamController<dynamic>.broadcast();

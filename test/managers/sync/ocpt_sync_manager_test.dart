@@ -6,8 +6,10 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:act_app_life_cycle_manager/act_app_life_cycle_manager.dart';
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_test_utility/act_test_utility.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
@@ -29,6 +31,20 @@ import 'package:open_cine_prod_tools/types/ocpt_sync_session_status.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+/// An app life cycle manager whose states a test pushes through [emit], with no widgets binding
+/// underneath it.
+class _FakeAppLifeCycleManager extends AppLifeCycleManager {
+  /// The controller [lifeCycleStream] comes from.
+  final StreamController<AppLifecycleState?> _controller = StreamController.broadcast();
+
+  /// Answer with the stream the test drives.
+  @override
+  Stream<AppLifecycleState?> get lifeCycleStream => _controller.stream;
+
+  /// Tell the listeners the app is now in [state].
+  void emit(AppLifecycleState state) => _controller.add(state);
+}
 
 /// A minimal [OcptRemoteStorage]: [OcptSyncManager]'s own tests below only care that a session
 /// starts and stops around it, never about what it actually stores.
@@ -187,6 +203,75 @@ void main() {
       final second = OcptProjectPairing(relayBaseUri: Uri.https('relay-b.example.org'), token: 't');
 
       expect(OcptSyncManager.relayIdFor(first), isNot(OcptSyncManager.relayIdFor(second)));
+    });
+  });
+
+  group('app life cycle', () {
+    late OcptProjectDatabase database;
+    late _FakeRemoteStorage storage;
+    late _FakeChangesetService changesetService;
+    late _FakeAppLifeCycleManager lifeCycle;
+    late OcptSyncManager manager;
+
+    setUp(() async {
+      database = OcptProjectDatabase.memory();
+      storage = _FakeRemoteStorage();
+      changesetService = _FakeChangesetService();
+      lifeCycle = _FakeAppLifeCycleManager();
+      manager = OcptSyncManager(changesetService: changesetService, appLifeCycleManager: lifeCycle);
+      await manager.initLifeCycle();
+      await manager.startSyncSession(
+        projectId: 'project-1',
+        database: database,
+        deviceId: 'device-1',
+        relayId: 'relay-1',
+        storage: storage,
+      );
+    });
+
+    tearDown(() async {
+      await manager.disposeLifeCycle();
+      await storage.dispose();
+      await database.close();
+    });
+
+    test('coming back after the background syncs at once', () async {
+      expect(changesetService.syncOnceCalls, 1);
+
+      lifeCycle
+        ..emit(AppLifecycleState.inactive)
+        ..emit(AppLifecycleState.hidden)
+        ..emit(AppLifecycleState.paused)
+        ..emit(AppLifecycleState.resumed);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(changesetService.syncOnceCalls, 2);
+
+      // The return has been dealt with: another resume alone is not a return.
+      lifeCycle.emit(AppLifecycleState.resumed);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(changesetService.syncOnceCalls, 2);
+    });
+
+    test('a window merely losing focus leaves the sync alone', () async {
+      lifeCycle
+        ..emit(AppLifecycleState.inactive)
+        ..emit(AppLifecycleState.resumed);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(changesetService.syncOnceCalls, 1);
+    });
+
+    test('a return with no session running does nothing', () async {
+      await manager.stopSyncSession();
+
+      lifeCycle
+        ..emit(AppLifecycleState.paused)
+        ..emit(AppLifecycleState.resumed);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(changesetService.syncOnceCalls, 1);
     });
   });
 

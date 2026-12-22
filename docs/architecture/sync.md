@@ -259,6 +259,16 @@ empty, even at an address this replica already used under another id. A project 
 hosted again is that case. Without it, the old cursors hold back every edit, and the relay, which
 creates a project on its first append only, refuses the snapshot.
 
+A locked phone suspends the app, and the relay's `events` socket dies with it, often without ever
+reporting it, so only the sixty-second fallback or a tap on the indicator would recover. `OcptSyncManager`
+listens to `AppLifeCycleManager` from its own `initLifeCycle` to `disposeLifeCycle` (and does
+without when none is registered, as in a test). When the app is `resumed` after having been
+`paused` or `hidden` — never after a mere `inactive`, which a desktop emits at every window focus
+change and which a healthy socket must survive — and a session runs, it calls
+`OcptRelayRemoteStorage.reconnectEventsSocket` (drop the socket, cancel a pending reconnection,
+connect now; the dropped socket's late `onDone` is ignored by the active-socket guard), has the
+presence service send a heartbeat (`OcptPresenceService.beatNow`), and runs `syncNow`.
+
 ### What a pending edit does to a changeset
 
 A field the person is typing in holds its text in a debounce, in no row yet. Written after a peer's

@@ -270,6 +270,18 @@ void main() {
     },
   );
 
+  test('beatNow sends a heartbeat at once while running, and none once stopped', () async {
+    await service.start();
+    expect(storage.sentPayloads, hasLength(1));
+
+    service.beatNow();
+    expect(storage.sentPayloads, hasLength(2));
+
+    await service.stop();
+    service.beatNow();
+    expect(storage.sentPayloads, hasLength(2));
+  });
+
   test('a peer goes stale and is swept after peerTimeout, driven by an injected clock', () async {
     var currentTime = DateTime(2026);
     service = OcptPresenceService(

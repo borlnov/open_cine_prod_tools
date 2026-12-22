@@ -4,11 +4,13 @@
 
 import 'dart:async';
 
+import 'package:act_app_life_cycle_manager/act_app_life_cycle_manager.dart';
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_dart_value_keeper/act_dart_value_keeper.dart';
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:act_life_cycle/act_life_cycle.dart';
 import 'package:act_logger_manager/act_logger_manager.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
@@ -54,6 +56,7 @@ class OcptSyncManagerBuilder extends AbsLifeCycleFactory<OcptSyncManager> {
   /// {@macro act_life_cycle.AbsLifeCycleFactory.dependsOn}
   @override
   Iterable<Type> dependsOn() => [
+    AppLifeCycleManager,
     LoggerManager,
     OcptPropertiesManager,
     OcptProjectsManager,
@@ -120,6 +123,20 @@ class OcptSyncManager extends AbsWithLifeCycle {
 
   /// The running sync session, or null when none is running.
   OcptSyncSession? _syncSession;
+
+  /// The transport the running session syncs over, or null when none is running.
+  OcptRemoteStorage? _sessionStorage;
+
+  /// The manager telling when the app leaves and returns to the foreground, or null to resolve the
+  /// registered one when this manager starts (and to do without when there is none).
+  final AppLifeCycleManager? _appLifeCycleManager;
+
+  /// The subscription to the app's life cycle, open from [initLifeCycle] to [disposeLifeCycle].
+  StreamSubscription<AppLifecycleState?>? _lifeCycleSubscription;
+
+  /// Whether the app went to the background since it was last in the foreground: only a return
+  /// after that one recovers the sync, since a window merely losing focus leaves the socket alive.
+  bool _wasBackgrounded = false;
 
   /// This project's current presence service, or null when none is running — see
   /// [startSyncSession].
@@ -275,6 +292,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
     OcptPairingService? pairingService,
     OcptConflictService? conflictService,
     OcptSyncDeviceService? deviceService,
+    AppLifeCycleManager? appLifeCycleManager,
   }) : this._(
          logger: buildOcptLogsHelper(_loggerCategory),
          projectsManager: projectsManager,
@@ -284,6 +302,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
          pairingService: pairingService,
          conflictService: conflictService,
          deviceService: deviceService,
+         appLifeCycleManager: appLifeCycleManager,
        );
 
   /// Class constructor, taking the one logger the services built here are given sub-loggers of.
@@ -299,6 +318,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
     required this._pairingService,
     required this._conflictService,
     required this._deviceService,
+    required this._appLifeCycleManager,
   }) : _logger = logger,
        _projectsManagerOverride = projectsManager,
        _propertiesManagerOverride = propertiesManager,
@@ -344,8 +364,63 @@ class OcptSyncManager extends AbsWithLifeCycle {
     await changesetService.initLifeCycle();
     await snapshotService.initLifeCycle();
     await _pairingService?.initLifeCycle();
+    _lifeCycleSubscription = (_appLifeCycleManager ?? _registeredLifeCycleManager())
+        ?.lifeCycleStream
+        .listen(_onLifeCycleChanged);
 
     _logger.i("The sync manager started");
+  }
+
+  /// Get the registered [AppLifeCycleManager], or null when there is none, as in a test that
+  /// registers no manager at all.
+  AppLifeCycleManager? _registeredLifeCycleManager() {
+    if (AbsGlobalManager.instance == null || !globalGetIt().isRegistered<AppLifeCycleManager>()) {
+      return null;
+    }
+
+    return globalGetIt().get<AppLifeCycleManager>();
+  }
+
+  /// Recover the running session when the app is back in the foreground after having been in the
+  /// background.
+  ///
+  /// A locked phone suspends the app: the relay's `events` socket then dies, often without ever
+  /// reporting it, and nothing but the session's own timer would notice. A mere `inactive`, which
+  /// a desktop emits on every window focus change, is not a return and leaves a healthy socket
+  /// alone.
+  void _onLifeCycleChanged(AppLifecycleState? lifeCycleState) {
+    switch (lifeCycleState) {
+      case AppLifecycleState.paused || AppLifecycleState.hidden:
+        _wasBackgrounded = true;
+      case AppLifecycleState.resumed:
+        if (_wasBackgrounded) {
+          _wasBackgrounded = false;
+          unawaited(_recoverSession());
+        }
+      case AppLifecycleState.inactive || AppLifecycleState.detached || null:
+        break;
+    }
+  }
+
+  /// Open the relay's events socket again, tell the peers this replica is back, then push and pull
+  /// at once. Does nothing when no session runs.
+  Future<void> _recoverSession() async {
+    final storage = _sessionStorage;
+    if (_syncSession == null || storage == null) {
+      return;
+    }
+
+    _logger.i("The app is back in the foreground, recovering the sync");
+    if (storage is OcptRelayRemoteStorage) {
+      storage.reconnectEventsSocket();
+    }
+    _presenceService?.beatNow();
+    try {
+      await syncNow();
+    } on Object catch (error, stackTrace) {
+      _logger.w("The sync on the app's return failed", null, stackTrace);
+      _logger.d("${error.runtimeType}");
+    }
   }
 
   /// Open the relay transport [pairing] describes, for [projectId].
@@ -751,6 +826,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
       beforeApply: pendingEdits.flushAll,
     );
     _syncSession = session;
+    _sessionStorage = storage;
 
     // Listened to before the session starts: its first run may already apply what the relay
     // holds, which the modes have to reload on.
@@ -898,6 +974,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
 
     final session = _syncSession;
     _syncSession = null;
+    _sessionStorage = null;
     await session?.stop();
 
     final presenceService = _presenceService;
@@ -969,6 +1046,8 @@ class OcptSyncManager extends AbsWithLifeCycle {
   @override
   Future<void> disposeLifeCycle() async {
     _logger.i("The sync manager is being disposed");
+    await _lifeCycleSubscription?.cancel();
+    _lifeCycleSubscription = null;
     await stopSyncSession();
     await _syncStatus.disposeLifeCycle();
     await _appliedChanges.close();

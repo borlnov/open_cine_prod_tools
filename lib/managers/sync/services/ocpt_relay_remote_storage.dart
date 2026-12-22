@@ -399,6 +399,28 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     _connectEventsSocket();
   }
 
+  /// Drop the `events` socket, whatever state it is believed to be in, and open a new one at once.
+  ///
+  /// A socket that was open while the device slept is often half-open once it wakes: the stream
+  /// never reports it gone, yet nothing reaches it. This cancels the pending reconnection, if any,
+  /// and the socket's own subscription before it connects again, so the old socket reporting its
+  /// end late schedules no second reconnection. Does nothing while no stream has a listener.
+  void reconnectEventsSocket() {
+    if (!_socketWanted) {
+      return;
+    }
+
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    final subscription = _activeSocketSubscription;
+    final socket = _activeSocket;
+    _activeSocketSubscription = null;
+    _activeSocket = null;
+    unawaited(subscription?.cancel());
+    unawaited(socket?.sink.close());
+    _connectEventsSocket();
+  }
+
   /// Tear down the socket once neither [newWorkStream] nor [presenceStream] has a listener left —
   /// called from each controller's `onCancel` and from [dispose], which forces it regardless of
   /// listeners since the transport itself is going away.
