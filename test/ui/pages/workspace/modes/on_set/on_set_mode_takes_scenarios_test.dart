@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_take_marks_palette.dart';
@@ -209,11 +211,28 @@ void main() {
     final timeShown = find.textContaining(RegExp(r"^0:4[2-9]$"));
     expect(timeShown, findsOneWidget);
 
-    await harness.tap(tester, find.widgetWithText(OcptOnSetRoundButton, tr.onSetTimerStop));
-    // On the very frame that follows the press, before the write has been read back.
+    // The write of the duration is held open: another transaction owns the database until it is
+    // told to let go, so the screen is looked at between the press and the stored take.
+    final release = Completer<void>();
+    final held = Completer<void>();
+    final holding = harness.database.transaction(() async {
+      held.complete();
+      await release.future;
+    });
+    await tester.runAsync(() => held.future);
+
+    await tester.tap(find.widgetWithText(OcptOnSetRoundButton, tr.onSetTimerStop));
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+
+    // The timer is stopped, the stored take has no duration yet, and the time is still there.
+    expect(find.widgetWithText(OcptOnSetRoundButton, tr.onSetTimerStart), findsOneWidget);
     expect(find.text("0:00"), findsNothing);
     expect(timeShown, findsOneWidget);
 
+    release.complete();
+    await tester.runAsync(() => holding);
     await harness.pumpUntil(
       tester,
       () => find.widgetWithText(OcptOnSetRoundButton, tr.onSetTimerStart).evaluate().isNotEmpty,
