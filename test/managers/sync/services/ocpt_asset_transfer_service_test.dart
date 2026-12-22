@@ -142,6 +142,26 @@ void main() {
       expect(storage.putCounts[photo.thumbnailDigest], 1);
     });
 
+    test('a catch-up that waited for an upload that failed sends the file itself', () async {
+      final photo = TestPhoto('a1', 'cuff');
+      await device.addPhoto(photo);
+      final gate = storage.putGate = Completer<void>();
+      storage.cutPuts = 1;
+      final service = serviceOf()..start();
+
+      final added = service.noteAssetAdded('a1');
+      await eventually(() => storage.putCounts.isNotEmpty);
+      final catchUp = service.catchUp();
+      await eventually(() => storage.log.contains('list'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      gate.complete();
+      await Future.wait([added, catchUp]);
+
+      expect(storage.blobs.keys, containsAll([photo.imageDigest, photo.thumbnailDigest]));
+      expect(storage.putCounts[photo.thumbnailDigest], 2);
+      expect(storage.putCounts[photo.imageDigest], 1);
+    });
+
     test('a photo added during a catch-up goes up once', () async {
       final photo = TestPhoto('a1', 'cuff');
       await device.addPhoto(photo);

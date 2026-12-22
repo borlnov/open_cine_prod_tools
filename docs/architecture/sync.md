@@ -277,13 +277,14 @@ the file transfers (the next in-sync status, whichever run brings it, makes them
 photo upload the cut connection failed is resent by nothing else) and runs `syncNow`. The HTTP
 calls of the changesets carry no response timeout: a snapshot may legitimately take long. A
 request in flight when the owned client is retired by that return ends at once as unreachable, at
-the transport (one completer per client generation, raced with the request, body read included),
-since closing a client by force does not end a request over TLS until its write buffer drains: the
-digest guard of a cut upload is freed and the catch-up that follows resends it, and a hung
-changeset run cannot delay the sync of the return. The late answer of the abandoned request is
-ignored. A client handed in keeps its requests. Apart from any return, a blob request (get, put,
-list or head) is given up on after `OcptRelayRemoteStorage.defaultBlobTimeout`, 5 minutes,
-answering unreachable, so a relay gone silent cannot block the catch-ups for ever.
+the transport (one completer per request, let go of as soon as it settles so that no answer stays
+in memory, body read included), since closing a client by force does not end a request over TLS
+until its write buffer drains: the digest guard of a cut upload is freed and the catch-up that
+follows resends it, and a hung changeset run cannot delay the sync of the return. The late answer
+of the abandoned request is ignored. A client handed in keeps its requests. Apart from any return,
+a blob request (get, put, list or head) is given up on after
+`OcptRelayRemoteStorage.defaultBlobTimeout`, 5 minutes, answering unreachable, so a relay gone
+silent cannot block the catch-ups for ever.
 
 ### What a pending edit does to a changeset
 
@@ -974,7 +975,8 @@ service when it is given the project file path, and stops it with them.
   not being so, and again at the first in-sync status after a return to the foreground (the
   manager re-arms them, see above). One catch-up runs at a time: asked for again meanwhile, one
   more runs after it, and a file goes up once at a time whoever asks (`noteAssetAdded` and the
-  catch-up share one guard by digest, which a failed upload frees for the next pass). The relay's
+  catch-up share one guard by digest, which a failed upload frees for the next pass; whoever was
+  waiting for an upload that could not reach the relay sends the file once more itself). The relay's
   `listBlobs` says which files it lacks, which are uploaded (thumbnails first, by any device that
   holds them), and what is wanted and missing here is fetched. A listing
   that is `unsupported` marks the relay as carrying no photos and stops every transfer until the

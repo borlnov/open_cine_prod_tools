@@ -91,8 +91,9 @@ class OcptAssetTransferService extends AbsOcptService {
   /// The fetches in flight, by digest.
   final Map<String, Future<OcptBlobStatus>> _fetches = {};
 
-  /// The uploads in flight, by digest: a file goes up once at a time, whoever asks.
-  final Map<String, Future<void>> _uploads = {};
+  /// The uploads in flight, by digest: a file goes up once at a time, whoever asks. Each tells
+  /// whether it is settled, as [_uploadOnce] does.
+  final Map<String, Future<bool>> _uploads = {};
 
   /// The catch-up running, or null when none is.
   Future<void>? _catchUpRun;
@@ -318,11 +319,19 @@ class OcptAssetTransferService extends AbsOcptService {
   }
 
   /// Send the file at [relativePath] as the blob [digest], once at a time for a digest, unless it
-  /// is not on this device. A failed upload frees its digest, so that the next pass sends it again.
+  /// is not on this device. A failed upload frees its digest, so that the next pass sends it again;
+  /// whoever waited for an upload that did not reach the relay sends the file once more itself,
+  /// since the pass it belongs to may be the last one for a while.
   Future<void> _upload(String digest, String relativePath) async {
     final running = _uploads[digest];
-    if (running != null) {
-      return running;
+    if (running != null && await running) {
+      return;
+    }
+
+    final resending = _uploads[digest];
+    if (resending != null) {
+      await resending;
+      return;
     }
 
     final uploading = _uploadOnce(digest, relativePath);
@@ -334,17 +343,19 @@ class OcptAssetTransferService extends AbsOcptService {
     }
   }
 
-  /// Send the file at [relativePath] as the blob [digest] and record how it came out.
-  Future<void> _uploadOnce(String digest, String relativePath) async {
+  /// Send the file at [relativePath] as the blob [digest] and record how it came out. Tell whether
+  /// it is settled: false when the relay could not be reached, so that sending it again may work.
+  Future<bool> _uploadOnce(String digest, String relativePath) async {
     if (!_isRunning || !_isRelaySupported) {
-      return;
+      return true;
     }
 
     final file = File(ocptAssetLocalPathOf(projectFilePath, relativePath));
     if (!file.existsSync()) {
-      return;
+      return true;
     }
 
+    var isSettled = true;
     final put = await storage.putBlob(digest, await file.readAsBytes());
     switch (put.status) {
       case OcptBlobStatus.ok:
@@ -359,9 +370,12 @@ class OcptAssetTransferService extends AbsOcptService {
         await _recordFailure(digest, OcptAssetTransferFailure.rejected);
       case OcptBlobStatus.unknownBlob:
       case OcptBlobStatus.unreachable:
+        isSettled = false;
         await _recordFailure(digest, OcptAssetTransferFailure.unreachable);
     }
     _signalChange();
+
+    return isSettled;
   }
 
   /// Fetch the blob [digest] to [relativePath], once at a time for a digest, and answer how it came
