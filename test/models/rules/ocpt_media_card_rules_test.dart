@@ -216,42 +216,6 @@ void main() {
     });
   });
 
-  group('ocptMediaCardsToOffloadCount', () {
-    test('counts the cards to offload, for a kind or for all', () {
-      final cards = [
-        card('c1'),
-        card('c2'),
-        card('s1', kind: OcptRecordingDeviceKind.soundRecorder),
-        card('c3'),
-      ];
-      final loads = [
-        reel('A001', cardId: 'c1'),
-        reel('A002', hour: 9, cardId: 'c2'),
-        reel('A003', hour: 11, cardId: 'c3'),
-        reel('S001', deviceId: 'rec', hour: 8, cardId: 's1'),
-        reel('S002', deviceId: 'rec', hour: 12),
-      ];
-      final states = ocptMediaCardStates(
-        cards: cards,
-        loads: loads,
-        devices: [
-          cameraA,
-          const OcptRecordingDevice(
-            id: 'rec',
-            kind: OcptRecordingDeviceKind.soundRecorder,
-            label: 'Son',
-            numbering: OcptFileNumbering.sequential,
-            sortKey: 'a2',
-          ),
-        ],
-      );
-
-      expect(ocptMediaCardsToOffloadCount(states), 3);
-      expect(ocptMediaCardsToOffloadCount(states, kind: OcptRecordingDeviceKind.camera), 2);
-      expect(ocptMediaCardsToOffloadCount(states, kind: OcptRecordingDeviceKind.soundRecorder), 1);
-    });
-  });
-
   group('ocptMediaCardAlert', () {
     test('is nothing while the option is off', () {
       expect(
@@ -481,7 +445,6 @@ void main() {
 
       expect(state.status, OcptMediaCardStatus.reusable);
       expect(state.reel!.id, 'a2');
-      expect(ocptMediaCardsToOffloadCount([state]), 0);
     });
 
     test('in its device, it is a card in the device', () {

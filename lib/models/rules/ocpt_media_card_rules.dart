@@ -161,19 +161,6 @@ List<OcptMediaCardState> ocptMediaCardStates({
   });
 }
 
-/// Count the cards of [states] that are to be offloaded: the cards of [kind] when it is given, all
-/// of them otherwise.
-int ocptMediaCardsToOffloadCount(
-  Iterable<OcptMediaCardState> states, {
-  OcptRecordingDeviceKind? kind,
-}) => states
-    .where(
-      (state) =>
-          state.status == OcptMediaCardStatus.toOffload &&
-          (kind == null || state.card.kind == kind),
-    )
-    .length;
-
 /// Get the alert the script supervisor and the director read, or null when there is none.
 ///
 /// It rises in two cases only, and never while the option is off ([tracksMediaOffload]):
