@@ -25,6 +25,10 @@ class OcptOnSetCardRecordSheet extends StatelessWidget {
   /// Where the card stands.
   final OcptMediaCardState state;
 
+  /// Whether the card rings the alert while still in its device, which the sheet then says as the
+  /// list does.
+  final bool isAlerting;
+
   /// The reels the card held, the latest first.
   final List<OcptMediaLoad> reels;
 
@@ -87,6 +91,7 @@ class OcptOnSetCardRecordSheet extends StatelessWidget {
     required this.dayDates,
     required this.offloadedBy,
     required this.deviceCount,
+    this.isAlerting = false,
     required this.onOffloaded,
     required this.onCopyAdded,
     required this.onPutInDevice,
@@ -120,7 +125,13 @@ class OcptOnSetCardRecordSheet extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
             children: [
               Text(
-                ocptOnSetCardStateLineOf(tr, state, currentDate: currentDate, dayDates: dayDates),
+                ocptOnSetCardStateLineOf(
+                  tr,
+                  state,
+                  currentDate: currentDate,
+                  dayDates: dayDates,
+                  isAlerting: isAlerting,
+                ),
                 style: theme.textTheme.titleMedium,
               ),
               if (latest == null)

@@ -232,6 +232,7 @@ class _OcptOnSetCardRecord extends StatelessWidget {
       dayLabelOf: (reel) => _dayLabelOf(tr, reel),
       currentDate: state.followedDate,
       dayDates: state.dayDates,
+      isAlerting: state.alertingCardIds.contains(cardState.card.id),
       offloadedBy: latest == null
           ? ''
           : (cardsState.pendingOffloadedBy[latest.id] ?? latest.offloadedBy),

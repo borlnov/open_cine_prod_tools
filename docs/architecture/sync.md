@@ -274,8 +274,8 @@ client the transport owns is replaced too, the old one closed by force, so a req
 pooled connection the network dropped cannot hang the sync that follows, while a client handed in
 is left alone), has the presence service send a heartbeat (`OcptPresenceService.beatNow`), re-arms
 the file transfers (the next in-sync status, whichever run brings it, makes them catch up, since a
-photo upload the cut connection failed is resent by nothing else) and runs `syncNow`. The HTTP calls carry no response timeout: a snapshot or a photo may legitimately take
-long.
+photo upload the cut connection failed is resent by nothing else) and runs `syncNow`. The HTTP
+calls carry no response timeout: a snapshot or a photo may legitimately take long.
 
 ### What a pending edit does to a changeset
 

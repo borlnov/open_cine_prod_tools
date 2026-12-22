@@ -11,6 +11,8 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_card.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_card_state.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_load.dart';
+import 'package:open_cine_prod_tools/models/ocpt_recording_device.dart';
+import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
 import 'package:open_cine_prod_tools/types/ocpt_media_card_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_card_change_sheet.dart';
@@ -44,11 +46,21 @@ OcptMediaCardState _state(
   OcptMediaCardStatus status, {
   OcptMediaLoad? reel,
   OcptRecordingDeviceKind kind = OcptRecordingDeviceKind.camera,
+  OcptRecordingDevice? device,
 }) => OcptMediaCardState(
   card: OcptMediaCard(id: label, kind: kind, label: label, sortKey: label),
   status: status,
   reel: reel,
-  device: null,
+  device: device,
+);
+
+/// The camera A the cards sit in.
+const _cameraA = OcptRecordingDevice(
+  id: 'cam-a',
+  kind: OcptRecordingDeviceKind.camera,
+  label: 'A',
+  numbering: OcptFileNumbering.sequential,
+  sortKey: 'a',
 );
 
 /// Build a reel called [label], offloaded when [copies] is not zero.
@@ -67,6 +79,7 @@ OcptOnSetCardRecordSheet _record(
   OcptMediaCardState state, {
   List<OcptMediaLoad> reels = const [],
   int deviceCount = 1,
+  bool isAlerting = false,
   VoidCallback? onOffloaded,
   VoidCallback? onCopyAdded,
   VoidCallback? onPutInDevice,
@@ -82,6 +95,7 @@ OcptOnSetCardRecordSheet _record(
   dayLabelOf: (reel) => 'D1',
   currentDate: null,
   dayDates: const {},
+  isAlerting: isAlerting,
   offloadedBy: 'Ana',
   deviceCount: deviceCount,
   onOffloaded: onOffloaded,
@@ -199,7 +213,7 @@ void main() {
         list(
           states: [
             _state('Card 1', OcptMediaCardStatus.singleCopy, reel: _reel('A001', copies: 1)),
-            _state('Card 2', OcptMediaCardStatus.inDevice, reel: _reel('A002')),
+            _state('Card 2', OcptMediaCardStatus.inDevice, reel: _reel('A002'), device: _cameraA),
             _state('Card 3', OcptMediaCardStatus.toOffload, reel: _reel('A003')),
           ],
           alertingCardIds: const {'Card 2'},
@@ -214,7 +228,10 @@ void main() {
       expect(order, ['Card 2', 'Card 3', 'Card 1']);
       expect(
         find.text(
-          tr.onSetCardsStateLine(tr.onSetCardsReasonToOffload, tr.onSetCardsReelWord('A002')),
+          tr.onSetCardsStateLine(
+            '${tr.onSetCardsReasonToOffload}, ${tr.onSetCardsReasonInCamera('A')}',
+            tr.onSetCardsReelWord('A002'),
+          ),
         ),
         findsOneWidget,
       );
@@ -284,6 +301,31 @@ void main() {
       expect(offloaded, 1);
       expect(find.text(tr.onSetCardsActionAddCopy), findsNothing);
       expect(find.text(tr.onSetCardsDelete), findsNothing);
+    });
+
+    testWidgets('says a card in its device that rings the alert is to be offloaded and where', (
+      tester,
+    ) async {
+      await _mount(
+        tester,
+        _record(
+          _state('Card 1', OcptMediaCardStatus.inDevice, reel: _reel('A001'), device: _cameraA),
+          reels: [_reel('A001')],
+          isAlerting: true,
+          onOffloaded: () {},
+        ),
+      );
+      final tr = Tr.of(tester.element(find.byType(OcptOnSetCardRecordSheet)));
+
+      expect(
+        find.text(
+          tr.onSetCardsStateLine(
+            '${tr.onSetCardsReasonToOffload}, ${tr.onSetCardsReasonInCamera('A')}',
+            tr.onSetCardsReelWord('A001'),
+          ),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('offers one more copy for a single copy, with who offloaded it and the undo', (

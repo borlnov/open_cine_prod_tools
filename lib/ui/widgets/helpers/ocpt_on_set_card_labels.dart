@@ -45,7 +45,8 @@ String ocptOnSetCardReasonOf(Tr tr, OcptMediaCardState state) {
 ///
 /// [currentDate] is the date of the day followed, and [dayDates] the date of each shooting day by
 /// id: a reel to offload that was opened the day before reads `yesterday`, an older one `an earlier
-/// day`. A card still in its device that rings the alert ([isAlerting]) reads as to offload.
+/// day`. A card still in its device that rings the alert ([isAlerting]) reads as to offload and names the
+/// device it is in.
 String ocptOnSetCardStateLineOf(
   Tr tr,
   OcptMediaCardState state, {
@@ -67,7 +68,10 @@ String ocptOnSetCardStateLineOf(
     case OcptMediaCardStatus.inDevice when isAlerting:
       place = _ocptPlaceWithDay(tr, place, reel, currentDate, dayDates);
 
-      return tr.onSetCardsStateLine(tr.onSetCardsReasonToOffload, place);
+      return tr.onSetCardsStateLine(
+        '${tr.onSetCardsReasonToOffload}, ${ocptOnSetCardReasonOf(tr, state)}',
+        place,
+      );
     case OcptMediaCardStatus.singleCopy:
     case OcptMediaCardStatus.inDevice:
       break;
