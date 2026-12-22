@@ -116,13 +116,17 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
   /// How long [newWorkStream] waits after a dropped socket before reconnecting.
   final Duration reconnectDelay;
 
-  /// The HTTP client every request goes through.
-  final http.Client _httpClient;
+  /// The HTTP client every request goes through. A transport that created it itself replaces it
+  /// by [reconnectEventsSocket], so it is not final.
+  http.Client _httpClient;
 
   /// True when this transport created [_httpClient] itself (no [http.Client] was handed in), and
   /// so must close it itself from [dispose] rather than leaving that to whoever owns the client it
   /// was given.
   final bool _ownsHttpClient;
+
+  /// Builds the client this transport owns when none was handed in.
+  final http.Client Function() _buildOwnedHttpClient;
 
   /// Opens the `events` socket.
   final OcptWebSocketConnector _webSocketConnector;
@@ -205,7 +209,9 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
   /// relay.
   /// [reconnectDelay] is the backoff [newWorkStream] waits before reconnecting a dropped socket;
   /// its default is a sensible value for a real relay, and a test passes a short one so a
-  /// regression in the reconnect path fails fast instead of timing out.
+  /// regression in the reconnect path fails fast instead of timing out. [buildOwnedHttpClient]
+  /// builds the client this transport owns when [httpClient] is null, and again each time
+  /// [reconnectEventsSocket] replaces it.
   OcptRelayRemoteStorage({
     required super.logger,
     required this.relayBaseUri,
@@ -213,10 +219,13 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     required this.token,
     this.enrolmentSecret,
     http.Client? httpClient,
+    http.Client Function()? buildOwnedHttpClient,
     OcptWebSocketConnector? webSocketConnector,
     this.reconnectDelay = const Duration(seconds: 2),
   }) : _socketWanted = false,
-       _httpClient = httpClient ?? IOClient(buildDefaultHttpClient()),
+       _buildOwnedHttpClient = buildOwnedHttpClient ?? (() => IOClient(buildDefaultHttpClient())),
+       _httpClient =
+           httpClient ?? (buildOwnedHttpClient ?? () => IOClient(buildDefaultHttpClient()))(),
        _ownsHttpClient = httpClient == null,
        // A bearer header on a WebSocket handshake is only possible because the default connector
        // below is `IOWebSocketChannel` (`dart:io`), which forwards arbitrary headers to
@@ -394,9 +403,19 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
   /// never reports it gone, yet nothing reaches it. This cancels the pending reconnection, if any,
   /// and the socket's own subscription before it connects again, so the old socket reporting its
   /// end late schedules no second reconnection. Does nothing while no stream has a listener.
+  ///
+  /// The HTTP client this transport owns is replaced too, the old one closed by force: after a
+  /// sleep a request may sit on a pooled connection the network has dropped, and would hang the
+  /// sync that follows. A client handed in is left alone, since its owner decides about it.
   void reconnectEventsSocket() {
     if (!_socketWanted) {
       return;
+    }
+
+    if (_ownsHttpClient) {
+      final stale = _httpClient;
+      _httpClient = _buildOwnedHttpClient();
+      stale.close();
     }
 
     _reconnectTimer?.cancel();

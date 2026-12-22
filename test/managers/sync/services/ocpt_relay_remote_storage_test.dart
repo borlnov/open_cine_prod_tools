@@ -447,6 +447,43 @@ void main() {
   });
 
   group('reconnectEventsSocket', () {
+    test('replaces the client it owns, closing the old one, and leaves a handed-in one', () async {
+      final built = <_TrackedClient>[];
+      final owning = OcptRelayRemoteStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: relayBaseUri,
+        projectId: projectId,
+        token: token,
+        buildOwnedHttpClient: () => _TrackedClient().._remember(built),
+        webSocketConnector: (uri) => _FakeWebSocketChannel(StreamController<dynamic>.broadcast()),
+      );
+      final owningSubscription = owning.newWorkStream.listen((_) {});
+      addTearDown(owningSubscription.cancel);
+      expect(built, hasLength(1));
+
+      owning.reconnectEventsSocket();
+
+      expect(built, hasLength(2));
+      expect(built.first.isClosed, isTrue);
+      expect(built.last.isClosed, isFalse);
+
+      final handedIn = _TrackedClient();
+      final borrowing = OcptRelayRemoteStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: relayBaseUri,
+        projectId: projectId,
+        token: token,
+        httpClient: handedIn,
+        webSocketConnector: (uri) => _FakeWebSocketChannel(StreamController<dynamic>.broadcast()),
+      );
+      final borrowingSubscription = borrowing.newWorkStream.listen((_) {});
+      addTearDown(borrowingSubscription.cancel);
+
+      borrowing.reconnectEventsSocket();
+
+      expect(handedIn.isClosed, isFalse);
+    });
+
     test('opens a new socket at once and ignores the old one ending late', () async {
       final incoming = <StreamController<dynamic>>[];
       final storage = OcptRelayRemoteStorage(
@@ -728,4 +765,22 @@ void main() {
       },
     );
   });
+}
+
+/// An HTTP client that answers nothing and notes whether it was closed.
+class _TrackedClient extends http.BaseClient {
+  /// Whether [close] ran.
+  bool isClosed = false;
+
+  /// Answer a failure, since no test sends through it.
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) =>
+      Future.error(StateError('not used'));
+
+  /// Add this client to [clients].
+  void _remember(List<_TrackedClient> clients) => clients.add(this);
+
+  /// Note the client is closed.
+  @override
+  void close() => isClosed = true;
 }

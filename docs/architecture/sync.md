@@ -260,14 +260,21 @@ hosted again is that case. Without it, the old cursors hold back every edit, and
 creates a project on its first append only, refuses the snapshot.
 
 A locked phone suspends the app, and the relay's `events` socket dies with it, often without ever
-reporting it, so only the sixty-second fallback or a tap on the indicator would recover. `OcptSyncManager`
-listens to `AppLifeCycleManager` from its own `initLifeCycle` to `disposeLifeCycle` (and does
-without when none is registered, as in a test). When the app is `resumed` after having been
-`paused` or `hidden` — never after a mere `inactive`, which a desktop emits at every window focus
-change and which a healthy socket must survive — and a session runs, it calls
+reporting it, so only the sixty-second fallback or a tap on the indicator would recover.
+`OcptSyncForegroundRecovery` (`lib/managers/sync/`), started and stopped by `OcptSyncManager` from
+its own `initLifeCycle` to `disposeLifeCycle`, listens to `AppLifeCycleManager` (and does without
+when none is registered, as in a test). It reports a return when the app is `resumed` after having
+been `paused` or `hidden`, never after a mere `inactive`, which a desktop emits at every window
+focus change and which a healthy socket must survive. Android and iOS report `paused` for a locked
+screen, macOS reports `hidden` for a window another one covers fully, and Windows and Linux for a
+minimised one, so those reconnect too. On a return with a session running, the manager calls
 `OcptRelayRemoteStorage.reconnectEventsSocket` (drop the socket, cancel a pending reconnection,
-connect now; the dropped socket's late `onDone` is ignored by the active-socket guard), has the
-presence service send a heartbeat (`OcptPresenceService.beatNow`), and runs `syncNow`.
+connect now; the dropped socket's late `onDone` is ignored by the active-socket guard; the HTTP
+client the transport owns is replaced too, the old one closed by force, so a request left on a
+pooled connection the network dropped cannot hang the sync that follows, while a client handed in
+is left alone), has the presence service send a heartbeat (`OcptPresenceService.beatNow`), and runs
+`syncNow`. The HTTP calls carry no response timeout: a snapshot or a photo may legitimately take
+long.
 
 ### What a pending edit does to a changeset
 
