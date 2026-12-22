@@ -90,13 +90,23 @@ Widget _sheet(OcptShot shot, List<String> log, {bool isReadOnly = false}) => Ocp
 
 /// Run the widget tests of the sheets of the shot added on set and of the shot.
 void main() {
+  testWidgets("the sound switch is on for a shot with sound and off for a shot planned without", (
+    tester,
+  ) async {
+    await _mount(tester, _sheet(_shot(), <String>[]));
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+
+    await _mount(tester, _sheet(_shot(isMos: true), <String>[]));
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+  });
+
   testWidgets("a planned shot is edited field by field and is not completed", (tester) async {
     final log = <String>[];
     await _mount(tester, _sheet(_shot(), log));
     final tr = Tr.of(tester.element(find.byType(OcptOnSetShotSheet)));
 
     await tester.enterText(find.widgetWithText(TextField, "Wide shot"), "Close up");
-    await tester.tap(find.text(tr.onSetShotSheetWithoutSound));
+    await tester.tap(find.text(tr.shotListInspectorWithSoundLabel));
     await tester.tap(find.text("BOB"));
 
     expect(log, ["shotSize=Close up", "mos", "character:role-bob"]);
@@ -131,7 +141,7 @@ void main() {
     await tester.enterText(find.widgetWithText(TextField, "Eye level"), "Wind");
 
     expect(log, ["kind:roomTone", "framing=Wind"]);
-    expect(find.text(tr.onSetShotSheetWithoutSound), findsNothing);
+    expect(find.text(tr.shotListInspectorWithSoundLabel), findsNothing);
   });
 
   testWidgets("a read-only preview withholds every write", (tester) async {

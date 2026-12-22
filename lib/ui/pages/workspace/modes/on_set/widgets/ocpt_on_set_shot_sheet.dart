@@ -162,9 +162,10 @@ class _OcptOnSetShotSheetState extends State<OcptOnSetShotSheet> {
               else ...[
                 OcptOnSetListRow(
                   sideMargin: 0,
-                  title: Text(tr.onSetShotSheetWithoutSound),
+                  title: Text(tr.shotListInspectorWithSoundLabel),
                   trailing: Switch(
-                    value: shot.isMos,
+                    // The switch says what most shots have; the stored flag is its opposite.
+                    value: !shot.isMos,
                     onChanged: widget.onMosToggled == null ? null : (_) => widget.onMosToggled!(),
                   ),
                   onTap: widget.onMosToggled,

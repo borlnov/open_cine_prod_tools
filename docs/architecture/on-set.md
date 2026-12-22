@@ -502,13 +502,14 @@ are rows) and 0043 (files travel through the relay as blobs).
   `OcptOnSetShotSheetBloc`, for the shot shown (a dot on the banner says the shot still needs a
   check, and the word `Without sound` follows its description). It edits every shot of the day,
   planned or added on set, through `OcptShotListService`: the shot size, the framing, the camera
-  move, the characters (chips over the roles the project's shots hold), a `Without sound` switch
-  and a note, plus the first storyboard image, read only; a planned sound-only take shows its
-  nature, title, characters and sound note instead. A text field is written once the typing
-  pauses (600 ms) and its text waits in the bloc's `pendingFields`, which the flusher writes when
-  the sheet closes or the mode is left; the switch, a character, the nature and the completion are
-  gestures, written at once and pushed. A 64 px `Mark as complete` appears only on a shot flagged
-  `addedOnSet` and clears the flag. The sheet closes when its shot is deleted.
+  move, the characters (chips over the roles the project's shots hold), a `With sound` switch (on
+  unless the shot is planned without sound, `isMos` staying the stored flag) and a note, plus the
+  first storyboard image, read only; a planned sound-only take shows its nature, title, characters
+  and sound note instead. A text field is written once the typing pauses (600 ms) and its text
+  waits in the bloc's `pendingFields`, which the flusher writes when the sheet closes or the mode
+  is left; the switch, a character, the nature and the completion are gestures, written at once
+  and pushed. A 64 px `Mark as complete` appears only on a shot flagged `addedOnSet` and clears
+  the flag. The sheet closes when its shot is deleted.
 - **Shown shot.** The banner and the body are about `OcptOnSetState.shownShot`: the shot looked at
   while there is one, else the current one. Looking at another shot never changes the current shot;
   `Make it the current shot` does, and `Live` (the band, or the bottom bar, with an icon) goes back

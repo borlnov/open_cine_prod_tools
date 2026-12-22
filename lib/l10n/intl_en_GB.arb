@@ -22648,7 +22648,7 @@
   },
   "onSetShotSheetWithoutSound": "Without sound",
   "@onSetShotSheetWithoutSound": {
-    "description": "Label of the switch saying a shot is shot without sound, and word of the shot banner when it is",
+    "description": "Word of the shot banner and of a take's tag when the shot is shot without sound",
     "context": "Shot sheet of the on-set mode",
     "type": "text",
     "placeholders": {}
