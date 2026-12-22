@@ -195,6 +195,11 @@ class OcptOnSetMediaState extends BlocStateForMixin<OcptOnSetMediaState> {
     forceVerificationValue: true,
   );
 
+  /// Copy this state with the sheet narrowed to [scope], or widened when it is null, and every
+  /// correction it holds kept.
+  OcptOnSetMediaState copyWithSheetScope({required OcptRecordingDeviceKind? scope}) =>
+      copyWith(sheetScope: scope, forceSheetScopeValue: true);
+
   /// Copy this state with the sheet widened to every device.
   OcptOnSetMediaState copyWithSheetWidened() => copyWith(forceSheetScopeValue: true);
 

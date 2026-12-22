@@ -126,6 +126,20 @@ class OcptOnSetMediaBloc
     OcptOnSetMediaSheetOpenedEvent event,
     Emitter<OcptOnSetMediaState> emitter,
   ) async {
+    if (state.sheetTakeId != null) {
+      // An open sheet keeps the numbers corrected on it: the same take only changes its scope, and
+      // another one first asks what the corrections owe the takes that follow.
+      final questions = state.shiftQuestions.isNotEmpty ? state.shiftQuestions : _shiftQuestions();
+      if (state.sheetTakeId == event.takeId) {
+        emitter(state.copyWithSheetScope(scope: event.scope));
+        return;
+      }
+      if (questions.isNotEmpty) {
+        emitter(state.copyWithQuestions(questions: questions));
+        return;
+      }
+    }
+
     emitter(state.copyWithSheetOpened(takeId: event.takeId, scope: event.scope));
     if (modeBloc.state.panel != OcptOnSetPanel.devices) {
       modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.devices));

@@ -87,4 +87,26 @@ void main() {
     await waitFor<OcptOnSetMediaState>(bloc, (state) => state.sheetTakeId == null);
     expect(bloc.state.sheetScope, isNull);
   });
+
+  test('opening an already open sheet keeps the numbers corrected on it', () async {
+    final (modeBloc, bloc, takeId) = await buildLoaded();
+    bloc.add(OcptOnSetMediaSheetOpenedEvent(takeId: takeId));
+    await waitFor<OcptOnSetMediaState>(bloc, (state) => state.sheetTakeId == takeId);
+    await waitFor<OcptOnSetState>(modeBloc, (state) => state.panel == OcptOnSetPanel.devices);
+    final deviceId = modeBloc.state.media.linesOf(takeId).first.deviceId;
+
+    bloc.add(
+      OcptOnSetMediaNumberTypedEvent(takeId: takeId, deviceId: deviceId, fileNumber: 'C099'),
+    );
+    await waitFor<OcptOnSetMediaState>(bloc, (state) => state.corrections.isNotEmpty);
+
+    bloc.add(OcptOnSetMediaSheetOpenedEvent(takeId: takeId, scope: OcptRecordingDeviceKind.camera));
+    await waitFor<OcptOnSetMediaState>(
+      bloc,
+      (state) => state.sheetScope == OcptRecordingDeviceKind.camera,
+    );
+
+    expect(bloc.state.corrections, isNotEmpty);
+    expect(bloc.state.sheetTakeId, takeId);
+  });
 }
