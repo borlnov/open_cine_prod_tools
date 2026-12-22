@@ -109,6 +109,26 @@ class OcptTake extends Equatable {
     recordedAt: row.recordedAt,
   );
 
+  /// Copy this take as one that ran [durationMs] milliseconds.
+  OcptTake copyWithDuration({required int durationMs}) => OcptTake(
+    id: id,
+    kind: kind,
+    soundOnlyKind: soundOnlyKind,
+    shotId: shotId,
+    relatedTakeId: relatedTakeId,
+    locationId: locationId,
+    setId: setId,
+    label: label,
+    sceneIds: sceneIds,
+    takeNumber: takeNumber,
+    shootingDayId: shootingDayId,
+    verdict: verdict,
+    isCircled: isCircled,
+    isMos: isMos,
+    durationMs: durationMs,
+    recordedAt: recordedAt,
+  );
+
   /// Get a string representation of the object, useful for debugging and logging.
   @override
   String toString() =>

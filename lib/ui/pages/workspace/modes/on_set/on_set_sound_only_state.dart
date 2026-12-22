@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:act_flutter_utility/act_flutter_utility.dart';
+import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_attach_step.dart';
 
 /// The state of `OcptOnSetSoundOnlyBloc`: the sound-only take whose sheet is open, the short sheet
@@ -26,6 +27,10 @@ class OcptOnSetSoundOnlyState extends BlocStateForMixin<OcptOnSetSoundOnlyState>
   /// The instant each take being timed started at, by the take's id.
   final Map<String, DateTime> startedAtByTakeId;
 
+  /// How long each take just stopped ran, in milliseconds, by the take's id, until the stored take
+  /// carries it.
+  final Map<String, int> stoppedDurationMsByTakeId;
+
   /// Whether a write failed and the view has not told the person yet.
   final bool hasWriteError;
 
@@ -37,6 +42,7 @@ class OcptOnSetSoundOnlyState extends BlocStateForMixin<OcptOnSetSoundOnlyState>
     required this.pickedShotId,
     required this.pendingLabels,
     required this.startedAtByTakeId,
+    required this.stoppedDurationMsByTakeId,
     required this.hasWriteError,
   });
 
@@ -47,6 +53,7 @@ class OcptOnSetSoundOnlyState extends BlocStateForMixin<OcptOnSetSoundOnlyState>
       draftSceneIds = const {},
       pickedShotId = null,
       pendingLabels = const {},
+      stoppedDurationMsByTakeId = const {},
       hasWriteError = false;
 
   /// Copy this state, replacing the given fields. A nullable field is cleared by its `force…Value`
@@ -61,6 +68,7 @@ class OcptOnSetSoundOnlyState extends BlocStateForMixin<OcptOnSetSoundOnlyState>
     bool forcePickedShotIdValue = false,
     Map<String, String>? pendingLabels,
     Map<String, DateTime>? startedAtByTakeId,
+    Map<String, int>? stoppedDurationMsByTakeId,
     bool? hasWriteError,
   }) => OcptOnSetSoundOnlyState(
     openedTakeId: forceOpenedTakeIdValue ? openedTakeId : (openedTakeId ?? this.openedTakeId),
@@ -69,6 +77,7 @@ class OcptOnSetSoundOnlyState extends BlocStateForMixin<OcptOnSetSoundOnlyState>
     pickedShotId: forcePickedShotIdValue ? pickedShotId : (pickedShotId ?? this.pickedShotId),
     pendingLabels: pendingLabels ?? this.pendingLabels,
     startedAtByTakeId: startedAtByTakeId ?? this.startedAtByTakeId,
+    stoppedDurationMsByTakeId: stoppedDurationMsByTakeId ?? this.stoppedDurationMsByTakeId,
     hasWriteError: hasWriteError ?? this.hasWriteError,
   );
 
@@ -105,6 +114,20 @@ class OcptOnSetSoundOnlyState extends BlocStateForMixin<OcptOnSetSoundOnlyState>
   OcptOnSetSoundOnlyState copyWithTimers({required Map<String, DateTime> startedAtByTakeId}) =>
       copyWith(startedAtByTakeId: startedAtByTakeId);
 
+  /// Copy this state with the durations of the takes just stopped.
+  OcptOnSetSoundOnlyState copyWithStopped({required Map<String, int> stoppedDurationMsByTakeId}) =>
+      copyWith(stoppedDurationMsByTakeId: stoppedDurationMsByTakeId);
+
+  /// Get [take] as it ran: with the duration just measured while the stored one is not written
+  /// yet, else untouched.
+  OcptTake takeAsStopped(OcptTake take) {
+    final stopped = stoppedDurationMsByTakeId[take.id];
+
+    return stopped == null || take.durationMs != null
+        ? take
+        : take.copyWithDuration(durationMs: stopped);
+  }
+
   /// Copy this state as one whose write failed.
   OcptOnSetSoundOnlyState copyToWriteFailed() => copyWith(hasWriteError: true);
 
@@ -121,6 +144,7 @@ class OcptOnSetSoundOnlyState extends BlocStateForMixin<OcptOnSetSoundOnlyState>
     pickedShotId,
     pendingLabels,
     startedAtByTakeId,
+    stoppedDurationMsByTakeId,
     hasWriteError,
   ];
 }

@@ -118,6 +118,31 @@ void main() {
     expect(take.durationMs, 0);
   });
 
+  test("a stopped sound take shows its measured time until the stored take carries it", () async {
+    final (modeBloc, bloc, _, _) = await buildLoaded();
+    bloc.add(const OcptOnSetSoundOnlyCreatedEvent(kind: OcptSoundOnlyKind.wildLines));
+    final opened = await waitFor<OcptOnSetSoundOnlyState>(
+      bloc,
+      (state) => state.openedTakeId != null,
+    );
+    final takeId = opened.openedTakeId!;
+    await waitFor<OcptOnSetState>(modeBloc, (state) => state.soundOnlyTakes.isNotEmpty);
+    await waitFor<OcptOnSetSoundOnlyState>(bloc, (state) => state.startedAtByTakeId.isNotEmpty);
+
+    final seen = <OcptOnSetSoundOnlyState>[];
+    final subscription = bloc.stream.listen(seen.add);
+    addTearDown(subscription.cancel);
+    bloc.add(OcptOnSetSoundOnlyTimerStoppedEvent(takeId: takeId));
+    await waitFor<OcptOnSetSoundOnlyState>(bloc, (state) => state.startedAtByTakeId.isEmpty);
+    await waitFor<OcptOnSetSoundOnlyState>(
+      bloc,
+      (state) => state.stoppedDurationMsByTakeId.isEmpty,
+    );
+
+    final stopped = seen.firstWhere((state) => state.startedAtByTakeId.isEmpty);
+    expect(stopped.stoppedDurationMsByTakeId.keys, [takeId]);
+  });
+
   test("the sequences ticked are attached together, and a chip's cross takes one off", () async {
     final (modeBloc, bloc, _, _) = await buildLoaded();
     bloc.add(const OcptOnSetSoundOnlyCreatedEvent(kind: OcptSoundOnlyKind.ambience));

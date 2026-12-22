@@ -139,7 +139,8 @@ class OcptOnSetSoundOnlyPanel extends StatelessWidget {
     return BlocBuilder<OcptOnSetSoundOnlyBloc, OcptOnSetSoundOnlyState>(
       builder: (context, soundState) {
         final takeId = soundState.openedTakeId;
-        final take = takeId == null ? null : state.takeById(takeId);
+        final stored = takeId == null ? null : state.takeById(takeId);
+        final take = stored == null ? null : soundState.takeAsStopped(stored);
         if (take == null) {
           return const SizedBox.shrink();
         }

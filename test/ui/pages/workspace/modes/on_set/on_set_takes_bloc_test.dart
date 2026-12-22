@@ -4,6 +4,7 @@
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
@@ -167,6 +168,41 @@ void main() {
 
     expect(harness.projectsManager.takeTimers.snapshot, isEmpty);
     expect((await harness.readTakes()).single.durationMs, 42000);
+  });
+
+  test("a stopped take keeps its measured time until the stored take carries it", () async {
+    final (modeBloc, bloc, shotIds, _) = await buildLoaded(takeCount: 1);
+    final take = (await harness.readTakes()).single;
+    bloc.add(OcptOnSetTakeTimerStartedEvent(takeId: take.id));
+    await waitFor<OcptOnSetTakesState>(bloc, (state) => state.startedAtByTakeId.isNotEmpty);
+
+    final seen = <OcptOnSetTakesState>[];
+    final subscription = bloc.stream.listen(seen.add);
+    addTearDown(subscription.cancel);
+    clock = clock.add(const Duration(seconds: 42));
+    bloc.add(OcptOnSetTakeTimerStoppedEvent(takeId: take.id));
+    await waitFor<OcptOnSetState>(
+      modeBloc,
+      (state) => state.takesOf(shotIds.first).single.durationMs == 42000,
+    );
+    await waitFor<OcptOnSetTakesState>(bloc, (state) => state.stoppedDurationMsByTakeId.isEmpty);
+
+    // The timer is gone from the very state that already carries the measured time.
+    final stopped = seen.firstWhere((state) => state.startedAtByTakeId.isEmpty);
+    expect(stopped.stoppedDurationMsByTakeId, {take.id: 42000});
+    final unwritten = OcptTake(
+      id: take.id,
+      shotId: take.shotId,
+      takeNumber: take.takeNumber,
+      shootingDayId: take.shootingDayId,
+      verdict: OcptTakeVerdict.undecided,
+      isCircled: false,
+      isMos: false,
+      durationMs: null,
+      recordedAt: clock,
+    );
+    expect(stopped.takeAsStopped(unwritten).durationMs, 42000);
+    expect(bloc.state.takeAsStopped(unwritten).durationMs, isNull);
   });
 
   test("starting a take timed already times a new take and keeps the duration", () async {

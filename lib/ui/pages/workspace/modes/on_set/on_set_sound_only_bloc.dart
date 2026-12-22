@@ -278,18 +278,34 @@ class OcptOnSetSoundOnlyBloc
     final project = _projectsManager.currentProject;
     final timers = _projectsManager.takeTimers;
     final startedAt = timers.stop(event.takeId);
-    emitter(state.copyWithTimers(startedAtByTakeId: timers.snapshot));
     if (project == null || startedAt == null) {
+      emitter(state.copyWithTimers(startedAtByTakeId: timers.snapshot));
       return;
     }
 
-    final elapsed = _now().difference(startedAt);
+    // The measured time is shown from now on, until the reloaded take carries it.
+    final elapsedMs = _now().difference(startedAt).inMilliseconds;
+    emitter(
+      state
+          .copyWithTimers(startedAtByTakeId: timers.snapshot)
+          .copyWithStopped(
+            stoppedDurationMsByTakeId: {
+              ...state.stoppedDurationMsByTakeId,
+              event.takeId: elapsedMs,
+            },
+          ),
+    );
     await _write(
       emitter,
       () => _onSetService.setTakeDuration(
         database: project.database,
         takeId: event.takeId,
-        durationMs: elapsed.inMilliseconds,
+        durationMs: elapsedMs,
+      ),
+    );
+    emitter(
+      state.copyWithStopped(
+        stoppedDurationMsByTakeId: {...state.stoppedDurationMsByTakeId}..remove(event.takeId),
       ),
     );
   }

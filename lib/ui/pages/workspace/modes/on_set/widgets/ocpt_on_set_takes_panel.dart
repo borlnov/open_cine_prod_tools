@@ -79,7 +79,9 @@ class OcptOnSetTakesPanel extends StatelessWidget {
       ),
       sequenceRows: _sequenceRows(tr, state, modeBloc),
       soundOnlyRows: [
-        for (final take in state.soundOnlyTakesOfDay)
+        for (final take in state.soundOnlyTakesOfDay.map(
+          context.watch<OcptOnSetSoundOnlyBloc>().state.takeAsStopped,
+        ))
           (
             title: tr.onSetSoundOnlyTitleWithKind(
               tr.onSetSoundOnlyTitle(take.takeNumber),
@@ -205,7 +207,7 @@ List<OcptOnSetTakeRowData> _takeRows(
       takesState.reviewedTakeNumber ?? (takes.isEmpty ? null : takes.last.takeNumber);
 
   return [
-    for (final take in takes)
+    for (final take in takes.map(takesState.takeAsStopped))
       (
         take: take,
         isTiming: take.durationMs == null && takesState.startedAtByTakeId.containsKey(take.id),

@@ -190,7 +190,8 @@ class OcptOnSetShotArea extends StatelessWidget {
     final savedTake = index < 0 ? (takes.isEmpty ? null : takes.last) : takes[index];
     // A shot with no take shows the first one ready, written by nothing until a gesture is made.
     final pendingTake = savedTake == null ? state.shownPendingTake?.take : null;
-    final take = savedTake ?? pendingTake;
+    final shownTake = savedTake ?? pendingTake;
+    final take = shownTake == null ? null : takesState.takeAsStopped(shownTake);
     final soundBloc = context.read<OcptOnSetSoundOnlyBloc>();
     final soundKind = current.soundOnlyKind;
     final position = savedTake == null ? -1 : takes.indexOf(savedTake);

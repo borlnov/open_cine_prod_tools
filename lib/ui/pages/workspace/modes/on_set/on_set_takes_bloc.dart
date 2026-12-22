@@ -242,22 +242,42 @@ class OcptOnSetTakesBloc
     final project = _projectsManager.currentProject;
     final timers = _projectsManager.takeTimers;
     final startedAt = timers.stop(event.takeId);
-    emitter(state.copyWithTimers(startedAtByTakeId: timers.snapshot));
     if (project == null || startedAt == null) {
+      emitter(state.copyWithTimers(startedAtByTakeId: timers.snapshot));
       return;
     }
 
-    final elapsed = _now().difference(startedAt);
+    // The measured time is shown from now on, until the reloaded take carries it.
+    final elapsedMs = _now().difference(startedAt).inMilliseconds;
+    emitter(
+      state
+          .copyWithTimers(startedAtByTakeId: timers.snapshot)
+          .copyWithStopped(
+            stoppedDurationMsByTakeId: {
+              ...state.stoppedDurationMsByTakeId,
+              event.takeId: elapsedMs,
+            },
+          ),
+    );
     final written = await writeImmediately(
-      () => _writeDuration(project.database, event.takeId, elapsed.inMilliseconds),
+      () => _writeDuration(project.database, event.takeId, elapsedMs),
     );
     if (written.isError) {
-      emitter(state.copyToWriteFailed());
+      emitter(
+        state.copyToWriteFailed().copyWithStopped(
+          stoppedDurationMsByTakeId: {...state.stoppedDurationMsByTakeId}..remove(event.takeId),
+        ),
+      );
       return;
     }
     unawaited(_gesturePush());
 
     final _ = await modeBloc.reload({OcptOnSetReloadScope.onSet});
+    emitter(
+      state.copyWithStopped(
+        stoppedDurationMsByTakeId: {...state.stoppedDurationMsByTakeId}..remove(event.takeId),
+      ),
+    );
   }
 
   /// Judge the take the event names, or take its verdict back when it carries the one pressed.
