@@ -61,6 +61,10 @@ const permanentServiceExceptions = <String, String>{
       'Reads a JSON file that may not be one: a manifest that cannot be parsed is not a manifest.',
   'catch:OcptProjectPackageService._deleteQuietly':
       'Runs in a finally, where raising would hide what actually went wrong.',
+  'catch:OcptProjectPackageService._planDestination':
+      'Part of readPackage: a destination folder that cannot be listed answers its ioError status.',
+  'catch:OcptProjectPackageService._discardUnpacked':
+      'Runs when an import already failed, where raising would hide what actually went wrong.',
   'catch:OcptProjectPackageService.scanAssets':
       'Reads a project file with sqlite3 directly, not through a project database: a file that '
       'cannot be read as a project answers null.',

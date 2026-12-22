@@ -230,8 +230,9 @@ class OcptProjectPackageService extends AbsOcptService {
   /// When [parentDirectoryPath] is itself a folder named after the project (the name
   /// [ocptSafeFileNameOf] gives it) and empty, the project is unpacked directly into it, as
   /// `<parent>/<name>.ocpt`, rather than into a second folder of the same name inside it. That
-  /// folder is the person's own, so a failure removes only what this import wrote into it and
-  /// leaves the folder.
+  /// folder is the person's own, so a failure leaves it and deletes only the files this import wrote
+  /// and the folders it made there. When that folder already holds `<name>.ocpt`, it is the taken destination: refused, or with
+  /// [numberIfTaken] a numbered folder is made beside it, never inside.
   ///
   /// With [numberIfTaken], a destination folder already there is no refusal: the project is
   /// unpacked into the first free numbered folder beside it instead (`Name (2)`, `Name (3)`…, the
@@ -356,29 +357,21 @@ class OcptProjectPackageService extends AbsOcptService {
       manifest.projectName,
       fallback: _fallbackImportedProjectFolderName,
     );
-    var folderName = baseFolderName;
-    String? takenProjectFilePath;
-    final isReusingParent = _isEmptyFolderNamedFor(parentDirectoryPath, baseFolderName);
-    if (!isReusingParent && Directory(p.join(parentDirectoryPath, baseFolderName)).existsSync()) {
-      if (!numberIfTaken) {
-        logger.w("The import of a package is refused: its destination folder already exists");
-        return const ResultWithStatus(status: OcptProjectPackageStatus.destinationExists);
-      }
-
-      takenProjectFilePath = p.join(
-        parentDirectoryPath,
-        baseFolderName,
-        "$baseFolderName.$ocptProjectFileExtension",
-      );
-      var attempt = 2;
-      while (Directory(p.join(parentDirectoryPath, "$baseFolderName ($attempt)")).existsSync()) {
-        attempt++;
-      }
-      folderName = "$baseFolderName ($attempt)";
-    }
-    final destinationDirectory = Directory(
-      isReusingParent ? parentDirectoryPath : p.join(parentDirectoryPath, folderName),
+    final plan = _planDestination(
+      parentDirectoryPath: parentDirectoryPath,
+      baseFolderName: baseFolderName,
+      numberIfTaken: numberIfTaken,
     );
+    final refusal = plan.refusal;
+    if (refusal != null) {
+      return ResultWithStatus(status: refusal);
+    }
+
+    final folderName = plan.folderName;
+    final takenProjectFilePath = plan.takenProjectFilePath;
+    final isReusingParent = plan.isReusingParent;
+    final destinationDirectory = plan.destinationDirectory;
+    final writtenPaths = <String>[];
 
     ResultWithStatus<OcptProjectPackageStatus, OcptProjectPackageImportReport> result;
     try {
@@ -392,13 +385,18 @@ class OcptProjectPackageService extends AbsOcptService {
         archive: archive,
         destinationDirectory: destinationDirectory,
         projectFilePath: projectFilePath,
+        writtenPaths: writtenPaths,
       );
       if (escapingEntry != null) {
         // The archive itself is the problem, not the I/O: an entry engineered to land outside the
         // folder the user picked. The entry's name is the archive's own wording, so it isn't
         // logged.
         logger.e("A package can't be trusted: an entry resolves outside the destination folder");
-        await _discardUnpacked(destinationDirectory, isReusingParent: isReusingParent);
+        await _discardUnpacked(
+          destinationDirectory,
+          isReusingParent: isReusingParent,
+          writtenPaths: writtenPaths,
+        );
         result = const ResultWithStatus(status: OcptProjectPackageStatus.unreadableArchive);
       } else {
         _rewireUnpackedAssetPaths(
@@ -425,7 +423,11 @@ class OcptProjectPackageService extends AbsOcptService {
         null,
         stackTrace,
       );
-      await _discardUnpacked(destinationDirectory, isReusingParent: isReusingParent);
+      await _discardUnpacked(
+        destinationDirectory,
+        isReusingParent: isReusingParent,
+        writtenPaths: writtenPaths,
+      );
       result = const ResultWithStatus(status: OcptProjectPackageStatus.ioError);
     }
 
@@ -492,12 +494,16 @@ class OcptProjectPackageService extends AbsOcptService {
   /// never goes through that check against its own name — it always lands at [projectFilePath],
   /// which this method computes, never at whatever [ocptPackageDatabaseEntry] states.
   ///
+  /// Every path about to be written is appended to [writtenPaths] first, so a caller that has to
+  /// undo the unpacking in a folder it does not own removes exactly those.
+  ///
   /// Returns the name of the first entry that would have landed outside [destinationDirectory], and
   /// stops there, or null once every entry is written.
   Future<String?> _unpackEntries({
     required Archive archive,
     required Directory destinationDirectory,
     required String projectFilePath,
+    required List<String> writtenPaths,
   }) async {
     for (final entry in archive.files) {
       if (!entry.isFile || entry.name == ocptPackageManifestEntry) {
@@ -513,6 +519,7 @@ class OcptProjectPackageService extends AbsOcptService {
       }
 
       Directory(p.dirname(targetPath)).createSync(recursive: true);
+      writtenPaths.add(targetPath);
       final output = OutputFileStream(targetPath);
       try {
         entry.writeContent(output);
@@ -859,51 +866,164 @@ class OcptProjectPackageService extends AbsOcptService {
     }
   }
 
-  /// Tell whether [parentDirectoryPath] is an existing, empty folder already named [folderName]:
-  /// the folder the person picked to hold this very project, which the import fills directly
-  /// rather than nesting a second folder of the same name inside it.
+  /// Decide where the project is unpacked: the folder, the name its file carries, whether the
+  /// folder is the one the person picked, and the project file a taken destination already holds.
   ///
-  /// The names are compared without regard to case on Windows, whose folders are not case
-  /// sensitive, and exactly elsewhere.
-  bool _isEmptyFolderNamedFor(String parentDirectoryPath, String folderName) {
+  /// The usual destination is `<parent>/<name>`. A [parentDirectoryPath] that is itself named
+  /// [baseFolderName] (compared without regard to case on Windows, whose folders are not case
+  /// sensitive) is the person's own folder for this project: when it is empty the project is
+  /// unpacked directly into it, and when it already holds `<name>.ocpt` it is the taken
+  /// destination, so a second import is refused, or with [numberIfTaken] unpacked into a numbered
+  /// folder beside it, and a copy is never nested inside. A folder that cannot be listed answers
+  /// [OcptProjectPackageStatus.ioError].
+  ({
+    OcptProjectPackageStatus? refusal,
+    Directory destinationDirectory,
+    String folderName,
+    String? takenProjectFilePath,
+    bool isReusingParent,
+  })
+  _planDestination({
+    required String parentDirectoryPath,
+    required String baseFolderName,
+    required bool numberIfTaken,
+  }) {
+    var destinationParent = parentDirectoryPath;
+    String? takenProjectFilePath;
+    var isTaken = false;
+
     final parentName = p.basename(parentDirectoryPath);
-    final isSameName = Platform.isWindows
-        ? parentName.toLowerCase() == folderName.toLowerCase()
-        : parentName == folderName;
-    if (!isSameName) {
-      return false;
+    final isNamedForProject = Platform.isWindows
+        ? parentName.toLowerCase() == baseFolderName.toLowerCase()
+        : parentName == baseFolderName;
+    if (isNamedForProject && Directory(parentDirectoryPath).existsSync()) {
+      List<FileSystemEntity> content;
+      try {
+        content = Directory(parentDirectoryPath).listSync();
+      } catch (error, stackTrace) {
+        logger.e("A destination folder can't be listed: ${error.runtimeType}", null, stackTrace);
+
+        return (
+          refusal: OcptProjectPackageStatus.ioError,
+          destinationDirectory: Directory(parentDirectoryPath),
+          folderName: baseFolderName,
+          takenProjectFilePath: null,
+          isReusingParent: false,
+        );
+      }
+
+      if (content.isEmpty) {
+        return (
+          refusal: null,
+          destinationDirectory: Directory(parentDirectoryPath),
+          folderName: baseFolderName,
+          takenProjectFilePath: null,
+          isReusingParent: true,
+        );
+      }
+
+      final ownProjectFile = p.join(
+        parentDirectoryPath,
+        "$baseFolderName.$ocptProjectFileExtension",
+      );
+      if (File(ownProjectFile).existsSync()) {
+        isTaken = true;
+        takenProjectFilePath = ownProjectFile;
+        destinationParent = p.dirname(parentDirectoryPath);
+      }
     }
 
-    final parent = Directory(parentDirectoryPath);
+    var folderName = baseFolderName;
+    if (!isTaken && Directory(p.join(parentDirectoryPath, baseFolderName)).existsSync()) {
+      isTaken = true;
+      takenProjectFilePath = p.join(
+        parentDirectoryPath,
+        baseFolderName,
+        "$baseFolderName.$ocptProjectFileExtension",
+      );
+    }
 
-    return parent.existsSync() && parent.listSync().isEmpty;
+    if (isTaken) {
+      if (!numberIfTaken) {
+        logger.w("The import of a package is refused: its destination folder already exists");
+
+        return (
+          refusal: OcptProjectPackageStatus.destinationExists,
+          destinationDirectory: Directory(parentDirectoryPath),
+          folderName: baseFolderName,
+          takenProjectFilePath: null,
+          isReusingParent: false,
+        );
+      }
+
+      var attempt = 2;
+      while (Directory(p.join(destinationParent, "$baseFolderName ($attempt)")).existsSync()) {
+        attempt++;
+      }
+      folderName = "$baseFolderName ($attempt)";
+    }
+
+    return (
+      refusal: null,
+      destinationDirectory: Directory(p.join(destinationParent, folderName)),
+      folderName: folderName,
+      takenProjectFilePath: takenProjectFilePath,
+      isReusingParent: false,
+    );
   }
 
-  /// Remove what an import that failed wrote into [destinationDirectory].
+  /// Remove what a failed import wrote into [destinationDirectory].
   ///
   /// A folder the import created is deleted whole. A folder the person picked
-  /// ([isReusingParent]) is theirs and stays: it was empty when the import began, so only what it
-  /// holds now is removed.
+  /// ([isReusingParent]) is theirs and stays: only the files this import wrote, the paths in
+  /// [writtenPaths], are deleted, one at a time, and then the folders it made that are left empty,
+  /// deepest first, so a file someone added there meanwhile is never touched.
   Future<void> _discardUnpacked(
     Directory destinationDirectory, {
     required bool isReusingParent,
+    required List<String> writtenPaths,
   }) async {
     if (!isReusingParent) {
       await _deleteQuietly(destinationDirectory);
       return;
     }
 
-    try {
-      for (final child in destinationDirectory.listSync()) {
-        await child.delete(recursive: true);
+    final folders = <String>{};
+    for (final path in writtenPaths) {
+      try {
+        final file = File(path);
+        if (file.existsSync()) {
+          file.deleteSync();
+        }
+      } catch (error, stackTrace) {
+        logger.w(
+          "A file of a failed import can't be removed: ${error.runtimeType}",
+          null,
+          stackTrace,
+        );
       }
-    } catch (error, stackTrace) {
-      logger.w(
-        "What a failed import wrote can't be removed: "
-        "${error.runtimeType}",
-        null,
-        stackTrace,
-      );
+
+      var folder = p.dirname(path);
+      while (p.isWithin(destinationDirectory.path, folder)) {
+        folders.add(folder);
+        folder = p.dirname(folder);
+      }
+    }
+
+    final deepestFirst = folders.toList()..sort((a, b) => b.length.compareTo(a.length));
+    for (final folder in deepestFirst) {
+      try {
+        final directory = Directory(folder);
+        if (directory.existsSync() && directory.listSync().isEmpty) {
+          directory.deleteSync();
+        }
+      } catch (error, stackTrace) {
+        logger.w(
+          "A folder of a failed import can't be removed: ${error.runtimeType}",
+          null,
+          stackTrace,
+        );
+      }
     }
   }
 

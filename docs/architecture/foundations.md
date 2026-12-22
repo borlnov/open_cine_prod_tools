@@ -1069,8 +1069,10 @@ the persistence, the project versions, the sync-ready data model and the read-on
   `lib/models/rules/`) inside `newProjectsDirectory`, the application's own documents directory. Joining
   a shared project mirrors the same split: a native folder picker on desktop,
   `newProjectsDirectory` with no dialog on mobile — the joined project creates its own sub-folder
-  inside whichever parent that names, which is what actually refuses an existing one,
-  `OcptProjectsManager` itself writing nothing there.
+  inside whichever parent that names, unless that parent is an empty folder already named after
+  the project, which it fills directly; a parent that already holds the project's file is the
+  taken destination, and the joined copy goes into a numbered folder beside it, never inside.
+  `OcptProjectsManager` itself writes nothing there.
   Moving the current project (`OcptProjectsManager.moveCurrentProject`, the project settings page's
   own `Project file` card) is a copy-then-swap, never an in-place rename: `VACUUM INTO` runs on the
   still-open `fileDatabase` straight onto the new path (needing no connection closed first, and
