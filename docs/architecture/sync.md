@@ -272,8 +272,9 @@ minimised one, so those reconnect too. On a return with a session running, the m
 connect now; the dropped socket's late `onDone` is ignored by the active-socket guard; the HTTP
 client the transport owns is replaced too, the old one closed by force, so a request left on a
 pooled connection the network dropped cannot hang the sync that follows, while a client handed in
-is left alone), has the presence service send a heartbeat (`OcptPresenceService.beatNow`), and runs
-`syncNow`. The HTTP calls carry no response timeout: a snapshot or a photo may legitimately take
+is left alone), has the presence service send a heartbeat (`OcptPresenceService.beatNow`), re-arms
+the file transfers (the next in-sync status, whichever run brings it, makes them catch up, since a
+photo upload the cut connection failed is resent by nothing else) and runs `syncNow`. The HTTP calls carry no response timeout: a snapshot or a photo may legitimately take
 long.
 
 ### What a pending edit does to a changeset
@@ -961,9 +962,13 @@ service when it is given the project file path, and stops it with them.
   Images are fetched ahead for the assets the mode names (`prefetchAssets`: the photos of the day's
   sequences) and on demand (`requestAssetImage`: opening the viewer); an image asked for is wanted
   again at each ping.
-- **On connection** — the manager runs `catchUp` each time the session reaches "in sync" after
-  not being so: the relay's `listBlobs` says which files it lacks, which are uploaded (thumbnails
-  first, by any device that holds them), and what is wanted and missing here is fetched. A listing
+- **On connection** — the transfers run `catchUp` each time the session reaches "in sync" after
+  not being so, and again at the first in-sync status after a return to the foreground (the
+  manager re-arms them, see above). One catch-up runs at a time: asked for again meanwhile, one
+  more runs after it, and a file goes up once at a time whoever asks (`noteAssetAdded` and the
+  catch-up share one guard by digest, which a failed upload frees for the next pass). The relay's
+  `listBlobs` says which files it lacks, which are uploaded (thumbnails first, by any device that
+  holds them), and what is wanted and missing here is fetched. A listing
   that is `unsupported` marks the relay as carrying no photos and stops every transfer until the
   next catch-up.
 

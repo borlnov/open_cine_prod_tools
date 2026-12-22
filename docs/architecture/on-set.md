@@ -106,18 +106,18 @@ are rows) and 0043 (files travel through the relay as blobs).
     device) is read from its latest reel: *to offload* (out of its device and not offloaded),
     *single copy* (offloaded with one copy), *in a device* (the reel its device shoots) and
     *reusable* (two copies or more, or never used). The card list is ordered in that same sequence
-    (to offload, single copy, in a device, reusable), each by `sortKey`
-    (`ocptMediaCardStates`), and `ocptMediaCardsToOffloadCount` counts the first group for a kind
-    or for all. `ocptNextMediaCardLabel` gives the next free label ("Card 1", "Card 2"…) from an
-    already translated pattern holding `{number}`, since no model sees a `Tr`.
+    (to offload, single copy, in a device, reusable), each by `sortKey` (`ocptMediaCardStates`).
+    `ocptNextMediaCardLabel` gives the next free label ("Card 1", "Card 2"…) from an already
+    translated pattern holding `{number}`, since no model sees a `Tr`.
   - **The alert** (`ocptMediaCardAlert`, for the script supervisor and the director) rises in two
     cases only, and never when the option is off: a reel of an earlier shooting day is not offloaded
     (the red `earlierDay` level), or the last shot of the day is validated and a reel of the day is
     not offloaded (the amber `endOfDay` level; a card still in its device counts, since it is to be
     offloaded before leaving). Only the latest reel of each card counts, as on the cards row and in
     the list: a card put back in service without being offloaded leaves its old reel out of the
-    alert. The first wins over the second. Nothing rises during the shoot: a card in the camera
-    is no alert.
+    alert. The first wins over the second. Nothing rises during the shoot for a reel of the day: a
+    card in the camera is no alert, while a reel of an earlier day that was never offloaded raises
+    the red level even when the card is still in its device.
   - **`OcptOnSetMediaCardsService`** (exposed as `OcptProjectsManager.onSetMediaCardsService`)
     writes it: `setTracksMediaOffload`, `createCard`, `renameCard`, `deleteCard`, `putCardInDevice`,
     `markReelOffloaded` (now, by whom, one copy), `addReelCopy`, `setReelOffloadedBy` and
