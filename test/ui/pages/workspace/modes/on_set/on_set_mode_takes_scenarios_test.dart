@@ -194,6 +194,35 @@ void main() {
     expect((await harness.readTakes()).single.durationMs, isNotNull);
   });
 
+  testWidgets("a stopped take keeps its measured time on screen, never going back to 0:00", (
+    tester,
+  ) async {
+    await openOnCurrentShot(tester, takeCount: 1);
+    final tr = harness.trOf(tester);
+    final take = (await harness.readTakes()).single;
+    harness.projectsManager.takeTimers.start(
+      take.id,
+      DateTime.now().subtract(const Duration(seconds: 42)),
+    );
+    await tester.pumpWidget(const SizedBox());
+    await harness.mount(tester);
+    final timeShown = find.textContaining(RegExp(r"^0:4[2-9]$"));
+    expect(timeShown, findsOneWidget);
+
+    await harness.tap(tester, find.widgetWithText(OcptOnSetRoundButton, tr.onSetTimerStop));
+    // On the very frame that follows the press, before the write has been read back.
+    expect(find.text("0:00"), findsNothing);
+    expect(timeShown, findsOneWidget);
+
+    await harness.pumpUntil(
+      tester,
+      () => find.widgetWithText(OcptOnSetRoundButton, tr.onSetTimerStart).evaluate().isNotEmpty,
+    );
+    expect((await harness.readTakes()).single.durationMs, isNotNull);
+    expect(find.text("0:00"), findsNothing);
+    expect(timeShown, findsOneWidget);
+  });
+
   testWidgets("a take keeps being timed while the mode is left and comes back", (tester) async {
     await openOnCurrentShot(tester, takeCount: 1);
     final tr = harness.trOf(tester);
