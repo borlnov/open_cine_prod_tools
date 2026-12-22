@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/models/ocpt_floor_plan_sheet.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_card_alert.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_card_state.dart';
+import 'package:open_cine_prod_tools/models/ocpt_media_cards_summary.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_note.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_photo.dart';
@@ -33,6 +34,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_media_card_rules.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_new_take_plan.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_floor_plan.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_lens.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_prep.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_progress.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_pending_take.dart';
@@ -240,6 +242,13 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     devices: media.devices,
   );
 
+  /// The lenses the project already knows, to propose them again when one is typed: the mounted
+  /// ones, the most used first, then the ones the shot lists plan.
+  late final List<String> knownLenses = ocptKnownLenses(
+    lines: media.lines,
+    shots: [for (final list in shotLists) ...list.shotsById.values],
+  );
+
   /// The date of each shooting day, by the day's id.
   late final Map<String, DateTime> dayDates = {for (final day in days) day.id: day.date};
 
@@ -264,6 +273,16 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     currentDayId: selectedDayId,
     dayDates: dayDates,
     isLastShotValidated: isLastShotValidated,
+  );
+
+  /// What the cards of the cameras ask of the crew, in one reading.
+  late final OcptMediaCardsSummary _cameraCardsSummary = _cardsSummaryOf(
+    OcptRecordingDeviceKind.camera,
+  );
+
+  /// What the cards of the sound recorders ask of the crew, in one reading.
+  late final OcptMediaCardsSummary _recorderCardsSummary = _cardsSummaryOf(
+    OcptRecordingDeviceKind.soundRecorder,
   );
 
   /// Get the sound-only takes improvised on the selected day, in the order they were made.
@@ -530,6 +549,10 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
   /// Get the live takes of the shot [shotId], in take number order.
   List<OcptTake> takesOf(String shotId) => takesByShotId[shotId] ?? const [];
 
+  /// Get what the cards of [kind] ask of the crew, in one reading, computed once.
+  OcptMediaCardsSummary cardsSummaryOf(OcptRecordingDeviceKind kind) =>
+      kind == OcptRecordingDeviceKind.camera ? _cameraCardsSummary : _recorderCardsSummary;
+
   /// Get how many cards are to be offloaded: those of [kind] when it is given, all of them
   /// otherwise.
   int toOffloadCount({OcptRecordingDeviceKind? kind}) =>
@@ -672,6 +695,14 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
   bool _isSaved(String takeId) =>
       takesByShotId.values.any((takes) => takes.any((take) => take.id == takeId)) ||
       soundOnlyTakes.any((take) => take.id == takeId);
+
+  /// Sum up what the cards of [kind] ask of the crew against the day followed.
+  OcptMediaCardsSummary _cardsSummaryOf(OcptRecordingDeviceKind kind) => ocptMediaCardsSummaryOf(
+    mediaCardStates,
+    kind: kind,
+    dayDates: dayDates,
+    currentDate: followedDate,
+  );
 
   /// Plan the first take of the shot being shot, or null when it has none to show.
   OcptPendingTake? _planPendingTake() {

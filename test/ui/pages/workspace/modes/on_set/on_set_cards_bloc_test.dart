@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_load.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
+import 'package:open_cine_prod_tools/types/ocpt_media_cards_summary_level.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_cards_sub_sheet.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
@@ -20,6 +21,8 @@ import 'on_set_scenarios_test_doubles.dart';
 
 /// Run the tests of [OcptOnSetCardsBloc], event by event.
 void main() {
+  const quiet = OcptMediaCardsSummaryLevel.quiet;
+  const none = OcptMediaCardsSummaryLevel.none;
   final harness = OnSetScenarioHarness();
 
   setUpAll(harness.setUpAll);
@@ -90,6 +93,21 @@ void main() {
 
     return (modeBloc, bloc, takeId);
   }
+
+  test('the mode sums up the cards of each trade once, against the day followed', () async {
+    final (modeBloc, _, _) = await buildLoaded();
+
+    // Card 1 sits in the camera, card 2 was never used: nothing asks anything.
+    expect(modeBloc.state.cardsSummaryOf(OcptRecordingDeviceKind.camera).level, quiet);
+    expect(modeBloc.state.cardsSummaryOf(OcptRecordingDeviceKind.soundRecorder).level, none);
+    expect(
+      identical(
+        modeBloc.state.cardsSummaryOf(OcptRecordingDeviceKind.camera),
+        modeBloc.state.cardsSummaryOf(OcptRecordingDeviceKind.camera),
+      ),
+      isTrue,
+    );
+  });
 
   test('the option is written for the whole crew and read back by the mode', () async {
     final (modeBloc, bloc, _) = await buildLoaded(cardCount: 0, tracks: false);

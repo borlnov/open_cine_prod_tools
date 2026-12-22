@@ -6,6 +6,7 @@ import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
 import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_media_sub_sheet.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 /// The events of `OcptOnSetMediaBloc`: what is done to the devices of a take.
@@ -14,17 +15,27 @@ sealed class OcptOnSetMediaEvent extends BlocEventForMixin {
   const OcptOnSetMediaEvent();
 }
 
-/// Open the sheet of the devices of the take [takeId].
+/// Open the sheet of the devices of the take [takeId], narrowed to the devices of [scope] or
+/// showing every device when it is null.
 class OcptOnSetMediaSheetOpenedEvent extends OcptOnSetMediaEvent {
   /// The id of the take the sheet is about.
   final String takeId;
 
+  /// The kind of device the sheet is narrowed to, or null for every device.
+  final OcptRecordingDeviceKind? scope;
+
   /// Class constructor
-  const OcptOnSetMediaSheetOpenedEvent({required this.takeId});
+  const OcptOnSetMediaSheetOpenedEvent({required this.takeId, this.scope});
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, takeId];
+  List<Object?> get props => [...super.props, takeId, scope];
+}
+
+/// Widen the sheet of the devices to every device.
+class OcptOnSetMediaSheetScopeWidenedEvent extends OcptOnSetMediaEvent {
+  /// Class constructor
+  const OcptOnSetMediaSheetScopeWidenedEvent();
 }
 
 /// Close the sheet of the devices, or ask what its corrections owe the lines that follow first.

@@ -5,6 +5,7 @@
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:equatable/equatable.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_media_sub_sheet.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 
 /// A number the person corrected on a line, remembered until the sheet closes: what it was before
 /// the first correction, so the question about the lines that follow can say how far it moved.
@@ -75,12 +76,15 @@ class OcptOnSetVerificationReport extends Equatable {
   List<Object?> get props => [lineIds, carriedCount];
 }
 
-/// The state of `OcptOnSetMediaBloc`: which take the sheet of the devices is about, the short
-/// sheet open over it, the numbers corrected since it opened, and the transient report of the last
-/// verification.
+/// The state of `OcptOnSetMediaBloc`: which take the sheet of the devices is about and which
+/// devices it shows, the short sheet open over it, the numbers corrected since it opened, and the
+/// transient report of the last verification.
 class OcptOnSetMediaState extends BlocStateForMixin<OcptOnSetMediaState> {
   /// The id of the take the sheet is about, or null while the sheet is closed.
   final String? sheetTakeId;
+
+  /// The kind of device the sheet is narrowed to, or null while it shows every device.
+  final OcptRecordingDeviceKind? sheetScope;
 
   /// The short sheet shown instead of the cards.
   final OcptOnSetMediaSubSheet subSheet;
@@ -106,6 +110,7 @@ class OcptOnSetMediaState extends BlocStateForMixin<OcptOnSetMediaState> {
   /// Class constructor
   const OcptOnSetMediaState({
     required this.sheetTakeId,
+    required this.sheetScope,
     required this.subSheet,
     required this.subSheetDeviceId,
     required this.subSheetInputId,
@@ -118,6 +123,7 @@ class OcptOnSetMediaState extends BlocStateForMixin<OcptOnSetMediaState> {
   /// Build the state of a bloc whose sheet is closed.
   const OcptOnSetMediaState.init()
     : sheetTakeId = null,
+      sheetScope = null,
       subSheet = OcptOnSetMediaSubSheet.none,
       subSheetDeviceId = null,
       subSheetInputId = null,
@@ -132,6 +138,8 @@ class OcptOnSetMediaState extends BlocStateForMixin<OcptOnSetMediaState> {
   OcptOnSetMediaState copyWith({
     String? sheetTakeId,
     bool forceSheetTakeIdValue = false,
+    OcptRecordingDeviceKind? sheetScope,
+    bool forceSheetScopeValue = false,
     OcptOnSetMediaSubSheet? subSheet,
     String? subSheetDeviceId,
     bool forceSubSheetDeviceIdValue = false,
@@ -144,6 +152,7 @@ class OcptOnSetMediaState extends BlocStateForMixin<OcptOnSetMediaState> {
     bool? hasWriteError,
   }) => OcptOnSetMediaState(
     sheetTakeId: forceSheetTakeIdValue ? sheetTakeId : (sheetTakeId ?? this.sheetTakeId),
+    sheetScope: forceSheetScopeValue ? sheetScope : (sheetScope ?? this.sheetScope),
     subSheet: subSheet ?? this.subSheet,
     subSheetDeviceId: forceSubSheetDeviceIdValue
         ? subSheetDeviceId
@@ -157,9 +166,15 @@ class OcptOnSetMediaState extends BlocStateForMixin<OcptOnSetMediaState> {
     hasWriteError: hasWriteError ?? this.hasWriteError,
   );
 
-  /// Copy this state with the sheet open on the take [takeId], nothing corrected yet.
-  OcptOnSetMediaState copyWithSheetOpened({required String takeId}) => copyWith(
+  /// Copy this state with the sheet open on the take [takeId], narrowed to the devices of [scope]
+  /// (every device when null), nothing corrected yet.
+  OcptOnSetMediaState copyWithSheetOpened({
+    required String takeId,
+    OcptRecordingDeviceKind? scope,
+  }) => copyWith(
     sheetTakeId: takeId,
+    sheetScope: scope,
+    forceSheetScopeValue: true,
     subSheet: OcptOnSetMediaSubSheet.none,
     forceSubSheetDeviceIdValue: true,
     forceSubSheetInputIdValue: true,
@@ -171,6 +186,7 @@ class OcptOnSetMediaState extends BlocStateForMixin<OcptOnSetMediaState> {
   /// Copy this state with the sheet closed and everything it held forgotten.
   OcptOnSetMediaState copyWithSheetClosed() => copyWith(
     forceSheetTakeIdValue: true,
+    forceSheetScopeValue: true,
     subSheet: OcptOnSetMediaSubSheet.none,
     forceSubSheetDeviceIdValue: true,
     forceSubSheetInputIdValue: true,
@@ -178,6 +194,9 @@ class OcptOnSetMediaState extends BlocStateForMixin<OcptOnSetMediaState> {
     shiftQuestions: const [],
     forceVerificationValue: true,
   );
+
+  /// Copy this state with the sheet widened to every device.
+  OcptOnSetMediaState copyWithSheetWidened() => copyWith(forceSheetScopeValue: true);
 
   /// Copy this state with the short sheet [subSheet] open over the cards, about [deviceId] and, for
   /// a microphone, about [inputId].
@@ -238,6 +257,7 @@ class OcptOnSetMediaState extends BlocStateForMixin<OcptOnSetMediaState> {
   List<Object?> get props => [
     ...super.props,
     sheetTakeId,
+    sheetScope,
     subSheet,
     subSheetDeviceId,
     subSheetInputId,

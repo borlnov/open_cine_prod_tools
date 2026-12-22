@@ -73,6 +73,7 @@ class OcptOnSetMediaBloc
   void registerMixinEvents() {
     super.registerMixinEvents();
     on<OcptOnSetMediaSheetOpenedEvent>(_onSheetOpened);
+    on<OcptOnSetMediaSheetScopeWidenedEvent>(_onSheetScopeWidened);
     on<OcptOnSetMediaSheetCloseRequestedEvent>(_onSheetCloseRequested);
     on<OcptOnSetMediaSheetLeftEvent>(_onSheetLeft);
     on<OcptOnSetMediaSubSheetOpenedEvent>(_onSubSheetOpened);
@@ -125,10 +126,18 @@ class OcptOnSetMediaBloc
     OcptOnSetMediaSheetOpenedEvent event,
     Emitter<OcptOnSetMediaState> emitter,
   ) async {
-    emitter(state.copyWithSheetOpened(takeId: event.takeId));
+    emitter(state.copyWithSheetOpened(takeId: event.takeId, scope: event.scope));
     if (modeBloc.state.panel != OcptOnSetPanel.devices) {
       modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.devices));
     }
+  }
+
+  /// Show every device on the sheet, whatever kind it was narrowed to.
+  Future<void> _onSheetScopeWidened(
+    OcptOnSetMediaSheetScopeWidenedEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    emitter(state.copyWithSheetWidened());
   }
 
   /// Close the sheet, or ask first what the corrected numbers owe the takes that follow.
