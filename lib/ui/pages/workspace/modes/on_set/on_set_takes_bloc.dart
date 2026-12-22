@@ -264,15 +264,20 @@ class OcptOnSetTakesBloc
 
   /// Tell whether the take [takeId] was stopped a moment ago: its duration is still being saved, or
   /// it was stopped less than [_ocptOnSetStopGuard] ago, the time a second tap on the same spot
-  /// takes.
+  /// takes. A clock that moved back is no window.
   bool _isJustStopped(String takeId, OcptTake? take) {
     if (take?.durationMs == null && state.stoppedDurationMsByTakeId.containsKey(takeId)) {
       return true;
     }
 
     final stoppedAt = state.stoppedAtByTakeId[takeId];
+    if (stoppedAt == null) {
+      return false;
+    }
 
-    return stoppedAt != null && _now().difference(stoppedAt) < _ocptOnSetStopGuard;
+    final sinceStop = _now().difference(stoppedAt);
+
+    return !sinceStop.isNegative && sinceStop < _ocptOnSetStopGuard;
   }
 
   /// Stop timing the take the event names and write how long it ran.

@@ -292,6 +292,25 @@ void main() {
     expect(harness.projectsManager.takeTimers.snapshot, isEmpty);
   });
 
+  test("a clock that moved back leaves the stop window, so a Start makes the next take", () async {
+    final (modeBloc, bloc, shotIds, _) = await buildLoaded(takeCount: 1);
+    final take = (await harness.readTakes()).single;
+    bloc.add(OcptOnSetTakeTimerStartedEvent(takeId: take.id));
+    await waitFor<OcptOnSetTakesState>(bloc, (state) => state.startedAtByTakeId.isNotEmpty);
+    clock = clock.add(const Duration(seconds: 42));
+    bloc.add(OcptOnSetTakeTimerStoppedEvent(takeId: take.id));
+    await waitFor<OcptOnSetState>(
+      modeBloc,
+      (state) => state.takesOf(shotIds.first).single.durationMs == 42000,
+    );
+    await waitFor<OcptOnSetTakesState>(bloc, (state) => state.stoppedDurationMsByTakeId.isEmpty);
+
+    clock = clock.subtract(const Duration(seconds: 30));
+    bloc.add(OcptOnSetTakeTimerStartedEvent(takeId: take.id));
+
+    await waitForTakes(modeBloc, shotIds.first, 2);
+  });
+
   test("a take stopped whose write failed shows no time and can be timed again", () async {
     final (modeBloc, _, shotIds, _) = await buildLoaded(takeCount: 1);
     final bloc = OcptOnSetTakesBloc(
