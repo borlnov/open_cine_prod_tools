@@ -9,6 +9,7 @@ import 'package:act_test_utility/act_test_utility.dart';
 import 'package:archive/archive_io.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_destination_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
@@ -227,6 +228,61 @@ void main() {
       expect(imported.status, OcptProjectPackageStatus.unreadableArchive);
       expect(named.existsSync(), isTrue);
       expect(named.listSync(), isEmpty);
+    });
+
+    test("a folder named for the project holding only system files is filled directly", () async {
+      final named = Directory(p.join(importsParent.path, "Les Vagues"))..createSync();
+      File(p.join(named.path, ".DS_Store")).writeAsStringSync("finder");
+      File(p.join(named.path, "Thumbs.db")).writeAsStringSync("explorer");
+      File(p.join(named.path, "desktop.ini")).writeAsStringSync("explorer");
+
+      final imported = await service.readPackage(
+        packageFilePath: packagePath,
+        parentDirectoryPath: named.path,
+      );
+
+      expect(imported.status, OcptProjectPackageStatus.ok);
+      expect(imported.value!.projectFilePath, p.join(named.path, "Les Vagues.ocpt"));
+      expect(File(p.join(named.path, ".DS_Store")).readAsStringSync(), "finder");
+      expect(File(p.join(named.path, "Thumbs.db")).existsSync(), isTrue);
+      expect(File(p.join(named.path, "desktop.ini")).existsSync(), isTrue);
+    });
+
+    test("a failed import never deletes a file someone added to the folder meanwhile", () {
+      final folder = Directory(p.join(importsParent.path, "Les Vagues"))..createSync();
+      final written = File(p.join(folder.path, "Les Vagues.ocpt"))..writeAsStringSync("half");
+      final nestedWritten = File(p.join(folder.path, "assets", "a.png"))
+        ..createSync(recursive: true);
+      final foreign = File(p.join(folder.path, "notes.txt"))..writeAsStringSync("mine");
+      final foreignNested = File(p.join(folder.path, "assets", "mine.png"))
+        ..writeAsStringSync("mine");
+
+      OcptProjectPackageDestinationOps.removeWritten(
+        logger: const SilentLogger(),
+        destinationDirectory: folder,
+        writtenPaths: [written.path, nestedWritten.path],
+      );
+
+      expect(written.existsSync(), isFalse);
+      expect(nestedWritten.existsSync(), isFalse);
+      expect(foreign.readAsStringSync(), "mine");
+      expect(foreignNested.readAsStringSync(), "mine");
+    });
+
+    test("a folder that cannot be read answers ioError without throwing", () async {
+      final locked = Directory(p.join(importsParent.path, "locked"))..createSync();
+      Process.runSync("chmod", ["000", locked.path]);
+      addTearDown(() => Process.runSync("chmod", ["755", locked.path]));
+      if (_canList(locked)) {
+        return;
+      }
+
+      final imported = await service.readPackage(
+        packageFilePath: packagePath,
+        parentDirectoryPath: locked.path,
+      );
+
+      expect(imported.status, OcptProjectPackageStatus.ioError);
     });
 
     test("a folder named for the project that cannot be listed answers ioError", () async {
