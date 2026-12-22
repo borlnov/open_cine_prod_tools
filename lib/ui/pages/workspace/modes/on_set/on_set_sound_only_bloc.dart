@@ -316,11 +316,7 @@ class OcptOnSetSoundOnlyBloc
           ),
     );
     final written = await writeImmediately(
-      () => _onSetService.setTakeDuration(
-        database: project.database,
-        takeId: event.takeId,
-        durationMs: elapsedMs,
-      ),
+      () => _writeDuration(project.database, event.takeId, elapsedMs),
     );
     if (written.isError) {
       // A time that was never saved is not shown, and the take can be timed again.
@@ -646,6 +642,14 @@ class OcptOnSetSoundOnlyBloc
 
     return modeBloc.reload({OcptOnSetReloadScope.onSet});
   }
+
+  /// Write the duration of the take [takeId], answering what the write came to.
+  @useResult
+  Future<OcptDatabaseOutcome> _writeDuration(
+    OcptProjectDatabase database,
+    String takeId,
+    int durationMs,
+  ) => _onSetService.setTakeDuration(database: database, takeId: takeId, durationMs: durationMs);
 
   /// Write each label of [edits] through [_writeLabel], stopping at the first failure and answering
   /// it.
