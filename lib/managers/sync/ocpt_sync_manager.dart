@@ -928,7 +928,7 @@ class OcptSyncManager extends AbsWithLifeCycle {
   void updatePresenceMode(OcptWorkspaceMode mode) => _presenceService?.updateMode(mode);
 
   /// Open the relay's events socket again, tell the peers this replica is back, then push and pull
-  /// at once and, once in sync, make the file transfers catch up. Does nothing when no session
+  /// at once, the next in-sync status making the file transfers catch up. Does nothing when no session
   /// runs.
   Future<void> _recoverSession() async {
     final storage = _sessionStorage;
@@ -941,11 +941,9 @@ class OcptSyncManager extends AbsWithLifeCycle {
       storage.reconnectEventsSocket();
     }
     _presenceService?.beatNow();
+    _assetTransfers.rearm();
     try {
       await syncNow();
-      if (_syncSession?.status is OcptSyncStatusInSync) {
-        await _assetTransfers.catchUpNow();
-      }
     } on Object catch (error, stackTrace) {
       _logger.w("The sync on the app's return failed", null, stackTrace);
       _logger.d("${error.runtimeType}");

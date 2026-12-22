@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:act_test_utility/act_test_utility.dart';
@@ -102,6 +103,57 @@ void main() {
       expect(service.isRelaySupported, isFalse);
       expect(storage.blobs, isEmpty);
       expect(pushes, 1);
+    });
+  });
+
+  group('one transfer at a time', () {
+    test('an upload cut is sent again by the next catch-up', () async {
+      final photo = TestPhoto('a1', 'cuff');
+      await device.addPhoto(photo);
+      storage.cutPuts = 2;
+      final service = serviceOf()..start();
+
+      await service.catchUp();
+      expect(storage.blobs, isEmpty);
+
+      await service.catchUp();
+      expect(storage.blobs.keys, containsAll([photo.imageDigest, photo.thumbnailDigest]));
+    });
+
+    test('catch-ups asked for during a long one run once more, never together', () async {
+      final photo = TestPhoto('a1', 'cuff');
+      await device.addPhoto(photo);
+      final gate = storage.listGate = Completer<void>();
+      final service = serviceOf()..start();
+
+      final runs = [service.catchUp(), service.catchUp(), service.catchUp(), service.catchUp()];
+      await eventually(() => storage.log.where((line) => line == 'list').length == 1);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(storage.log.where((line) => line == 'list'), hasLength(1));
+
+      gate.complete();
+      await Future.wait(runs);
+
+      expect(storage.log.where((line) => line == 'list'), hasLength(2));
+      expect(storage.putCounts[photo.imageDigest], 1);
+      expect(storage.putCounts[photo.thumbnailDigest], 1);
+    });
+
+    test('a photo added during a catch-up goes up once', () async {
+      final photo = TestPhoto('a1', 'cuff');
+      await device.addPhoto(photo);
+      final gate = storage.putGate = Completer<void>();
+      final service = serviceOf()..start();
+
+      final catchUp = service.catchUp();
+      await eventually(() => storage.putCounts.isNotEmpty);
+      final added = service.noteAssetAdded('a1');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      gate.complete();
+      await Future.wait([catchUp, added]);
+
+      expect(storage.putCounts[photo.imageDigest], 1);
+      expect(storage.putCounts[photo.thumbnailDigest], 1);
     });
   });
 

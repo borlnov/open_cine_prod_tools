@@ -40,6 +40,10 @@ class OcptAssetTransferHub {
   /// The subscription to the running session's status, which makes the transfers catch up.
   StreamSubscription<OcptSyncStatus>? _statusListener;
 
+  /// Whether a catch-up ran since the session was last in sync after not being, which the next
+  /// in-sync status runs again when false.
+  bool _hasCaughtUp = false;
+
   /// This replica's id as the running session was started with, or null when none is running.
   String? _deviceId;
 
@@ -72,15 +76,15 @@ class OcptAssetTransferHub {
     transfers.start();
     _forwarder = transfers.changes.listen((_) => _announce());
 
-    var hasCaughtUp = false;
+    _hasCaughtUp = false;
     void onStatus(OcptSyncStatus status) {
       if (status is OcptSyncStatusInSync) {
-        if (!hasCaughtUp) {
-          hasCaughtUp = true;
+        if (!_hasCaughtUp) {
+          _hasCaughtUp = true;
           unawaited(transfers.catchUp());
         }
       } else if (status is! OcptSyncStatusSyncing) {
-        hasCaughtUp = false;
+        _hasCaughtUp = false;
       }
     }
 
@@ -89,10 +93,10 @@ class OcptAssetTransferHub {
     _announce();
   }
 
-  /// Make the running transfers catch up now, which a return to the foreground needs: the
-  /// connection it cut may have failed an upload that nothing else resends while the status never
-  /// went through offline. Does nothing when no transfer runs.
-  Future<void> catchUpNow() async => await _transfers?.catchUp();
+  /// Have the transfers catch up at the next in-sync status, whichever sync run brings it: what a
+  /// return to the foreground needs, since the connection it cut may have failed an upload that
+  /// nothing else resends while the status never went through offline.
+  void rearm() => _hasCaughtUp = false;
 
   /// Stop the running transfers, if any, and tell [changes] when there were some.
   Future<void> stop() async {

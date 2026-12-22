@@ -125,6 +125,18 @@ class BlobMemoryStorage implements OcptRemoteStorage {
   /// Whether the relay cannot be reached.
   bool isOffline = false;
 
+  /// How many times each blob was sent, by id.
+  final Map<String, int> putCounts = {};
+
+  /// How many of the next sends fail as a connection cut does.
+  int cutPuts = 0;
+
+  /// While set, a send waits for it to complete before it answers.
+  Completer<void>? putGate;
+
+  /// While set, a listing waits for it to complete before it answers.
+  Completer<void>? listGate;
+
   /// The ids whose bytes are answered as these other bytes.
   final Map<String, Uint8List> corrupted = {};
 
@@ -173,6 +185,13 @@ class BlobMemoryStorage implements OcptRemoteStorage {
   @override
   Future<StatusWithExtraInfo<OcptBlobStatus>> putBlob(String blobId, Uint8List bytes) async {
     log.add('put:$blobId');
+    putCounts[blobId] = (putCounts[blobId] ?? 0) + 1;
+    await putGate?.future;
+    if (cutPuts > 0) {
+      cutPuts--;
+
+      return const StatusWithExtraInfo(status: OcptBlobStatus.unreachable);
+    }
     final refusal = _refusal();
     if (refusal != null) {
       return StatusWithExtraInfo(status: refusal);
@@ -214,6 +233,7 @@ class BlobMemoryStorage implements OcptRemoteStorage {
   @override
   Future<ResultWithStatus<OcptBlobStatus, List<String>>> listBlobs() async {
     log.add('list');
+    await listGate?.future;
     final refusal = _refusal();
     if (refusal != null) {
       return ResultWithStatus(status: refusal);

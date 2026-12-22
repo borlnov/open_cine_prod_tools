@@ -91,6 +91,15 @@ class OcptAssetTransferService extends AbsOcptService {
   /// The fetches in flight, by digest.
   final Map<String, Future<OcptBlobStatus>> _fetches = {};
 
+  /// The uploads in flight, by digest: a file goes up once at a time, whoever asks.
+  final Map<String, Future<void>> _uploads = {};
+
+  /// The catch-up running, or null when none is.
+  Future<void>? _catchUpRun;
+
+  /// Whether a catch-up was asked for while another ran, which one more run answers.
+  bool _isCatchUpQueued = false;
+
   /// The digests of the images being downloaded.
   final Set<String> _downloadingImages = {};
 
@@ -235,7 +244,31 @@ class OcptAssetTransferService extends AbsOcptService {
   /// Bring the relay and this device level, as a connection that is back needs: ask the relay which
   /// blobs it holds, send what it lacks (the thumbnails first), then fetch what is wanted and
   /// missing here. A relay that does not carry blobs ends it there.
-  Future<void> catchUp() => _guarded('catchUp', () async {
+  ///
+  /// One catch-up runs at a time: asked for again meanwhile, one more runs after it, never two at
+  /// once, and every caller waits for the run that answers it.
+  Future<void> catchUp() {
+    final running = _catchUpRun;
+    if (running != null) {
+      _isCatchUpQueued = true;
+
+      return running;
+    }
+
+    return _catchUpRun = _guarded('catchUp', () async {
+      try {
+        do {
+          _isCatchUpQueued = false;
+          await _catchUpOnce();
+        } while (_isCatchUpQueued && _isRunning);
+      } finally {
+        _catchUpRun = null;
+      }
+    });
+  }
+
+  /// Run one catch-up: see [catchUp].
+  Future<void> _catchUpOnce() async {
     if (!_isRunning) {
       return;
     }
@@ -282,10 +315,27 @@ class OcptAssetTransferService extends AbsOcptService {
     await _runPooled(images);
     await _fetchWanted(isRetry: false);
     _signalChange();
-  });
+  }
 
-  /// Send the file at [relativePath] as the blob [digest], unless it is not on this device.
+  /// Send the file at [relativePath] as the blob [digest], once at a time for a digest, unless it
+  /// is not on this device. A failed upload frees its digest, so that the next pass sends it again.
   Future<void> _upload(String digest, String relativePath) async {
+    final running = _uploads[digest];
+    if (running != null) {
+      return running;
+    }
+
+    final uploading = _uploadOnce(digest, relativePath);
+    _uploads[digest] = uploading;
+    try {
+      await uploading;
+    } finally {
+      unawaited(_uploads.remove(digest));
+    }
+  }
+
+  /// Send the file at [relativePath] as the blob [digest] and record how it came out.
+  Future<void> _uploadOnce(String digest, String relativePath) async {
     if (!_isRunning || !_isRelaySupported) {
       return;
     }
