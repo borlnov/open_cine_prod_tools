@@ -38,6 +38,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_lens.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_prep.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_progress.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_pending_take.dart';
+import 'package:open_cine_prod_tools/types/ocpt_media_card_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_prep_segment.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
@@ -571,8 +572,15 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
 
   /// Get how many cards are to be offloaded: those of [kind] when it is given, all of them
   /// otherwise.
-  int toOffloadCount({OcptRecordingDeviceKind? kind}) =>
-      ocptMediaCardsToOffloadCount(mediaCardStates, kind: kind);
+  ///
+  /// A card still in its device that rings the alert counts, as the row of a role counts it.
+  int toOffloadCount({OcptRecordingDeviceKind? kind}) => [
+    for (final state in mediaCardStates)
+      if ((kind == null || state.card.kind == kind) &&
+          (state.status == OcptMediaCardStatus.toOffload ||
+              alertingCardIds.contains(state.card.id)))
+        state,
+  ].length;
 
   /// Copy this state, replacing the given fields. A nullable field is cleared by its `force…Value`
   /// flag, since null alone means "keep".

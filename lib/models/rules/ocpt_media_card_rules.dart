@@ -320,8 +320,8 @@ OcptMediaCardsSummary ocptMediaCardsSummaryOf(
   required OcptRecordingDeviceKind kind,
   required Map<String, DateTime> dayDates,
   required DateTime? currentDate,
-  String? currentDayId,
-  bool isLastShotValidated = false,
+  required String? currentDayId,
+  required bool isLastShotValidated,
 }) {
   final own = [
     for (final state in states)

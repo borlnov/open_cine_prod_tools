@@ -844,6 +844,8 @@ void main() {
         kind: camera,
         dayDates: dates,
         currentDate: today,
+        currentDayId: 'day-2',
+        isLastShotValidated: false,
       );
 
       expect(result.age, OcptMediaCardAge.earlier);

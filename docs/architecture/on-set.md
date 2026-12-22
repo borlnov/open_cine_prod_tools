@@ -171,14 +171,18 @@ are rows) and 0043 (files travel through the relay as blobs).
     cards sheet) goes with cards to offload and an amber one with single copies, with an outline of
     the same colour; the quiet states have neither, and no state is green. The alert row stays the
     script supervisor's and the director's.
-  - **The cards sheet** (`OcptOnSetPanel.cards`, `OcptOnSetCardsSheet`) has two segments, `Picture`
-    and `Sound`, and one 56-pixel row per card in the order of `ocptMediaCardStates`: its label and
-    one sentence naming the reel (`to offload · reel B001, yesterday`, `single copy · reel A002`,
-    `in camera A · reel A003`, `reusable`, `never used`; `folder 261208` for a recorder). The first
-    two states wear a triangle, red then amber, and nothing is ever green. `Add a card` proposes the
-    next name from `ocptNextMediaCardLabel` (`Card 3`, `Card S1` for sound); a name is unique among
-    the live cards of the project, case apart (`ocptIsMediaCardLabelTaken`). **Read only** (the list
-    the alert and the production row open, and a preview): the same rows, none opens, no add button.
+  - **The cards sheet** (`OcptOnSetPanel.cards`, `OcptOnSetCardsSheet`) has two segments,
+    `Picture` and `Sound`, and one 56-pixel row per card in the order of `ocptMediaCardStates`,
+    the cards to offload first (a card still in its device that rings the alert goes with them,
+    above the single copies): its label and one sentence naming the reel (`to offload · reel
+    B001, yesterday`, `single copy · reel A002`, `in camera A · reel A003`, `reusable`, `never
+    used`; `folder 261208` for a recorder; a card in its device that rings the alert reads `to
+    offload · reel A003`). Red triangle for the cards to offload and for those cards in their
+    device, amber for the single copies, and nothing is ever green. `Add a card` proposes the
+    next name from `ocptNextMediaCardLabel` (`Card 3`, `Card S1` for sound); a name is unique
+    among the live cards of the project, case apart (`ocptIsMediaCardLabelTaken`). **Read only**
+    (the list the alert and the production row open, and a preview): the same rows, none opens,
+    no add button.
   - **The record of a card** shows its latest reel (`Reel B001 · D1 · 8 clips`) and what its state
     asks for: `Offloaded` for a card to offload, `+ 1 copy` for a single copy, `Put in a camera…`
     for a reusable one (a grey sentence when no device is declared, a device being born with the

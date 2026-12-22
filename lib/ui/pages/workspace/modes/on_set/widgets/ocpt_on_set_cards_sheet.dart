@@ -72,6 +72,9 @@ class OcptOnSetCardsSheet extends StatelessWidget {
   /// Build the sheet as a [Column].
   @override
   Widget build(BuildContext context) {
+    // The cards to offload come first, with the ones still in their device that ring the alert,
+    // then the single copies: what asks for something stays above what does not.
+    final shown = [...states.where(_isToOffload), ...states.where((state) => !_isToOffload(state))];
     final tr = Tr.of(context);
     final theme = Theme.of(context);
     final metrics = OcptOnSetMetrics.of(context);
@@ -121,9 +124,9 @@ class OcptOnSetCardsSheet extends StatelessWidget {
                   ),
                 )
               : ListView.builder(
-                  itemCount: states.length,
+                  itemCount: shown.length,
                   itemBuilder: (context, index) {
-                    final state = states[index];
+                    final state = shown[index];
                     final open = onCardOpened;
 
                     return OcptOnSetListRow(
@@ -152,6 +155,7 @@ class OcptOnSetCardsSheet extends StatelessWidget {
                           state,
                           currentDate: currentDate,
                           dayDates: dayDates,
+                          isAlerting: alertingCardIds.contains(state.card.id),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -176,4 +180,8 @@ class OcptOnSetCardsSheet extends StatelessWidget {
       ],
     );
   }
+
+  /// Tell whether the card of [state] is to be offloaded, or rings the alert of the offload.
+  bool _isToOffload(OcptMediaCardState state) =>
+      state.status == OcptMediaCardStatus.toOffload || alertingCardIds.contains(state.card.id);
 }

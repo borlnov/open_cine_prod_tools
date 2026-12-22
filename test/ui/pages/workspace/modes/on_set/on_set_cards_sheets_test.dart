@@ -191,6 +191,35 @@ void main() {
       expect(triangle.color, Theme.of(context).colorScheme.error);
     });
 
+    testWidgets('says a card in its device that rings the alert is to be offloaded, in order', (
+      tester,
+    ) async {
+      await _mount(
+        tester,
+        list(
+          states: [
+            _state('Card 1', OcptMediaCardStatus.singleCopy, reel: _reel('A001', copies: 1)),
+            _state('Card 2', OcptMediaCardStatus.inDevice, reel: _reel('A002')),
+            _state('Card 3', OcptMediaCardStatus.toOffload, reel: _reel('A003')),
+          ],
+          alertingCardIds: const {'Card 2'},
+        ),
+      );
+      final tr = Tr.of(tester.element(find.byType(OcptOnSetCardsSheet)));
+
+      final order = [
+        for (final text in tester.widgetList<Text>(find.byType(Text)))
+          if ((text.data ?? '').startsWith('Card ')) text.data,
+      ];
+      expect(order, ['Card 2', 'Card 3', 'Card 1']);
+      expect(
+        find.text(
+          tr.onSetCardsStateLine(tr.onSetCardsReasonToOffload, tr.onSetCardsReelWord('A002')),
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('marks the first two states with a triangle and none is ever green', (
       tester,
     ) async {

@@ -16,13 +16,13 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_day_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_strip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_line.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_frame.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_card_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
-
 import 'on_set_scenarios_test_doubles.dart';
 
 /// The first of the days far in the future: the mode opens on it.
@@ -481,6 +481,91 @@ void main() {
 
       expect(find.text(tr.onSetCardsFormatted), findsOneWidget);
       expect(find.text(tr.onSetCardsNotFormatted(tr.onSetCardsReelWord('A001'))), findsOneWidget);
+    });
+  });
+
+  group('one card still in its device at the end of the day', () {
+    /// Seed one shot with a camera card and a recorder card each in its device, then validate
+    /// the last shot of the day.
+    Future<void> seedEndOfDay(WidgetTester tester, OcptOnSetRole role) async {
+      await open(tester, role: role, cardCount: 1, shotCount: 1, mount: false);
+      final cards = harness.projectsManager.onSetMediaCardsService;
+      await harness.projectsManager.onSetMediaService
+          .createRecorder(
+            database: harness.database,
+            takeId: (await harness.readTakes()).single.id,
+            label: 'Son',
+            slateCode: 'S',
+          )
+          .okOrFail;
+      await cards
+          .createCard(
+            database: harness.database,
+            kind: OcptRecordingDeviceKind.soundRecorder,
+            label: 'Card S1',
+          )
+          .okOrFail;
+      final media = await readMedia();
+      await cards
+          .putCardInDevice(
+            database: harness.database,
+            takeId: (await harness.readTakes()).single.id,
+            deviceId: media.devices
+                .firstWhere((device) => device.kind == OcptRecordingDeviceKind.soundRecorder)
+                .id,
+            cardId: media.cards.firstWhere((card) => card.label == 'Card S1').id,
+            reelLabel: '261208',
+          )
+          .okOrFail;
+      await harness.mount(tester);
+    }
+
+    testWidgets('is the same story for the alert, the picture row and the sound row', (
+      tester,
+    ) async {
+      await seedEndOfDay(tester, OcptOnSetRole.scriptSupervisor);
+      final tr = harness.trOf(tester);
+      await harness.tap(tester, find.text(tr.onSetValidateShot));
+      await harness.pumpUntil(
+        tester,
+        () => find.text(tr.onSetCardsAlertEndOfDay(2)).evaluate().isNotEmpty,
+      );
+      expect(find.text(tr.onSetCardsAlertEndOfDay(2)), findsOneWidget);
+
+      // The same cards, the same day, read by the other trades: both rows count what the alert does.
+      for (final (role, kind) in [
+        (OcptOnSetRole.cinematographer, 'Card 1'),
+        (OcptOnSetRole.sound, 'Card S1'),
+      ]) {
+        await harness.propertiesManager.onSetRole.store(role);
+        await tester.pumpWidget(const SizedBox());
+        await harness.mount(tester);
+        final row = find.widgetWithText(OutlinedButton, tr.onSetCardsRowToOffload(1));
+        expect(row, findsOneWidget, reason: 'the row of $role counts the card of $kind');
+        final icon = tester.widget<Icon>(
+          find.descendant(of: row, matching: find.byIcon(Icons.warning_amber_rounded)),
+        );
+        expect(icon.color, Theme.of(tester.element(row)).colorScheme.error);
+
+        await tester.ensureVisible(row);
+        await harness.tap(tester, row);
+        expect(find.text(kind), findsOneWidget);
+        final listRow = find.ancestor(of: find.text(kind), matching: find.byType(OcptOnSetListRow));
+        expect(
+          find.descendant(of: listRow, matching: find.textContaining(tr.onSetCardsReasonToOffload)),
+          findsOneWidget,
+          reason: 'the card in its device says it is to be offloaded',
+        );
+        expect(
+          find.descendant(of: listRow, matching: find.byIcon(Icons.warning_amber_rounded)),
+          findsOneWidget,
+        );
+      }
+
+      await harness.propertiesManager.onSetRole.store(OcptOnSetRole.production);
+      await tester.pumpWidget(const SizedBox());
+      await harness.mount(tester);
+      expect(find.text(tr.onSetCardsProductionRow(2)), findsOneWidget);
     });
   });
 
