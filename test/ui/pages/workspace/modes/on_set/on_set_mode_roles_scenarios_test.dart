@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
@@ -12,7 +13,10 @@ import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bottom_bar.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_cinematographer_body.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_control.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_strip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_new_shot_sheet.dart';
@@ -69,6 +73,8 @@ void main() {
     List<String> tagKeys = const [],
     int panels = 0,
     String plannedLens = '',
+    bool isWithoutSound = false,
+    bool isWithoutCamera = false,
   }) async {
     await harness.propertiesManager.onSetRole.store(role);
     final shotIds = await harness.seedShots(shotCount);
@@ -88,6 +94,26 @@ void main() {
               choice: OcptTakeTagChoice.phrase(ocptTakeTagPhraseOf(key)!),
             )
             .okOrFail;
+      }
+      if (isWithoutSound) {
+        await harness.projectsManager.onSetMediaService
+            .setTakeHasSound(
+              database: harness.database,
+              takeId: takeId,
+              hasSound: false,
+              slateCode: '1A',
+            )
+            .okOrFail;
+      }
+      if (isWithoutCamera) {
+        final media = await harness.projectsManager.onSetMediaService
+            .loadMedia(database: harness.database)
+            .valueOrFail;
+        for (final camera in media.camerasOf(takeId)) {
+          await harness.projectsManager.onSetMediaService
+              .removeFromTake(database: harness.database, takeId: takeId, deviceId: camera.id)
+              .okOrFail;
+        }
       }
       for (var camera = 1; camera < cameras; camera++) {
         await harness.projectsManager.onSetMediaService
@@ -270,6 +296,80 @@ void main() {
         (await readLines()).where((line) => line.deviceId == cameraId).map((line) => line.lens),
         ['35 mm', '35 mm'],
       );
+      await harness.mount(tester);
+      await harness.pumpUntil(tester, () => find.text(tr.onSetTakeTitle(2)).evaluate().isNotEmpty);
+      expect(find.text('35 mm'), findsOneWidget);
+    });
+
+    testWidgets('proposes the lenses already typed, and a touch on one writes it', (tester) async {
+      await open(tester, role: OcptOnSetRole.cinematographer, plannedLens: '50 mm');
+      final tr = harness.trOf(tester);
+      final cameraId =
+          (await harness.projectsManager.onSetMediaService
+                  .loadMedia(database: harness.database)
+                  .valueOrFail)
+              .devices
+              .firstWhere((device) => device.kind == OcptRecordingDeviceKind.camera)
+              .id;
+
+      await harness.tap(tester, find.text(tr.onSetStripLensPlanned('50 mm')));
+      await tester.enterText(find.byType(TextField), '35 mm');
+      await tester.tap(find.text(tr.onSetSaveAction));
+      await harness.pumpUntil(tester, () => find.textContaining('35 mm').evaluate().isNotEmpty);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      final modeState = tester
+          .element(find.byType(OcptOnSetCinematographerBody))
+          .read<OcptOnSetBloc>()
+          .state;
+      expect(modeState.knownLenses, ['35 mm', '50 mm']);
+
+      // The chips are the lenses of the project: the one mounted, then the one only planned.
+      await harness.tap(tester, find.textContaining('35 mm'));
+      final chips = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(OcptOnSetControl),
+      );
+      expect(chips, findsNWidgets(2));
+      expect(find.descendant(of: chips.last, matching: find.text('50 mm')), findsOneWidget);
+      await harness.tap(tester, chips.last);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+
+      expect(find.byType(AlertDialog), findsNothing);
+      final line = (await tester.runAsync(readLines))!
+          .singleWhere((line) => line.deviceId == cameraId);
+      expect(line.lens, '50 mm');
+    });
+
+    testWidgets('says without sound in the title of a take set without sound', (tester) async {
+      await open(tester, role: OcptOnSetRole.cinematographer, isWithoutSound: true);
+      final tr = harness.trOf(tester);
+      final suffix = tr.onSetRoleTakeWithoutSound('').trim();
+
+      expect(find.textContaining(suffix), findsOneWidget);
+    });
+
+    testWidgets('has a dashed row to add a camera when the take has none, opening the cameras', (
+      tester,
+    ) async {
+      await open(tester, role: OcptOnSetRole.cinematographer, isWithoutCamera: true);
+      final tr = harness.trOf(tester);
+
+      expect(find.byType(OcptOnSetDeviceStrip), findsNothing);
+      await harness.tap(tester, find.text(tr.onSetRoleNoCameraAdd));
+      expect(find.text(tr.onSetDevicesAddCamera), findsOneWidget);
+      expect(find.text(tr.onSetDevicesAddDevice), findsNothing);
+      await harness.tap(tester, find.text(tr.onSetDevicesAddCamera));
+
+      // It goes straight to the cameras, without asking whether it is a camera or a recorder.
+      expect(find.text(tr.onSetAddCameraTitle), findsOneWidget);
+      expect(find.text(tr.onSetAddDeviceRecorder), findsNothing);
+    });
+
+    testWidgets('has no row to add a camera when the take has one', (tester) async {
+      await open(tester, role: OcptOnSetRole.cinematographer);
+      final tr = harness.trOf(tester);
+
+      expect(find.text(tr.onSetRoleNoCameraAdd), findsNothing);
     });
 
     testWidgets(

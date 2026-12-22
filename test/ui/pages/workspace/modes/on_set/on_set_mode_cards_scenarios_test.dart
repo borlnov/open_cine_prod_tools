@@ -5,15 +5,21 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/ocpt_media_cards_summary.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_load.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
+import 'package:open_cine_prod_tools/types/ocpt_media_card_age.dart';
+import 'package:open_cine_prod_tools/types/ocpt_media_cards_summary_level.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_dashed_border.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_day_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_strip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_line.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_frame.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_card_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
 
@@ -152,6 +158,22 @@ void main() {
         find.text(ocptOnSetRoleLabel(tr, OcptOnSetRole.values.last)),
       );
       expect(option.dy, greaterThan(lastRole.dy));
+      // And it comes above the text size, which a scroll brings in sight.
+      await tester.scrollUntilVisible(
+        find.text(tr.onSetSheetTextSizeTitle),
+        100,
+        scrollable: find
+            .descendant(of: find.byType(OcptOnSetSheetFrame), matching: find.byType(Scrollable))
+            .first,
+      );
+      final optionAfter = tester.getTopLeft(
+        find.descendant(
+          of: find.byType(OcptOnSetDaySheet),
+          matching: find.text(tr.onSetCardsOptionOff),
+        ),
+      );
+      final textSize = tester.getTopLeft(find.text(tr.onSetSheetTextSizeTitle));
+      expect(optionAfter.dy, lessThan(textSize.dy));
     });
 
     testWidgets('ends the day sheet, opens its own sheet, and is written for the crew', (
@@ -215,6 +237,89 @@ void main() {
       await harness.tap(tester, find.byTooltip(tr.onSetDeviceMenuTooltip).first);
       expect(find.text(tr.onSetDeviceMenuNewReel), findsOneWidget);
       expect(screenTexts(tester).where(_cardWords.hasMatch), isEmpty);
+    });
+  });
+
+  group('the cards row', () {
+    testWidgets('names the card and the reel of the camera on the equipment line', (tester) async {
+      await open(tester, cardCount: 2);
+
+      // Drawn or not, the card and the reel are named by the line.
+      final line = find.descendant(
+        of: find.byType(OcptOnSetDeviceStrip),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Tooltip && (widget.message ?? '').startsWith('Card 1, A001'),
+        ),
+      );
+      expect(line, findsOneWidget);
+    });
+
+    testWidgets('has a red triangle for a card to offload', (tester) async {
+      await open(tester, cardCount: 2, mount: false);
+      await leaveFirstCardToOffload();
+      await harness.mount(tester);
+      final tr = harness.trOf(tester);
+
+      final row = find.widgetWithText(OutlinedButton, tr.onSetCardsRowToOffload(1));
+      final icon = tester.widget<Icon>(
+        find.descendant(of: row, matching: find.byIcon(Icons.warning_amber_rounded)),
+      );
+      expect(icon.color, Theme.of(tester.element(row)).colorScheme.error);
+    });
+
+    testWidgets('has an amber triangle for a card on a single copy, and no green', (tester) async {
+      await open(tester, cardCount: 2, mount: false);
+      await leaveFirstCardToOffload();
+      final media = await readMedia();
+      await harness.projectsManager.onSetMediaCardsService
+          .markReelOffloaded(
+            database: harness.database,
+            reelId: media.loads.firstWhere((load) => load.label == 'A001').id,
+            offloadedBy: '',
+          )
+          .okOrFail;
+      await harness.mount(tester);
+      final tr = harness.trOf(tester);
+
+      final row = find.widgetWithText(OutlinedButton, tr.onSetCardsRowSingleCopy(1));
+      final icon = tester.widget<Icon>(
+        find.descendant(of: row, matching: find.byIcon(Icons.warning_amber_rounded)),
+      );
+      expect(icon.color, ocptWarningColor(tester.element(row)));
+    });
+
+    testWidgets('has no triangle when nothing is to offload', (tester) async {
+      await open(tester, cardCount: 2);
+      final tr = harness.trOf(tester);
+
+      final row = find.widgetWithText(OutlinedButton, tr.onSetCardsRowQuiet);
+      expect(row, findsOneWidget);
+      expect(
+        find.descendant(of: row, matching: find.byIcon(Icons.warning_amber_rounded)),
+        findsNothing,
+      );
+    });
+
+    test('says each state in its own words', () async {
+      final tr = await Tr.delegate.load(const Locale('en', 'GB'));
+      String say(OcptMediaCardsSummaryLevel level, int count, [OcptMediaCardAge? age]) =>
+          ocptOnSetCardsSummaryTextOf(
+            tr,
+            OcptMediaCardsSummary(level: level, count: count, age: age),
+          );
+
+      expect(say(OcptMediaCardsSummaryLevel.none, 0), 'Cards · none declared');
+      expect(say(OcptMediaCardsSummaryLevel.quiet, 0), 'Cards · nothing to offload');
+      expect(say(OcptMediaCardsSummaryLevel.toOffload, 2), '2 cards to offload');
+      expect(
+        say(OcptMediaCardsSummaryLevel.toOffload, 1, OcptMediaCardAge.yesterday),
+        '1 card from yesterday to offload',
+      );
+      expect(
+        say(OcptMediaCardsSummaryLevel.toOffload, 3, OcptMediaCardAge.earlier),
+        '3 cards to offload, some from a past day',
+      );
+      expect(say(OcptMediaCardsSummaryLevel.singleCopy, 1), '1 card with a single copy');
     });
   });
 
