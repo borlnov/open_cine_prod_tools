@@ -208,13 +208,13 @@ class _HomeView extends StatelessWidget {
   /// open that finishes bringing it in.
   ///
   /// The dialog is shown **before** the open, on purpose: it is a modal, and it would be gone with
-  /// the page once the workspace is pushed. The folder the project file was written to is named in a
-  /// notice the bloc raises once the project is open, after the migration question a project of an
-  /// older format asks first, and which the app's one root messenger carries over to the
-  /// workspace's own scaffold when it is pushed. The open reuses
-  /// the very same compatibility gate every other door into a project file goes through: a package
-  /// built by an older build lands as files here and *then* asks its migration question, exactly as
-  /// tapping a recent project card would.
+  /// the page once the workspace is pushed. The folder the project file was written to is named
+  /// in a notice the bloc raises once the project is open, after the migration question a project
+  /// of an older format asks first, and which the app's one root messenger carries over to the
+  /// workspace's own scaffold when it is pushed. The open reuses the very same compatibility gate
+  /// every other door into a project file goes through: a package built by an older build lands as
+  /// files here and *then* asks its migration question, exactly as tapping a recent project card
+  /// would.
   Future<void> _landImportedPackage(
     BuildContext context,
     OcptProjectPackageImportReport report,

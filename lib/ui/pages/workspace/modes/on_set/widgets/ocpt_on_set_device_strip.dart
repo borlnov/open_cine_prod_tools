@@ -224,6 +224,17 @@ class OcptOnSetDeviceStrip extends StatelessWidget {
     return (mainText, full);
   }
 
+  /// Get the words naming the card and the reel (or the folder) whether they are shown or not.
+  String _supportNamesOf(Tr tr) {
+    final reel = reelLabel;
+    final card = cardLabel;
+    final main = reel == null || reel.isEmpty
+        ? null
+        : (kind == OcptRecordingDeviceKind.camera ? reel : tr.onSetRecorderFolder(reel));
+
+    return [if (card != null && card.isNotEmpty) card, ?main].join(', ');
+  }
+
   /// Get the span the lens control draws: the lens, then the planned one in grey when it differs.
   static TextSpan _lensSpanOf({
     required TextStyle ambient,
@@ -243,17 +254,6 @@ class OcptOnSetDeviceStrip extends StatelessWidget {
         ),
     ],
   );
-
-  /// Get the words naming the card and the reel (or the folder) whether they are shown or not.
-  String _supportNamesOf(Tr tr) {
-    final reel = reelLabel;
-    final card = cardLabel;
-    final main = reel == null || reel.isEmpty
-        ? null
-        : (kind == OcptRecordingDeviceKind.camera ? reel : tr.onSetRecorderFolder(reel));
-
-    return [if (card != null && card.isNotEmpty) card, ?main].join(', ');
-  }
 }
 
 /// The control of the lens, or its plain text when it is withheld.
