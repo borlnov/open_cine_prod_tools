@@ -3,12 +3,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_relay_remote_storage.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_transfer_failure.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 
@@ -155,6 +158,45 @@ void main() {
       expect(storage.putCounts[photo.imageDigest], 1);
       expect(storage.putCounts[photo.thumbnailDigest], 1);
     });
+  });
+
+  group('over a transport whose connection is cut', () {
+    test('an upload that never settles is resent once by the catch-up that follows', () async {
+      final photo = TestPhoto('a1', 'cuff');
+      await device.addPhoto(photo);
+      final hanging = _HangingPutClient();
+      final healthy = _BlobRelayClient();
+      final clients = [hanging, healthy];
+      final relay = _SilentRelayStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: Uri.https('relay.example.org'),
+        projectId: 'project-1',
+        token: 'token',
+        buildOwnedHttpClient: () => clients.removeAt(0),
+      );
+      addTearDown(relay.dispose);
+      final service = OcptAssetTransferService(
+        logger: const SilentLogger(),
+        database: device.database,
+        projectFilePath: device.projectFilePath,
+        storage: relay,
+        retryDelays: _retryDelays,
+      );
+      services.add(service);
+      service.start();
+
+      final adding = service.noteAssetAdded('a1');
+      await hanging.uploading.future;
+      relay.reconnectEventsSocket();
+      await adding;
+      expect(healthy.stored, isNot(contains(photo.thumbnailDigest)));
+
+      await service.catchUp();
+
+      expect(healthy.stored.keys, containsAll([photo.imageDigest, photo.thumbnailDigest]));
+      expect(healthy.putCounts[photo.thumbnailDigest], 1);
+      expect(healthy.putCounts[photo.imageDigest], 1);
+    }, timeout: const Timeout(Duration(seconds: 10)));
   });
 
   group('on receive', () {
@@ -349,5 +391,68 @@ void main() {
     await device.database.close();
     await service.catchUp();
     await service.noteAssetAdded('a1');
+  });
+}
+
+/// An HTTP client whose uploads never settle by themselves.
+class _HangingPutClient extends http.BaseClient {
+  /// Completes when the first upload was sent.
+  final Completer<void> uploading = Completer<void>();
+
+  /// Hang on a put, answer nothing else.
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    if (request.method == 'PUT') {
+      if (!uploading.isCompleted) {
+        uploading.complete();
+      }
+
+      return Completer<http.StreamedResponse>().future;
+    }
+
+    return Future.value(http.StreamedResponse(Stream.value(utf8.encode('[]')), 200));
+  }
+}
+
+/// An HTTP client standing for a relay that keeps the blobs it is sent.
+class _BlobRelayClient extends http.BaseClient {
+  /// The blobs held, by id.
+  final Map<String, List<int>> stored = {};
+
+  /// How many times each blob was sent, by id.
+  final Map<String, int> putCounts = {};
+
+  /// Keep the blob of a put, list the ids on a get.
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (request.method == 'PUT') {
+      final id = request.url.pathSegments.last;
+      putCounts[id] = (putCounts[id] ?? 0) + 1;
+      stored[id] = await request.finalize().expand((chunk) => chunk).toList();
+
+      return http.StreamedResponse(const Stream.empty(), 200);
+    }
+
+    return http.StreamedResponse(Stream.value(utf8.encode(jsonEncode(stored.keys.toList()))), 200);
+  }
+}
+
+/// A relay transport that opens no socket.
+class _SilentRelayStorage extends OcptRelayRemoteStorage {
+  /// Emit nothing, opening no socket.
+  @override
+  Stream<void> get newWorkStream => const Stream.empty();
+
+  /// Emit nothing, opening no socket.
+  @override
+  Stream<String> get presenceStream => const Stream.empty();
+
+  /// Class constructor
+  _SilentRelayStorage({
+    required super.logger,
+    required super.relayBaseUri,
+    required super.projectId,
+    required super.token,
+    required super.buildOwnedHttpClient,
   });
 }

@@ -14,6 +14,7 @@ import 'package:http/testing.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_relay_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_transport_failure.dart';
+import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:stream_channel/stream_channel.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
@@ -446,6 +447,73 @@ void main() {
     }, timeout: const Timeout(Duration(seconds: 5)));
   });
 
+  group('a request that never settles', () {
+    test(
+      'ends as unreachable when the transport is reconnected, over a client that hangs',
+      () async {
+        final hanging = _HangingClient();
+        final storage = OcptRelayRemoteStorage(
+          logger: const SilentLogger(),
+          relayBaseUri: relayBaseUri,
+          projectId: projectId,
+          token: token,
+          buildOwnedHttpClient: () => hanging,
+        );
+        addTearDown(storage.dispose);
+
+        final sent = storage.putBlob('blob-1', Uint8List.fromList([1, 2, 3]));
+        final readSince = storage.readSince(OcptSequenceNumber.zero);
+        await hanging.requested.future;
+        storage.reconnectEventsSocket();
+
+        expect((await sent).status, OcptBlobStatus.unreachable);
+        expect((await readSince).status, OcptRemoteStorageStatus.unreachable);
+      },
+      timeout: const Timeout(Duration(seconds: 5)),
+    );
+
+    test('is given up on after the blob time limit, for a blob call only', () async {
+      final hanging = _HangingClient();
+      final storage = OcptRelayRemoteStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: relayBaseUri,
+        projectId: projectId,
+        token: token,
+        buildOwnedHttpClient: () => hanging,
+        blobTimeout: const Duration(milliseconds: 20),
+      );
+      addTearDown(storage.dispose);
+
+      final listed = await storage.listBlobs();
+      expect(listed.status, OcptBlobStatus.unreachable);
+
+      var settled = false;
+      unawaited(storage.readSince(OcptSequenceNumber.zero).then((_) => settled = true));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(settled, isFalse);
+    }, timeout: const Timeout(Duration(seconds: 5)));
+
+    test('a client handed in keeps its requests when the transport is reconnected', () async {
+      final hanging = _HangingClient();
+      final storage = OcptRelayRemoteStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: relayBaseUri,
+        projectId: projectId,
+        token: token,
+        httpClient: hanging,
+      );
+      addTearDown(storage.dispose);
+
+      var settled = false;
+      unawaited(storage.listBlobs().then((_) => settled = true));
+      await hanging.requested.future;
+      storage.reconnectEventsSocket();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      expect(settled, isFalse);
+    }, timeout: const Timeout(Duration(seconds: 5)));
+  });
+
   group('reconnectEventsSocket', () {
     test('replaces the client it owns, closing the old one, and leaves a handed-in one', () async {
       final built = <_TrackedClient>[];
@@ -801,4 +869,20 @@ class _TrackedClient extends http.BaseClient {
   /// Note the client is closed.
   @override
   void close() => isClosed = true;
+}
+
+/// An HTTP client whose requests never answer by themselves.
+class _HangingClient extends http.BaseClient {
+  /// Completes when the first request was sent.
+  final Completer<void> requested = Completer<void>();
+
+  /// Never answer, only note the request.
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    if (!requested.isCompleted) {
+      requested.complete();
+    }
+
+    return Completer<http.StreamedResponse>().future;
+  }
 }

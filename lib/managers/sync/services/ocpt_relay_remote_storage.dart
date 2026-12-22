@@ -64,6 +64,11 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
   /// and to the `events` WebSocket alike.
   static const connectionTimeout = Duration(seconds: 10);
 
+  /// How long a blob request (get, put, list or head) may stay unanswered before it is given up on
+  /// and answered as unreachable, so that a relay gone silent cannot block the transfers for ever.
+  /// The changeset calls carry no such limit: a snapshot may legitimately take long.
+  static const defaultBlobTimeout = Duration(minutes: 5);
+
   /// The name of the HTTP header carrying the bearer token.
   static const _authorizationHeader = 'Authorization';
 
@@ -124,6 +129,14 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
   /// so must close it itself from [dispose] rather than leaving that to whoever owns the client it
   /// was given.
   final bool _ownsHttpClient;
+
+  /// How long a blob request may stay unanswered.
+  final Duration _blobTimeout;
+
+  /// Completes when the client of the current generation is retired by [reconnectEventsSocket]: a
+  /// request sent with it ends at once as unreachable, since closing a client by force does not
+  /// end a request over TLS until its write buffer drains. Never completes for a client handed in.
+  Completer<void> _retired = Completer<void>();
 
   /// Builds the client this transport owns when none was handed in.
   final http.Client Function() _buildOwnedHttpClient;
@@ -211,7 +224,8 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
   /// its default is a sensible value for a real relay, and a test passes a short one so a
   /// regression in the reconnect path fails fast instead of timing out. [buildOwnedHttpClient]
   /// builds the client this transport owns when [httpClient] is null, and again each time
-  /// [reconnectEventsSocket] replaces it.
+  /// [reconnectEventsSocket] replaces it. `blobTimeout` is how long a blob request may stay
+  /// unanswered.
   OcptRelayRemoteStorage({
     required super.logger,
     required this.relayBaseUri,
@@ -222,6 +236,7 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     http.Client Function()? buildOwnedHttpClient,
     OcptWebSocketConnector? webSocketConnector,
     this.reconnectDelay = const Duration(seconds: 2),
+    this._blobTimeout = defaultBlobTimeout,
   }) : _socketWanted = false,
        _buildOwnedHttpClient = buildOwnedHttpClient ?? (() => IOClient(buildDefaultHttpClient())),
        _httpClient =
@@ -413,6 +428,9 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     if (_ownsHttpClient) {
       final stale = _httpClient;
       _httpClient = _buildOwnedHttpClient();
+      final retired = _retired;
+      _retired = Completer<void>();
+      retired.complete();
       stale.close();
     }
 
@@ -578,7 +596,7 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
   ) async {
     ResultWithStatus<OcptRemoteStorageStatus, T> result;
     try {
-      result = await call();
+      result = await _untilRetired(call());
     } catch (error, stackTrace) {
       result = ResultWithStatus(
         status: OcptRemoteStorageStatus.unreachable,
@@ -589,6 +607,18 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     return result;
   }
 
+  /// Wait for [request], sent with the client of the current generation, or fail as soon as that
+  /// client is retired. What the abandoned request answers or throws later is ignored.
+  Future<R> _untilRetired<R>(Future<R> request) {
+    final retired = _retired;
+    unawaited(request.then<void>((_) {}, onError: (Object _) {}));
+
+    return Future.any([
+      request,
+      retired.future.then<R>((_) => throw const _OcptRequestCutException()),
+    ]);
+  }
+
   /// Run [call], answering [OcptBlobStatus.unreachable] with the failure it caught when it throws
   /// anything at all, as [_guarded] does for the changeset calls.
   Future<ResultWithStatus<OcptBlobStatus, T>> _guardedBlob<T>(
@@ -596,7 +626,7 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
   ) async {
     ResultWithStatus<OcptBlobStatus, T> result;
     try {
-      result = await call();
+      result = await _untilRetired(call()).timeout(_blobTimeout);
     } catch (error, stackTrace) {
       result = ResultWithStatus(
         status: OcptBlobStatus.unreachable,
@@ -700,4 +730,10 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
       _httpClient.close();
     }
   }
+}
+
+/// What a request fails with when the client it was sent with is retired before it answered.
+class _OcptRequestCutException implements Exception {
+  /// Class constructor
+  const _OcptRequestCutException();
 }
