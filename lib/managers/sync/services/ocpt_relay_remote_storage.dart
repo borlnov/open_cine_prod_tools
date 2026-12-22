@@ -388,17 +388,6 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     return ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: (descriptor, bytes));
   });
 
-  /// Mark the `events` socket as wanted and open it, unless it is open or waiting to reconnect.
-  void _startWatchingEvents() {
-    _socketWanted = true;
-    if (_activeSocket != null || _reconnectTimer != null) {
-      // Already connected, or already waiting on a scheduled reconnect: the other stream's
-      // listener started this, and a second connection attempt would only leak a socket.
-      return;
-    }
-    _connectEventsSocket();
-  }
-
   /// Drop the `events` socket, whatever state it is believed to be in, and open a new one at once.
   ///
   /// A socket that was open while the device slept is often half-open once it wakes: the stream
@@ -418,6 +407,17 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     _activeSocket = null;
     unawaited(subscription?.cancel());
     unawaited(socket?.sink.close());
+    _connectEventsSocket();
+  }
+
+  /// Mark the `events` socket as wanted and open it, unless it is open or waiting to reconnect.
+  void _startWatchingEvents() {
+    _socketWanted = true;
+    if (_activeSocket != null || _reconnectTimer != null) {
+      // Already connected, or already waiting on a scheduled reconnect: the other stream's
+      // listener started this, and a second connection attempt would only leak a socket.
+      return;
+    }
     _connectEventsSocket();
   }
 

@@ -305,8 +305,8 @@ class OcptProjectPackageService extends AbsOcptService {
   }
 
   /// Unpack [archive], already decoded out of the package at [packageFilePath], into a new folder
-  /// inside [parentDirectoryPath], or directly into [parentDirectoryPath] when it is an empty folder
-  /// already named after the project.
+  /// inside [parentDirectoryPath], or directly into it when it is an empty folder already named
+  /// after the project.
   ///
   /// Split out of [readPackage] so that every way out of the unpacking — the four refusals, the
   /// failures and the success alike — passes through the one place that closes the archive again.

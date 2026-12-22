@@ -371,58 +371,6 @@ class OcptSyncManager extends AbsWithLifeCycle {
     _logger.i("The sync manager started");
   }
 
-  /// Get the registered [AppLifeCycleManager], or null when there is none, as in a test that
-  /// registers no manager at all.
-  AppLifeCycleManager? _registeredLifeCycleManager() {
-    if (AbsGlobalManager.instance == null || !globalGetIt().isRegistered<AppLifeCycleManager>()) {
-      return null;
-    }
-
-    return globalGetIt().get<AppLifeCycleManager>();
-  }
-
-  /// Recover the running session when the app is back in the foreground after having been in the
-  /// background.
-  ///
-  /// A locked phone suspends the app: the relay's `events` socket then dies, often without ever
-  /// reporting it, and nothing but the session's own timer would notice. A mere `inactive`, which
-  /// a desktop emits on every window focus change, is not a return and leaves a healthy socket
-  /// alone.
-  void _onLifeCycleChanged(AppLifecycleState? lifeCycleState) {
-    switch (lifeCycleState) {
-      case AppLifecycleState.paused || AppLifecycleState.hidden:
-        _wasBackgrounded = true;
-      case AppLifecycleState.resumed:
-        if (_wasBackgrounded) {
-          _wasBackgrounded = false;
-          unawaited(_recoverSession());
-        }
-      case AppLifecycleState.inactive || AppLifecycleState.detached || null:
-        break;
-    }
-  }
-
-  /// Open the relay's events socket again, tell the peers this replica is back, then push and pull
-  /// at once. Does nothing when no session runs.
-  Future<void> _recoverSession() async {
-    final storage = _sessionStorage;
-    if (_syncSession == null || storage == null) {
-      return;
-    }
-
-    _logger.i("The app is back in the foreground, recovering the sync");
-    if (storage is OcptRelayRemoteStorage) {
-      storage.reconnectEventsSocket();
-    }
-    _presenceService?.beatNow();
-    try {
-      await syncNow();
-    } on Object catch (error, stackTrace) {
-      _logger.w("The sync on the app's return failed", null, stackTrace);
-      _logger.d("${error.runtimeType}");
-    }
-  }
-
   /// Open the relay transport [pairing] describes, for [projectId].
   ///
   /// [enrolmentSecret] is only ever needed the first time [projectId] is pushed to a relay that
@@ -1014,6 +962,58 @@ class OcptSyncManager extends AbsWithLifeCycle {
   /// every peer on the very next heartbeat rather than waiting for the current one to age. Does
   /// nothing when no presence service is running.
   void updatePresenceMode(OcptWorkspaceMode mode) => _presenceService?.updateMode(mode);
+
+  /// Get the registered [AppLifeCycleManager], or null when there is none, as in a test that
+  /// registers no manager at all.
+  AppLifeCycleManager? _registeredLifeCycleManager() {
+    if (AbsGlobalManager.instance == null || !globalGetIt().isRegistered<AppLifeCycleManager>()) {
+      return null;
+    }
+
+    return globalGetIt().get<AppLifeCycleManager>();
+  }
+
+  /// Recover the running session when the app is back in the foreground after having been in the
+  /// background.
+  ///
+  /// A locked phone suspends the app: the relay's `events` socket then dies, often without ever
+  /// reporting it, and nothing but the session's own timer would notice. A mere `inactive`, which
+  /// a desktop emits on every window focus change, is not a return and leaves a healthy socket
+  /// alone.
+  void _onLifeCycleChanged(AppLifecycleState? lifeCycleState) {
+    switch (lifeCycleState) {
+      case AppLifecycleState.paused || AppLifecycleState.hidden:
+        _wasBackgrounded = true;
+      case AppLifecycleState.resumed:
+        if (_wasBackgrounded) {
+          _wasBackgrounded = false;
+          unawaited(_recoverSession());
+        }
+      case AppLifecycleState.inactive || AppLifecycleState.detached || null:
+        break;
+    }
+  }
+
+  /// Open the relay's events socket again, tell the peers this replica is back, then push and pull
+  /// at once. Does nothing when no session runs.
+  Future<void> _recoverSession() async {
+    final storage = _sessionStorage;
+    if (_syncSession == null || storage == null) {
+      return;
+    }
+
+    _logger.i("The app is back in the foreground, recovering the sync");
+    if (storage is OcptRelayRemoteStorage) {
+      storage.reconnectEventsSocket();
+    }
+    _presenceService?.beatNow();
+    try {
+      await syncNow();
+    } on Object catch (error, stackTrace) {
+      _logger.w("The sync on the app's return failed", null, stackTrace);
+      _logger.d("${error.runtimeType}");
+    }
+  }
 
   /// Get the name this person gave this device, or null when they gave none.
   Future<String?> _loadDeviceName() =>

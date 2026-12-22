@@ -871,7 +871,7 @@ void main() {
       expect(File(p.join(importsParent.path, "evil.txt")).existsSync(), isFalse);
       expect(Directory(p.join(importsParent.path, "Les Vagues")).existsSync(), isFalse);
     });
-    test("a parent folder named after the project, empty, is filled directly, with no second folder inside it", () async {
+    test("an empty parent folder named after the project is filled directly", () async {
       await export();
       final named = Directory(p.join(importsParent.path, "Les Vagues"))..createSync();
 
@@ -887,21 +887,27 @@ void main() {
       expect(imported.value!.takenProjectFilePath, isNull);
     });
 
-    test("a parent folder named after the project that holds something gets the usual folder inside it", () async {
-      await export();
-      final named = Directory(p.join(importsParent.path, "Les Vagues"))..createSync();
-      File(p.join(named.path, "notes.txt")).writeAsStringSync("mine");
+    test(
+      "a parent folder named after the project that holds files gets the usual folder",
+      () async {
+        await export();
+        final named = Directory(p.join(importsParent.path, "Les Vagues"))..createSync();
+        File(p.join(named.path, "notes.txt")).writeAsStringSync("mine");
 
-      final imported = await service.readPackage(
-        packageFilePath: packagePath,
-        parentDirectoryPath: named.path,
-      );
+        final imported = await service.readPackage(
+          packageFilePath: packagePath,
+          parentDirectoryPath: named.path,
+        );
 
-      expect(imported.status, OcptProjectPackageStatus.ok);
-      expect(imported.value!.projectFilePath, p.join(named.path, "Les Vagues", "Les Vagues.ocpt"));
-    });
+        expect(imported.status, OcptProjectPackageStatus.ok);
+        expect(
+          imported.value!.projectFilePath,
+          p.join(named.path, "Les Vagues", "Les Vagues.ocpt"),
+        );
+      },
+    );
 
-    test("a failed import into a parent folder named after the project leaves the folder and removes only what it wrote", () async {
+    test("a failed import into a parent folder named for the project keeps that folder", () async {
       await export();
       final named = Directory(p.join(importsParent.path, "Les Vagues"))..createSync();
       final malicious = await repackagedWith(
