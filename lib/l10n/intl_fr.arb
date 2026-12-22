@@ -3181,7 +3181,6 @@
   "onSetCardsConfirmAction": "Remettre en service",
   "onSetCardsDeparture": "La {card} ({place}) part au déchargement.",
   "onSetCardsMenuChange": "Changer de carte",
-  "onSetCardsRow": "{count, plural, =0{Cartes} other{Cartes · {count} à décharger}}",
   "onSetCardsProductionRow": "{count, plural, =1{1 reel à décharger} other{{count} reels à décharger}}",
   "onSetCardsAlertYesterday": "{count, plural, =1{1 carte d'hier n'est pas déchargée} other{{count} cartes d'hier ne sont pas déchargées}}",
   "onSetCardsAlertEarlier": "{count, plural, =1{1 carte d'une journée passée n'est pas déchargée} other{{count} cartes d'une journée passée ne sont pas déchargées}}",
@@ -3286,7 +3285,7 @@
   "onSetHelpTakeTitleDirector": "Suivre une prise",
   "onSetHelpTakeBodyDirector": "Lancez le chrono avec le gros bouton. Les verdicts de la scripte, des caméras et du son s'affichent sous le nom de la prise, et vous cerclez celle que vous gardez. Validez ensuite le plan : vous pourrez encore le marquer à refaire.",
   "onSetHelpTakeTitleDevices": "Donner votre verdict",
-  "onSetHelpTakeBodyDevices": "Vous donnez votre verdict sur le fichier de chacun de vos appareils : {good}, {partly} ou {noGood}. Chronométrer et cercler les prises revient à la scripte et à la réalisation.",
+  "onSetHelpTakeBodyDevices": "Vous donnez votre verdict sur le fichier de chacun de vos appareils : {good}, {partly} ou {noGood}. Sous chaque appareil, une ligne dit ce qui est monté dessus : la focale d'une caméra, sa carte et son reel ou son dossier, et le numéro de fichier avec son cadenas. Touchez-la pour la changer ou la vérifier. Chronométrer et cercler les prises revient à la scripte et à la réalisation.",
   "onSetHelpTakeTitleTrades": "Photos et raccords",
   "onSetHelpTakeBodyTrades": "Votre rôle n'a pas de prise à juger. Le gros bouton prend une photo, et vous ajoutez des notes et des photos de raccord pour le plan.",
   "onSetHelpBarBody": "« {text} » affiche le texte du scénario, « {continuity} » les notes et les photos de raccord d'un plan à l'autre, « {takes} » le journal des prises et « {nextUp} » les plans à venir.",
@@ -3385,5 +3384,12 @@
   "onSetRoleTakeWithoutSound": "{title} · sans son",
   "onSetRoleNoCameraAdd": "Aucune caméra sur cette prise · Ajouter",
   "onSetDevicesOtherSound": "{count, plural, =0{Son} =1{Son · 1 enregistreur} other{Son · {count} enregistreurs}}",
-  "onSetDevicesOtherPicture": "{count, plural, =1{Image · 1 caméra} other{Image · {count} caméras}}"
+  "onSetDevicesOtherPicture": "{count, plural, =1{Image · 1 caméra} other{Image · {count} caméras}}",
+  "onSetCardsRowNone": "Cartes · aucune déclarée",
+  "onSetCardsRowQuiet": "Cartes · rien à décharger",
+  "onSetCardsRowToOffload": "{count, plural, =1{1 carte à décharger} other{{count} cartes à décharger}}",
+  "onSetCardsRowYesterday": "{count, plural, =1{1 carte d'hier à décharger} other{{count} cartes à décharger, dont d'hier}}",
+  "onSetCardsRowEarlier": "{count, plural, =1{1 carte d'une journée passée à décharger} other{{count} cartes à décharger, dont d'une journée passée}}",
+  "onSetCardsRowSingleCopy": "{count, plural, =1{1 carte en une seule copie} other{{count} cartes en une seule copie}}",
+  "onSetHelpDayBodyCards": "Pour noter vos cartes et leurs déchargements, allumez le suivi des cartes dans cette même feuille."
 }

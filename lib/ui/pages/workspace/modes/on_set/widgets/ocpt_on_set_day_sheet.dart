@@ -46,6 +46,10 @@ class OcptOnSetDaySheet extends StatelessWidget {
   /// Called to open the option tracking the offload of the cards, or null to leave the row out.
   final VoidCallback? onCardTrackingRequested;
 
+  /// Whether the card tracking row comes under the roles, where a role that notes its cards finds
+  /// it, instead of at the very end.
+  final bool isCardTrackingAfterRoles;
+
   /// Called when the sheet is closed.
   final VoidCallback onClosed;
 
@@ -61,6 +65,7 @@ class OcptOnSetDaySheet extends StatelessWidget {
     required this.onTextSizeSelected,
     required this.onClosed,
     this.isTrackingCards = false,
+    this.isCardTrackingAfterRoles = false,
     this.onCardTrackingRequested,
   });
 
@@ -70,6 +75,21 @@ class OcptOnSetDaySheet extends StatelessWidget {
     final tr = Tr.of(context);
     final theme = Theme.of(context);
     final dateFormat = DateFormat.MMMEd(Localizations.localeOf(context).toString());
+
+    final cardTrackingRow = [
+      if (onCardTrackingRequested != null)
+        SliverToBoxAdapter(
+          child: OcptOnSetListRow(
+            title: Text(
+              isTrackingCards ? tr.onSetCardsOptionOn : tr.onSetCardsOptionOff,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: onCardTrackingRequested,
+          ),
+        ),
+    ];
 
     return Column(
       children: [
@@ -125,6 +145,7 @@ class OcptOnSetDaySheet extends StatelessWidget {
                   );
                 },
               ),
+              if (isCardTrackingAfterRoles) ...cardTrackingRow,
               SliverToBoxAdapter(
                 child: _OcptOnSetSheetGroupTitle(
                   title: tr.onSetSheetTextSizeTitle,
@@ -140,18 +161,7 @@ class OcptOnSetDaySheet extends StatelessWidget {
                   ),
                 ),
               ),
-              if (onCardTrackingRequested != null)
-                SliverToBoxAdapter(
-                  child: OcptOnSetListRow(
-                    title: Text(
-                      isTrackingCards ? tr.onSetCardsOptionOn : tr.onSetCardsOptionOff,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: onCardTrackingRequested,
-                  ),
-                ),
+              if (!isCardTrackingAfterRoles) ...cardTrackingRow,
             ],
           ),
         ),

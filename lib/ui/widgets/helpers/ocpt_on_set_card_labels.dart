@@ -5,10 +5,13 @@
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_card_alert.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_card_state.dart';
+import 'package:open_cine_prod_tools/models/ocpt_media_cards_summary.dart';
 import 'package:open_cine_prod_tools/models/ocpt_media_load.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_media_card_rules.dart';
+import 'package:open_cine_prod_tools/types/ocpt_media_card_age.dart';
 import 'package:open_cine_prod_tools/types/ocpt_media_card_alert_level.dart';
 import 'package:open_cine_prod_tools/types/ocpt_media_card_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_media_cards_summary_level.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 
 /// Get the name of a reel inside a sentence: `reel A003` for a camera, `folder 261208` for the day
@@ -103,5 +106,22 @@ String ocptOnSetCardAlertTextOf(
       currentDate != null && ocptIsMediaCardAlertFromYesterday(alert, currentDate, dayDates)
           ? tr.onSetCardsAlertYesterday(count)
           : tr.onSetCardsAlertEarlier(count),
+  };
+}
+
+/// Get the phrase of the cards row of a trade: nothing declared, nothing to offload, how many are
+/// to offload (and from which day when it is not today), or how many are on a single copy.
+String ocptOnSetCardsSummaryTextOf(Tr tr, OcptMediaCardsSummary summary) {
+  final count = summary.count;
+
+  return switch (summary.level) {
+    OcptMediaCardsSummaryLevel.none => tr.onSetCardsRowNone,
+    OcptMediaCardsSummaryLevel.quiet => tr.onSetCardsRowQuiet,
+    OcptMediaCardsSummaryLevel.singleCopy => tr.onSetCardsRowSingleCopy(count),
+    OcptMediaCardsSummaryLevel.toOffload => switch (summary.age) {
+      OcptMediaCardAge.yesterday => tr.onSetCardsRowYesterday(count),
+      OcptMediaCardAge.earlier => tr.onSetCardsRowEarlier(count),
+      null => tr.onSetCardsRowToOffload(count),
+    },
   };
 }

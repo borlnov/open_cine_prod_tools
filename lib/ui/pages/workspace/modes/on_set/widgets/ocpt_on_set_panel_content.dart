@@ -5,6 +5,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_photos_bloc.dart';
@@ -75,6 +76,8 @@ class OcptOnSetPanelContent extends StatelessWidget {
         onRoleSelected: (role) => modeBloc.add(OcptOnSetRoleSelectedEvent(role: role)),
         onTextSizeSelected: (size) => modeBloc.add(OcptOnSetTextSizeSelectedEvent(textSize: size)),
         isTrackingCards: state.tracksMediaOffload,
+        isCardTrackingAfterRoles:
+            state.role == OcptOnSetRole.cinematographer || state.role == OcptOnSetRole.sound,
         onCardTrackingRequested: () =>
             modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.cardTracking)),
         onClosed: () => modeBloc.add(const OcptOnSetPanelClosedEvent()),

@@ -132,7 +132,9 @@ List<OcptModeHelpPage> ocptOnSetHelpPagesOf(
     page(
       OcptOnSetHelpDayDrawing(dayNumber: dayNumber, role: role, textSize: textSize),
       tr.onSetHelpDayTitle,
-      tr.onSetHelpDayBody,
+      kind == OcptOnSetHelpKind.devices
+          ? "${tr.onSetHelpDayBody} ${tr.onSetHelpDayBodyCards}"
+          : tr.onSetHelpDayBody,
     ),
   ];
 }

@@ -153,6 +153,22 @@ void main() {
       expect(takes.single.verdict, OcptTakeVerdict.good);
     });
 
+    testWidgets("is written by the lens the cinematographer types on it", (tester) async {
+      await open(tester, role: OcptOnSetRole.cinematographer);
+      final tr = harness.trOf(tester);
+      await until(tester, () => find.text(tr.onSetStripLensEmpty).evaluate().isNotEmpty);
+      expect(await harness.readTakes(), isEmpty);
+
+      await harness.tap(tester, find.text(tr.onSetStripLensEmpty).first);
+      await tester.enterText(find.byType(TextField), '50 mm');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(tr.onSetSaveAction));
+      await until(tester, () => find.text('50 mm').evaluate().isNotEmpty);
+
+      expect(await harness.readTakes(), hasLength(1));
+      expect(find.text('50 mm'), findsWidgets);
+    });
+
     for (final role in [
       OcptOnSetRole.director,
       OcptOnSetRole.cinematographer,

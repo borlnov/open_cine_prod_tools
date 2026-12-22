@@ -23991,17 +23991,6 @@
     "type": "text",
     "placeholders": {}
   },
-  "onSetCardsRow": "{count, plural, =0{Cards} other{Cards · {count} to offload}}",
-  "@onSetCardsRow": {
-    "description": "Row of the camera and sound bodies opening the cards, with how many are to be offloaded",
-    "context": "Body of the on-set mode",
-    "type": "text",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "onSetCardsProductionRow": "{count, plural, =1{1 reel to offload} other{{count} reels to offload}}",
   "@onSetCardsProductionRow": {
     "description": "Alert row of the production body opening the list of the cards",
@@ -24805,7 +24794,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "onSetHelpTakeBodyDevices": "You give your verdict on the file of each of your devices: {good}, {partly} or {noGood}. Timing and circling the takes are for the script supervisor and the director.",
+  "onSetHelpTakeBodyDevices": "You give your verdict on the file of each of your devices: {good}, {partly} or {noGood}. Under each device, a line says what is mounted on it: the lens of a camera, its card and reel or its folder, and the file number with its lock. Touch it to change or check it. Timing and circling the takes are for the script supervisor and the director.",
   "@onSetHelpTakeBodyDevices": {
     "description": "Text of the second page of the on-set help, for the director of photography and the sound",
     "context": "Help of the on-set mode",
@@ -25766,5 +25755,70 @@
         "type": "int"
       }
     }
+  },
+  "onSetCardsRowNone": "Cards · none declared",
+  "@onSetCardsRowNone": {
+    "description": "Row of the director of photography or the sound body when the trade has no card declared",
+    "context": "Cards row of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsRowQuiet": "Cards · nothing to offload",
+  "@onSetCardsRowQuiet": {
+    "description": "Row of the director of photography or the sound body when no card is to be offloaded",
+    "context": "Cards row of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCardsRowToOffload": "{count, plural, =1{1 card to offload} other{{count} cards to offload}}",
+  "@onSetCardsRowToOffload": {
+    "description": "Cards row: how many cards are to be offloaded",
+    "context": "Cards row of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetCardsRowYesterday": "{count, plural, =1{1 card from yesterday to offload} other{{count} cards to offload, some from yesterday}}",
+  "@onSetCardsRowYesterday": {
+    "description": "Cards row: cards to offload, the oldest opened the day before",
+    "context": "Cards row of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetCardsRowEarlier": "{count, plural, =1{1 card from a past day to offload} other{{count} cards to offload, some from a past day}}",
+  "@onSetCardsRowEarlier": {
+    "description": "Cards row: cards to offload, the oldest opened on an earlier day",
+    "context": "Cards row of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetCardsRowSingleCopy": "{count, plural, =1{1 card with a single copy} other{{count} cards with a single copy}}",
+  "@onSetCardsRowSingleCopy": {
+    "description": "Cards row: cards offloaded on a single copy",
+    "context": "Cards row of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSetHelpDayBodyCards": "To note your cards and their offloads, turn on card tracking in that same sheet.",
+  "@onSetHelpDayBodyCards": {
+    "description": "Help sentence of the day sheet page, for the director of photography and the sound mixer",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {}
   }
 }

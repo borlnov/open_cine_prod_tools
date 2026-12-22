@@ -122,6 +122,12 @@ void main() {
           findsOneWidget,
         );
         await harness.tap(tester, next);
+
+        // Page 4, the day: the sentence about the cards is for the roles that note their own.
+        expect(
+          find.descendant(of: dialog, matching: find.textContaining(tr.onSetHelpDayBodyCards)),
+          kind == OcptOnSetHelpKind.devices ? findsOneWidget : findsNothing,
+        );
         await harness.tap(tester, find.text(tr.modeHelpDoneAction));
         expect(tester.takeException(), isNull);
       });

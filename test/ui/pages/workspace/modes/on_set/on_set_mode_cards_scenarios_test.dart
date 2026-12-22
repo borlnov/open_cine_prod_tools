@@ -9,8 +9,11 @@ import 'package:open_cine_prod_tools/models/ocpt_media_load.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_dashed_border.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_day_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_line.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_frame.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
 
@@ -118,14 +121,51 @@ void main() {
   }
 
   group('the option', () {
+    testWidgets('is offered where the cards row stands, by a dashed row, to the roles with cards', (
+      tester,
+    ) async {
+      await open(tester, tracks: false);
+      final tr = harness.trOf(tester);
+      final row = find.widgetWithText(OutlinedButton, tr.onSetCardsOptionOff);
+
+      expect(row, findsOneWidget);
+      expect(find.byType(OcptOnSetDashedBorder), findsWidgets);
+      await harness.tap(tester, row);
+
+      expect(find.text(tr.onSetCardsOptionTitle), findsOneWidget);
+    });
+
+    testWidgets('comes under the roles in the day sheet of a role that notes its cards', (
+      tester,
+    ) async {
+      await open(tester, tracks: false);
+      final tr = harness.trOf(tester);
+      await harness.tap(tester, find.byTooltip(tr.onSetDayChipTooltip));
+
+      final option = tester.getTopLeft(
+        find.descendant(
+          of: find.byType(OcptOnSetDaySheet),
+          matching: find.text(tr.onSetCardsOptionOff),
+        ),
+      );
+      final lastRole = tester.getTopLeft(
+        find.text(ocptOnSetRoleLabel(tr, OcptOnSetRole.values.last)),
+      );
+      expect(option.dy, greaterThan(lastRole.dy));
+    });
+
     testWidgets('ends the day sheet, opens its own sheet, and is written for the crew', (
       tester,
     ) async {
       await open(tester, tracks: false);
       final tr = await openDaySheet(tester);
 
-      expect(find.text(tr.onSetCardsOptionOff), findsOneWidget);
-      await harness.tap(tester, find.text(tr.onSetCardsOptionOff));
+      final inSheet = find.descendant(
+        of: find.byType(OcptOnSetDaySheet),
+        matching: find.text(tr.onSetCardsOptionOff),
+      );
+      expect(inSheet, findsOneWidget);
+      await harness.tap(tester, inSheet);
 
       expect(find.text(tr.onSetCardsOptionTitle), findsOneWidget);
       expect(find.text(tr.onSetCardsOptionHint), findsOneWidget);
@@ -150,7 +190,13 @@ void main() {
       testWidgets('off, nothing names a card or an offload in the body of $role', (tester) async {
         await open(tester, role: role, tracks: false);
 
-        expect(screenTexts(tester).where(_cardWords.hasMatch), isEmpty);
+        // The two roles that note their cards offer the option, in a dashed row.
+        final tr = harness.trOf(tester);
+        final offersOption = role == OcptOnSetRole.cinematographer || role == OcptOnSetRole.sound;
+        expect(
+          screenTexts(tester).where(_cardWords.hasMatch),
+          offersOption ? [tr.onSetCardsOptionOff] : isEmpty,
+        );
       });
     }
 
@@ -179,7 +225,7 @@ void main() {
       await open(tester);
       final tr = harness.trOf(tester);
 
-      expect(find.text(tr.onSetCardsRow(0)), findsOneWidget);
+      expect(find.text(tr.onSetCardsRowNone), findsOneWidget);
     });
 
     testWidgets('say where each one stands, and the record notes an offload', (tester) async {
@@ -188,8 +234,8 @@ void main() {
       await harness.mount(tester);
       final tr = harness.trOf(tester);
 
-      expect(find.text(tr.onSetCardsRow(1)), findsOneWidget);
-      await harness.tap(tester, find.text(tr.onSetCardsRow(1)));
+      expect(find.text(tr.onSetCardsRowToOffload(1)), findsOneWidget);
+      await harness.tap(tester, find.text(tr.onSetCardsRowToOffload(1)));
 
       expect(find.text(tr.onSetCardsTitle), findsOneWidget);
       expect(find.text(tr.onSetCardsSegmentPicture), findsOneWidget);
@@ -206,7 +252,8 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+      // One in the list, and one in the row of the body under it.
+      expect(find.byIcon(Icons.warning_amber_rounded), findsNWidgets(2));
 
       await harness.tap(tester, find.text('Card 1'));
       expect(find.text(tr.onSetCardsActionOffloaded), findsOneWidget);
@@ -225,7 +272,7 @@ void main() {
     testWidgets('are added under a name no other card carries', (tester) async {
       await open(tester, cardCount: 2);
       final tr = harness.trOf(tester);
-      await harness.tap(tester, find.text(tr.onSetCardsRow(0)));
+      await harness.tap(tester, find.text(tr.onSetCardsRowQuiet));
 
       await harness.tap(tester, find.text(tr.onSetCardsAdd));
       expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Card 3');
@@ -256,7 +303,7 @@ void main() {
     ) async {
       await open(tester, cardCount: 2);
       final tr = harness.trOf(tester);
-      await harness.tap(tester, find.text(tr.onSetCardsRow(0)));
+      await harness.tap(tester, find.text(tr.onSetCardsRowQuiet));
 
       // Card 1 holds the reel of the take: no deletion offered.
       await harness.tap(tester, find.text('Card 1'));

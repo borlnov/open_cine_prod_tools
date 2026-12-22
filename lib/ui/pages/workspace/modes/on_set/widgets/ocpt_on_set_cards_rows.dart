@@ -7,17 +7,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_media_card_alert_level.dart';
+import 'package:open_cine_prod_tools/types/ocpt_media_cards_summary_level.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_cards_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_cards_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_role_parts.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_card_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
-/// The last row of the body of a role that notes its own cards (the director of photography, the
-/// sound): the cards of its kind and how many are to be offloaded. Nothing shows while the crew
-/// does not track its cards.
+/// The row of the body of a role that notes its own cards (the director of photography, the
+/// sound), under the devices: an icon and one phrase saying what the cards of its kind ask of the
+/// crew, opening their list. While the crew does not track its cards the row is a dashed one
+/// saying so, which opens the option (and nothing at all under a read-only preview).
 class OcptOnSetCardsRoleRow extends StatelessWidget {
   /// The mode's state.
   final OcptOnSetState state;
@@ -28,15 +33,37 @@ class OcptOnSetCardsRoleRow extends StatelessWidget {
   /// Class constructor
   const OcptOnSetCardsRoleRow({super.key, required this.state, required this.kind});
 
-  /// Build the row, or nothing when the cards are not tracked.
+  /// Build the row of the state of the cards, or the dashed row offering to track them.
   @override
   Widget build(BuildContext context) {
+    final tr = Tr.of(context);
     if (!state.tracksMediaOffload) {
-      return const SizedBox.shrink();
+      // The option writes: a read-only preview has no row to offer it.
+      if (state.isReadOnly) {
+        return const SizedBox.shrink();
+      }
+
+      return OcptOnSetRoleRow(
+        label: tr.onSetCardsOptionOff,
+        isDashed: true,
+        onPressed: () => context.read<OcptOnSetBloc>().add(
+          const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.cardTracking),
+        ),
+      );
     }
 
+    final summary = state.cardsSummaryOf(kind);
+    final theme = Theme.of(context);
+    final color = switch (summary.level) {
+      OcptMediaCardsSummaryLevel.toOffload => theme.colorScheme.error,
+      OcptMediaCardsSummaryLevel.singleCopy => ocptWarningColor(context),
+      _ => null,
+    };
+
     return OcptOnSetRoleRow(
-      label: Tr.of(context).onSetCardsRow(state.toOffloadCount(kind: kind)),
+      label: ocptOnSetCardsSummaryTextOf(tr, summary),
+      leading: color == null ? null : Icon(Icons.warning_amber_rounded, color: color),
+      borderColor: color,
       onPressed: () =>
           context.read<OcptOnSetCardsBloc>().add(OcptOnSetCardsOpenedEvent(kind: kind)),
     );
