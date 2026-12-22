@@ -201,10 +201,14 @@ are rows) and 0043 (files travel through the relay as blobs).
     device before it was offloaded is told once in a transient line (`Card 2 (reel A003) goes to
     the offload.`), in the devices sheet or in the list. The devices sheet's device card reads
     `Card 2 · Reel A003`.
-  - **The rows and the alert.** The bodies of the director of photography and of the sound end with
-    `Cards · 1 to offload` (`Cards` at zero, counting their own kind), each with a chevron icon,
-    present before the first take; the production body has `1 reel to offload` with a chevron icon
-    when any is to offload, over every kind, opening the list read only. The script supervisor and
+  - **The rows and the alert.** The bodies of the director of photography and of the sound carry the
+    cards row described above, under their devices and above the storyboard, present before the
+    first take. It counts as to offload a card still in its device in exactly the two cases of the
+    alert (its reel is of a day before the one followed, or of that day once its last shot is
+    validated), through the one predicate `ocptIsMediaCardAlerting`, and never otherwise during the
+    shoot; the list of the cards marks those cards with the red triangle too. The production body
+    has `1 reel to offload` with a chevron icon when any is to offload, over every kind, opening
+    the list read only. The script supervisor and
     the director get the alert as the first row of their body (`OcptOnSetCardAlertRow`, a triangle
     and one sentence from `ocptMediaCardAlert`: red `1 card from yesterday is not offloaded` — `from
     a past day` when a reel is older than the day before the day followed — or amber `2 cards to
@@ -358,7 +362,10 @@ are rows) and 0043 (files travel through the relay as blobs).
 - `OcptOnSetNewShotBloc` and `OcptOnSetShotSheetBloc` are the view blocs of the shot added on set
   and of the shot sheet, described under the take body below.
 - `OcptOnSetMediaBloc` is the view bloc of the sheet of the devices (`OcptOnSetPanel.devices`,
-  opened from the devices line of the take screen). It writes through `OcptOnSetMediaService`,
+  opened from the devices line of the take screen, or from an equipment line of the director of
+  photography or the sound, which narrows it to one trade: `sheetScope`, widened by a row of the
+  sheet; opening a sheet already open keeps its corrections, and asks what they owe the following
+  takes before moving it to another take). It writes through `OcptOnSetMediaService`,
   asks the mode bloc to read the data again, and pushes each gesture at once
   (`OcptOnSetGesturePush`). It holds the take the sheet is about, the short sheet open over the
   cards (`OcptOnSetMediaSubSheet`: add a camera, rename, new reel, the shift question), the numbers
@@ -858,7 +865,7 @@ when the push at once stops working and never because the machine was slow.
     reel and file number in its mark, with its lock. The lens opens the lens dialog and the
     support the devices sheet, scoped to the cameras. A take set without sound says `without
     sound` in its title. A take with no camera shows a dashed `No camera on this take · Add`
-    row, which opens the same sheet on the form adding a camera.
+    row, which opens the devices sheet scoped to the cameras, where `Add a camera` stands.
   - the director (`OcptOnSetDirectorBody`) shows the read-only verdict and device squares, the
     circled toggle, the take's notes with their crosses or "No note", "Validate shot" and "New
     shot". The central gesture is the script supervisor's.

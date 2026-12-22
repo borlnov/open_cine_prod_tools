@@ -133,23 +133,23 @@ which holds one card per **camera** and per **recorder**.
 - Each device also has its own opinion, **Good**, **Partly** or **No good**. It never changes the script
   supervisor's verdict on the take.
 - **Mounted lens** records the lens of a camera: touch it to type it, or pick one of the lenses
-  already typed on the project. When the shot list plans a lens, it is proposed there and nothing
-  is written until you save. **Microphones…** lists those of a recorder by kind (**Boom**,
-  **Lavalier (radio)**, **Plant**, **Other**), a lavalier naming the character
+  already typed on the project, or planned in the shot list. When the shot list plans a lens, it is
+  proposed there and nothing is written until you save. **Microphones…** lists those of a recorder
+  by kind (**Boom**, **Lavalier (radio)**, **Plant**, **Other**), a lavalier naming the character
   who wears it.
 - **With sound** / **MOS (no sound)**: a take can be set without sound for that take alone. A
   shot planned without sound in the shot list starts there, and what you set on set holds for the
   takes that follow while the shot list stays as planned.
 
-The **director of photography** and the **sound** do not need the devices line: under each of
-their devices, **an equipment line** says what is mounted on it. On a camera it reads the lens
-(**Lens…**, dashed, while none is mounted; **planned 50 mm** in grey when the shot list planned
-another one), then the card, the reel and the file number with its lock; on a recorder, the day
-folder, the file number, its lock and the number of microphones. Touch the lens to change it, or
-the rest to open the devices sheet. The sheet opened from there holds only the cameras for the
-director of photography, and only the sound control and the recorders for the sound; a last row
-(**Sound · N recorders**, **Picture · N cameras**) shows the other trade's devices when you want
-them.
+The **director of photography** and the **sound** do not need the devices line: under each of their
+devices, **an equipment line** says what is mounted on it. On a camera it reads the lens (**Lens…**,
+dashed, while none is mounted, or **50 mm planned** when the shot list planned one; **planned 50
+mm** in grey beside a different mounted lens, when the take has a single camera), then the card
+(only with card tracking on), the reel and the file number with its lock; on a recorder, the day
+folder, the file number, its lock and the number of microphones. Touch the lens to change it, or the
+rest to open the devices sheet. The sheet opened from there holds only the cameras for the director
+of photography, and only the sound control and the recorders for the sound; a last row (**Sound · N
+recorders**, **Picture · N cameras**) shows the other trade's devices when you want them.
 
 A device that holds takes cannot be deleted; **Remove from this take** only removes its line from
 one take, and asks first.

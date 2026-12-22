@@ -24801,7 +24801,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "onSetHelpTakeBodyDevices": "You give your verdict on the file of each of your devices: {good}, {partly} or {noGood}. Under each device, a line says what is mounted on it: the lens of a camera, its card and reel or its folder, and the file number with its lock. Touch it to change or check it. Timing and circling the takes are for the script supervisor and the director.",
+  "onSetHelpTakeBodyDevices": "You give your verdict on the file of each of your devices: {good}, {partly} or {noGood}. Under each device, a line says what is mounted on it: the lens of a camera, its card when the cards are tracked, its reel or its folder, and the file number with its lock. Touch it to change or check it. Timing and circling the takes are for the script supervisor and the director.",
   "@onSetHelpTakeBodyDevices": {
     "description": "Text of the second page of the on-set help, for the director of photography and the sound",
     "context": "Help of the on-set mode",

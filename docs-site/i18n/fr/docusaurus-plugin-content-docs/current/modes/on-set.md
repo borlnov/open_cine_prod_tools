@@ -142,25 +142,25 @@ carré par caméra, puis **N numéros à vérifier** ou **Numéros vérifiés**)
 - Chaque appareil a aussi son propre avis, **Bonne**, **En partie** ou **Pas bonne**. Il ne change
   jamais le
   verdict de la scripte sur la prise.
-- **Focale montée** note la focale d'une caméra : touchez-la pour la saisir, ou choisissez l'une
-  des focales déjà saisies sur le projet. Quand le découpage prévoit une focale, elle est
-  proposée là et rien n'est écrit avant que vous enregistriez. **Micros…** liste ceux d'un
-  enregistreur par genre (**Perche**, **Cravate (HF)**, **Appoint**, **Autre**), une cravate
-  nommant le
-  personnage qui la porte.
+- **Focale montée** note la focale d'une caméra : touchez-la pour la saisir, ou choisissez l'une des
+  focales déjà saisies sur le projet, ou prévues au découpage. Quand le découpage prévoit une
+  focale, elle est proposée là et rien n'est écrit avant que vous enregistriez. **Micros…** liste
+  ceux d'un enregistreur par genre (**Perche**, **Cravate (HF)**, **Appoint**, **Autre**), une
+  cravate nommant le personnage qui la porte.
 - **Avec son** / **Sans son** : une prise peut être mise sans son pour elle seule. Un plan prévu
   sans son au découpage commence là, et ce que vous réglez au plateau vaut pour les prises
   suivantes alors que le découpage reste tel qu'il était prévu.
 
 Le **chef opérateur** et le **son** n'ont pas besoin de la ligne des appareils : sous chacun de
 leurs appareils, **une ligne d'équipement** dit ce qui y est monté. Sur une caméra, elle donne la
-focale (**Focale…**, en tirets, tant qu'aucune n'est montée ; **prévue 50 mm** en gris quand le
-découpage en prévoyait une autre), puis la carte, le reel et le numéro de fichier avec son
-cadenas ; sur un enregistreur, le dossier du jour, le numéro de fichier, son cadenas et le nombre
-de micros. Touchez la focale pour la changer, ou le reste pour ouvrir la feuille des appareils.
-Celle-ci ne contient que les caméras pour le chef opérateur, et que le réglage du son et les
-enregistreurs pour le son ; une dernière ligne (**Son · N enregistreurs**, **Image · N
-caméras**) montre les appareils de l'autre métier quand vous les voulez.
+focale (**Focale…**, en tirets, tant qu'aucune n'est montée, ou **50 mm prévue** quand le découpage
+en prévoyait une ; **prévue 50 mm** en gris à côté d'une autre focale montée, quand la prise n'a
+qu'une caméra), puis la carte (seulement avec le suivi des cartes activé), le reel et le numéro de
+fichier avec son cadenas ; sur un enregistreur, le dossier du jour, le numéro de fichier, son
+cadenas et le nombre de micros. Touchez la focale pour la changer, ou le reste pour ouvrir la
+feuille des appareils. Celle-ci ne contient que les caméras pour le chef opérateur, et que le
+réglage du son et les enregistreurs pour le son ; une dernière ligne (**Son · N enregistreurs**,
+**Image · N caméras**) montre les appareils de l'autre métier quand vous les voulez.
 
 Un appareil qui a des prises ne peut pas être supprimé ; **Retirer de cette prise** n'ôte que sa
 ligne d'une prise, et demande d'abord confirmation.
