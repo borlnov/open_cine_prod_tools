@@ -21,9 +21,10 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.da
 /// the next sequences need.
 ///
 /// Two segments: what the breakdown plans for the sequence being shot, first and marked as the
-/// current one, and for the one that follows it and the one after (props, set dressing, vehicles, animals and special equipment, one 56 px row each
-/// with its quantity and note), and the continuity notes and photos of the props and the set. The
-/// body only reads: the segment is a choice of the view, never written.
+/// current one, and for the one that follows it and the one after (props, set dressing, vehicles,
+/// animals and special equipment, one 56 px row each with its quantity and note), and the
+/// continuity notes and photos of the props and the set. The body only reads: the segment is a
+/// choice of the view, never written.
 class OcptOnSetSetPropsBody extends StatelessWidget {
   /// The mode's state.
   final OcptOnSetState state;

@@ -34,9 +34,10 @@ const double _ocptOnSetCharacterPhotoWidth = 96;
 /// character of the next sequences wears and how they are made up.
 ///
 /// Two segments: what the breakdown plans for the sequence being shot, first and marked as the
-/// current one, and for the one that follows it and the one after, character by character (the costumes and the make-up, with the latest continuity
-/// photo of the character beside them), and the continuity notes and photos of the costume and the
-/// hair and make-up. The body only reads: the segment is a choice of the view, never written.
+/// current one, and for the one that follows it and the one after, character by character (the
+/// costumes and the make-up, with the latest continuity photo of the character beside them), and
+/// the continuity notes and photos of the costume and the hair and make-up. The body only reads:
+/// the segment is a choice of the view, never written.
 class OcptOnSetHairMakeUpBody extends StatelessWidget {
   /// The mode's state.
   final OcptOnSetState state;

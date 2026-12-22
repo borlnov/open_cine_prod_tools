@@ -47,12 +47,14 @@ abstract final class OcptProjectPackageDestinationOps {
         ? parentName.toLowerCase() == baseFolderName.toLowerCase()
         : parentName == baseFolderName;
     if (isNamedForProject && Directory(parentDirectoryPath).existsSync()) {
-      List<FileSystemEntity> content;
+      List<FileSystemEntity>? content;
       try {
         content = Directory(parentDirectoryPath).listSync();
       } catch (error, stackTrace) {
         logger.e("A destination folder can't be listed: ${error.runtimeType}", null, stackTrace);
+      }
 
+      if (content == null) {
         return (
           refusal: OcptProjectPackageStatus.ioError,
           destinationDirectory: Directory(parentDirectoryPath),

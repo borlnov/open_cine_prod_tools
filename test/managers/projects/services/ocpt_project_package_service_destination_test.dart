@@ -250,10 +250,12 @@ void main() {
 
 /// Tell whether [directory] can be listed.
 bool _canList(Directory directory) {
+  var canList = true;
   try {
     directory.listSync();
-    return true;
   } on FileSystemException {
-    return false;
+    canList = false;
   }
+
+  return canList;
 }
