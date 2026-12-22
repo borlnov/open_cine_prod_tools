@@ -71,7 +71,9 @@ class _OcptOnSetTextDialogState extends State<OcptOnSetTextDialog> {
     final metrics = OcptOnSetMetrics.of(context);
     final typography = OcptOnSetTypography.of(context);
 
+    // The content scrolls, so that the chips and the field stay reachable under a keyboard.
     return AlertDialog(
+      scrollable: true,
       title: Text(widget.title),
       content: Column(
         mainAxisSize: MainAxisSize.min,
