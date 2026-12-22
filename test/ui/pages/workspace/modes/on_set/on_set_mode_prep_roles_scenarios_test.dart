@@ -341,6 +341,23 @@ void main() {
       );
     });
 
+    testWidgets('keeps the gap of the role column between two rows of a present character', (
+      tester,
+    ) async {
+      final ids = await seed(OcptOnSetRole.hairMakeUpCostume, liveIndex: 2);
+      await need('Night gown', OcptElementCategory.costume, ids.secondSceneId, roleId: ids.roleId);
+      await need('Slippers', OcptElementCategory.costume, ids.secondSceneId, roleId: ids.roleId);
+      await harness.mount(tester);
+
+      expect(find.text('Léa'), findsOneWidget);
+      final rows = find.byType(OcptOnSetPrepItemRow);
+      expect(rows, findsNWidgets(2));
+      expect(
+        tester.getTopLeft(rows.last).dy - tester.getBottomLeft(rows.first).dy,
+        OcptOnSetMetrics.touch.gap,
+      );
+    });
+
     testWidgets('lists the costume of the sequence being shot first, marked as current', (
       tester,
     ) async {

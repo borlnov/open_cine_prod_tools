@@ -229,6 +229,7 @@ class _OcptOnSetCharacterRow extends StatelessWidget {
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: OcptOnSetMetrics.of(context).gap,
             children: [
               Text(character.name, style: Theme.of(context).textTheme.titleSmall),
               for (final item in character.items) OcptOnSetPrepItemRow(item: item),
