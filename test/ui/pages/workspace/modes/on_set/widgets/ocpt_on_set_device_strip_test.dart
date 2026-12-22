@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart';
@@ -192,6 +193,110 @@ void main() {
       expect(find.textContaining(tr.onSetRecorderFolder('261209')), findsOneWidget);
       expect(find.text(tr.onSetMicrophoneCount(3)), findsOneWidget);
       expect(find.byIcon(Icons.camera_outlined), findsNothing);
+    });
+  });
+
+  group('what is drawn is whole', () {
+    /// Tell whether the paragraph drawing [text] was cut to fit.
+    bool isCut(WidgetTester tester, String text) {
+      final finder = find.byWidgetPredicate(
+        (widget) => widget is RichText && widget.text.toPlainText().contains(text),
+      );
+      expect(finder, findsOneWidget);
+
+      return tester.renderObject<RenderParagraph>(finder).didExceedMaxLines;
+    }
+
+    testWidgets('the planned lens of an empty lens', (tester) async {
+      await _mount(
+        tester,
+        _strip(lens: '', plannedLens: '50 mm', onLensRequested: () {}, onNumbersRequested: () {}),
+        size: const Size(600, 800),
+      );
+
+      expect(isCut(tester, Tr.current.onSetStripLensPlanned('50 mm')), isFalse);
+    });
+
+    testWidgets('a mounted lens and the planned one beside it', (tester) async {
+      await _mount(
+        tester,
+        _strip(plannedLens: '50 mm', onLensRequested: () {}, onNumbersRequested: () {}),
+        size: const Size(600, 800),
+      );
+
+      expect(isCut(tester, '35 mm'), isFalse);
+      expect(
+        find.textContaining(Tr.current.onSetStripLensGap('50 mm'), findRichText: true),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a long mounted lens at a wide width', (tester) async {
+      await _mount(
+        tester,
+        _strip(
+          lens: 'Zeiss Master Prime 35 mm T1.3',
+          onLensRequested: () {},
+          onNumbersRequested: () {},
+        ),
+        size: const Size(900, 800),
+      );
+
+      expect(isCut(tester, 'Zeiss Master Prime 35 mm T1.3'), isFalse);
+    });
+  });
+
+  group('on a narrow phone', () {
+    Future<void> narrow(
+      WidgetTester tester, {
+      bool isVerified = true,
+      double width = 360,
+      double textScale = 1.3,
+    }) => _mount(
+      tester,
+      _strip(
+        plannedLens: '50 mm',
+        cardLabel: 'Card 12',
+        isVerified: isVerified,
+        onLensRequested: () {},
+        onNumbersRequested: () {},
+      ),
+      size: Size(width, 800),
+      textScale: textScale,
+    );
+
+    testWidgets('the reel is kept by stacking the lens above, never cut', (tester) async {
+      await narrow(tester);
+
+      expect(tester.takeException(), isNull);
+      final reel = find.textContaining('A003 ·');
+      expect(reel, findsOneWidget);
+      expect(tester.renderObject<RenderParagraph>(reel).didExceedMaxLines, isFalse);
+    });
+
+    testWidgets('the line does not change shape when the number is verified', (tester) async {
+      await narrow(tester, isVerified: false);
+      final before = tester.getSize(find.byType(OcptOnSetDeviceStrip));
+      final lensBefore = tester.getTopLeft(find.byIcon(Icons.camera_outlined));
+      final reelBefore = find.textContaining('A003 ·').evaluate().length;
+
+      await narrow(tester);
+
+      expect(tester.getSize(find.byType(OcptOnSetDeviceStrip)), before);
+      expect(tester.getTopLeft(find.byIcon(Icons.camera_outlined)), lensBefore);
+      expect(find.textContaining('A003 ·').evaluate().length, reelBefore);
+    });
+
+    testWidgets('the tooltip names the card and the reel even when they are not drawn', (
+      tester,
+    ) async {
+      await narrow(tester, width: 140, textScale: 1);
+      final tr = Tr.current;
+
+      expect(
+        find.byTooltip('Card 12, A003, ${tr.onSetStripNumberVerified('C012')}'),
+        findsOneWidget,
+      );
     });
   });
 

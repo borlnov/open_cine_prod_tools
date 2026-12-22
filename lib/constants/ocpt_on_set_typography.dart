@@ -209,3 +209,17 @@ double ocptOnSetTextWidthOf(String text, TextStyle? style, TextScaler scaler) {
 
   return width;
 }
+
+/// Measure the width of [span] drawn on one line at [scaler], in logical pixels.
+double ocptOnSetSpanWidthOf(TextSpan span, TextScaler scaler) {
+  final painter = TextPainter(
+    text: span,
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+    maxLines: 1,
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+
+  return width;
+}

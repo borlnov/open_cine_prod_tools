@@ -110,25 +110,34 @@ class OcptOnSetDeviceStrip extends StatelessWidget {
     final gapText = !isLensEmpty && isLensGapShown && ocptLensDiffers(planned, mounted)
         ? tr.onSetStripLensGap(planned)
         : null;
-    final lensStyle = typography.smallLabel;
+    // What the controls really draw is the style of the material under them, then their own: that
+    // is what is measured, so that nothing is cut by a text measured narrower than it is drawn.
+    final ambient = theme.textTheme.bodyMedium ?? const TextStyle();
     final markStyle = typography.listFigure.copyWith(fontWeight: FontWeight.w600);
-    final markText = isVerified || fileNumber.isEmpty ? fileNumber : '$fileNumber ?';
+    // The number is measured with its question mark in both states, so that the line does not
+    // change shape when the number is verified.
     final markWidth =
         2 * _padding +
-        ocptOnSetTextWidthOf(markText, theme.textTheme.titleLarge?.merge(markStyle), scaler);
+        ocptOnSetTextWidthOf('$fileNumber ?', theme.textTheme.titleLarge?.merge(markStyle), scaler);
     final micText = !isCamera && microphoneCount > 0
         ? tr.onSetMicrophoneCount(microphoneCount)
         : null;
-    final micWidth = micText == null
-        ? 0.0
-        : ocptOnSetTextWidthOf(micText, typography.listFigure, scaler);
+    final figureStyle = ambient.merge(typography.listFigure);
+    final micWidth = micText == null ? 0.0 : ocptOnSetTextWidthOf(micText, figureStyle, scaler);
+    final lensSpan = _lensSpanOf(
+      ambient: ambient,
+      typography: typography,
+      text: lensText,
+      gapText: gapText,
+      isEmpty: isLensEmpty,
+      grey: theme.colorScheme.onSurfaceVariant,
+    );
     final lensNatural =
-        2 * _padding +
-        16 +
-        metrics.gap +
-        ocptOnSetTextWidthOf(lensText, lensStyle, scaler) +
-        (gapText == null ? 0 : metrics.gap + ocptOnSetTextWidthOf(gapText, lensStyle, scaler));
-    // The number, the microphones, the room left to the prefix and the lock, with the gaps between.
+        2 * _padding + 16 + metrics.gap + ocptOnSetSpanWidthOf(lensSpan, scaler) + _slack;
+    final (mainText, fullText) = _prefixTextsOf(tr);
+    final mainWidth = mainText.isEmpty ? 0.0 : ocptOnSetTextWidthOf(mainText, figureStyle, scaler);
+    final fullWidth = fullText.isEmpty ? 0.0 : ocptOnSetTextWidthOf(fullText, figureStyle, scaler);
+    // The number, the microphones and the lock, with the gaps between, without the prefix.
     final supportChildren = micText == null ? 3 : 4;
     final supportFixed =
         2 * _padding +
@@ -142,29 +151,24 @@ class OcptOnSetDeviceStrip extends StatelessWidget {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final lensWidth = math.max(lensNatural, minLensWidth);
+        final lensBeside = math.min(lensWidth, width * 0.5);
+        final besideRoom = width - lensBeside - metrics.gap;
+        // The reel is never cut or dropped while putting the lens above it would save it.
         final isStacked =
-            isCamera && width - math.min(lensWidth, width * 0.5) - metrics.gap < supportFixed;
-        final supportWidth = isStacked || !isCamera
-            ? width
-            : width - math.min(lensWidth, width * 0.5) - metrics.gap;
-        final prefix = _prefixOf(
-          tr,
-          typography,
-          scaler,
-          available: supportWidth - supportFixed - metrics.gap,
-        );
+            isCamera &&
+            besideRoom - supportFixed - (mainWidth == 0 ? 0 : mainWidth + metrics.gap) < 0;
+        final supportWidth = isStacked || !isCamera ? width : besideRoom;
+        final available = supportWidth - supportFixed - metrics.gap;
+        final prefix = available < math.min(mainWidth, _minPrefixWidth)
+            ? ''
+            : (fullWidth <= available ? fullText : mainText);
         final lensControl = isCamera
-            ? _OcptOnSetStripLens(
-                strip: this,
-                text: lensText,
-                gapText: gapText,
-                isEmpty: isLensEmpty,
-              )
+            ? _OcptOnSetStripLens(strip: this, text: lensText, span: lensSpan, isEmpty: isLensEmpty)
             : null;
         final support = _OcptOnSetStripSupport(
           strip: this,
           prefix: prefix,
-          prefixWidth: supportWidth - supportFixed - metrics.gap,
+          prefixWidth: available,
           isNumberWhole: supportWidth >= supportFixed,
           markStyle: markStyle,
           micText: micText,
@@ -204,14 +208,9 @@ class OcptOnSetDeviceStrip extends StatelessWidget {
     );
   }
 
-  /// Get the words before the number: the card and the reel of a camera, the folder of a recorder,
-  /// the card dropped first when [available] does not hold them whole.
-  String _prefixOf(
-    Tr tr,
-    OcptOnSetTypography typography,
-    TextScaler scaler, {
-    required double available,
-  }) {
+  /// Get the words before the number without the card, and with it: the reel of a camera or the
+  /// folder of a recorder, then the card before it.
+  (String, String) _prefixTextsOf(Tr tr) {
     final reel = reelLabel;
     final main = reel == null || reel.isEmpty
         ? ''
@@ -221,15 +220,39 @@ class OcptOnSetDeviceStrip extends StatelessWidget {
     final full = card == null || card.isEmpty
         ? mainText
         : (mainText.isEmpty ? '$card ·' : '$card · $mainText');
-    if (available < _minPrefixWidth) {
-      return '';
-    }
-    if (full == mainText ||
-        ocptOnSetTextWidthOf(full, typography.listFigure, scaler) <= available) {
-      return full;
-    }
 
-    return mainText;
+    return (mainText, full);
+  }
+
+  /// Get the span the lens control draws: the lens, then the planned one in grey when it differs.
+  static TextSpan _lensSpanOf({
+    required TextStyle ambient,
+    required OcptOnSetTypography typography,
+    required String text,
+    required String? gapText,
+    required bool isEmpty,
+    required Color grey,
+  }) => TextSpan(
+    text: text,
+    style: ambient.merge(typography.smallLabel.copyWith(color: isEmpty ? grey : null)),
+    children: [
+      if (gapText != null)
+        TextSpan(
+          text: ' $gapText',
+          style: typography.listFigure.copyWith(color: grey, fontWeight: FontWeight.w500),
+        ),
+    ],
+  );
+
+  /// Get the words naming the card and the reel (or the folder) whether they are shown or not.
+  String _supportNamesOf(Tr tr) {
+    final reel = reelLabel;
+    final card = cardLabel;
+    final main = reel == null || reel.isEmpty
+        ? null
+        : (kind == OcptRecordingDeviceKind.camera ? reel : tr.onSetRecorderFolder(reel));
+
+    return [if (card != null && card.isNotEmpty) card, ?main].join(', ');
   }
 }
 
@@ -241,8 +264,8 @@ class _OcptOnSetStripLens extends StatelessWidget {
   /// The text of the lens.
   final String text;
 
-  /// The words telling the planned lens when it differs, or null.
-  final String? gapText;
+  /// The span drawn, which the line measured: the lens, then the planned one when it differs.
+  final TextSpan span;
 
   /// Whether no lens is mounted.
   final bool isEmpty;
@@ -251,7 +274,7 @@ class _OcptOnSetStripLens extends StatelessWidget {
   const _OcptOnSetStripLens({
     required this.strip,
     required this.text,
-    required this.gapText,
+    required this.span,
     required this.isEmpty,
   });
 
@@ -260,30 +283,13 @@ class _OcptOnSetStripLens extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final metrics = OcptOnSetMetrics.of(context);
-    final typography = OcptOnSetTypography.of(context);
     final grey = theme.colorScheme.onSurfaceVariant;
     final content = Row(
       mainAxisSize: MainAxisSize.min,
       spacing: metrics.gap,
       children: [
         Icon(Icons.camera_outlined, size: 16, color: isEmpty ? grey : null),
-        Flexible(
-          child: Text.rich(
-            TextSpan(
-              text: text,
-              children: [
-                if (gapText != null)
-                  TextSpan(
-                    text: ' $gapText',
-                    style: typography.listFigure.copyWith(color: grey, fontWeight: FontWeight.w500),
-                  ),
-              ],
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: typography.smallLabel.copyWith(color: isEmpty ? grey : null),
-          ),
-        ),
+        Flexible(child: Text.rich(span, maxLines: 1, overflow: TextOverflow.ellipsis)),
       ],
     );
     final tooltip = isEmpty ? text : Tr.of(context).onSetStripLensSemantics(text);
@@ -382,9 +388,8 @@ class _OcptOnSetStripSupport extends StatelessWidget {
     final numberLabel = strip.isVerified
         ? tr.onSetStripNumberVerified(strip.fileNumber)
         : tr.onSetStripNumberToVerify(strip.fileNumber);
-    final label = prefix.isEmpty
-        ? numberLabel
-        : '${prefix.substring(0, prefix.length - 2)}, $numberLabel';
+    final names = strip._supportNamesOf(tr);
+    final label = names.isEmpty ? numberLabel : '$names, $numberLabel';
     if (onPressed == null) {
       return Semantics(label: label, excludeSemantics: true, child: content);
     }
