@@ -153,10 +153,12 @@ class OcptOnSetDeviceStrip extends StatelessWidget {
         final lensWidth = math.max(lensNatural, minLensWidth);
         final lensBeside = math.min(lensWidth, width * 0.5);
         final besideRoom = width - lensBeside - metrics.gap;
-        // The reel is never cut or dropped while putting the lens above it would save it.
+        // The reel is never cut or dropped, and the lens is never cut, while putting the lens above
+        // the rest would save them.
         final isStacked =
             isCamera &&
-            besideRoom - supportFixed - (mainWidth == 0 ? 0 : mainWidth + metrics.gap) < 0;
+            (lensWidth > lensBeside ||
+                besideRoom - supportFixed - (mainWidth == 0 ? 0 : mainWidth + metrics.gap) < 0);
         final supportWidth = isStacked || !isCamera ? width : besideRoom;
         final available = supportWidth - supportFixed - metrics.gap;
         final prefix = available < math.min(mainWidth, _minPrefixWidth)

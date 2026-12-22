@@ -231,6 +231,44 @@ void main() {
       );
     });
 
+    for (final width in [360.0, 390.0, 412.0]) {
+      testWidgets('the planned lens words on a $width px phone, with room for the support', (
+        tester,
+      ) async {
+        await _mount(
+          tester,
+          _strip(
+            lens: '',
+            plannedLens: '24-70 mm',
+            reelLabel: null,
+            onLensRequested: () {},
+            onNumbersRequested: () {},
+          ),
+          size: Size(width, 800),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(isCut(tester, Tr.current.onSetStripLensPlanned('24-70 mm')), isFalse);
+      });
+
+      testWidgets('a mounted lens and its planned one on a $width px phone', (tester) async {
+        await _mount(
+          tester,
+          _strip(
+            lens: '24-70 mm',
+            plannedLens: '35 mm',
+            reelLabel: null,
+            onLensRequested: () {},
+            onNumbersRequested: () {},
+          ),
+          size: Size(width, 800),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(isCut(tester, '24-70 mm'), isFalse);
+      });
+    }
+
     testWidgets('a long mounted lens at a wide width', (tester) async {
       await _mount(
         tester,
