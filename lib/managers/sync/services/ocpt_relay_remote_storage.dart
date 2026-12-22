@@ -402,20 +402,20 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
   /// A socket that was open while the device slept is often half-open once it wakes: the stream
   /// never reports it gone, yet nothing reaches it. This cancels the pending reconnection, if any,
   /// and the socket's own subscription before it connects again, so the old socket reporting its
-  /// end late schedules no second reconnection. Does nothing while no stream has a listener.
+  /// end late schedules no second reconnection. Leaves the socket alone while no stream has a listener.
   ///
-  /// The HTTP client this transport owns is replaced too, the old one closed by force: after a
+  /// The HTTP client this transport owns is replaced too, listener or not, the old one closed by force: after a
   /// sleep a request may sit on a pooled connection the network has dropped, and would hang the
   /// sync that follows. A client handed in is left alone, since its owner decides about it.
   void reconnectEventsSocket() {
-    if (!_socketWanted) {
-      return;
-    }
-
     if (_ownsHttpClient) {
       final stale = _httpClient;
       _httpClient = _buildOwnedHttpClient();
       stale.close();
+    }
+
+    if (!_socketWanted) {
+      return;
     }
 
     _reconnectTimer?.cancel();

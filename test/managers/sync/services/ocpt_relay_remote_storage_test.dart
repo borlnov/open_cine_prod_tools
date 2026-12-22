@@ -484,6 +484,24 @@ void main() {
       expect(handedIn.isClosed, isFalse);
     });
 
+    test('replaces the client it owns even when nothing listens to the events', () {
+      final built = <_TrackedClient>[];
+      final storage = OcptRelayRemoteStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: relayBaseUri,
+        projectId: projectId,
+        token: token,
+        buildOwnedHttpClient: () => _TrackedClient().._remember(built),
+      );
+      expect(built, hasLength(1));
+
+      storage.reconnectEventsSocket();
+
+      expect(built, hasLength(2));
+      expect(built.first.isClosed, isTrue);
+      expect(built.last.isClosed, isFalse);
+    });
+
     test('opens a new socket at once and ignores the old one ending late', () async {
       final incoming = <StreamController<dynamic>>[];
       final storage = OcptRelayRemoteStorage(
