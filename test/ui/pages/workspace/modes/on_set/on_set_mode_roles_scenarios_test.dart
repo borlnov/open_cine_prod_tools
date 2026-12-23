@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_tag_vocabulary.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
@@ -191,7 +192,7 @@ void main() {
       expect(OcptOnSetRole.values, hasLength(7));
 
       await harness.tap(tester, find.text(tr.onSetRoleCinematographer));
-      expect(await harness.propertiesManager.onSetRole.load(), OcptOnSetRole.cinematographer);
+      expect(await harness.propertiesManager.onSetRole.loadOrNull(), OcptOnSetRole.cinematographer);
       await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
 
       expect(find.text(tr.onSetContinuityPhoto), findsWidgets);
@@ -203,7 +204,10 @@ void main() {
       await harness.tap(tester, find.text(tr.onSetRoleScriptSupervisor));
       await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
       expect(find.text(tr.onSetValidateShot), findsOneWidget);
-      expect(await harness.propertiesManager.onSetRole.load(), OcptOnSetRole.scriptSupervisor);
+      expect(
+        await harness.propertiesManager.onSetRole.loadOrNull(),
+        OcptOnSetRole.scriptSupervisor,
+      );
     });
 
     testWidgets('is read back from this device when the mode opens', (tester) async {

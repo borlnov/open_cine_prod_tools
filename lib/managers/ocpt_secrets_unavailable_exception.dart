@@ -8,14 +8,10 @@
 /// Reads and deletions never raise it (a secret that cannot be read is a secret that is not
 /// there), so only a caller that stores a secret has one to settle.
 class OcptSecretsUnavailableException implements Exception {
-  /// The type of the failure the secure storage raised, kept to be logged: its message can name
-  /// anything the platform plugin put in it.
-  final String causeType;
-
   /// Class constructor
-  const OcptSecretsUnavailableException(this.causeType);
+  const OcptSecretsUnavailableException();
 
   /// Get the description of this error.
   @override
-  String toString() => 'OcptSecretsUnavailableException: secure storage failed ($causeType)';
+  String toString() => 'OcptSecretsUnavailableException: the secure storage failed';
 }

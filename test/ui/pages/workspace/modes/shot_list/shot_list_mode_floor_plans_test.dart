@@ -67,13 +67,13 @@ void main() {
       ..registerSingleton<OcptProjectsManager>(projectsManager)
       ..registerSingleton<OcptRouterManager>(RecordingRouterManager())
       ..registerSingleton<OcptExportManager>(
-        OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+        OcptExportManager(fileSelectorManager: FileSelectorManager()),
       )
       // `OcptShotListBloc` resolves this itself for the board's own frame picker, with no test
       // seam of its own (built by the mode, exactly like the export manager above) — the plain
       // manager here never actually opens a dialog unless a board test swaps it for
       // `_StubFileSelectorManager` through `useFileSelectorManager`.
-      ..registerSingleton<FileSelectorManager>(const FileSelectorManager());
+      ..registerSingleton<FileSelectorManager>(FileSelectorManager());
   });
 
   setUp(() async {

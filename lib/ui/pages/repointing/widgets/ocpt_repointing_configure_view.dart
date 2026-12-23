@@ -5,10 +5,10 @@
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:act_platform_manager/act_platform_manager.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_enrolment.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_barcode_scanner.dart';
 
 /// The maximum width of the ① Configure form, matching the Partager screen's own
 /// `OcptSharingConfigureView`.
@@ -63,8 +63,8 @@ class _OcptRepointingConfigureViewState extends State<OcptRepointingConfigureVie
   bool _isScanning = false;
 
   /// Bumped every time a scanned code fails to parse as a relay enrolment, so the scanner card
-  /// below is rebuilt with a fresh key and re-arms for another attempt — `MobileScanner` only ever
-  /// reports its very first detection back (see [_OcptRepointingScannerCard]'s own doc comment).
+  /// below is rebuilt with a fresh key and re-arms for another attempt — a card only ever reports
+  /// its very first code back (see [_OcptRepointingScannerCard]'s own doc comment).
   int _scannerGeneration = 0;
 
   /// Build the repointing configure view as a [Center].
@@ -217,8 +217,8 @@ class _OcptRepointingConfigureViewState extends State<OcptRepointingConfigureVie
 }
 
 /// The repointing page's own camera-scan card, mobile only — mirrors `OcptJoiningScannerView`'s
-/// own `MobileScanner` use, with wording specific to scanning a relay's own enrolment QR rather
-/// than a teammate's project invite.
+/// own [OcptBarcodeScanner] use, with wording specific to scanning a relay's own enrolment QR
+/// rather than a teammate's project invite.
 ///
 /// A separate, private widget rather than a reuse of `OcptJoiningScannerView`: the two screens
 /// scan different QR shapes (`ocpt://relay` here, `ocpt://join` there) and need their own on-screen
@@ -238,10 +238,9 @@ class _OcptRepointingScannerCard extends StatefulWidget {
 
 /// The state of [_OcptRepointingScannerCard].
 class _OcptRepointingScannerCardState extends State<_OcptRepointingScannerCard> {
-  /// Whether [_OcptRepointingScannerCard.onScanned] has already fired — `MobileScanner` keeps
-  /// streaming detections of the same code for as long as it stays framed, and a detection must
-  /// only be reported once per mounted instance of this card (a fresh instance, keyed by the
-  /// parent's own generation counter, re-arms it).
+  /// Whether [_OcptRepointingScannerCard.onScanned] has already fired — a code can be read again
+  /// for as long as it stays framed, and only one must be reported per mounted instance of this
+  /// card (a fresh instance, keyed by the parent's own generation counter, re-arms it).
   bool _hasScanned = false;
 
   /// Build the repointing scanner card as a [Card].
@@ -255,7 +254,7 @@ class _OcptRepointingScannerCardState extends State<_OcptRepointingScannerCard> 
         padding: const EdgeInsets.all(22),
         child: Column(
           children: [
-            AspectRatio(aspectRatio: 1, child: MobileScanner(onDetect: _onDetect)),
+            AspectRatio(aspectRatio: 1, child: OcptBarcodeScanner(onScanned: _onScanned)),
             const SizedBox(height: 14),
             Text(
               tr.repointingScannerHint,
@@ -268,19 +267,14 @@ class _OcptRepointingScannerCardState extends State<_OcptRepointingScannerCard> 
     );
   }
 
-  /// Report the first detected barcode's raw value to [_OcptRepointingScannerCard.onScanned], then
-  /// ignore every further detection — `OcptJoiningScannerView._onDetect`'s own reasoning.
-  void _onDetect(BarcodeCapture capture) {
+  /// Report the first code read to [_OcptRepointingScannerCard.onScanned], then ignore every
+  /// further one.
+  void _onScanned(String scannedText) {
     if (_hasScanned) {
       return;
     }
 
-    final rawValue = capture.barcodes.firstOrNull?.rawValue;
-    if (rawValue == null) {
-      return;
-    }
-
     setState(() => _hasScanned = true);
-    widget.onScanned(rawValue);
+    widget.onScanned(scannedText);
   }
 }

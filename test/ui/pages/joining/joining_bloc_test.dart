@@ -77,6 +77,24 @@ void main() {
     expect(otherBloc.state.isSecureStorageAvailable, isFalse);
   });
 
+  test("the page's start notices a secure storage that does not answer", () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      secureStorageChannel,
+      (call) async => throw const FormatException('Unexpected extension byte'),
+    );
+    addTearDown(() => mockSecureStorage(h.secureStore));
+    final manager = FakeSyncManager(
+      pairingService: h.pairingService,
+      joinResultPath: h.joinedProjectPath,
+    );
+    final bloc = h.buildBloc(manager: manager, routerManager: RecordingRouterManager());
+
+    bloc.add(const OcptJoiningStartedEvent());
+    await pumpEventQueue();
+
+    expect(bloc.state.isSecureStorageAvailable, isFalse);
+  });
+
   for (final (failure, reason) in [
     (OcptSyncFlowStatus.emptyRelay, OcptJoinFailure.emptyRelay),
     (OcptSyncFlowStatus.rejected, OcptJoinFailure.rejected),

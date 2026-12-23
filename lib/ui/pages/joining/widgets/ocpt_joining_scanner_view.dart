@@ -3,16 +3,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_scan_frame.dart';
 import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_scan_status.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_barcode_scanner.dart';
 
-/// The Rejoindre screen's camera-scan tab, mobile only — `MobileScanner` is instantiated **only**
+/// The Rejoindre screen's camera-scan tab, mobile only — the camera is instantiated **only**
 /// while this widget is actually mounted, which the page itself gates on
-/// `PlatformManager.isMobile`: a desktop build never reaches this widget at all, keeping it — and
-/// its tests — off the camera plugin entirely. `mobile_scanner` surfaces the OS camera-permission
-/// prompt itself, so there is no permission plumbing to build here.
+/// `PlatformManager.isMobile`: a desktop build never reaches this widget at all. The camera
+/// permission is [OcptBarcodeScanner]'s own concern.
 ///
 /// [status] paints [OcptJoiningScanFrame]'s own border around the camera preview — driven by the
 /// page off `OcptJoiningBloc`'s state, not by this widget, which has no opinion of its own on
@@ -36,10 +35,10 @@ class OcptJoiningScannerView extends StatefulWidget {
 /// The state of [OcptJoiningScannerView].
 class _OcptJoiningScannerViewState extends State<OcptJoiningScannerView> {
   /// The raw value of the last code reported through [OcptJoiningScannerView.onScanned], or null
-  /// before any has been. `MobileScanner` keeps streaming detections of the same code for as long
-  /// as it stays framed, so a detection is only reported when it differs from this — which is also
-  /// what lets the camera re-arm for a fresh attempt after an invalid code: nothing has to be reset
-  /// by hand, framing a *different* code is enough to report it.
+  /// before any has been. A code can be read again for as long as it stays framed, so it is only
+  /// reported when it differs from this — which is also what lets the camera re-arm for a fresh
+  /// attempt after an invalid code: nothing has to be reset by hand, framing a *different* code is
+  /// enough to report it.
   String? _lastReportedValue;
 
   /// Build the joining scanner view as a [Card].
@@ -57,7 +56,7 @@ class _OcptJoiningScannerViewState extends State<OcptJoiningScannerView> {
               aspectRatio: 1,
               child: OcptJoiningScanFrame(
                 status: widget.status,
-                child: MobileScanner(onDetect: _onDetect),
+                child: OcptBarcodeScanner(onScanned: _onScanned),
               ),
             ),
             const SizedBox(height: 14),
@@ -72,16 +71,15 @@ class _OcptJoiningScannerViewState extends State<OcptJoiningScannerView> {
     );
   }
 
-  /// Report a newly detected barcode's raw value to [OcptJoiningScannerView.onScanned], ignoring a
-  /// repeat of [_lastReportedValue] — see that field's own doc comment for why this is also what
-  /// re-arms the camera for a fresh attempt.
-  void _onDetect(BarcodeCapture capture) {
-    final rawValue = capture.barcodes.firstOrNull?.rawValue;
-    if (rawValue == null || rawValue == _lastReportedValue) {
+  /// Report a newly read code to [OcptJoiningScannerView.onScanned], ignoring a repeat of
+  /// [_lastReportedValue] — see that field's own doc comment for why this is also what re-arms the
+  /// camera for a fresh attempt.
+  void _onScanned(String scannedText) {
+    if (scannedText == _lastReportedValue) {
       return;
     }
 
-    _lastReportedValue = rawValue;
-    widget.onScanned(rawValue);
+    _lastReportedValue = scannedText;
+    widget.onScanned(scannedText);
   }
 }

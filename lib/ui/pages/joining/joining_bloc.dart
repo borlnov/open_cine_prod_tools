@@ -168,15 +168,23 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
   /// Parse the scanned QR text into an [OcptRelayInvite], then join — or surface
   /// [OcptJoiningState.joinFailed] straight away when it isn't one at all (a QR aimed at some
   /// unrelated app).
+  ///
+  /// The camera keeps reading during a join, so what it reads then is ignored.
   Future<void> _onInviteScanned(
     OcptJoiningInviteScannedEvent event,
     Emitter<OcptJoiningState> emitter,
-  ) => _joinFromRawText(
-    event.scannedText,
-    event.destinationConfirmButtonText,
-    emitter,
-    deviceName: event.deviceName,
-  );
+  ) async {
+    if (state.isJoining) {
+      return;
+    }
+
+    await _joinFromRawText(
+      event.scannedText,
+      event.destinationConfirmButtonText,
+      emitter,
+      deviceName: event.deviceName,
+    );
+  }
 
   /// Parse [rawText] — a pasted invite link or a scanned QR code's own decoded text, the manual and
   /// scan paths' shared destination — into an [OcptRelayInvite], then join, or surface
@@ -659,8 +667,10 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
     _endRetryWait();
   }
 
-  /// Read whether no name is stored for this device, for the page to ask before a join.
+  /// Read whether no name is stored for this device, for the page to ask before a join, and
+  /// whether the secure storage answers.
   Future<void> _onStarted(OcptJoiningStartedEvent event, Emitter<OcptJoiningState> emitter) async {
+    await _syncManager.checkSecureStorageAvailability();
     emitter(
       state
           .copyWithDeviceNameMissing(isMissing: await _syncManager.loadDeviceName() == null)

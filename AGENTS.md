@@ -333,7 +333,7 @@ A project rule overrides these. The overrides this project has made:
   `generate`, which the export blocs catch; and the relay store (`sqlite3`) and upstream client.
   `script_import_kit`, `ocpt_sync_protocol` and `ocpt_sync_relay` signal a
   malformed document with a typed exception, which the app converts to a `Result` at its boundary:
-  `act_dart_result` depends on Flutter, and the relay compiles without it.
+  these packages depend on no ACT package, so that each is usable without the submodule.
 - **RD14:** `OcptPresenceService.roster` stays a getter over a hand-written controller, since it is
   derived on every read (a heartbeat changes it without any emission) and a keeper's value would go
   stale.

@@ -182,7 +182,7 @@ class BudgetRecordingExportManager extends OcptExportManager {
   /// Class constructor
   BudgetRecordingExportManager()
     : super(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         saveLocationService: BudgetScenarioSaveLocationService(),
       );
 

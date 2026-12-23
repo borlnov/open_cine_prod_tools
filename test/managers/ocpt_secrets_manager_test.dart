@@ -49,13 +49,14 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late OcptSecretsManager manager;
+  late OcptConfigManager configManager;
 
   setUpAll(() async {
     OcptGlobalManager.instance;
     SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
     final propertiesManager = OcptPropertiesManager();
     await propertiesManager.initLifeCycle();
-    final configManager = OcptConfigManager();
+    configManager = OcptConfigManager();
     await configManager.initLifeCycle();
 
     manager = OcptSecretsManager(
@@ -108,6 +109,23 @@ void main() {
       throwsA(isA<OcptSecretsUnavailableException>()),
     );
     expect(manager.isAvailable, isFalse);
+  });
+
+  test('asking whether the storage is available tells it, and notices a recovery', () async {
+    _mockBrokenSecureStorage();
+    await manager.initLifeCycle();
+
+    expect(await manager.checkAvailability(), isFalse);
+    expect(manager.isAvailable, isFalse);
+
+    _mockWorkingSecureStorage(<String, String>{});
+
+    expect(await manager.checkAvailability(), isTrue);
+    expect(manager.isAvailable, isTrue);
+  });
+
+  test('the secrets are not cleared on the first start', () {
+    expect(configManager.cleanSecretStorageWhenReinstall.load(), isFalse);
   });
 
   test('the storage is available again once it answers', () async {

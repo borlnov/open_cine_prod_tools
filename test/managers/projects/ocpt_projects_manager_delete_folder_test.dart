@@ -8,6 +8,7 @@ import 'package:act_platform_manager/act_platform_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recent_project_model.dart';
 import 'package:path/path.dart' as p;
@@ -69,7 +70,7 @@ void main() {
       await manager.deleteProjectCopy(path);
 
       expect(folder.existsSync(), isFalse);
-      expect(await propertiesManager.recentProjects.load(), isEmpty);
+      expect(await propertiesManager.recentProjects.loadOrNull(), isEmpty);
       expect(tempDir.existsSync(), isTrue);
     },
   );
@@ -91,7 +92,7 @@ void main() {
     expect(File("$path-wal").existsSync(), isFalse);
     expect(File("$path-shm").existsSync(), isFalse);
     expect(photo.existsSync(), isTrue);
-    expect(await propertiesManager.recentProjects.load(), isEmpty);
+    expect(await propertiesManager.recentProjects.loadOrNull(), isEmpty);
   });
 
   test("on a desktop, a folder left empty goes too", () async {

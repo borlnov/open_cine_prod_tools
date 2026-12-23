@@ -45,7 +45,7 @@ class _StubFileSelectorManager extends FileSelectorManager {
   final String? pickedPath;
 
   /// Class constructor
-  const _StubFileSelectorManager({required this.pickedPath});
+  _StubFileSelectorManager({required this.pickedPath});
 
   /// Answers with [pickedPath] instead of opening the platform's own dialog.
   @override
@@ -110,7 +110,7 @@ void main() {
     projectsManager: projectsManager,
     propertiesManager: propertiesManager,
     routerManager: _RecordingRouterManager(),
-    exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+    exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
   );
 
   /// Builds the elements bloc of [modeBloc], writing what is typed after [fieldEditDebounce].
@@ -536,7 +536,7 @@ void main() {
       final bloc = buildBloc();
       final cancelledBloc = buildElements(
         bloc,
-        fileSelectorManager: const _StubFileSelectorManager(pickedPath: null),
+        fileSelectorManager: _StubFileSelectorManager(pickedPath: null),
       );
       await waitForState(bloc, (state) => !state.isLoading);
       final elementId = await createElement(bloc, cancelledBloc);
@@ -550,7 +550,7 @@ void main() {
 
       final photoBloc = buildElements(
         bloc,
-        fileSelectorManager: const _StubFileSelectorManager(pickedPath: "/tmp/valise.jpg"),
+        fileSelectorManager: _StubFileSelectorManager(pickedPath: "/tmp/valise.jpg"),
       );
       photoBloc.add(
         OcptResourcesElementPhotoPickRequestedEvent(elementId: elementId, fileTypeLabel: "Images"),
@@ -591,7 +591,7 @@ void main() {
       final bloc = buildBloc();
       final elementsBloc = buildElements(
         bloc,
-        fileSelectorManager: const _StubFileSelectorManager(pickedPath: null),
+        fileSelectorManager: _StubFileSelectorManager(pickedPath: null),
       );
       await waitForState(bloc, (state) => !state.isLoading);
 

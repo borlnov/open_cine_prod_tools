@@ -185,10 +185,10 @@ void main() {
         OcptSyncManager(projectsManager: projectsManager, propertiesManager: propertiesManager),
       )
       ..registerSingleton<OcptRelayHostManager>(OcptRelayHostManager())
-      ..registerSingleton<FileSaverManager>(const FileSaverManager())
-      ..registerSingleton<FileSelectorManager>(const FileSelectorManager())
+      ..registerSingleton<FileSaverManager>(FileSaverManager())
+      ..registerSingleton<FileSelectorManager>(FileSelectorManager())
       ..registerSingleton<OcptExportManager>(
-        OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+        OcptExportManager(fileSelectorManager: FileSelectorManager()),
       );
   });
 
@@ -528,7 +528,7 @@ void main() {
         ..registerSingleton<FileSelectorManager>(fileSelectorManager)
         ..registerSingleton<OcptExportManager>(
           OcptExportManager(
-            fileSelectorManager: const FileSelectorManager(),
+            fileSelectorManager: FileSelectorManager(),
             saveLocationService: _FakeSaveLocationService(directoryAnswer: importsParent.path),
           ),
         );
@@ -544,9 +544,9 @@ void main() {
 
       managers
         ..registerSingleton<OcptRouterManager>(OcptRouterManager())
-        ..registerSingleton<FileSelectorManager>(const FileSelectorManager())
+        ..registerSingleton<FileSelectorManager>(FileSelectorManager())
         ..registerSingleton<OcptExportManager>(
-          OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+          OcptExportManager(fileSelectorManager: FileSelectorManager()),
         );
     });
 

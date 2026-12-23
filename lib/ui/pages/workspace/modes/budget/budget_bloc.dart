@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_account_seed.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_selection.dart';
@@ -307,11 +308,12 @@ class OcptBudgetBloc extends BlocForMixin<OcptBudgetState>
   /// emitted and the caller stops there.
   @useResult
   Future<bool> _load(Emitter<OcptBudgetState> emitter) async {
-    final rightDockFraction =
-        await _propertiesManager.budgetRightDockFraction.load() ??
-        OcptWorkspaceDock.rightDefaultFraction;
-    final lastRightDockTab =
-        await _propertiesManager.budgetLastRightDockTab.load() ?? OcptBudgetRightDockTab.inspector;
+    final rightDockFraction = await _propertiesManager.budgetRightDockFraction.loadOr(
+      OcptWorkspaceDock.rightDefaultFraction,
+    );
+    final lastRightDockTab = await _propertiesManager.budgetLastRightDockTab.loadOr(
+      OcptBudgetRightDockTab.inspector,
+    );
 
     final project = _projectsManager.currentProject;
     if (project == null) {

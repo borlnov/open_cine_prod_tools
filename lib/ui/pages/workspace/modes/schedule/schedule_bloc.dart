@@ -13,6 +13,7 @@ import 'package:meta/meta.dart' show useResult;
 import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
@@ -368,16 +369,16 @@ class OcptScheduleBloc extends BlocForMixin<OcptScheduleState>
   /// read, in which case nothing is emitted and the caller stops there.
   @useResult
   Future<bool> _load(Emitter<OcptScheduleState> emitter) async {
-    final leftDockFraction =
-        await _propertiesManager.scheduleLeftDockFraction.load() ??
-        OcptWorkspaceDock.leftDefaultFraction;
-    final rightDockFraction =
-        await _propertiesManager.scheduleRightDockFraction.load() ??
-        OcptWorkspaceDock.rightDefaultFraction;
-    final lastRightDockTab =
-        await _propertiesManager.scheduleLastRightDockTab.load() ??
-        OcptScheduleRightDockTab.inspector;
-    final firstWeekday = await _propertiesManager.firstWeekday.load() ?? OcptFirstWeekday.monday;
+    final leftDockFraction = await _propertiesManager.scheduleLeftDockFraction.loadOr(
+      OcptWorkspaceDock.leftDefaultFraction,
+    );
+    final rightDockFraction = await _propertiesManager.scheduleRightDockFraction.loadOr(
+      OcptWorkspaceDock.rightDefaultFraction,
+    );
+    final lastRightDockTab = await _propertiesManager.scheduleLastRightDockTab.loadOr(
+      OcptScheduleRightDockTab.inspector,
+    );
+    final firstWeekday = await _propertiesManager.firstWeekday.loadOr(OcptFirstWeekday.monday);
 
     final project = _projectsManager.currentProject;
     if (project == null) {

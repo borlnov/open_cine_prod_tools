@@ -5,6 +5,7 @@
 import 'package:fountain_kit/fountain_kit.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
@@ -39,7 +40,7 @@ Future<OcptDatabaseResult<OcptPageSetup>> ocptLoadPageSetup({
     status: OcptDatabaseStatus.ok,
     value: OcptPageSetup(
       format: formatRead.value ?? OcptPageFormat.usLetter,
-      margins: await propertiesManager.pageMargins.load() ?? const FountainPageMargins.standard(),
+      margins: await propertiesManager.pageMargins.loadOr(const FountainPageMargins.standard()),
     ),
   );
 }

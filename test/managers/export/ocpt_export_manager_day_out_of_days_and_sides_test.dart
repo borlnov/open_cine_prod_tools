@@ -137,7 +137,7 @@ void main() {
 
     test('a cancelled dialog returns null and writes nothing', () async {
       final manager = OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         saveLocationService: FakeSaveLocationService(),
       );
 
@@ -148,7 +148,7 @@ void main() {
     test('a chosen path receives a single PDF and is returned', () async {
       final chosenPath = p.join(tempDir.path, "My Movie - day out of days.pdf");
       final manager = OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         saveLocationService: FakeSaveLocationService(result: chosenPath),
       );
 
@@ -160,7 +160,7 @@ void main() {
     test('suggests the file name computed by OcptDayOutOfDaysPdfService, suffixed', () async {
       final saveLocationService = FakeSaveLocationService();
       final manager = OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         saveLocationService: saveLocationService,
       );
 
@@ -247,7 +247,7 @@ void main() {
 
     test('a cancelled dialog returns null and writes nothing', () async {
       final manager = OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         saveLocationService: FakeSaveLocationService(),
       );
 
@@ -258,7 +258,7 @@ void main() {
     test('a chosen path receives a single PDF and is returned', () async {
       final chosenPath = p.join(tempDir.path, "My Movie - one-line schedule.pdf");
       final manager = OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         saveLocationService: FakeSaveLocationService(result: chosenPath),
       );
 
@@ -270,7 +270,7 @@ void main() {
     test('suggests the file name computed by OcptOneLineSchedulePdfService, suffixed', () async {
       final saveLocationService = FakeSaveLocationService();
       final manager = OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         saveLocationService: saveLocationService,
       );
 
@@ -356,7 +356,7 @@ void main() {
 
     test('a cancelled dialog returns null and writes nothing', () async {
       final manager = OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         saveLocationService: FakeSaveLocationService(),
       );
 
@@ -367,7 +367,7 @@ void main() {
     test('a chosen path receives a single PDF and is returned', () async {
       final chosenPath = p.join(tempDir.path, "My Movie - sides - D2.pdf");
       final manager = OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         saveLocationService: FakeSaveLocationService(result: chosenPath),
       );
 
@@ -379,7 +379,7 @@ void main() {
     test('suggests the file name computed by OcptSidesPdfService, with the day tag', () async {
       final saveLocationService = FakeSaveLocationService();
       final manager = OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         saveLocationService: saveLocationService,
       );
 

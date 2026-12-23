@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
@@ -137,7 +138,7 @@ void main() {
     projectsManager: overrideProjectsManager ?? projectsManager,
     propertiesManager: propertiesManager,
     routerManager: routerManager ?? RecordingRouterManager(),
-    exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+    exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
     shotListService: shotListService,
     storyboardService: storyboardService,
     floorPlanService: floorPlanService,
@@ -448,7 +449,10 @@ void main() {
       );
 
       expect(state.selectedShotId, shotId);
-      expect(await propertiesManager.shotListLastCentreView.load(), OcptShotListCentreView.board);
+      expect(
+        await propertiesManager.shotListLastCentreView.loadOrNull(),
+        OcptShotListCentreView.board,
+      );
 
       await bloc.close();
     });

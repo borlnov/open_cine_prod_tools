@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_budget_cnc_accounts.dart';
 import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_account_seed.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_selection.dart';
@@ -87,7 +88,7 @@ void main() {
     projectsManager: projectsManager,
     propertiesManager: propertiesManager,
     routerManager: RecordingRouterManager(),
-    exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+    exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
   );
 
   /// Builds the expenses bloc of [modeBloc], with a fast field-edit debounce so tests don't have to
@@ -497,12 +498,12 @@ void main() {
 
       bloc.add(const OcptBudgetRightDockFractionChangedEvent(fraction: 0.3));
       await waitForState(bloc, (state) => state.rightDockFraction == 0.3);
-      expect(await propertiesManager.budgetRightDockFraction.load(), 0.3);
+      expect(await propertiesManager.budgetRightDockFraction.loadOrNull(), 0.3);
 
       bloc.add(const OcptBudgetRightDockTabSelectedEvent(tab: OcptBudgetRightDockTab.versions));
       await waitForState(bloc, (state) => state.rightDockTab == OcptBudgetRightDockTab.versions);
       expect(
-        await propertiesManager.budgetLastRightDockTab.load(),
+        await propertiesManager.budgetLastRightDockTab.loadOrNull(),
         OcptBudgetRightDockTab.versions,
       );
     });

@@ -5,6 +5,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_scene_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_target_kind.dart';
@@ -273,11 +274,11 @@ void main() {
     await harness.tap(tester, find.byTooltip(tr.breakdownRightDockCloseTooltip));
     expect(find.byType(OcptProjectVersionsPanel), findsNothing);
     expect(
-      await harness.propertiesManager.breakdownLastRightDockTab.load(),
+      await harness.propertiesManager.breakdownLastRightDockTab.loadOrNull(),
       OcptBreakdownRightDockTab.versions,
     );
 
-    expect(await harness.propertiesManager.breakdownLeftDockFraction.load(), 0.31);
+    expect(await harness.propertiesManager.breakdownLeftDockFraction.loadOrNull(), 0.31);
     await harness.tap(
       tester,
       find.byTooltip(
@@ -286,11 +287,11 @@ void main() {
     );
     await harness.tap(tester, find.text(tr.breakdownResetPanelLayoutAction));
     expect(
-      await harness.propertiesManager.breakdownLeftDockFraction.load(),
+      await harness.propertiesManager.breakdownLeftDockFraction.loadOrNull(),
       OcptWorkspaceDock.leftDefaultFraction,
     );
     expect(
-      await harness.propertiesManager.breakdownRightDockFraction.load(),
+      await harness.propertiesManager.breakdownRightDockFraction.loadOrNull(),
       OcptWorkspaceDock.rightDefaultFraction,
     );
   });

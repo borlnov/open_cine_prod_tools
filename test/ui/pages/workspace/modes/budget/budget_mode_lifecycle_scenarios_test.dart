@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_tax_basis.dart';
@@ -273,7 +274,7 @@ void main() {
     await harness.tap(tester, find.byTooltip(tr.workspaceToggleRightDockTooltip));
     await harness.tap(tester, find.text(tr.budgetRightDockHelpTabLabel));
     expect(
-      await harness.propertiesManager.budgetLastRightDockTab.load(),
+      await harness.propertiesManager.budgetLastRightDockTab.loadOrNull(),
       OcptBudgetRightDockTab.help,
     );
     // The active tab picked again leaves the dock open; the dock's own close button closes it
@@ -289,7 +290,7 @@ void main() {
     await harness.tap(tester, inTracking(find.text("Camera")));
     expect(find.byType(OcptBudgetDetail), findsOneWidget);
     expect(
-      await harness.propertiesManager.budgetLastRightDockTab.load(),
+      await harness.propertiesManager.budgetLastRightDockTab.loadOrNull(),
       OcptBudgetRightDockTab.help,
     );
     await harness.tap(tester, find.byTooltip(tr.budgetRightDockCloseTooltip));
@@ -307,7 +308,7 @@ void main() {
     expect(find.byType(OcptProjectVersionsPanel), findsNothing);
     await harness.tap(tester, find.byTooltip(tr.workspaceToggleRightDockTooltip));
     expect(find.byType(OcptProjectVersionsPanel), findsOneWidget);
-    expect(await harness.propertiesManager.budgetRightDockFraction.load(), 0.27);
+    expect(await harness.propertiesManager.budgetRightDockFraction.loadOrNull(), 0.27);
   });
 
   testWidgets("a dock stored on the inspector shows Help where nothing can be inspected, without "
@@ -326,7 +327,7 @@ void main() {
     expect(find.text(tr.budgetRightDockInspectorTabLabel), findsNothing);
     expect(find.text(tr.budgetDetailEmptyHint), findsNothing);
     expect(
-      await harness.propertiesManager.budgetLastRightDockTab.load(),
+      await harness.propertiesManager.budgetLastRightDockTab.loadOrNull(),
       OcptBudgetRightDockTab.inspector,
     );
     await harness.tapHeader(tester, tr.budgetHeaderSharingSegmentLabel);

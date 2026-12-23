@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_spell_check_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_page_zoom.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
@@ -56,7 +57,7 @@ void main() {
       ..registerSingleton<OcptProjectsManager>(projectsManager)
       ..registerSingleton<OcptRouterManager>(RecordingRouterManager())
       ..registerSingleton<OcptExportManager>(
-        OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+        OcptExportManager(fileSelectorManager: FileSelectorManager()),
       )
       ..registerSingleton<OcptSpellCheckManager>(
         OcptSpellCheckManager(loadAsset: loadMiniatureDictionaryAsset),
@@ -117,7 +118,7 @@ void main() {
   }
 
   /// Get the zoom stored for the user.
-  Future<OcptPageZoom?> storedZoom() => propertiesManager.styledPageZoom.load();
+  Future<OcptPageZoom?> storedZoom() => propertiesManager.styledPageZoom.loadOrNull();
 
   testWidgets("the status bar shows the zoom control at 100 % by default", (tester) async {
     await pumpPage(tester);

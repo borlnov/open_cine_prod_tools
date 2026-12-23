@@ -5,6 +5,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_dialog_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_dialog_event.dart';
@@ -64,7 +65,7 @@ void main() {
 
     await waitFor(bloc, (state) => state.isSettled);
 
-    expect(await properties.modeHelpSeenModes.load(), {
+    expect(await properties.modeHelpSeenModes.loadOrNull(), {
       OcptWorkspaceMode.budget,
       OcptWorkspaceMode.onSet,
     });
@@ -76,7 +77,7 @@ void main() {
     final state = await waitFor(bloc, (state) => !state.isAutomatic);
 
     expect(state.isAutomatic, isFalse);
-    expect(await properties.modeHelpAutomatic.load(), isFalse);
+    expect(await properties.modeHelpAutomatic.loadOrNull(), isFalse);
   });
 
   test('turning it back on is stored too, without touching the modes seen', () async {
@@ -87,7 +88,7 @@ void main() {
 
     await waitFor(bloc, (state) => state.isAutomatic);
 
-    expect(await properties.modeHelpAutomatic.load(), isTrue);
-    expect(await properties.modeHelpSeenModes.load(), {OcptWorkspaceMode.onSet});
+    expect(await properties.modeHelpAutomatic.loadOrNull(), isTrue);
+    expect(await properties.modeHelpSeenModes.loadOrNull(), {OcptWorkspaceMode.onSet});
   });
 }

@@ -90,7 +90,7 @@ class _FakeExportManager extends OcptExportManager {
 
   /// Class constructor
   _FakeExportManager({this.exportResult, this.fails = false, this.returnsFailedOutcome = false})
-    : super(fileSelectorManager: const FileSelectorManager());
+    : super(fileSelectorManager: FileSelectorManager());
 
   /// Remember what was exported, fail when told to, and answer with the canned saved path, or with
   /// nothing.
@@ -250,7 +250,7 @@ void main() {
     projectsManager: projectsManager,
     propertiesManager: propertiesManager,
     routerManager: _RecordingRouterManager(),
-    exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+    exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
   );
 
   /// Builds the export bloc of [modeBloc], exporting through [exportManager] (a cancelled save

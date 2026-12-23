@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_spell_check_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
@@ -79,7 +80,7 @@ void main() {
       ..registerSingleton<OcptProjectsManager>(projectsManager)
       ..registerSingleton<OcptRouterManager>(routerManager)
       ..registerSingleton<OcptExportManager>(
-        OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+        OcptExportManager(fileSelectorManager: FileSelectorManager()),
       )
       ..registerSingleton<OcptSpellCheckManager>(
         OcptSpellCheckManager(loadAsset: loadMiniatureDictionaryAsset),
@@ -509,14 +510,14 @@ void main() {
       final widthDuringDrag = tester.getSize(dockFinder).width;
       expect(widthDuringDrag, greaterThan(widthBefore));
       expect(bloc.state.leftDockFraction, fractionBefore);
-      expect(await propertiesManager.editorLeftDockFraction.load(), isNull);
+      expect(await propertiesManager.editorLeftDockFraction.loadOrNull(), isNull);
 
       await gesture.up();
       await tester.pumpAndSettle();
 
       expect(bloc.state.leftDockFraction, greaterThan(fractionBefore));
       expect(
-        await propertiesManager.editorLeftDockFraction.load(),
+        await propertiesManager.editorLeftDockFraction.loadOrNull(),
         closeTo(bloc.state.leftDockFraction, 0.0001),
       );
     },
@@ -564,11 +565,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      await propertiesManager.editorLeftDockFraction.load(),
+      await propertiesManager.editorLeftDockFraction.loadOrNull(),
       OcptWorkspaceDock.leftDefaultFraction,
     );
     expect(
-      await propertiesManager.editorRightDockFraction.load(),
+      await propertiesManager.editorRightDockFraction.loadOrNull(),
       OcptWorkspaceDock.rightDefaultFraction,
     );
   });
@@ -598,14 +599,14 @@ void main() {
       expect(find.byType(OcptEditorPreview), findsNothing);
       expect(find.byType(OcptStyledScreenplayEditor), findsOneWidget);
       expect(find.byTooltip(tr.editorTogglePreviewTooltip), findsNothing);
-      expect(await propertiesManager.editorMode.load(), OcptEditorMode.styled);
+      expect(await propertiesManager.editorMode.loadOrNull(), OcptEditorMode.styled);
 
       await tester.tap(find.byTooltip(tr.editorSwitchToRawModeTooltip));
       await tester.pumpAndSettle();
 
       expect(find.byType(OcptEditorSourceField), findsOneWidget);
       expect(find.byType(OcptStyledScreenplayEditor), findsNothing);
-      expect(await propertiesManager.editorMode.load(), OcptEditorMode.raw);
+      expect(await propertiesManager.editorMode.loadOrNull(), OcptEditorMode.raw);
       // The dock re-opens on the preview tab it was auto-closed on: nothing here explicitly
       // closed it, so the raw/styled dance restores it rather than leaving it closed.
       expect(find.byType(OcptEditorPreview), findsOneWidget);
@@ -678,8 +679,8 @@ void main() {
         final context = tester.element(find.byType(OcptEditorPage));
         final tr = Tr.of(context);
         expect(find.byTooltip(tr.editorSwitchToStyledModeTooltip), findsOneWidget);
-        expect(await propertiesManager.editorMode.load(), OcptEditorMode.raw);
-        expect(await propertiesManager.isPageSimulationEnabled.load(), isTrue);
+        expect(await propertiesManager.editorMode.loadOrNull(), OcptEditorMode.raw);
+        expect(await propertiesManager.isPageSimulationEnabled.loadOrNull(), isTrue);
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }

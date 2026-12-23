@@ -5,6 +5,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_target_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
@@ -125,13 +126,13 @@ void main() {
     await harness.tap(tester, find.text(tr.breakdownRightDockVersionsTabLabel));
     expect(sceneSheetTitle(tester, "1"), findsNothing);
     expect(
-      await harness.propertiesManager.breakdownLastRightDockTab.load(),
+      await harness.propertiesManager.breakdownLastRightDockTab.loadOrNull(),
       OcptBreakdownRightDockTab.versions,
     );
     await harness.tap(tester, inScript(find.text("EXT. GARDEN - NIGHT")));
     expect(sceneSheetTitle(tester, "2"), findsOneWidget);
     expect(
-      await harness.propertiesManager.breakdownLastRightDockTab.load(),
+      await harness.propertiesManager.breakdownLastRightDockTab.loadOrNull(),
       OcptBreakdownRightDockTab.inspector,
     );
 
@@ -291,7 +292,7 @@ void main() {
     );
     expect(find.text(tr.breakdownScenesDoneCount(0, 2)), findsOneWidget);
     expect(
-      await harness.propertiesManager.breakdownLastRightDockTab.load(),
+      await harness.propertiesManager.breakdownLastRightDockTab.loadOrNull(),
       OcptBreakdownRightDockTab.inspector,
     );
   });

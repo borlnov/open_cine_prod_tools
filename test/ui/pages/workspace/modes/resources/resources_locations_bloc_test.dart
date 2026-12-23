@@ -45,7 +45,7 @@ class _StubFileSelectorManager extends FileSelectorManager {
   final String? pickedPath;
 
   /// Class constructor
-  const _StubFileSelectorManager({required this.pickedPath});
+  _StubFileSelectorManager({required this.pickedPath});
 
   /// Answers with [pickedPath] instead of opening the platform's own dialog.
   @override
@@ -117,7 +117,7 @@ void main() {
     projectsManager: projectsManager,
     propertiesManager: propertiesManager,
     routerManager: _RecordingRouterManager(),
-    exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+    exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
   );
 
   /// Builds the locations bloc of [modeBloc], writing what is typed after [fieldEditDebounce].
@@ -581,7 +581,7 @@ void main() {
       final bloc = buildBloc();
       final locationsBloc = buildLocations(
         bloc,
-        fileSelectorManager: const _StubFileSelectorManager(pickedPath: "/photos/P1050262.JPG"),
+        fileSelectorManager: _StubFileSelectorManager(pickedPath: "/photos/P1050262.JPG"),
       );
       await waitForState(bloc, (state) => !state.isLoading);
       final locationId = await createLocation(bloc, locationsBloc);
@@ -602,7 +602,7 @@ void main() {
       final bloc = buildBloc();
       final locationsBloc = buildLocations(
         bloc,
-        fileSelectorManager: const _StubFileSelectorManager(pickedPath: "/photos/hangar.jpg"),
+        fileSelectorManager: _StubFileSelectorManager(pickedPath: "/photos/hangar.jpg"),
       );
       await waitForState(bloc, (state) => !state.isLoading);
       final locationId = await createLocation(bloc, locationsBloc);
@@ -628,9 +628,7 @@ void main() {
       final bloc = buildBloc();
       final locationsBloc = buildLocations(
         bloc,
-        fileSelectorManager: const _StubFileSelectorManager(
-          pickedPath: "/permits/autorisation.pdf",
-        ),
+        fileSelectorManager: _StubFileSelectorManager(pickedPath: "/permits/autorisation.pdf"),
       );
       await waitForState(bloc, (state) => !state.isLoading);
       final locationId = await createLocation(bloc, locationsBloc);
@@ -679,7 +677,7 @@ void main() {
       final bloc = buildBloc();
       final locationsBloc = buildLocations(
         bloc,
-        fileSelectorManager: const _StubFileSelectorManager(pickedPath: null),
+        fileSelectorManager: _StubFileSelectorManager(pickedPath: null),
       );
       await waitForState(bloc, (state) => !state.isLoading);
       final locationId = await createLocation(bloc, locationsBloc);
@@ -740,7 +738,7 @@ void main() {
       final bloc = buildBloc();
       final locationsBloc = buildLocations(
         bloc,
-        fileSelectorManager: const _StubFileSelectorManager(pickedPath: null),
+        fileSelectorManager: _StubFileSelectorManager(pickedPath: null),
       );
       await waitForState(bloc, (state) => !state.isLoading);
 

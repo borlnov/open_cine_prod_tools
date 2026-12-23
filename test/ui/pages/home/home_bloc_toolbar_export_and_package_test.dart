@@ -106,7 +106,7 @@ void main() {
     propertiesManager: propertiesManager,
     projectsManager: projectsManager,
     routerManager: routerManager ?? RecordingRouterManager(),
-    fileSelectorManager: fileSelectorManager ?? const FileSelectorManager(),
+    fileSelectorManager: fileSelectorManager ?? FileSelectorManager(),
     exportManager: exportManager ?? FakeExportManager(),
     syncManager: OcptSyncManager(
       projectsManager: projectsManager,
@@ -222,7 +222,7 @@ void main() {
       final saveLocationService = RecordingSaveLocationService(saveLocationAnswer: packagePath);
       final bloc = buildBloc(
         exportManager: OcptExportManager(
-          fileSelectorManager: const FileSelectorManager(),
+          fileSelectorManager: FileSelectorManager(),
           saveLocationService: saveLocationService,
         ),
       );
@@ -306,7 +306,7 @@ void main() {
       final bloc = buildBloc(
         fileSelectorManager: fileSelectorManager,
         exportManager: OcptExportManager(
-          fileSelectorManager: const FileSelectorManager(),
+          fileSelectorManager: FileSelectorManager(),
           saveLocationService: saveLocationService,
         ),
       );
@@ -346,7 +346,7 @@ void main() {
         final bloc = buildBloc(
           fileSelectorManager: _FakeFileSelectorManager(result: XFile(packagePath)),
           exportManager: OcptExportManager(
-            fileSelectorManager: const FileSelectorManager(),
+            fileSelectorManager: FileSelectorManager(),
             saveLocationService: RecordingSaveLocationService(directoryAnswer: importsParent.path),
           ),
         );
@@ -378,7 +378,7 @@ void main() {
       final bloc = buildBloc(
         fileSelectorManager: _FakeFileSelectorManager(result: XFile(futurePackagePath)),
         exportManager: OcptExportManager(
-          fileSelectorManager: const FileSelectorManager(),
+          fileSelectorManager: FileSelectorManager(),
           saveLocationService: RecordingSaveLocationService(directoryAnswer: importsParent.path),
         ),
       );
@@ -404,7 +404,7 @@ void main() {
       final bloc = buildBloc(
         fileSelectorManager: _FakeFileSelectorManager(),
         exportManager: OcptExportManager(
-          fileSelectorManager: const FileSelectorManager(),
+          fileSelectorManager: FileSelectorManager(),
           saveLocationService: saveLocationService,
         ),
       );
@@ -434,7 +434,7 @@ void main() {
       final bloc = buildBloc(
         fileSelectorManager: _FakeFileSelectorManager(result: XFile(packagePath)),
         exportManager: OcptExportManager(
-          fileSelectorManager: const FileSelectorManager(),
+          fileSelectorManager: FileSelectorManager(),
           saveLocationService: RecordingSaveLocationService(),
         ),
       );

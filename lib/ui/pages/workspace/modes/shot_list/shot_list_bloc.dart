@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
@@ -375,20 +376,21 @@ class OcptShotListBloc extends BlocForMixin<OcptShotListState>
   /// nothing is emitted and the caller stops there.
   @useResult
   Future<bool> _load(Emitter<OcptShotListState> emitter) async {
-    final leftDockFraction =
-        await _propertiesManager.shotListLeftDockFraction.load() ??
-        OcptWorkspaceDock.leftDefaultFraction;
-    final rightDockFraction =
-        await _propertiesManager.shotListRightDockFraction.load() ??
-        OcptWorkspaceDock.rightDefaultFraction;
-    final visibleColumns =
-        await _propertiesManager.shotListVisibleColumns.load() ??
-        OcptShotListColumn.defaultVisibleColumns;
-    final lastRightDockTab =
-        await _propertiesManager.shotListLastRightDockTab.load() ??
-        OcptShotListRightDockTab.inspector;
-    final centreView =
-        await _propertiesManager.shotListLastCentreView.load() ?? OcptShotListCentreView.table;
+    final leftDockFraction = await _propertiesManager.shotListLeftDockFraction.loadOr(
+      OcptWorkspaceDock.leftDefaultFraction,
+    );
+    final rightDockFraction = await _propertiesManager.shotListRightDockFraction.loadOr(
+      OcptWorkspaceDock.rightDefaultFraction,
+    );
+    final visibleColumns = await _propertiesManager.shotListVisibleColumns.loadOr(
+      OcptShotListColumn.defaultVisibleColumns,
+    );
+    final lastRightDockTab = await _propertiesManager.shotListLastRightDockTab.loadOr(
+      OcptShotListRightDockTab.inspector,
+    );
+    final centreView = await _propertiesManager.shotListLastCentreView.loadOr(
+      OcptShotListCentreView.table,
+    );
 
     final project = _projectsManager.currentProject;
     if (project == null) {

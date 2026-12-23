@@ -113,7 +113,7 @@ class FakeExportManager extends OcptExportManager {
 
   /// Class constructor
   FakeExportManager({this.exportResult, this.fails = false, this.buildFails = false})
-    : super(fileSelectorManager: const FileSelectorManager());
+    : super(fileSelectorManager: FileSelectorManager());
 
   /// Remember what was exported, fail when told to, and answer with the canned saved path, or with
   /// nothing.

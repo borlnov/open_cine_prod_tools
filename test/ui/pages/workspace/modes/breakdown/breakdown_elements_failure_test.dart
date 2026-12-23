@@ -126,7 +126,7 @@ void main() {
       projectsManager: projectsManager,
       propertiesManager: propertiesManager,
       routerManager: _SilentRouterManager(),
-      exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+      exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
     );
     addTearDown(mode.close);
     await mode.stream.firstWhere((state) => !state.isLoading).timeout(const Duration(seconds: 5));
@@ -638,7 +638,7 @@ void main() {
           projectsManager: projectsManager,
           propertiesManager: propertiesManager,
           routerManager: _SilentRouterManager(),
-          exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+          exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
         );
         addTearDown(mode.close);
         await settle();

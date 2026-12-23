@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fountain_kit/fountain_kit.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
@@ -100,7 +101,7 @@ void main() {
     final bloc = build();
     await settle();
     final stateBefore = bloc.state;
-    final marginsBefore = await propertiesManager.pageMargins.load();
+    final marginsBefore = await propertiesManager.pageMargins.loadOrNull();
     const changed = OcptPageSetup(
       format: OcptPageFormat.a4,
       margins: FountainPageMargins(leftInches: 2, rightInches: 2, topInches: 2, bottomInches: 2),
@@ -114,7 +115,7 @@ void main() {
     await settle();
 
     expect(bloc.state, same(stateBefore));
-    expect(await propertiesManager.pageMargins.load(), marginsBefore);
+    expect(await propertiesManager.pageMargins.loadOrNull(), marginsBefore);
     expect(
       await projectsManager.loadCurrentProjectPageFormat().maybeValueOrFail,
       OcptPageFormat.usLetter,
@@ -125,7 +126,7 @@ void main() {
     await settle();
 
     expect(bloc.state.pageSetup, changed);
-    expect(await propertiesManager.pageMargins.load(), changed.margins);
+    expect(await propertiesManager.pageMargins.loadOrNull(), changed.margins);
     expect(
       await projectsManager.loadCurrentProjectPageFormat().maybeValueOrFail,
       OcptPageFormat.a4,

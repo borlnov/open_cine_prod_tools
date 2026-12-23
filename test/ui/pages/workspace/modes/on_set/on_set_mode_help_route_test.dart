@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_day_chip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_dialog.dart';
@@ -63,8 +64,10 @@ void main() {
     await settle(tester);
 
     expect(dialog, findsNothing);
-    expect(await harness.propertiesManager.modeHelpAutomatic.load(), isFalse);
-    expect(await harness.propertiesManager.modeHelpSeenModes.load(), {OcptWorkspaceMode.onSet});
+    expect(await harness.propertiesManager.modeHelpAutomatic.loadOrNull(), isFalse);
+    expect(await harness.propertiesManager.modeHelpSeenModes.loadOrNull(), {
+      OcptWorkspaceMode.onSet,
+    });
   });
 
   testWidgets('a sheet opened between the decision and the opening keeps the help away, unseen', (
@@ -86,7 +89,7 @@ void main() {
 
     expect(dialog, findsNothing);
     expect(find.text(tr.onSetSheetDayTitle), findsOneWidget);
-    expect(await harness.propertiesManager.modeHelpSeenModes.load(), isNull);
+    expect(await harness.propertiesManager.modeHelpSeenModes.loadOrNull(), isNull);
   });
 
   testWidgets('the same decision, with nothing in the way, opens it', (tester) async {

@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
@@ -339,16 +340,15 @@ class OcptResourcesBloc extends BlocForMixin<OcptResourcesState>
   /// selection is dropped rather than trusted to still mean the same thing.
   ///
   /// Answers false when the catalogue, the currency, the page format, the mileage rates or the sets
-  /// with a floor plan could not be read, in which case nothing is emitted and the caller stops
-  /// there.
+  /// with a floor plan could not be read: nothing is emitted and the caller stops there.
   @useResult
   Future<bool> _load(Emitter<OcptResourcesState> emitter) async {
-    final leftDockFraction =
-        await _propertiesManager.resourcesLeftDockFraction.load() ??
-        OcptWorkspaceDock.leftDefaultFraction;
-    final rightDockFraction =
-        await _propertiesManager.resourcesRightDockFraction.load() ??
-        OcptWorkspaceDock.rightDefaultFraction;
+    final leftDockFraction = await _propertiesManager.resourcesLeftDockFraction.loadOr(
+      OcptWorkspaceDock.leftDefaultFraction,
+    );
+    final rightDockFraction = await _propertiesManager.resourcesRightDockFraction.loadOr(
+      OcptWorkspaceDock.rightDefaultFraction,
+    );
 
     final project = _projectsManager.currentProject;
     if (project == null) {

@@ -19,6 +19,7 @@ import 'package:open_cine_prod_tools/managers/export/services/ocpt_save_location
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_minimum_rest.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
@@ -655,7 +656,7 @@ void main() {
 
     // The home card's badge learns about it without waiting for the project to be closed: an app
     // quit from here would never reach that close.
-    final recents = await propertiesManager.recentProjects.load();
+    final recents = await propertiesManager.recentProjects.loadOrNull();
     expect(recents?.first.episodeCount, 2);
   });
 
@@ -772,7 +773,7 @@ void main() {
 
     // The home card's badge is brought back down to one episode straight away, exactly as adding
     // one raises it.
-    final recents = await propertiesManager.recentProjects.load();
+    final recents = await propertiesManager.recentProjects.loadOrNull();
     expect(recents?.first.episodeCount, 1);
   });
 
@@ -865,7 +866,7 @@ void main() {
       final newPath = p.join(tempDir.path, "moved.ocpt");
       final saveLocationService = _RecordingSaveLocationService(saveLocationAnswer: newPath);
       final exportManager = OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         platformManager: _StubPlatformManager(isMobile: false),
         saveLocationService: saveLocationService,
       );
@@ -902,7 +903,7 @@ void main() {
       final oldPath = projectsManager.currentProject!.path;
       final saveLocationService = _RecordingSaveLocationService();
       final exportManager = OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         platformManager: _StubPlatformManager(isMobile: false),
         saveLocationService: saveLocationService,
       );
@@ -926,7 +927,7 @@ void main() {
       File(existingPath).writeAsStringSync("not a project");
       final saveLocationService = _RecordingSaveLocationService(saveLocationAnswer: existingPath);
       final exportManager = OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         platformManager: _StubPlatformManager(isMobile: false),
         saveLocationService: saveLocationService,
       );
@@ -945,7 +946,7 @@ void main() {
 
     testWidgets("Show in folder says so when no application can open the folder", (tester) async {
       final exportManager = OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         platformManager: _StubPlatformManager(isMobile: false),
       );
 
@@ -970,7 +971,7 @@ void main() {
 
     testWidgets("on mobile, Move… and Show in folder are both withheld", (tester) async {
       final exportManager = OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         platformManager: _StubPlatformManager(isMobile: true),
       );
 

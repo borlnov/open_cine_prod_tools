@@ -6,6 +6,7 @@ import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/types/ocpt_mode_help_cause.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_event.dart';
@@ -52,8 +53,8 @@ class OcptModeHelpBloc extends BlocForMixin<OcptModeHelpState> {
     OcptModeHelpOpeningEvaluatedEvent event,
     Emitter<OcptModeHelpState> emitter,
   ) async {
-    final isAutomatic = await _propertiesManager.modeHelpAutomatic.load() ?? true;
-    final seenModes = await _propertiesManager.modeHelpSeenModes.load() ?? const {};
+    final isAutomatic = await _propertiesManager.modeHelpAutomatic.loadOr(true);
+    final seenModes = await _propertiesManager.modeHelpSeenModes.loadOr(const {});
     // Nothing is awaited between this check and the emit, so that two evaluations decide once.
     if (state.hasEvaluated) {
       return;
@@ -73,7 +74,7 @@ class OcptModeHelpBloc extends BlocForMixin<OcptModeHelpState> {
     OcptModeHelpRequestedEvent event,
     Emitter<OcptModeHelpState> emitter,
   ) async {
-    final isAutomatic = await _propertiesManager.modeHelpAutomatic.load() ?? true;
+    final isAutomatic = await _propertiesManager.modeHelpAutomatic.loadOr(true);
     emitter(state.copyWithRequested(cause: OcptModeHelpCause.manual, isAuto: isAutomatic));
   }
 }

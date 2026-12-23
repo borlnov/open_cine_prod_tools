@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/types/ocpt_first_weekday.dart';
 import 'package:open_cine_prod_tools/ui/pages/settings/settings_event.dart';
@@ -83,9 +84,9 @@ class OcptSettingsBloc extends BlocForMixin<OcptSettingsState>
   Future<void> initAsyncBloc({required Emitter<OcptSettingsState> emit}) async {
     await super.initAsyncBloc(emit: emit);
 
-    final firstWeekday = await _propertiesManager.firstWeekday.load() ?? OcptFirstWeekday.monday;
+    final firstWeekday = await _propertiesManager.firstWeekday.loadOr(OcptFirstWeekday.monday);
     final deviceName = await _propertiesManager.loadDeviceName() ?? '';
-    final isModeHelpAutomatic = await _propertiesManager.modeHelpAutomatic.load() ?? true;
+    final isModeHelpAutomatic = await _propertiesManager.modeHelpAutomatic.loadOr(true);
     emit(
       state
           .copyWithFirstWeekday(firstWeekday: firstWeekday)

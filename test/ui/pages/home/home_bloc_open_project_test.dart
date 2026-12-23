@@ -79,7 +79,7 @@ void main() {
     propertiesManager: propertiesManager,
     projectsManager: projectsManager,
     routerManager: routerManager ?? RecordingRouterManager(),
-    fileSelectorManager: fileSelectorManager ?? const FileSelectorManager(),
+    fileSelectorManager: fileSelectorManager ?? FileSelectorManager(),
     exportManager: exportManager ?? FakeExportManager(),
     syncManager: OcptSyncManager(
       projectsManager: projectsManager,

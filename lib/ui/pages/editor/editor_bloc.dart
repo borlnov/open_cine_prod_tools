@@ -13,6 +13,7 @@ import 'package:meta/meta.dart' show useResult;
 import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_service.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
@@ -291,19 +292,21 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
   /// format could not be read, with nothing emitted.
   @useResult
   Future<bool> _load(Emitter<OcptEditorState> emitter) async {
-    final mode = await _propertiesManager.editorMode.load() ?? OcptEditorMode.styled;
-    final isPageSimulationEnabled = await _propertiesManager.isPageSimulationEnabled.load() ?? true;
-    final areStyledSceneNumbersVisible =
-        await _propertiesManager.styledSceneNumbersVisible.load() ?? true;
-    final styledPageZoom =
-        await _propertiesManager.styledPageZoom.load() ?? const OcptPageZoom.actualSize();
-    final leftDockFraction =
-        await _propertiesManager.editorLeftDockFraction.load() ??
-        OcptWorkspaceDock.leftDefaultFraction;
-    final rightDockFraction =
-        await _propertiesManager.editorRightDockFraction.load() ??
-        OcptWorkspaceDock.rightDefaultFraction;
-    final isSpellCheckVisible = await _propertiesManager.spellCheckVisible.load() ?? true;
+    final mode = await _propertiesManager.editorMode.loadOr(OcptEditorMode.styled);
+    final isPageSimulationEnabled = await _propertiesManager.isPageSimulationEnabled.loadOr(true);
+    final areStyledSceneNumbersVisible = await _propertiesManager.styledSceneNumbersVisible.loadOr(
+      true,
+    );
+    final styledPageZoom = await _propertiesManager.styledPageZoom.loadOr(
+      const OcptPageZoom.actualSize(),
+    );
+    final leftDockFraction = await _propertiesManager.editorLeftDockFraction.loadOr(
+      OcptWorkspaceDock.leftDefaultFraction,
+    );
+    final rightDockFraction = await _propertiesManager.editorRightDockFraction.loadOr(
+      OcptWorkspaceDock.rightDefaultFraction,
+    );
+    final isSpellCheckVisible = await _propertiesManager.spellCheckVisible.loadOr(true);
     final languageRead = await _projectsManager.loadCurrentProjectScreenplayLanguage();
     if (languageRead.isError) {
       return false;

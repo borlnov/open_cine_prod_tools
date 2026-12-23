@@ -164,7 +164,7 @@ void main() {
     projectsManager: overrideProjectsManager ?? projectsManager,
     propertiesManager: propertiesManager,
     routerManager: _SilentRouterManager(),
-    exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+    exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
     parseDebounce: const Duration(milliseconds: 20),
     autosaveDebounce: const Duration(seconds: 30),
   );

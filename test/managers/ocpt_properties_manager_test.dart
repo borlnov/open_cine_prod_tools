@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fountain_kit/fountain_kit.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recent_project_model.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
@@ -44,17 +45,17 @@ void main() {
 
   group('OcptPropertiesManager.recentProjects', () {
     test('is empty by default', () async {
-      expect(await manager.recentProjects.load(), isNull);
+      expect(await manager.recentProjects.loadOrNull(), isNull);
     });
 
-    test('a stored value that is not a JSON array loads as null', () async {
+    test('a stored value that is not a JSON array loads as an empty list', () async {
       await SharedPreferencesAsyncPlatform.instance!.setString(
         'RECENT_PROJECTS',
         'not json',
         const SharedPreferencesOptions(),
       );
 
-      expect(await manager.recentProjects.load(), isNull);
+      expect(await manager.recentProjects.loadOrNull(), isEmpty);
     });
 
     test('addRecentProject inserts the most recently opened project first', () async {
@@ -62,7 +63,7 @@ void main() {
       await manager.addRecentProject(_projectAt("/b"));
       await manager.addRecentProject(_projectAt("/c"));
 
-      final stored = await manager.recentProjects.load();
+      final stored = await manager.recentProjects.loadOrNull();
 
       expect(stored?.map((project) => project.path).toList(), ["/c", "/b", "/a"]);
     });
@@ -74,7 +75,7 @@ void main() {
         await manager.addRecentProject(_projectAt("/b"));
         await manager.addRecentProject(_projectAt("/a", lastOpenedAt: DateTime.utc(2026, 2)));
 
-        final stored = await manager.recentProjects.load();
+        final stored = await manager.recentProjects.loadOrNull();
 
         expect(stored?.map((project) => project.path).toList(), ["/a", "/b"]);
         expect(stored?.first.lastOpenedAt, DateTime.utc(2026, 2));
@@ -86,7 +87,7 @@ void main() {
         await manager.addRecentProject(_projectAt("/project-$i"));
       }
 
-      final stored = await manager.recentProjects.load();
+      final stored = await manager.recentProjects.loadOrNull();
 
       expect(stored, hasLength(10));
       expect(stored?.map((project) => project.path).toList(), [
@@ -100,7 +101,7 @@ void main() {
 
       await manager.removeRecentProject("/a");
 
-      final stored = await manager.recentProjects.load();
+      final stored = await manager.recentProjects.loadOrNull();
 
       expect(stored?.map((project) => project.path).toList(), ["/b"]);
     });
@@ -110,7 +111,7 @@ void main() {
 
       await manager.removeRecentProject("/unknown");
 
-      final stored = await manager.recentProjects.load();
+      final stored = await manager.recentProjects.loadOrNull();
 
       expect(stored?.map((project) => project.path).toList(), ["/a"]);
     });
@@ -118,19 +119,19 @@ void main() {
 
   group('OcptPropertiesManager.editorMode', () {
     test('is null by default, which means OcptEditorMode.styled applies', () async {
-      expect(await manager.editorMode.load(), isNull);
+      expect(await manager.editorMode.loadOrNull(), isNull);
     });
 
     test('round trips through the local storage', () async {
       await manager.editorMode.store(OcptEditorMode.raw);
 
-      expect(await manager.editorMode.load(), OcptEditorMode.raw);
+      expect(await manager.editorMode.loadOrNull(), OcptEditorMode.raw);
     });
   });
 
   group('OcptPropertiesManager.pageMargins', () {
     test('is null by default, which means FountainPageMargins.standard() applies', () async {
-      expect(await manager.pageMargins.load(), isNull);
+      expect(await manager.pageMargins.loadOrNull(), isNull);
     });
 
     test('round trips through the local storage', () async {
@@ -143,7 +144,7 @@ void main() {
 
       await manager.pageMargins.store(margins);
 
-      expect(await manager.pageMargins.load(), margins);
+      expect(await manager.pageMargins.loadOrNull(), margins);
     });
 
     test('round trips the standard margins', () async {
@@ -151,13 +152,13 @@ void main() {
 
       await manager.pageMargins.store(margins);
 
-      expect(await manager.pageMargins.load(), margins);
+      expect(await manager.pageMargins.loadOrNull(), margins);
     });
   });
 
   group('OcptPropertiesManager.deviceId', () {
     test('is nothing until something asks for it', () async {
-      expect(await manager.deviceId.load(), isNull);
+      expect(await manager.deviceId.loadOrNull(), isNull);
     });
 
     test(
@@ -166,7 +167,7 @@ void main() {
         final minted = await manager.loadOrCreateDeviceId();
 
         expect(minted, isNotEmpty);
-        expect(await manager.deviceId.load(), minted);
+        expect(await manager.deviceId.loadOrNull(), minted);
         expect(await manager.loadOrCreateDeviceId(), minted);
       },
     );
@@ -180,23 +181,23 @@ void main() {
 
   group('OcptPropertiesManager.modeHelp', () {
     test('the automatic help is not stored until it is turned off', () async {
-      expect(await manager.modeHelpAutomatic.load(), isNull);
+      expect(await manager.modeHelpAutomatic.loadOrNull(), isNull);
     });
 
     test('the automatic help round-trips', () async {
       await manager.modeHelpAutomatic.store(false);
 
-      expect(await manager.modeHelpAutomatic.load(), isFalse);
+      expect(await manager.modeHelpAutomatic.loadOrNull(), isFalse);
     });
 
     test('no mode is seen until one is stored', () async {
-      expect(await manager.modeHelpSeenModes.load(), isNull);
+      expect(await manager.modeHelpSeenModes.loadOrNull(), isNull);
     });
 
     test('the modes seen round-trip', () async {
       await manager.modeHelpSeenModes.store({OcptWorkspaceMode.onSet, OcptWorkspaceMode.budget});
 
-      expect(await manager.modeHelpSeenModes.load(), {
+      expect(await manager.modeHelpSeenModes.loadOrNull(), {
         OcptWorkspaceMode.onSet,
         OcptWorkspaceMode.budget,
       });
@@ -209,13 +210,13 @@ void main() {
         const SharedPreferencesOptions(),
       );
 
-      expect(await manager.modeHelpSeenModes.load(), {OcptWorkspaceMode.onSet});
+      expect(await manager.modeHelpSeenModes.loadOrNull(), {OcptWorkspaceMode.onSet});
     });
 
     test('an empty set round-trips as empty, not as nothing', () async {
       await manager.modeHelpSeenModes.store(<OcptWorkspaceMode>{});
 
-      expect(await manager.modeHelpSeenModes.load(), isEmpty);
+      expect(await manager.modeHelpSeenModes.loadOrNull(), isEmpty);
     });
   });
 }

@@ -8,6 +8,7 @@ import 'package:act_global_manager/act_global_manager.dart';
 import 'package:act_intl/act_intl.dart';
 import 'package:act_licenses_manager/act_licenses_manager.dart';
 import 'package:act_logger_manager/act_logger_manager.dart';
+import 'package:act_permissions_manager/act_permissions_manager.dart';
 import 'package:act_platform_manager/act_platform_manager.dart';
 import 'package:act_themes_manager/act_themes_manager.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
@@ -51,6 +52,7 @@ class OcptGlobalManager extends AbsUiGlobalManager {
     registerManagerAsync<UiFatalErrorManager>(
       UiFatalErrorBuilder((error) => OcptFatalErrorPage(error: error)),
     );
+    registerManagerAsync<PermissionsManager>(PermissionsBuilder());
     registerManagerAsync<OcptFileLoggingManager>(const OcptFileLoggingManagerBuilder());
     registerManagerAsync<OcptDiagnosticsManager>(const OcptDiagnosticsManagerBuilder());
     registerManagerAsync<ActLicensesManager>(ActLicensesBuilder<OcptConfigManager>());

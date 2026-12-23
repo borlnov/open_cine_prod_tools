@@ -97,7 +97,7 @@ void main() {
     await tempDir.delete(recursive: true);
   });
 
-  final export = OcptExportManager(fileSelectorManager: const FileSelectorManager());
+  final export = OcptExportManager(fileSelectorManager: FileSelectorManager());
 
   final cases = <String, void Function() Function()>{
     "the editor": () {

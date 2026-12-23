@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
@@ -139,7 +140,10 @@ void main() {
       bloc.add(const OcptOnSetTextSizeSelectedEvent(textSize: OcptOnSetTextSize.extraLarge));
       await waitFor(bloc, (s) => s.textSize == OcptOnSetTextSize.extraLarge);
 
-      expect(await harness.propertiesManager.onSetTextSize.load(), OcptOnSetTextSize.extraLarge);
+      expect(
+        await harness.propertiesManager.onSetTextSize.loadOrNull(),
+        OcptOnSetTextSize.extraLarge,
+      );
     });
 
     test("going back closes the project and leaves through the router", () async {

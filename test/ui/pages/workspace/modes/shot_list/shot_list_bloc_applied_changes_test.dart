@@ -38,7 +38,7 @@ class _SyncedShotListBloc extends OcptShotListBloc {
     required this.applied,
   }) : super(
          routerManager: RecordingRouterManager(),
-         exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+         exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
        );
 }
 

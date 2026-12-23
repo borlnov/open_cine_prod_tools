@@ -84,7 +84,7 @@ class _RecordingExportManager extends OcptExportManager {
   String? lastExportedEpisodeTag;
 
   /// Class constructor
-  _RecordingExportManager() : super(fileSelectorManager: const FileSelectorManager());
+  _RecordingExportManager() : super(fileSelectorManager: FileSelectorManager());
 
   /// Remember the episode tag, and answer that the workbook was saved under the project name.
   @override
@@ -127,7 +127,7 @@ void main() {
       ..registerSingleton<OcptProjectsManager>(projectsManager)
       ..registerSingleton<OcptRouterManager>(_RecordingRouterManager())
       ..registerSingleton<OcptExportManager>(
-        OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+        OcptExportManager(fileSelectorManager: FileSelectorManager()),
       );
   });
 

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
 import 'package:open_cine_prod_tools/types/ocpt_screenplay_language.dart';
@@ -169,13 +170,13 @@ void main() {
     await harness.pumpUntil(tester, () => harness.spellCheckManager.loadedLanguage == null);
 
     expect(harness.underlinedWords(tester), isEmpty);
-    expect(await harness.propertiesManager.spellCheckVisible.load(), isFalse);
+    expect(await harness.propertiesManager.spellCheckVisible.loadOrNull(), isFalse);
 
     await harness.tapOverflowEntry(tester, tr.editorToggleSpellCheckAction);
     await harness.pumpUntil(tester, () => harness.underlinedWords(tester).isNotEmpty);
 
     expect(harness.underlinedWords(tester), ["wrold"]);
-    expect(await harness.propertiesManager.spellCheckVisible.load(), isTrue);
+    expect(await harness.propertiesManager.spellCheckVisible.loadOrNull(), isTrue);
   });
 
   testWidgets("a word the project dictionary already holds is never underlined on entry", (

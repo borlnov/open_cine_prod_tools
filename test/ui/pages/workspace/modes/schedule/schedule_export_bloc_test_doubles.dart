@@ -329,7 +329,7 @@ class FakeScheduleExportManager extends OcptExportManager {
     this.dayOutOfDaysFails = false,
     this.oneLineScheduleFails = false,
     this.sidesFails = false,
-  }) : super(fileSelectorManager: const FileSelectorManager());
+  }) : super(fileSelectorManager: FileSelectorManager());
 
   /// Remember the plan, the days and the confirm button text, then fail when told to, otherwise
   /// answer with the canned result.

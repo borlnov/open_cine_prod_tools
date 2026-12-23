@@ -115,7 +115,7 @@ void main() {
 
   /// Build the export manager the modes are handed.
   OcptExportManager exportManager() =>
-      OcptExportManager(fileSelectorManager: const FileSelectorManager());
+      OcptExportManager(fileSelectorManager: FileSelectorManager());
 
   group("the shot list", () {
     OcptShotListBloc build() {

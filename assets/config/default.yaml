@@ -23,6 +23,14 @@ logs:
     enabled: false
     level: warning
 
+# Contains the parameters read by the act_local_storage_manager package.
+stores:
+  secrets:
+    # Off on purpose: this cleanup is meant for the iOS keychain, which keeps the secrets of an
+    # uninstalled app. When it fails, it is tried again on the next start, and would then delete a
+    # project token saved in between. Turn it back on when the app ships on iOS.
+    cleanWhenReInstall: false
+
 # Contains the parameters read by the act_licenses_manager package.
 licenses:
   # The extra elements (app, ACT packages, fonts, ...) and their licenses, on top of the

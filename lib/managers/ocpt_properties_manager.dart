@@ -12,6 +12,7 @@ import 'package:act_themes_manager/act_themes_manager.dart';
 import 'package:fountain_kit/fountain_kit.dart';
 import 'package:open_cine_prod_tools/managers/legacy_app_data/ocpt_legacy_app_data_manager.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recent_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_page_zoom.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_right_dock_tab.dart';
@@ -322,6 +323,10 @@ class OcptPropertiesManager extends AbstractPropertiesManager
   /// stored yet, which is equivalent to `FountainPageMargins.standard()`, applied at the call site.
   final SharedPrefsItemWithParser<FountainPageMargins, String> pageMargins;
 
+  /// The device id minted while the stored one couldn't be read, kept for the whole session and
+  /// never stored: see [loadOrCreateDeviceId].
+  String? _unsavedDeviceId;
+
   /// Class constructor
   OcptPropertiesManager()
     : recentProjects = const SharedPrefsItemWithParser<List<OcptRecentProjectModel>, String>(
@@ -435,8 +440,24 @@ class OcptPropertiesManager extends AbstractPropertiesManager
   /// merge resolves conflicts with, and identifies the queue of changes still waiting to be sent.
   /// It is a plain UUID and names a *machine's copy of the app*, never a person: the app has no
   /// accounts, and nothing here should ever be shown as one.
+  ///
+  /// When the stored id can't be read, an id is minted for the session only and never stored: it
+  /// would overwrite the one this device is known by. The edits of that session which are not
+  /// pushed before the app closes then stay on this device, since a push only sends the changes
+  /// stamped with the current id.
   Future<String> loadOrCreateDeviceId() async {
-    final stored = await deviceId.load();
+    final unsaved = _unsavedDeviceId;
+    if (unsaved != null) {
+      return unsaved;
+    }
+
+    final result = await deviceId.load();
+    if (result.isError) {
+      _logger.w("The device id couldn't be read, an unsaved one is used for this session");
+      return _unsavedDeviceId ??= const Uuid().v4();
+    }
+
+    final stored = result.value;
     if (stored != null && stored.isNotEmpty) {
       return stored;
     }
@@ -449,7 +470,7 @@ class OcptPropertiesManager extends AbstractPropertiesManager
 
   /// Get the name this person gave this device, or null when they gave none (or a blank one).
   Future<String?> loadDeviceName() async {
-    final stored = (await deviceName.load())?.trim();
+    final stored = (await deviceName.loadOrNull())?.trim();
 
     return stored == null || stored.isEmpty ? null : stored;
   }
@@ -472,8 +493,8 @@ class OcptPropertiesManager extends AbstractPropertiesManager
   /// project's own relay-side id, the same id every replica of the project shares, so the choice
   /// is per project; it is a local `SharedPreferences` value, per device, and is never written to
   /// any synchronised table — a device that never hosted a project simply never has it set.
-  Future<bool> loadHostOnLaunch(String projectId) async =>
-      await SharedPreferencesItem<bool>(_hostOnLaunchKey(projectId)).load() ?? false;
+  Future<bool> loadHostOnLaunch(String projectId) =>
+      SharedPreferencesItem<bool>(_hostOnLaunchKey(projectId)).loadOr(false);
 
   /// Store whether [projectId] should auto-host on the next open — see [loadHostOnLaunch].
   Future<void> setHostOnLaunch({required String projectId, required bool value}) =>
@@ -483,59 +504,92 @@ class OcptPropertiesManager extends AbstractPropertiesManager
   ///
   /// The list is kept sorted with the most recently opened project first and capped at
   /// [ocptMaxRecentProjects] entries; the oldest entries are dropped past that cap.
-  Future<void> addRecentProject(OcptRecentProjectModel project) async {
-    final current = await recentProjects.load() ?? const [];
-    final withoutDuplicate = current.where((element) => element.path != project.path);
-    final updated = [project, ...withoutDuplicate].take(ocptMaxRecentProjects).toList();
+  Future<void> addRecentProject(OcptRecentProjectModel project) =>
+      _rewriteRecentProjects((current) {
+        final withoutDuplicate = current.where((element) => element.path != project.path);
 
-    await recentProjects.store(updated);
-  }
+        return [project, ...withoutDuplicate].take(ocptMaxRecentProjects).toList();
+      });
 
   /// Remove the project at [path] from [recentProjects], if it's present.
-  Future<void> removeRecentProject(String path) async {
-    final current = await recentProjects.load() ?? const [];
-    final updated = current.where((element) => element.path != path).toList();
-
-    await recentProjects.store(updated);
-  }
+  Future<void> removeRecentProject(String path) => _rewriteRecentProjects(
+    (current) => current.where((element) => element.path != path).toList(),
+  );
 
   /// Update the entry at [oldPath] to [newPath], keeping its name, `lastOpenedAt` and episode
   /// count, and its position in the list — a move is a change of address, not a fresh open. Does
   /// nothing if [oldPath] isn't in [recentProjects] at all.
-  Future<void> updateRecentProjectPath({required String oldPath, required String newPath}) async {
-    final current = await recentProjects.load() ?? const [];
-    final index = current.indexWhere((entry) => entry.path == oldPath);
-    if (index == -1) {
-      return;
-    }
-
-    final updated = [...current];
-    updated[index] = updated[index].copyWith(path: newPath);
-    await recentProjects.store(updated);
-  }
+  Future<void> updateRecentProjectPath({required String oldPath, required String newPath}) =>
+      _updateRecentProject(oldPath, (entry) => entry.copyWith(path: newPath));
 
   /// Update the entry at [path] to [name], keeping its `lastOpenedAt`, episode count and position
   /// in the list — a rename is not a fresh open. Does nothing if [path] isn't in [recentProjects]
   /// at all.
-  Future<void> updateRecentProjectName({required String path, required String name}) async {
-    final current = await recentProjects.load() ?? const [];
-    final index = current.indexWhere((entry) => entry.path == path);
-    if (index == -1) {
+  Future<void> updateRecentProjectName({required String path, required String name}) =>
+      _updateRecentProject(path, (entry) => entry.copyWith(name: name));
+
+  /// Update the entry at [path] to carry [episodeCount]. Does nothing if [path] isn't in
+  /// [recentProjects] at all.
+  Future<void> updateRecentProjectEpisodeCount({required String path, required int episodeCount}) =>
+      _updateRecentProject(path, (entry) => entry.copyWith(episodeCount: episodeCount));
+
+  /// Add [mode] to [modeHelpSeenModes].
+  ///
+  /// When the stored modes can't be read, nothing is written: it would forget the other modes.
+  Future<void> addModeHelpSeenMode(OcptWorkspaceMode mode) async {
+    final result = await modeHelpSeenModes.load();
+    if (result.isError) {
+      _logger.w("The modes whose help was shown couldn't be read, they are left as they are");
       return;
     }
 
-    final updated = [...current];
-    updated[index] = updated[index].copyWith(name: name);
-    await recentProjects.store(updated);
+    await modeHelpSeenModes.store({...?result.value, mode});
   }
+
+  /// Store what [rewrite] makes of the recent projects, or nothing when it answers null.
+  ///
+  /// When the list can't be read, nothing is written: it would replace the stored list with one
+  /// built from nothing.
+  Future<void> _rewriteRecentProjects(
+    List<OcptRecentProjectModel>? Function(List<OcptRecentProjectModel> current) rewrite,
+  ) async {
+    final result = await recentProjects.load();
+    if (result.isError) {
+      _logger.w("The recent projects couldn't be read, the list is left as it is");
+      return;
+    }
+
+    final updated = rewrite(result.value ?? const []);
+    if (updated != null) {
+      await recentProjects.store(updated);
+    }
+  }
+
+  /// Replace the entry of [recentProjects] at [path] with what [update] makes of it, keeping its
+  /// position. Does nothing if [path] isn't in the list at all.
+  Future<void> _updateRecentProject(
+    String path,
+    OcptRecentProjectModel Function(OcptRecentProjectModel entry) update,
+  ) => _rewriteRecentProjects((current) {
+    final index = current.indexWhere((entry) => entry.path == path);
+    if (index == -1) {
+      return null;
+    }
+
+    final updated = [...current];
+    updated[index] = update(updated[index]);
+
+    return updated;
+  });
 
   /// Get the local-storage key [projectId]'s own "host on launch" flag is stored under.
   static String _hostOnLaunchKey(String projectId) => 'HOST_ON_LAUNCH_$projectId';
 
   /// Parse the [value] stored in the local storage to the list of recent projects.
   ///
-  /// Returns null if the [value] isn't a valid JSON array of recent projects.
-  static List<OcptRecentProjectModel>? _parseRecentProjects(String value) {
+  /// Returns an empty list if the [value] isn't a valid JSON array of recent projects: a damaged
+  /// list is read as empty rather than as a failure, so that the next write heals it.
+  static List<OcptRecentProjectModel> _parseRecentProjects(String value) {
     // Decoded here rather than through the shared helper: on a failure that one logs the whole
     // body, which holds every project's path and name.
     List<Map<String, dynamic>>? jsonList;
@@ -548,14 +602,11 @@ class OcptPropertiesManager extends AbstractPropertiesManager
       );
     }
 
-    List<OcptRecentProjectModel>? projects;
-    if (jsonList != null) {
-      projects = [];
-      for (final jsonEntry in jsonList) {
-        final project = OcptRecentProjectModel.fromJson(jsonEntry);
-        if (project != null) {
-          projects.add(project);
-        }
+    final projects = <OcptRecentProjectModel>[];
+    for (final jsonEntry in jsonList ?? const <Map<String, dynamic>>[]) {
+      final project = OcptRecentProjectModel.fromJson(jsonEntry);
+      if (project != null) {
+        projects.add(project);
       }
     }
 
@@ -793,7 +844,7 @@ class OcptPropertiesManager extends AbstractPropertiesManager
       logger: _logger,
     );
 
-    if (!leftResult.isOk || !rightResult.isOk || !topResult.isOk || !bottomResult.isOk) {
+    if (leftResult.isError || rightResult.isError || topResult.isError || bottomResult.isError) {
       _logger.w("A problem occurred when tried to get the page margins from the given JSON");
       return null;
     }

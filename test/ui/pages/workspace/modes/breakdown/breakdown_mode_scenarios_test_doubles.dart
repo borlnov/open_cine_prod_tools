@@ -174,7 +174,7 @@ class BreakdownRecordingExportManager extends OcptExportManager {
   /// Class constructor
   BreakdownRecordingExportManager()
     : super(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         saveLocationService: BreakdownScenarioSaveLocationService(),
       );
 

@@ -110,10 +110,10 @@ class OcptRecentProjectModel extends Equatable {
       logger: _createLogger(),
     );
 
-    if (!pathResult.isOk ||
-        !nameResult.isOk ||
-        !lastOpenedAtResult.isOk ||
-        !episodeCountResult.isOk) {
+    if (pathResult.isError ||
+        nameResult.isError ||
+        lastOpenedAtResult.isError ||
+        episodeCountResult.isError) {
       _createLogger().w(
         "A problem occurred when tried to get the recent project from the given JSON",
       );

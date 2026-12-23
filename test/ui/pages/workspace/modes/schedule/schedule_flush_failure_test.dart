@@ -165,7 +165,7 @@ void main() {
       propertiesManager: propertiesManager,
       routerManager: _SilentRouterManager(),
       exportManager: OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         saveLocationService: saveLocationService,
       ),
     );

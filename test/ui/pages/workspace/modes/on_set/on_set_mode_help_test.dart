@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_side_segment.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
@@ -85,7 +86,7 @@ void main() {
 
   /// Read the modes this device saw the help of.
   Future<Set<OcptWorkspaceMode>> seen() async =>
-      await harness.propertiesManager.modeHelpSeenModes.load() ?? const {};
+      await harness.propertiesManager.modeHelpSeenModes.loadOrNull() ?? const {};
 
   /// Let the real event loop write what a closed help leaves behind, then read it.
   Future<Set<OcptWorkspaceMode>> seenAfterClosing(WidgetTester tester) async {
@@ -174,12 +175,12 @@ void main() {
       await harness.tap(tester, find.byType(Checkbox));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
 
-      expect(await harness.propertiesManager.modeHelpAutomatic.load(), isFalse);
+      expect(await harness.propertiesManager.modeHelpAutomatic.loadOrNull(), isFalse);
 
       await harness.tap(tester, find.byType(Checkbox));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
 
-      expect(await harness.propertiesManager.modeHelpAutomatic.load(), isTrue);
+      expect(await harness.propertiesManager.modeHelpAutomatic.loadOrNull(), isTrue);
     });
 
     testWidgets('with the automatic help off, a mode never seen stays quiet', (tester) async {

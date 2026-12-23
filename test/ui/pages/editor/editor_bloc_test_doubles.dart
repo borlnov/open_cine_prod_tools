@@ -175,5 +175,5 @@ class RecordingRouterManager extends OcptRouterManager {
 /// An export manager that is never asked for anything: these tests do not export.
 class InertExportManager extends OcptExportManager {
   /// Class constructor
-  InertExportManager() : super(fileSelectorManager: const FileSelectorManager());
+  InertExportManager() : super(fileSelectorManager: FileSelectorManager());
 }

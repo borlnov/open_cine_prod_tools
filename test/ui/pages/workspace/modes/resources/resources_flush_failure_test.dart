@@ -119,7 +119,7 @@ void main() {
       projectsManager: projectsManager,
       propertiesManager: propertiesManager,
       routerManager: _RecordingRouterManager(),
-      exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+      exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
     );
     // Built in the order the mode builds them: the flushers are asked in that order.
     peopleBloc = OcptResourcesPeopleBloc(

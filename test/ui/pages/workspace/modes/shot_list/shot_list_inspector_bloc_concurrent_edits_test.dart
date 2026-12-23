@@ -102,7 +102,7 @@ void main() {
     shotListService: shotListService,
     propertiesManager: propertiesManager,
     routerManager: RecordingRouterManager(),
-    exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+    exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
   );
 
   /// Builds the inspector bloc of [modeBloc]. [fieldEditDebounce] defaults to a short duration so

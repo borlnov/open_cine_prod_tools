@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_project_episode_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -204,7 +205,7 @@ void main() {
         episodeCount: 99,
         propertiesManager: propertiesManager,
       );
-      Future<int?> recordedCount() async => (await propertiesManager.recentProjects.load())
+      Future<int?> recordedCount() async => (await propertiesManager.recentProjects.loadOrNull())
           ?.firstWhere((project) => project.path == path)
           .episodeCount;
       await refuse(entry.value.verb);

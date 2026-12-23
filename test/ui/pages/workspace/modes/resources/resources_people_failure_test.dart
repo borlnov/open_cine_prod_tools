@@ -37,7 +37,7 @@ class _RecordingRouterManager extends OcptRouterManager {
 /// native dialog.
 class _StubFileSelectorManager extends FileSelectorManager {
   /// Class constructor
-  const _StubFileSelectorManager();
+  _StubFileSelectorManager();
 
   /// Answer with a file of the stub's own instead of opening the platform's dialog.
   @override
@@ -128,12 +128,12 @@ void main() {
       projectsManager: projectsManager,
       propertiesManager: propertiesManager,
       routerManager: _RecordingRouterManager(),
-      exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+      exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
     );
     peopleBloc = OcptResourcesPeopleBloc(
       modeBloc: modeBloc,
       projectsManager: projectsManager,
-      fileSelectorManager: const _StubFileSelectorManager(),
+      fileSelectorManager: _StubFileSelectorManager(),
       fieldEditDebounce: const Duration(days: 1),
     );
     await modeBloc.stream

@@ -5,6 +5,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:act_barcode/act_barcode.dart';
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:act_platform_manager/act_platform_manager.dart';
@@ -40,7 +41,6 @@ import 'package:open_cine_prod_tools/ui/pages/sharing/hosting_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/sharing/sharing_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/sharing/sharing_view.dart';
 import 'package:path/path.dart' as p;
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
@@ -473,7 +473,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(tr.sharingHostedHereTitle), findsOneWidget);
-    expect(find.byType(QrImageView), findsNothing);
+    expect(find.byType(QrCodeImage), findsNothing);
     expect(find.text(tr.sharingCopyInviteLinkAction), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -487,7 +487,7 @@ void main() {
     );
     final tr = Tr.of(tester.element(find.byType(Scaffold).first));
 
-    expect(find.byType(QrImageView), findsOneWidget);
+    expect(find.byType(QrCodeImage), findsOneWidget);
     expect(find.text(tr.sharingHostedHereTitle), findsNothing);
     expect(find.byType(Switch), findsNothing);
     expect(tester.takeException(), isNull);

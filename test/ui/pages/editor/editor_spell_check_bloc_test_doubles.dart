@@ -52,7 +52,7 @@ class RecordingRouterManager extends OcptRouterManager {
 /// export.
 class InertExportManager extends OcptExportManager {
   /// Class constructor
-  InertExportManager() : super(fileSelectorManager: const FileSelectorManager());
+  InertExportManager() : super(fileSelectorManager: FileSelectorManager());
 }
 
 /// A spell-check manager whose language and dictionary the test controls.

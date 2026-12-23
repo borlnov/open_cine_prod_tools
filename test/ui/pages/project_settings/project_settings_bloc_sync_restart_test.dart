@@ -232,7 +232,7 @@ void main() {
     final bloc = OcptProjectSettingsBloc(
       projectsManager: projectsManager,
       exportManager: OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         platformManager: _StubPlatformManager(isMobile: false),
         saveLocationService: _FixedSaveLocationService(movedPath),
       ),
@@ -262,7 +262,7 @@ void main() {
       final bloc = OcptProjectSettingsBloc(
         projectsManager: otherManager,
         exportManager: OcptExportManager(
-          fileSelectorManager: const FileSelectorManager(),
+          fileSelectorManager: FileSelectorManager(),
           platformManager: _StubPlatformManager(isMobile: false),
           saveLocationService: _FixedSaveLocationService(p.join(tempDir.path, "moved.ocpt")),
         ),

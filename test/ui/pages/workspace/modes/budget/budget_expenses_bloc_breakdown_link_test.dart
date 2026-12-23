@@ -150,7 +150,7 @@ void main() {
     projectsManager: projectsManager,
     propertiesManager: propertiesManager,
     routerManager: RecordingRouterManager(),
-    exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+    exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
   );
 
   /// Builds the expenses bloc of [modeBloc], with a fast field-edit debounce so tests don't have to
@@ -491,7 +491,7 @@ void main() {
         projectsManager: projectsManager,
         propertiesManager: propertiesManager,
         routerManager: RecordingRouterManager(),
-        exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+        exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
         snapshotLoader: loader,
       );
       addTearDown(bloc.close);
@@ -536,7 +536,7 @@ void main() {
         projectsManager: projectsManager,
         propertiesManager: propertiesManager,
         routerManager: RecordingRouterManager(),
-        exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+        exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
         snapshotLoader: loader,
       );
       addTearDown(bloc.close);

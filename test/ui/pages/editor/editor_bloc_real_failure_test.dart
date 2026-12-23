@@ -30,7 +30,7 @@ import 'editor_bloc_test_doubles.dart';
 /// An export manager that hands the editor a screenplay file to import.
 class _ImportingExportManager extends OcptExportManager {
   /// Class constructor
-  _ImportingExportManager() : super(fileSelectorManager: const FileSelectorManager());
+  _ImportingExportManager() : super(fileSelectorManager: FileSelectorManager());
 
   /// Answer with a screenplay file whatever the dialog would have said.
   @override
