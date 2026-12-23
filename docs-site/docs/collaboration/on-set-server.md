@@ -35,8 +35,10 @@ and history. What changes is only *where* it looks for its relay:
    relay**. On a tablet or phone you can instead choose **Scan a relay QR code** and point the
    camera at the QR code the set relay is showing — on the hosting laptop's own screen (pick
    **Redirect a device that already has it** in its hosting panel), or handed to you by whoever
-   is running it from a terminal; **Enter details manually** brings the form back. A computer has
-   no scan, so it always uses the form.
+   is running it from a terminal; **Enter details manually** brings the form back. If the camera
+   was refused, the scan offers **Allow the camera** (see
+   [Joining a project](joining-a-project.md#scanning-or-pasting-the-invite)). A computer has no
+   scan, so it always uses the form.
 3. Your device now syncs against the set relay instead. Nothing about your project's content
    changes; only the meeting point does. The screen then offers a **Ready for the next device**
    QR code, with **Copy the enrolment link**, so you can hand the same switch on to the next

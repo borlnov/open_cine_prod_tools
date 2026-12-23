@@ -14,8 +14,8 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_invite.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_connection_row.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_invite_column.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_qr_code.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_readout_chip.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 /// The side of the QR code drawn in the invite card.
 const _qrSize = 140.0;
@@ -96,16 +96,7 @@ class _OcptSharingInviteViewState extends State<OcptSharingInviteView> {
                 children: [
                   RepaintBoundary(
                     key: _qrBoundaryKey,
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      color: Colors.white,
-                      child: QrImageView(
-                        data: widget.invite.toInviteString(),
-                        size: _qrSize,
-                        eyeStyle: const QrEyeStyle(color: Colors.black),
-                        dataModuleStyle: const QrDataModuleStyle(color: Colors.black),
-                      ),
-                    ),
+                    child: OcptQrCode(data: widget.invite.toInviteString(), size: _qrSize),
                   ),
                   const SizedBox(width: 16),
                   Expanded(

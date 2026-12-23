@@ -3393,5 +3393,10 @@
   "onSetCardsRowYesterday": "{count, plural, =1{1 carte d'hier à décharger} other{{count} cartes à décharger, dont d'hier}}",
   "onSetCardsRowEarlier": "{count, plural, =1{1 carte d'une journée passée à décharger} other{{count} cartes à décharger, dont d'une journée passée}}",
   "onSetCardsRowSingleCopy": "{count, plural, =1{1 carte en une seule copie} other{{count} cartes en une seule copie}}",
-  "onSetHelpDayBodyCards": "Pour noter vos cartes et leurs déchargements, allumez le suivi des cartes dans cette même feuille."
+  "onSetHelpDayBodyCards": "Pour noter vos cartes et leurs déchargements, allumez le suivi des cartes dans cette même feuille.",
+  "barcodeScannerUnsupportedPlatform": "Le scan nécessite une caméra, absente sur cette plateforme.",
+  "barcodeScannerWaitingPermission": "En attente de l'accès à la caméra…",
+  "barcodeScannerPermissionDenied": "L'application n'a pas accès à la caméra. Autorisez-la pour scanner un QR code, ou saisissez les informations à la main.",
+  "barcodeScannerAskPermissionAction": "Autoriser la caméra",
+  "barcodeScannerCameraError": "Impossible de démarrer la caméra. Saisissez les informations à la main."
 }

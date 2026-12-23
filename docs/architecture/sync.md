@@ -1124,7 +1124,7 @@ Sync is invisible when it works; the visible surface is deliberately small.
   "Host on this machine" in place of the QR and the link, and the screen opens on that segment.
 - **Joining (the Join screen, `lib/ui/pages/joining/`)** — reached from the Home toolbar,
   carrying no open-project guard since joining is how a project comes to exist locally. A camera scan
-  on a tablet (`mobile_scanner`, instantiated only on mobile) or a pasted **invite link** on desktop
+  on a tablet (`OcptBarcodeScanner`, instantiated only on mobile) or a pasted **invite link** on desktop
   both resolve to one `OcptRelayInvite`
   (`ocpt://join?r=…&p=…&t=…`); `joinFromRelay` fetches the snapshot into a fresh `.ocpt` (a native
   save location on desktop, the app documents directory on mobile), saves the pairing and opens the
@@ -1174,7 +1174,11 @@ Sync is invisible when it works; the visible surface is deliberately small.
   absent for an unpaired project, exactly as the sync indicator is, and holds no write action, so a
   read-only preview withholds nothing.
 
-`qr_flutter` draws the QR and `mobile_scanner` reads it. The ACT `act_qr_code` package covers both,
-but its stale transitive plugins (`qr_code_scanner`, `permission_handler`) fail the Android and
-Windows builds against this app's toolchains, so maintained pub.dev packages are used instead and the
-ACT gap is left for a separate submodule fix.
+ACT's `act_barcode` draws the QR and reads it. `OcptQrCode` draws black modules at the low error
+correction level. Both scan screens go through `OcptBarcodeScanner`
+(`lib/ui/widgets/ocpt_barcode_scanner.dart`), which hands each screen the raw text of what the camera
+reads, whatever its format, and holds the scanner's messages in one place. The camera permission is
+asked through `act_permissions_manager`'s `PermissionsManager` as soon as the scanner is shown: a
+refusal shows a message and a button asking again, and once the system no longer asks, the
+application's settings are opened instead. Each screen keeps its own rule for repeated reads: joining
+reports a code that differs from the last one, repointing one code per mounted scanner card.

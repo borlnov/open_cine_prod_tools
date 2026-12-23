@@ -27,7 +27,10 @@ You need the invite someone shared with you, in whichever form it reached you:
 
 - **On a tablet or phone**, the screen opens on the **Scan (tablet)** tab, which offers a camera
   scan: point the camera at the QR code shown on the sharing screen of the device that invited
-  you.
+  you. The first time, the device asks to use the camera. If you refuse, the tab says the
+  application is not allowed to use it and offers **Allow the camera**, which asks again, or opens
+  the application's settings once the device no longer asks. You can also allow it there yourself,
+  or paste the link on **Enter manually** instead.
 - **On desktop**, the screen opens on **Enter manually**: paste the **Invite link** you were sent
   into that field, then choose **Join**. A computer has no camera scan here — its Scan tab only
   says "Camera unavailable".

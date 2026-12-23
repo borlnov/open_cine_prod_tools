@@ -30,7 +30,11 @@ parvenue :
 
 - **Sur une tablette ou un téléphone**, l'écran s'ouvre sur l'onglet **Scanner (tablette)**, qui
   propose un scan à la caméra : pointez la caméra vers le code QR affiché sur l'écran de partage
-  de l'appareil qui vous invite.
+  de l'appareil qui vous invite. La première fois, l'appareil demande à
+  utiliser la caméra. Si vous refusez, l'onglet indique que l'application n'y a pas accès et
+  propose **Autoriser la caméra**, qui redemande, ou ouvre les réglages de l'application quand
+  l'appareil ne demande plus. Vous pouvez aussi l'y autoriser vous-même, ou coller le lien dans
+  **Saisir manuellement**.
 - **Sur ordinateur**, l'écran s'ouvre sur **Saisir manuellement** : collez le **Lien
   d'invitation** que vous avez reçu dans ce champ, puis choisissez **Rejoindre**. Un ordinateur
   n'a pas de scan ici — son onglet de scan indique seulement « Caméra indisponible ».

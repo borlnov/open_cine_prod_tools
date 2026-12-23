@@ -42,8 +42,10 @@ relais :
    **Scanner un QR de relais** et pointer la caméra vers le code QR affiché par le relais de
    plateau — sur l'écran de l'ordinateur qui l'héberge (choisissez **Rediriger un appareil qui
    l'a déjà** dans son panneau d'hébergement), ou remis par la personne qui le fait tourner
-   depuis un terminal ; **Saisir manuellement** ramène le formulaire. Un ordinateur n'a pas de
-   scan : il utilise toujours le formulaire.
+   depuis un terminal ; **Saisir manuellement** ramène le formulaire. Si la caméra a été
+   refusée, le scan propose **Autoriser la caméra** (voir
+   [Rejoindre un projet](joining-a-project.md#scanner-ou-coller-linvitation)). Un ordinateur n'a
+   pas de scan : il utilise toujours le formulaire.
 3. Votre appareil se synchronise désormais avec le relais de plateau. Rien ne change dans le
    contenu de votre projet ; seul le point de rendez-vous change. L'écran propose ensuite un QR
    **Prêt pour l'appareil suivant**, avec **Copier le lien d'enrôlement**, pour transmettre le

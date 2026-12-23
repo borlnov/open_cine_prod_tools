@@ -25834,5 +25834,25 @@
     "context": "Help of the on-set mode",
     "type": "text",
     "placeholders": {}
+  },
+  "barcodeScannerUnsupportedPlatform": "Scanning needs a camera, which this platform doesn't have.",
+  "@barcodeScannerUnsupportedPlatform": {
+    "description": "QR scanner message on a platform whose camera can't be read"
+  },
+  "barcodeScannerWaitingPermission": "Waiting for access to the camera…",
+  "@barcodeScannerWaitingPermission": {
+    "description": "QR scanner message while the camera permission is checked or asked for"
+  },
+  "barcodeScannerPermissionDenied": "This application isn't allowed to use the camera. Allow it to scan a QR code, or enter the details by hand.",
+  "@barcodeScannerPermissionDenied": {
+    "description": "QR scanner message when the camera permission is refused"
+  },
+  "barcodeScannerAskPermissionAction": "Allow the camera",
+  "@barcodeScannerAskPermissionAction": {
+    "description": "QR scanner button asking for the camera permission again"
+  },
+  "barcodeScannerCameraError": "The camera could not be started. Enter the details by hand instead.",
+  "@barcodeScannerCameraError": {
+    "description": "QR scanner message when the camera fails"
   }
 }
