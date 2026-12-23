@@ -442,7 +442,9 @@ class OcptPropertiesManager extends AbstractPropertiesManager
   /// accounts, and nothing here should ever be shown as one.
   ///
   /// When the stored id can't be read, an id is minted for the session only and never stored: it
-  /// would overwrite the one this device is known by.
+  /// would overwrite the one this device is known by. The edits of that session which are not
+  /// pushed before the app closes then stay on this device, since a push only sends the changes
+  /// stamped with the current id.
   Future<String> loadOrCreateDeviceId() async {
     final unsaved = _unsavedDeviceId;
     if (unsaved != null) {

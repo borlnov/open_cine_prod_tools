@@ -474,7 +474,10 @@ the persistence, the project versions, the sync-ready data model and the read-on
   the default, since a dock width or a theme lost for a session is worth no message. The exception
   is a value the app reads in order to write it back: after a failed read, the recent projects and
   the modes whose help was seen are left as they are, and the device id minted for the session is
-  not stored, because writing then would replace what is there with a guess.
+  not stored, because writing then would replace what is there with a guess. That last one has a
+  cost: the edits of such a session are stamped with an id the next session no longer goes by, so
+  those not pushed before the app closes stay on this device. Storing the new id instead would
+  strand every edit already waiting under the old one.
   **The secrets are not cleared on a first start** (`stores.secrets.cleanWhenReInstall: false` in
   `default.yaml`). ACT's cleanup is meant for the iOS keychain, which outlives an uninstalled app;
   when it fails, it runs again at the next start, and on a Linux session whose keyring came late it
