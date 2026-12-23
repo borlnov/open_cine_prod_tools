@@ -235,8 +235,8 @@ class _OcptProjectSettingsViewState extends State<OcptProjectSettingsView> {
     );
   }
 
-  /// Pop the page, handing [OcptProjectSettingsState.hasChanged] back to whichever mode pushed
-  /// it.
+  /// Pop the page, handing [OcptProjectSettingsState.hasChanged] back to whichever mode
+  /// pushed it; the home page, which reads its list again anyway, ignores it.
   void _pop(OcptProjectSettingsState state) =>
       globalGetIt().get<OcptRouterManager>().pop<bool>(state.hasChanged);
 

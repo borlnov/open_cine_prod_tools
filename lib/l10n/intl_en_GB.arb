@@ -1285,6 +1285,13 @@
     "type": "text",
     "placeholders": {}
   },
+  "homeProjectSettingsAction": "Project settings",
+  "@homeProjectSettingsAction": {
+    "description": "Label of the action that opens a project card's project straight on its settings",
+    "context": "Displayed in a project card's overflow menu, above Export…",
+    "type": "text",
+    "placeholders": {}
+  },
   "homeExportProjectAction": "Export…",
   "@homeExportProjectAction": {
     "description": "Label of the action that writes a project card's project out as a portable package",

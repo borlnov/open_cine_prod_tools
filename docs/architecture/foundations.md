@@ -509,6 +509,11 @@ the persistence, the project versions, the sync-ready data model and the read-on
   (`OcptProjectSettingsScreenplayLanguageSection`, whose `None` entry is the honest off switch for
   a project). It is not per episode: a series is written in one language, and a bilingual one would
   be an additive nullable column on `screenplays` overriding this one.
+- The project settings are reached from the toolbar of every mode but the on-set one, and from a home
+  page project card's `⋮` `Project settings`. The card's entry is an ordinary open (`OcptHomeOpenProjectRequestedEvent`)
+  whose `destination` is the settings rather than the workspace, so it goes through the same
+  compatibility gate; the state keeps the destination while the migration question is up. Leaving
+  them then pops back to the home page, the project still open behind it, as from the Share screen.
 - The name of a project is renamed from the project settings page's own first card
   (`OcptProjectSettingsNameSection`, one field committed on submit or on losing focus, and on the
   way out of the page when it still holds an uncommitted name). `project_info` is local to each

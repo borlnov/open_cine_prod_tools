@@ -30,6 +30,7 @@ Widget _buildCard(
   VoidCallback? onTap,
   VoidCallback? onExport,
   VoidCallback? onShare,
+  VoidCallback? onProjectSettings,
 }) => MaterialApp(
   theme: ocpt_theme.ocptTheme.lightThemeData,
   localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
@@ -56,6 +57,7 @@ Widget _buildCard(
         onTap: onTap ?? () {},
         onExport: onExport ?? () {},
         onShare: onShare ?? () {},
+        onProjectSettings: onProjectSettings ?? () {},
         onRemove: () {},
       ),
     ),
@@ -210,6 +212,40 @@ void main() {
 
     expect(shared, isFalse);
   });
+
+  for (final exists in [true, false]) {
+    testWidgets(
+      "Project settings, above Export…, ${exists ? "calls back" : "is inert"} for a project whose "
+      "file ${exists ? "exists" : "is gone"}",
+      (tester) async {
+        var asked = false;
+        await tester.pumpWidget(
+          _buildCard(
+            '/home/user/projects/glass-paths.ocpt',
+            exists: exists,
+            onProjectSettings: () => asked = true,
+          ),
+        );
+
+        await tester.tap(find.byType(PopupMenuButton<void>));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        final tr = Tr.of(tester.element(find.byType(OcptProjectCard)));
+        final item = find.text(tr.homeProjectSettingsAction);
+        expect(
+          tester.getTopLeft(item).dy,
+          lessThan(tester.getTopLeft(find.text(tr.homeExportProjectAction)).dy),
+        );
+
+        await tester.tap(item, warnIfMissed: false);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(asked, exists);
+      },
+    );
+  }
 
   testWidgets("tapping Export… calls back for a project whose file exists", (tester) async {
     var exported = false;

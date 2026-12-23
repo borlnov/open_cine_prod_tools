@@ -23,8 +23,9 @@ En haut de l'accueil, deux actions :
   que vous choisissez.
 - **Ouvrir…** — sélectionner un fichier `.ocpt` existant sur le disque.
 
-Cliquer sur une carte rouvre le projet correspondant. Le menu **⋮** d'une carte permet aussi
-d'**exporter** le projet en paquet portable sans même l'ouvrir.
+Cliquer sur une carte rouvre le projet correspondant. Le menu **⋮** d'une carte mène aussi
+droit aux **paramètres du projet**, et permet d'**exporter** le projet en paquet portable sans même
+l'ouvrir.
 
 ## Créer votre premier projet
 

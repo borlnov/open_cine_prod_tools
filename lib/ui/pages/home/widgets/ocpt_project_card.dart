@@ -20,10 +20,11 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_relative_time.dart'
 /// project's path so a project keeps the same colour across launches and machines. When
 /// [OcptHomeRecentProjectEntry.exists] is false, the whole card is greyed out, tapping it is
 /// disabled, and a tooltip explains why; the overflow menu still offers to remove it from the list,
-/// the entry being worth clearing away even when the project it names is gone, while `Export…` goes
-/// disabled with the card — there is no file left to read, let alone to package.
+/// the entry being worth clearing away even when the project it names is gone, while the other
+/// entries go disabled with the card — there is no file left to read, let alone to package.
 ///
-/// The `⋮` overflow menu holds three entries: `Export…`, writing the project out as a portable
+/// The `⋮` overflow menu holds four entries: `Project settings`, opening the project straight on
+/// its settings (`OcptRoute.projectSettings`), `Export…`, writing the project out as a portable
 /// package without opening it first (the same flow the toolbar's own `Export` panel runs from
 /// inside a project, `MixinOcptProjectPackageBloc`), `Partager / Synchroniser…`, opening the
 /// project and navigating to its Partager screen (`OcptRoute.sharing`), and `Remove from list`.
@@ -57,6 +58,11 @@ class OcptProjectCard extends StatelessWidget {
   /// Called when the card is tapped, unless [OcptHomeRecentProjectEntry.exists] is false.
   final VoidCallback onTap;
 
+  /// Called when "Project settings" is chosen from the overflow menu, unless
+  /// [OcptHomeRecentProjectEntry.exists] is false: there is no file to open for an entry whose
+  /// project can't be found any more.
+  final VoidCallback onProjectSettings;
+
   /// Called when "Export…" is chosen from the overflow menu, unless
   /// [OcptHomeRecentProjectEntry.exists] is false: there is no file to scan or to package for an
   /// entry whose project can't be found any more.
@@ -74,6 +80,7 @@ class OcptProjectCard extends StatelessWidget {
   const OcptProjectCard({
     required this.entry,
     required this.onTap,
+    required this.onProjectSettings,
     required this.onExport,
     required this.onShare,
     required this.onRemove,
@@ -166,6 +173,11 @@ class OcptProjectCard extends StatelessWidget {
                       icon: const Icon(Icons.more_vert),
                       tooltip: MaterialLocalizations.of(context).showMenuTooltip,
                       itemBuilder: (context) => [
+                        PopupMenuItem<void>(
+                          enabled: exists,
+                          onTap: onProjectSettings,
+                          child: Text(tr.homeProjectSettingsAction),
+                        ),
                         PopupMenuItem<void>(
                           enabled: exists,
                           onTap: onExport,

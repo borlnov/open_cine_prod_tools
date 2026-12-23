@@ -343,7 +343,7 @@ void main() {
     // — minus `shot_characters`' reshape to `{shotId, roleId}`
     // (`docs/adr/0030-a-shots-characters-are-the-productions-roles.md`), undone below by recreating
     // the table in its frozen v1/v2 shape. Seed a real database at the current schema, then undo
-    // those additions by hand — the same trick `home_bloc_recent_projects_and_import_test.dart`'s
+    // those additions by hand — the same trick `home_bloc_open_project_test.dart`'s
     // `createProjectAtPreviousFormat` uses — so reopening it exercises the real `onUpgrade` step
     // rather than a fixture standing in for it. [v1Ddl] below covers the structural side of the
     // same claim, verbatim rather than by undoing the current schema.
@@ -746,7 +746,7 @@ void main() {
 /// and `budget_lines.in_kind_resource_id`, schema version 2's own frozen addition, which a fresh
 /// [OcptProjectDatabase] already creates. `shot_characters` itself, and its own stamps, go in
 /// through raw SQL against the v2 shape instead: the same trick `createProjectAtPreviousFormat` in
-/// `test/ui/pages/home/home_bloc_recent_projects_and_import_test.dart` uses.
+/// `test/ui/pages/home/home_bloc_open_project_test.dart` uses.
 ///
 /// Every id here is a fixed literal rather than a freshly generated UUID, which is what makes this
 /// fixture reproducible byte-for-byte between two calls at two different paths — the convergence

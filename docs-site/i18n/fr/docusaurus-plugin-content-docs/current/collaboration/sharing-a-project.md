@@ -14,10 +14,10 @@ page explique ce que « partagé » veut dire avant d'ouvrir les écrans eux-mê
 ## Ouvrir l'écran de partage
 
 Il y a deux chemins. Depuis l'**écran d'accueil**, ouvrez le menu **⋮** de la fiche d'un projet
-et choisissez **Partager / Synchroniser…** (le même menu propose aussi Exporter… et Retirer de la
-liste). Et une fois un projet partagé, le même écran est aussi à un clic depuis l'intérieur du
-projet ouvert, par le panneau de l'indicateur d'état de synchronisation — **Afficher le QR
-d'invitation** ou **Ré-appairer…**, voir
+et choisissez **Partager / Synchroniser…** (le même menu propose aussi Paramètres du projet,
+Exporter… et Retirer de la liste). Et une fois un projet partagé, le même écran est aussi à un clic
+depuis l'intérieur du projet ouvert, par le panneau de l'indicateur d'état de synchronisation —
+**Afficher le QR d'invitation** ou **Ré-appairer…**, voir
 [Comment fonctionne la collaboration](how-collaboration-works.md#lindicateur-détat-de-synchronisation).
 Un projet pas encore partagé n'a pas d'indicateur : le menu de sa fiche est donc l'endroit où le
 partage commence.

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:act_flutter_utility/act_flutter_utility.dart';
+import 'package:open_cine_prod_tools/types/ocpt_route.dart';
 
 /// The events handled by `OcptHomeBloc`.
 sealed class OcptHomeEvent extends BlocEventForMixin {
@@ -36,7 +37,7 @@ class OcptHomeCreateProjectRequestedEvent extends OcptHomeEvent {
   List<Object?> get props => [...super.props, name, fileTypeLabel];
 }
 
-/// Request opening a project, then navigating to the editor.
+/// Request opening a project, then navigating to the editor, or to [destination].
 ///
 /// If [filePath] is null, an open-file dialog filtered to project files is shown first to let the
 /// user pick one (the "Open…" action); otherwise [filePath] is opened directly, without a dialog
@@ -65,12 +66,18 @@ class OcptHomeOpenProjectRequestedEvent extends OcptHomeEvent {
   /// The open the user answers a migration question with does not carry it again: the state does.
   final String? importedFolder;
 
+  /// The screen to go to once the project is open, or null for the workspace.
+  ///
+  /// The open the user answers a migration question with does not carry it again: the state does.
+  final OcptRoute? destination;
+
   /// Class constructor
   const OcptHomeOpenProjectRequestedEvent({
     this.filePath,
     required this.fileTypeLabel,
     this.allowMigration = false,
     this.importedFolder,
+    this.destination,
   });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
@@ -81,6 +88,7 @@ class OcptHomeOpenProjectRequestedEvent extends OcptHomeEvent {
     fileTypeLabel,
     allowMigration,
     importedFolder,
+    destination,
   ];
 }
 

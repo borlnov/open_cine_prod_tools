@@ -23,8 +23,9 @@ At the top of the home screen, two actions:
   goes; on a tablet or phone it is placed alongside your other projects automatically.
 - **Open…** — select an existing `.ocpt` file on disk.
 
-Clicking a card reopens the matching project. A card's **⋮** menu also lets you **export** the
-project as a portable package without even opening it.
+Clicking a card reopens the matching project. A card's **⋮** menu also takes you straight to the
+**project settings**, and lets you **export** the project as a portable package without even
+opening it.
 
 ## Create your first project
 

@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:act_test_utility/act_test_utility.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart';
@@ -26,6 +27,7 @@ import 'package:open_cine_prod_tools/models/ocpt_recent_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
+import 'package:open_cine_prod_tools/ui/pages/home/home_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/home/home_page.dart';
 import 'package:open_cine_prod_tools/ui/pages/home/widgets/ocpt_home_empty_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/home/widgets/ocpt_home_header.dart';
@@ -409,6 +411,28 @@ void main() {
       );
       expect(find.text(Tr.of(context).homeMigrateProjectConfirmAction), findsOneWidget);
     }, skip: olderFileFlowSkip);
+
+    testWidgets(
+      "an older one opened by its card's Project settings is asked about on the way there",
+      (tester) async {
+        final filePath = p.join(tempDir.path, "movie.ocpt");
+        await addRecentProjectStatingFormat(filePath, OcptProjectDatabase.currentSchemaVersion - 1);
+
+        await _pumpHome(tester, const OcptHomePage());
+        await tester.pumpAndSettle();
+
+        final context = tester.element(find.byType(OcptProjectCard));
+        final bloc = context.read<OcptHomeBloc>();
+        await tester.tap(find.byType(PopupMenuButton<void>));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(Tr.of(context).homeProjectSettingsAction));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(OcptConfirmDialog), findsOneWidget);
+        expect(bloc.state.openDestination, OcptRoute.projectSettings);
+      },
+      skip: olderFileFlowSkip,
+    );
 
     testWidgets("a newer one is refused, naming the build that wrote it", (tester) async {
       final filePath = p.join(tempDir.path, "movie.ocpt");

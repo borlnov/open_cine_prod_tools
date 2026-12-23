@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/models/ocpt_project_package_target.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_route.dart';
 import 'package:open_cine_prod_tools/types/ocpt_screenplay_import_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/home/home_recent_project_entry.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_project_package_state.dart';
@@ -97,6 +98,12 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
   /// once the project is open, so that the notice is not shown behind a dialog.
   final String? importedFolder;
 
+  /// The screen the last open goes to once its project is open.
+  ///
+  /// It is kept while the open waits for the answer to a migration question, so that the open the
+  /// answer starts goes where the first one was going.
+  final OcptRoute openDestination;
+
   /// Class constructor
   const OcptHomeState({
     required this.recentProjects,
@@ -111,6 +118,7 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
     required this.projectPackageImportReport,
     required this.screenplayImportError,
     required this.importedFolder,
+    required this.openDestination,
   });
 
   /// Init class constructor
@@ -126,7 +134,8 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
       projectPackageImportError = null,
       projectPackageImportReport = null,
       screenplayImportError = null,
-      importedFolder = null;
+      importedFolder = null,
+      openDestination = OcptRoute.workspace;
 
   /// {@macro act_flutter_utility.BlocStateForMixin.copyWith}
   ///
@@ -159,6 +168,7 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
     bool forceScreenplayImportErrorValue = false,
     String? importedFolder,
     bool forceImportedFolderValue = false,
+    OcptRoute? openDestination,
   }) => OcptHomeState(
     recentProjects: recentProjects ?? this.recentProjects,
     onlineHostedProjectId:
@@ -189,6 +199,7 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
         screenplayImportError ??
         (forceScreenplayImportErrorValue ? null : this.screenplayImportError),
     importedFolder: importedFolder ?? (forceImportedFolderValue ? null : this.importedFolder),
+    openDestination: openDestination ?? this.openDestination,
   );
 
   /// {@macro open_cine_prod_tools.MixinOcptProjectPackageState.copyProjectPackageState}
@@ -230,12 +241,16 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
   OcptHomeState copyWithBusy() => copyWith(isBusy: true, forceErrorValue: true);
 
   /// Copy this state busy with the open of a project, which keeps [importedFolder] to state once it
-  /// is open, or none.
-  OcptHomeState copyWithOpening({required String? importedFolder}) => copyWith(
+  /// is open, or none, and the [destination] to go to then.
+  OcptHomeState copyWithOpening({
+    required String? importedFolder,
+    required OcptRoute destination,
+  }) => copyWith(
     isBusy: true,
     forceErrorValue: true,
     importedFolder: importedFolder,
     forceImportedFolderValue: importedFolder == null,
+    openDestination: destination,
   );
 
   /// Copy this state no longer busy, the project being open: the folder an import landed it in is
@@ -335,5 +350,6 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
     projectPackageImportReport,
     screenplayImportError,
     importedFolder,
+    openDestination,
   ];
 }

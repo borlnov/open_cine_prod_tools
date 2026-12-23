@@ -13,9 +13,9 @@ what "shared" actually means before you turn it on.
 ## Opening the sharing screen
 
 There are two ways in. From the **home screen**, open a project's card **⋮** menu and choose
-**Share / Sync…** (the same menu also has Export… and Remove from list). And once a project is
-shared, the same screen is also one click away from inside the open project, through the sync
-status indicator's panel — **Show the invite QR code** or **Re-pair…**, see
+**Share / Sync…** (the same menu also has Project settings, Export… and Remove from list). And
+once a project is shared, the same screen is also one click away from inside the open project,
+through the sync status indicator's panel — **Show the invite QR code** or **Re-pair…**, see
 [How collaboration works](how-collaboration-works.md#the-sync-status-indicator). A project that
 is not shared yet has no indicator, so its card menu is where sharing starts.
 

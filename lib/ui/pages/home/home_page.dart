@@ -126,6 +126,13 @@ class _HomeView extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                              onProjectSettings: () => context.read<OcptHomeBloc>().add(
+                                OcptHomeOpenProjectRequestedEvent(
+                                  filePath: entry.project.path,
+                                  fileTypeLabel: Tr.of(context).homeOpenFileTypeLabel,
+                                  destination: OcptRoute.projectSettings,
+                                ),
+                              ),
                               onShare: () => context.read<OcptHomeBloc>().add(
                                 OcptHomeShareProjectRequestedEvent(filePath: entry.project.path),
                               ),
