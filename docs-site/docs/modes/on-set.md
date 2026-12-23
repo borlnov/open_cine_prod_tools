@@ -262,8 +262,10 @@ the gestures are the same in all three.
 
 ![The script supervisor's three-column layout on a wide window](/img/screenshots/on-set-wide.png)
 
-On a wide window, the DoP's centre splits in two halves: the cameras on one side, the storyboard
-panels and a larger floor plan on the other.
+In the wide layout, the DoP's centre shows a larger floor plan. When the shot has one and the
+window is large enough (about 1380 px with the columns at their default width), the centre splits
+in two halves: the cameras on one side, the storyboard panels and the floor plan on the other.
+Otherwise, as on a tablet, everything follows in one column over the whole width of the centre.
 
 ![The director of photography's layout on a wide window](/img/screenshots/on-set-dop.png)
 

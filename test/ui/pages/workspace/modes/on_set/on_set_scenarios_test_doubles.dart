@@ -29,6 +29,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_script_report.dart';
+import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
@@ -302,6 +303,27 @@ class OnSetScenarioHarness {
     }
 
     return ids;
+  }
+
+  /// Give the set of the sequence of [shotId] a floor plan holding one camera of that shot.
+  Future<void> seedFloorPlan(String shotId) async {
+    final shot = await (database.select(
+      database.ocptShotsTable,
+    )..where((table) => table.id.equals(shotId))).getSingle();
+    final setId = await projectsManager.locationsService
+        .createSetLinkedToScene(database: database, sceneId: shot.sceneId!, name: 'KITCHEN')
+        .valueOrFail;
+    await projectsManager.floorPlanService
+        .placeSymbol(
+          database: database,
+          setId: setId,
+          sceneId: null,
+          shotId: shotId,
+          layer: OcptFloorPlanLayer.cameras,
+          xM: 0,
+          yM: 0,
+        )
+        .valueOrFail;
   }
 
   /// Make [shotId] the shot being shot on [dayId], straight in the database.

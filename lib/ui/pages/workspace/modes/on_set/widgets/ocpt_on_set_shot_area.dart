@@ -90,9 +90,10 @@ class _OcptOnSetPreparationBody extends StatelessWidget {
 /// The shot area: the live band while another shot is viewed, the banner and the body.
 ///
 /// In the [isWide] layout the banner shares its row with [headGesture], the central gesture of the
-/// role that the bottom bar holds elsewhere, the body of the cinematographer is split in two
-/// halves, a body of the preparing roles shows what to prepare alone, and the script supervisor and
-/// the director have the log of the takes of the shot under their body.
+/// role that the bottom bar holds elsewhere, the body of the cinematographer has a larger floor
+/// plan and splits around it where there is room ([OcptOnSetCinematographerBody.isWide]), a body
+/// of the preparing roles shows what to prepare alone, and the script supervisor and the director
+/// have the log of the takes of the shot under their body.
 class OcptOnSetShotArea extends StatelessWidget {
   /// The mode's state.
   final OcptOnSetState state;
@@ -389,7 +390,7 @@ class OcptOnSetShotArea extends StatelessWidget {
                       take: take,
                       nextTakeNumber: following?.takeNumber,
                       onNextRequested: onNext,
-                      isSplit: isWide,
+                      isWide: isWide,
                     ),
                     OcptOnSetRole.director => OcptOnSetDirectorBody(
                       state: state,

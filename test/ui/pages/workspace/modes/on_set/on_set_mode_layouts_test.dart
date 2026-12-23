@@ -12,12 +12,13 @@ import 'package:open_cine_prod_tools/types/ocpt_on_set_side_segment.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bottom_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_day_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_verdict_row.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_floor_plan.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_overlays.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_prep_parts.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_role_parts.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_area.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_side_column.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_storyboard_strip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_takes_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_takes_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_wide_day.dart';
@@ -35,6 +36,9 @@ const _portrait = Size(820, 1180);
 
 /// The size of a tablet held sideways, or of a window of a desktop.
 const _landscape = Size(1180, 820);
+
+/// The size of a large window of a desktop.
+const _desktop = Size(1920, 1080);
 
 /// The side segments, with the words of their buttons.
 String _segmentLabel(Tr tr, OcptOnSetSideSegment segment) => switch (segment) {
@@ -68,10 +72,18 @@ void main() {
   tearDown(harness.tearDown);
 
   /// Seed a day of two shots, the first one being shot with one take, store [role] and mount the
-  /// mode on a surface of [size].
-  Future<void> open(WidgetTester tester, OcptOnSetRole role, Size size) async {
+  /// mode on a surface of [size]. The set of the first shot has a floor plan when [hasFloorPlan].
+  Future<void> open(
+    WidgetTester tester,
+    OcptOnSetRole role,
+    Size size, {
+    bool hasFloorPlan = false,
+  }) async {
     await harness.propertiesManager.onSetRole.store(role);
     final shotIds = await harness.seedShots(2);
+    if (hasFloorPlan) {
+      await harness.seedFloorPlan(shotIds.first);
+    }
     final dayId = await harness.seedDayWithShots(_day, shotIds);
     await harness.designate(dayId, shotIds.first);
     await harness.seedTake(dayId, shotIds.first);
@@ -215,14 +227,6 @@ void main() {
           findsNothing,
         );
         expect(find.byType(OcptOnSetPrepSegments), findsNothing);
-
-        if (role == OcptOnSetRole.cinematographer) {
-          final centre = tester.getRect(find.byType(OcptOnSetShotArea));
-          final cameras = tester.getCenter(find.byType(OcptOnSetDeviceVerdictRow).first);
-          final storyboard = tester.getCenter(find.byType(OcptOnSetStoryboardStrip));
-          expect(cameras.dx, lessThan(centre.center.dx));
-          expect(storyboard.dx, greaterThan(centre.center.dx));
-        }
       });
 
       testWidgets('opens a sheet as a centred 480 px window with a scrim at 1180', (tester) async {
@@ -303,5 +307,47 @@ void main() {
         });
       }
     }
+  });
+
+  group('the centre of the director of photography', () {
+    /// Get the columns of the body, from left to right.
+    Finder columns() => find.descendant(
+      of: find.byType(OcptOnSetShotArea),
+      matching: find.byType(OcptOnSetRoleColumn),
+    );
+
+    for (final size in [_landscape, _desktop]) {
+      testWidgets('takes the whole width with no floor plan at ${size.width}', (tester) async {
+        await open(tester, OcptOnSetRole.cinematographer, size);
+
+        final centre = tester.getRect(find.byType(OcptOnSetShotArea));
+        expect(columns(), findsOneWidget);
+        expect(tester.getSize(columns()).width, centre.width);
+      });
+    }
+
+    testWidgets('keeps the whole width at 1180, the floor plan under the cameras', (tester) async {
+      await open(tester, OcptOnSetRole.cinematographer, _landscape, hasFloorPlan: true);
+
+      final centre = tester.getRect(find.byType(OcptOnSetShotArea));
+      expect(columns(), findsOneWidget);
+      expect(tester.getSize(columns()).width, centre.width);
+      expect(
+        tester.getTopLeft(find.byType(OcptOnSetFloorPlan)).dy,
+        greaterThan(tester.getBottomLeft(find.byType(OcptOnSetDeviceVerdictRow).first).dy),
+      );
+    });
+
+    testWidgets('splits in two at 1920, the floor plan beside the cameras', (tester) async {
+      await open(tester, OcptOnSetRole.cinematographer, _desktop, hasFloorPlan: true);
+
+      final centre = tester.getRect(find.byType(OcptOnSetShotArea));
+      expect(columns(), findsNWidgets(2));
+      expect(
+        tester.getRect(find.byType(OcptOnSetDeviceVerdictRow).first).right,
+        lessThan(centre.center.dx),
+      );
+      expect(tester.getRect(find.byType(OcptOnSetFloorPlan)).left, greaterThan(centre.center.dx));
+    });
   });
 }

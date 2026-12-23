@@ -280,8 +280,11 @@ données et les gestes sont les mêmes dans les trois.
 
 ![Les trois colonnes de la scripte sur une fenêtre large](/img/screenshots/on-set-wide.png)
 
-Sur une fenêtre large, le centre du chef opérateur se partage en deux moitiés : les caméras d'un
-côté, les vignettes du storyboard et un plan au sol plus grand de l'autre.
+Dans la disposition large, le centre du chef opérateur montre un plan au sol plus grand. Quand le
+plan en a un et que la fenêtre est assez grande (environ 1380 px avec les colonnes à leur largeur
+d'origine), le centre se partage en deux moitiés : les caméras d'un côté, les vignettes du
+storyboard et le plan au sol de l'autre. Sinon, comme sur une tablette, tout se suit dans une seule
+colonne, sur toute la largeur du centre.
 
 ![La disposition du chef opérateur sur une fenêtre large](/img/screenshots/on-set-dop.png)
 

@@ -51,9 +51,13 @@ class OcptOnSetCinematographerBody extends StatelessWidget {
   /// The height of the floor plan, in logical pixels.
   static const double floorPlanHeight = 200;
 
-  /// The height of the floor plan when the body is [isSplit] and the picture has the room, in
+  /// The height of the floor plan when the body is [isWide] and the picture has the room, in
   /// logical pixels.
-  static const double splitFloorPlanHeight = 360;
+  static const double wideFloorPlanHeight = 360;
+
+  /// The width of the body from which a wide one is split in two halves around a floor plan, in
+  /// logical pixels: under it, each half would be narrower than a phone.
+  static const double splitFrom = 720;
 
   /// The mode's state.
   final OcptOnSetState state;
@@ -70,10 +74,11 @@ class OcptOnSetCinematographerBody extends StatelessWidget {
   /// Called to go to the take after the one looked at, or null to withhold the button.
   final VoidCallback? onNextRequested;
 
-  /// Whether the body is split in two halves, as in the wide layout: the cameras, the notes and
-  /// the lines opening a sheet on the left, the storyboard strip and the floor plan, larger, on the
-  /// right.
-  final bool isSplit;
+  /// Whether the body is the centre of the wide layout, whose floor plan is larger. From
+  /// [splitFrom] on, a shot with a floor plan has it split in two halves: the cameras, the notes
+  /// and the lines opening a sheet on the left, the storyboard strip and the floor plan on the
+  /// right. Without a floor plan it stays one column, since half of it would be left all but empty.
+  final bool isWide;
 
   /// Class constructor
   const OcptOnSetCinematographerBody({
@@ -83,7 +88,7 @@ class OcptOnSetCinematographerBody extends StatelessWidget {
     required this.take,
     required this.nextTakeNumber,
     required this.onNextRequested,
-    this.isSplit = false,
+    this.isWide = false,
   });
 
   /// Build the body as a scrolling [OcptOnSetRoleColumn].
@@ -137,7 +142,7 @@ class OcptOnSetCinematographerBody extends StatelessWidget {
       OcptOnSetStoryboardStrip(state: state, shotId: shot.id),
       if (sheet != null)
         SizedBox(
-          height: isSplit ? splitFloorPlanHeight : floorPlanHeight,
+          height: isWide ? wideFloorPlanHeight : floorPlanHeight,
           child: OcptOnSetFloorPlan(
             sheet: sheet,
             onTapped: () =>
@@ -155,17 +160,24 @@ class OcptOnSetCinematographerBody extends StatelessWidget {
         ),
     ];
 
-    if (isSplit) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: OcptOnSetRoleColumn(children: [...cameraBlocks, ...lineBlocks])),
-          Expanded(child: OcptOnSetRoleColumn(children: pictureBlocks)),
-        ],
-      );
+    final column = OcptOnSetRoleColumn(
+      children: [...cameraBlocks, ...pictureBlocks, ...lineBlocks],
+    );
+    if (!isWide || sheet == null) {
+      return column;
     }
 
-    return OcptOnSetRoleColumn(children: [...cameraBlocks, ...pictureBlocks, ...lineBlocks]);
+    return LayoutBuilder(
+      builder: (context, constraints) => constraints.maxWidth < splitFrom
+          ? column
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: OcptOnSetRoleColumn(children: [...cameraBlocks, ...lineBlocks])),
+                Expanded(child: OcptOnSetRoleColumn(children: pictureBlocks)),
+              ],
+            ),
+    );
   }
 
   /// Get the words naming [next] in the row going to it: its code, then its size or nature.

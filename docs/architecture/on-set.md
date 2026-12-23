@@ -636,9 +636,12 @@ when the push at once stops working and never because the machine was slow.
     segment, in `OcptOnSetSideColumn`, which the mode keys by role. Every sheet the columns do
     not hold opens as an `OcptOnSetWindow`, 480 px wide, centred over the mode over a scrim,
     drawn from `state.panel` inside the mode with no dialog route. The viewers cover the area.
-  - *The seven roles share the landscape frame.* The cinematographer splits the centre in two
-    halves (the cameras, the notes and the lines opening a sheet on the left; the storyboard
-    strip and a larger floor plan on the right). Production, hair, make-up and costume and set and
+  - *The seven roles share the landscape frame.* The cinematographer's centre is one column over
+    its whole width, with a larger floor plan. When the shot has a floor plan and the centre is
+    720 px wide or more, it splits in two halves (the cameras, the notes and the lines opening a
+    sheet on the left; the storyboard strip and the floor plan on the right): without a floor plan
+    the right half would stay all but empty, and under that width, a tablet's, each half would be narrower
+    than a phone. Production, hair, make-up and costume and set and
     props show what to prepare in the centre (the body drops its segments, as the continuity is
     in the right column) and open the right column on `Continuity`, narrowed to the topics the
     role reads (`ocptOnSetTopicsOf`); the other four open it on `Text`. A panel the columns hold
