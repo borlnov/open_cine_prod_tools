@@ -45,7 +45,8 @@ Good to know:
 - The application **tidies** your selection: quotes, brackets, commas, full stops and emphasis
   markers hugging the ends are dropped, to keep only the thing itself.
 - Only **elements** and **sets** can be created here: a role comes from the screenplay itself.
-  When the search names neither a role nor a set, the popover offers **Create a set**.
+  The popover always offers **Create a set**; when the search names neither a role nor a set, it
+  also offers **Open in Resources**.
 - Tags never overlap. Clicking an already-tagged word **selects** that tag (and opens its sheet)
   instead of starting a new one.
 - If the same wording appears elsewhere, the application **offers** to tag those occurrences, but
@@ -56,9 +57,10 @@ by hand in Resources, with no tag): the inspector asks you about that as a separ
 
 ## The scene's breakdown sheet (naming its décor)
 
-Selecting a scene — from the scene list on the left, or by clicking its heading in the script —
-shows its **breakdown sheet** in the Inspector on the right: its counts, its status, the elements
-still to find, and its tagged targets.
+Clicking a scene's heading in the script shows its **breakdown sheet** in the Inspector on the
+right: its counts, its status, the elements still to find, and its tagged targets. Picking a scene
+in the list on the left does not open the Inspector; if it already shows a scene's sheet, it moves
+to the one you pick.
 
 At the top sits the **sets row**, the one part of the sheet that is not about tagging. It is where
 you say **which décor a scene is shot in**, without having to tag a passage:
@@ -93,4 +95,22 @@ header search filters the recap's **rows**.
 - **Workbook (XLSX)** — a two-sheet spreadsheet the production office reworks: a *Scenes* sheet
   and a long, filterable *Breakdown* sheet.
 
-Neither asks any question: choosing its card goes straight to the save dialog.
+The workbook asks no question: choosing its card goes straight to the save dialog. The sheets first
+open a dialog of options, then the save dialog.
+
+## The help
+
+The first time you open the Breakdown mode on a device, a short help opens by itself: four pages
+you swipe through (or step with **Previous** / **Next**, or the arrow keys), on tagging a passage
+with a first and a last click, linking or creating an element in the window that opens, the scene
+sheet and its state, and the legend and the recap. **Skip** or **Done**, or Escape, closes it, and
+the mode is then not shown the help again by itself.
+
+- Tick **Don't show the help when a mode opens** to turn the automatic help off for every mode.
+- **Help for this mode**, in the **⋮** menu of the toolbar, opens it again at any time.
+- In the app settings, the **Help** switch turns the automatic help back on: each mode then shows
+  its help again the next time you open it.
+- It does not open by itself while you look at an old version, nor while the screenplay has no
+  scene, nor when you arrive from a conflict to see a given object; it waits for the next opening.
+
+This is kept on the device, never in the project.

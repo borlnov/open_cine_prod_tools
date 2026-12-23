@@ -6,7 +6,12 @@ library;
 
 import 'package:act_themes_manager/act_themes_manager.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_font_families.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_take_marks_palette.dart';
 import 'package:open_cine_prod_tools/models/ocpt_specific_colors.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 /// A pure scaling function applied to one size literal (a font size, a dimension or a radius) when
 /// [buildOcptThemeModel] builds the theme.
@@ -94,12 +99,6 @@ const _lightShotStatusShot = Color(0xFF2E7D52);
 /// carries against a near-white surface.
 const _lightShotStatusRetake = Color(0xFFB4601C);
 
-/// The fixed-pitch font family bundled with the app (see `pubspec.yaml`), used everywhere the
-/// screenplay itself is typeset — the raw source, the preview, the styled editor, the PDF — and
-/// for the shot codes the shot list derives from it, so a code reads as belonging to the
-/// screenplay rather than to the surrounding UI.
-const String ocptMonospaceFontFamily = "CourierPrime";
-
 /// The small corner radius: dropdowns/text fields, the scrollbar thumb and icon buttons.
 ///
 /// Single source of truth for the shell widgets, which read this constant instead of re-declaring
@@ -123,6 +122,218 @@ const double ocptToolbarChromeButtonSize = 30;
 
 /// The height of the shell's bottom mode-switcher band.
 const double ocptModeSwitcherHeight = 64;
+
+/// Build the "on set" variant of [base], which the on-set mode applies to its own subtree: the
+/// dense component themes give way to the three control heights of [metrics], so no widget of the
+/// mode declares a size of its own. The [metrics] and the [typography] (the one matching the
+/// metrics when none is given) are added to the theme's extensions, where [OcptOnSetMetrics.of] and
+/// [OcptOnSetTypography.of] find them.
+///
+/// Buttons are [OcptOnSetMetrics.medium] high unless a widget asks for the large size
+/// (`ocptOnSetLargeButtonStyle`), and their label is [OcptOnSetTypography.mediumLabel]. An outlined
+/// button, the ordinary one, is a raised surface with a 1 px outline, a filled button is the accent
+/// action and a text button stays transparent. Icon buttons are [OcptOnSetMetrics.small] square,
+/// and a list tile is [OcptOnSetMetrics.medium] high. A segmented button is
+/// [OcptOnSetMetrics.small] high through its density, which a chip, whose theme has none, takes
+/// from `ocptOnSetSmallDensity` itself.
+ThemeData ocptOnSetThemeOf(
+  ThemeData base,
+  OcptOnSetMetrics metrics, {
+  OcptOnSetTypography? typography,
+}) {
+  final fonts = typography ?? OcptOnSetTypography.matching(metrics);
+  final medium = Size(metrics.medium, metrics.medium);
+  final small = Size(metrics.small, metrics.small);
+  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+  // Below the interactive minimum, a chip or a segment padded to it would be squeezed back into
+  // its box and draw its label low; at or above it, the padding is what makes it that high.
+  final tapTarget = metrics.small < kMinInteractiveDimension
+      ? MaterialTapTargetSize.shrinkWrap
+      : MaterialTapTargetSize.padded;
+
+  ButtonStyle? tall(ButtonStyle? style) => (style ?? const ButtonStyle()).copyWith(
+    minimumSize: WidgetStatePropertyAll(medium),
+    maximumSize: WidgetStatePropertyAll(Size.fromHeight(metrics.large)),
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    visualDensity: VisualDensity.standard,
+    shape: WidgetStatePropertyAll(shape),
+    textStyle: WidgetStatePropertyAll(fonts.mediumLabel),
+  );
+
+  final scheme = base.colorScheme;
+  final outlined = tall(base.outlinedButtonTheme.style)?.copyWith(
+    backgroundColor: WidgetStatePropertyAll(scheme.surfaceContainerHigh),
+    foregroundColor: WidgetStatePropertyAll(scheme.onSurface),
+    side: WidgetStatePropertyAll(BorderSide(color: scheme.outline)),
+  );
+
+  return base.copyWith(
+    filledButtonTheme: FilledButtonThemeData(style: tall(base.filledButtonTheme.style)),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: outlined),
+    textButtonTheme: TextButtonThemeData(style: tall(base.textButtonTheme.style)),
+    iconButtonTheme: IconButtonThemeData(
+      style: (base.iconButtonTheme.style ?? const ButtonStyle()).copyWith(
+        minimumSize: WidgetStatePropertyAll(small),
+        maximumSize: WidgetStatePropertyAll(small),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.standard,
+      ),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: (base.segmentedButtonTheme.style ?? const ButtonStyle()).copyWith(
+        tapTargetSize: tapTarget,
+        visualDensity: ocptOnSetSmallDensity(metrics),
+      ),
+    ),
+    listTileTheme: base.listTileTheme.copyWith(minTileHeight: metrics.medium),
+    materialTapTargetSize: tapTarget,
+    visualDensity: VisualDensity.standard,
+    extensions: [
+      ...base.extensions.values.where((e) => e is! OcptOnSetMetrics && e is! OcptOnSetTypography),
+      metrics,
+      fonts,
+    ],
+  );
+}
+
+/// Get the visual density that brings a chip or a segment of the on-set mode down to
+/// [OcptOnSetMetrics.small], so that its label stays centred: both are 40 px high at the standard
+/// density once shrink-wrapped (a chip counts half the adjustment from 34 px, which lands on the
+/// same height), and a fixed box smaller than that would push their label down. A touch platform,
+/// whose small height reaches the interactive minimum, keeps the standard density.
+VisualDensity ocptOnSetSmallDensity(OcptOnSetMetrics metrics) =>
+    VisualDensity(vertical: ((metrics.small - 40) / 4).clamp(VisualDensity.minimumDensity, 0));
+
+/// Get the style of a decision button of the on-set mode — one that decides or creates — which is
+/// [OcptOnSetMetrics.large] high, the one height [ocptOnSetThemeOf] leaves to be asked for, with
+/// the [OcptOnSetTypography.largeLabel].
+ButtonStyle ocptOnSetLargeButtonStyle(OcptOnSetMetrics metrics, OcptOnSetTypography typography) =>
+    ButtonStyle(
+      minimumSize: WidgetStatePropertyAll(Size(metrics.large, metrics.large)),
+      maximumSize: WidgetStatePropertyAll(Size.fromHeight(metrics.large)),
+      textStyle: WidgetStatePropertyAll(typography.largeLabel),
+    );
+
+/// Get the style of a button of the on-set mode that is small by nature — a button going to the
+/// previous or the next take — which is [OcptOnSetMetrics.small] high, with the
+/// [OcptOnSetTypography.smallLabel].
+ButtonStyle ocptOnSetSmallButtonStyle(OcptOnSetMetrics metrics, OcptOnSetTypography typography) =>
+    ButtonStyle(
+      minimumSize: WidgetStatePropertyAll(Size(metrics.small, metrics.small)),
+      maximumSize: WidgetStatePropertyAll(Size.fromHeight(metrics.small)),
+      textStyle: WidgetStatePropertyAll(typography.smallLabel),
+    );
+
+/// The label style of a decisive control of the on-set mode (a verdict, a round button, the
+/// central gesture): bold, and nothing else, so it merges with the button's own text style instead
+/// of replacing its font and size as a [ButtonStyle.textStyle] would.
+const TextStyle ocptOnSetBoldLabel = TextStyle(fontWeight: FontWeight.w700);
+
+/// Get the style of a button of the on-set mode that only changes its label to the
+/// [OcptOnSetTypography.smallLabel]: a segment of a choice, a chip.
+ButtonStyle ocptOnSetSmallLabelStyle(OcptOnSetTypography typography) =>
+    ButtonStyle(textStyle: WidgetStatePropertyAll(typography.smallLabel));
+
+/// Get the style of a round button of the on-set mode — the timer, the circling of a take — whose
+/// diameter is [OcptOnSetMetrics.large], with the [OcptOnSetTypography.smallLabel].
+ButtonStyle ocptOnSetRoundButtonStyle(OcptOnSetMetrics metrics, OcptOnSetTypography typography) =>
+    ButtonStyle(
+      minimumSize: WidgetStatePropertyAll(Size.square(metrics.large)),
+      maximumSize: WidgetStatePropertyAll(Size.square(metrics.large)),
+      textStyle: WidgetStatePropertyAll(typography.smallLabel),
+      padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+      shape: const WidgetStatePropertyAll(CircleBorder()),
+    );
+
+/// Get the style of a button of the on-set mode that is on — the access whose sheet is open, the
+/// chosen entry of a choice: a wash of the accent, its 1 px border and the plain text colour.
+ButtonStyle ocptOnSetSelectedButtonStyle(ColorScheme scheme) => ButtonStyle(
+  backgroundColor: WidgetStatePropertyAll(scheme.primary.withValues(alpha: 0.3)),
+  foregroundColor: WidgetStatePropertyAll(scheme.onSurface),
+  side: WidgetStatePropertyAll(BorderSide(color: scheme.primary)),
+);
+
+/// The padding on each side of the word of a verdict button, in logical pixels: narrow, so that
+/// three verdicts and the circled button share one line of a 360 px wide phone.
+const double ocptOnSetVerdictButtonSidePadding = 8;
+
+/// Get the style of a verdict button of the on-set mode, [OcptOnSetMetrics.large] high.
+///
+/// Unlit, it carries a 2 px border of its verdict colour, a faint wash of it and a label of that
+/// colour (a lighter tint on a dark surface, a shade deeper than the fill on a light one, so it
+/// stays readable over the wash): the buttons tell apart before they are touched. [isLit] makes it
+/// the solid fill of the verdict with a white label. A verdict that decides nothing gets the
+/// ordinary look.
+ButtonStyle ocptOnSetVerdictButtonStyle(
+  ThemeData theme,
+  OcptOnSetMetrics metrics,
+  OcptOnSetTypography typography,
+  OcptTakeVerdict verdict, {
+  required bool isLit,
+}) {
+  final (fill, tint) = switch (verdict) {
+    OcptTakeVerdict.good => (
+      const Color(ocptVerdictGoodFillColor),
+      const Color(ocptVerdictGoodDarkTintColor),
+    ),
+    OcptTakeVerdict.partial => (
+      const Color(ocptVerdictPartialFillColor),
+      const Color(ocptVerdictPartialDarkTintColor),
+    ),
+    OcptTakeVerdict.noGood => (
+      const Color(ocptVerdictNoGoodFillColor),
+      const Color(ocptVerdictNoGoodDarkTintColor),
+    ),
+    OcptTakeVerdict.undecided => (theme.colorScheme.primary, theme.colorScheme.onSurface),
+  };
+  final label = theme.brightness == Brightness.dark
+      ? tint
+      : Color.lerp(fill, const Color(0xFF000000), 0.15)!;
+  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+
+  return ocptOnSetLargeButtonStyle(metrics, typography).copyWith(
+    shape: WidgetStatePropertyAll(shape),
+    // A verdict button is as wide as the row gives it: three of them in a narrow column must fit.
+    minimumSize: WidgetStatePropertyAll(Size(0, metrics.large)),
+    padding: const WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: ocptOnSetVerdictButtonSidePadding),
+    ),
+    backgroundColor: WidgetStatePropertyAll(isLit ? fill : fill.withValues(alpha: 0.08)),
+    foregroundColor: WidgetStatePropertyAll(isLit ? const Color(ocptVerdictOnFillColor) : label),
+    side: WidgetStatePropertyAll(
+      BorderSide(color: isLit ? fill : fill.withValues(alpha: 0.75), width: 2),
+    ),
+  );
+}
+
+/// Get the style of the round "circled" button of the on-set mode: the ordinary round look while
+/// the take is not circled, and while [isCircled] a gold border (5 px on a touch platform, thinner
+/// in proportion with lower targets) with a gold wash and a label of a lighter gold on a dark
+/// surface, a deeper one on a light surface.
+ButtonStyle ocptOnSetCircledButtonStyle(
+  ThemeData theme,
+  OcptOnSetMetrics metrics,
+  OcptOnSetTypography typography, {
+  required bool isCircled,
+}) {
+  final base = ocptOnSetRoundButtonStyle(metrics, typography);
+  if (!isCircled) {
+    return base;
+  }
+
+  const gold = Color(ocptCircledGoldColor);
+  final isDark = theme.brightness == Brightness.dark;
+
+  return base.copyWith(
+    backgroundColor: WidgetStatePropertyAll(gold.withValues(alpha: 0.12)),
+    foregroundColor: WidgetStatePropertyAll(
+      Color.lerp(gold, isDark ? const Color(0xFFFFFFFF) : const Color(0xFF000000), 0.3),
+    ),
+    side: WidgetStatePropertyAll(
+      BorderSide(color: gold, width: 5 * metrics.large / OcptOnSetMetrics.touch.large),
+    ),
+  );
+}
 
 /// The opacity applied to [ColorScheme.primary] for a selected control's background (an icon
 /// button toggled on, the active entry of the mode switcher), so the tint reads as a soft wash
@@ -451,7 +662,7 @@ ActThemeModel<OcptSpecificColors> buildOcptThemeModel({
       shotStatusRetake: _darkShotStatusRetake,
     ),
   ),
-  fontFamily: 'Roboto',
+  fontFamily: ocptUiFontFamily,
   overrideDefaultTextTheme: ({required baseThemeData}) =>
       _buildTextTheme(baseThemeData: baseThemeData, sp: sp),
   overrideDefaultThemeData: ({required baseThemeData}) =>

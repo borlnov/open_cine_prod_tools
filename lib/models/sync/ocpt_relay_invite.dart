@@ -4,6 +4,7 @@
 
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:equatable/equatable.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_loopback_host.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_uri_query.dart';
 import 'package:open_cine_prod_tools/types/ocpt_relay_invite_status.dart';
 
@@ -46,6 +47,10 @@ class OcptRelayInvite extends Equatable {
   /// The secret authenticating every request to [relayBaseUri] for [projectId]. Never logged or
   /// displayed in full — see [toString].
   final String token;
+
+  /// Tell whether [relayBaseUri] names this machine itself: the invite of a project hosted here,
+  /// which no other device could follow.
+  bool get pointsAtThisMachine => ocptIsLoopbackUri(relayBaseUri);
 
   /// Class constructor
   const OcptRelayInvite({required this.relayBaseUri, required this.projectId, required this.token});

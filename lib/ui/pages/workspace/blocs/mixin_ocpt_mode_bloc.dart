@@ -8,7 +8,9 @@ import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
+import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/types/ocpt_pending_writes_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_mode_state.dart';
@@ -67,6 +69,13 @@ mixin MixinOcptModeBloc<S extends MixinOcptModeState<S>, Scope extends Enum> on 
   /// The tail of every read queued through [runSerially] so far.
   Future<void> _serialReads = Future.value();
 
+  /// The subscription to the project open, which a rename publishes again under its new name, or
+  /// null when none is listened to.
+  StreamSubscription<OcptOpenProjectModel?>? _projectSubscription;
+
+  /// The name the open project was last published under, null until it was published once.
+  String? _openProjectName;
+
   /// The subscription to the changes another replica's sync applied, or null when none is
   /// listened to (no sync manager, or a mode that was never built over one).
   StreamSubscription<OcptAppliedChanges>? _appliedChangesSubscription;
@@ -79,6 +88,17 @@ mixin MixinOcptModeBloc<S extends MixinOcptModeState<S>, Scope extends Enum> on 
   /// `isClosed` is not enough: it stays false until every handler still running has finished, a
   /// window in which the event queue is already shut and `add` already throws.
   bool get isClosing => _isClosing || isClosed;
+
+  /// Get what the open project is published on again when it is renamed, or null when there is no
+  /// projects manager. A test overrides it to hand in its own stream.
+  @protected
+  Stream<OcptOpenProjectModel?>? get currentProjectSource {
+    final managers = AbsGlobalManager.instance?.managers;
+
+    return managers != null && managers.isRegistered<OcptProjectsManager>()
+        ? managers.get<OcptProjectsManager>().currentProjectStream
+        : null;
+  }
 
   /// Get what the changes another replica's sync applied arrive on, or null when there is no sync
   /// manager. A test overrides it to hand in its own stream.
@@ -320,12 +340,34 @@ mixin MixinOcptModeBloc<S extends MixinOcptModeState<S>, Scope extends Enum> on 
 
     on<OcptModeFlushRequestedEvent>(_onFlushRequested);
     on<OcptModeReloadRequestedEvent<Scope>>(_onReloadRequested);
+    on<OcptModeProjectRenamedEvent>(_onProjectRenamed);
+
+    _projectSubscription = currentProjectSource?.listen((project) {
+      if (project != null) {
+        _openProjectName = project.name;
+      }
+      if (!isClosing && project != null && project.name != state.title) {
+        add(OcptModeProjectRenamedEvent(title: project.name));
+      }
+    });
 
     _appliedChangesSubscription = appliedChangesSource?.listen((changes) {
       if (!isClosing) {
         onAppliedChanges(changes);
       }
     });
+  }
+
+  /// Put the name of the open project back as the title of a state a load emitted with the name it
+  /// read when it started, which a rename published since has left behind.
+  @override
+  void onChange(Change<S> change) {
+    super.onChange(change);
+
+    final name = _openProjectName;
+    if (name != null && !isClosing && change.nextState.title != name) {
+      add(OcptModeProjectRenamedEvent(title: name));
+    }
   }
 
   /// Tell the oldest dispatcher waiting on [event] that its handler is done. Events are told
@@ -362,6 +404,13 @@ mixin MixinOcptModeBloc<S extends MixinOcptModeState<S>, Scope extends Enum> on 
     }
   }
 
+  /// Take the new name of the project as the title of the state.
+  Future<void> _onProjectRenamed(OcptModeProjectRenamedEvent event, Emitter<S> emitter) async {
+    if (state.title != event.title) {
+      emitter(state.copyWithTitle(title: event.title));
+    }
+  }
+
   /// Stop accepting [flushAllPendingWrites] and [reload] before the bloc starts closing, so a
   /// view that is still waiting on a handler this bloc will never run again cannot hold the close
   /// up: see `MixinOcptAwaitedEvent`.
@@ -369,6 +418,7 @@ mixin MixinOcptModeBloc<S extends MixinOcptModeState<S>, Scope extends Enum> on 
   Future<void> close() {
     _isClosing = true;
     unawaited(_appliedChangesSubscription?.cancel());
+    unawaited(_projectSubscription?.cancel());
     return super.close();
   }
 }

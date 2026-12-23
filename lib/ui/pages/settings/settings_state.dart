@@ -43,6 +43,11 @@ class OcptSettingsState extends BlocStateForMixin<OcptSettingsState>
   /// The name this person gave this device for syncing, or the empty string when they gave none.
   final String deviceName;
 
+  /// Whether the help of a mode opens by itself the first time the mode is opened on this device,
+  /// as last read from `OcptPropertiesManager.modeHelpAutomatic`. Starts at true until that
+  /// asynchronous read lands.
+  final bool isModeHelpAutomatic;
+
   /// Class constructor
   const OcptSettingsState({
     required this.currentLocale,
@@ -52,6 +57,7 @@ class OcptSettingsState extends BlocStateForMixin<OcptSettingsState>
     required this.appVersion,
     required this.firstWeekday,
     required this.deviceName,
+    required this.isModeHelpAutomatic,
   });
 
   /// Init class constructor, taking the preferences the managers hold when the bloc is created.
@@ -62,7 +68,8 @@ class OcptSettingsState extends BlocStateForMixin<OcptSettingsState>
     required this.brightness,
     required this.appVersion,
   }) : firstWeekday = OcptFirstWeekday.monday,
-       deviceName = '';
+       deviceName = '',
+       isModeHelpAutomatic = true;
 
   /// {@macro act_flutter_utility.BlocStateForMixin.copyWith}
   @override
@@ -76,6 +83,7 @@ class OcptSettingsState extends BlocStateForMixin<OcptSettingsState>
     String? appVersion,
     OcptFirstWeekday? firstWeekday,
     String? deviceName,
+    bool? isModeHelpAutomatic,
   }) => OcptSettingsState(
     currentLocale: currentLocale ?? this.currentLocale,
     wantedLocale: wantedLocale ?? (forceWantedLocaleValue ? null : this.wantedLocale),
@@ -84,6 +92,7 @@ class OcptSettingsState extends BlocStateForMixin<OcptSettingsState>
     appVersion: appVersion ?? this.appVersion,
     firstWeekday: firstWeekday ?? this.firstWeekday,
     deviceName: deviceName ?? this.deviceName,
+    isModeHelpAutomatic: isModeHelpAutomatic ?? this.isModeHelpAutomatic,
   );
 
   /// {@macro act_intl_ui.MixinSetWantedLocaleState.copySetWantedLocaleState}
@@ -110,6 +119,10 @@ class OcptSettingsState extends BlocStateForMixin<OcptSettingsState>
     forceBrightnessValue: forceBrightnessValue,
   );
 
+  /// Get this state with the help of the modes opening by itself or not, as [isAutomatic] says.
+  OcptSettingsState copyWithModeHelpAutomatic({required bool isAutomatic}) =>
+      copyWith(isModeHelpAutomatic: isAutomatic);
+
   /// Copy this state with the day a week starts on set to [firstWeekday].
   /// Get this state with [deviceName] as the name of this device.
   OcptSettingsState copyWithDeviceName({required String deviceName}) =>
@@ -121,5 +134,11 @@ class OcptSettingsState extends BlocStateForMixin<OcptSettingsState>
 
   /// {@macro act_flutter_utility.BlocStateForMixin.props}
   @override
-  List<Object?> get props => [...super.props, appVersion, firstWeekday, deviceName];
+  List<Object?> get props => [
+    ...super.props,
+    appVersion,
+    firstWeekday,
+    deviceName,
+    isModeHelpAutomatic,
+  ];
 }

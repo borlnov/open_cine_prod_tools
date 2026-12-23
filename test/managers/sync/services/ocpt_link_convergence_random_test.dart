@@ -55,7 +55,7 @@ void main() {
                 "'screenplay_text_checkpoints', "
                 "'screenplay_sync_heads', "
                 "'sync_parked_changesets', 'sync_relay_cursors', 'project_versions', "
-                "'local_erasures', 'sync_pairings') ORDER BY name",
+                "'local_erasures', 'sync_pairings', 'asset_blob_transfers') ORDER BY name",
               )
               .get())
         row.read<String>('name'),

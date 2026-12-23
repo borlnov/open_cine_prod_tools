@@ -71,10 +71,11 @@ class OcptShotListStatusBarView extends StatelessWidget {
         for (final symbol in selectedSet.symbols)
           if (symbol.layer == OcptFloorPlanLayer.cameras && symbol.shotId != null) symbol.shotId!,
       };
-      final shotCountWithCamera = sequence.shots
+      // A planned sound-only take has no camera to place: only the image shots are counted.
+      final shotCountWithCamera = sequence.imageShots
           .where((shot) => shotIdsWithCamera.contains(shot.id))
           .length;
-      final unplacedShot = sequence.shots.firstWhereOrNull(
+      final unplacedShot = sequence.imageShots.firstWhereOrNull(
         (shot) => !shotIdsWithCamera.contains(shot.id),
       );
 

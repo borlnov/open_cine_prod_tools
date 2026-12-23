@@ -52,6 +52,7 @@ const Map<String, String> _expectedFeminineWords = {
   "technicien·ne": "technicienne",
   "teinturier·ère": "teinturière",
   "électricien·ne": "électricienne",
+  "étalonneur·euse": "étalonneuse",
 };
 
 /// Run the tests of the crew position search.

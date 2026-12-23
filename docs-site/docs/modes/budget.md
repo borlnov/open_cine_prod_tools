@@ -17,8 +17,9 @@ paperwork, and a small crew keeping a plain account book. It holds four things s
 - the **financing plan** — what pays for the film;
 - the **revenue sharing** — once the film earns, who gets what.
 
-The mode is organised into four tabs: **Dashboard**, **Expenses**, **Resources** and **Tools** (a
-drawer with three helpers: Cash flow, Régie, Sharing).
+The mode is organised into four views, chosen in its header: **Dashboard**, **Expenses**,
+**Resources** and **Tools** (which holds three helpers: **Cash flow**, **Catering & travel** and
+**Revenue sharing**). A **New** button, in the same header, is where everything you record starts.
 
 ![The budget dashboard](/img/screenshots/budget.png)
 
@@ -31,7 +32,8 @@ consequences:
   **tax-exclusive**, and which VAT rate applies. A header toggle flips the quote from one basis
   to the other.
 - If no rate is set, the application leaves the derived figures **blank** rather than guess. It
-  tells you "6 of 9 categories covered" instead of printing a wrong total.
+  tells you which postes a total covers ("over 6 of the 9 postes") instead of printing a wrong
+  total.
 - Money that has **actually moved** is always read tax-inclusive: a bank balance has only one
   honest reading.
 
@@ -40,15 +42,21 @@ consequences:
 The **CNC nomenclature** is the standard chart of accounts a French commission expects: ten
 top-level **postes** (budget headings), for example *Transport, allowances, on-set logistics*.
 The application creates them automatically the first time you open the budget. These ten headings
-are a **starting point, not a cage**: you rename, reorder, split or delete them like any other
-row.
+are a **starting point, not a cage**: you rename, reorder or delete them like any other row.
 
 To build a quote:
 
-1. go to the **Expenses** tab; add a poste (`+ Poste`) or use the ten CNC ones;
-2. select a poste and choose **Add** to create a **line** (a wording, a quantity, a unit price).
-   A poste's total is the plain sum of its lines;
-3. if needed, **From breakdown** pulls elements from the script, each filed under its poste.
+1. go to the **Expenses** view; add a poste with its **Poste** button or use the ten CNC ones;
+2. press **New** and choose **Add a quote line** to create a **line** (a wording, a quantity, a
+   unit price) under a poste. A poste's total is the plain sum of its lines;
+3. if needed, **Add lines from the breakdown**, another answer of **New**, pulls elements from the
+   script, each filed under its poste.
+
+**New** is the one door to everything you record: it first asks what happened (a quote line to
+add, a spend to commit, something you paid, a financing payment you received...), then shows the
+matching form. Opened from a view, it only offers what belongs there, and **Show all** brings the
+whole list back. On a narrow window or a phone it is the **+** button at the bottom of the
+screen, and the form takes the whole screen.
 
 ## The cash journal and commitments
 
@@ -64,17 +72,21 @@ balance is always the whole account's.
   invisibly behind the payment. You can also **Commit this line…** first, and pay in
   instalments.
 
-A poste's cost report shows five readings: **Quote, Committed, Paid, Estimate to complete** and
-**Final cost**, with variance columns.
+The expenses table reads each poste in six columns: **Quote, Committed, Paid, Remaining, Final
+cost** and **Variance**. The *estimate to complete* is a field of the poste's own sheet, in the
+right panel, where a tap on a poste opens its figures; where room is short (a narrow window, a
+phone) each poste is a card showing the quote, then what is committed, paid, remaining and the
+variance.
 
-## The financing plan and the régie
+## The financing plan and catering & travel
 
 The **Resources** tab is what pays for the film. It groups three families: **subsidies**,
 **contributions** (cash or in-kind) and **takings**. A footer gauge shows coverage in two tones:
 what is **promised** and what has **really arrived**. An **in-kind** contribution is *valued, not
 collected*: its worth is recorded, but no cash is expected against it.
 
-The **Régie** (Tools › Régie) is the catering-and-travel pass, read in two directions:
+**Catering & travel** (Tools › Catering & travel, called *Régie* in French) is the catering-and-travel
+pass, read in two directions:
 
 - **left column, computed**: what each day costs in meals and craft services, read straight off
   your schedule;
@@ -86,12 +98,30 @@ you edited by hand.
 
 ## The revenue sharing
 
-The **Sharing** view (Tools › Sharing) divides what the film earns. The rule is arithmetic:
+The **Revenue sharing** view (Tools › Revenue sharing) divides what the film earns. The rule is arithmetic:
 **takings come in, reimbursable contributions come off the top, and only what is left is
 shared.** Each participant's share is stated in permille (thousandths). The application splits as
 fairly as it can, leaves any leftover cent visible, and **states the shares without policing
 them**: if they do not add up to 100%, it shows you rather than blocking. You pay someone with
 **Record a payout**; "paid" is read off the journal, never a stored counter.
+
+## The help
+
+The first time you open the Budget on a device, a short help opens by itself: four pages you swipe
+through (or step with **Previous** / **Next**, or the arrow keys), on the **New** button, the three
+figures of a poste, what pays for the film, and the tools. **Skip** or **Done**, or Escape, closes
+it, and the mode is then not shown the help again by itself.
+
+- Tick **Don't show the help when a mode opens** to turn the automatic help off for every mode.
+- **Help for this mode** is the button at the top of the **Help** tab of the right panel. The **?**
+  of the toolbar opens that tab; on a phone, the **Help** entry of the **⋮** menu does. It is
+  offered while you look at an old version too.
+- In the app settings, the **Help** switch turns the automatic help back on: each mode then shows
+  its help again the next time you open it.
+- It does not open by itself while you look at an old version, nor when you arrive from another
+  mode to see a given object (a conflict, say); it waits for the next opening.
+
+This is kept on the device, never in the project.
 
 ## The four exports
 

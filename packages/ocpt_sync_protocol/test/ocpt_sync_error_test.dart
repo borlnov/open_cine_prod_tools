@@ -27,6 +27,17 @@ void main() {
       }
     });
 
+    test('names the blob error codes on the wire', () {
+      expect(
+        [
+          OcptSyncErrorCode.payloadTooLarge,
+          OcptSyncErrorCode.unknownBlob,
+          OcptSyncErrorCode.quotaExceeded,
+        ].map((code) => code.name),
+        ['payloadTooLarge', 'unknownBlob', 'quotaExceeded'],
+      );
+    });
+
     test('two errors with the same fields are equal', () {
       const first = OcptSyncError(
         code: OcptSyncErrorCode.sequenceConflict,

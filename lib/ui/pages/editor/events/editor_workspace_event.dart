@@ -55,6 +55,47 @@ class OcptEditorRightDockToggledEvent extends OcptEditorWorkspaceEvent {
   const OcptEditorRightDockToggledEvent();
 }
 
+/// Hide the right dock because the window left no room for it, dispatched by the workspace shell.
+///
+/// Unlike [OcptEditorRightDockToggledEvent] this is no explicit close: the tab the dock showed is
+/// remembered in `OcptEditorState.autoClosedRightDockTab`, exactly as switching to the styled mode
+/// does with the preview, and `OcptEditorState.lastRightDockTab` is left as it was. A dock that is
+/// already closed is left alone.
+class OcptEditorRightDockHiddenByWidthEvent extends OcptEditorWorkspaceEvent {
+  /// Class constructor
+  const OcptEditorRightDockHiddenByWidthEvent();
+}
+
+/// Give the right dock back because the window has room for it again, dispatched by the
+/// workspace shell.
+///
+/// It reopens `OcptEditorState.autoClosedRightDockTab` when there is one and it can be shown now,
+/// and forgets it. A preview that cannot be shown (the styled mode, a read-only preview) leaves
+/// the dock closed and the memory in place, so that raw mode brings it back; with nothing
+/// remembered, nothing happens.
+class OcptEditorRightDockRestoredByWidthEvent extends OcptEditorWorkspaceEvent {
+  /// Class constructor
+  const OcptEditorRightDockRestoredByWidthEvent();
+}
+
+/// Tell the editor whether the window is laid out at a compact width ([isCompact]), dispatched by
+/// the page whenever that changes.
+///
+/// A compact width shows the right dock as a drawer over the text, which a mode switch must not
+/// open by itself: with this known, going back to raw mode there keeps the dock closed and the
+/// preview remembered (see `OcptEditorRightDockTransition`).
+class OcptEditorCompactLayoutChangedEvent extends OcptEditorWorkspaceEvent {
+  /// Whether the window is at a compact width.
+  final bool isCompact;
+
+  /// Class constructor
+  const OcptEditorCompactLayoutChangedEvent({required this.isCompact});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, isCompact];
+}
+
 /// Close the right dock via its own × close button, whichever tab is currently active.
 ///
 /// Just like [OcptEditorRightDockTabSelectedEvent], this is an explicit user action, so it also

@@ -10,9 +10,11 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_index_
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_cascade_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_character_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_create_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_rows.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_suggestion_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_cascade_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_coverage_range.dart';
@@ -22,12 +24,13 @@ import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_scene_display_number.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_shot_code.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_check_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_difficulty_axis.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
-import 'package:uuid/uuid.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 
 /// CRUD over a screenplay's shot list: its shots, their attached characters, and detaching them
 /// when the scene they belonged to is deleted from the screenplay.
@@ -136,7 +139,12 @@ class OcptShotListService extends AbsOcptService {
     final shotRows =
         await (database.select(database.ocptShotsTable)
               ..where((table) => table.screenplayId.equals(screenplayId) & table.isDeleted.not())
-              ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
+              ..orderBy([
+                (table) => OrderingTerm.asc(table.sortKey),
+                // Two shots appended at once on two devices share a key: the id settles which
+                // comes first, so every device numbers them alike.
+                (table) => OrderingTerm.asc(table.id),
+              ]))
             .get();
 
     final shotIds = shotRows.map((row) => row.id).toList(growable: false);
@@ -219,19 +227,29 @@ class OcptShotListService extends AbsOcptService {
     if (orphanedShotRows.isNotEmpty) {
       sequences.add(
         OcptOrphanShotSequence(
-          shots: [
-            for (var i = 0; i < orphanedShotRows.length; i++)
-              buildShot(orphanedShotRows[i], _orphanSceneDisplayNumber, i),
-          ],
+          shots: _buildGroupShots(orphanedShotRows, _orphanSceneDisplayNumber, buildShot),
         ),
       );
     }
 
-    return OcptShotListSnapshot.build(screenplayId: screenplayId, sequences: sequences);
+    final takeCountByShotId = <String, int>{};
+    for (final take in await OcptTakeCascadeOps.liveTakesOfShots(
+      database: database,
+      shotIds: shotIds,
+    )) {
+      takeCountByShotId.update(take.shotId!, (count) => count + 1, ifAbsent: () => 1);
+    }
+
+    return OcptShotListSnapshot.build(
+      screenplayId: screenplayId,
+      sequences: sequences,
+      takeCountByShotId: takeCountByShotId,
+    );
   });
 
   /// Create a new shot in scene [sceneId] of screenplay [screenplayId] in [database], appended at
-  /// the end of the scene's current shots, and return its freshly generated id.
+  /// the end of the scene's current shots, and return its freshly generated id. A [soundOnlyKind]
+  /// makes it a planned sound-only take of that nature rather than an image shot.
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   ///
@@ -242,59 +260,25 @@ class OcptShotListService extends AbsOcptService {
     required OcptProjectDatabase database,
     required String screenplayId,
     required String sceneId,
+    OcptSoundOnlyKind? soundOnlyKind,
   }) => guardResult("createShot", () async {
     if (database.refusesUserWrite("createShot")) {
       return null;
     }
 
-    final existing = await OcptShotListRows.shotRowsOfGroup(
-      database: database,
-      screenplayId: screenplayId,
-      sceneId: sceneId,
-    );
-
-    final id = const Uuid().v4();
-    // Every column [OcptShotsTable] declares a default for is spelled out here to match it exactly:
-    // [OcptRowStampService.writeAndStamp] stamps a fresh insert from the full row it is handed,
-    // never from what SQLite would fill in on its own.
-    final row = OcptShotRow(
-      id: id,
-      screenplayId: screenplayId,
-      sceneId: sceneId,
-      position: existing.length,
-      sortKey: ocptFractionalKeyBetween(before: existing.isEmpty ? null : existing.last.sortKey),
-      shotSize: "",
-      abbreviation: "",
-      framing: "",
-      cameraMove: "",
-      lens: "",
-      recordingFormat: "",
-      sound: "",
-      status: OcptShotStatus.toShoot,
-      difficultySet: 1,
-      difficultyCamera: 1,
-      difficultyActing: 1,
-      difficultySound: 1,
-      notes: "",
-      locationNotes: "",
-      needsCheck: false,
-      isDeleted: false,
-    );
-
-    await database.transaction(() async {
+    return database.transaction(() async {
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-      await OcptRowStampService.writeAndStamp(
+      final id = await OcptShotListCreateOps.appendShot(
         database: database,
-        table: database.ocptShotsTable,
-        rowId: id,
-        current: null,
-        next: row,
         stamps: stamps,
+        screenplayId: screenplayId,
+        sceneId: sceneId,
+        soundOnlyKind: soundOnlyKind,
       );
       await stamps.flush(database);
-    });
 
-    return id;
+      return id;
+    });
   });
 
   /// Update the fields of the shot [shotId] in [database] that are passed as something other than
@@ -321,6 +305,8 @@ class OcptShotListService extends AbsOcptService {
     Value<int> difficultyCamera = const Value.absent(),
     Value<int> difficultyActing = const Value.absent(),
     Value<int> difficultySound = const Value.absent(),
+    Value<bool> isMos = const Value.absent(),
+    Value<OcptSoundOnlyKind?> soundOnlyKind = const Value.absent(),
     Value<String> notes = const Value.absent(),
     Value<String> locationNotes = const Value.absent(),
     Value<bool> needsCheck = const Value.absent(),
@@ -346,6 +332,8 @@ class OcptShotListService extends AbsOcptService {
         difficultyCamera: difficultyCamera,
         difficultyActing: difficultyActing,
         difficultySound: difficultySound,
+        isMos: isMos,
+        soundOnlyKind: soundOnlyKind,
         notes: notes,
         locationNotes: locationNotes,
         needsCheck: needsCheck,
@@ -462,10 +450,13 @@ class OcptShotListService extends AbsOcptService {
     }
   });
 
-  /// Tombstone the shot [shotId] in [database], its attached characters and coverage ranges along
-  /// with it, and its storyboard panels (and their
-  /// annotations and image `assets` rows, through [storyboardService]) and its floor plan
-  /// shot-layer symbols and arrows (through [floorPlanService]) — a deleted shot drops its
+  /// Tombstone the shot [shotId] in [database], and answer whether it was: a shot that has live
+  /// takes is kept, since the takes are the record of what was recorded and would go with it. A
+  /// preview refuses the write and answers no value.
+  ///
+  /// Its attached characters and coverage ranges go along with it, and so do its storyboard panels
+  /// (and their annotations and image `assets` rows, through [storyboardService]) and its floor
+  /// plan shot-layer symbols and arrows (through [floorPlanService]) — a deleted shot drops its
   /// placements wherever it made any.
   ///
   /// {@macro open_cine_prod_tools.tombstones}
@@ -475,15 +466,23 @@ class OcptShotListService extends AbsOcptService {
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   @useResult
-  Future<OcptDatabaseOutcome> deleteShot({
+  Future<OcptDatabaseResult<bool>> deleteShot({
     required OcptProjectDatabase database,
     required String shotId,
-  }) => guardOutcome("deleteShot", () async {
+  }) => guardResult("deleteShot", () async {
     if (database.refusesUserWrite("deleteShot")) {
-      return;
+      return null;
     }
 
-    await database.transaction(() async {
+    return database.transaction<bool?>(() async {
+      final takes = await OcptTakeCascadeOps.liveTakesOfShots(
+        database: database,
+        shotIds: [shotId],
+      );
+      if (takes.isNotEmpty) {
+        return false;
+      }
+
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
 
       final coverageRows = await (database.select(
@@ -525,6 +524,11 @@ class OcptShotListService extends AbsOcptService {
         shotId: shotId,
         stamps: stamps,
       );
+      await OcptTakeCascadeOps.tombstoneTakesOfShots(
+        database: database,
+        shotIds: [shotId],
+        stamps: stamps,
+      );
 
       final shot = await OcptShotListRows.liveShotRowOrNull(database: database, shotId: shotId);
       if (shot != null) {
@@ -539,6 +543,8 @@ class OcptShotListService extends AbsOcptService {
       }
 
       await stamps.flush(database);
+
+      return true;
     });
   });
 
@@ -801,8 +807,21 @@ class OcptShotListService extends AbsOcptService {
       displaySceneNumber: displayNumber,
       charStart: sceneRow.charStart,
       charEnd: sceneRow.charEnd,
-      shots: [for (var i = 0; i < shotRows.length; i++) buildShot(shotRows[i], displayNumber, i)],
+      shots: _buildGroupShots(shotRows, displayNumber, buildShot),
     );
+  }
+
+  /// Build the shots of one group of [rows] (a scene's, or the orphan group's), in the order given,
+  /// each ranked within its own series: the image shots among themselves and the planned
+  /// sound-only takes among themselves ([ocptShotSeriesRanksOf]).
+  static List<OcptShot> _buildGroupShots(
+    List<OcptShotRow> rows,
+    String sceneDisplayNumber,
+    OcptShot Function(OcptShotRow row, String sceneDisplayNumber, int rank) buildShot,
+  ) {
+    final ranks = ocptShotSeriesRanksOf([for (final row in rows) row.soundOnlyKind != null]);
+
+    return [for (var i = 0; i < rows.length; i++) buildShot(rows[i], sceneDisplayNumber, ranks[i])];
   }
 
   /// {@macro act_life_cycle.MixinWithLifeCycleDispose.disposeLifeCycle}

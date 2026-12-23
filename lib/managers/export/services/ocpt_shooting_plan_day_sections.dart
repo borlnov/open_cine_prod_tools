@@ -19,6 +19,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shooting_slot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_day_minute.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_shooting_day_timelines.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_shot_code.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -544,8 +545,16 @@ abstract final class OcptShootingPlanDaySections {
                   "${ocptFormatDayMinute(ordered.entry.startMinute)} – "
                   "${ocptFormatDayMinute(ordered.entry.endMinute)}",
             ),
-            OcptShootingPlanPageParts.textCell(painter: painter, text: shot.code),
-            OcptShootingPlanPageParts.textCell(painter: painter, text: shot.shotSize),
+            OcptShootingPlanPageParts.textCell(
+              painter: painter,
+              text: ocptShotCodeLabel(shot, soundOnlyWord: labels.soundOnlyWord),
+            ),
+            OcptShootingPlanPageParts.textCell(
+              painter: painter,
+              text: shot.soundOnlyKind == null
+                  ? shot.shotSize
+                  : labels.soundOnlyKindLabels[shot.soundOnlyKind] ?? "",
+            ),
             OcptShootingPlanPageParts.textCell(painter: painter, text: shot.cameraMove),
             OcptShootingPlanPageParts.textCell(painter: painter, text: shot.framing),
             OcptShootingPlanPageParts.textCell(painter: painter, text: shot.notes),

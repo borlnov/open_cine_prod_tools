@@ -72,6 +72,7 @@ class OcptSettingsBloc extends BlocForMixin<OcptSettingsState>
     super.registerMixinEvents();
     on<OcptSettingsFirstWeekdayChangedEvent>(_onFirstWeekdayChanged);
     on<OcptSettingsDeviceNameChangedEvent>(_onDeviceNameChanged);
+    on<OcptSettingsModeHelpChangedEvent>(_onModeHelpChanged);
   }
 
   /// {@macro act_flutter_utility.MixinAsyncInitBloc.initAsyncBloc}
@@ -84,10 +85,12 @@ class OcptSettingsBloc extends BlocForMixin<OcptSettingsState>
 
     final firstWeekday = await _propertiesManager.firstWeekday.load() ?? OcptFirstWeekday.monday;
     final deviceName = await _propertiesManager.loadDeviceName() ?? '';
+    final isModeHelpAutomatic = await _propertiesManager.modeHelpAutomatic.load() ?? true;
     emit(
       state
           .copyWithFirstWeekday(firstWeekday: firstWeekday)
-          .copyWithDeviceName(deviceName: deviceName),
+          .copyWithDeviceName(deviceName: deviceName)
+          .copyWithModeHelpAutomatic(isAutomatic: isModeHelpAutomatic),
     );
   }
 
@@ -120,5 +123,22 @@ class OcptSettingsBloc extends BlocForMixin<OcptSettingsState>
     }
 
     emitter(state.copyWithDeviceName(deviceName: event.name.trim()));
+  }
+
+  /// Store whether the help of a mode opens by itself, then show it.
+  ///
+  /// Turning it on also forgets the modes whose help this device showed, so that each mode shows
+  /// its help again the next time it is opened; turning it off keeps them, so that turning it back
+  /// on is what shows everything again.
+  Future<void> _onModeHelpChanged(
+    OcptSettingsModeHelpChangedEvent event,
+    Emitter<OcptSettingsState> emitter,
+  ) async {
+    await _propertiesManager.modeHelpAutomatic.store(event.isAutomatic);
+    if (event.isAutomatic) {
+      await _propertiesManager.modeHelpSeenModes.delete();
+    }
+
+    emitter(state.copyWithModeHelpAutomatic(isAutomatic: event.isAutomatic));
   }
 }

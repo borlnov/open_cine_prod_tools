@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_inline_style.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_styled_editor_controller.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_format_menu_button.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_fountain_line_type_labels.dart';
 
 /// The compact-width toolbar's stand-in for `OcptEditorFormatControls`: the exact same block-type
@@ -89,11 +90,7 @@ class OcptEditorFormatOverflowMenu extends StatelessWidget {
             ),
           ],
         ],
-        builder: (context, menuController, child) => IconButton(
-          // The canonical "format text" glyph (an A with a baseline bar) — reads as text styling,
-          // and no longer collides with the mode overflow's own `⋮`.
-          icon: const Icon(Icons.text_format, size: 22),
-          tooltip: tr.editorFormatMenuTooltip,
+        builder: (context, menuController, child) => OcptEditorFormatMenuButton(
           onPressed: () => menuController.isOpen ? menuController.close() : menuController.open(),
         ),
       );

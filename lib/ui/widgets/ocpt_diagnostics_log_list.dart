@@ -8,7 +8,7 @@ import 'package:act_global_manager/act_global_manager.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
+import 'package:open_cine_prod_tools/constants/ocpt_font_families.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_diagnostics_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_diagnostics_entry.dart';
@@ -17,7 +17,8 @@ import 'package:open_cine_prod_tools/types/ocpt_diagnostics_level.dart';
 
 /// The full, live "Journaux (diagnostic)" list: a window onto `OcptDiagnosticsManager`'s own
 /// device-local ring buffer, so Benoit can see, on each device, what the relay server (when
-/// hosting) and the sync client are doing. Filled by `OcptDiagnosticsPage`, the dedicated
+/// hosting) and the sync client are doing, and every warning and error the app logs.
+/// Filled by `OcptDiagnosticsPage`, the dedicated
 /// diagnostics screen reachable from Settings — every category by default, or narrowed to
 /// [categories] when a caller only cares about some of them.
 ///
@@ -114,7 +115,8 @@ class _OcptDiagnosticsBody extends StatelessWidget {
               icon: const Icon(Icons.copy_outlined),
               onPressed: entries.isEmpty
                   ? null
-                  : () => unawaited(Clipboard.setData(ClipboardData(text: _joinedText(entries)))),
+                  : () =>
+                        unawaited(Clipboard.setData(ClipboardData(text: _joinedText(tr, entries)))),
             ),
             IconButton(
               tooltip: tr.diagnosticsClearTooltip,
@@ -137,8 +139,8 @@ class _OcptDiagnosticsBody extends StatelessWidget {
   }
 
   /// Get every [entries] line, joined by newlines — what the copy-all button puts on the clipboard.
-  static String _joinedText(List<OcptDiagnosticsEntry> entries) =>
-      entries.map(_lineText).join('\n');
+  static String _joinedText(Tr tr, List<OcptDiagnosticsEntry> entries) =>
+      entries.map((entry) => _lineText(tr, entry)).join('\n');
 }
 
 /// [OcptDiagnosticsLogList]'s own empty state, shown both when no manager can be resolved at all
@@ -165,7 +167,7 @@ class _OcptDiagnosticsEmptyBody extends StatelessWidget {
   }
 }
 
-/// One log line: `HH:mm:ss · CATEGORY · message`, tinted with [theme]'s own error colour for
+/// One log line (see [_lineText]), tinted with [theme]'s own error colour for
 /// [OcptDiagnosticsLevel.error] and a dimmer, still legible tone for
 /// [OcptDiagnosticsLevel.warning] — [OcptDiagnosticsLevel.info] renders in the ordinary body
 /// colour.
@@ -184,9 +186,9 @@ class _OcptDiagnosticsLine extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 16),
     child: Text(
-      _lineText(entry),
+      _lineText(Tr.of(context), entry),
       style: theme.textTheme.bodySmall?.copyWith(
-        fontFamily: ocpt_theme.ocptMonospaceFontFamily,
+        fontFamily: ocptMonospaceFontFamily,
         color: switch (entry.level) {
           OcptDiagnosticsLevel.error => theme.colorScheme.error,
           OcptDiagnosticsLevel.warning => theme.colorScheme.tertiary,
@@ -197,10 +199,31 @@ class _OcptDiagnosticsLine extends StatelessWidget {
   );
 }
 
-/// Get one [entry]'s own text: `HH:mm:ss · CATEGORY · message`.
-String _lineText(OcptDiagnosticsEntry entry) {
+/// Get one [entry]'s own text: `HH:mm:ss · CATEGORY · message`, or, for a warning or an error the
+/// app logged, `HH:mm:ss · APPLICATION · WARNING · logger · message`: its level, and the logger it
+/// came from when it names one.
+String _lineText(Tr tr, OcptDiagnosticsEntry entry) {
   final time = intl.DateFormat('HH:mm:ss').format(entry.time.toLocal());
-  final category = entry.category.name.toUpperCase();
+  final category = switch (entry.category) {
+    OcptDiagnosticsCategory.hosting => tr.diagnosticsCategoryHosting,
+    OcptDiagnosticsCategory.sync => tr.diagnosticsCategorySync,
+    OcptDiagnosticsCategory.join => tr.diagnosticsCategoryJoin,
+    OcptDiagnosticsCategory.relayServer => tr.diagnosticsCategoryRelayServer,
+    OcptDiagnosticsCategory.presence => tr.diagnosticsCategoryPresence,
+    OcptDiagnosticsCategory.application => tr.diagnosticsCategoryApplication,
+  }.toUpperCase();
+  if (entry.category != OcptDiagnosticsCategory.application) {
+    return "$time · $category · ${entry.message}";
+  }
 
-  return "$time · $category · ${entry.message}";
+  final source = entry.source;
+
+  final level = switch (entry.level) {
+    OcptDiagnosticsLevel.info => tr.diagnosticsLevelInfo,
+    OcptDiagnosticsLevel.warning => tr.diagnosticsLevelWarning,
+    OcptDiagnosticsLevel.error => tr.diagnosticsLevelError,
+  }.toUpperCase();
+
+  return "$time · $category · $level · "
+      "${source == null ? "" : "$source · "}${entry.message}";
 }

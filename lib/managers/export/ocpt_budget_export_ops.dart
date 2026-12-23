@@ -28,9 +28,9 @@ abstract final class OcptBudgetExportOps {
   /// [elementNameById] names every breakdown element a quote line prices
   /// (`OcptBudgetLine.elementId`), resolved by the caller — this manager has no `Tr` of its own.
   /// [labels] carries every localized string the document itself holds and [fileTypeLabel] the one
-  /// the native dialog needs. Returns the write funnel's own outcome, or null if the user cancelled
-  /// or the save failed (failures are logged; the OS dialog already reported a cancellation to the
-  /// user).
+  /// the native dialog needs. Returns the write funnel's own outcome,
+  /// or null if the user cancelled the dialog, or
+  /// [OcptExportFailed] if the file could not be written (logged).
   static Future<OcptExportOutcome?> exportBudgetQuote({
     required OcptBudgetSnapshot snapshot,
     required Map<String, String> elementNameById,
@@ -70,9 +70,9 @@ abstract final class OcptBudgetExportOps {
   /// native save dialog to write it out.
   ///
   /// [labels] carries every localized string the document itself holds and [fileTypeLabel] the one
-  /// the native dialog needs. Returns the write funnel's own outcome, or null if the user cancelled
-  /// or the save failed (failures are logged; the OS dialog already reported a cancellation to the
-  /// user).
+  /// the native dialog needs. Returns the write funnel's own outcome,
+  /// or null if the user cancelled the dialog, or
+  /// [OcptExportFailed] if the file could not be written (logged).
   static Future<OcptExportOutcome?> exportBudgetFinancingPlan({
     required OcptBudgetSnapshot snapshot,
     required OcptPageSetup pageSetup,
@@ -112,8 +112,8 @@ abstract final class OcptBudgetExportOps {
   /// this service resolves nothing itself either (`OcptBudgetCashJournalXlsxExportService`'s own
   /// doc comment). [labels] carries every localized string the sheet itself holds and
   /// [fileTypeLabel] the one the native dialog needs. Returns the write funnel's own outcome, or
-  /// null if the user cancelled or the save failed (failures are logged; the OS dialog already
-  /// reported a cancellation to the user).
+  /// null if the user cancelled the dialog, or
+  /// [OcptExportFailed] if the file could not be written (logged).
   static Future<OcptExportOutcome?> exportBudgetCashJournalXlsx({
     required OcptBudgetSnapshot snapshot,
     required Map<String, String> linkLabelByEntryId,
@@ -139,9 +139,9 @@ abstract final class OcptBudgetExportOps {
   /// native save dialog to write it out.
   ///
   /// [labels] carries every localized string the document itself holds and [fileTypeLabel] the one
-  /// the native dialog needs. Returns the write funnel's own outcome, or null if the user cancelled
-  /// or the save failed (failures are logged; the OS dialog already reported a cancellation to the
-  /// user).
+  /// the native dialog needs. Returns the write funnel's own outcome,
+  /// or null if the user cancelled the dialog, or
+  /// [OcptExportFailed] if the file could not be written (logged).
   static Future<OcptExportOutcome?> exportBudgetFinancialReport({
     required OcptBudgetSnapshot snapshot,
     required OcptPageSetup pageSetup,

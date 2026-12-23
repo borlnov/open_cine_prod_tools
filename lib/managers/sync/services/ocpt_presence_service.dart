@@ -165,6 +165,16 @@ class OcptPresenceService extends AbsOcptService {
     }
   }
 
+  /// Send a heartbeat right now, without waiting for the next [heartbeatInterval] tick: what a
+  /// replica back from the background does, so its peers see it again at once. Does nothing while
+  /// the service is stopped.
+  void beatNow() {
+    if (_heartbeatTimer == null) {
+      return;
+    }
+    _sendHeartbeat();
+  }
+
   /// Set this replica's own current mode and send a heartbeat immediately, so a mode change shows
   /// on peers at once rather than waiting for the next [heartbeatInterval] tick, then emit a
   /// fresh [roster] — this replica's own frame just changed.

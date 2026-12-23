@@ -18,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 const _modes = <String, String>{
   "shot_list": "OcptShotListBloc",
   "schedule": "OcptScheduleBloc",
+  "on_set": "OcptOnSetBloc",
   "resources": "OcptResourcesBloc",
   "breakdown": "OcptBreakdownBloc",
   "budget": "OcptBudgetBloc",

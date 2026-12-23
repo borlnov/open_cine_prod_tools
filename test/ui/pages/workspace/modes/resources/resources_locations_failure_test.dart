@@ -48,7 +48,8 @@ class _StubFileSelectorManager extends FileSelectorManager {
     required List<String> allowedExtensions,
     required String label,
     bool strictOnExtensions = true,
-  }) async => ResultWithBoolStatus(status: BoolResultStatus.success, value: XFile("/files/pick"));
+  }) async =>
+      ResultWithBoolStatus(status: BoolResultStatus.success, value: XFile("/files/pick.jpg"));
 }
 
 /// The ids of what the handlers work on.

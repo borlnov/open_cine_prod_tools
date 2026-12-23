@@ -3,18 +3,20 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_font_families.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_add_menu.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_anchor.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
-/// The shot list's left dock: the sequence tree, and the `+ Shot` action under it.
+/// The shot list's left dock: the sequence tree, and the `+ Add` action under it.
 ///
 /// One entry per sequence — a screenplay scene, or the single orphan group holding the shots
 /// whose scene was deleted — showing its number in the accent colour, its heading, and a muted
@@ -48,9 +50,13 @@ class OcptShotListSequencePanel extends StatelessWidget {
   /// Called with a shot's id when its entry is clicked.
   final ValueChanged<String> onShotSelected;
 
-  /// Called when the footer's `+ Shot` button is clicked, or null while no shot can be created
-  /// (no sequence selected, or the orphan group selected) — the button is then disabled.
+  /// Called when the footer's `+ Add` menu `Shot` entry is picked, or null while no shot can be
+  /// created (no sequence selected, or the orphan group selected) — the button is then disabled.
   final VoidCallback? onShotCreated;
+
+  /// Called when the footer's `+ Add` menu `Sound only` entry is picked, or null under the same
+  /// conditions as [onShotCreated].
+  final VoidCallback? onSoundOnlyCreated;
 
   /// Called with an orphaned shot's id when its delete button is clicked, or null while no shot may
   /// be deleted (a project version being previewed read-only) — no delete button is rendered then.
@@ -70,6 +76,7 @@ class OcptShotListSequencePanel extends StatelessWidget {
     required this.onSequenceSelected,
     required this.onShotSelected,
     required this.onShotCreated,
+    required this.onSoundOnlyCreated,
     required this.onOrphanedShotDeleted,
   });
 
@@ -128,7 +135,12 @@ class OcptShotListSequencePanel extends StatelessWidget {
         Divider(height: 1, thickness: 1, color: theme.colorScheme.outlineVariant),
         Padding(
           padding: const EdgeInsets.all(10),
-          child: FilledButton(onPressed: onShotCreated, child: Text(tr.shotListAddShotAction)),
+          child: OcptShotListAddMenu(
+            onShotCreated: onShotCreated,
+            onSoundOnlyCreated: onSoundOnlyCreated,
+            builder: (context, onPressed) =>
+                FilledButton(onPressed: onPressed, child: Text(tr.shotListAddAction)),
+          ),
         ),
       ],
     );
@@ -319,6 +331,9 @@ class _OrphanedHeadingEntry extends StatelessWidget {
   }
 }
 
+/// The widest a shot's code gets in its row, in logical pixels.
+const double _codeMaxWidth = 96;
+
 /// One shot row of an expanded sequence: its code, a ⚠ when it needs checking, its shot size and
 /// a status dot, plus a delete button when the row is an orphaned shot's.
 class _ShotEntry extends StatelessWidget {
@@ -360,13 +375,25 @@ class _ShotEntry extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(34, 6, 16, 6),
           child: Row(
             children: [
-              Text(
-                shot.code,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontFamily: ocpt_theme.ocptMonospaceFontFamily,
-                  color: isSelected
-                      ? theme.colorScheme.onSurface
-                      : theme.colorScheme.onSurfaceVariant,
+              if (shot.isSoundOnly)
+                const Padding(
+                  padding: EdgeInsets.only(right: 4),
+                  child: Icon(Icons.mic_none_outlined, size: 12),
+                ),
+              // The code takes what it needs up to a cap, so that the summary stays the one
+              // flexible child and the dot and the delete button keep the right edge.
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: _codeMaxWidth),
+                child: Text(
+                  ocptShotCodeLabelOf(tr, shot),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontFamily: ocptMonospaceFontFamily,
+                    color: isSelected
+                        ? theme.colorScheme.onSurface
+                        : theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
               if (shot.needsCheck)
@@ -384,7 +411,7 @@ class _ShotEntry extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  ocptShotFieldOrDash(shot.shotSize),
+                  ocptShotFieldOrDash(ocptShotSummaryOf(tr, shot)),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelMedium?.copyWith(

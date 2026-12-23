@@ -138,6 +138,10 @@ class _FakeExportManager extends OcptExportManager {
   /// The episode tag of the last [exportBreakdownXlsx] call.
   String? lastExportedXlsxEpisodeTag;
 
+  /// Whether the exports answer [OcptExportFailed], as the write funnel does when the file cannot
+  /// be written. Set by a test before it dispatches.
+  bool returnsFailedOutcome = false;
+
   /// Class constructor
   _FakeExportManager({this.exportResult, this.fails = false})
     : super(fileSelectorManager: const FileSelectorManager());
@@ -169,6 +173,10 @@ class _FakeExportManager extends OcptExportManager {
     );
     lastExportedFileTypeLabel = fileTypeLabel;
     lastExportedEpisodeTag = episodeTag;
+
+    if (returnsFailedOutcome) {
+      return const OcptExportFailed();
+    }
 
     if (fails) {
       throw StateError("breakdown sheets export intentionally failed for the test");
@@ -432,6 +440,36 @@ void main() {
 
     exportBloc.add(const OcptBreakdownIoNoticeDismissedEvent());
     await waitForState(exportBloc, (state) => state.ioNotice == null);
+
+    await exportBloc.close();
+    await modeBloc.close();
+  });
+
+  test("a file that could not be written raises the export-failed notice", () async {
+    await writeTaggedElement();
+    final modeBloc = buildBloc();
+    final exportBloc = buildExportBloc(
+      modeBloc,
+      exportManager: _FakeExportManager()..returnsFailedOutcome = true,
+    );
+    await waitForState(modeBloc, (state) => state.scenes.isNotEmpty);
+
+    exportBloc.add(
+      const OcptBreakdownSheetsExportRequestedEvent(
+        options: _exportOptions,
+        labels: _exportLabels,
+        fileTypeLabel: "PDF document",
+      ),
+    );
+    await waitForState(exportBloc, (state) => state.ioNotice != null);
+    // Let any later notice land: the failure must be the last one told.
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(exportBloc.state.ioNotice?.kind, OcptBreakdownIoNoticeKind.sheetsExportFailed);
+    expect(exportBloc.state.ioNotice?.path, isNull);
+
+    exportBloc.add(const OcptBreakdownIoNoticeDismissedEvent());
+    await waitForState(exportBloc, (state) => exportBloc.state.ioNotice == null);
 
     await exportBloc.close();
     await modeBloc.close();

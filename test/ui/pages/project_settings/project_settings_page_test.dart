@@ -24,6 +24,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_minimum_rest.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_settings_reveal.dart';
 import 'package:open_cine_prod_tools/types/ocpt_screenplay_language.dart';
+import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:open_cine_prod_tools/ui/pages/project_settings/project_settings_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/project_settings/project_settings_page.dart';
 import 'package:open_cine_prod_tools/ui/pages/project_settings/project_settings_view.dart';
@@ -189,7 +190,7 @@ void main() {
   }) async {
     // Tall enough for the episodes card's own rows to sit fully on screen, even with the budget
     // defaults card and the project file card now sharing the page above it.
-    await tester.binding.setSurfaceSize(const Size(800, 1950));
+    await tester.binding.setSurfaceSize(const Size(800, 2300));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     final bloc = OcptProjectSettingsBloc(
@@ -773,6 +774,53 @@ void main() {
     // one raises it.
     final recents = await propertiesManager.recentProjects.load();
     expect(recents?.first.episodeCount, 1);
+  });
+
+  testWidgets("an episode that has takes is not deleted: a notice says why, and nothing is asked", (
+    tester,
+  ) async {
+    final secondId = await addEpisode(title: "Les falaises");
+    final database = projectsManager.currentProject!.database;
+    await projectsManager.screenplayService
+        .saveScreenplayText(
+          database: database,
+          screenplayId: secondId,
+          fountainText: "INT. HOUSE - DAY\n\nAction.\n",
+          snapshotReason: OcptSnapshotReason.manual,
+        )
+        .okOrFail;
+    final scenes = await (database.select(
+      database.ocptScenesTable,
+    )..where((table) => table.screenplayId.equals(secondId))).get();
+    final shotId = await projectsManager.shotListService
+        .createShot(database: database, screenplayId: secondId, sceneId: scenes.single.id)
+        .valueOrFail;
+    final dayId = await projectsManager.scheduleService
+        .createDay(database: database, date: DateTime(2026, 8, 10))
+        .valueOrFail;
+    final bloc = await pumpView(tester);
+    // Made once the page is open, as another device shooting would: the count is read at the click.
+    await projectsManager.onSetService
+        .createTake(database: database, shotId: shotId, shootingDayId: dayId)
+        .valueOrFail;
+    final tr = Tr.of(tester.element(find.byType(OcptProjectSettingsView)));
+    final second = bloc.state.episodes.last;
+
+    for (var click = 0; click < 2; click++) {
+      await tester.tap(find.byTooltip(tr.projectSettingsEpisodeDeleteTooltip).last);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(OcptConfirmDialog), findsNothing);
+      expect(
+        find.text(
+          tr.projectSettingsDeleteEpisodeRefusedNotice(1, ocptWorkspaceEpisodeLabelOf(tr, second)),
+        ),
+        findsOneWidget,
+      );
+    }
+    expect(bloc.state.episodes.length, 2);
+    expect(bloc.state.episodeDeletionPrompt, isNull);
+    expect(bloc.state.hasChanged, isFalse);
   });
 
   testWidgets("cancelling the delete confirmation leaves the episode in place", (tester) async {

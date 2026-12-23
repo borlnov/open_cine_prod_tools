@@ -7,14 +7,15 @@ import 'dart:async';
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
+import 'package:open_cine_prod_tools/constants/ocpt_font_families.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_file_logging_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_diagnostics_log_list.dart';
 
 /// The dedicated "Journaux (diagnostic)" screen, reached from Settings: the full
-/// `OcptDiagnosticsManager` log — every category, not just one screen's own slice, unlike the
+/// `OcptDiagnosticsManager` log — every category, the warnings and errors the whole app logs during
+/// the session included, not just one screen's own slice, unlike the
 /// in-situ panels this screen replaced on the hosting panel and the Rejoindre screen
 /// (`docs/architecture/sync.md`) — and the file logger's own log-file path.
 class OcptDiagnosticsPage extends StatelessWidget {
@@ -82,9 +83,7 @@ class _OcptDiagnosticsLogFileRow extends StatelessWidget {
                 else
                   SelectableText(
                     logFilePath,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontFamily: ocpt_theme.ocptMonospaceFontFamily,
-                    ),
+                    style: theme.textTheme.bodySmall?.copyWith(fontFamily: ocptMonospaceFontFamily),
                   ),
               ],
             ),

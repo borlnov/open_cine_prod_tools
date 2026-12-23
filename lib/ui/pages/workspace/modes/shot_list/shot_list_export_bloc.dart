@@ -94,7 +94,7 @@ class OcptShotListExportBloc
       // The user cancelled the save dialog (a null outcome): nothing is reported.
       if (outcome != null) {
         if (outcome is OcptExportFailed) {
-          // The manager already logged why the workbook could not be built.
+          // The manager already logged why the file could not be built or written.
           emitter(
             state.copyWithIoNotice(
               ioNotice: const OcptShotListIoNotice(kind: OcptShotListIoNoticeKind.xlsxExportFailed),
@@ -261,7 +261,7 @@ class OcptShotListExportBloc
   /// Run one of the read-only exports through [export], then raise the transient notice of its
   /// outcome: [succeededKind] with the saved path, nothing at all when [export] answers null (the
   /// user cancelled the save dialog), or [failedKind] when it throws (logged as a problem exporting
-  /// [what]).
+  /// [what]) or answers [OcptExportFailed] (the file could not be written or shared).
   Future<void> _runExport({
     required Emitter<OcptShotListExportState> emitter,
     required String what,
@@ -272,7 +272,10 @@ class OcptShotListExportBloc
     try {
       final outcome = await export();
       // The user cancelled the save dialog (a null outcome): nothing is reported.
-      if (outcome != null) {
+      if (outcome is OcptExportFailed) {
+        // The write itself failed (already logged), which is not a cancellation.
+        emitter(state.copyWithIoNotice(ioNotice: OcptShotListIoNotice(kind: failedKind)));
+      } else if (outcome != null) {
         emitter(
           state.copyWithIoNotice(
             ioNotice: OcptShotListIoNotice(

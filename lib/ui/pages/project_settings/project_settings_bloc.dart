@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:act_logger_manager/act_logger_manager.dart';
@@ -13,16 +15,19 @@ import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_name_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_relay_host_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_project_info_table.dart';
+import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_host_state.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_move_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/project_settings/project_settings_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/project_settings/project_settings_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/project_settings/project_settings_sync_ops.dart';
 import 'package:path/path.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
 
@@ -73,13 +78,17 @@ class OcptProjectSettingsBloc extends BlocForMixin<OcptProjectSettingsState>
   /// The manager used to read and write the current project's settings.
   final OcptProjectsManager _projectsManager;
 
+  /// The subscription to the open project, which tells this page of a rename another device made
+  /// while it is open; cancelled when the bloc closes.
+  StreamSubscription<OcptOpenProjectModel?>? _projectSubscription;
+
   /// The manager used to show the `Move…` action's native save-file dialog, and to tell desktop
   /// from mobile ([OcptExportManager.isMobile]) — resolved lazily and tolerant of its absence, see
   /// [_exportManager]'s own doc comment.
   final OcptExportManager? _exportManagerOverride;
 
   /// The manager owning the sync session [_onMoveRequested] stops before the swap and
-  /// [_restartSyncSessionIfPaired] restarts afterwards, and that
+  /// [OcptProjectSettingsSyncOps.restartIfPaired] restarts afterwards, and that
   /// [_isHostingOnlineForCurrentProject] reads the currently open project's own relay-side id
   /// through — resolved lazily and tolerant of its absence, see [_syncManager]'s own doc comment.
   final OcptSyncManager? _syncManagerOverride;
@@ -88,8 +97,9 @@ class OcptProjectSettingsBloc extends BlocForMixin<OcptProjectSettingsState>
   /// resolved lazily and tolerant of its absence, see [_hostManager]'s own doc comment.
   final OcptRelayHostManager? _hostManagerOverride;
 
-  /// The manager [_restartSyncSessionIfPaired] reads this replica's own device id through —
-  /// resolved lazily and tolerant of its absence, see [_propertiesManager]'s own doc comment.
+  /// The manager [OcptProjectSettingsSyncOps.restartIfPaired] reads this replica's own device id
+  /// through — resolved lazily and tolerant of its absence, see [_propertiesManager]'s own doc
+  /// comment.
   final OcptPropertiesManager? _propertiesManagerOverride;
 
   /// What `Show in folder` opens the project's folder through: `url_launcher`'s [launchUrl] unless
@@ -195,10 +205,17 @@ class OcptProjectSettingsBloc extends BlocForMixin<OcptProjectSettingsState>
   @override
   void registerMixinEvents() {
     super.registerMixinEvents();
+    _projectSubscription = _projectsManager.currentProjectStream.listen((project) {
+      if (project != null && !isClosed && project.name != state.projectName) {
+        add(OcptProjectSettingsProjectRenamedEvent(name: project.name));
+      }
+    });
     on<OcptProjectSettingsShowInFolderRequestedEvent>(_onShowInFolderRequested);
     on<OcptProjectSettingsShowInFolderFailureDismissedEvent>(_onShowInFolderFailureDismissed);
     on<OcptProjectSettingsMoveRequestedEvent>(_onMoveRequested);
     on<OcptProjectSettingsMoveErrorDismissedEvent>(_onMoveErrorDismissed);
+    on<OcptProjectSettingsProjectNameChangedEvent>(_onProjectNameChanged);
+    on<OcptProjectSettingsProjectRenamedEvent>(_onProjectRenamed);
     on<OcptProjectSettingsCurrencyChangedEvent>(_onCurrencyChanged);
     on<OcptProjectSettingsPageFormatChangedEvent>(_onPageFormatChanged);
     on<OcptProjectSettingsMinimumRestMinutesChangedEvent>(_onMinimumRestMinutesChanged);
@@ -213,6 +230,8 @@ class OcptProjectSettingsBloc extends BlocForMixin<OcptProjectSettingsState>
     on<OcptProjectSettingsEpisodeTitleChangedEvent>(_onEpisodeTitleChanged);
     on<OcptProjectSettingsEpisodeNumberChangedEvent>(_onEpisodeNumberChanged);
     on<OcptProjectSettingsEpisodeMovedEvent>(_onEpisodeMoved);
+    on<OcptProjectSettingsEpisodeDeletionRequestedEvent>(_onEpisodeDeletionRequested);
+    on<OcptProjectSettingsEpisodeDeletionPromptDismissedEvent>(_onEpisodeDeletionPromptDismissed);
     on<OcptProjectSettingsEpisodeDeletionConfirmedEvent>(_onEpisodeDeletionConfirmed);
     on<OcptProjectSettingsMileageRateAddedEvent>(_onMileageRateAdded);
     on<OcptProjectSettingsMileageRateLabelChangedEvent>(_onMileageRateLabelChanged);
@@ -234,6 +253,7 @@ class OcptProjectSettingsBloc extends BlocForMixin<OcptProjectSettingsState>
     await super.initAsyncBloc(emit: emit);
 
     final projectFilePath = _projectsManager.currentProject!.path;
+    final projectName = _projectsManager.currentProject!.name;
     final isMobile = _exportManager?.isMobile ?? false;
     final isMoveWithheldByHosting = await _isHostingOnlineForCurrentProject();
 
@@ -302,6 +322,7 @@ class OcptProjectSettingsBloc extends BlocForMixin<OcptProjectSettingsState>
 
     emit(
       state.copyToLoaded(
+        projectName: projectName,
         projectFilePath: projectFilePath,
         isShowInFolderAvailable: !isMobile,
         isMoveAvailable: !isMobile && !isMoveWithheldByHosting,
@@ -388,9 +409,10 @@ class OcptProjectSettingsBloc extends BlocForMixin<OcptProjectSettingsState>
   /// `Project file` card's own `Move…` action. A cancelled dialog is a silent no-op.
   ///
   /// A sync session running against the project is stopped before the move and restarted against
-  /// the moved database afterwards ([_restartSyncSessionIfPaired]) — `OcptProjectsManager` cannot
-  /// do this itself (see [OcptProjectsManager.moveCurrentProject]'s own doc comment), and a session
-  /// left running across the swap would find its database connection closed under it.
+  /// the moved database afterwards ([OcptProjectSettingsSyncOps.restartIfPaired]) —
+  /// `OcptProjectsManager` cannot do this itself (see [OcptProjectsManager.moveCurrentProject]'s
+  /// own doc comment), and a session left running across the swap would find its database
+  /// connection closed under it.
   ///
   /// A failure is left in [OcptProjectSettingsState.moveError] for the page to word; on success the
   /// state's own [OcptProjectSettingsState.projectFilePath] reflects the new location.
@@ -427,7 +449,12 @@ class OcptProjectSettingsBloc extends BlocForMixin<OcptProjectSettingsState>
     }
 
     if (hadSyncSession) {
-      await _restartSyncSessionIfPaired();
+      await OcptProjectSettingsSyncOps.restartIfPaired(
+        syncManager: _syncManager,
+        propertiesManager: _propertiesManager,
+        project: _projectsManager.currentProject,
+        logger: _logger,
+      );
     }
 
     if (!result.status.isSuccess) {
@@ -438,59 +465,48 @@ class OcptProjectSettingsBloc extends BlocForMixin<OcptProjectSettingsState>
     emitter(state.copyWithMoved(projectFilePath: result.value!.path));
   }
 
-  /// Restart the sync session [_onMoveRequested] stopped before the move, now against the moved
-  /// project's own (freshly opened) database — mirrors
-  /// `OcptWorkspaceBloc._startSyncSessionIfPaired` step for step, reading the very same
-  /// `sync_pairings` row and starting the very same way, since the move touched nothing about the
-  /// pairing itself, only which file and connection it lives on.
-  ///
-  /// A project counts as paired only when both halves of its pairing are still there, exactly as
-  /// `OcptWorkspaceBloc._startSyncSessionIfPaired`'s own doc comment explains; any failure along
-  /// the way is swallowed rather than left to escape as an unhandled error, for the very same
-  /// reason.
-  Future<void> _restartSyncSessionIfPaired() async {
-    final syncManager = _syncManager;
-    final propertiesManager = _propertiesManager;
-    final project = _projectsManager.currentProject;
-    if (syncManager == null || propertiesManager == null || project == null) {
-      return;
-    }
-
-    try {
-      final database = project.fileDatabase;
-      final row = await database.select(database.ocptSyncPairingsTable).getSingleOrNull();
-      if (row != null) {
-        final pairing = await syncManager.pairingService.loadPairing(
-          database: database,
-          projectId: row.projectId,
-        );
-
-        if (pairing != null) {
-          final deviceId = await propertiesManager.loadOrCreateDeviceId();
-          await syncManager.startSyncSession(
-            projectId: row.projectId,
-            database: database,
-            deviceId: deviceId,
-            relayId: OcptSyncManager.relayIdFor(pairing),
-            storage: syncManager.openRelayRemoteStorage(pairing, row.projectId),
-          );
-        }
-      }
-    } catch (error, stackTrace) {
-      _logger.w(
-        "Could not restart the sync session after moving the project: ${error.runtimeType}",
-        null,
-        stackTrace,
-      );
-    }
-  }
-
   /// Clear the transient move error currently shown, if any.
   Future<void> _onMoveErrorDismissed(
     OcptProjectSettingsMoveErrorDismissedEvent event,
     Emitter<OcptProjectSettingsState> emitter,
   ) async {
     emitter(state.copyWithMoveErrorDismissed());
+  }
+
+  /// Give the project the name the user committed, then reflect the name the project has in the
+  /// state. A blank name, or the one the page already shows, writes nothing and changes nothing.
+  ///
+  /// The write starts from the name the page shows, so that a rename another device made since
+  /// is told as the value this one replaced. A write that did not go through leaves the name as it
+  /// was and has the field go back to it.
+  Future<void> _onProjectNameChanged(
+    OcptProjectSettingsProjectNameChangedEvent event,
+    Emitter<OcptProjectSettingsState> emitter,
+  ) async {
+    final name = event.name.trim();
+    if (name.isEmpty || name == state.projectName) {
+      return;
+    }
+
+    final saved = await ocptRunWithEditBases({
+      ('project_names', OcptProjectNameService.rowId()): {'name': state.projectName},
+    }, () => _projectsManager.renameCurrentProject(name));
+    if (saved.isError) {
+      emitter(state.copyWithProjectNameRefused());
+      return;
+    }
+
+    emitter(state.copyWithProjectName(projectName: _projectsManager.currentProject?.name ?? name));
+  }
+
+  /// Show the name another device gave the project, which writes nothing and marks nothing.
+  Future<void> _onProjectRenamed(
+    OcptProjectSettingsProjectRenamedEvent event,
+    Emitter<OcptProjectSettingsState> emitter,
+  ) async {
+    if (event.name != state.projectName) {
+      emitter(state.copyWithProjectNameSeen(projectName: event.name));
+    }
   }
 
   /// Write the newly picked currency to the project, then reflects it in the state.
@@ -762,13 +778,45 @@ class OcptProjectSettingsBloc extends BlocForMixin<OcptProjectSettingsState>
     emitter(state.copyWithEpisodesChanged(episodes: episodes.value!));
   }
 
+  /// Count the takes of the episode whose deletion is asked for and hand both to the view, which
+  /// asks for a confirmation or says why the episode stays. The count is read at each request: the
+  /// page may have been open while another device was shooting.
+  Future<void> _onEpisodeDeletionRequested(
+    OcptProjectSettingsEpisodeDeletionRequestedEvent event,
+    Emitter<OcptProjectSettingsState> emitter,
+  ) => _promptEpisodeDeletion(event.screenplayId, emitter);
+
+  /// Forget the deletion the view took over.
+  void _onEpisodeDeletionPromptDismissed(
+    OcptProjectSettingsEpisodeDeletionPromptDismissedEvent event,
+    Emitter<OcptProjectSettingsState> emitter,
+  ) => emitter(state.copyWithEpisodeDeletionPromptDismissed());
+
+  /// Read how many takes the episode [screenplayId] has, and hand its deletion to the view.
+  Future<void> _promptEpisodeDeletion(
+    String screenplayId,
+    Emitter<OcptProjectSettingsState> emitter,
+  ) async {
+    final takeCount = await _projectsManager.screenplayService.countTakesOfEpisode(
+      database: _database,
+      screenplayId: screenplayId,
+    );
+    if (takeCount.isError) {
+      return;
+    }
+
+    emitter(
+      state.copyWithEpisodeDeletionPrompt(screenplayId: screenplayId, takeCount: takeCount.value!),
+    );
+  }
+
   /// Delete `event.screenplayId` and its cascade, once the page's own `OcptConfirmDialog` confirmed
   /// it, then re-read the project's remaining episodes.
   ///
   /// `hasChanged` is only set when the deletion actually happened: the card already withholds the
-  /// delete affordance on a project's last live episode, but `OcptScreenplayService.deleteEpisode`
-  /// itself refuses that write too, and there is nothing to reload for a mode were this to somehow
-  /// be reached anyway.
+  /// delete affordance on a project's last live episode, and the view asks nothing for an episode
+  /// that has takes, but `OcptScreenplayService.deleteEpisode` itself refuses both writes too, and
+  /// there is nothing to reload for a mode were this to somehow be reached anyway.
   ///
   /// The home card's episode badge is told about it right away, exactly as [_onEpisodeAdded] does.
   Future<void> _onEpisodeDeletionConfirmed(
@@ -916,5 +964,13 @@ class OcptProjectSettingsBloc extends BlocForMixin<OcptProjectSettingsState>
     }
 
     emitter(state.copyWithMileageRatesChanged(mileageRates: mileageRatesRead.value!));
+  }
+
+  /// Stop listening to the open project, then close the bloc.
+  @override
+  Future<void> close() {
+    unawaited(_projectSubscription?.cancel());
+
+    return super.close();
   }
 }

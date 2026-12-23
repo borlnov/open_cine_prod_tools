@@ -14,6 +14,7 @@ import 'package:http/testing.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_relay_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_transport_failure.dart';
+import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:stream_channel/stream_channel.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
@@ -446,6 +447,267 @@ void main() {
     }, timeout: const Timeout(Duration(seconds: 5)));
   });
 
+  group('a request that never settles', () {
+    test(
+      'ends as unreachable when the transport is reconnected, over a client that hangs',
+      () async {
+        final hanging = _HangingClient();
+        final storage = OcptRelayRemoteStorage(
+          logger: const SilentLogger(),
+          relayBaseUri: relayBaseUri,
+          projectId: projectId,
+          token: token,
+          buildOwnedHttpClient: () => hanging,
+        );
+        addTearDown(storage.dispose);
+
+        final sent = storage.putBlob('blob-1', Uint8List.fromList([1, 2, 3]));
+        final readSince = storage.readSince(OcptSequenceNumber.zero);
+        await hanging.requested.future;
+        storage.reconnectEventsSocket();
+
+        expect((await sent).status, OcptBlobStatus.unreachable);
+        expect((await readSince).status, OcptRemoteStorageStatus.unreachable);
+      },
+      timeout: const Timeout(Duration(seconds: 5)),
+    );
+
+    test('is given up on after the blob time limit, for a blob call only', () async {
+      final hanging = _HangingClient();
+      final storage = OcptRelayRemoteStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: relayBaseUri,
+        projectId: projectId,
+        token: token,
+        buildOwnedHttpClient: () => hanging,
+        blobTimeout: const Duration(milliseconds: 20),
+      );
+      addTearDown(storage.dispose);
+
+      final listed = await storage.listBlobs();
+      expect(listed.status, OcptBlobStatus.unreachable);
+
+      var settled = false;
+      unawaited(storage.readSince(OcptSequenceNumber.zero).then((_) => settled = true));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(settled, isFalse);
+    }, timeout: const Timeout(Duration(seconds: 5)));
+
+    test('nothing is held of a request once it settled, whatever its end', () async {
+      var isAnswering = true;
+      final client = MockClient((request) async {
+        if (!isAnswering) {
+          throw const SocketException('gone');
+        }
+
+        return http.Response('[]', 200);
+      });
+      final storage = OcptRelayRemoteStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: relayBaseUri,
+        projectId: projectId,
+        token: token,
+        buildOwnedHttpClient: () => client,
+      );
+      addTearDown(storage.dispose);
+
+      final listing = storage.listBlobs();
+      expect(storage.requestsInFlightCount, 1);
+      expect((await listing).status, OcptBlobStatus.ok);
+      expect(storage.requestsInFlightCount, 0);
+
+      isAnswering = false;
+      expect((await storage.listBlobs()).status, OcptBlobStatus.unreachable);
+      expect(storage.requestsInFlightCount, 0);
+
+      final hanging = _HangingClient();
+      final stuck = OcptRelayRemoteStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: relayBaseUri,
+        projectId: projectId,
+        token: token,
+        buildOwnedHttpClient: () => hanging,
+        blobTimeout: const Duration(milliseconds: 20),
+      );
+      addTearDown(stuck.dispose);
+      expect((await stuck.listBlobs()).status, OcptBlobStatus.unreachable);
+      expect(stuck.requestsInFlightCount, 0);
+    }, timeout: const Timeout(Duration(seconds: 5)));
+
+    test('a client handed in keeps its requests when the transport is reconnected', () async {
+      final hanging = _HangingClient();
+      final storage = OcptRelayRemoteStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: relayBaseUri,
+        projectId: projectId,
+        token: token,
+        httpClient: hanging,
+      );
+      addTearDown(storage.dispose);
+
+      var settled = false;
+      unawaited(storage.listBlobs().then((_) => settled = true));
+      await hanging.requested.future;
+      storage.reconnectEventsSocket();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      expect(settled, isFalse);
+    }, timeout: const Timeout(Duration(seconds: 5)));
+  });
+
+  group('reconnectEventsSocket', () {
+    test('replaces the client it owns, closing the old one, and leaves a handed-in one', () async {
+      final built = <_TrackedClient>[];
+      final owning = OcptRelayRemoteStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: relayBaseUri,
+        projectId: projectId,
+        token: token,
+        buildOwnedHttpClient: () => _TrackedClient().._remember(built),
+        webSocketConnector: (uri) => _FakeWebSocketChannel(StreamController<dynamic>.broadcast()),
+      );
+      final owningSubscription = owning.newWorkStream.listen((_) {});
+      addTearDown(owningSubscription.cancel);
+      expect(built, hasLength(1));
+
+      owning.reconnectEventsSocket();
+
+      expect(built, hasLength(2));
+      expect(built.first.isClosed, isTrue);
+      expect(built.last.isClosed, isFalse);
+
+      final handedIn = _TrackedClient();
+      final borrowing = OcptRelayRemoteStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: relayBaseUri,
+        projectId: projectId,
+        token: token,
+        httpClient: handedIn,
+        webSocketConnector: (uri) => _FakeWebSocketChannel(StreamController<dynamic>.broadcast()),
+      );
+      final borrowingSubscription = borrowing.newWorkStream.listen((_) {});
+      addTearDown(borrowingSubscription.cancel);
+
+      borrowing.reconnectEventsSocket();
+
+      expect(handedIn.isClosed, isFalse);
+    });
+
+    test('replaces the client it owns even when nothing listens to the events', () {
+      final built = <_TrackedClient>[];
+      final storage = OcptRelayRemoteStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: relayBaseUri,
+        projectId: projectId,
+        token: token,
+        buildOwnedHttpClient: () => _TrackedClient().._remember(built),
+      );
+      expect(built, hasLength(1));
+
+      storage.reconnectEventsSocket();
+
+      expect(built, hasLength(2));
+      expect(built.first.isClosed, isTrue);
+      expect(built.last.isClosed, isFalse);
+    });
+
+    test('opens a new socket at once and ignores the old one ending late', () async {
+      final incoming = <StreamController<dynamic>>[];
+      final storage = OcptRelayRemoteStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: relayBaseUri,
+        projectId: projectId,
+        token: token,
+        reconnectDelay: const Duration(milliseconds: 10),
+        httpClient: MockClient((request) async => http.Response('', 500)),
+        webSocketConnector: (uri) {
+          final controller = StreamController<dynamic>.broadcast();
+          incoming.add(controller);
+
+          return _FakeWebSocketChannel(controller);
+        },
+      );
+      addTearDown(() async {
+        for (final controller in incoming) {
+          await controller.close();
+        }
+      });
+      final events = <void>[];
+      final subscription = storage.newWorkStream.listen(events.add);
+      addTearDown(subscription.cancel);
+      await Future<void>.delayed(Duration.zero);
+      expect(incoming, hasLength(1));
+
+      storage.reconnectEventsSocket();
+      expect(incoming, hasLength(2));
+
+      // The dropped socket reports its end: no third connection follows.
+      await incoming.first.close();
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(incoming, hasLength(2));
+
+      incoming.last.add('new-work');
+      await Future<void>.delayed(Duration.zero);
+      expect(events, hasLength(1));
+    }, timeout: const Timeout(Duration(seconds: 5)));
+
+    test('replaces a pending reconnection instead of adding to it', () async {
+      final incoming = <StreamController<dynamic>>[];
+      final storage = OcptRelayRemoteStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: relayBaseUri,
+        projectId: projectId,
+        token: token,
+        reconnectDelay: const Duration(milliseconds: 100),
+        httpClient: MockClient((request) async => http.Response('', 500)),
+        webSocketConnector: (uri) {
+          final controller = StreamController<dynamic>.broadcast();
+          incoming.add(controller);
+
+          return _FakeWebSocketChannel(controller);
+        },
+      );
+      addTearDown(() async {
+        for (final controller in incoming) {
+          await controller.close();
+        }
+      });
+      final subscription = storage.newWorkStream.listen((_) {});
+      addTearDown(subscription.cancel);
+      await Future<void>.delayed(Duration.zero);
+
+      // The socket drops and a reconnection is waiting when the app comes back.
+      await incoming.first.close();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      storage.reconnectEventsSocket();
+      expect(incoming, hasLength(2));
+
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(incoming, hasLength(2));
+    }, timeout: const Timeout(Duration(seconds: 5)));
+
+    test('does nothing while no stream listens', () {
+      final incoming = <StreamController<dynamic>>[];
+      final storage = OcptRelayRemoteStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: relayBaseUri,
+        projectId: projectId,
+        token: token,
+        httpClient: MockClient((request) async => http.Response('', 500)),
+        webSocketConnector: (uri) {
+          final controller = StreamController<dynamic>.broadcast();
+          incoming.add(controller);
+
+          return _FakeWebSocketChannel(controller);
+        },
+      );
+
+      storage.reconnectEventsSocket();
+
+      expect(incoming, isEmpty);
+    });
+  });
+
   group('presenceStream', () {
     test('a literal new-work frame goes to newWorkStream, not presenceStream', () async {
       final incoming = StreamController<dynamic>.broadcast();
@@ -630,4 +892,38 @@ void main() {
       },
     );
   });
+}
+
+/// An HTTP client that answers nothing and notes whether it was closed.
+class _TrackedClient extends http.BaseClient {
+  /// Whether [close] ran.
+  bool isClosed = false;
+
+  /// Answer a failure, since no test sends through it.
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) =>
+      Future.error(StateError('not used'));
+
+  /// Add this client to [clients].
+  void _remember(List<_TrackedClient> clients) => clients.add(this);
+
+  /// Note the client is closed.
+  @override
+  void close() => isClosed = true;
+}
+
+/// An HTTP client whose requests never answer by themselves.
+class _HangingClient extends http.BaseClient {
+  /// Completes when the first request was sent.
+  final Completer<void> requested = Completer<void>();
+
+  /// Never answer, only note the request.
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    if (!requested.isCompleted) {
+      requested.complete();
+    }
+
+    return Completer<http.StreamedResponse>().future;
+  }
 }

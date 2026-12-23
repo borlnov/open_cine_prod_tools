@@ -9,7 +9,9 @@ SPDX-License-Identifier: CC-BY-4.0
 The Resources mode answers the question "who shoots the film, where, and with what?" It is
 organised into four tabs in the left panel — **People**, **Roles** (the cast), **Locations** and
 **Elements**. Selecting a record opens its editable sheet in the centre (which is itself the
-inspector), with a shared **Versions** tab on the right.
+inspector), with a shared **Versions** tab on the right. On a narrow window (a phone, a small
+tablet) the left panel is closed at first: open it with the left panel button of the toolbar, the
+lists and their add buttons are only there.
 
 ![The resources mode, showing a person sheet](/img/screenshots/resources.png)
 
@@ -32,8 +34,8 @@ Roles is the cast list. Roles are **reconciled from the screenplay** rather than
 character in the script — whether cued in dialogue or only named in capitals in an action line —
 gets a role. You can also add them by hand.
 
-**Casting a role** means linking it to a person (never copying a name). You can do it directly
-from the role header's picker, or go through **candidacies**:
+**Casting a role** means linking it to a person (never copying a name). It goes through
+**candidacies**, on the role's sheet:
 
 - The role sheet lists who was seen for the part. Each candidacy carries a status, an audition
   date, private notes, and the casting director's ranking.
@@ -81,3 +83,20 @@ through a dialog whose wording varies with the action.
   everybody.
 
 A search in the toolbar filters the active tab's list, ignoring diacritics ("lea" finds "Léa").
+
+## The help
+
+The first time you open the Resources mode on a device, a short help opens by itself: four pages
+you swipe through (or step with **Previous** / **Next**, or the arrow keys), on the four lists, the
+roles that come from the screenplay, choosing an actor among the candidates, and the
+unavailabilities. **Skip** or **Done**, or Escape, closes it, and the mode is then not shown the
+help again by itself.
+
+- Tick **Don't show the help when a mode opens** to turn the automatic help off for every mode.
+- **Help for this mode**, in the **⋮** menu of the toolbar, opens it again at any time.
+- In the app settings, the **Help** switch turns the automatic help back on: each mode then shows
+  its help again the next time you open it.
+- It does not open by itself while you look at an old version, nor when you arrive from another
+  mode or from a conflict to see a given record; it waits for the next opening.
+
+This is kept on the device, never in the project.

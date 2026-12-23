@@ -132,6 +132,8 @@ void main() {
   });
 
   setUp(() async {
+    // The help opens by itself the first time a mode opens: these scenarios start with it off.
+    await propertiesManager.modeHelpAutomatic.store(false);
     tempDir = await Directory.systemTemp.createTemp("ocpt_breakdown_mode_test_");
     final result = await projectsManager.createProject(
       name: "My Movie",

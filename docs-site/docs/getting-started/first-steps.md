@@ -23,8 +23,9 @@ At the top of the home screen, two actions:
   goes; on a tablet or phone it is placed alongside your other projects automatically.
 - **Open…** — select an existing `.ocpt` file on disk.
 
-Clicking a card reopens the matching project. A card's **⋮** menu also lets you **export** the
-project as a portable package without even opening it.
+Clicking a card reopens the matching project. A card's **⋮** menu also takes you straight to the
+**project settings**, and lets you **export** the project as a portable package without even
+opening it.
 
 ## Create your first project
 
@@ -46,6 +47,11 @@ If you already have a screenplay, the home screen offers an **Import…** button
 - **A project** — an `.ocptz` package someone sent you.
 - **A screenplay** — a `.fountain`, `.fdx` (Final Draft) or `.celtx` (Celtx) file. The last two
   are converted to Fountain on import.
+
+Importing a project asks where to put it. The project gets a folder of its own, named after it, in
+the place you pick. If the folder you pick is already named after the project and is empty, the
+project is unpacked straight into it instead of into a second folder of the same name. Once the
+project is unpacked, a notice names the folder it was written to, and the project opens.
 
 ## Finding your way next
 

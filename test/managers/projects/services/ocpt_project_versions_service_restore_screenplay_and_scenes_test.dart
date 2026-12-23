@@ -35,6 +35,7 @@ import 'package:open_cine_prod_tools/types/ocpt_project_version_payload_status.d
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 
 import '../../../ocpt_result_expectations.dart';
 
@@ -189,21 +190,28 @@ void main() {
       );
 
   /// Inserts the shot [id] of scene [sceneId], tombstoned when [isDeleted].
-  Future<void> insertShot({required String id, required String sceneId, bool isDeleted = false}) =>
-      database
-          .into(database.ocptShotsTable)
-          .insert(
-            OcptShotsTableCompanion.insert(
-              id: id,
-              screenplayId: screenplayId,
-              sceneId: Value(sceneId),
-              position: 0,
-              sortKey: const Value("V"),
-              framing: const Value("Low angle"),
-              status: const Value(OcptShotStatus.shot),
-              isDeleted: Value(isDeleted),
-            ),
-          );
+  Future<void> insertShot({
+    required String id,
+    required String sceneId,
+    bool isDeleted = false,
+    bool isMos = false,
+    OcptSoundOnlyKind? soundOnlyKind,
+  }) => database
+      .into(database.ocptShotsTable)
+      .insert(
+        OcptShotsTableCompanion.insert(
+          id: id,
+          screenplayId: screenplayId,
+          sceneId: Value(sceneId),
+          position: 0,
+          sortKey: const Value("V"),
+          framing: const Value("Low angle"),
+          status: const Value(OcptShotStatus.shot),
+          isMos: Value(isMos),
+          soundOnlyKind: Value(soundOnlyKind),
+          isDeleted: Value(isDeleted),
+        ),
+      );
 
   /// Creates a version named [name], with the fixed provenance every test here uses.
   Future<OcptProjectVersion> createVersion({String name = "v1 — First read", String note = ""}) =>
@@ -318,6 +326,52 @@ void main() {
         // an unrelated concurrent edit that happened to agree with it.
         expect(stamps.containsKey("shots/shot-1/lens"), isFalse);
         expect(stamps.containsKey("shots/shot-1/sortKey"), isFalse);
+      },
+    );
+
+    test("puts a shot back to planned without sound, and stamps the flag it rewrote", () async {
+      await insertScene(id: "scene-1");
+      await insertShot(id: "shot-1", sceneId: "scene-1", isMos: true);
+      final version = await createVersion();
+      await (database.update(database.ocptShotsTable)..where((table) => table.id.equals("shot-1")))
+          .write(const OcptShotsTableCompanion(isMos: Value(false)));
+
+      await restore(version.id);
+
+      expect((await readShot("shot-1"))?.isMos, isTrue);
+      expect((await readStamps())["shots/shot-1/isMos"]?.deviceId, deviceId);
+    });
+
+    test(
+      "previews the no sound flag and the sound-only nature a version was captured with",
+      () async {
+        await insertScene(id: "scene-1");
+        await insertShot(id: "shot-mos", sceneId: "scene-1", isMos: true);
+        await insertShot(
+          id: "shot-take",
+          sceneId: "scene-1",
+          soundOnlyKind: OcptSoundOnlyKind.roomTone,
+        );
+        final payload = await readPayload((await createVersion()).id);
+
+        final preview = OcptProjectDatabase.memory(isPreview: true);
+        addTearDown(preview.close);
+        await service
+            .hydratePreview(
+              database: preview,
+              projectInfo: await database.select(database.ocptProjectInfoTable).getSingle(),
+              payload: payload,
+            )
+            .okOrFail;
+
+        final previewed = {
+          for (final row in await preview.select(preview.ocptShotsTable).get())
+            row.id: (row.isMos, row.soundOnlyKind),
+        };
+        expect(previewed, {
+          "shot-mos": (true, null),
+          "shot-take": (false, OcptSoundOnlyKind.roomTone),
+        });
       },
     );
 
@@ -497,6 +551,16 @@ void main() {
                   floorPlanSets: payload.floorPlanSets,
                   floorPlanSymbols: payload.floorPlanSymbols,
                   floorPlanArrows: payload.floorPlanArrows,
+                  takes: payload.takes,
+                  recordingDevices: payload.recordingDevices,
+                  recordingInputs: payload.recordingInputs,
+                  mediaCards: payload.mediaCards,
+                  onSetSettings: payload.onSetSettings,
+                  mediaLoads: payload.mediaLoads,
+                  takeMedia: payload.takeMedia,
+                  takeScenes: payload.takeScenes,
+                  takeTags: payload.takeTags,
+                  onSetNotes: payload.onSetNotes,
                   rowFieldVersions: payload.rowFieldVersions,
                   pageSetup: payload.pageSetup,
                   settingsJson: payload.settingsJson,

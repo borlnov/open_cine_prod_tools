@@ -11,8 +11,10 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_snapshot_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_status.dart';
 import 'package:path/path.dart' as p;
@@ -110,6 +112,108 @@ void main() {
         'project.ocpt',
       ]);
     });
+  });
+
+  group('the files of owned assets', () {
+    /// Add a photo the app owns, with its two files, and a plain referenced one.
+    Future<File> addAssets() async {
+      final photoFolder = Directory(p.join(workspace.path, 'assets', 'photo-1'))
+        ..createSync(recursive: true);
+      File(p.join(photoFolder.path, 'abcd.jpg')).writeAsBytesSync([1, 2, 3]);
+      File(p.join(photoFolder.path, 'abcd.thumb.jpg')).writeAsBytesSync([4, 5]);
+      final referenced = File(p.join(workspace.path, 'headshot.jpg'))..writeAsBytesSync([9]);
+      final database = OcptProjectDatabase(File(projectPath));
+      await database
+          .into(database.ocptAssetsTable)
+          .insert(
+            OcptAssetsTableCompanion.insert(
+              id: 'photo-1',
+              kind: OcptAssetKind.onSetPhoto,
+              path: 'assets/photo-1/abcd.jpg',
+              addedAt: DateTime.utc(2026),
+              contentDigest: const Value('abcd'),
+              thumbnailDigest: const Value('ef01'),
+            ),
+          );
+      await database
+          .into(database.ocptAssetsTable)
+          .insert(
+            OcptAssetsTableCompanion.insert(
+              id: 'head-1',
+              kind: OcptAssetKind.personPhoto,
+              path: referenced.path,
+              addedAt: DateTime.utc(2026),
+            ),
+          );
+      await database.close();
+
+      return referenced;
+    }
+
+    /// Unpack [bytes] and list the file names it holds, with the path of the project file.
+    Future<(List<String>, String)> unpacked(Uint8List bytes) async {
+      final parent = Directory(p.join(workspace.path, 'joined'))..createSync();
+      final applied = await service.applySnapshot(bytes: bytes, parentDirectoryPath: parent.path);
+      expect(applied.status, OcptSnapshotStatus.ok);
+
+      return (
+        [
+          for (final file in File(
+            applied.value!,
+          ).parent.listSync(recursive: true).whereType<File>())
+            p.basename(file.path),
+        ],
+        applied.value!,
+      );
+    }
+
+    test('a snapshot leaves out the files of a photo that carries a digest', () async {
+      await addAssets();
+
+      final (_, bytes) = await build();
+      final (names, joinedPath) = await unpacked(bytes);
+
+      expect(names, isNot(contains('abcd.jpg')));
+      expect(names, isNot(contains('abcd.thumb.jpg')));
+      // A file only referenced still travels, as it always did.
+      expect(names, contains('headshot.jpg'));
+      final database = OcptProjectDatabase(File(joinedPath));
+      addTearDown(database.close);
+      final photo = await (database.select(
+        database.ocptAssetsTable,
+      )..where((table) => table.id.equals('photo-1'))).getSingle();
+      expect(photo.path, 'assets/photo-1/abcd.jpg');
+      expect(photo.contentDigest, 'abcd');
+    });
+
+    test(
+      'a snapshot reports no skipped file for them, and the portable package keeps them',
+      () async {
+        await addAssets();
+        const packages = OcptProjectPackageService(logger: SilentLogger());
+
+        final packagePath = p.join(workspace.path, 'whole.ocptz');
+        final whole = await packages.writePackage(
+          projectFilePath: projectPath,
+          packageFilePath: packagePath,
+          projectName: 'Les Vagues',
+          appVersion: '0.1.0',
+          exportedAt: DateTime.utc(2026),
+        );
+        final lean = await packages.writePackage(
+          projectFilePath: projectPath,
+          packageFilePath: p.join(workspace.path, 'lean.ocptz'),
+          projectName: 'Les Vagues',
+          appVersion: '0.1.0',
+          exportedAt: DateTime.utc(2026),
+          leavesOutDigestedFiles: true,
+        );
+
+        expect(whole.value!.packagedAssetCount, 2);
+        expect(lean.value!.packagedAssetCount, 1);
+        expect(lean.value!.skippedAssets, isEmpty);
+      },
+    );
   });
 
   group('applySnapshot', () {

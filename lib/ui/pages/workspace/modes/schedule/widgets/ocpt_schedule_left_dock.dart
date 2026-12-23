@@ -195,7 +195,7 @@ class OcptScheduleLeftDock extends StatelessWidget {
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                         child: Row(
                           children: [
-                            Expanded(
+                            Flexible(
                               child: Text(
                                 tr.scheduleUnplacedPanelTitle,
                                 style: theme.textTheme.labelSmall?.copyWith(
@@ -204,12 +204,18 @@ class OcptScheduleLeftDock extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            Text(
-                              unplacedGroups.isEmpty
-                                  ? tr.scheduleUnplacedAllPlaced
-                                  : tr.scheduleUnplacedCount(_totalUnplacedCount),
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
+                            const SizedBox(width: 8),
+                            // Flexible, so that in a dock at its narrowest the count gives way
+                            // instead of crushing the title.
+                            Flexible(
+                              child: Text(
+                                unplacedGroups.isEmpty
+                                    ? tr.scheduleUnplacedAllPlaced
+                                    : tr.scheduleUnplacedCount(_totalUnplacedCount),
+                                textAlign: TextAlign.end,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
                               ),
                             ),
                           ],

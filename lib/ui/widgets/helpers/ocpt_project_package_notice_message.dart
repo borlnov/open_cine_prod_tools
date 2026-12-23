@@ -28,5 +28,8 @@ String ocptProjectPackageNoticeMessage(BuildContext context, OcptProjectPackageN
           : tr.projectPackageExportSuccessMessage(notice.path ?? ""),
     OcptProjectPackageNoticeKind.exportFailed => tr.projectPackageExportError,
     OcptProjectPackageNoticeKind.exportShared => tr.projectPackageExportShared,
+    OcptProjectPackageNoticeKind.importedInto => tr.homeProjectPackageImportedInto(
+      notice.path ?? "",
+    ),
   };
 }

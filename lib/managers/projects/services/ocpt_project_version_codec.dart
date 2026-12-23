@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_bud
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_json_keys.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_json_production_keys.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_json_reader.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_on_set_json.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_payload_json.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_resources_json.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_schedule_json.dart';
@@ -44,8 +45,12 @@ import 'package:open_cine_prod_tools/types/ocpt_project_version_payload_status.d
 /// every plan except its shot list's cast (this class's own [decode] doc comment, and the ADR's
 /// "Consequences" section, spell out why remapping was turned down). The 0.3.0 release froze format
 /// 4, which adds the storyboard and floor plan tables — additive, so a pre-4 payload decodes with
-/// its five new lists empty. The retired format-1, format-2 and format-3 shapes are pinned in
-/// the digest-changes-budget-and-decoding test of the codec (under
+/// its five new lists empty. Format 5, still open, adds the columns of the shot list to the `shots`
+/// rows and the `takes`, `recording_devices`, `recording_inputs`, `media_cards`, `on_set_settings`,
+/// `media_loads`, `take_media`, `take_scenes`, `take_tags` and `on_set_notes` tables — additive, so
+/// a pre-5 payload decodes with each of the columns at its default and the ten tables empty. The
+/// retired format-1, format-2 and format-3 shapes are pinned
+/// in the digest-changes-budget-and-decoding test of the codec (under
 /// `test/managers/projects/services/`), per the guidance below;
 /// - a payload written in a **newer** format — the file has been opened by a later build of the
 ///   app — is refused with [OcptProjectVersionPayloadStatus.unsupportedFutureFormat] rather than
@@ -73,7 +78,7 @@ class OcptProjectVersionCodec extends AbsOcptService {
   /// one of those two values. Freezing a stable release sets
   /// `lastStablePayloadFormat = currentPayloadFormat`, done at release prep alongside the schema's
   /// own freeze.
-  static const currentPayloadFormat = 4;
+  static const currentPayloadFormat = 5;
 
   /// The highest payload format a stable release has frozen.
   ///
@@ -233,6 +238,36 @@ class OcptProjectVersionCodec extends AbsOcptService {
     OcptVersionJsonProductionKeys.floorPlanArrowsKey: [
       for (final row in payload.floorPlanArrows) OcptVersionShotListJson.floorPlanArrowToJson(row),
     ],
+    OcptVersionJsonProductionKeys.takesKey: [
+      for (final row in payload.takes) OcptVersionOnSetJson.takeToJson(row),
+    ],
+    OcptVersionJsonProductionKeys.recordingDevicesKey: [
+      for (final row in payload.recordingDevices) OcptVersionOnSetJson.recordingDeviceToJson(row),
+    ],
+    OcptVersionJsonProductionKeys.recordingInputsKey: [
+      for (final row in payload.recordingInputs) OcptVersionOnSetJson.recordingInputToJson(row),
+    ],
+    OcptVersionJsonProductionKeys.mediaCardsKey: [
+      for (final row in payload.mediaCards) OcptVersionOnSetJson.mediaCardToJson(row),
+    ],
+    OcptVersionJsonProductionKeys.onSetSettingsKey: [
+      for (final row in payload.onSetSettings) OcptVersionOnSetJson.onSetSettingsToJson(row),
+    ],
+    OcptVersionJsonProductionKeys.mediaLoadsKey: [
+      for (final row in payload.mediaLoads) OcptVersionOnSetJson.mediaLoadToJson(row),
+    ],
+    OcptVersionJsonProductionKeys.takeMediaKey: [
+      for (final row in payload.takeMedia) OcptVersionOnSetJson.takeMediaToJson(row),
+    ],
+    OcptVersionJsonProductionKeys.takeScenesKey: [
+      for (final row in payload.takeScenes) OcptVersionOnSetJson.takeSceneToJson(row),
+    ],
+    OcptVersionJsonProductionKeys.takeTagsKey: [
+      for (final row in payload.takeTags) OcptVersionOnSetJson.takeTagToJson(row),
+    ],
+    OcptVersionJsonProductionKeys.onSetNotesKey: [
+      for (final row in payload.onSetNotes) OcptVersionOnSetJson.onSetNoteToJson(row),
+    ],
     OcptVersionJsonProductionKeys.projectDictionaryWordsKey: [
       for (final row in payload.projectDictionaryWords)
         OcptVersionResourcesJson.projectDictionaryWordToJson(row),
@@ -390,7 +425,14 @@ class OcptProjectVersionCodec extends AbsOcptService {
   ///   same case once more, from payload format 4 on: leave them out and a whole storyboard drawn,
   ///   or a floor plan placed, would hash identically to a shot list nobody has ever boarded — the
   ///   working-copy card claiming no drift and a restore over that work skipping the safety version
-  ///   it owes;
+  ///   it owes. `takes` is the same case once more, from payload format 5 on: leave it out and a
+  ///   whole day's takes, their verdicts and their circles, would hash identically to a shoot that
+  ///   never started, and so are `recording_devices`, `recording_inputs`, `media_cards`,
+  ///   `on_set_settings`, `media_loads` and `take_media`: the microphones, the cards, the choice of
+  ///   tracking their offload, the numbers
+  ///   of the files and the opinions on them are part of what a version must be able to bring back,
+  ///   and so is `take_scenes`, the sequences a sound-only take is attached to, and `take_tags`,
+  ///   the notes of the takes, and `on_set_notes`, the continuity notes;
   /// - **out**: `rowFieldVersions`, whose per-column stamps change on every restore without the
   ///   content changing, and `pageSetup.margins`, an app-wide rendering preference rather than
   ///   project state.
@@ -629,6 +671,56 @@ class OcptProjectVersionCodec extends AbsOcptService {
         payload.floorPlanArrows,
         primaryKeyOf: (row) => row.id,
         toJson: OcptVersionShotListJson.floorPlanArrowToJson,
+      ),
+      OcptVersionJsonProductionKeys.takesKey: _canonicalRows(
+        payload.takes,
+        primaryKeyOf: (row) => row.id,
+        toJson: OcptVersionOnSetJson.takeToJson,
+      ),
+      OcptVersionJsonProductionKeys.recordingDevicesKey: _canonicalRows(
+        payload.recordingDevices,
+        primaryKeyOf: (row) => row.id,
+        toJson: OcptVersionOnSetJson.recordingDeviceToJson,
+      ),
+      OcptVersionJsonProductionKeys.recordingInputsKey: _canonicalRows(
+        payload.recordingInputs,
+        primaryKeyOf: (row) => row.id,
+        toJson: OcptVersionOnSetJson.recordingInputToJson,
+      ),
+      OcptVersionJsonProductionKeys.mediaCardsKey: _canonicalRows(
+        payload.mediaCards,
+        primaryKeyOf: (row) => row.id,
+        toJson: OcptVersionOnSetJson.mediaCardToJson,
+      ),
+      OcptVersionJsonProductionKeys.onSetSettingsKey: _canonicalRows(
+        payload.onSetSettings,
+        primaryKeyOf: (row) => row.id,
+        toJson: OcptVersionOnSetJson.onSetSettingsToJson,
+      ),
+      OcptVersionJsonProductionKeys.mediaLoadsKey: _canonicalRows(
+        payload.mediaLoads,
+        primaryKeyOf: (row) => row.id,
+        toJson: OcptVersionOnSetJson.mediaLoadToJson,
+      ),
+      OcptVersionJsonProductionKeys.takeMediaKey: _canonicalRows(
+        payload.takeMedia,
+        primaryKeyOf: (row) => row.id,
+        toJson: OcptVersionOnSetJson.takeMediaToJson,
+      ),
+      OcptVersionJsonProductionKeys.takeScenesKey: _canonicalRows(
+        payload.takeScenes,
+        primaryKeyOf: (row) => row.id,
+        toJson: OcptVersionOnSetJson.takeSceneToJson,
+      ),
+      OcptVersionJsonProductionKeys.takeTagsKey: _canonicalRows(
+        payload.takeTags,
+        primaryKeyOf: (row) => row.id,
+        toJson: OcptVersionOnSetJson.takeTagToJson,
+      ),
+      OcptVersionJsonProductionKeys.onSetNotesKey: _canonicalRows(
+        payload.onSetNotes,
+        primaryKeyOf: (row) => row.id,
+        toJson: OcptVersionOnSetJson.onSetNoteToJson,
       ),
       OcptVersionJsonProductionKeys.pageFormatKey: payload.pageSetup.format.name,
       OcptVersionJsonProductionKeys.settingsJsonKey: payload.settingsJson,

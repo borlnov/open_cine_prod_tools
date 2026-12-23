@@ -273,6 +273,10 @@ class ResourcesScenarioHarness {
       OcptWorkspaceDock.rightDefaultFraction,
     );
 
+    // The help opens by itself the first time a mode opens: these scenarios start with it off.
+    await propertiesManager.modeHelpAutomatic.store(false);
+    await propertiesManager.modeHelpSeenModes.delete();
+
     exportManager.reset();
     routerManager
       ..pushAnswer = null

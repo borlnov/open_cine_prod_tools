@@ -737,4 +737,35 @@ void main() {
       expect(find.text(ocptBudgetAmountLabel(800000, "EUR")), findsOneWidget);
     });
   });
+
+  group("the balance card on a narrow window", () {
+    testWidgets("keeps large amounts and a partial quote readable, the two figures under the bar "
+        "wrapping rather than overflowing", (tester) async {
+      final account = OcptBudgetAccount(
+        id: "poste-1",
+        code: "1",
+        label: "Camera",
+        simpleLabel: null,
+        estimateToCompleteCents: null,
+        sortKey: "a0",
+        lines: [
+          _buildLine(id: "covered", accountId: "poste-1", amountCents: 98765432100),
+          _buildLine(
+            id: "uncovered",
+            accountId: "poste-1",
+            amountCents: 10000,
+            isTaxInclusive: false,
+          ),
+        ],
+      );
+      await _pumpDashboard(
+        tester,
+        accounts: [account],
+        resources: [_resource(id: "grant", amountCents: 98765432100)],
+        width: 360,
+      );
+
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

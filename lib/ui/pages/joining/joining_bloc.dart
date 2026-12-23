@@ -265,12 +265,12 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
     } catch (error, stackTrace) {
       if (!state.isCancelled) {
         // The error can name the relay's address or a folder, so only its type is logged.
-        _logger.e('Joining a project failed: ${error.runtimeType}', null, stackTrace);
         OcptDiagnosticsManager.log(
           category: OcptDiagnosticsCategory.join,
           level: OcptDiagnosticsLevel.error,
           message: 'failed: project=${invite.projectId} $error',
           logMessage: 'failed: project=${invite.projectId} ${error.runtimeType}',
+          stackTrace: stackTrace,
         );
         emitter(state.copyWithJoinFailed(OcptJoinFailure.unexpected));
       }
@@ -326,7 +326,6 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
     }
     if (!joined.status.isSuccess || projectFilePath == null) {
       // The relay's answer can name its address, so only the status is logged.
-      _logger.e('Joining a project failed: ${joined.status.name}');
       OcptDiagnosticsManager.log(
         category: OcptDiagnosticsCategory.join,
         level: OcptDiagnosticsLevel.error,

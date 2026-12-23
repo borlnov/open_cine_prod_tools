@@ -117,7 +117,7 @@ void main() {
         log: logged.add,
       );
 
-      expect(logged, ['pushed 1, pulled 0']);
+      expect(logged, ['pushed 1, pulled 0', 'blobs pushed 0, pulled 0']);
       expect(
         upstreamStore
             .readSince('project-1', OcptSequenceNumber.zero)
@@ -149,7 +149,7 @@ void main() {
         log: logged.add,
       );
 
-      expect(logged, ['pushed 1, pulled 0']);
+      expect(logged, ['pushed 1, pulled 0', 'blobs pushed 0, pulled 0']);
     }, timeout: _timeout);
 
     test('--db-path is passed through to the injected openStore factory', () async {

@@ -23,8 +23,9 @@ En haut de l'accueil, deux actions :
   que vous choisissez.
 - **Ouvrir…** — sélectionner un fichier `.ocpt` existant sur le disque.
 
-Cliquer sur une carte rouvre le projet correspondant. Le menu **⋮** d'une carte permet aussi
-d'**exporter** le projet en paquet portable sans même l'ouvrir.
+Cliquer sur une carte rouvre le projet correspondant. Le menu **⋮** d'une carte mène aussi
+droit aux **paramètres du projet**, et permet d'**exporter** le projet en paquet portable sans même
+l'ouvrir.
 
 ## Créer votre premier projet
 
@@ -42,6 +43,11 @@ Si vous avez déjà un scénario, l'accueil propose un bouton **Importer…** av
 - **Un projet** — un paquet `.ocptz` qu'on vous a envoyé.
 - **Un scénario** — un fichier `.fountain`, `.fdx` (Final Draft) ou `.celtx` (Celtx). Les deux
   derniers sont convertis en Fountain à l'import.
+
+L'import d'un projet demande où le ranger. Le projet reçoit un dossier à son nom, à l'endroit que
+vous choisissez. Si le dossier choisi porte déjà le nom du projet et qu'il est vide, le projet y est
+dépaqueté directement, au lieu d'un second dossier du même nom. Une fois le projet dépaqueté, une
+notification indique le dossier où il a été écrit, puis le projet s'ouvre.
 
 ## Se repérer ensuite
 

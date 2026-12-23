@@ -40,3 +40,18 @@ class OcptSettingsDeviceNameChangedEvent extends OcptSettingsEvent {
   @override
   List<Object?> get props => [...super.props, name];
 }
+
+/// Turn the help that opens by itself when a mode is opened on or off, for every mode.
+///
+/// Turning it on shows each mode's help again at its next opening.
+class OcptSettingsModeHelpChangedEvent extends OcptSettingsEvent {
+  /// Whether the help of a mode opens by itself the first time the mode is opened.
+  final bool isAutomatic;
+
+  /// Class constructor
+  const OcptSettingsModeHelpChangedEvent({required this.isAutomatic});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, isAutomatic];
+}

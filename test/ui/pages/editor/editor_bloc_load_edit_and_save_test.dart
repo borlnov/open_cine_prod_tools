@@ -552,6 +552,119 @@ void main() {
     await bloc.close();
   });
 
+  test(
+    'a dock hidden for want of width is remembered as auto-closed and comes back as it was',
+    () async {
+      await propertiesManager.editorMode.store(OcptEditorMode.raw);
+      final bloc = buildBloc();
+      await waitForState(bloc, (state) => !state.isLoading);
+      bloc.add(const OcptEditorRightDockTabSelectedEvent(tab: OcptEditorRightDockTab.syntax));
+      await waitForState(bloc, (state) => state.rightDockTab == OcptEditorRightDockTab.syntax);
+      bloc.add(const OcptEditorRightDockTabSelectedEvent(tab: OcptEditorRightDockTab.preview));
+      await waitForState(bloc, (state) => state.rightDockTab == OcptEditorRightDockTab.preview);
+
+      bloc.add(const OcptEditorRightDockHiddenByWidthEvent());
+      final hidden = await waitForState(bloc, (state) => state.rightDockTab == null);
+      expect(hidden.autoClosedRightDockTab, OcptEditorRightDockTab.preview);
+      expect(hidden.lastRightDockTab, OcptEditorRightDockTab.preview);
+
+      bloc.add(const OcptEditorRightDockRestoredByWidthEvent());
+      final restored = await waitForState(bloc, (state) => state.rightDockTab != null);
+      expect(restored.rightDockTab, OcptEditorRightDockTab.preview);
+      expect(restored.autoClosedRightDockTab, isNull);
+
+      await bloc.close();
+    },
+  );
+
+  test(
+    'a restoring with nothing hidden, or after the user closed the dock, opens nothing',
+    () async {
+      await propertiesManager.editorMode.store(OcptEditorMode.raw);
+      final bloc = buildBloc();
+      await waitForState(bloc, (state) => !state.isLoading);
+
+      bloc.add(const OcptEditorRightDockHiddenByWidthEvent());
+      await waitForState(bloc, (state) => state.rightDockTab == null);
+      bloc.add(const OcptEditorRightDockClosedEvent());
+      await waitForState(bloc, (state) => state.autoClosedRightDockTab == null);
+
+      bloc.add(const OcptEditorRightDockRestoredByWidthEvent());
+      bloc.add(const OcptEditorRightDockHiddenByWidthEvent());
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(bloc.state.rightDockTab, isNull);
+      expect(bloc.state.autoClosedRightDockTab, isNull);
+
+      await bloc.close();
+    },
+  );
+
+  test('a preview hidden for want of width stays remembered through styled mode, and the '
+      'restoring leaves the dock closed there, so raw mode brings the preview back', () async {
+    await propertiesManager.editorMode.store(OcptEditorMode.raw);
+    final bloc = buildBloc();
+    await waitForState(bloc, (state) => !state.isLoading);
+    expect(bloc.state.rightDockTab, OcptEditorRightDockTab.preview);
+
+    bloc.add(const OcptEditorRightDockHiddenByWidthEvent());
+    await waitForState(bloc, (state) => state.rightDockTab == null);
+    bloc.add(const OcptEditorModeToggledEvent());
+    await waitForState(bloc, (state) => state.mode == OcptEditorMode.styled);
+
+    bloc.add(const OcptEditorRightDockRestoredByWidthEvent());
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(bloc.state.rightDockTab, isNull);
+    expect(bloc.state.autoClosedRightDockTab, OcptEditorRightDockTab.preview);
+
+    bloc.add(const OcptEditorModeToggledEvent());
+    final raw = await waitForState(bloc, (state) => state.mode == OcptEditorMode.raw);
+    expect(raw.rightDockTab, OcptEditorRightDockTab.preview);
+
+    await bloc.close();
+  });
+
+  test('returning to raw mode at a compact width keeps the dock closed and the preview remembered, '
+      'and a restoring once wide brings the preview back', () async {
+    await propertiesManager.editorMode.store(OcptEditorMode.raw);
+    final bloc = buildBloc();
+    await waitForState(bloc, (state) => !state.isLoading);
+    bloc.add(const OcptEditorCompactLayoutChangedEvent(isCompact: true));
+    await waitForState(bloc, (state) => state.isCompactLayout);
+
+    bloc.add(const OcptEditorModeToggledEvent());
+    final styled = await waitForState(bloc, (state) => state.mode == OcptEditorMode.styled);
+    expect(styled.rightDockTab, isNull);
+    expect(styled.autoClosedRightDockTab, OcptEditorRightDockTab.preview);
+
+    bloc.add(const OcptEditorModeToggledEvent());
+    final raw = await waitForState(bloc, (state) => state.mode == OcptEditorMode.raw);
+    expect(raw.rightDockTab, isNull);
+    expect(raw.autoClosedRightDockTab, OcptEditorRightDockTab.preview);
+
+    bloc.add(const OcptEditorCompactLayoutChangedEvent(isCompact: false));
+    bloc.add(const OcptEditorRightDockRestoredByWidthEvent());
+    final wide = await waitForState(bloc, (state) => state.rightDockTab != null);
+    expect(wide.rightDockTab, OcptEditorRightDockTab.preview);
+    expect(wide.autoClosedRightDockTab, isNull);
+
+    await bloc.close();
+  });
+
+  test('an editor loaded in styled mode at a compact width keeps the preview remembered when it '
+      'goes to raw', () async {
+    await propertiesManager.editorMode.store(OcptEditorMode.styled);
+    final bloc = buildBloc();
+    bloc.add(const OcptEditorCompactLayoutChangedEvent(isCompact: true));
+    await waitForState(bloc, (state) => !state.isLoading && state.isCompactLayout);
+
+    bloc.add(const OcptEditorModeToggledEvent());
+    final raw = await waitForState(bloc, (state) => state.mode == OcptEditorMode.raw);
+    expect(raw.rightDockTab, isNull);
+    expect(raw.autoClosedRightDockTab, OcptEditorRightDockTab.preview);
+
+    await bloc.close();
+  });
+
   test('switching to styled mode with the preview tab active closes the dock and remembers it, '
       'switching back to raw restores it', () async {
     await propertiesManager.editorMode.store(OcptEditorMode.raw);

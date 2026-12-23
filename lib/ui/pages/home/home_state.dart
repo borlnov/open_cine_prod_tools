@@ -8,8 +8,10 @@ import 'package:open_cine_prod_tools/models/ocpt_project_package_import_report.d
 import 'package:open_cine_prod_tools/models/ocpt_project_package_notice.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_target.dart';
+import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_route.dart';
 import 'package:open_cine_prod_tools/types/ocpt_screenplay_import_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/home/home_recent_project_entry.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_project_package_state.dart';
@@ -89,6 +91,19 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
   /// `OcptHomeImportProjectPackageRequestedEvent`'s own doc comment for why).
   final OcptProjectPackageImportReport? projectPackageImportReport;
 
+  /// The folder a project package import landed its project file in, while the open that follows
+  /// it has not settled; null the rest of the time.
+  ///
+  /// It is kept while the open waits for the answer to a migration question, and said in a notice
+  /// once the project is open, so that the notice is not shown behind a dialog.
+  final String? importedFolder;
+
+  /// The screen the last open goes to once its project is open.
+  ///
+  /// It is kept while the open waits for the answer to a migration question, so that the open the
+  /// answer starts goes where the first one was going.
+  final OcptRoute openDestination;
+
   /// Class constructor
   const OcptHomeState({
     required this.recentProjects,
@@ -102,6 +117,8 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
     required this.projectPackageImportError,
     required this.projectPackageImportReport,
     required this.screenplayImportError,
+    required this.importedFolder,
+    required this.openDestination,
   });
 
   /// Init class constructor
@@ -116,7 +133,9 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
       projectPackagePendingExportTarget = null,
       projectPackageImportError = null,
       projectPackageImportReport = null,
-      screenplayImportError = null;
+      screenplayImportError = null,
+      importedFolder = null,
+      openDestination = OcptRoute.workspace;
 
   /// {@macro act_flutter_utility.BlocStateForMixin.copyWith}
   ///
@@ -147,6 +166,9 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
     bool forceProjectPackageImportReportValue = false,
     OcptScreenplayImportStatus? screenplayImportError,
     bool forceScreenplayImportErrorValue = false,
+    String? importedFolder,
+    bool forceImportedFolderValue = false,
+    OcptRoute? openDestination,
   }) => OcptHomeState(
     recentProjects: recentProjects ?? this.recentProjects,
     onlineHostedProjectId:
@@ -176,6 +198,8 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
     screenplayImportError:
         screenplayImportError ??
         (forceScreenplayImportErrorValue ? null : this.screenplayImportError),
+    importedFolder: importedFolder ?? (forceImportedFolderValue ? null : this.importedFolder),
+    openDestination: openDestination ?? this.openDestination,
   );
 
   /// {@macro open_cine_prod_tools.MixinOcptProjectPackageState.copyProjectPackageState}
@@ -216,12 +240,29 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
   /// Copy this state busy with a new action, and the previous error forgotten.
   OcptHomeState copyWithBusy() => copyWith(isBusy: true, forceErrorValue: true);
 
+  /// Copy this state busy with the open of a project, which keeps [importedFolder] to state once it
+  /// is open, or none, and the [destination] to go to then.
+  OcptHomeState copyWithOpening({
+    required String? importedFolder,
+    required OcptRoute destination,
+  }) => copyWith(
+    isBusy: true,
+    forceErrorValue: true,
+    importedFolder: importedFolder,
+    forceImportedFolderValue: importedFolder == null,
+    openDestination: destination,
+  );
+
+  /// Copy this state no longer busy, the project being open: the folder an import landed it in is
+  /// stated once, in a notice, and forgotten.
+  OcptHomeState copyWithOpened() => copyWith(isBusy: false).copyWithImportedFolderStated();
+
   /// Copy this state no longer busy.
   OcptHomeState copyWithIdle() => copyWith(isBusy: false);
 
   /// Copy this state no longer busy, the action having ended on [error].
   OcptHomeState copyWithFailure({required OcptProjectStatus error}) =>
-      copyWith(isBusy: false, error: error);
+      copyWith(isBusy: false, error: error).copyWithImportedFolderStated();
 
   /// Copy this state no longer busy, with the [compatibility] verdict of the file to open pending
   /// the page's answer.
@@ -229,12 +270,34 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
     required OcptProjectFileCompatibility compatibility,
   }) => copyWith(isBusy: false, pendingFileCompatibility: compatibility);
 
+  /// Copy this state with the folder an import landed in raised as a notice, and forgotten; this
+  /// state itself when no import is waiting to be stated.
+  OcptHomeState copyWithImportedFolderStated() {
+    final folder = importedFolder;
+    if (folder == null) {
+      return this;
+    }
+
+    return copyWith(
+      projectPackageNotice: OcptProjectPackageNotice(
+        kind: OcptProjectPackageNoticeKind.importedInto,
+        path: folder,
+      ),
+      forceImportedFolderValue: true,
+    );
+  }
+
   /// Copy this state with the compatibility verdict the page has stated cleared.
   OcptHomeState copyWithFileCompatibilityStated() =>
       copyWith(forcePendingFileCompatibilityValue: true);
 
-  /// Copy this state with the error dismissed.
-  OcptHomeState copyWithErrorDismissed() => copyWith(forceErrorValue: true);
+  /// Copy this state with the error dismissed, and with it the import folder notice the page said
+  /// in the very same message.
+  OcptHomeState copyWithErrorDismissed() => copyWith(
+    forceErrorValue: true,
+    forceProjectPackageNoticeValue:
+        projectPackageNotice?.kind == OcptProjectPackageNoticeKind.importedInto,
+  );
 
   /// Copy this state busy with a screenplay import, and the previous errors forgotten.
   OcptHomeState copyWithScreenplayImportStarted() =>
@@ -286,5 +349,7 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
     projectPackageImportError,
     projectPackageImportReport,
     screenplayImportError,
+    importedFolder,
+    openDestination,
   ];
 }

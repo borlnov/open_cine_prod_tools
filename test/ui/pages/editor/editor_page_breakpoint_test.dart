@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_styled_screenplay_editor.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_right_dock.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 import 'package:super_editor/super_editor.dart';
 import 'package:super_editor/super_editor_test.dart';
@@ -66,6 +67,119 @@ void main() {
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
+  });
+
+  testWidgets("a raw preview hidden by a narrow window stays shut in styled mode once wide, and "
+      "comes back in raw mode", (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    try {
+      await harness.propertiesManager.editorMode.store(OcptEditorMode.raw);
+      await harness.mountWorkspace(tester, size: const Size(700, 900));
+      final tr = harness.trOf(tester);
+      expect(find.byType(OcptEditorRightDock), findsNothing);
+
+      await harness.tap(tester, find.byTooltip(tr.editorSwitchToStyledModeTooltip));
+      await resizeTo(tester, 1400);
+      await tester.pumpAndSettle();
+      expect(find.byType(OcptEditorRightDock), findsNothing);
+
+      await harness.tap(tester, find.byTooltip(tr.editorSwitchToRawModeTooltip));
+      expect(find.byType(OcptEditorRightDock), findsOneWidget);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets("at a compact width, going back to raw opens no preview drawer, and widening "
+      "brings the preview column back", (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    try {
+      await harness.propertiesManager.editorMode.store(OcptEditorMode.raw);
+      await harness.mountWorkspace(tester, size: const Size(700, 900));
+      final tr = harness.trOf(tester);
+
+      await harness.tap(tester, find.byTooltip(tr.editorSwitchToStyledModeTooltip));
+      await harness.tap(tester, find.byTooltip(tr.editorSwitchToRawModeTooltip));
+      expect(find.byType(OcptEditorRightDock), findsNothing);
+
+      await resizeTo(tester, 1400);
+      await tester.pumpAndSettle();
+      expect(find.byType(OcptEditorRightDock), findsOneWidget);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets("an editor loaded styled at a compact width opens no preview drawer going to raw, "
+      "and widening brings the preview column back", (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    try {
+      await harness.propertiesManager.editorMode.store(OcptEditorMode.styled);
+      await harness.mountWorkspace(tester, size: const Size(700, 900));
+      final tr = harness.trOf(tester);
+
+      await harness.tap(tester, find.byTooltip(tr.editorSwitchToRawModeTooltip));
+      expect(find.byType(OcptEditorRightDock), findsNothing);
+
+      await resizeTo(tester, 1400);
+      await tester.pumpAndSettle();
+      expect(find.byType(OcptEditorRightDock), findsOneWidget);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets("a preview column restored by widening is no drawer once narrow again", (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    try {
+      await harness.propertiesManager.editorMode.store(OcptEditorMode.styled);
+      await harness.mountWorkspace(tester, size: const Size(700, 900));
+      final tr = harness.trOf(tester);
+      await harness.tap(tester, find.byTooltip(tr.editorSwitchToRawModeTooltip));
+
+      await resizeTo(tester, 1400);
+      await tester.pumpAndSettle();
+      expect(find.byType(OcptEditorRightDock), findsOneWidget);
+
+      await resizeTo(tester, 700);
+      await tester.pumpAndSettle();
+      expect(find.byType(OcptEditorRightDock), findsNothing);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets("a preview column reopened by going to raw while wide is no drawer once narrow", (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    try {
+      await harness.propertiesManager.editorMode.store(OcptEditorMode.styled);
+      await harness.mountWorkspace(tester, size: const Size(1400, 900));
+      final tr = harness.trOf(tester);
+      await harness.tap(tester, find.byTooltip(tr.editorSwitchToRawModeTooltip));
+      expect(find.byType(OcptEditorRightDock), findsOneWidget);
+
+      await resizeTo(tester, 700);
+      await tester.pumpAndSettle();
+      expect(find.byType(OcptEditorRightDock), findsNothing);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets("at a compact width the preview button still opens the preview drawer", (
+    tester,
+  ) async {
+    await harness.propertiesManager.editorMode.store(OcptEditorMode.raw);
+    await harness.mountWorkspace(tester, size: const Size(700, 900));
+    final tr = harness.trOf(tester);
+    expect(find.byType(OcptEditorRightDock), findsNothing);
+
+    await harness.tap(tester, find.byTooltip(tr.editorTogglePreviewTooltip));
+    expect(find.byType(OcptEditorRightDock), findsOneWidget);
   });
 
   testWidgets("leaving the page right after a styled edit flushes it to the project", (

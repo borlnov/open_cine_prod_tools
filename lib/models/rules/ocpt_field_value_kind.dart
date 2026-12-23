@@ -66,6 +66,7 @@ enum OcptFieldValueKind {
 const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
   OcptFieldValueKind.text: {
     'screenplays.title',
+    'project_names.name',
     'shots.shot_size',
     'shots.abbreviation',
     'shots.lens',
@@ -108,6 +109,14 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
     'scene_elements.quantity',
     'assets.path',
     'assets.label',
+    'recording_devices.label',
+    'recording_inputs.label',
+    'media_cards.label',
+    'media_loads.offloaded_at',
+    'media_loads.offloaded_by',
+    'take_media.file_number',
+    'take_media.lens',
+    'takes.label',
     'breakdown_tags.tagged_text',
     'shooting_slots.label',
     'shooting_slot_crew.custom_label',
@@ -133,6 +142,7 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
     'floor_plan_arrows.label',
   },
   OcptFieldValueKind.integer: {
+    'media_loads.backup_count',
     'screenplays.number',
     'shots.planned_takes',
     'shots.difficulty_set',
@@ -172,7 +182,7 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
     'people.max_daily_presence_minutes',
     'shooting_day_blocks.duration_minutes',
   },
-  OcptFieldValueKind.durationMs: {'shots.estimated_duration_ms'},
+  OcptFieldValueKind.durationMs: {'shots.estimated_duration_ms', 'takes.duration_ms'},
   OcptFieldValueKind.cents: {
     'elements.cost',
     'budget_postes.estimate_to_complete_cents',
@@ -199,6 +209,11 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
   OcptFieldValueKind.permille: {'budget_shares.share_permille', 'budget_shares.reinvest_permille'},
   OcptFieldValueKind.kmMilli: {'people.commute_km_milli'},
   OcptFieldValueKind.boolean: {
+    'shots.is_mos',
+    'takes.is_circled',
+    'takes.is_mos',
+    'take_media.is_verified',
+    'on_set_settings.tracks_media_offload',
     'people.is_transport_autonomous',
     'elements.is_secured',
     'elements.is_ready_for_shoot',
@@ -211,6 +226,14 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
   OcptFieldValueKind.weekdays: {'location_availabilities.weekdays'},
   OcptFieldValueKind.enumeration: {
     'shots.status',
+    'shots.sound_only_kind',
+    'takes.result',
+    'takes.sound_only_kind',
+    'recording_devices.numbering',
+    'recording_inputs.kind',
+    'take_media.verdict',
+    'on_set_notes.topic',
+    'assets.topic',
     'people.image_rights_status',
     'person_unavailabilities.slot',
     'roles.kind',
@@ -273,6 +296,15 @@ const _ocptFieldReferenceTargets = <String, String>{
   'budget_shares.person_id': 'people',
   'budget_allowances.person_id': 'people',
   'storyboard_panels.image_asset_id': 'assets',
+  'take_media.load_id': 'media_loads',
+  'media_loads.card_id': 'media_cards',
+  'takes.shot_id': 'shots',
+  'takes.related_take_id': 'takes',
+  'takes.location_id': 'locations',
+  'takes.set_id': 'sets',
+  'recording_inputs.role_id': 'roles',
+  'on_set_notes.role_id': 'roles',
+  'assets.role_id': 'roles',
 };
 
 /// How a value is read: its kind, and for a reference the table of the row it names.

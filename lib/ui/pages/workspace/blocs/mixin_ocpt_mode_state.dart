@@ -33,4 +33,10 @@ mixin MixinOcptModeState<S extends MixinOcptModeState<S>> on BlocStateForMixin<S
   /// previous selection when this moves, and reads the cause to know how much.
   /// {@endtemplate}
   int get selectionEpoch;
+
+  /// Get the name of the project, as the mode's toolbar shows it and its exports are headed.
+  String get title;
+
+  /// Copy this state with [title] as the name of the project, and everything else untouched.
+  S copyWithTitle({required String title});
 }

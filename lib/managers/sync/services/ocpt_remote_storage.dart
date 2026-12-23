@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
+import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 
 /// The transport a project's changeset engine exchanges its work through, exposing the same five
@@ -18,6 +19,11 @@ import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 /// changeset's [OcptChangesetEnvelope.payload] actually contains. `OcptFolderRemoteStorage` is the
 /// desktop fallback over a plain directory; `OcptRelayRemoteStorage` talks HTTP and a WebSocket to
 /// a relay.
+///
+/// Beside the changeset log, a transport moves **blobs**: opaque files keyed by the lowercase hex
+/// SHA-256 of their bytes (`OcptBlobId`), which is how a photo reaches the other devices without
+/// travelling through a changeset. [putBlob], [getBlob], [hasBlob] and [listBlobs] answer an
+/// [OcptBlobStatus] and know nothing of what a blob holds.
 ///
 /// The four request/response operations never throw for a failure of the transport: they answer an
 /// [OcptRemoteStorageStatus] — [OcptRemoteStorageStatus.rejected] when the relay answered with a
@@ -75,6 +81,28 @@ abstract interface class OcptRemoteStorage {
   /// answer with no value when no snapshot has ever been uploaded.
   Future<ResultWithStatus<OcptRemoteStorageStatus, (OcptSnapshotDescriptor, Uint8List)>>
   fetchLatestSnapshot();
+
+  /// Store [bytes] as the blob [blobId] of the project, a lowercase hex SHA-256 of [bytes].
+  ///
+  /// Idempotent: a blob the project already holds is answered [OcptBlobStatus.ok]. A transport that
+  /// refuses it for its size or its room answers [OcptBlobStatus.payloadTooLarge] or
+  /// [OcptBlobStatus.quotaExceeded], and one with no blob calls [OcptBlobStatus.unsupported].
+  Future<StatusWithExtraInfo<OcptBlobStatus>> putBlob(String blobId, Uint8List bytes);
+
+  /// Return the bytes of the blob [blobId], or [OcptBlobStatus.unknownBlob] when the project holds
+  /// none under it, or [OcptBlobStatus.unsupported] for a transport with no blob calls.
+  ///
+  /// The bytes are not checked against [blobId] here: a caller that keeps them hashes them first.
+  Future<ResultWithStatus<OcptBlobStatus, Uint8List>> getBlob(String blobId);
+
+  /// Tell whether the project holds the blob [blobId] without fetching it: [OcptBlobStatus.ok] when
+  /// it does, [OcptBlobStatus.unknownBlob] when it does not, [OcptBlobStatus.unsupported] for a
+  /// transport with no blob calls.
+  Future<StatusWithExtraInfo<OcptBlobStatus>> hasBlob(String blobId);
+
+  /// Return the id of every blob the project holds, or [OcptBlobStatus.unsupported] for a transport
+  /// with no blob calls: what a replica reconciles its own files against once it connects.
+  Future<ResultWithStatus<OcptBlobStatus, List<String>>> listBlobs();
 
   /// Send [opaquePayload] to this project's other replicas, over the same channel [newWorkStream]
   /// listens on.

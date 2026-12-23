@@ -19,8 +19,14 @@ their edge**, exactly as on desktop, so you can widen the scene list or narrow i
 room to the page — whichever suits the screen size and the job at hand. A tablet held narrower
 than about 800 pixels — upright, or in a split view — switches to the compact layout described
 next. This is the natural device for an assistant director following the schedule on set,
-or a script supervisor checking the breakdown between takes, all while their edits sync with
-everyone else's the moment there is a connection.
+or a script supervisor logging takes, all while their edits sync with everyone else's the moment
+there is a connection.
+
+The [On set mode](../modes/on-set.md) is made for exactly this. It does not wait for the compact
+breakpoint above: it measures the area it is drawn in and picks its own **phone** layout (under
+720 pixels), **upright tablet** layout (720 to 1099 pixels, where a sheet opens as a drawer
+beside the shot) or **three-column** layout (1100 pixels and more). Its controls are larger on a
+touch screen than on a desktop.
 
 ## On a phone
 

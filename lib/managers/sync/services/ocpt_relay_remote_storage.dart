@@ -14,6 +14,7 @@ import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_transport_failure.dart';
+import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:web_socket_channel/io.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
@@ -40,6 +41,12 @@ typedef OcptWebSocketConnector = WebSocketChannel Function(Uri uri);
 ///   `{"descriptor": <OcptSnapshotDescriptor.toJson()>, "bytes": "<base64>"}`; `204`.
 /// - `GET /projects/<projectId>/snapshot` — `200` with the same shape as the upload body, or `404`
 ///   when the project has no snapshot yet.
+/// - `PUT /projects/<projectId>/blobs/<blobId>` — the raw bytes as the body; `204`, `413` when over
+///   the relay's cap for one blob, `507` when past the project's room.
+/// - `GET /projects/<projectId>/blobs/<blobId>` — `200` with the raw bytes, or `404` `unknownBlob`.
+/// - `HEAD /projects/<projectId>/blobs/<blobId>` — `200` or `404`, no body: the refusal is named by
+///   the `X-Ocpt-Error` header.
+/// - `GET /projects/<projectId>/blobs` — `200` with the JSON list of the blob ids held.
 /// - `GET /projects/<projectId>/events` — a WebSocket, bidirectional. An inbound message equal to
 ///   [_newWorkFrame] is an opaque "new work" ping, react to arrival only; any other inbound message
 ///   is a peer's opaque presence frame ([presenceStream]). Outbound, [sendPresence] writes an
@@ -57,11 +64,22 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
   /// and to the `events` WebSocket alike.
   static const connectionTimeout = Duration(seconds: 10);
 
+  /// How long a blob request (get, put, list or head) may stay unanswered before it is given up on
+  /// and answered as unreachable, so that a relay gone silent cannot block the transfers for ever.
+  /// The changeset calls carry no such limit: a snapshot may legitimately take long.
+  static const defaultBlobTimeout = Duration(minutes: 5);
+
   /// The name of the HTTP header carrying the bearer token.
   static const _authorizationHeader = 'Authorization';
 
   /// The name of the HTTP header carrying the enrolment secret.
   static const _enrolmentSecretHeader = 'X-Ocpt-Enrolment-Secret';
+
+  /// The name of the HTTP header naming the error code of an answer with no body.
+  static const _errorHeader = 'x-ocpt-error';
+
+  /// The content type of a raw blob.
+  static const _contentTypeOctetStream = 'application/octet-stream';
 
   /// The name of the HTTP content type header.
   static const _contentTypeHeader = 'Content-Type';
@@ -103,13 +121,26 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
   /// How long [newWorkStream] waits after a dropped socket before reconnecting.
   final Duration reconnectDelay;
 
-  /// The HTTP client every request goes through.
-  final http.Client _httpClient;
+  /// The HTTP client every request goes through. A transport that created it itself replaces it
+  /// by [reconnectEventsSocket], so it is not final.
+  http.Client _httpClient;
 
   /// True when this transport created [_httpClient] itself (no [http.Client] was handed in), and
   /// so must close it itself from [dispose] rather than leaving that to whoever owns the client it
   /// was given.
   final bool _ownsHttpClient;
+
+  /// How long a blob request may stay unanswered.
+  final Duration _blobTimeout;
+
+  /// The requests waiting for their answer, each held by nothing else once it settled, so that no
+  /// answer stays in memory. [reconnectEventsSocket] ends those sent with the client it retires at
+  /// once, since closing a client by force does not end a request over TLS until its write buffer
+  /// drains. The requests of a client handed in are never ended that way.
+  final Set<Completer<Object?>> _requestsInFlight = {};
+
+  /// Builds the client this transport owns when none was handed in.
+  final http.Client Function() _buildOwnedHttpClient;
 
   /// Opens the `events` socket.
   final OcptWebSocketConnector _webSocketConnector;
@@ -131,6 +162,10 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
 
   /// Whether a stream has a listener, so the `events` socket should be open.
   bool _socketWanted;
+
+  /// Get how many requests wait for their answer: none is held once it settled.
+  @visibleForTesting
+  int get requestsInFlightCount => _requestsInFlight.length;
 
   /// Get a broadcast stream emitting one event per opaque ping the relay's `events` WebSocket
   /// sends.
@@ -192,7 +227,10 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
   /// relay.
   /// [reconnectDelay] is the backoff [newWorkStream] waits before reconnecting a dropped socket;
   /// its default is a sensible value for a real relay, and a test passes a short one so a
-  /// regression in the reconnect path fails fast instead of timing out.
+  /// regression in the reconnect path fails fast instead of timing out. [buildOwnedHttpClient]
+  /// builds the client this transport owns when [httpClient] is null, and again each time
+  /// [reconnectEventsSocket] replaces it. `blobTimeout` is how long a blob request may stay
+  /// unanswered.
   OcptRelayRemoteStorage({
     required super.logger,
     required this.relayBaseUri,
@@ -200,10 +238,14 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     required this.token,
     this.enrolmentSecret,
     http.Client? httpClient,
+    http.Client Function()? buildOwnedHttpClient,
     OcptWebSocketConnector? webSocketConnector,
     this.reconnectDelay = const Duration(seconds: 2),
+    this._blobTimeout = defaultBlobTimeout,
   }) : _socketWanted = false,
-       _httpClient = httpClient ?? IOClient(buildDefaultHttpClient()),
+       _buildOwnedHttpClient = buildOwnedHttpClient ?? (() => IOClient(buildDefaultHttpClient())),
+       _httpClient =
+           httpClient ?? (buildOwnedHttpClient ?? () => IOClient(buildDefaultHttpClient()))(),
        _ownsHttpClient = httpClient == null,
        // A bearer header on a WebSocket handshake is only possible because the default connector
        // below is `IOWebSocketChannel` (`dart:io`), which forwards arbitrary headers to
@@ -284,6 +326,64 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     return const ResultWithStatus(status: OcptRemoteStorageStatus.ok);
   });
 
+  /// Put [bytes] to the relay's blob route as the blob [blobId].
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> putBlob(String blobId, Uint8List bytes) =>
+      _guardedBlob<Object>(() async {
+        final response = await _httpClient.put(
+          _projectUri('blobs/$blobId'),
+          headers: {..._authHeaders(), _contentTypeHeader: _contentTypeOctetStream},
+          body: bytes,
+        );
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          return const ResultWithStatus(status: OcptBlobStatus.ok);
+        }
+
+        return _blobRefusalOf(response);
+      });
+
+  /// Get the blob [blobId] from the relay's blob route.
+  @override
+  Future<ResultWithStatus<OcptBlobStatus, Uint8List>> getBlob(String blobId) => _guardedBlob(
+    () async {
+      final response = await _httpClient.get(_projectUri('blobs/$blobId'), headers: _authHeaders());
+      if (response.statusCode == 200) {
+        return ResultWithStatus(status: OcptBlobStatus.ok, value: response.bodyBytes);
+      }
+
+      return _blobRefusalOf(response);
+    },
+  );
+
+  /// Ask the relay's blob route whether it holds the blob [blobId], without its bytes.
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> hasBlob(String blobId) =>
+      _guardedBlob<Object>(() async {
+        final response = await _httpClient.head(
+          _projectUri('blobs/$blobId'),
+          headers: _authHeaders(),
+        );
+        if (response.statusCode == 200) {
+          return const ResultWithStatus(status: OcptBlobStatus.ok);
+        }
+
+        return _blobRefusalOf(response);
+      });
+
+  /// Get the ids of the blobs the relay holds, from its blobs route.
+  @override
+  Future<ResultWithStatus<OcptBlobStatus, List<String>>> listBlobs() => _guardedBlob(() async {
+    final response = await _httpClient.get(_projectUri('blobs'), headers: _authHeaders());
+    if (response.statusCode != 200) {
+      return _blobRefusalOf(response);
+    }
+
+    return ResultWithStatus(
+      status: OcptBlobStatus.ok,
+      value: (jsonDecode(response.body) as List<dynamic>).cast<String>(),
+    );
+  });
+
   /// Write [opaquePayload] to the `events` socket for the relay to rebroadcast to this project's
   /// other subscribers (`OcptRelayServer._rebroadcastToPeers`).
   ///
@@ -316,6 +416,45 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
 
     return ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: (descriptor, bytes));
   });
+
+  /// Drop the `events` socket, whatever state it is believed to be in, and open a new one at once.
+  ///
+  /// A socket that was open while the device slept is often half-open once it wakes: the stream
+  /// never reports it gone, yet nothing reaches it. This cancels the pending reconnection, if any,
+  /// and the socket's own subscription before it connects again, so the old socket reporting its
+  /// end late schedules no second reconnection. Leaves the socket alone while no stream has a
+  /// listener.
+  ///
+  /// The HTTP client this transport owns is replaced too, listener or not, the old one closed by
+  /// force: after a sleep a request may sit on a pooled connection the network has dropped, and
+  /// would hang the sync that follows. A client handed in is left alone, since its owner decides
+  /// about it.
+  void reconnectEventsSocket() {
+    if (_ownsHttpClient) {
+      final stale = _httpClient;
+      _httpClient = _buildOwnedHttpClient();
+      final cut = _requestsInFlight.toList();
+      _requestsInFlight.clear();
+      for (final request in cut) {
+        request.completeError(const _OcptRequestCutException());
+      }
+      stale.close();
+    }
+
+    if (!_socketWanted) {
+      return;
+    }
+
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    final subscription = _activeSocketSubscription;
+    final socket = _activeSocket;
+    _activeSocketSubscription = null;
+    _activeSocket = null;
+    unawaited(subscription?.cancel());
+    unawaited(socket?.sink.close());
+    _connectEventsSocket();
+  }
 
   /// Mark the `events` socket as wanted and open it, unless it is open or waiting to reconnect.
   void _startWatchingEvents() {
@@ -464,7 +603,7 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
   ) async {
     ResultWithStatus<OcptRemoteStorageStatus, T> result;
     try {
-      result = await call();
+      result = await _untilRetired(call());
     } catch (error, stackTrace) {
       result = ResultWithStatus(
         status: OcptRemoteStorageStatus.unreachable,
@@ -473,6 +612,109 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     }
 
     return result;
+  }
+
+  /// Wait for [request], sent with the current client, or fail as soon as that client is retired or
+  /// [limit] has passed, when one is given. What the abandoned request answers or throws later is
+  /// ignored.
+  Future<R> _untilRetired<R>(Future<R> request, {Duration? limit}) async {
+    final waiting = Completer<R>();
+    _requestsInFlight.add(waiting);
+    unawaited(
+      request.then<void>(
+        (answer) {
+          if (_requestsInFlight.remove(waiting)) {
+            waiting.complete(answer);
+          }
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          if (_requestsInFlight.remove(waiting)) {
+            waiting.completeError(error, stackTrace);
+          }
+        },
+      ),
+    );
+
+    try {
+      return await (limit == null ? waiting.future : waiting.future.timeout(limit));
+    } finally {
+      _requestsInFlight.remove(waiting);
+    }
+  }
+
+  /// Run [call], answering [OcptBlobStatus.unreachable] with the failure it caught when it throws
+  /// anything at all, as [_guarded] does for the changeset calls.
+  Future<ResultWithStatus<OcptBlobStatus, T>> _guardedBlob<T>(
+    Future<ResultWithStatus<OcptBlobStatus, T>> Function() call,
+  ) async {
+    ResultWithStatus<OcptBlobStatus, T> result;
+    try {
+      result = await _untilRetired(call(), limit: _blobTimeout);
+    } catch (error, stackTrace) {
+      result = ResultWithStatus(
+        status: OcptBlobStatus.unreachable,
+        extraInfo: OcptSyncTransportFailure(error: error, stackTrace: stackTrace),
+      );
+    }
+
+    return result;
+  }
+
+  /// Get what a non-2xx [response] of a blob route means.
+  ///
+  /// A `413` and a `507` are the two refusals of an upload. A `404` is told apart three ways: the
+  /// `unknownBlob` of a relay that knows blobs and does not hold this one (in the body, or, for a
+  /// `HEAD`, in the [_errorHeader]); a relay that has no blob route at all, whose router answers a
+  /// `404` that is none of this relay's own errors, no body of ours and no header, which is
+  /// [OcptBlobStatus.unsupported]; and any other sync error, the `unknownProject` of a project the
+  /// relay never heard of, which is a rejection.
+  ResultWithStatus<OcptBlobStatus, T> _blobRefusalOf<T>(http.Response response) {
+    if (response.statusCode == 413) {
+      return const ResultWithStatus(status: OcptBlobStatus.payloadTooLarge);
+    }
+    if (response.statusCode == 507) {
+      return const ResultWithStatus(status: OcptBlobStatus.quotaExceeded);
+    }
+
+    final headerCode = response.headers[_errorHeader];
+    final bodyError = _syncErrorOrNull(response);
+    final code = bodyError?.code.name ?? headerCode;
+    if (response.statusCode == 404 && code == OcptSyncErrorCode.unknownBlob.name) {
+      return const ResultWithStatus(status: OcptBlobStatus.unknownBlob);
+    }
+    if (response.statusCode == 404 && code == null) {
+      return const ResultWithStatus(status: OcptBlobStatus.unsupported);
+    }
+
+    return ResultWithStatus(
+      status: OcptBlobStatus.rejected,
+      extraInfo:
+          bodyError ??
+          OcptSyncError(
+            code: OcptSyncErrorCode.values.firstWhere(
+              (candidate) => candidate.name == code,
+              orElse: () => OcptSyncErrorCode.malformed,
+            ),
+            message: 'the relay refused the call with HTTP ${response.statusCode}',
+          ),
+    );
+  }
+
+  /// Get the [OcptSyncError] [response]'s body is, or null when it is not one.
+  OcptSyncError? _syncErrorOrNull(http.Response response) {
+    OcptSyncError? error;
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        error = OcptSyncError.fromJson(decoded);
+      }
+    } on FormatException {
+      error = null;
+    } on OcptSyncMalformedDataError {
+      error = null;
+    }
+
+    return error;
   }
 
   /// Get the [OcptSyncError] [response]'s body decodes to when [response] is not a 2xx, or null
@@ -511,4 +753,10 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
       _httpClient.close();
     }
   }
+}
+
+/// What a request fails with when the client it was sent with is retired before it answered.
+class _OcptRequestCutException implements Exception {
+  /// Class constructor
+  const _OcptRequestCutException();
 }

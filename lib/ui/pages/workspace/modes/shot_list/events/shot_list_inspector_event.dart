@@ -4,6 +4,7 @@
 
 import 'package:open_cine_prod_tools/types/ocpt_shot_difficulty_axis.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_editable_field.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/events/shot_list_base_event.dart';
 
 /// The events of `OcptShotListInspectorBloc`, about shot editing, scenario coverage and cast.
@@ -66,6 +67,46 @@ class OcptShotListShotDifficultyChangedEvent extends OcptShotListInspectorEvent 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
   List<Object?> get props => [...super.props, shotId, axis, value];
+}
+
+/// Set whether shot [shotId] is planned without sound (a MOS shot) to [isMos], dispatched by the
+/// inspector's `No sound` checkbox.
+///
+/// Written immediately: ticking a box is a single discrete action, not typing, so it never goes
+/// through the field-edit debounce.
+class OcptShotListShotMosChangedEvent extends OcptShotListInspectorEvent {
+  /// The id of the shot whose flag changed.
+  final String shotId;
+
+  /// Whether the shot is now planned without sound.
+  final bool isMos;
+
+  /// Class constructor
+  const OcptShotListShotMosChangedEvent({required this.shotId, required this.isMos});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, shotId, isMos];
+}
+
+/// Set what the planned sound-only take [shotId] records to [kind], dispatched by the nature
+/// segments of its inspector.
+///
+/// Written immediately: picking a segment is a single discrete action, not typing, so it never goes
+/// through the field-edit debounce.
+class OcptShotListSoundOnlyKindChangedEvent extends OcptShotListInspectorEvent {
+  /// The id of the sound-only take whose nature changed.
+  final String shotId;
+
+  /// The new nature.
+  final OcptSoundOnlyKind kind;
+
+  /// Class constructor
+  const OcptShotListSoundOnlyKindChangedEvent({required this.shotId, required this.kind});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, shotId, kind];
 }
 
 /// Attach role [roleId] to shot [shotId] if it isn't already attached, detach it otherwise,

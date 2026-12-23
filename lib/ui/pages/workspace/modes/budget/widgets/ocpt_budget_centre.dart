@@ -46,8 +46,9 @@ class OcptBudgetCentre extends StatelessWidget {
   /// Whether the centre is laid out at a compact width.
   final bool isCompact;
 
-  /// Opens the project settings page, where the meal and buffet prices are typed.
-  final VoidCallback onProjectSettingsRequested;
+  /// Opens the project settings page, where the meal and buffet prices are typed. Null under a
+  /// read-only preview, which withholds the button.
+  final VoidCallback? onProjectSettingsRequested;
 
   /// Asks the mode to confirm, then delete, the account with this id.
   final ValueChanged<String> onAccountDeletionRequested;

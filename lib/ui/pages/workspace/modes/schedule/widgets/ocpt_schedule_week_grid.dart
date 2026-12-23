@@ -21,6 +21,7 @@ import 'package:open_cine_prod_tools/types/ocpt_first_weekday.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_day_alert_badge.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
 
 /// How many pixels one minute of the grid is drawn as — the same figure the row hour lines, the
 /// sun bands and the blocks are all positioned with, so the three never drift out of alignment.
@@ -778,8 +779,9 @@ class _OcptScheduleWeekBlock extends StatelessWidget {
     final tr = Tr.of(context);
 
     final isShot = block.kind == OcptShootingBlockKind.shot;
+    final shot = this.shot;
     final label = isShot
-        ? "${shot?.code ?? ""} · ${shot?.shotSize ?? ""}"
+        ? (shot == null ? "" : "${ocptShotCodeLabelOf(tr, shot)} · ${ocptShotSummaryOf(tr, shot)}")
         : (block.label.isEmpty ? ocptShootingBlockKindLabel(tr, block.kind) : block.label);
     final color = isShot ? tint : theme.colorScheme.onSurfaceVariant;
 

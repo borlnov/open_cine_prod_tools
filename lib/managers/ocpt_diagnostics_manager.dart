@@ -6,6 +6,8 @@ import 'package:act_dart_value_keeper/act_dart_value_keeper.dart';
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:act_life_cycle/act_life_cycle.dart';
 import 'package:act_logger_manager/act_logger_manager.dart';
+import 'package:open_cine_prod_tools/managers/logging/ocpt_diagnostics_external_logger.dart';
+import 'package:open_cine_prod_tools/managers/logging/ocpt_external_logger_key.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/models/ocpt_diagnostics_entry.dart';
 import 'package:open_cine_prod_tools/types/ocpt_diagnostics_category.dart';
@@ -25,13 +27,15 @@ class OcptDiagnosticsManagerBuilder extends AbsLifeCycleFactory<OcptDiagnosticsM
   Iterable<Type> dependsOn() => [LoggerManager];
 }
 
-/// A device-local diagnostics buffer — the last [ocptDiagnosticsBufferCap]
-/// [OcptDiagnosticsEntry] records, oldest first — so Benoit can see, on each device, what the
-/// relay server (when hosting) and the sync client are doing: debugging why one PC's hosting
-/// stops the moment a phone joins needs to see both sides at once, and neither a hosting laptop
-/// nor a joining phone on set has a real log file within reach. `OcptDiagnosticsLogList` is the
-/// in-app "Journaux (diagnostic)" section reading it, placed where the hosting and joining actions
-/// themselves live, so each device shows its own logs.
+/// A device-local diagnostics buffer — the last [ocptDiagnosticsBufferCap] [OcptDiagnosticsEntry]
+/// records, oldest first — so Benoit can see, on each device, what the relay server (when hosting)
+/// and the sync client are doing, and every warning and error the rest of the app logs during the
+/// session (an [OcptDiagnosticsExternalLogger] registered on the logger manager feeds them in, as
+/// [OcptDiagnosticsCategory.application] entries). Debugging why one PC's hosting stops the moment
+/// a phone joins needs to see both sides at once, and neither a hosting laptop nor a joining phone
+/// on set has a real log file within reach. `OcptDiagnosticsLogList` is the in-app "Journaux
+/// (diagnostic)" section reading it, placed where the hosting and joining actions themselves live,
+/// so each device shows its own logs.
 ///
 /// Every call site that records into this buffer goes through the guarded [log] convenience
 /// rather than resolving this manager directly — exactly `OcptSyncSession._logWarning`'s own
@@ -45,7 +49,14 @@ class OcptDiagnosticsManagerBuilder extends AbsLifeCycleFactory<OcptDiagnosticsM
 /// before it ever listens, exactly as `OcptDiagnosticsLogList` does.
 class OcptDiagnosticsManager extends AbsWithLifeCycle {
   /// The logger category linked to this manager.
-  static const _loggerCategory = "diagnostics";
+  static const _loggerCategory = ocptDiagnosticsLoggerCategory;
+
+  /// The logger manager the external logger is registered against, or null until [_logging]
+  /// resolves it.
+  LoggerManager? _loggerManager;
+
+  /// The external logger feeding every warning and error into the buffer, once registered.
+  OcptDiagnosticsExternalLogger? _externalLogger;
 
   /// The logger every recorded entry is forwarded to.
   final LogsHelper _logger;
@@ -67,14 +78,33 @@ class OcptDiagnosticsManager extends AbsWithLifeCycle {
   /// current value at subscription time (see this class's own doc comment).
   Stream<List<OcptDiagnosticsEntry>> get entriesStream => _entries.valueStream;
 
+  /// Get the logger manager the external logger is registered against — resolved through
+  /// `globalGetIt()` the first time it is needed, unless one was injected in the constructor.
+  LoggerManager get _logging => _loggerManager ??= globalGetIt().get<LoggerManager>();
+
   /// Build a manager with an empty buffer.
-  OcptDiagnosticsManager()
+  ///
+  /// [_loggerManager] is stored nullable and resolved lazily, like `OcptFileLoggingManager` does,
+  /// and lets a test hand in a recording one.
+  OcptDiagnosticsManager({this._loggerManager})
     : _logger = buildOcptLogsHelper(_loggerCategory),
       _isDisposed = false,
       _entries = ValueKeeperWithStream<List<OcptDiagnosticsEntry>>(
         value: List.unmodifiable(<OcptDiagnosticsEntry>[]),
         emitUnchangedValue: true,
       );
+
+  /// {@macro act_life_cycle.MixinWithLifeCycle.initLifeCycle}
+  ///
+  /// Registers the external logger that lists every warning and error the app logs.
+  @override
+  Future<void> initLifeCycle() async {
+    await super.initLifeCycle();
+
+    final externalLogger = OcptDiagnosticsExternalLogger(onLogged: recordLogged);
+    await _logging.addExternalLogger(OcptExternalLoggerKey.diagnostics, externalLogger);
+    _externalLogger = externalLogger;
+  }
 
   /// Append one entry to the buffer, dropping the oldest one once [ocptDiagnosticsBufferCap] is
   /// exceeded, and broadcast the updated list on [entriesStream].
@@ -91,33 +121,50 @@ class OcptDiagnosticsManager extends AbsWithLifeCycle {
   ///
   /// An entry that repeats on a timer ([isRoutine], a sync session's every-minute "syncing" and "in
   /// sync") reaches the logger at debug level instead of info, so a log read for what happened is
-  /// not drowned in it.
+  /// not drowned in it. A [stackTrace] goes to the logger alone, never to the buffer, whose
+  /// entries are one line.
   void record({
     required OcptDiagnosticsCategory category,
     OcptDiagnosticsLevel level = OcptDiagnosticsLevel.info,
     required String message,
     String? logMessage,
     bool isRoutine = false,
+    StackTrace? stackTrace,
   }) {
-    final updated = [
-      ..._entries.value,
+    _append(
       OcptDiagnosticsEntry(
         time: DateTime.now(),
         category: category,
         level: level,
         message: message,
       ),
-    ];
-    if (updated.length > ocptDiagnosticsBufferCap) {
-      updated.removeAt(0);
-    }
-    _store(updated);
+    );
 
     _forwardToLogger(
       category: category,
       level: level,
       message: logMessage ?? message,
       isRoutine: isRoutine,
+      stackTrace: stackTrace,
+    );
+  }
+
+  /// Append one warning or error the app logged, as an [OcptDiagnosticsCategory.application]
+  /// entry — what [OcptDiagnosticsExternalLogger] calls. Unlike [record], it forwards nothing to
+  /// the logger: the line comes from there already.
+  void recordLogged({
+    required OcptDiagnosticsLevel level,
+    required String message,
+    String? source,
+  }) {
+    _append(
+      OcptDiagnosticsEntry(
+        time: DateTime.now(),
+        category: OcptDiagnosticsCategory.application,
+        level: level,
+        message: message,
+        source: source,
+      ),
     );
   }
 
@@ -127,12 +174,22 @@ class OcptDiagnosticsManager extends AbsWithLifeCycle {
     _store([]);
   }
 
+  /// Append [entry] to the buffer, dropping the oldest one past [ocptDiagnosticsBufferCap].
+  void _append(OcptDiagnosticsEntry entry) {
+    final updated = [..._entries.value, entry];
+    if (updated.length > ocptDiagnosticsBufferCap) {
+      updated.removeAt(0);
+    }
+    _store(updated);
+  }
+
   /// Forward one entry to [_logger].
   void _forwardToLogger({
     required OcptDiagnosticsCategory category,
     required OcptDiagnosticsLevel level,
     required String message,
     required bool isRoutine,
+    StackTrace? stackTrace,
   }) {
     final prefixedMessage = '[${category.name}] $message';
     switch (level) {
@@ -143,9 +200,9 @@ class OcptDiagnosticsManager extends AbsWithLifeCycle {
           _logger.i(prefixedMessage);
         }
       case OcptDiagnosticsLevel.warning:
-        _logger.w(prefixedMessage);
+        _logger.w(prefixedMessage, null, stackTrace);
       case OcptDiagnosticsLevel.error:
-        _logger.e(prefixedMessage);
+        _logger.e(prefixedMessage, null, stackTrace);
     }
   }
 
@@ -171,6 +228,7 @@ class OcptDiagnosticsManager extends AbsWithLifeCycle {
     required String message,
     String? logMessage,
     bool isRoutine = false,
+    StackTrace? stackTrace,
   }) {
     if (AbsGlobalManager.instance == null) {
       return;
@@ -187,12 +245,18 @@ class OcptDiagnosticsManager extends AbsWithLifeCycle {
       message: message,
       logMessage: logMessage,
       isRoutine: isRoutine,
+      stackTrace: stackTrace,
     );
   }
 
   /// {@macro act_life_cycle.MixinWithLifeCycleDispose.disposeLifeCycle}
   @override
   Future<void> disposeLifeCycle() async {
+    if (_externalLogger != null) {
+      _externalLogger = null;
+      await _logging.removeExternalLogger(OcptExternalLoggerKey.diagnostics);
+    }
+
     if (!_isDisposed) {
       _isDisposed = true;
       await _entries.disposeLifeCycle();

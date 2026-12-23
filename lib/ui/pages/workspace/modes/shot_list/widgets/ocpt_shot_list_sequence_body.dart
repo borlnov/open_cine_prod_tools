@@ -197,7 +197,7 @@ class _TableTrailingControls extends StatelessWidget {
         // export is this button's own screen Rect, not some ancestor's.
         Builder(
           builder: (buttonContext) => OutlinedButton.icon(
-            onPressed: state.totalShotCount > 0
+            onPressed: state.totalRowCount > 0
                 ? () => onXlsxExportRequested(ocptExportShareAnchorOf(buttonContext))
                 : null,
             icon: const Icon(Icons.file_download_outlined, size: 16),

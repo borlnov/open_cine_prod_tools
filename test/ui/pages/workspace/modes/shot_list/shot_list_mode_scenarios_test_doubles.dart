@@ -44,6 +44,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_list_centre_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_column.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_inspector_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_inspector_panel.dart';
@@ -267,6 +268,7 @@ class _ScenarioShotListService extends OcptShotListService {
     required OcptProjectDatabase database,
     required String screenplayId,
     required String sceneId,
+    OcptSoundOnlyKind? soundOnlyKind,
   }) async {
     if (failures.failShotCreation) {
       return const OcptDatabaseResult(
@@ -275,7 +277,12 @@ class _ScenarioShotListService extends OcptShotListService {
       );
     }
 
-    return super.createShot(database: database, screenplayId: screenplayId, sceneId: sceneId);
+    return super.createShot(
+      database: database,
+      screenplayId: screenplayId,
+      sceneId: sceneId,
+      soundOnlyKind: soundOnlyKind,
+    );
   }
 }
 
@@ -465,6 +472,10 @@ class ShotListScenarioHarness {
     await propertiesManager.shotListLastRightDockTab.store(OcptShotListRightDockTab.inspector);
     await propertiesManager.shotListLastCentreView.store(OcptShotListCentreView.table);
 
+    // The help opens by itself the first time a mode opens: these scenarios start with it off.
+    await propertiesManager.modeHelpAutomatic.store(false);
+    await propertiesManager.modeHelpSeenModes.delete();
+
     projectsManager.failures.reset();
     exportManager.reset();
     fileSelectorManager.pickedPath = "/frames/a.png";
@@ -541,8 +552,9 @@ class ShotListScenarioHarness {
   /// Wraps [child] with the localization delegates, the navigator [ScenarioRouterManager.pop]
   /// closes dialogs on, a scaffold, and the workspace bloc a production mode expects its page to
   /// provide.
-  Widget wrap(Widget child) => MaterialApp(
+  Widget wrap(Widget child, {ThemeData? theme}) => MaterialApp(
     navigatorKey: _navigatorKey,
+    theme: theme,
     localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
     supportedLocales: Tr.delegate.supportedLocales,
     home: BlocProvider<OcptWorkspaceBloc>(
@@ -552,18 +564,19 @@ class ShotListScenarioHarness {
   );
 
   /// Sizes the test surface to [size] (wider than the compact breakpoint by default), mounts the
-  /// shot list mode and settles.
+  /// shot list mode, under [theme] when one is given, and settles.
   Future<void> mount(
     WidgetTester tester, {
     Size size = const Size(1400, 900),
     OcptShotListRevealRequest? revealRequest,
+    ThemeData? theme,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(wrap(OcptShotListMode(revealRequest: revealRequest)));
+    await tester.pumpWidget(wrap(OcptShotListMode(revealRequest: revealRequest), theme: theme));
     await tester.pumpAndSettle();
   }
 
@@ -616,6 +629,8 @@ class ShotListScenarioHarness {
     final isAbove =
         target.evaluate().isEmpty && tester.state<ScrollableState>(scrollable).position.pixels > 0;
     await tester.scrollUntilVisible(target, isAbove ? -200 : 200, scrollable: scrollable);
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
   }
 
   /// Scopes [matching] to the dialog on screen, the export panel's own.

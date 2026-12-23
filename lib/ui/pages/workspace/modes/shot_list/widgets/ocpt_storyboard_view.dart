@@ -44,7 +44,7 @@ class OcptStoryboardView extends StatelessWidget {
     final tr = Tr.of(context);
 
     return OcptStoryboardBoard(
-      shots: sequence.shots,
+      shots: sequence.imageShots,
       roles: mode.roles,
       panelsByShotId: mode.storyboardSnapshot?.panelsByShotId ?? const {},
       panelSize: board.boardPanelSize,

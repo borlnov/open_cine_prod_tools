@@ -136,7 +136,7 @@ class OcptFloorPlanPdfService extends AbsOcptService {
     required String projectName,
   }) async {
     final shotRankByShotId = <String, int>{
-      for (var i = 0; i < sequence.shots.length; i++) sequence.shots[i].id: i + 1,
+      for (var i = 0; i < sequence.imageShots.length; i++) sequence.imageShots[i].id: i + 1,
     };
 
     final pages = <pw.Page>[];
@@ -173,7 +173,7 @@ class OcptFloorPlanPdfService extends AbsOcptService {
     required pw.MemoryImage? underlayImage,
   }) {
     final shotsWithCamera = [
-      for (final shot in sequence.shots)
+      for (final shot in sequence.imageShots)
         if (floorPlanSet.symbols.any(
           (symbol) => symbol.shotId == shot.id && symbol.layer == OcptFloorPlanLayer.cameras,
         ))

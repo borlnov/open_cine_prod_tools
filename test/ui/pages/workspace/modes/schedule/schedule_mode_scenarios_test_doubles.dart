@@ -319,6 +319,9 @@ class ScheduleScenarioHarness {
   /// The in-memory preference store outlives a single scenario, so every preference the mode
   /// reads on entry is written back to its default here.
   Future<void> setUp({String screenplay = scheduleScenarioScreenplay}) async {
+    // The help opens by itself the first time a mode opens: these scenarios start with it off.
+    await propertiesManager.modeHelpAutomatic.store(false);
+    await propertiesManager.modeHelpSeenModes.delete();
     await propertiesManager.scheduleLeftDockFraction.store(OcptWorkspaceDock.leftDefaultFraction);
     await propertiesManager.scheduleRightDockFraction.store(OcptWorkspaceDock.rightDefaultFraction);
     await propertiesManager.scheduleLastRightDockTab.store(OcptScheduleRightDockTab.inspector);

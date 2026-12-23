@@ -236,7 +236,7 @@ their sets, the elements catalogue, and the two documents the mode prints.
   it holds without refusing it (`ocptEmailFormatError`, `ocptCostCentsOf`, the coordinates): the
   sheets autosave as they are typed, so a field that refused an incomplete value would refuse
   nearly every keystroke.
-  Each sheet ends on its own `Delete this …` action (`OcptResourcesDeleteAction`, which only asks),
+  Each sheet ends on its own `Delete this …` action (`OcptDeleteAction`, which only asks),
   and the four of them are answered by one `OcptConfirmDialog` opened by the mode, as in the shot
   list and the breakdown; only the wording differs, and it is the caller's. The removed-role
   banner is the one exception: it deletes straight away, being that question itself.
@@ -339,3 +339,26 @@ keep a local copy of their fields, so they hand their pending edit to the flush 
 runs before a decision (`ocptRegisterEditHandover`) and show the decided value when their row
 changes. `OcptResourcesConflictHost` opens the tab and selects the record of an object a conflict
 is about (`OcptResourcesObjectRevealedEvent`).
+
+## The help
+
+The mode has help pages (the common mechanism is in `foundations.md`, "The help of a mode").
+`ocptResourcesHelpPagesOf`
+(`lib/ui/pages/workspace/modes/resources/widgets/ocpt_resources_help_pages.dart`) builds four: the
+four lists with the add button at the foot of a list (on a compact layout, where the lists are in a
+left panel closed at first, the page says to open it with the toolbar's left panel button), the
+roles that come from the screenplay and whose name is not typed, the candidates card of a role where
+retaining a person, already in the address book, casts them, and the unavailabilities card of a
+person's sheet, whose days the shooting schedule reads. The drawings are the mode's own widgets over
+invented data: `OcptResourcesTabBar`, `OcptRoleSheetHeader`, `OcptRoleSheetCandidatesCard` and
+`OcptPersonSheetUnavailabilitiesCard`. The first page reads the layout from the width of the
+dialog's context, so it follows a window resized while the help is open.
+
+`ocptResourcesCanOpenHelp` refuses a read-only preview and a mode reached by a request to reveal a
+record or a conflict's object, which has a place to go to: the view latches that at its first build,
+since the workspace clears the request at once; an empty address book does not prevent it. The entry
+`Help for this mode` is the first of the `⋮` menu, which the reset of the panel layout follows.
+`resources_mode_help_test.dart` makes each gesture in the mounted mode (the tabs and add buttons,
+the drawer on a compact layout and on a phone, a role from the screenplay, a retained candidate, an
+unavailability); the resources scenario harness and `resources_mode_test.dart` turn the automatic
+help off in their set-up.

@@ -64,7 +64,7 @@ class OcptProjectVersionSummary extends Equatable {
 
     final brokenDownSceneIds = <String>{
       for (final shot in payload.shots)
-        if (!shot.isDeleted && shot.sceneId != null) shot.sceneId!,
+        if (!shot.isDeleted && shot.soundOnlyKind == null && shot.sceneId != null) shot.sceneId!,
     };
 
     return OcptProjectVersionSummary(

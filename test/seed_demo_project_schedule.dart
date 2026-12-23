@@ -2,13 +2,32 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:typed_data';
+
+import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_notes_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_encoder.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photos_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_sound_only_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_tags_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_sound_only_take.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_take_tag_vocabulary.dart';
+import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_slot_anchor_edge.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 import 'ocpt_result_expectations.dart';
 
@@ -18,6 +37,7 @@ Future<void> seedSchedule({
   required String cafeSetId,
   required Map<String, String> crewIds,
   required OcptProjectDatabase database,
+  required String projectFilePath,
   required String harbourId,
   required String pierSetId,
   required Map<String, String> roleIdByName,
@@ -162,6 +182,307 @@ Future<void> seedSchedule({
   await place(day1Cafe, shotsByScene[0]![2], 40);
   await place(day1Cafe, shotsByScene[0]![3], 40);
   await milestone(day1Cafe, OcptShootingBlockKind.wrap, 30);
+
+  // The first shot of the day is shot: two takes lost to a passing boat, the third one circled.
+  final onSetService = OcptOnSetService(
+    logger: const SilentLogger(),
+    deviceId: scheduleService.deviceId,
+  );
+  final mediaService = OcptOnSetMediaService(
+    logger: const SilentLogger(),
+    deviceId: scheduleService.deviceId,
+  );
+  final shotOfTheDay = shotsByScene[0]![0];
+  final takeIds = <String>[];
+  for (final (verdict, durationMs) in [
+    (OcptTakeVerdict.noGood, 41000),
+    (OcptTakeVerdict.noGood, 12000),
+    (OcptTakeVerdict.good, 68000),
+  ]) {
+    // Takes recorded within the same millisecond would tie on their time.
+    await Future<void>.delayed(const Duration(milliseconds: 2));
+    final takeId = await onSetService
+        .createTake(database: database, shotId: shotOfTheDay, shootingDayId: day1)
+        .valueOrFail;
+    takeIds.add(takeId);
+    if (takeIds.length == 1) {
+      // A second camera joins from the first take, so every following take proposes it too.
+      await mediaService.createCamera(database: database, takeId: takeId, label: "B").okOrFail;
+    }
+    if (takeIds.length == 3) {
+      // The magazine of camera A is full: the third take opens a new reel.
+      final cameraA = (await mediaService.loadMedia(database: database).valueOrFail).devices.first;
+      await mediaService
+          .startNewReel(database: database, takeId: takeId, deviceId: cameraA.id, reelLabel: "A002")
+          .okOrFail;
+    }
+    await onSetService
+        .setTakeVerdict(database: database, takeId: takeId, verdict: verdict)
+        .okOrFail;
+    await onSetService
+        .setTakeDuration(database: database, takeId: takeId, durationMs: durationMs)
+        .okOrFail;
+    if (verdict == OcptTakeVerdict.good) {
+      await onSetService
+          .setTakeCircled(database: database, takeId: takeId, isCircled: true)
+          .okOrFail;
+    }
+  }
+
+  // The crew checked the numbers up to the second take, and the cameras gave their opinion of the
+  // third one: A is happy with it, B is not, which leaves the script supervisor's verdict alone.
+  final media = await mediaService.loadMedia(database: database).valueOrFail;
+  final cameras = media.devices
+      .where((device) => device.kind == OcptRecordingDeviceKind.camera)
+      .toList();
+  final cameraA = cameras.first.id;
+  final cameraB = cameras.last.id;
+  final recorder = media.devices
+      .firstWhere((device) => device.kind == OcptRecordingDeviceKind.soundRecorder)
+      .id;
+  await mediaService
+      .verifyLine(database: database, takeId: takeIds[1], deviceId: cameraA)
+      .valueOrFail;
+  await mediaService
+      .setVerdict(
+        database: database,
+        takeId: takeIds[2],
+        deviceId: cameraA,
+        verdict: OcptTakeVerdict.good,
+      )
+      .okOrFail;
+  await mediaService
+      .setVerdict(
+        database: database,
+        takeId: takeIds[2],
+        deviceId: cameraB,
+        verdict: OcptTakeVerdict.noGood,
+      )
+      .okOrFail;
+
+  // The recorder, "Son", was born with the first take. It has three microphones: the boom and one
+  // radio microphone on each of the first two roles of the cast.
+  await mediaService
+      .saveInput(
+        database: database,
+        recorderId: recorder,
+        inputId: null,
+        label: "Boom",
+        kind: OcptMicKind.boom,
+        roleId: null,
+      )
+      .okOrFail;
+  for (final wearer in media.wearers.take(2)) {
+    await mediaService
+        .saveInput(
+          database: database,
+          recorderId: recorder,
+          inputId: null,
+          label: "HF ${wearer.name}",
+          kind: OcptMicKind.lavalier,
+          roleId: wearer.roleId,
+        )
+        .okOrFail;
+  }
+  await mediaService
+      .setVerdict(
+        database: database,
+        takeId: takeIds[2],
+        deviceId: recorder,
+        verdict: OcptTakeVerdict.good,
+      )
+      .okOrFail;
+
+  // The script supervisor noted the three takes: the first two are false starts, the second
+  // one also lost a line of the text said by the first wearer of a microphone, and the circled one
+  // is the one to keep.
+  final tagsService = OcptOnSetTagsService(
+    logger: const SilentLogger(),
+    deviceId: scheduleService.deviceId,
+  );
+  OcptTakeTagChoice phrase(String key) => OcptTakeTagChoice.phrase(ocptTakeTagPhraseOf(key)!);
+  await tagsService
+      .addTag(database: database, takeId: takeIds[0], choice: phrase(ocptFalseStartPhraseKey))
+      .okOrFail;
+  await tagsService
+      .addTag(database: database, takeId: takeIds[1], choice: phrase(ocptFalseStartPhraseKey))
+      .okOrFail;
+  await tagsService
+      .addTag(
+        database: database,
+        takeId: takeIds[1],
+        choice: phrase('textChanged'),
+        roleId: media.wearers.first.roleId,
+      )
+      .okOrFail;
+  await tagsService
+      .addTag(database: database, takeId: takeIds[2], choice: phrase('preferred'))
+      .okOrFail;
+  await tagsService
+      .addTag(
+        database: database,
+        takeId: takeIds[2],
+        choice: OcptTakeTagChoice.typed('Boat in the back'),
+      )
+      .okOrFail;
+
+  // The script supervisor's continuity notes: one on the whole sequence, two on its shots (one of
+  // them naming the character it is about), under two different topics.
+  final notesService = OcptOnSetNotesService(
+    logger: const SilentLogger(),
+    deviceId: scheduleService.deviceId,
+  );
+  await notesService
+      .createNote(
+        database: database,
+        sceneId: sceneIds[0],
+        topic: OcptOnSetTopic.setDressing,
+        body: "Nets hang on the left of the pier",
+      )
+      .okOrFail;
+  await notesService
+      .createNote(
+        database: database,
+        shotId: shotOfTheDay,
+        topic: OcptOnSetTopic.props,
+        roleId: media.wearers.first.roleId,
+        body: "Rope held in the right hand",
+      )
+      .okOrFail;
+  await notesService
+      .createNote(
+        database: database,
+        shotId: shotsByScene[0]![1],
+        topic: OcptOnSetTopic.costume,
+        body: "Jacket open, collar up",
+      )
+      .okOrFail;
+
+  // Three continuity photos, small generated JPEGs written beside the project file the way the app
+  // writes the ones it takes: one on the whole sequence, two on the shot being shot.
+  final assetsService = OcptAssetsService(
+    logger: const SilentLogger(),
+    deviceId: scheduleService.deviceId,
+  );
+  final photosService = OcptOnSetPhotosService(
+    logger: const SilentLogger(),
+    deviceId: scheduleService.deviceId,
+    assetsService: assetsService,
+  );
+  Future<void> addPhoto({
+    String? sceneId,
+    String? shotId,
+    required OcptOnSetTopic topic,
+    String? roleId,
+    required String caption,
+    required int red,
+    required int green,
+    required int blue,
+  }) async {
+    final image = img.Image(width: 1600, height: 1200);
+    img.fill(image, color: img.ColorRgb8(red, green, blue));
+    final encoded = ocptEncodeOnSetPhoto(
+      Uint8List.fromList(img.encodeJpg(image, quality: 80)),
+      alreadyReduced: true,
+    )!;
+    await photosService
+        .addPhoto(
+          database: database,
+          projectFilePath: projectFilePath,
+          photo: encoded,
+          sceneId: sceneId,
+          shotId: shotId,
+          topic: topic,
+          roleId: roleId,
+          caption: caption,
+        )
+        .maybeValueOrFail;
+  }
+
+  await addPhoto(
+    sceneId: sceneIds[0],
+    topic: OcptOnSetTopic.setDressing,
+    caption: "Nets on the pier",
+    red: 70,
+    green: 110,
+    blue: 150,
+  );
+  await addPhoto(
+    shotId: shotOfTheDay,
+    topic: OcptOnSetTopic.props,
+    roleId: media.wearers.first.roleId,
+    caption: "Rope, right hand",
+    red: 150,
+    green: 120,
+    blue: 70,
+  );
+  await addPhoto(
+    shotId: shotOfTheDay,
+    topic: OcptOnSetTopic.costume,
+    caption: "Jacket, collar up",
+    red: 60,
+    green: 60,
+    blue: 80,
+  );
+
+  // A second shot of the day is shot without sound: its take has no line of the recorder, so the
+  // recorder's counter stays where it was.
+  await Future<void>.delayed(const Duration(milliseconds: 2));
+  final mosTakeId = await onSetService
+      .createTake(database: database, shotId: shotsByScene[0]![1], shootingDayId: day1)
+      .valueOrFail;
+  await mediaService
+      .setTakeHasSound(database: database, takeId: mosTakeId, hasSound: false, slateCode: "")
+      .okOrFail;
+
+  // A shot the crew added during the shoot: it takes over the shot of the day, waits right after it
+  // in the day and carries the flag the shot list lists until somebody completes it.
+  await onSetService
+      .createShotOnSet(
+        database: database,
+        sceneId: sceneIds[0],
+        dayId: day1,
+        afterShotId: shotOfTheDay,
+        takeOverShotId: shotOfTheDay,
+      )
+      .maybeValueOrFail;
+
+  // Two sounds improvised on set: an ambience of the pier, recorded between set-ups and attached
+  // to its set, and a line the actors repeated without the camera, attached to the shot of the day.
+  final soundOnlyService = OcptOnSetSoundOnlyService(
+    logger: const SilentLogger(),
+    deviceId: scheduleService.deviceId,
+  );
+  await Future<void>.delayed(const Duration(milliseconds: 2));
+  final ambienceId = await soundOnlyService
+      .createSoundOnly(
+        database: database,
+        shootingDayId: day1,
+        kind: OcptSoundOnlyKind.ambience,
+        attachments: OcptSoundOnlyAttachments(setId: pierSetId),
+      )
+      .valueOrFail;
+  await soundOnlyService
+      .setLabel(database: database, takeId: ambienceId, label: "Gulls and rigging")
+      .okOrFail;
+  await onSetService
+      .setTakeDuration(database: database, takeId: ambienceId, durationMs: 62000)
+      .okOrFail;
+  await Future<void>.delayed(const Duration(milliseconds: 2));
+  final linesId = await soundOnlyService
+      .createSoundOnly(
+        database: database,
+        shootingDayId: day1,
+        kind: OcptSoundOnlyKind.wildLines,
+        attachments: OcptSoundOnlyAttachments(shotId: shotOfTheDay),
+      )
+      .valueOrFail;
+  await onSetService
+      .setTakeVerdict(database: database, takeId: linesId, verdict: OcptTakeVerdict.good)
+      .okOrFail;
+  await onSetService
+      .setTakeDuration(database: database, takeId: linesId, durationMs: 18000)
+      .okOrFail;
 
   final day1Pier = (await scheduleService
       .createSlot(

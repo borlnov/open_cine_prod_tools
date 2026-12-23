@@ -40,6 +40,7 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
   final bool isLoading;
 
   /// The title shown in the toolbar: the name of the project currently open.
+  @override
   final String title;
 
   /// The full source text as last reported to the bloc (the text controller owns the live text).
@@ -73,6 +74,10 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
 
   /// Whether the scene panel is shown.
   final bool isScenePanelVisible;
+
+  /// Whether the window is at a compact width, as the page last told the bloc
+  /// (`OcptEditorCompactLayoutChangedEvent`); false until it does.
+  final bool isCompactLayout;
 
   /// The right dock's currently active tab, or null if the dock is closed.
   ///
@@ -266,6 +271,7 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
     required this.hasSaveError,
     required this.currentLine,
     required this.isScenePanelVisible,
+    required this.isCompactLayout,
     required this.rightDockTab,
     required this.lastRightDockTab,
     required this.autoClosedRightDockTab,
@@ -308,6 +314,7 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
       hasSaveError = false,
       currentLine = 0,
       isScenePanelVisible = true,
+      isCompactLayout = false,
       rightDockTab = OcptEditorRightDockTab.preview,
       lastRightDockTab = OcptEditorRightDockTab.preview,
       autoClosedRightDockTab = null,
@@ -360,6 +367,7 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
     bool? hasSaveError,
     int? currentLine,
     bool? isScenePanelVisible,
+    bool? isCompactLayout,
     OcptEditorRightDockTab? rightDockTab,
     bool forceRightDockTabValue = false,
     OcptEditorRightDockTab? lastRightDockTab,
@@ -412,6 +420,7 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
     hasSaveError: hasSaveError ?? this.hasSaveError,
     currentLine: currentLine ?? this.currentLine,
     isScenePanelVisible: isScenePanelVisible ?? this.isScenePanelVisible,
+    isCompactLayout: isCompactLayout ?? this.isCompactLayout,
     rightDockTab: rightDockTab ?? (forceRightDockTabValue ? null : this.rightDockTab),
     lastRightDockTab: lastRightDockTab ?? this.lastRightDockTab,
     autoClosedRightDockTab:
@@ -508,6 +517,10 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
     projectPackagePendingExportTarget: projectPackagePendingExportTarget,
     forceProjectPackagePendingExportTargetValue: forceProjectPackagePendingExportTargetValue,
   );
+
+  /// Copy this state with [title] as the name of the project, and everything else untouched.
+  @override
+  OcptEditorState copyWithTitle({required String title}) => copyWith(title: title);
 
   /// Copy this state as loaded when no project is open: the document and the display preferences
   /// read, no version previewed, and the reload epoch moved with the cause
@@ -653,6 +666,20 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
   OcptEditorState copyWithRightDockClosed() =>
       copyWith(forceRightDockTabValue: true, forceAutoClosedRightDockTabValue: true);
 
+  /// Copy this state knowing whether the window is at a compact width, [isCompactLayout].
+  OcptEditorState copyWithCompactLayout({required bool isCompactLayout}) =>
+      copyWith(isCompactLayout: isCompactLayout);
+
+  /// Copy this state with the right dock closed for want of width, remembering [tab] as the one to
+  /// reopen on; the last tab selected is left as it was.
+  OcptEditorState copyWithRightDockHiddenByWidth({required OcptEditorRightDockTab tab}) =>
+      copyWith(forceRightDockTabValue: true, autoClosedRightDockTab: tab);
+
+  /// Copy this state with the right dock reopened on [tab] now that there is width again, and the
+  /// tab it was auto-closed from forgotten.
+  OcptEditorState copyWithRightDockRestoredByWidth({required OcptEditorRightDockTab tab}) =>
+      copyWith(rightDockTab: tab, forceAutoClosedRightDockTabValue: true);
+
   /// Copy this state with the right dock reopened on [rightDockTab], and the tab it was
   /// auto-closed from forgotten.
   OcptEditorState copyWithRightDockReopened({required OcptEditorRightDockTab? rightDockTab}) =>
@@ -766,6 +793,7 @@ class OcptEditorState extends BlocStateForMixin<OcptEditorState>
     hasSaveError,
     currentLine,
     isScenePanelVisible,
+    isCompactLayout,
     rightDockTab,
     lastRightDockTab,
     autoClosedRightDockTab,

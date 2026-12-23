@@ -8,7 +8,8 @@ SPDX-License-Identifier: Apache-2.0
 
 ## Status
 
-Proposed
+Proposed. Amended by [0043](0043-files-travel-through-the-relay-as-blobs.md): the relay also
+stores opaque files under the SHA-256 of their bytes, on four routes of their own.
 
 ## Context
 

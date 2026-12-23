@@ -4,6 +4,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/models/ocpt_specific_colors.dart';
 
@@ -213,5 +214,64 @@ void main() {
 
       expect(scaledRadius, identityRadius! * 2);
     });
+  });
+  group('the on-set theme centres the label of a small control', () {
+    for (final metrics in [OcptOnSetMetrics.pointer, OcptOnSetMetrics.touch]) {
+      testWidgets('a chip and a segment are ${metrics.small} high, their label centred', (
+        tester,
+      ) async {
+        Widget probe(Widget child, String key, {required bool isBoxed}) => Padding(
+          padding: const EdgeInsets.all(4),
+          child: isBoxed
+              ? SizedBox(key: Key(key), height: metrics.small, child: child)
+              : KeyedSubtree(key: Key(key), child: child),
+        );
+        final controls = <String, Widget>{
+          'input': InputChip(
+            visualDensity: ocpt_theme.ocptOnSetSmallDensity(metrics),
+            label: const Text('input'),
+            onDeleted: () {},
+          ),
+          'choice': ChoiceChip(
+            visualDensity: ocpt_theme.ocptOnSetSmallDensity(metrics),
+            label: const Text('choice'),
+            selected: false,
+            onSelected: (_) {},
+          ),
+          'segment': SegmentedButton<int>(
+            showSelectedIcon: false,
+            segments: const [ButtonSegment(value: 1, label: Text('segment'))],
+            selected: const {1},
+            onSelectionChanged: (_) {},
+          ),
+        };
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ocpt_theme.ocptOnSetThemeOf(ocpt_theme.ocptTheme.lightThemeData!, metrics),
+            home: Scaffold(
+              body: Wrap(
+                children: [
+                  for (final entry in controls.entries) ...[
+                    probe(entry.value, 'boxed ${entry.key}', isBoxed: true),
+                    probe(entry.value, 'free ${entry.key}', isBoxed: false),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+
+        for (final name in controls.keys) {
+          for (final key in ['boxed $name', 'free $name']) {
+            final outer = tester.getRect(find.byKey(Key(key)));
+            final label = tester.getRect(
+              find.descendant(of: find.byKey(Key(key)), matching: find.text(name)),
+            );
+            expect(outer.height, metrics.small, reason: key);
+            expect(label.center.dy, closeTo(outer.center.dy, 0.5), reason: key);
+          }
+        }
+      });
+    }
   });
 }

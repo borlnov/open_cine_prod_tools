@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/models/ocpt_project_package_manifest.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_notice.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_target.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_share_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_project_package_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_package_events.dart';
 import 'package:path/path.dart' as p;
@@ -291,8 +292,9 @@ mixin MixinOcptProjectPackageBloc<S extends MixinOcptProjectPackageState<S>> on 
   /// for every other export on mobile.
   ///
   /// No `sharePositionOrigin` is passed: Android needs none, and anchoring the popover this opens
-  /// as on an iPad is a concern this export does not resolve yet. A dismissed share sheet is a
-  /// silent no-op, exactly as a cancelled save dialog is on desktop — the user closed something
+  /// as on an iPad is a concern this export does not resolve yet. A share that could not be shown
+  /// emits [OcptProjectPackageNoticeKind.exportFailed], and a dismissed share sheet is a silent
+  /// no-op, exactly as a cancelled save dialog is on desktop — the user closed something
   /// they opened themselves.
   Future<void> _writeAndSharePackage(
     Emitter<S> emitter, {
@@ -309,9 +311,16 @@ mixin MixinOcptProjectPackageBloc<S extends MixinOcptProjectPackageState<S>> on 
       return;
     }
 
-    final wasShared = await exportManager.shareService.shareFiles(paths: [report.packagePath]);
-    if (!wasShared) {
+    final status = await exportManager.shareService.shareFiles(paths: [report.packagePath]);
+    if (status == OcptShareStatus.dismissed) {
       // The user dismissed the share sheet.
+      return;
+    }
+    if (status == OcptShareStatus.failed) {
+      _emitNotice(
+        emitter,
+        const OcptProjectPackageNotice(kind: OcptProjectPackageNoticeKind.exportFailed),
+      );
       return;
     }
 

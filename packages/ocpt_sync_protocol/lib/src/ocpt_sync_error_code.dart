@@ -22,4 +22,13 @@ enum OcptSyncErrorCode {
 
   /// The request declares a protocol or snapshot format newer than this relay knows how to read.
   unsupportedFormat,
+
+  /// A blob upload is larger than the relay's per-blob cap.
+  payloadTooLarge,
+
+  /// The request names a blob the project does not hold.
+  unknownBlob,
+
+  /// Storing the blob would take the project past the relay's per-project blob quota.
+  quotaExceeded,
 }

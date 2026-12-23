@@ -40,6 +40,15 @@ const permanentServiceExceptions = <String, String>{
   'catch:OcptBreakdownService.createSetAndTag':
       'Throws a private refusal inside the transaction to roll it back and catches it in the same '
       'method: it never reaches the caller.',
+  'catch:OcptOnSetPhotoEncoder.encode':
+      'Answers null for a picture that cannot be decoded or that fails in its isolate, which the '
+      'photos bloc turns into a refusal notice; it reads and writes no row.',
+  'catch:_decodeOrNull':
+      'Answers null for bytes a decoder throws on, which the encoder turns into a refusal; it '
+      'reads and writes no row.',
+  'catch:OcptPlatformOnSetPhotoPicker.pick':
+      'Answers a failed pick for a platform plugin that threw, which the photos bloc turns into a '
+      'notice; it reads and writes no row.',
   'catch:OcptProjectVersionsService.restoreVersion':
       'Answers its own restore status, which tells a failed write from a refused restore.',
   'catch:OcptProjectPackageService.readPackage':
@@ -52,6 +61,10 @@ const permanentServiceExceptions = <String, String>{
       'Reads a JSON file that may not be one: a manifest that cannot be parsed is not a manifest.',
   'catch:OcptProjectPackageService._deleteQuietly':
       'Runs in a finally, where raising would hide what actually went wrong.',
+  'catch:OcptProjectPackageDestinationOps.plan':
+      'Part of readPackage: a destination folder that cannot be listed answers its ioError status.',
+  'catch:OcptProjectPackageDestinationOps.removeWritten':
+      'Runs when an import already failed, where raising would hide what actually went wrong.',
   'catch:OcptProjectPackageService.scanAssets':
       'Reads a project file with sqlite3 directly, not through a project database: a file that '
       'cannot be read as a project answers null.',

@@ -11,6 +11,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_file_compatibility_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_name_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_project_info_table.dart';
@@ -123,6 +124,7 @@ abstract final class OcptProjectOpenOps {
     required OcptPropertiesManager propertiesManager,
     required OcptProjectFileCompatibilityService projectFileCompatibilityService,
     required OcptScreenplayService screenplayService,
+    required OcptProjectNameService projectNameService,
     required OcptProjectFileCompatibility Function({required String filePath}) probeProjectFile,
     required void Function(OcptOpenProjectModel project) onOpened,
     required Future<OcptDatabaseOutcome> Function() closeCurrentProject,
@@ -139,6 +141,7 @@ abstract final class OcptProjectOpenOps {
         propertiesManager: propertiesManager,
         projectFileCompatibilityService: projectFileCompatibilityService,
         screenplayService: screenplayService,
+        projectNameService: projectNameService,
         probeProjectFile: probeProjectFile,
         onDatabaseOpened: (opened) => database = opened,
         onOpened: onOpened,
@@ -256,6 +259,7 @@ abstract final class OcptProjectOpenOps {
     required OcptPropertiesManager propertiesManager,
     required OcptProjectFileCompatibilityService projectFileCompatibilityService,
     required OcptScreenplayService screenplayService,
+    required OcptProjectNameService projectNameService,
     required OcptProjectFileCompatibility Function({required String filePath}) probeProjectFile,
     required void Function(OcptProjectDatabase database) onDatabaseOpened,
     required void Function(OcptOpenProjectModel project) onOpened,
@@ -313,9 +317,15 @@ abstract final class OcptProjectOpenOps {
           .write(OcptProjectInfoTableCompanion(migratedByAppVersion: Value(appVersion)));
     }
 
+    final nameRead = await projectNameService.loadName(database: database);
+    if (nameRead.isError || nameRead.value == null) {
+      return _failedOpening(database: database, failure: nameRead);
+    }
+
+    final projectName = nameRead.value!;
     final project = OcptOpenProjectModel(
       path: filePath,
-      name: info.name,
+      name: projectName,
       primaryScreenplayId: screenplay.id,
       database: database,
     );
@@ -338,7 +348,7 @@ abstract final class OcptProjectOpenOps {
     await propertiesManager.addRecentProject(
       OcptRecentProjectModel(
         path: filePath,
-        name: info.name,
+        name: projectName,
         lastOpenedAt: DateTime.now(),
         episodeCount: episodeCount,
       ),

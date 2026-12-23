@@ -48,6 +48,7 @@ const callSheetLabels = OcptCallSheetLabels(
   directorLine: "",
   versionLabel: "Version",
   dayTagPrefix: "D",
+  soundOnlyWord: "Sound only",
   dayNumberLabel: "Day",
   recipientsSectionTitle: "Recipients",
   namedRecipientLabel: "For",
@@ -103,6 +104,8 @@ const shootingPlanLabels = OcptShootingPlanLabels(
   directorLine: "",
   versionLabel: "Version",
   dayTagPrefix: "D",
+  soundOnlyWord: "Sound only",
+  soundOnlyKindLabels: {},
   locationsGridTitle: "Locations",
   sequencesGridTitle: "Sequences",
   peopleGridTitle: "Crew and cast",
@@ -157,6 +160,7 @@ const shootingPlanXlsxLabels = OcptShootingPlanXlsxLabels(
   elementsRowHeader: "Element",
   chronologyColumnHeaders: {},
   dayTagPrefix: "D",
+  soundOnlyWord: "Sound only",
   presenceMark: "x",
   peopleLabel: "People",
   sequenceRowPrefix: "Seq.",
@@ -237,6 +241,10 @@ class FakeScheduleExportManager extends OcptExportManager {
 
   /// The path [exportOneLineSchedule] returns, or null to simulate a cancelled save dialog.
   final String? oneLineScheduleResult;
+
+  /// Whether the exports answer [OcptExportFailed], as the write funnel does when the file cannot
+  /// be written. Set by a test before it dispatches.
+  bool returnsFailedOutcome = false;
 
   /// Whether [exportGeneralCallSheets] throws, to exercise the bloc's export-failed path.
   final bool generalCallSheetsFails;
@@ -387,6 +395,10 @@ class FakeScheduleExportManager extends OcptExportManager {
   }) async {
     lastShootingPlanDayIds = dayIds;
 
+    if (returnsFailedOutcome) {
+      return const OcptExportFailed();
+    }
+
     if (shootingPlanFails) {
       throw StateError("shooting plan export intentionally failed for the test");
     }
@@ -479,6 +491,10 @@ class FakeScheduleExportManager extends OcptExportManager {
     lastSidesSourceTextsByScreenplayId = {
       for (final pair in documents) pair.screenplayId: pair.document.sourceText,
     };
+
+    if (returnsFailedOutcome) {
+      return const OcptExportFailed();
+    }
 
     if (sidesFails) {
       throw StateError("sides export intentionally failed for the test");

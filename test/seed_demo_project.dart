@@ -274,6 +274,7 @@ void main() {
       database: database,
       harbourId: harbourId,
       pierSetId: pierSetId,
+      projectFilePath: path,
       roleIdByName: roleIdByName,
       sceneIds: sceneIds,
       scheduleService: scheduleService,

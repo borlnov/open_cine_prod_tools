@@ -543,4 +543,41 @@ void main() {
       );
     });
   });
+
+  testWidgets("keeps the header of the shots to place whole in a dock at its narrowest, with "
+      "nothing left to place", (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale("en", "GB"),
+        localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
+        supportedLocales: Tr.delegate.supportedLocales,
+        home: Scaffold(
+          body: SizedBox(
+            width: 180,
+            height: 700,
+            child: OcptScheduleLeftDock(
+              days: const [],
+              selectedDayId: null,
+              blockCountByDayId: const {},
+              firstLocationByDayId: const {},
+              alertsOfDay: (dayId) => const [],
+              onDaySelected: (_) {},
+              onDayCreated: (_) {},
+              onDayDateChangeRequested: (_, _) {},
+              onDayDuplicationRequested: (_, _) {},
+              onDayDeletionRequested: (_) {},
+              unplacedGroups: const [],
+              episodes: const [],
+              storyboardThumbnailPathByShotId: const {},
+              selectedShotId: null,
+              onShotSelected: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
 }

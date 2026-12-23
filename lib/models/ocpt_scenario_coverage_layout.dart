@@ -205,8 +205,9 @@ class OcptScenarioCoverageLayout extends Equatable {
     final resolved = <_ResolvedRange>[];
 
     for (final sequence in snapshot.sequences) {
-      for (var rank = 0; rank < sequence.shots.length; rank++) {
-        final shot = sequence.shots[rank];
+      final imageShots = sequence.imageShots;
+      for (var rank = 0; rank < imageShots.length; rank++) {
+        final shot = imageShots[rank];
         for (final range in shot.coverageRanges) {
           final scene = scenesById[range.sceneId];
           if (scene == null) {
@@ -600,20 +601,21 @@ class OcptScenarioCoverageLayout extends Equatable {
     return result;
   }
 
-  /// Get the legend page's rows: every shot of [snapshot], in sequence then rank order, orphan
+  /// Get the legend page's rows: every image shot of [snapshot] (a planned sound-only take has no
+  /// camera and covers no text), in sequence then rank order, orphan
   /// shots
   /// included — an orphan draws no bar, but it is still a shot the reader may be looking for.
   static List<OcptCoverageLegendEntry> _legendOf(OcptShotListSnapshot snapshot) => [
     for (final sequence in snapshot.sequences)
-      for (var rank = 0; rank < sequence.shots.length; rank++)
+      for (final (rank, shot) in sequence.imageShots.indexed)
         OcptCoverageLegendEntry(
-          shotId: sequence.shots[rank].id,
+          shotId: shot.id,
           sequenceId: sequence.id,
           colorIndex: rank,
-          label: labelOf(sequence.shots[rank]),
-          shotSize: sequence.shots[rank].shotSize,
-          framing: sequence.shots[rank].framing,
-          cameraMove: sequence.shots[rank].cameraMove,
+          label: labelOf(shot),
+          shotSize: shot.shotSize,
+          framing: shot.framing,
+          cameraMove: shot.cameraMove,
         ),
   ];
 

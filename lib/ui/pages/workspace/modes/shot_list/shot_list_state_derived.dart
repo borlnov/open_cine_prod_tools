@@ -117,16 +117,24 @@ extension OcptShotListStateDerivedExtension on OcptShotListState {
     return sequence.shots.fold(0, (total, shot) => total + panelsOfShot(shot.id).length);
   }
 
-  /// Get the total number of shots across every sequence, orphan group included.
+  /// Get the total number of image shots across every sequence, orphan group included: the planned
+  /// sound-only takes are counted apart (`OcptShotListSnapshot.totalSoundOnlyCount`).
   int get totalShotCount => snapshot?.totalShotCount ?? 0;
+
+  /// Get the number of rows the shot list holds, planned sound-only takes included: what the
+  /// workbook export prints.
+  int get totalRowCount => snapshot?.shotsById.length ?? 0;
 
   /// Get the number of sequences the shot list holds, orphan group included: the status bar's first
   /// counter.
   int get sequenceCount => sequences.length;
 
-  /// Get the number of shots already filmed across every sequence, orphan group included.
+  /// Get the number of image shots already filmed across every sequence, orphan group included.
   int get filmedShotCount =>
-      snapshot?.shotsById.values.where((shot) => shot.status == OcptShotStatus.shot).length ?? 0;
+      snapshot?.shotsById.values
+          .where((shot) => !shot.isSoundOnly && shot.status == OcptShotStatus.shot)
+          .length ??
+      0;
 
   /// Get the number of shots currently flagged as needing checking, across every sequence.
   int get shotsToCheckCount =>
@@ -259,7 +267,8 @@ extension OcptShotListStateDerivedExtension on OcptShotListState {
       return null;
     }
 
-    final shots = sequence.shots;
+    // The neighbours feed the floor plan's onion skin: a planned sound-only take has no camera.
+    final shots = sequence.imageShots;
     final index = shots.indexWhere((shot) => shot.id == selectedShotId);
     final neighbourIndex = index + offset;
     if (index < 0 || neighbourIndex < 0 || neighbourIndex >= shots.length) {

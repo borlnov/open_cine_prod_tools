@@ -11,6 +11,7 @@ import 'package:act_global_manager/act_global_manager.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_file_selector_extension.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
@@ -137,6 +138,7 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
     on<OcptHomeRemoveRecentProjectRequestedEvent>(_onRemoveRecentProjectRequested);
     on<OcptHomeRelayHostChangedEvent>(_onRelayHostChanged);
     on<OcptHomeFileCompatibilityStatedEvent>(_onFileCompatibilityStated);
+    on<OcptHomeImportedFolderStatedEvent>(_onImportedFolderStated);
     on<OcptHomeErrorDismissedEvent>(_onErrorDismissed);
     on<OcptHomeImportScreenplayRequestedEvent>(_onImportScreenplayRequested);
     on<OcptHomeImportProjectPackageRequestedEvent>(_onImportProjectPackageRequested);
@@ -224,17 +226,18 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
     );
   }
 
-  /// Navigate to [route] (the workspace or the Partager screen, both reached with a project already
-  /// open), then reload the recent projects list once it pops back here.
+  /// Navigate to [route] (the workspace, the project settings or the Partager screen, all reached
+  /// with a project already open), then reload the recent projects list once it pops back here.
   ///
   /// The push only completes when the user leaves [route], and what they did there is exactly
   /// what this page shows: leaving the workspace closes the current project, and
   /// `OcptProjectsManager.closeCurrentProject` writes back its episode count on the way out, its
   /// entry having just been moved to the top of the list with a fresh `lastOpenedAt`; leaving the
-  /// Partager screen only pops back, the project still open behind it (its own back button, the
-  /// same as the project settings page's), so the refresh here is a no-op for it beyond keeping
-  /// the two navigation paths this method serves symmetrical. This page stays in the navigator's
-  /// stack while [route] sits on top of it, so nothing else would ever re-read any of that.
+  /// Partager screen or the project settings only pops back, the project still open behind it. A
+  /// name typed in the settings and committed as the page is left may be written after this
+  /// refresh: the subscription to the recent-projects list is what shows it then. This page stays
+  /// in the navigator's stack while [route] sits on top of it, so nothing else would ever re-read
+  /// any of that.
   ///
   /// The emitter is checked before it is used again: an app closing while [route] is on screen
   /// closes this bloc too, and emitting into a closed one throws.
@@ -301,7 +304,8 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
   }
 
   /// Open [OcptHomeOpenProjectRequestedEvent.filePath], or show an open-file dialog first if it's
-  /// null, then navigate to the editor.
+  /// null, then navigate to the editor, or to [OcptHomeOpenProjectRequestedEvent.destination] when
+  /// it names another screen (a project card's own "Project settings").
   ///
   /// Every project file this page opens goes through the compatibility gate first, the picked one
   /// and the tapped card alike: a file from another build stops here, and what the probe found is
@@ -312,11 +316,21 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
     OcptHomeOpenProjectRequestedEvent event,
     Emitter<OcptHomeState> emitter,
   ) async {
-    emitter(state.copyWithBusy());
+    // An answered migration question opens the very project it was asked about, which keeps the
+    // folder its import named and the screen it was going to; any other open forgets them.
+    final destination =
+        event.destination ?? (event.allowMigration ? state.openDestination : OcptRoute.workspace);
+    emitter(
+      state.copyWithOpening(
+        importedFolder:
+            event.importedFolder ?? (event.allowMigration ? state.importedFolder : null),
+        destination: destination,
+      ),
+    );
 
     var filePath = event.filePath;
     if (filePath == null) {
-      final selection = await _fileSelectorManager.openSelector(
+      final selection = await _fileSelectorManager.openSelectorIgnoringCase(
         allowedExtensions: [OcptProjectsManager.projectFileExtension],
         label: event.fileTypeLabel,
       );
@@ -346,8 +360,8 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
     }
 
     await _refreshRecentProjects(emitter);
-    emitter(state.copyWithIdle());
-    await _pushRouteAndRefreshOnReturn(OcptRoute.workspace, emitter);
+    emitter(state.copyWithOpened());
+    await _pushRouteAndRefreshOnReturn(destination, emitter);
   }
 
   /// Open the project at [OcptHomeShareProjectRequestedEvent.filePath], then navigate to its
@@ -415,6 +429,15 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
     Emitter<OcptHomeState> emitter,
   ) async {
     emitter(state.copyWithFileCompatibilityStated());
+  }
+
+  /// State the folder an import landed in, once the dialog that stood between it and the user has
+  /// closed.
+  Future<void> _onImportedFolderStated(
+    OcptHomeImportedFolderStatedEvent event,
+    Emitter<OcptHomeState> emitter,
+  ) async {
+    emitter(state.copyWithImportedFolderStated());
   }
 
   /// Remove a recent project from the list and refresh it.
@@ -539,7 +562,7 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
   ) async {
     emitter(state.copyWithProjectPackageImportStarted());
 
-    final selection = await _fileSelectorManager.openSelector(
+    final selection = await _fileSelectorManager.openSelectorIgnoringCase(
       allowedExtensions: [ocptPackageFileExtension],
       label: event.packageFileTypeLabel,
     );

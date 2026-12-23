@@ -70,6 +70,8 @@ void main() {
   setUp(() async {
     await propertiesManager.editorMode.store(OcptEditorMode.styled);
     await propertiesManager.isPageSimulationEnabled.store(false);
+    // The help opens by itself the first time a mode opens: these scenarios start with it off.
+    await propertiesManager.modeHelpAutomatic.store(false);
     await propertiesManager.styledPageZoom.delete();
 
     tempDir = await Directory.systemTemp.createTemp("ocpt_editor_zoom_test_");

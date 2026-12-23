@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_day_alert_badge.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
 
 /// The strip agenda: one card per shooting day, in order, each carrying its own placed shots as
 /// chips (mock's `bandeDays`, `design.html` lines 129-168).
@@ -371,12 +372,12 @@ class _OcptScheduleStripShotChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              shot?.code ?? "",
+              shot == null ? "" : ocptShotCodeLabelOf(Tr.of(context), shot),
               style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(width: 6),
             Text(
-              shot?.shotSize ?? "",
+              shot == null ? "" : ocptShotSummaryOf(Tr.of(context), shot),
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

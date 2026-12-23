@@ -60,6 +60,7 @@ class OcptBudgetState extends BlocStateForMixin<OcptBudgetState>
   final bool isLoading;
 
   /// The title shown in the toolbar: the name of the project currently open.
+  @override
   final String title;
 
   /// The whole quote read, as last loaded from the project database (the ten CNC accounts seeded on
@@ -661,6 +662,10 @@ class OcptBudgetState extends BlocStateForMixin<OcptBudgetState>
             : this.projectPackagePendingExportTarget),
     pageSetup: pageSetup ?? this.pageSetup,
   );
+
+  /// Copy this state with [title] as the name of the project, and everything else untouched.
+  @override
+  OcptBudgetState copyWithTitle({required String title}) => copyWith(title: title);
 
   /// {@macro open_cine_prod_tools.MixinOcptProjectVersionsState.copyProjectVersionsState}
   @override

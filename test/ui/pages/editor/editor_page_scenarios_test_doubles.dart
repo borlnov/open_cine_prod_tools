@@ -360,6 +360,9 @@ class EditorScenarioHarness {
   /// centre) and spell-checking off, which a scenario about it switches on for itself.
   Future<void> setUp() async {
     await propertiesManager.deleteAll();
+    // The help opens by itself the first time a mode opens: a scenario that is not about it starts
+    // with it off.
+    await propertiesManager.modeHelpAutomatic.store(false);
     await propertiesManager.editorMode.store(OcptEditorMode.raw);
     await propertiesManager.isPageSimulationEnabled.store(false);
     await propertiesManager.spellCheckVisible.store(false);

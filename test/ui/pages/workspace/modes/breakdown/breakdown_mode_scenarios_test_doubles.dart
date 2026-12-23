@@ -330,6 +330,9 @@ class BreakdownScenarioHarness {
       OcptWorkspaceDock.rightDefaultFraction,
     );
     await propertiesManager.breakdownLastRightDockTab.store(OcptBreakdownRightDockTab.inspector);
+    // The help opens by itself the first time a mode opens: these scenarios start with it off.
+    await propertiesManager.modeHelpAutomatic.store(false);
+    await propertiesManager.modeHelpSeenModes.delete();
 
     exportManager.reset();
     routerManager

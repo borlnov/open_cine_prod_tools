@@ -55,3 +55,27 @@ departure are read.
 **Day Out of Days** — the cast schedule across the whole shoot, one row per role.
 
 **Mise en scène** — in the shot list, the directing notes attached to a shot.
+
+**Take** — one attempt at a shot, numbered, timed and judged on set. See [On set](../modes/on-set.md).
+
+**Verdict** — the script supervisor's judgement of a take: **Good**, **Partly** or **No good**. A recording
+device's own opinion never changes it.
+
+**Circled take** — the take the director keeps for the edit; its number is ringed in the log and
+on the report.
+
+**Reel** — the number a camera writes into its file names (`A003`), or the day folder of a
+recorder (`261209`). It is never reused.
+
+**Verified number** — a file number the crew has confirmed; until then it is shown dashed, *to
+check*.
+
+**MOS** — a take shot without sound; the app says **MOS (no sound)**.
+
+**Sound-only take (wild track)** — a recording with no picture: lines, ambience, room tone or an
+effect.
+
+**Continuity** — what must match from one shot to the next (costume, props, set dressing, axis and
+eyelines…). On set, each note or photo about it has a topic.
+
+**Script supervisor's report** — the PDF of every take of the shoot, day by day.

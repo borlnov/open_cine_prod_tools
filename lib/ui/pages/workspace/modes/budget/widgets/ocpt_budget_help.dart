@@ -25,6 +25,12 @@ import 'package:open_cine_prod_tools/types/ocpt_budget_view.dart';
 /// `OcptBudgetLogistics` (`docs/architecture/budget.md`), it carries no `isReadOnly` flag at all,
 /// and is offered identically under a previewed version.
 ///
+/// **Its first control is the button that opens the help pages of the whole mode** (the four pages
+/// that open by themselves the first time): this tab is where the mode asks for them again, since
+/// the mode adds no entry of its own to the `⋮` menu, where the other modes put theirs. The button
+/// is offered under a previewed version too, the pages only reading, and is left out where
+/// [onModeHelpRequested] is null.
+///
 /// **[view] and [toolsView] together answer every question this file asks**, the mode's six routes
 /// being a chip and, under `Tools`, one of the drawer's own three pages. Each route's own strings
 /// are keyed on the route rather than on the widget drawing it — `budgetHelpExpenses…`,
@@ -39,8 +45,17 @@ class OcptBudgetHelp extends StatelessWidget {
   /// [OcptBudgetView.tools] — read even while it is not, but then ignored by every switch below.
   final OcptBudgetToolsView toolsView;
 
+  /// Called when the reader asks for the help pages of the whole mode, or null to offer no such
+  /// button. The button is never withheld under a previewed version, since the pages only read.
+  final VoidCallback? onModeHelpRequested;
+
   /// Class constructor
-  const OcptBudgetHelp({super.key, required this.view, required this.toolsView});
+  const OcptBudgetHelp({
+    super.key,
+    required this.view,
+    required this.toolsView,
+    this.onModeHelpRequested,
+  });
 
   /// Build the budget help as a [SingleChildScrollView].
   @override
@@ -54,6 +69,18 @@ class OcptBudgetHelp extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (onModeHelpRequested != null) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                key: const Key("ocptBudgetHelpModeHelpButton"),
+                onPressed: onModeHelpRequested,
+                icon: const Icon(Icons.help_outline, size: 16),
+                label: Text(tr.modeHelpMenuEntry),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           if (steps.isNotEmpty) ...[
             _OcptBudgetHelpChain(
               steps: steps,

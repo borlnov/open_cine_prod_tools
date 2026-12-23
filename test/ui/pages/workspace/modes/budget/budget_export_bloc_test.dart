@@ -158,6 +158,10 @@ class _FakeBudgetExportManager extends OcptExportManager {
   /// The `linkLabelByEntryId` of the last [exportBudgetCashJournalXlsx] call.
   Map<String, String>? lastCashJournalLinkLabelByEntryId;
 
+  /// Whether the exports answer [OcptExportFailed], as the write funnel does when the file cannot
+  /// be written. Set by a test before it dispatches.
+  bool returnsFailedOutcome = false;
+
   /// Class constructor
   _FakeBudgetExportManager({
     this.quoteResult,
@@ -186,6 +190,10 @@ class _FakeBudgetExportManager extends OcptExportManager {
   }) async {
     lastQuoteSnapshot = snapshot;
     lastQuoteTaxBasis = taxBasis;
+
+    if (returnsFailedOutcome) {
+      return const OcptExportFailed();
+    }
 
     if (quoteFails) {
       throw StateError("quote export intentionally failed for the test");
@@ -420,6 +428,38 @@ void main() {
       final state = await waitForState(exportBloc, (state) => state.ioNotice != null);
 
       expect(state.ioNotice?.kind, OcptBudgetIoNoticeKind.exportFailed);
+
+      await exportBloc.close();
+
+      await bloc.close();
+    });
+
+    test("raises the failed notice when the file could not be written", () async {
+      final bloc = buildBloc();
+      final exportBloc = buildExportBloc(
+        bloc,
+        exportManager: _FakeBudgetExportManager()..returnsFailedOutcome = true,
+      );
+      await waitForState(bloc, (state) => !state.isLoading);
+
+      exportBloc.add(
+        const OcptBudgetQuoteExportRequestedEvent(
+          options: OcptBudgetQuoteExportOptions(
+            format: OcptPageFormat.usLetter,
+            margins: FountainPageMargins.standard(),
+            includeTitlePage: true,
+            taxBasis: OcptBudgetTaxBasis.includingTax,
+          ),
+          labels: _quoteLabels,
+          elementNameById: {},
+          fileTypeLabel: "PDF document",
+        ),
+      );
+      await waitForState(exportBloc, (state) => state.ioNotice != null);
+      // Let any later notice land: the failure must be the last one told.
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(exportBloc.state.ioNotice?.kind, OcptBudgetIoNoticeKind.exportFailed);
 
       await exportBloc.close();
 

@@ -5,6 +5,7 @@
 import 'dart:io';
 
 import 'package:act_dart_result/act_dart_result.dart';
+import 'package:act_dart_utility/act_dart_utility.dart';
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,6 +56,13 @@ class _StubFileSelectorManager extends FileSelectorManager {
   }) async {
     final pickedPath = this.pickedPath;
     if (pickedPath == null) {
+      return const ResultWithBoolStatus(status: BoolResultStatus.error);
+    }
+
+    // Like the real manager, which compares the extension to the allowed ones case-sensitively
+    // unless it is told not to.
+    if (strictOnExtensions &&
+        !allowedExtensions.contains(PathUtility.extensionWithoutDot(pickedPath))) {
       return const ResultWithBoolStatus(status: BoolResultStatus.error);
     }
 
@@ -565,6 +573,27 @@ void main() {
 
       locationsBloc.add(OcptResourcesLocationAvailabilityRemovedEvent(id: windowId));
       await waitForState(bloc, (state) => state.selectedLocation!.availabilities.isEmpty);
+
+      await closeAll(locationsBloc, bloc);
+    });
+
+    test("picking a photo written with an upper-case extension references it", () async {
+      final bloc = buildBloc();
+      final locationsBloc = buildLocations(
+        bloc,
+        fileSelectorManager: const _StubFileSelectorManager(pickedPath: "/photos/P1050262.JPG"),
+      );
+      await waitForState(bloc, (state) => !state.isLoading);
+      final locationId = await createLocation(bloc, locationsBloc);
+
+      locationsBloc.add(
+        OcptResourcesLocationPhotoAddRequestedEvent(
+          locationId: locationId,
+          fileTypeLabel: "Images",
+        ),
+      );
+      final state = await waitForState(bloc, (state) => state.selectedLocation!.photos.isNotEmpty);
+      expect(state.selectedLocation!.photos.single.path, "/photos/P1050262.JPG");
 
       await closeAll(locationsBloc, bloc);
     });

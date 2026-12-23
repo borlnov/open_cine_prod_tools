@@ -119,6 +119,8 @@ class OcptShotListInspectorBloc
     on<OcptShotListShotFieldChangedEvent>(_onShotFieldChanged);
     on<OcptShotListInspectorFieldEditFlushRequestedEvent>(_onFieldEditFlushRequested);
     on<OcptShotListShotDifficultyChangedEvent>(_onShotDifficultyChanged);
+    on<OcptShotListShotMosChangedEvent>(_onShotMosChanged);
+    on<OcptShotListSoundOnlyKindChangedEvent>(_onSoundOnlyKindChanged);
     on<OcptShotListShotCharacterToggledEvent>(_onShotCharacterToggled);
     on<OcptShotListCharacterAddRequestedEvent>(_onCharacterAddRequested);
     on<OcptShotListOrphanedRoleDeleteRequestedEvent>(_onOrphanedRoleDeleteRequested);
@@ -447,6 +449,75 @@ class OcptShotListInspectorBloc
       shotId: event.shotId,
       axis: event.axis,
       value: event.value,
+    );
+    if (written.isError) {
+      emitter(state.copyToWriteFailed());
+      return;
+    }
+
+    await modeBloc.reload({OcptShotListReloadScope.snapshot});
+  }
+
+  /// Set whether shot `event.shotId` is planned without sound to `event.isMos`, written
+  /// immediately.
+  ///
+  /// A shot without sound has no sound to rate: switching to it writes the sound difficulty at 0
+  /// in the same row write and remembers the value it had in the state, and switching back
+  /// restores that value, or leaves 0 when nothing is remembered for the shot.
+  Future<void> _onShotMosChanged(
+    OcptShotListShotMosChangedEvent event,
+    Emitter<OcptShotListInspectorState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    if (project == null) {
+      return;
+    }
+
+    final shot = modeBloc.state.snapshot?.shotsById[event.shotId];
+    final remembered = Map<String, int>.of(state.soundDifficultiesBeforeMos);
+    final Value<int> difficultySound;
+    if (event.isMos) {
+      if (shot != null && !shot.isMos) {
+        remembered[event.shotId] = shot.difficultySound;
+      }
+      difficultySound = const Value(0);
+    } else if (shot != null && !shot.isMos) {
+      // Already with sound: nothing to restore, and its rating stays what it is.
+      difficultySound = const Value.absent();
+    } else {
+      difficultySound = Value(remembered.remove(event.shotId) ?? 0);
+    }
+
+    final written = await _shotListService.updateShot(
+      database: project.database,
+      shotId: event.shotId,
+      isMos: Value(event.isMos),
+      difficultySound: difficultySound,
+    );
+    if (written.isError) {
+      emitter(state.copyToWriteFailed());
+      return;
+    }
+
+    emitter(state.copyWithSoundDifficultiesBeforeMos(soundDifficultiesBeforeMos: remembered));
+    await modeBloc.reload({OcptShotListReloadScope.snapshot});
+  }
+
+  /// Set what the planned sound-only take `event.shotId` records to `event.kind`, written
+  /// immediately.
+  Future<void> _onSoundOnlyKindChanged(
+    OcptShotListSoundOnlyKindChangedEvent event,
+    Emitter<OcptShotListInspectorState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    if (project == null) {
+      return;
+    }
+
+    final written = await _shotListService.updateShot(
+      database: project.database,
+      shotId: event.shotId,
+      soundOnlyKind: Value(event.kind),
     );
     if (written.isError) {
       emitter(state.copyToWriteFailed());

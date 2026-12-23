@@ -467,6 +467,11 @@ const List<OcptCrewPosition> ocptCrewPositions = [
     department: OcptCrewDepartment.postProduction,
   ),
   OcptCrewPosition(
+    id: 'colourist',
+    labelKey: 'resourcesCrewPositionColourist',
+    department: OcptCrewDepartment.postProduction,
+  ),
+  OcptCrewPosition(
     id: 'supervisingSoundEditor',
     labelKey: 'resourcesCrewPositionSupervisingSoundEditor',
     department: OcptCrewDepartment.postProduction,

@@ -23,6 +23,7 @@ import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/editor_right_dock_transition.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_editor_title_page_entries.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_mode_bloc.dart';
@@ -179,6 +180,9 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
     on<OcptEditorScenePanelToggledEvent>(_onScenePanelToggled);
     on<OcptEditorRightDockTabSelectedEvent>(_onRightDockTabSelected);
     on<OcptEditorRightDockToggledEvent>(_onRightDockToggled);
+    on<OcptEditorCompactLayoutChangedEvent>(_onCompactLayoutChanged);
+    on<OcptEditorRightDockHiddenByWidthEvent>(_onRightDockHiddenByWidth);
+    on<OcptEditorRightDockRestoredByWidthEvent>(_onRightDockRestoredByWidth);
     on<OcptEditorRightDockClosedEvent>(_onRightDockClosed);
     on<OcptEditorDockFractionsChangedEvent>(_onDockFractionsChanged);
     on<OcptEditorDockLayoutResetEvent>(_onDockLayoutReset);
@@ -311,15 +315,16 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
     final previewedVersion = project?.previewedVersion;
 
     // Applies the same raw/styled right-dock transition the mode toggle itself applies (see
-    // `_rightDockTransitionFor`), now that the persisted mode is known: e.g. an editor that was
-    // left in styled mode last session starts with its (session-local, always-preview-by-default)
-    // dock already closed and remembered, rather than briefly showing a preview tab that mode
-    // immediately forbids.
-    final dockTabTransition = _rightDockTransitionFor(
+    // `OcptEditorRightDockTransition`), now that the persisted mode is known: e.g. an editor that
+    // was left in styled mode last session starts with its (session-local,
+    // always-preview-by-default) dock already closed and remembered, rather than briefly showing a
+    // preview tab that mode immediately forbids.
+    final dockTabTransition = OcptEditorRightDockTransition.of(
       newMode: mode,
       isReadOnly: project?.isReadOnly ?? false,
       rightDockTab: state.rightDockTab,
       autoClosedRightDockTab: state.autoClosedRightDockTab,
+      isCompactLayout: state.isCompactLayout,
     );
 
     if (project == null) {
@@ -388,60 +393,6 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
     );
 
     return true;
-  }
-
-  /// Compute how the right dock's active tab and its "auto-closed" memory should change when the
-  /// editing mode becomes [newMode], applied identically by [_onModeToggled] and by
-  /// [_load] once the persisted mode is known.
-  ///
-  /// - becoming a mode with no preview tab while that tab is active closes the dock and remembers
-  ///   it in [autoClosedRightDockTab] (decision 4: styled mode has no preview tab at all, and
-  ///   neither has a read-only preview, whose whole centre already *is* the formatted screenplay);
-  /// - becoming a mode that has one again, with the dock closed and a tab remembered, reopens it on
-  ///   that tab and forgets it;
-  /// - any other combination (the syntax tab active, the dock already closed with nothing
-  ///   remembered, switching to the mode it's already in, …) is left untouched — in particular,
-  ///   this never touches a dock the user closed by hand (which never leaves anything in
-  ///   [autoClosedRightDockTab] to restore, since every explicit close/tab-selection clears it).
-  ({
-    OcptEditorRightDockTab? rightDockTab,
-    bool forceRightDockTabValue,
-    OcptEditorRightDockTab? autoClosedRightDockTab,
-    bool forceAutoClosedRightDockTabValue,
-  })
-  _rightDockTransitionFor({
-    required OcptEditorMode newMode,
-    required bool isReadOnly,
-    required OcptEditorRightDockTab? rightDockTab,
-    required OcptEditorRightDockTab? autoClosedRightDockTab,
-  }) {
-    final isPreviewTabAvailable = OcptEditorState.isPreviewTabAvailableFor(
-      mode: newMode,
-      isReadOnly: isReadOnly,
-    );
-
-    if (!isPreviewTabAvailable && rightDockTab == OcptEditorRightDockTab.preview) {
-      return (
-        rightDockTab: null,
-        forceRightDockTabValue: true,
-        autoClosedRightDockTab: OcptEditorRightDockTab.preview,
-        forceAutoClosedRightDockTabValue: false,
-      );
-    }
-    if (isPreviewTabAvailable && rightDockTab == null && autoClosedRightDockTab != null) {
-      return (
-        rightDockTab: autoClosedRightDockTab,
-        forceRightDockTabValue: false,
-        autoClosedRightDockTab: null,
-        forceAutoClosedRightDockTabValue: true,
-      );
-    }
-    return (
-      rightDockTab: rightDockTab,
-      forceRightDockTabValue: false,
-      autoClosedRightDockTab: autoClosedRightDockTab,
-      forceAutoClosedRightDockTabValue: false,
-    );
   }
 
   /// Store the edited text, mark it dirty, and restart the parse and autosave debounces.
@@ -619,11 +570,12 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
   /// on [OcptEditorState.lastRightDockTab], and clears
   /// [OcptEditorState.autoClosedRightDockTab] since this is an explicit user action.
   ///
-  /// Reopening applies the same rule on the remembered tab as [_rightDockTransitionFor] does on a
-  /// mode switch: the styled mode and a version's read-only preview both have no preview tab at
-  /// all, so a remembered preview tab falls back to the syntax guide there rather than reopening a
-  /// dock with nothing to show. The memory itself is left untouched, so going back to raw mode (or
-  /// leaving the preview) still brings the preview back.
+  /// Reopening applies the same rule on the remembered tab as
+  /// [OcptEditorRightDockTransition] does on a mode switch: the styled mode and a version's
+  /// read-only preview both have no preview tab at all, so a remembered preview tab falls back to
+  /// the syntax guide there rather than reopening a dock with nothing to show. The memory itself
+  /// is left untouched, so going back to raw mode (or leaving the preview) still brings the
+  /// preview back.
   Future<void> _onRightDockToggled(
     OcptEditorRightDockToggledEvent event,
     Emitter<OcptEditorState> emitter,
@@ -641,6 +593,45 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
         rightDockTab: isPreviewForbidden ? OcptEditorRightDockTab.syntax : state.lastRightDockTab,
       ),
     );
+  }
+
+  /// Record whether the window is at a compact width, for the dock transitions that follow.
+  Future<void> _onCompactLayoutChanged(
+    OcptEditorCompactLayoutChangedEvent event,
+    Emitter<OcptEditorState> emitter,
+  ) async {
+    emitter(state.copyWithCompactLayout(isCompactLayout: event.isCompact));
+  }
+
+  /// Close the right dock because the window has no room for it, remembering the tab it showed in
+  /// [OcptEditorState.autoClosedRightDockTab] as a switch to the styled mode does the preview.
+  Future<void> _onRightDockHiddenByWidth(
+    OcptEditorRightDockHiddenByWidthEvent event,
+    Emitter<OcptEditorState> emitter,
+  ) async {
+    final tab = state.rightDockTab;
+    if (tab == null) {
+      return;
+    }
+
+    emitter(state.copyWithRightDockHiddenByWidth(tab: tab));
+  }
+
+  /// Reopen the tab [_onRightDockHiddenByWidth] remembered, when it can be shown now. A preview
+  /// that cannot be (the styled mode, a read-only preview) keeps the dock closed and the memory.
+  Future<void> _onRightDockRestoredByWidth(
+    OcptEditorRightDockRestoredByWidthEvent event,
+    Emitter<OcptEditorState> emitter,
+  ) async {
+    final tab = state.autoClosedRightDockTab;
+    if (tab == null || state.rightDockTab != null) {
+      return;
+    }
+    if (tab == OcptEditorRightDockTab.preview && !state.isPreviewTabAvailable) {
+      return;
+    }
+
+    emitter(state.copyWithRightDockRestoredByWidth(tab: tab));
   }
 
   /// Close the right dock via its own × close button, and clear
@@ -688,7 +679,7 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
   }
 
   /// Toggle the editing mode between styled and raw, persist the new mode, and apply the
-  /// right dock's raw/styled transition (see [_rightDockTransitionFor]).
+  /// right dock's raw/styled transition (see [OcptEditorRightDockTransition]).
   ///
   /// The spell-check bloc requests a raw pass the moment raw becomes the mounted mode, see
   /// `OcptEditorSpellCheckBloc`.
@@ -699,11 +690,12 @@ class OcptEditorBloc extends BlocForMixin<OcptEditorState>
     final newMode = state.mode == OcptEditorMode.styled
         ? OcptEditorMode.raw
         : OcptEditorMode.styled;
-    final dockTabTransition = _rightDockTransitionFor(
+    final dockTabTransition = OcptEditorRightDockTransition.of(
       newMode: newMode,
       isReadOnly: state.isPreviewingVersion,
       rightDockTab: state.rightDockTab,
       autoClosedRightDockTab: state.autoClosedRightDockTab,
+      isCompactLayout: state.isCompactLayout,
     );
 
     emitter(

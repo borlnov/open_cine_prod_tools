@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:act_flutter_utility/act_flutter_utility.dart';
+import 'package:open_cine_prod_tools/types/ocpt_route.dart';
 
 /// The events handled by `OcptHomeBloc`.
 sealed class OcptHomeEvent extends BlocEventForMixin {
@@ -36,7 +37,7 @@ class OcptHomeCreateProjectRequestedEvent extends OcptHomeEvent {
   List<Object?> get props => [...super.props, name, fileTypeLabel];
 }
 
-/// Request opening a project, then navigating to the editor.
+/// Request opening a project, then navigating to the editor, or to [destination].
 ///
 /// If [filePath] is null, an open-file dialog filtered to project files is shown first to let the
 /// user pick one (the "Open…" action); otherwise [filePath] is opened directly, without a dialog
@@ -59,16 +60,36 @@ class OcptHomeOpenProjectRequestedEvent extends OcptHomeEvent {
   /// unanswered file stop rather than migrate.
   final bool allowMigration;
 
+  /// The folder a project package import landed this project in, to state once the project is
+  /// open, or null.
+  ///
+  /// The open the user answers a migration question with does not carry it again: the state does.
+  final String? importedFolder;
+
+  /// The screen to go to once the project is open, or null for the workspace.
+  ///
+  /// The open the user answers a migration question with does not carry it again: the state does.
+  final OcptRoute? destination;
+
   /// Class constructor
   const OcptHomeOpenProjectRequestedEvent({
     this.filePath,
     required this.fileTypeLabel,
     this.allowMigration = false,
+    this.importedFolder,
+    this.destination,
   });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, filePath, fileTypeLabel, allowMigration];
+  List<Object?> get props => [
+    ...super.props,
+    filePath,
+    fileTypeLabel,
+    allowMigration,
+    importedFolder,
+    destination,
+  ];
 }
 
 /// Request opening the project at [filePath], then navigating to its Partager screen
@@ -108,6 +129,14 @@ class OcptHomeJoinSharedProjectRequestedEvent extends OcptHomeEvent {
 class OcptHomeFileCompatibilityStatedEvent extends OcptHomeEvent {
   /// Class constructor
   const OcptHomeFileCompatibilityStatedEvent();
+}
+
+/// Report that the project an import landed is not going to be opened, or has been refused or
+/// failed, and that the dialog stating it is closed: the folder the import landed it in is then
+/// stated, once.
+class OcptHomeImportedFolderStatedEvent extends OcptHomeEvent {
+  /// Class constructor
+  const OcptHomeImportedFolderStatedEvent();
 }
 
 /// Report that the relay hosted on this computer changed state, [onlineProjectId] being the

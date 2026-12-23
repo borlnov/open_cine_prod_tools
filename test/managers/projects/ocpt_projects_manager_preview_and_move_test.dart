@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dar
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_version.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recent_project_model.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_move_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_preview_status.dart';
@@ -480,7 +481,7 @@ void main() {
     // `OcptProjectFileCompatibilityService.probe` had no positive schema number below the current
     // one for a test file to state (`PRAGMA user_version <= 0` reads as `unreadable`, not `older`),
     // so `older`/`migrationRequired` could not be exercised through the manager at all; now that a
-    // real schema version 2 exists, `home_bloc_recent_projects_and_import_test.dart`'s "a project
+    // real schema version 2 exists, `home_bloc_open_project_test.dart`'s "a project
     // file from another build" group is where that flow is actually driven through a bloc, and
     // `OcptProjectFileCompatibilityService`'s own tests cover the verdict in isolation, at a schema
     // number decoupled from this constant.
@@ -646,6 +647,39 @@ void main() {
         expect(screenplayText, "INT. HOUSE - DAY\n\nAction.\n");
       },
     );
+
+    test("carries the photos the project owns, and leaves a neighbour's alone", () async {
+      final oldPath = p.join(tempDir.path, "movie.ocpt");
+      final newPath = p.join(tempDir.path, "moved", "movie.ocpt");
+      await manager.createProject(name: "My Movie", filePath: oldPath);
+      final database = manager.currentProject!.database;
+      File(p.join(tempDir.path, "assets", "photo-1", "abc.jpg"))
+        ..createSync(recursive: true)
+        ..writeAsStringSync("image");
+      File(p.join(tempDir.path, "assets", "photo-1", "abc.thumb.jpg")).writeAsStringSync("thumb");
+      File(p.join(tempDir.path, "assets", "other", "xyz.jpg"))
+        ..createSync(recursive: true)
+        ..writeAsStringSync("neighbour");
+      await database
+          .into(database.ocptAssetsTable)
+          .insert(
+            OcptAssetsTableCompanion.insert(
+              id: "photo-1",
+              kind: OcptAssetKind.onSetPhoto,
+              path: "assets/photo-1/abc.jpg",
+              addedAt: DateTime.utc(2026, 2, 2),
+            ),
+          );
+
+      final result = await manager.moveCurrentProject(newFilePath: newPath);
+
+      expect(result.status, OcptProjectMoveStatus.ok);
+      final movedFolder = p.join(tempDir.path, "moved", "assets", "photo-1");
+      expect(File(p.join(movedFolder, "abc.jpg")).readAsStringSync(), "image");
+      expect(File(p.join(movedFolder, "abc.thumb.jpg")).readAsStringSync(), "thumb");
+      expect(Directory(p.join(tempDir.path, "assets", "photo-1")).existsSync(), isFalse);
+      expect(File(p.join(tempDir.path, "assets", "other", "xyz.jpg")).existsSync(), isTrue);
+    });
 
     test("updates the recent-projects entry to the new path, keeping its position", () async {
       final currentPath = p.join(tempDir.path, "movie.ocpt");

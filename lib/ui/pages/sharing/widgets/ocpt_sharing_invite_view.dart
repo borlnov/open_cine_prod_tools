@@ -73,55 +73,70 @@ class _OcptSharingInviteViewState extends State<OcptSharingInviteView> {
 
     return OcptInviteColumn(
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                RepaintBoundary(
-                  key: _qrBoundaryKey,
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    color: Colors.white,
-                    child: QrImageView(
-                      data: widget.invite.toInviteString(),
-                      size: _qrSize,
-                      eyeStyle: const QrEyeStyle(color: Colors.black),
-                      dataModuleStyle: const QrDataModuleStyle(color: Colors.black),
+        if (widget.invite.pointsAtThisMachine)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(tr.sharingHostedHereTitle, style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Text(tr.sharingHostedHereBody, style: theme.textTheme.bodyMedium),
+                ],
+              ),
+            ),
+          )
+        else
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  RepaintBoundary(
+                    key: _qrBoundaryKey,
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      color: Colors.white,
+                      child: QrImageView(
+                        data: widget.invite.toInviteString(),
+                        size: _qrSize,
+                        eyeStyle: const QrEyeStyle(color: Colors.black),
+                        dataModuleStyle: const QrDataModuleStyle(color: Colors.black),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(tr.sharingInviteCardTitle, style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 8),
-                      Text(tr.sharingInviteCardBody, style: theme.textTheme.bodyMedium),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          OutlinedButton(
-                            onPressed: _onSaveQrPressed,
-                            child: Text(tr.sharingSaveQrAction),
-                          ),
-                          OutlinedButton(
-                            onPressed: () => _copyToClipboard(widget.invite.toInviteString()),
-                            child: Text(tr.sharingCopyInviteLinkAction),
-                          ),
-                        ],
-                      ),
-                    ],
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(tr.sharingInviteCardTitle, style: theme.textTheme.titleMedium),
+                        const SizedBox(height: 8),
+                        Text(tr.sharingInviteCardBody, style: theme.textTheme.bodyMedium),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            OutlinedButton(
+                              onPressed: _onSaveQrPressed,
+                              child: Text(tr.sharingSaveQrAction),
+                            ),
+                            OutlinedButton(
+                              onPressed: () => _copyToClipboard(widget.invite.toInviteString()),
+                              child: Text(tr.sharingCopyInviteLinkAction),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
         const SizedBox(height: 16),
         Card(
           child: Padding(

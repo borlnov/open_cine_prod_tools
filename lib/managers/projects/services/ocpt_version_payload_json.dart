@@ -7,6 +7,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_bud
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_json_keys.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_json_production_keys.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_json_reader.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_on_set_json.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_resources_json.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_schedule_json.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_shot_list_json.dart';
@@ -330,6 +331,100 @@ abstract final class OcptVersionPayloadJson {
                 OcptVersionJsonProductionKeys.floorPlanArrowsKey,
               ))
                 OcptVersionShotListJson.floorPlanArrowFromJson(row),
+            ],
+      takes: payloadFormat < 5
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.takesKey,
+              ))
+                OcptVersionOnSetJson.takeFromJson(row),
+            ],
+      recordingDevices: payloadFormat < 5
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.recordingDevicesKey,
+              ))
+                OcptVersionOnSetJson.recordingDeviceFromJson(row),
+            ],
+      recordingInputs: payloadFormat < 5
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.recordingInputsKey,
+              ))
+                OcptVersionOnSetJson.recordingInputFromJson(row),
+            ],
+      // These two tables joined format 5 while it was still open: a payload of that format written
+      // before them holds neither key, and reads as no card and the option off.
+      mediaCards:
+          payloadFormat < 5 || !json.containsKey(OcptVersionJsonProductionKeys.mediaCardsKey)
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.mediaCardsKey,
+              ))
+                OcptVersionOnSetJson.mediaCardFromJson(row),
+            ],
+      onSetSettings:
+          payloadFormat < 5 || !json.containsKey(OcptVersionJsonProductionKeys.onSetSettingsKey)
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.onSetSettingsKey,
+              ))
+                OcptVersionOnSetJson.onSetSettingsFromJson(row),
+            ],
+      mediaLoads: payloadFormat < 5
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.mediaLoadsKey,
+              ))
+                OcptVersionOnSetJson.mediaLoadFromJson(row),
+            ],
+      takeMedia: payloadFormat < 5
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.takeMediaKey,
+              ))
+                OcptVersionOnSetJson.takeMediaFromJson(row),
+            ],
+      takeScenes: payloadFormat < 5
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.takeScenesKey,
+              ))
+                OcptVersionOnSetJson.takeSceneFromJson(row),
+            ],
+      takeTags: payloadFormat < 5
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.takeTagsKey,
+              ))
+                OcptVersionOnSetJson.takeTagFromJson(row),
+            ],
+      onSetNotes: payloadFormat < 5
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.onSetNotesKey,
+              ))
+                OcptVersionOnSetJson.onSetNoteFromJson(row),
             ],
       rowFieldVersions: [
         for (final row in OcptVersionJsonReader.readRows(

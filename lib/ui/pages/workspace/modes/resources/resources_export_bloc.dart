@@ -88,7 +88,7 @@ class OcptResourcesExportBloc
       // The user cancelled the save dialog (a null outcome): nothing is reported.
       if (outcome != null) {
         if (outcome is OcptExportFailed) {
-          // The manager already logged why the workbook could not be built.
+          // The manager already logged why the file could not be built or written.
           emitter(
             state.copyWithIoNotice(
               ioNotice: const OcptResourcesIoNotice(
@@ -152,7 +152,16 @@ class OcptResourcesExportBloc
         shareAnchor: event.shareAnchor,
       );
       // The user cancelled the save dialog (a null outcome): nothing is reported.
-      if (outcome != null) {
+      if (outcome is OcptExportFailed) {
+        // The write itself failed (already logged), which is not a cancellation.
+        emitter(
+          state.copyWithIoNotice(
+            ioNotice: const OcptResourcesIoNotice(
+              kind: OcptResourcesIoNoticeKind.contactListExportFailed,
+            ),
+          ),
+        );
+      } else if (outcome != null) {
         emitter(
           state.copyWithIoNotice(
             ioNotice: OcptResourcesIoNotice(

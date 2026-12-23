@@ -14,7 +14,7 @@ import 'package:shelf_router/shelf_router.dart' as shelf_router;
 import 'package:shelf_web_socket/shelf_web_socket.dart' as shelf_web_socket;
 import 'package:web_socket_channel/web_socket_channel.dart';
 
-/// The relay's HTTP surface over an [OcptRelayStore]: the five routes a replica's
+/// The relay's HTTP surface over an [OcptRelayStore]: the routes a replica's
 /// `OcptRemoteStorage` transport speaks against, each behind a bearer-token check. This class only
 /// assembles [handler] — `bin/ocpt_sync_relay.dart` is what serves it over a real socket, built on
 /// `buildRelayServerFromEnvironment`.
@@ -53,6 +53,23 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 ///   as it moves a changeset payload, and never looks inside it. The subscriber set behind this is
 ///   in-memory and per server process ([_eventSubscribersByProject]): fine for the one relay
 ///   process a project talks to, and cleared as each socket closes.
+/// - `PUT /projects/<projectId>/blobs/<blobId>` — the body is the blob's **raw bytes**, not JSON.
+///   `<blobId>` must be a well-formed [OcptBlobId] and the SHA-256 of the body must equal it. The
+///   relay stops reading a body past [OcptRelayStore.maxBlobBytes], so an oversize upload is never
+///   buffered. Answers `204` with an empty body both when it stores the blob and when the project
+///   already held it (idempotent), `400` [OcptSyncErrorCode.malformed] for a malformed id or a
+///   body that does not hash to it, `413` [OcptSyncErrorCode.payloadTooLarge] over the cap and
+///   `507` [OcptSyncErrorCode.quotaExceeded] when the project's quota would be passed. A newly
+///   stored blob notifies the project's `events` subscribers like any other new work.
+/// - `GET /projects/<projectId>/blobs/<blobId>` — answers `200` with the raw bytes
+///   (`application/octet-stream`), or `404` [OcptSyncErrorCode.unknownBlob].
+/// - `HEAD /projects/<projectId>/blobs/<blobId>` — `200` with no body when the project holds the
+///   blob, `404` with no body and an `X-Ocpt-Error: unknownBlob` header when it does not, which is
+///   what tells a relay that does not hold the blob from an older one that has no such route.
+/// - `GET /projects/<projectId>/blobs` — answers `200` with the JSON list of the blob ids the
+///   project holds, as plain strings in ascending order, for reconciliation.
+///
+/// The blob routes never look inside a blob: it is bytes under an id, whatever the app keeps in it.
 ///
 /// A request this class refuses — a bad body, a bad token, an unknown project, or the rate limiter
 /// tripping — answers with the matching HTTP status and an [OcptSyncError] JSON body
@@ -104,6 +121,12 @@ class OcptRelayServer {
   /// The JSON key of `bytes`.
   static const _bytesKey = 'bytes';
 
+  /// The `X-Ocpt-Error` HTTP header, naming the [OcptSyncErrorCode] of an answer that has no body.
+  static const _errorHeader = 'X-Ocpt-Error';
+
+  /// The content type of a raw blob.
+  static const _contentTypeOctetStream = 'application/octet-stream';
+
   /// The opaque frame sent to every `events` subscriber of a project on new work. Its content is
   /// not part of the contract — a listener reacts to a frame's arrival, never to what it says —
   /// this is simply the smallest constant that does the job.
@@ -136,7 +159,7 @@ class OcptRelayServer {
   /// class's own doc comment) — a project with no subscriber has no entry here at all.
   final Map<String, Set<WebSocketChannel>> _eventSubscribersByProject;
 
-  /// Get the assembled request handler for this relay's five routes: mount it under
+  /// Get the assembled request handler for this relay's routes: mount it under
   /// `shelf_io.serve`
   /// or any other shelf adapter that supports request hijacking, which the `events` route needs
   /// for its WebSocket upgrade.
@@ -146,7 +169,11 @@ class OcptRelayServer {
       ..get('/projects/<projectId>/changesets', _getChangesets)
       ..post('/projects/<projectId>/snapshot', _postSnapshot)
       ..get('/projects/<projectId>/snapshot', _getSnapshot)
-      ..get('/projects/<projectId>/events', _getEvents);
+      ..get('/projects/<projectId>/events', _getEvents)
+      ..put('/projects/<projectId>/blobs/<blobId>', _putBlob)
+      ..head('/projects/<projectId>/blobs/<blobId>', _headBlob)
+      ..get('/projects/<projectId>/blobs/<blobId>', _getBlob)
+      ..get('/projects/<projectId>/blobs', _getBlobs);
 
     return router.call;
   }
@@ -291,6 +318,138 @@ class OcptRelayServer {
       _descriptorKey: descriptor.toJson(),
       _bytesKey: base64Encode(bytes),
     });
+  }
+
+  /// Handle `PUT /projects/<projectId>/blobs/<blobId>`: authenticate, read the raw body up to the
+  /// store's per-blob cap, check its digest against `<blobId>` and store it.
+  Future<shelf.Response> _putBlob(shelf.Request request) async {
+    final projectId = request.params['projectId']!;
+    final blobId = request.params['blobId']!;
+    final rejection = _authenticate(request, projectId: projectId, allowCreate: false);
+    if (rejection != null) {
+      return rejection;
+    }
+    if (!OcptBlobId.isValid(blobId)) {
+      return _errorResponse(400, OcptSyncErrorCode.malformed, 'bad blob id');
+    }
+
+    final bytes = await _readBodyUpTo(request, store.maxBlobBytes);
+    if (bytes == null) {
+      return _errorResponse(
+        413,
+        OcptSyncErrorCode.payloadTooLarge,
+        'a blob may not exceed ${store.maxBlobBytes} bytes',
+      );
+    }
+    if (sha256.convert(bytes).toString() != blobId) {
+      return _errorResponse(
+        400,
+        OcptSyncErrorCode.malformed,
+        'the body does not hash to the blob id it was sent under',
+      );
+    }
+
+    switch (store.putBlob(projectId, blobId, bytes)) {
+      case OcptRelayBlobPutOutcome.stored:
+        _notifyNewWork(projectId);
+        onEvent?.call('blob stored: project=$projectId bytes=${bytes.length}');
+      case OcptRelayBlobPutOutcome.alreadyHeld:
+        break;
+      case OcptRelayBlobPutOutcome.tooLarge:
+        return _errorResponse(
+          413,
+          OcptSyncErrorCode.payloadTooLarge,
+          'a blob may not exceed ${store.maxBlobBytes} bytes',
+        );
+      case OcptRelayBlobPutOutcome.quotaExceeded:
+        onEvent?.call('blob refused, quota exceeded: project=$projectId');
+
+        return _errorResponse(
+          507,
+          OcptSyncErrorCode.quotaExceeded,
+          'project $projectId has no room left for blobs',
+        );
+    }
+
+    return shelf.Response(204);
+  }
+
+  /// Handle `GET /projects/<projectId>/blobs/<blobId>`: authenticate and answer with the blob's raw
+  /// bytes, or a 404 when the project does not hold it.
+  Future<shelf.Response> _getBlob(shelf.Request request) async {
+    final projectId = request.params['projectId']!;
+    final blobId = request.params['blobId']!;
+    final rejection = _authenticate(request, projectId: projectId, allowCreate: false);
+    if (rejection != null) {
+      return rejection;
+    }
+
+    final bytes = OcptBlobId.isValid(blobId) ? store.getBlob(projectId, blobId) : null;
+    if (bytes == null) {
+      return _errorResponse(404, OcptSyncErrorCode.unknownBlob, 'no blob $blobId in $projectId');
+    }
+
+    return shelf.Response.ok(bytes, headers: {'content-type': _contentTypeOctetStream});
+  }
+
+  /// Handle `HEAD /projects/<projectId>/blobs/<blobId>`: authenticate and answer `200` or `404`
+  /// with no body. Every refusal carries [_errorHeader] since it has no body to say why.
+  Future<shelf.Response> _headBlob(shelf.Request request) async {
+    final projectId = request.params['projectId']!;
+    final blobId = request.params['blobId']!;
+    final rejection = _authenticate(request, projectId: projectId, allowCreate: false);
+    if (rejection != null) {
+      // No body on a HEAD, so the code travels in the header: a client must tell a refusal from a
+      // router with no such route.
+      return shelf.Response(
+        rejection.statusCode,
+        headers: {
+          _errorHeader:
+              (rejection.statusCode == 404
+                      ? OcptSyncErrorCode.unknownProject
+                      : OcptSyncErrorCode.badToken)
+                  .name,
+        },
+      );
+    }
+
+    if (OcptBlobId.isValid(blobId) && store.hasBlob(projectId, blobId)) {
+      return shelf.Response.ok(null);
+    }
+
+    return shelf.Response(404, headers: {_errorHeader: OcptSyncErrorCode.unknownBlob.name});
+  }
+
+  /// Handle `GET /projects/<projectId>/blobs`: authenticate and answer with the ids of the blobs
+  /// the project holds.
+  Future<shelf.Response> _getBlobs(shelf.Request request) async {
+    final projectId = request.params['projectId']!;
+    final rejection = _authenticate(request, projectId: projectId, allowCreate: false);
+    if (rejection != null) {
+      return rejection;
+    }
+
+    return _jsonResponse(200, store.listBlobIds(projectId));
+  }
+
+  /// Read [request]'s body, stopping as soon as it passes [limit] bytes, and return null in that
+  /// case — a declared `Content-Length` over [limit] is refused without reading anything — so an
+  /// oversize upload is never held in memory beyond one chunk past the cap.
+  Future<Uint8List?> _readBodyUpTo(shelf.Request request, int limit) async {
+    final declared = request.contentLength;
+    if (declared != null && declared > limit) {
+      return null;
+    }
+
+    final builder = BytesBuilder(copy: false);
+    await for (final chunk in request.read()) {
+      builder.add(chunk);
+      if (builder.length > limit) {
+        return null;
+      }
+    }
+
+    return builder.takeBytes();
   }
 
   /// Upgrade [request] to the `events` WebSocket for `<projectId>`, behind the same bearer check

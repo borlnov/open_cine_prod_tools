@@ -36,6 +36,7 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_project_package_mis
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_project_package_notice_message.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
+import 'package:path/path.dart' as p;
 
 /// Display the project card grid: the app's real landing page.
 ///
@@ -125,6 +126,13 @@ class _HomeView extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                              onProjectSettings: () => context.read<OcptHomeBloc>().add(
+                                OcptHomeOpenProjectRequestedEvent(
+                                  filePath: entry.project.path,
+                                  fileTypeLabel: Tr.of(context).homeOpenFileTypeLabel,
+                                  destination: OcptRoute.projectSettings,
+                                ),
+                              ),
                               onShare: () => context.read<OcptHomeBloc>().add(
                                 OcptHomeShareProjectRequestedEvent(filePath: entry.project.path),
                               ),
@@ -156,8 +164,14 @@ class _HomeView extends StatelessWidget {
     }
 
     final error = state.error;
+    final importedNotice = state.projectPackageNotice;
     if (error != null) {
-      ocptShowNotice(context, _errorMessage(context, error), isError: true);
+      // A failed open still owes the folder of its import: both are said in the one notice, so
+      // neither hides the other.
+      final importedLine = importedNotice?.kind == OcptProjectPackageNoticeKind.importedInto
+          ? "\n${ocptProjectPackageNoticeMessage(context, importedNotice!)}"
+          : "";
+      ocptShowNotice(context, "${_errorMessage(context, error)}$importedLine", isError: true);
 
       context.read<OcptHomeBloc>().add(const OcptHomeErrorDismissedEvent());
     }
@@ -168,7 +182,10 @@ class _HomeView extends StatelessWidget {
       unawaited(_askAboutMissingPackagedFiles(context, packagePendingExport));
     }
 
-    final packageNotice = state.projectPackageNotice;
+    final packageNotice =
+        error != null && importedNotice?.kind == OcptProjectPackageNoticeKind.importedInto
+        ? null
+        : importedNotice;
     if (packageNotice != null) {
       ocptShowNotice(
         context,
@@ -206,12 +223,14 @@ class _HomeView extends StatelessWidget {
   /// State the skipped files a landed project package import carries, if any, then dispatch the
   /// open that finishes bringing it in.
   ///
-  /// The dialog is shown **before** the open, on purpose: a SnackBar
-  /// would be covered by the pushed workspace within the second, and nothing at all is said when
-  /// [report] carries no skipped file, the project opening being the report then. The open reuses
-  /// the very same compatibility gate every other door into a project file goes through: a package
-  /// built by an older build lands as files here and *then* asks its migration question, exactly as
-  /// tapping a recent project card would.
+  /// The dialog is shown **before** the open, on purpose: it is a modal, and it would be gone with
+  /// the page once the workspace is pushed. The folder the project file was written to is named
+  /// in a notice the bloc raises once the outcome is known, whatever it is, and after any dialog
+  /// the open led to has closed, and which the app's one root messenger carries over to the
+  /// workspace's own scaffold when it is pushed. The open reuses the very same compatibility gate
+  /// every other door into a project file goes through: a package built by an older build lands as
+  /// files here and *then* asks its migration question, exactly as tapping a recent project card
+  /// would.
   Future<void> _landImportedPackage(
     BuildContext context,
     OcptProjectPackageImportReport report,
@@ -227,6 +246,7 @@ class _HomeView extends StatelessWidget {
       OcptHomeOpenProjectRequestedEvent(
         filePath: report.projectFilePath,
         fileTypeLabel: Tr.of(context).homeOpenFileTypeLabel,
+        importedFolder: p.dirname(report.projectFilePath),
       ),
     );
   }
@@ -302,6 +322,8 @@ class _HomeView extends StatelessWidget {
           isDestructive: false,
         );
         if (confirmed != true) {
+          bloc.add(const OcptHomeImportedFolderStatedEvent());
+
           return;
         }
 
@@ -316,7 +338,9 @@ class _HomeView extends StatelessWidget {
       case OcptProjectFileVerdict.foreignDevBuild:
         // One dialog answers both: neither is anything this build can do anything about, and
         // OcptProjectFileNewerDialog itself picks the wording the verdict calls for.
+        final bloc = context.read<OcptHomeBloc>();
         await OcptProjectFileNewerDialog.show(context, compatibility: compatibility);
+        bloc.add(const OcptHomeImportedFolderStatedEvent());
       case OcptProjectFileVerdict.current:
       case OcptProjectFileVerdict.unreadable:
         // Never raised: a file this build opens as it is has nothing to state.

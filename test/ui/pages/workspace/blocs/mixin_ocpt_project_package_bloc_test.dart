@@ -21,6 +21,7 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/ocpt_project_package_target.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_share_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_package_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_state.dart';
@@ -100,7 +101,7 @@ class _StubPlatformManager extends PlatformManager {
 /// as a silent no-op, exactly as a cancelled save dialog is on desktop.
 class _RecordingShareService extends OcptShareService {
   /// The outcome [shareFiles] reports.
-  final bool answer;
+  final OcptShareStatus answer;
 
   /// How many times the share sheet was asked for.
   int shareCount = 0;
@@ -121,7 +122,10 @@ class _RecordingShareService extends OcptShareService {
 
   /// Count the share, remember the paths and answer with the canned result.
   @override
-  Future<bool> shareFiles({required List<String> paths, Rect? sharePositionOrigin}) async {
+  Future<OcptShareStatus> shareFiles({
+    required List<String> paths,
+    Rect? sharePositionOrigin,
+  }) async {
     shareCount++;
     lastPaths = paths;
     return answer;
@@ -386,7 +390,10 @@ void main() {
       await addAsset(path: writeReferencedFile("headshot.jpg"), label: "Headshot");
 
       final saveLocationService = _RecordingSaveLocationService(answer: packagePath);
-      final shareService = _RecordingShareService(directory: tempDir, answer: true);
+      final shareService = _RecordingShareService(
+        directory: tempDir,
+        answer: OcptShareStatus.shared,
+      );
       final bloc = await buildLoadedBloc(
         saveLocationService,
         platformManager: _StubPlatformManager(isMobile: true),
@@ -412,7 +419,10 @@ void main() {
       await addAsset(path: writeReferencedFile("headshot.jpg"), label: "Headshot");
 
       final saveLocationService = _RecordingSaveLocationService(answer: packagePath);
-      final shareService = _RecordingShareService(directory: tempDir, answer: false);
+      final shareService = _RecordingShareService(
+        directory: tempDir,
+        answer: OcptShareStatus.dismissed,
+      );
       final bloc = await buildLoadedBloc(
         saveLocationService,
         platformManager: _StubPlatformManager(isMobile: true),
@@ -429,6 +439,26 @@ void main() {
 
       expect(bloc.state.projectPackageNotice, isNull);
       expect(bloc.state.projectPackagePendingExport, isNull);
+    });
+
+    test("a share sheet that could not be shown raises the export failure", () async {
+      await addAsset(path: writeReferencedFile("headshot.jpg"), label: "Headshot");
+
+      final saveLocationService = _RecordingSaveLocationService(answer: packagePath);
+      final shareService = _RecordingShareService(
+        directory: tempDir,
+        answer: OcptShareStatus.failed,
+      );
+      final bloc = await buildLoadedBloc(
+        saveLocationService,
+        platformManager: _StubPlatformManager(isMobile: true),
+        shareService: shareService,
+      );
+
+      bloc.add(const OcptProjectPackageExportRequestedEvent(fileTypeLabel: "Project package"));
+      final state = await waitForState(bloc, (state) => state.projectPackageNotice != null);
+
+      expect(state.projectPackageNotice?.kind, OcptProjectPackageNoticeKind.exportFailed);
     });
   });
 }

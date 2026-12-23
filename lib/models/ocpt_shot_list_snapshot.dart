@@ -40,8 +40,16 @@ class OcptShotListSnapshot extends Equatable {
   /// been placed on any day yet; empty for a project with no schedule at all.
   final Map<String, List<OcptShotPlacement>> placementsByShotId;
 
-  /// Get the total number of shots across every sequence, orphan group included.
-  int get totalShotCount => shotsById.length;
+  /// How many takes were made of each shot, by the shot's id: a shot with no entry has none. A shot
+  /// that has takes cannot be deleted. A sound-only take improvised on set counts for no shot.
+  final Map<String, int> takeCountByShotId;
+
+  /// Get the total number of image shots across every sequence, orphan group included: the planned
+  /// sound-only takes are counted apart ([totalSoundOnlyCount]).
+  int get totalShotCount => shotsById.length - totalSoundOnlyCount;
+
+  /// Get the total number of planned sound-only takes across every sequence, orphan group included.
+  int get totalSoundOnlyCount => shotsById.values.where((shot) => shot.isSoundOnly).length;
 
   /// Class constructor
   const OcptShotListSnapshot({
@@ -49,6 +57,7 @@ class OcptShotListSnapshot extends Equatable {
     required this.sequences,
     required this.shotsById,
     this.placementsByShotId = const {},
+    this.takeCountByShotId = const {},
   });
 
   /// Build an [OcptShotListSnapshot] for [screenplayId] from its already-ordered [sequences],
@@ -59,6 +68,7 @@ class OcptShotListSnapshot extends Equatable {
     required String screenplayId,
     required List<OcptShotSequence> sequences,
     Map<String, List<OcptShotPlacement>> placementsByShotId = const {},
+    Map<String, int> takeCountByShotId = const {},
   }) {
     final shotsById = <String, OcptShot>{
       for (final sequence in sequences)
@@ -70,11 +80,12 @@ class OcptShotListSnapshot extends Equatable {
       sequences: sequences,
       shotsById: Map.unmodifiable(shotsById),
       placementsByShotId: placementsByShotId,
+      takeCountByShotId: takeCountByShotId,
     );
   }
 
-  /// Return a copy of this snapshot carrying [placementsByShotId] in place of its own, [sequences]
-  /// and [shotsById] left untouched — how `OcptShotListBloc` joins the schedule's own read onto the
+  /// Return a copy of this snapshot carrying [placementsByShotId] in place of its own, everything
+  /// else left untouched — how `OcptShotListBloc` joins the schedule's own read onto the
   /// snapshot `OcptShotListService` already built.
   OcptShotListSnapshot copyWithPlacements(
     Map<String, List<OcptShotPlacement>> placementsByShotId,
@@ -83,6 +94,7 @@ class OcptShotListSnapshot extends Equatable {
     sequences: sequences,
     shotsById: shotsById,
     placementsByShotId: placementsByShotId,
+    takeCountByShotId: takeCountByShotId,
   );
 
   /// Get a string representation of the object, useful for debugging and logging.
@@ -93,5 +105,11 @@ class OcptShotListSnapshot extends Equatable {
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [screenplayId, sequences, shotsById, placementsByShotId];
+  List<Object?> get props => [
+    screenplayId,
+    sequences,
+    shotsById,
+    placementsByShotId,
+    takeCountByShotId,
+  ];
 }

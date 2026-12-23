@@ -108,6 +108,9 @@ void main() {
 
   setUp(() async {
     await propertiesManager.deleteAll();
+    // The help opens by itself the first time a mode opens: a scenario that is not about it starts
+    // with it off.
+    await propertiesManager.modeHelpAutomatic.store(false);
     // Most of the tests below exercise the raw mode's own `TextField`, and disable page
     // simulation so the source field takes the full centre width regardless of the window size
     // `flutter_test` gives this suite.

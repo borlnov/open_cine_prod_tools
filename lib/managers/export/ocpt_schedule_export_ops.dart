@@ -214,8 +214,8 @@ abstract final class OcptScheduleExportOps {
   /// own suffix) and [fileTypeLabel] the one the native dialog needs — this manager has no `Tr` of
   /// its own. Unlike the call sheets, this is a **single** file: the whole shoot's own plan,
   /// through `pickSaveLocation` rather than a folder. Returns the write funnel's own outcome, or
-  /// null if the user cancelled or the save failed (failures are logged; the OS dialog already
-  /// reported a cancellation to the user).
+  /// null if the user cancelled the dialog, or
+  /// [OcptExportFailed] if the file could not be written (logged).
   static Future<OcptExportOutcome?> exportShootingPlan({
     required OcptSchedulePlanSnapshot plan,
     required List<String> dayIds,
@@ -266,8 +266,8 @@ abstract final class OcptScheduleExportOps {
   /// the one the native dialog needs — this manager has no `Tr` of its own. Unlike
   /// [exportShootingPlan], this export takes no options beyond [dayIds]: there is no page geometry
   /// to ask about, and a sheet costs nothing to hide, unlike a PDF's own page. Returns the write
-  /// funnel's own outcome, or null if the user cancelled or the save failed (failures are logged;
-  /// the OS dialog already reported a cancellation to the user).
+  /// funnel's own outcome, or null if the user cancelled the dialog, or
+  /// [OcptExportFailed] if the file could not be written (logged).
   static Future<OcptExportOutcome?> exportShootingPlanXlsx({
     required OcptSchedulePlanSnapshot plan,
     required List<String> dayIds,
@@ -296,8 +296,8 @@ abstract final class OcptScheduleExportOps {
   /// [fileTypeLabel] the one the native dialog needs — this manager has no `Tr` of its own. Like
   /// the shooting plan and unlike the call sheets, this is a **single** file, through
   /// `pickSaveLocation` rather than a folder. Returns the write funnel's own outcome, or null if
-  /// the user cancelled or the save failed (failures are logged; the OS dialog already reported a
-  /// cancellation to the user).
+  /// the user cancelled the dialog, or
+  /// [OcptExportFailed] if the file could not be written (logged).
   static Future<OcptExportOutcome?> exportDayOutOfDays({
     required OcptSchedulePlanSnapshot plan,
     required List<String> dayIds,
@@ -338,8 +338,8 @@ abstract final class OcptScheduleExportOps {
   /// headers and the file name's own suffix) and [fileTypeLabel] the one the native dialog needs —
   /// this manager has no `Tr` of its own. Like the shooting plan and the *Day Out of Days*, this is
   /// a **single** file, through `pickSaveLocation` rather than a folder. Returns the write funnel's
-  /// own outcome, or null if the user cancelled or the save failed (failures are logged; the OS
-  /// dialog already reported a cancellation to the user).
+  /// own outcome, or null if the user cancelled the dialog, or
+  /// [OcptExportFailed] if the file could not be written (logged).
   static Future<OcptExportOutcome?> exportOneLineSchedule({
     required OcptSchedulePlanSnapshot plan,
     required List<String> dayIds,
@@ -387,8 +387,8 @@ abstract final class OcptScheduleExportOps {
   /// dialog needs — this manager has no `Tr` of its own. Like the shooting plan, the *Day Out of
   /// Days* and the one-line schedule, this is a **single** file, through `pickSaveLocation` rather
   /// than a folder — one booklet is one day's own paperwork, handed to one recipient at a time.
-  /// Returns the write funnel's own outcome, or null if the user cancelled or the save failed
-  /// (failures are logged; the OS dialog already reported a cancellation to the user).
+  /// Returns the write funnel's own outcome, or null if the user cancelled the dialog, or
+  /// [OcptExportFailed] if the file could not be written (logged).
   static Future<OcptExportOutcome?> exportSides({
     required OcptSchedulePlanSnapshot plan,
     required String dayId,

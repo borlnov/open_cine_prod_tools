@@ -25,7 +25,8 @@ restaure les réglages) :
   la couleur d'accent), son en-tête et un résumé (nombre de plans · difficulté moyenne). Cliquez
   une séquence pour la sélectionner ; elle se déplie et liste ses plans. Un groupe spécial
   **« orphelins »** rassemble les plans dont la séquence a été supprimée du scénario — supprimer
-  une séquence ne détruit jamais ses plans. Le pied de panneau porte le bouton **`+ Plan`**.
+  une séquence ne détruit jamais ses plans. Le pied de panneau porte le bouton
+  **`+ Ajouter`**, qui ouvre un menu : **Plan** ou **Son seul**.
 - **Centre — le tableau des plans, le storyboard ou les plans au sol.** Un sélecteur **`Tableau
   · Storyboard · Plans au sol`** dans l'en-tête central bascule cette zone entre le tableau dense
   décrit ci-dessous, le [storyboard](#le-storyboard) et les [plans au sol](#plans-au-sol). Les
@@ -36,14 +37,17 @@ restaure les réglages) :
   valeur de plan, cadre, mouvement de caméra, difficulté. Le menu **`Colonnes ▾`** en ajoute
   d'autres (décor, optique, format, durée, prises, son, jour de tournage, état). Cliquer une
   ligne sélectionne le plan et ouvre l'inspecteur — pas d'édition dans le tableau.
+- **Une fenêtre étroite** (téléphone, petite tablette) n'affiche que le tableau des plans : le
+  **Storyboard** et les **Plans au sol** n'existent que sur une fenêtre large.
 - **Panneau de droite — le dock à onglets** : **Inspecteur** (éditer le plan), **Métadonnées**
   (résumé en lecture seule) et **Versions**.
 - **Barre d'état** : nombre de séquences, total de plans, plans tournés, plans à vérifier.
 
 ## Ajouter, éditer, supprimer un plan
 
-- **Ajouter** : sélectionnez une vraie séquence (pas le groupe des orphelins), puis **`+ Plan`**.
-  Un plan est créé à la fin de la séquence et sélectionné.
+- **Ajouter** : sélectionnez une vraie séquence (pas le groupe des orphelins), puis **`+ Ajouter`**
+  et **Plan** (ou **Son seul**, pour une prise prévue sans image). Un plan est créé à la fin de la
+  séquence et sélectionné. Sur une fenêtre étroite, le même bouton flotte en bas à droite.
 - **Éditer** : cliquez un plan pour ouvrir l'**inspecteur**, puis modifiez les champs sur place.
   Les champs texte s'enregistrent seuls quelques secondes après que vous cessez de taper.
 - **Réordonner** : les codes de plan sont `séquence/rang` et se déduisent automatiquement ;
@@ -169,7 +173,7 @@ La palette le long du canevas nomme **où atterrit un élément placé** :
   l'armer puis cliquez le canevas pour placer, puis dessinez ou redimensionnez-le en mètres.
 - **`Séquence <n> — cette séquence seulement`** — des puces pour les accessoires du
   dépouillement de la séquence en cours (les éléments étiquetés du [dépouillement](breakdown.md)),
-  chacun placé avec son propre nom, plus une puce **`Autre…`** pour un libellé libre ; et le
+  chacun placé avec son propre nom, plus une puce **`Accessoire`** pour un libellé libre ; et le
   mobilier redisposé de cette séquence.
 - **`Plan <code> — ce plan seulement`** — caméra, personnage et lumière, pour ce qui n'appartient
   qu'à ce seul plan.
@@ -271,3 +275,23 @@ Le **jour de tournage** et les **prises prévues** apparaissent ici, mais c'est 
 travail qui les possède : le découpage ne fait que les afficher.
 
 :::
+
+## L'aide
+
+La première fois que vous ouvrez le mode Découpage sur un appareil, une courte aide s'ouvre
+d'elle-même : quatre pages que l'on fait défiler (ou que l'on parcourt avec **Précédent** /
+**Suivant**, ou les flèches du clavier), sur l'ajout d'un plan, l'ouverture d'un plan depuis sa
+ligne, la couverture du texte du scénario et, sur une fenêtre large, le storyboard et les plans au
+sol. Sur une fenêtre étroite, elle n'a que les trois premières pages. **Passer** ou **Terminer**,
+ou Échap, la ferme, et le mode ne montre alors plus l'aide de lui-même.
+
+- Cochez **Ne plus afficher l'aide à l'ouverture des modes** pour couper l'aide automatique de tous
+  les modes.
+- **Aide de ce mode**, dans le menu **⋮** de la barre d'outils, la rouvre à tout moment.
+- Dans les réglages de l'application, l'interrupteur **Aide** remet l'aide automatique : chaque
+  mode montre alors de nouveau son aide à sa prochaine ouverture.
+- Elle ne s'ouvre pas d'elle-même pendant que vous regardez une ancienne version, ni tant que le
+  scénario n'a aucune séquence, ni quand vous arrivez d'un autre mode pour voir un décor ou un
+  objet précis ; elle attend l'ouverture suivante.
+
+Elle est gardée sur l'appareil, jamais dans le projet.

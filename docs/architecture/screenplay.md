@@ -822,6 +822,18 @@ model, the title page, the spell-checking, the docks and the syntax guide.
   back to `syntax` when that tab is `preview` and the styled mode is active. Switching to styled
   mode auto-closes an open preview tab and remembers it (`autoClosedRightDockTab`, a separate
   memory) for the next switch back to raw, unless the user explicitly closed the dock themselves.
+  The shell's own width sync works the same way (`OcptEditorRightDockHiddenByWidthEvent` and
+  `OcptEditorRightDockRestoredByWidthEvent`, wired to the shell's by-width callbacks rather than
+  to its toggle): a dock hidden for want of width is remembered as auto-closed, and widening
+  reopens that tab when it can be shown — a preview that cannot (styled mode, read-only preview)
+  keeps the dock closed and the memory, so raw mode brings it back.
+  At a compact width the dock is a drawer over the text, so going back to raw mode there (or
+  leaving a version preview) does not reopen the remembered tab: the page tells the bloc its width
+  class (`OcptEditorWidthReporter`, `OcptEditorCompactLayoutChangedEvent`,
+  `OcptEditorState.isCompactLayout`), the dock stays closed and the memory stays, and the toolbar
+  can still open the drawer. When the window turns wide the reporter asks for the same restoring the
+  shell does, which is a no-op once the dock is open or nothing is remembered, so the preview
+  column comes back whichever of the two ran first.
 
 - Right dock content: `OcptEditorInspectorPanel` shows the scene under the caret (heading, speaking
   characters, estimated duration, page-eighths) from `FountainSceneStatistics.of` (`fountain_kit`,
@@ -837,3 +849,32 @@ model, the title page, the spell-checking, the docks and the syntax guide.
   `OcptFountainSyntaxTopic`) as read-only snippets in both editing modes (the *panel* is
   mode-agnostic; only the toolbar shortcut opening it is raw-mode only); its titles reuse the 11
   existing `editorBlockType*` ARB keys where a topic already had one.
+
+## The help
+
+The mode has help pages (the common mechanism is in `foundations.md`, "The help of a mode").
+`ocptEditorHelpPagesOf` (`lib/ui/pages/editor/widgets/ocpt_editor_help_pages.dart`) builds four:
+writing with Enter and Tab (smart Enter and the Tab cycle, with the way to choose the type with no
+keyboard), the type of a block, the notes and finding and laying out. They follow the window, read
+from the dialog's own context: the block type page names the toolbar dropdown on a wide window and
+the `Format` button on a compact one, and says nothing of a right click on a phone; the notes page
+is left out on a phone, where nothing offers to insert a note (the right click is the only way); the
+find page leaves `Page simulation` out on a phone, which has none. The first three pages
+describe styled editing, since raw mode has neither the block type control, nor the bubbles, nor the
+right-click menu: above a phone's width, where raw mode exists, the first page ends with a sentence
+saying so (`editorHelpStyledEditingSentence`), and the notes page opens with "with a mouse", since
+only a right click inserts a note. On a compact layout the block type page names the `Format` button
+by its place and its icon, an underlined A. The drawings are the real widgets
+(`OcptEditorBlockTypeDropdown`, `OcptEditorFormatMenuButton`, `OcptFountainNoteMarker`,
+`OcptNoteCard`, `OcptToolbarMenuItemLabel`, popup menu items) over a white Courier sheet
+(`OcptEditorHelpSheet`), inside `OcptModeHelpFramed`, which keeps a picture at the size it was laid
+out for whatever the system's text size and cuts it to the rounded frame.
+
+`ocptEditorCanOpenHelp` refuses the read-only preview and raw editing: the help does not open by
+itself while the raw Fountain text is the live surface (the remembered mode, which a phone
+overrides), and waits, the mode unseen, for an opening in styled editing. The entry `Help for this
+mode` is the first of the `⋮` menu, whose other entries move after it. `editor_page_help_test.dart`
+makes each gesture of the pages in the mounted page (Enter, Tab, the dropdown, the Format menu, the
+right click and the bubble, the menu entries, each of which is pressed), and mounts the page in raw
+editing and under a preview to check that nothing opens; the editor scenario harnesses turn the
+automatic help off in their set-up.

@@ -21,6 +21,10 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_ro
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
 
+/// The width of a row under which its block-kind icon is left out: the row's other controls take
+/// the room it would need.
+const double _ocptKindIconMinRowWidth = 260;
+
 /// The grid [_ocptStepDurationUp]/[_ocptStepDurationDown] snap a duration onto — five minutes,
 /// matching the shot list's own estimate granularity.
 const int _ocptDurationStepGridMinutes = 5;
@@ -141,7 +145,7 @@ class OcptScheduleTimetableRow extends StatelessWidget {
     final shot = this.shot;
     final timeColor = isOverrun ? theme.colorScheme.error : theme.colorScheme.onSurface;
     final title = isShot
-        ? (shot == null ? "" : "${shot.code} · ${shot.shotSize}")
+        ? (shot == null ? "" : "${ocptShotCodeLabelOf(tr, shot)} · ${ocptShotSummaryOf(tr, shot)}")
         : (block.label.isEmpty ? ocptShootingBlockKindLabel(tr, block.kind) : block.label);
     final canMove = onMovedToSlot != null && otherSlots.isNotEmpty;
 
@@ -149,120 +153,132 @@ class OcptScheduleTimetableRow extends StatelessWidget {
     // wrapped in a cross-slot [Draggable] without that drag ever competing with the handle's own
     // [ReorderableDragStartListener] for the same pointer. The two sit on disjoint areas of the
     // row, so the gesture arena never has to arbitrate between them.
-    final rowTail = Row(
-      children: [
-        SizedBox(
-          width: 92,
-          child: Text(
-            entry == null
-                ? "—"
-                : "${ocptFormatDayMinute(entry.startMinute)} → "
-                      "${ocptFormatDayMinute(entry.endMinute)}",
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: timeColor,
-              fontWeight: FontWeight.w600,
+    final rowTail = LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          SizedBox(
+            width: 92,
+            child: Text(
+              entry == null
+                  ? "—"
+                  : "${ocptFormatDayMinute(entry.startMinute)} → "
+                        "${ocptFormatDayMinute(entry.endMinute)}",
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: timeColor,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
-        ),
-        Icon(
-          ocptShootingBlockKindIcon(block.kind),
-          size: 14,
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-        const SizedBox(width: 8),
-        if (_namesASequence)
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: _OcptScheduleSequencePicker(
-              block: block,
-              sequences: sequences,
-              onSequenceChanged: onSequenceChanged,
+          // Left out where the row is too narrow for its controls, a phone's: a labelled block then
+          // says its kind in its title.
+          if (constraints.maxWidth >= _ocptKindIconMinRowWidth) ...[
+            Icon(
+              ocptShootingBlockKindIcon(block.kind),
+              size: 14,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 8),
+          ],
+          if (_namesASequence)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: _OcptScheduleSequencePicker(
+                block: block,
+                sequences: sequences,
+                onSequenceChanged: onSequenceChanged,
+              ),
+            ),
+          Expanded(
+            child: Text(
+              constraints.maxWidth < _ocptKindIconMinRowWidth && !isShot && block.label.isNotEmpty
+                  ? "${ocptShootingBlockKindLabel(tr, block.kind)} · $title"
+                  : title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall,
             ),
           ),
-        Expanded(
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall,
-          ),
-        ),
-        // A pinned block's own minute is typed here rather than only captured from the chain:
-        // the moments an anchor exists for — a meal break's legal start, a flight, a location
-        // lost at dusk (ADR 0015) — are named times, and pinning a block wherever the chain
-        // happened to put it could never express one of them.
-        if (block.anchorMinute != null && onAnchorChanged != null)
-          Padding(
-            padding: const EdgeInsets.only(right: 4),
-            child: OcptScheduleMinuteField(
-              minute: block.anchorMinute,
-              isClearable: false,
-              emptyHint: "—",
-              onChanged: onAnchorChanged,
+          // A pinned block's own minute is typed here rather than only captured from the chain:
+          // the moments an anchor exists for — a meal break's legal start, a flight, a location
+          // lost at dusk (ADR 0015) — are named times, and pinning a block wherever the chain
+          // happened to put it could never express one of them.
+          if (block.anchorMinute != null && onAnchorChanged != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: OcptScheduleMinuteField(
+                minute: block.anchorMinute,
+                isClearable: false,
+                emptyHint: "—",
+                onChanged: onAnchorChanged,
+              ),
             ),
-          ),
-        if (onAnchorChanged != null)
-          IconButton(
-            icon: Icon(
-              block.anchorMinute != null ? Icons.push_pin : Icons.push_pin_outlined,
-              size: 15,
+          if (onAnchorChanged != null)
+            IconButton(
+              icon: Icon(
+                block.anchorMinute != null ? Icons.push_pin : Icons.push_pin_outlined,
+                size: 15,
+              ),
+              tooltip: tr.scheduleAnchorPinTooltip,
+              visualDensity: VisualDensity.compact,
+              color: block.anchorMinute != null ? theme.colorScheme.primary : null,
+              onPressed: () =>
+                  onAnchorChanged!(block.anchorMinute != null ? null : entry?.startMinute),
             ),
-            tooltip: tr.scheduleAnchorPinTooltip,
-            visualDensity: VisualDensity.compact,
-            color: block.anchorMinute != null ? theme.colorScheme.primary : null,
-            onPressed: () =>
-                onAnchorChanged!(block.anchorMinute != null ? null : entry?.startMinute),
-          ),
-        if (isShot && shot != null && onShotStatusChanged != null)
-          PopupMenuButton<OcptShotStatus>(
-            tooltip: "",
-            onSelected: onShotStatusChanged,
-            itemBuilder: (context) => [
-              for (final status in OcptShotStatus.values)
-                PopupMenuItem<OcptShotStatus>(
-                  value: status,
-                  child: Text(ocptShotStatusLabel(tr, status)),
-                ),
-            ],
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  ocptShotStatusLabel(tr, shot.status),
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: ocptShotStatusColor(context, shot.status),
+          if (isShot && shot != null && onShotStatusChanged != null)
+            PopupMenuButton<OcptShotStatus>(
+              tooltip: "",
+              onSelected: onShotStatusChanged,
+              itemBuilder: (context) => [
+                for (final status in OcptShotStatus.values)
+                  PopupMenuItem<OcptShotStatus>(
+                    value: status,
+                    child: Text(ocptShotStatusLabel(tr, status)),
                   ),
-                ),
-                const Icon(Icons.arrow_drop_down, size: 14),
               ],
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    ocptShotStatusLabel(tr, shot.status),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: ocptShotStatusColor(context, shot.status),
+                    ),
+                  ),
+                  const Icon(Icons.arrow_drop_down, size: 14),
+                ],
+              ),
+            )
+          else if (isShot && shot != null)
+            Text(
+              ocptShotStatusLabel(tr, shot.status),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: ocptShotStatusColor(context, shot.status),
+              ),
             ),
-          )
-        else if (isShot && shot != null)
-          Text(
-            ocptShotStatusLabel(tr, shot.status),
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: ocptShotStatusColor(context, shot.status),
+          if (onDurationChanged != null && entry != null) ...[
+            const SizedBox(width: 4),
+            _OcptScheduleDurationStepper(
+              durationMinutes: entry.durationMinutes,
+              onChanged: onDurationChanged!,
             ),
-          ),
-        if (onDurationChanged != null && entry != null) ...[
-          const SizedBox(width: 4),
-          _OcptScheduleDurationStepper(
-            durationMinutes: entry.durationMinutes,
-            onChanged: onDurationChanged!,
-          ),
-        ] else if (entry != null) ...[
-          const SizedBox(width: 4),
-          Text(ocptFormatMinuteDuration(entry.durationMinutes), style: theme.textTheme.labelSmall),
+          ] else if (entry != null) ...[
+            const SizedBox(width: 4),
+            Text(
+              ocptFormatMinuteDuration(entry.durationMinutes),
+              style: theme.textTheme.labelSmall,
+            ),
+          ],
+          if (canMove)
+            _OcptScheduleMoveToMenu(otherSlots: otherSlots, onMovedToSlot: onMovedToSlot),
+          if (onDeletionRequested != null)
+            IconButton(
+              icon: const Icon(Icons.close, size: 15),
+              tooltip: tr.scheduleRemoveBlockTooltip,
+              visualDensity: VisualDensity.compact,
+              onPressed: onDeletionRequested,
+            ),
         ],
-        if (canMove) _OcptScheduleMoveToMenu(otherSlots: otherSlots, onMovedToSlot: onMovedToSlot),
-        if (onDeletionRequested != null)
-          IconButton(
-            icon: const Icon(Icons.close, size: 15),
-            tooltip: tr.scheduleRemoveBlockTooltip,
-            visualDensity: VisualDensity.compact,
-            onPressed: onDeletionRequested,
-          ),
-      ],
+      ),
     );
 
     final rowBody = canMove

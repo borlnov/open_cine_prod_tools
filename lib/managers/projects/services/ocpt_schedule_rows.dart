@@ -103,15 +103,18 @@ abstract final class OcptScheduleRows {
     id: (row) => row.id,
   );
 
-  /// Get every live block row of slot [slotId], ordered by `sortKey` — that slot's own timetable
-  /// order.
+  /// Get every live block row of slot [slotId], ordered by `sortKey` then `id` — that slot's own
+  /// timetable order, the same on every device even when two of them placed a block at once.
   static Future<List<OcptShootingDayBlockRow>> liveBlockRowsOfSlot({
     required OcptProjectDatabase database,
     required String slotId,
   }) =>
       (database.select(database.ocptShootingDayBlocksTable)
             ..where((table) => table.slotId.equals(slotId) & table.isDeleted.not())
-            ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
+            ..orderBy([
+              (table) => OrderingTerm.asc(table.sortKey),
+              (table) => OrderingTerm.asc(table.id),
+            ]))
           .get();
 
   /// Get every live guest row of slot [slotId], ordered by `sortKey`.
@@ -137,16 +140,18 @@ abstract final class OcptScheduleRows {
     id: (row) => row.id,
   );
 
-  /// Get every live block row of day [dayId], ordered by `sortKey` — the whole day's timetable,
-  /// across
-  /// its slots, which is what a day-wide cascade has to reach.
+  /// Get every live block row of day [dayId], ordered by `sortKey` then `id` — the whole day's
+  /// timetable, across its slots, which is what a day-wide cascade has to reach.
   static Future<List<OcptShootingDayBlockRow>> liveBlockRowsOfDay({
     required OcptProjectDatabase database,
     required String dayId,
   }) =>
       (database.select(database.ocptShootingDayBlocksTable)
             ..where((table) => table.shootingDayId.equals(dayId) & table.isDeleted.not())
-            ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
+            ..orderBy([
+              (table) => OrderingTerm.asc(table.sortKey),
+              (table) => OrderingTerm.asc(table.id),
+            ]))
           .get();
 
   /// Get every live event row of day [dayId], ordered by `sortKey` — the tiebreak `loadSchedule`
@@ -179,7 +184,10 @@ abstract final class OcptScheduleRows {
     final blockRows =
         await (database.select(database.ocptShootingDayBlocksTable)
               ..where((table) => table.shootingDayId.equals(dayId) & table.isDeleted.not())
-              ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
+              ..orderBy([
+                (table) => OrderingTerm.asc(table.sortKey),
+                (table) => OrderingTerm.asc(table.id),
+              ]))
             .get();
 
     final shotIds = {

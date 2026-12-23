@@ -13,6 +13,7 @@ import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_presence_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_presence_frame.dart';
+import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 
@@ -59,6 +60,26 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
   @override
   Future<ResultWithStatus<OcptRemoteStorageStatus, (OcptSnapshotDescriptor, Uint8List)>>
   fetchLatestSnapshot() async => const ResultWithStatus(status: OcptRemoteStorageStatus.ok);
+
+  /// Answer that the transport carries no blobs.
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> putBlob(String blobId, Uint8List bytes) async =>
+      const StatusWithExtraInfo(status: OcptBlobStatus.unsupported);
+
+  /// Answer that the transport carries no blobs.
+  @override
+  Future<ResultWithStatus<OcptBlobStatus, Uint8List>> getBlob(String blobId) async =>
+      const ResultWithStatus(status: OcptBlobStatus.unsupported);
+
+  /// Answer that the transport carries no blobs.
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> hasBlob(String blobId) async =>
+      const StatusWithExtraInfo(status: OcptBlobStatus.unsupported);
+
+  /// Answer that the transport carries no blobs.
+  @override
+  Future<ResultWithStatus<OcptBlobStatus, List<String>>> listBlobs() async =>
+      const ResultWithStatus(status: OcptBlobStatus.unsupported);
 
   /// Record the payload sent.
   @override
@@ -248,6 +269,18 @@ void main() {
       await subscription.cancel();
     },
   );
+
+  test('beatNow sends a heartbeat at once while running, and none once stopped', () async {
+    await service.start();
+    expect(storage.sentPayloads, hasLength(1));
+
+    service.beatNow();
+    expect(storage.sentPayloads, hasLength(2));
+
+    await service.stop();
+    service.beatNow();
+    expect(storage.sentPayloads, hasLength(2));
+  });
 
   test('a peer goes stale and is swept after peerTimeout, driven by an injected clock', () async {
     var currentTime = DateTime(2026);

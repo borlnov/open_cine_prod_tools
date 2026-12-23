@@ -9,6 +9,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_asset_file_types.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_file_selector_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
@@ -500,7 +501,7 @@ class OcptResourcesLocationsBloc
   }) async {
     final fileSelectorManager = _fileSelectorManager ?? globalGetIt().get<FileSelectorManager>();
 
-    final selection = await fileSelectorManager.openSelector(
+    final selection = await fileSelectorManager.openSelectorIgnoringCase(
       allowedExtensions: allowedExtensions,
       label: fileTypeLabel,
     );

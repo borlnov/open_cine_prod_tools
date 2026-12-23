@@ -30,6 +30,10 @@ class _ModeState extends BlocStateForMixin<_ModeState> with MixinOcptModeState<_
   @override
   final int selectionEpoch;
 
+  /// The title of the state.
+  @override
+  String get title => '';
+
   /// Class constructor
   const _ModeState({this.reloadEpoch = 0, this.selectionEpoch = 0});
 
@@ -39,6 +43,10 @@ class _ModeState extends BlocStateForMixin<_ModeState> with MixinOcptModeState<_
     reloadEpoch: reloadEpoch ?? this.reloadEpoch,
     selectionEpoch: selectionEpoch ?? this.selectionEpoch,
   );
+
+  /// Copy the state, the title being no part of this double.
+  @override
+  _ModeState copyWithTitle({required String title}) => this;
 
   /// List the fields that decide equality: those of the base plus both epochs.
   @override

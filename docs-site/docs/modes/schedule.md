@@ -18,6 +18,9 @@ It is the one mode that looks at **the whole project at once** — every episode
 the absence of an episode selector. A single day routinely covers scenes from two episodes at one
 location.
 
+On a narrow window (a phone, a small tablet) the left panel is closed at first: open it with the
+left panel button of the toolbar. The days list and its **+** button are only there.
+
 ## The objects you work with
 
 - **Shooting days.** Each day is dated. Its number — the `D3` a call sheet prints — is not a
@@ -25,8 +28,12 @@ location.
 - **Slots.** A day holds one or more slots. A slot is a working unit with its own location, crew
   and hours — often two in a real day (a morning unit, an evening one).
 - **Blocks.** A slot's timetable is made of blocks: shots, holds, rehearsals, auditions, and the
-  time around them (preparation, hair-and-make-up, meals, breaks, travel, wrap). You drag them
-  into place or nudge them in five-minute steps.
+  time around them (preparation, hair-and-make-up, meals, breaks, travel, wrap). A shot is placed
+  from the slot's **Block** menu, which opens a window to choose it: the shots listed under **Shots
+  to place** in the left panel are not dragged. Once placed, a block has two drags: its handle
+  reorders it within the slot, and the rest of its row moves it to another slot of the day (only a
+  day with several slots has one to move it to; the **Move to…** control does the same). Its
+  duration moves in five-minute steps.
 - **The time model, in plain terms.** You never fill in a column of hours. You pin **one** edge
   of a slot — "we have the location until 22:00" or "start at first light" — and everything else
   is computed by chaining the blocks' durations. Nights past midnight are handled. Each block
@@ -37,7 +44,7 @@ location.
 ## The four views
 
 - **Day view** — the working surface. One card per slot, each with an "Assign people" section
-  (crew, cast, guests) and its timetable. This is where you place shots, drag blocks, set a
+  (crew, cast, guests) and its timetable. This is where you place shots, move blocks, set a
   shot's status.
 - **Agenda** — three presentations: a **strip** (what each day carries), a **week** hour-grid
   shaded by sun times, and a **month**. A "Colour by" control tints days by location or by
@@ -61,11 +68,27 @@ file then says exactly what is happening. Guests get an arrival and a departure,
 ## The alerts
 
 The mode raises ten kinds of alert. **Hard**: a person called when unavailable; a person
-double-booked on two overlapping slots; a slot outside every window its location declares.
-**Soft**: a role placed but called on no slot; a role with no actor; an over-run against a pinned
-edge; a person's day past their maximum; rest short of the project's minimum; a location permit
-that does not cover the date. Alerts live in a dedicated tab, the status bar carries their count,
-and each day at fault wears a badge.
+double-booked on two overlapping slots; a slot outside every window its location declares. **Soft**:
+a role placed but called on no slot; a role with no actor; an over-run against a pinned edge; a slot
+whose fixed end is missed by its own blocks; a person's day past their maximum; rest short of the
+project's minimum; a location permit that does not cover the date. Alerts live in a dedicated tab,
+the status bar carries their count, and each day at fault wears a badge.
+
+## The help
+
+The first time you open the Schedule on a device, a short help opens by itself: four pages you
+swipe through (or step with **Previous** / **Next**, or the arrow keys), on creating a day and its
+slots, placing shots, the computed times, and the convocations and alerts. **Skip** or **Done**, or
+Escape, closes it, and the mode is then not shown the help again by itself.
+
+- Tick **Don't show the help when a mode opens** to turn the automatic help off for every mode.
+- **Help for this mode**, in the **⋮** menu of the toolbar, opens it again at any time.
+- In the app settings, the **Help** switch turns the automatic help back on: each mode then shows
+  its help again the next time you open it.
+- It does not open by itself while you look at an old version, nor when you arrive from another
+  place to see a given object (a conflict, say); it waits for the next opening.
+
+This is kept on the device, never in the project.
 
 ## The documents
 

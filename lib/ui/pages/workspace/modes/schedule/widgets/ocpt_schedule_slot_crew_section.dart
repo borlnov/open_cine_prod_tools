@@ -147,7 +147,13 @@ class OcptScheduleSlotCrewSection extends StatelessWidget {
               children: [
                 const Icon(Icons.add, size: 14),
                 const SizedBox(width: 4),
-                Text(tr.scheduleAddCrewMemberAction, style: theme.textTheme.labelSmall),
+                Flexible(
+                  child: Text(
+                    tr.scheduleAddCrewMemberAction,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall,
+                  ),
+                ),
               ],
             ),
           ),

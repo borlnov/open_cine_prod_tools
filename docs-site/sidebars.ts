@@ -42,6 +42,7 @@ const sidebars: SidebarsConfig = {
         'modes/shot-list',
         'modes/resources',
         'modes/schedule',
+        'modes/on-set',
         'modes/budget',
       ],
     },

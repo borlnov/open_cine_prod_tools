@@ -124,6 +124,7 @@ String ocptCrewPositionLabel(Tr tr, String positionId) => switch (positionId) {
   'firstAssistantEditor' => tr.resourcesCrewPositionFirstAssistantEditor,
   'secondAssistantEditor' => tr.resourcesCrewPositionSecondAssistantEditor,
   'postProductionCoordinator' => tr.resourcesCrewPositionPostProductionCoordinator,
+  'colourist' => tr.resourcesCrewPositionColourist,
   'supervisingSoundEditor' => tr.resourcesCrewPositionSupervisingSoundEditor,
   'assistantSoundEditor' => tr.resourcesCrewPositionAssistantSoundEditor,
   'rerecordingMixer' => tr.resourcesCrewPositionRerecordingMixer,

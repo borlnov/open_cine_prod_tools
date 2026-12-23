@@ -20,11 +20,13 @@ import 'package:open_cine_prod_tools/types/ocpt_editor_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_settings_reveal.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_version_notice_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_io_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_io_notice_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_io_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/editor_page_intents.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_search_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_search_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_spell_check_bloc.dart';
@@ -43,16 +45,21 @@ import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_centre.
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_dock_tab_toggle.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_format_controls.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_format_overflow_menu.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_help_pages.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_mode_toggle.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_passage_notice.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_read_only_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_right_dock_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_scene_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_status_bar.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_width_reporter.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_zoom_intent.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_package_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_host.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_toolbar_menu_item_label.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock_layout_controller.dart';
@@ -96,6 +103,7 @@ class OcptEditorPage extends StatelessWidget {
           selectedEpisodeId: context.read<OcptWorkspaceBloc>().state.selectedEpisodeId,
         ),
       ),
+      BlocProvider(create: (context) => OcptModeHelpBloc(mode: OcptWorkspaceMode.screenplay)),
       // Built with the mode rather than on first read: a view bloc registers itself with the mode
       // bloc when it is built, and one that is not there yet cannot be asked to write what it
       // holds.
@@ -116,38 +124,8 @@ class OcptEditorPage extends StatelessWidget {
         create: (context) => OcptEditorStatisticsBloc(modeBloc: context.read<OcptEditorBloc>()),
       ),
     ],
-    child: _EditorView(revealRequest: revealRequest),
+    child: OcptEditorWidthReporter(child: _EditorView(revealRequest: revealRequest)),
   );
-}
-
-/// The intent behind the Ctrl+S / Cmd+S shortcut: save the screenplay now.
-class _SaveIntent extends Intent {
-  /// Class constructor
-  const _SaveIntent();
-}
-
-/// The intent behind the Ctrl+Shift+M / Cmd+Shift+M shortcut: toggle the styled/raw editing mode.
-class _ModeToggleIntent extends Intent {
-  /// Class constructor
-  const _ModeToggleIntent();
-}
-
-/// The intent behind the Ctrl+F / Cmd+F shortcut: open the find/replace bar on find.
-class _FindIntent extends Intent {
-  /// Class constructor
-  const _FindIntent();
-}
-
-/// The intent behind the Ctrl+H / Cmd+H shortcut: open the find/replace bar on replace.
-class _ReplaceIntent extends Intent {
-  /// Class constructor
-  const _ReplaceIntent();
-}
-
-/// The intent behind the Escape shortcut: close the find/replace bar.
-class _CloseFindIntent extends Intent {
-  /// Class constructor
-  const _CloseFindIntent();
 }
 
 /// The content of [OcptEditorPage], separated from it so [OcptEditorPage] only wires the
@@ -288,11 +266,10 @@ class _EditorViewState extends State<_EditorView> {
   bool get _isPhoneWidth => ocptIsPhoneWidth(MediaQuery.sizeOf(context).width);
 
   /// Tell whether the window this page is laid out in is narrow enough ([ocptIsCompactWidth]) that
-  /// the
-  /// styled editor — forced on by [_isPhoneWidth], or simply the user's own live preference at any
-  /// width — should carry its block hierarchy by style rather than by the real screenplay indents
-  /// (see [OcptStyledScreenplayEditor.isCompact]): a tablet window has more
-  /// room than a phone, but still not the width a real screenplay page wants.
+  /// the styled editor — forced on by [_isPhoneWidth], or simply the user's own live preference at
+  /// any width — should carry its block hierarchy by style rather than by the real screenplay
+  /// indents (see [OcptStyledScreenplayEditor.isCompact]): a tablet window has more room than a
+  /// phone, but still not the width a real screenplay page wants.
   bool get _isCompactWidth => ocptIsCompactWidth(MediaQuery.sizeOf(context).width);
 
   /// Register [_onTextControllerChanged] as a listener of [_textController] and
@@ -319,27 +296,33 @@ class _EditorViewState extends State<_EditorView> {
   Widget build(BuildContext context) => Shortcuts(
     shortcuts: const {
       ...OcptEditorZoomIntent.shortcuts,
-      SingleActivator(LogicalKeyboardKey.keyS, control: true): _SaveIntent(),
-      SingleActivator(LogicalKeyboardKey.keyS, meta: true): _SaveIntent(),
-      SingleActivator(LogicalKeyboardKey.keyM, control: true, shift: true): _ModeToggleIntent(),
-      SingleActivator(LogicalKeyboardKey.keyM, meta: true, shift: true): _ModeToggleIntent(),
-      SingleActivator(LogicalKeyboardKey.keyF, control: true): _FindIntent(),
-      SingleActivator(LogicalKeyboardKey.keyF, meta: true): _FindIntent(),
-      SingleActivator(LogicalKeyboardKey.keyH, control: true): _ReplaceIntent(),
-      SingleActivator(LogicalKeyboardKey.keyH, meta: true): _ReplaceIntent(),
-      SingleActivator(LogicalKeyboardKey.escape): _CloseFindIntent(),
+      SingleActivator(LogicalKeyboardKey.keyS, control: true): OcptEditorSaveIntent(),
+      SingleActivator(LogicalKeyboardKey.keyS, meta: true): OcptEditorSaveIntent(),
+      SingleActivator(LogicalKeyboardKey.keyM, control: true, shift: true):
+          OcptEditorModeToggleIntent(),
+      SingleActivator(LogicalKeyboardKey.keyM, meta: true, shift: true):
+          OcptEditorModeToggleIntent(),
+      SingleActivator(LogicalKeyboardKey.keyF, control: true): OcptEditorFindIntent(),
+      SingleActivator(LogicalKeyboardKey.keyF, meta: true): OcptEditorFindIntent(),
+      SingleActivator(LogicalKeyboardKey.keyH, control: true): OcptEditorReplaceIntent(),
+      SingleActivator(LogicalKeyboardKey.keyH, meta: true): OcptEditorReplaceIntent(),
+      SingleActivator(LogicalKeyboardKey.escape): OcptEditorCloseFindIntent(),
     },
     child: Actions(
       actions: {
-        _SaveIntent: CallbackAction<_SaveIntent>(onInvoke: (intent) => _requestManualSave()),
-        _ModeToggleIntent: CallbackAction<_ModeToggleIntent>(onInvoke: (intent) => _toggleMode()),
-        _FindIntent: CallbackAction<_FindIntent>(
+        OcptEditorSaveIntent: CallbackAction<OcptEditorSaveIntent>(
+          onInvoke: (intent) => _requestManualSave(),
+        ),
+        OcptEditorModeToggleIntent: CallbackAction<OcptEditorModeToggleIntent>(
+          onInvoke: (intent) => _toggleMode(),
+        ),
+        OcptEditorFindIntent: CallbackAction<OcptEditorFindIntent>(
           onInvoke: (intent) => _requestOpenSearch(withReplaceRow: false),
         ),
-        _ReplaceIntent: CallbackAction<_ReplaceIntent>(
+        OcptEditorReplaceIntent: CallbackAction<OcptEditorReplaceIntent>(
           onInvoke: (intent) => _requestOpenSearch(withReplaceRow: true),
         ),
-        _CloseFindIntent: CallbackAction<_CloseFindIntent>(
+        OcptEditorCloseFindIntent: CallbackAction<OcptEditorCloseFindIntent>(
           onInvoke: (intent) => _requestCloseSearch(),
         ),
         OcptEditorZoomIntent: CallbackAction<OcptEditorZoomIntent>(
@@ -373,139 +356,153 @@ class _EditorViewState extends State<_EditorView> {
               final isRawMode = _liveMode(state) == OcptEditorMode.raw;
               final workspaceState = context.watch<OcptWorkspaceBloc>().state;
 
-              return OcptConflictsTabRequestListener(
-                onRequested: () => context.read<OcptEditorBloc>().add(
-                  const OcptEditorRightDockTabSelectedEvent(tab: OcptEditorRightDockTab.conflicts),
-                ),
-                child: OcptWorkspaceShell(
-                  title: state.title,
-                  isDirty: state.isDirty,
+              return OcptModeHelpHost(
+                canOpenAutomatically: ocptEditorCanOpenHelp(
                   isReadOnly: isReadOnly,
-                  onBack: () =>
-                      context.read<OcptEditorBloc>().add(const OcptEditorBackRequestedEvent()),
-                  episodes: workspaceState.episodes,
-                  selectedEpisodeId: workspaceState.selectedEpisodeId,
-                  onEpisodeSelected: (episodeId) => context.read<OcptWorkspaceBloc>().add(
-                    OcptWorkspaceEpisodeSelectedEvent(episodeId: episodeId),
-                  ),
-                  // Withheld under a preview like every other way into the project settings: a
-                  // preview has nothing there that may be written.
-                  onAddEpisodeRequested: isReadOnly
-                      ? null
-                      : () => OcptEditorDialogFlows.projectSettings(
-                          context,
-                          reveal: OcptProjectSettingsReveal.episodes,
-                        ),
-                  // A version being previewed leaves the whole group out: the format controls
-                  // write, and the two remaining ones are about an editing mode that isn't shown at
-                  // all then (the centre is the formatted preview whichever mode is active, and the
-                  // dock's preview tab doesn't exist). Every dock tab stays reachable from the
-                  // dock's own tab row. Below the compact breakpoint the format controls fold into
-                  // the overflow menu: the fixed-width inline row has no room left beside
-                  // everything else the toolbar already carries there. Both widgets read and write
-                  // the very same controller, so this is never a second flow, only how it is
-                  // presented. The preview and syntax selectors are raw-mode only: the styled mode
-                  // has no preview tab at all.
-                  toolbarActions: isReadOnly
-                      ? const []
-                      : [
-                          if (_isCompactWidth)
-                            OcptEditorFormatOverflowMenu(controller: _styledEditorController)
-                          else
-                            OcptEditorFormatControls(controller: _styledEditorController),
-                          if (isRawMode) ...[
-                            OcptEditorDockTabToggle(
-                              tab: OcptEditorRightDockTab.preview,
-                              isActive: state.rightDockTab == OcptEditorRightDockTab.preview,
-                              activeIcon: Icons.article,
-                              inactiveIcon: Icons.article_outlined,
-                              tooltip: Tr.of(context).editorTogglePreviewTooltip,
-                            ),
-                            OcptEditorDockTabToggle(
-                              tab: OcptEditorRightDockTab.syntax,
-                              isActive: state.rightDockTab == OcptEditorRightDockTab.syntax,
-                              activeIcon: Icons.help,
-                              inactiveIcon: Icons.help_outline,
-                              tooltip: Tr.of(context).editorToggleSyntaxGuideTooltip,
-                            ),
-                          ],
-                          OcptEditorModeToggle(mode: state.mode, onPressed: _toggleMode),
-                        ],
-                  modeLabel: Tr.of(context).workspaceModeLabelScreenplay,
-                  onExportRequested: (anchor) =>
-                      unawaited(OcptEditorDialogFlows.export(context, anchor)),
-                  overflowEntries: _overflowEntriesOf(context, state),
-                  isLeftDockOpen: state.isScenePanelVisible,
-                  onToggleLeftDock: () =>
-                      context.read<OcptEditorBloc>().add(const OcptEditorScenePanelToggledEvent()),
-                  isRightDockOpen: state.rightDockTab != null,
-                  onToggleRightDock: () =>
-                      context.read<OcptEditorBloc>().add(const OcptEditorRightDockToggledEvent()),
-                  // A previewed version has nothing to save: the whole point of the preview is that
-                  // nothing the user does reaches the project.
-                  onSave: isReadOnly ? null : _requestManualSave,
-                  isSaving: state.isSaving,
-                  onProjectSettingsRequested: isReadOnly
-                      ? null
-                      : () => OcptEditorDialogFlows.projectSettings(context),
-                  banner: state.previewedVersion == null
-                      ? null
-                      : OcptEditorReadOnlyBanner(version: state.previewedVersion!),
-                  leftPanel: state.isScenePanelVisible
-                      ? OcptConflictsBuilder(
-                          builder: (context, conflicts) => OcptEditorScenePanel(
-                            scenes: state.scenes,
-                            currentLine: state.currentLine,
-                            conflictedSceneIndexes: {
-                              for (final group in conflicts.openGroupsOfScreenplay(
-                                workspaceState.selectedEpisodeId,
-                              ))
-                                if (group.sceneNumber > 0) group.sceneNumber - 1,
-                            },
-                            onSceneSelected: (charOffset) => context.read<OcptEditorBloc>().add(
-                              OcptEditorSceneJumpRequestedEvent(charOffset: charOffset),
-                            ),
-                          ),
-                        )
-                      : null,
-                  rightPanel: state.rightDockTab == null
-                      ? null
-                      : OcptEditorRightDockView(
-                          state: state,
-                          liveMode: _liveMode(state),
-                          onEditTitlePage: isReadOnly
-                              ? null
-                              : () => OcptEditorDialogFlows.titlePage(context),
-                        ),
-                  centre: OcptEditorCentre(
-                    state: state,
-                    isRawMode: isRawMode,
-                    isPageSimulationLive: _isPageSimulationLive(state),
-                    isCompact: _isCompactWidth,
-                    isPhoneWidth: _isPhoneWidth,
-                    isZoomAvailable: !_isCompactWidth,
-                    textController: _textController,
-                    scrollController: _editorScrollController,
-                    focusNode: _editorFocusNode,
-                    undoController: _undoHistoryController,
-                    styledController: _styledEditorController,
-                    searchSync: _searchSync,
-                    // The consumer's context stays mounted when the shell moves the centre.
-                    onReplaceAllRequested: (search) => unawaited(
-                      isRawMode
-                          ? _searchSync.requestRawReplaceAll(context, search)
-                          : _searchSync.requestStyledReplaceAll(context, search),
+                  isRawMode: isRawMode,
+                ),
+                pagesBuilder: ocptEditorHelpPagesOf,
+                child: OcptConflictsTabRequestListener(
+                  onRequested: () => context.read<OcptEditorBloc>().add(
+                    const OcptEditorRightDockTabSelectedEvent(
+                      tab: OcptEditorRightDockTab.conflicts,
                     ),
                   ),
-                  statusBar: OcptEditorStatusBar(
-                    lastSavedAt: state.lastSavedAt,
-                    isZoomAvailable: !_isCompactWidth,
-                  ),
-                  dockLayoutController: _dockLayoutController,
-                  onDockFractionsChanged: (fractions) => context.read<OcptEditorBloc>().add(
-                    OcptEditorDockFractionsChangedEvent(
-                      left: fractions.left,
-                      right: fractions.right,
+                  child: OcptWorkspaceShell(
+                    title: state.title,
+                    isDirty: state.isDirty,
+                    isReadOnly: isReadOnly,
+                    onBack: () =>
+                        context.read<OcptEditorBloc>().add(const OcptEditorBackRequestedEvent()),
+                    episodes: workspaceState.episodes,
+                    selectedEpisodeId: workspaceState.selectedEpisodeId,
+                    onEpisodeSelected: (episodeId) => context.read<OcptWorkspaceBloc>().add(
+                      OcptWorkspaceEpisodeSelectedEvent(episodeId: episodeId),
+                    ),
+                    // Withheld under a preview like every other way into the project settings: a
+                    // preview has nothing there that may be written.
+                    onAddEpisodeRequested: isReadOnly
+                        ? null
+                        : () => OcptEditorDialogFlows.projectSettings(
+                            context,
+                            reveal: OcptProjectSettingsReveal.episodes,
+                          ),
+                    // A version being previewed leaves the whole group out: the format controls
+                    // write, and the two remaining ones are about an editing mode that isn't shown
+                    // at all then (the centre is the formatted preview whichever mode is active,
+                    // and the dock's preview tab doesn't exist). Every dock tab stays reachable
+                    // from the dock's own tab row. Below the compact breakpoint the format controls
+                    // fold into the overflow menu: the inline row has no room left there. Both
+                    // widgets read and write the same controller, so this is never a second flow.
+                    // The preview and syntax selectors are raw-mode only: styled has no preview.
+                    toolbarActions: isReadOnly
+                        ? const []
+                        : [
+                            if (_isCompactWidth)
+                              OcptEditorFormatOverflowMenu(controller: _styledEditorController)
+                            else
+                              OcptEditorFormatControls(controller: _styledEditorController),
+                            if (isRawMode) ...[
+                              OcptEditorDockTabToggle(
+                                tab: OcptEditorRightDockTab.preview,
+                                isActive: state.rightDockTab == OcptEditorRightDockTab.preview,
+                                activeIcon: Icons.article,
+                                inactiveIcon: Icons.article_outlined,
+                                tooltip: Tr.of(context).editorTogglePreviewTooltip,
+                              ),
+                              OcptEditorDockTabToggle(
+                                tab: OcptEditorRightDockTab.syntax,
+                                isActive: state.rightDockTab == OcptEditorRightDockTab.syntax,
+                                activeIcon: Icons.help,
+                                inactiveIcon: Icons.help_outline,
+                                tooltip: Tr.of(context).editorToggleSyntaxGuideTooltip,
+                              ),
+                            ],
+                            OcptEditorModeToggle(mode: state.mode, onPressed: _toggleMode),
+                          ],
+                    modeLabel: Tr.of(context).workspaceModeLabelScreenplay,
+                    onExportRequested: (anchor) =>
+                        unawaited(OcptEditorDialogFlows.export(context, anchor)),
+                    overflowEntries: _overflowEntriesOf(context, state),
+                    isLeftDockOpen: state.isScenePanelVisible,
+                    onToggleLeftDock: () => context.read<OcptEditorBloc>().add(
+                      const OcptEditorScenePanelToggledEvent(),
+                    ),
+                    isRightDockOpen: state.rightDockTab != null,
+                    onToggleRightDock: () =>
+                        context.read<OcptEditorBloc>().add(const OcptEditorRightDockToggledEvent()),
+                    onRightDockHiddenByWidth: () => context.read<OcptEditorBloc>().add(
+                      const OcptEditorRightDockHiddenByWidthEvent(),
+                    ),
+                    onRightDockRestoredByWidth: () => context.read<OcptEditorBloc>().add(
+                      const OcptEditorRightDockRestoredByWidthEvent(),
+                    ),
+                    // A previewed version has nothing to save: the whole point of the preview is
+                    // that nothing the user does reaches the project.
+                    onSave: isReadOnly ? null : _requestManualSave,
+                    isSaving: state.isSaving,
+                    onProjectSettingsRequested: isReadOnly
+                        ? null
+                        : () => OcptEditorDialogFlows.projectSettings(context),
+                    banner: state.previewedVersion == null
+                        ? null
+                        : OcptEditorReadOnlyBanner(version: state.previewedVersion!),
+                    leftPanel: state.isScenePanelVisible
+                        ? OcptConflictsBuilder(
+                            builder: (context, conflicts) => OcptEditorScenePanel(
+                              scenes: state.scenes,
+                              currentLine: state.currentLine,
+                              conflictedSceneIndexes: {
+                                for (final group in conflicts.openGroupsOfScreenplay(
+                                  workspaceState.selectedEpisodeId,
+                                ))
+                                  if (group.sceneNumber > 0) group.sceneNumber - 1,
+                              },
+                              onSceneSelected: (charOffset) => context.read<OcptEditorBloc>().add(
+                                OcptEditorSceneJumpRequestedEvent(charOffset: charOffset),
+                              ),
+                            ),
+                          )
+                        : null,
+                    rightPanel: state.rightDockTab == null
+                        ? null
+                        : OcptEditorRightDockView(
+                            state: state,
+                            liveMode: _liveMode(state),
+                            onEditTitlePage: isReadOnly
+                                ? null
+                                : () => OcptEditorDialogFlows.titlePage(context),
+                          ),
+                    centre: OcptEditorCentre(
+                      state: state,
+                      isRawMode: isRawMode,
+                      isPageSimulationLive: _isPageSimulationLive(state),
+                      isCompact: _isCompactWidth,
+                      isPhoneWidth: _isPhoneWidth,
+                      isZoomAvailable: !_isCompactWidth,
+                      textController: _textController,
+                      scrollController: _editorScrollController,
+                      focusNode: _editorFocusNode,
+                      undoController: _undoHistoryController,
+                      styledController: _styledEditorController,
+                      searchSync: _searchSync,
+                      // The consumer's context stays mounted when the shell moves the centre.
+                      onReplaceAllRequested: (search) => unawaited(
+                        isRawMode
+                            ? _searchSync.requestRawReplaceAll(context, search)
+                            : _searchSync.requestStyledReplaceAll(context, search),
+                      ),
+                    ),
+                    statusBar: OcptEditorStatusBar(
+                      lastSavedAt: state.lastSavedAt,
+                      isZoomAvailable: !_isCompactWidth,
+                    ),
+                    dockLayoutController: _dockLayoutController,
+                    onDockFractionsChanged: (fractions) => context.read<OcptEditorBloc>().add(
+                      OcptEditorDockFractionsChangedEvent(
+                        left: fractions.left,
+                        right: fractions.right,
+                      ),
                     ),
                   ),
                 ),
@@ -549,16 +546,16 @@ class _EditorViewState extends State<_EditorView> {
   bool _isPageSimulationLive(OcptEditorState state) =>
       state.isPageSimulationEnabled && !_isPhoneWidth;
 
-  /// Build the screenplay's `⋮` overflow menu entries: undo and redo, import and replace, find,
-  /// find and replace, the page-simulation and scene-numbers toggles, page setup, title page, and
-  /// resetting the panel layout.
+  /// Build the screenplay's `⋮` overflow menu entries: the help of the mode, undo and redo, import
+  /// and replace, find, find and replace, the page-simulation and scene-numbers toggles, page
+  /// setup, title page, and resetting the panel layout.
   ///
-  /// `Undo` and `Redo` come first, the way an edit menu always states them, and each is *withheld*
-  /// rather than shown disabled when the active editing surface has nothing left to take back or
-  /// put back (see [_historyAvailability]) — the repository rule every read-only affordance
-  /// already follows. They act on whichever surface is showing, never on a mode of their own: a
-  /// menu whose entries answered in only one of the two editing modes would be worse than no menu
-  /// at all.
+  /// The help of the mode comes first, then `Undo` and `Redo`, the way an edit menu states them;
+  /// each of the two is *withheld* rather than shown disabled when the active editing surface has
+  /// nothing left to take back or put back (see [_historyAvailability]) — the repository rule every
+  /// read-only affordance already follows. They act on whichever surface is showing, never on a
+  /// mode of their own: a menu whose entries answered in only one of the two editing modes would be
+  /// worse than no menu at all.
   ///
   /// Finding and replacing are two entries rather than one, each opening the bar the way its own
   /// shortcut does — on the find row alone, or with the replace row unfolded — since looking
@@ -580,6 +577,10 @@ class _EditorViewState extends State<_EditorView> {
     final history = _historyAvailability(state);
 
     return [
+      PopupMenuItem<void>(
+        onTap: () => context.read<OcptModeHelpBloc>().add(const OcptModeHelpRequestedEvent()),
+        child: Text(tr.modeHelpMenuEntry),
+      ),
       if (!isReadOnly) ...[
         if (history.canUndo)
           PopupMenuItem<void>(
@@ -664,9 +665,8 @@ class _EditorViewState extends State<_EditorView> {
   }
 
   /// Get what the editing surface [state] currently shows has left to take back and to put back:
-  /// the
-  /// raw field's own Flutter history in raw mode, the styled editor's `Editor` history in styled
-  /// mode.
+  /// the raw field's own Flutter history in raw mode, the styled editor's `Editor` history in
+  /// styled mode.
   ///
   /// Asking the *active* surface is the whole rule here — the undo history belongs to the surface,
   /// and switching surface starts a fresh one, which is what every editor with two views does.

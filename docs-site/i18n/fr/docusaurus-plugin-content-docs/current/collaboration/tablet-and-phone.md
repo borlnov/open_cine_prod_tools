@@ -20,9 +20,15 @@ permet d'élargir la liste des séquences ou de la réduire pour laisser plus de
 selon ce que demandent la taille de l'écran et la tâche du moment. Une tablette tenue plus étroite
 qu'environ 800 pixels — à la verticale, ou en écran partagé — bascule vers la disposition
 compacte décrite ensuite. C'est l'appareil naturel pour
-un assistant réalisateur suivant le plan de travail en plateau, ou un scripte vérifiant le
-dépouillement entre deux prises, le tout pendant que ses modifications se synchronisent avec
-celles des autres dès qu'une connexion existe.
+un assistant réalisateur suivant le plan de travail en plateau, ou une scripte consignant les
+prises, le tout pendant que ses modifications se synchronisent avec celles des autres dès qu'une
+connexion existe.
+
+Le [mode Plateau](../modes/on-set.md) est fait pour cela. Il n'attend pas le seuil compact
+ci-dessus : il mesure la zone où il est dessiné et choisit sa propre disposition **téléphone**
+(moins de 720 pixels), **tablette à la verticale** (de 720 à 1099 pixels, où une feuille s'ouvre
+en tiroir à côté du plan) ou **trois colonnes** (1100 pixels et plus). Ses commandes sont plus
+grandes sur un écran tactile que sur un ordinateur.
 
 ## Sur téléphone
 

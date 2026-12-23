@@ -14,6 +14,8 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_target_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 
 import '../../../ocpt_result_expectations.dart';
@@ -622,6 +624,41 @@ Hello.
         database.ocptShotCharactersTable,
       )..where((table) => table.shotId.equals("shot-1") & table.roleId.equals(roleId))).getSingle();
       expect(row.isDeleted, isTrue);
+    });
+
+    test("leaves a microphone without its wearer, the microphone staying alive", () async {
+      final roleId = (await roleIndexService
+          .addRole(
+            database: database,
+            screenplayId: screenplayId,
+            name: "CLARA",
+            kind: OcptRoleKind.extra,
+          )
+          .valueOrFail);
+      await database
+          .into(database.ocptRecordingDevicesTable)
+          .insert(
+            OcptRecordingDevicesTableCompanion.insert(
+              id: "recorder-1",
+              kind: OcptRecordingDeviceKind.soundRecorder,
+            ),
+          );
+      await database
+          .into(database.ocptRecordingInputsTable)
+          .insert(
+            OcptRecordingInputsTableCompanion.insert(
+              id: "input-1",
+              deviceId: "recorder-1",
+              kind: const Value(OcptMicKind.lavalier),
+              roleId: Value(roleId),
+            ),
+          );
+
+      await roleIndexService.deleteRole(database: database, roleId: roleId).okOrFail;
+
+      final input = await database.select(database.ocptRecordingInputsTable).getSingle();
+      expect(input.roleId, isNull);
+      expect(input.isDeleted, isFalse);
     });
 
     test("tombstones the breakdown_tags rows naming the role", () async {

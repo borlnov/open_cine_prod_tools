@@ -15,6 +15,16 @@ const _ocptConflictModeByTable = <String, OcptWorkspaceMode>{
   'shots': OcptWorkspaceMode.shotList,
   'shot_characters': OcptWorkspaceMode.shotList,
   'shot_coverages': OcptWorkspaceMode.shotList,
+  'takes': OcptWorkspaceMode.onSet,
+  'recording_devices': OcptWorkspaceMode.onSet,
+  'recording_inputs': OcptWorkspaceMode.onSet,
+  'media_cards': OcptWorkspaceMode.onSet,
+  'on_set_settings': OcptWorkspaceMode.onSet,
+  'media_loads': OcptWorkspaceMode.onSet,
+  'take_media': OcptWorkspaceMode.onSet,
+  'take_scenes': OcptWorkspaceMode.onSet,
+  'take_tags': OcptWorkspaceMode.onSet,
+  'on_set_notes': OcptWorkspaceMode.onSet,
   'storyboard_panels': OcptWorkspaceMode.shotList,
   'storyboard_annotations': OcptWorkspaceMode.shotList,
   'floor_plan_sets': OcptWorkspaceMode.shotList,
@@ -63,7 +73,9 @@ const ocptConflictModelessTables = {
   'person_erasures',
   'scene_folds',
   'dismissed_alerts',
+  'active_shots',
   'project_dictionary_words',
+  'project_names',
 };
 
 /// Get the production mode the conflicts about a row of the table [tableName] (its SQL name) are

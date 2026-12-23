@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_role_id.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_key.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
@@ -24,7 +25,8 @@ import 'ocpt_project_database_ddl_fixtures.dart';
 // release froze v4 — the five storyboard and floor plan tables; the 0.3.1 release froze v5 — no
 // table reshaped, the `labelText` stamps of `storyboard_annotations` renamed to `text`; the 0.6.0
 // release froze v6 — the sync history, conflict and device tables, two indexes on
-// `row_field_versions`, and the stamps of what is now local to a replica dropped.
+// `row_field_versions`, and the stamps of what is now local to a replica dropped. Schema version 7
+// is still open: the columns the shot list gains, which no stable release has shipped yet.
 //
 // ADR 0029 ties a verbatim DDL fixture to each frozen release, one for the schema the *previous*
 // stable shipped — the shape a real file from that release was left with, migrated forward and
@@ -97,6 +99,162 @@ void main() {
     expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);
   });
 
+  test(
+    'a v6 database migrates to v7, gaining the eight columns of an on-set photo on assets',
+    () async {
+      final tempDir = Directory.systemTemp.createTempSync('ocpt_migration_v6_assets_test_');
+      addTearDown(() => tempDir.delete(recursive: true));
+      final filePath = p.join(tempDir.path, 'movie.ocpt');
+      final seeded = OcptProjectDatabase(File(filePath));
+      await seeded
+          .into(seeded.ocptAssetsTable)
+          .insert(
+            OcptAssetsTableCompanion.insert(
+              id: 'asset1',
+              kind: OcptAssetKind.locationPhoto,
+              path: '/photos/kitchen.jpg',
+              addedAt: DateTime(2026),
+            ),
+          );
+      await seeded.close();
+      // A v6 `assets` table is the current one without the eight columns.
+      final raw = sqlite3.open(filePath);
+      const added = {
+        'scene_id',
+        'shot_id',
+        'take_id',
+        'role_id',
+        'topic',
+        'content_digest',
+        'thumbnail_digest',
+        'byte_length',
+      };
+      final kept = [
+        for (final row in raw.select('PRAGMA table_info(assets)'))
+          if (!added.contains(row['name'])) row['name'] as String,
+      ];
+      raw
+        ..execute('CREATE TABLE assets_v6 AS SELECT ${kept.join(', ')} FROM assets')
+        ..execute('DROP TABLE assets')
+        ..execute('ALTER TABLE assets_v6 RENAME TO assets')
+        ..execute('ALTER TABLE shots DROP COLUMN is_mos')
+        ..execute('ALTER TABLE shots DROP COLUMN sound_only_kind')
+        ..execute('DROP TABLE on_set_notes')
+        ..execute('DROP TABLE take_tags')
+        ..execute('DROP TABLE take_scenes')
+        ..execute('DROP TABLE take_media')
+        ..execute('DROP TABLE media_loads')
+        ..execute('DROP TABLE media_cards')
+        ..execute('DROP TABLE on_set_settings')
+        ..execute('DROP TABLE recording_inputs')
+        ..execute('DROP TABLE recording_devices')
+        ..execute('DROP TABLE takes')
+        ..execute('DROP TABLE active_shots')
+        ..execute('DROP TABLE project_names')
+        ..execute('DROP TABLE asset_blob_transfers')
+        ..execute('PRAGMA user_version = 6')
+        ..dispose();
+
+      final migrated = OcptProjectDatabase(File(filePath));
+      addTearDown(migrated.close);
+
+      final asset = await migrated.select(migrated.ocptAssetsTable).getSingle();
+      expect(asset.id, 'asset1');
+      expect(asset.path, '/photos/kitchen.jpg');
+      expect(asset.sceneId, isNull);
+      expect(asset.shotId, isNull);
+      expect(asset.takeId, isNull);
+      expect(asset.roleId, isNull);
+      expect(asset.topic, isNull);
+      expect(asset.contentDigest, isNull);
+      expect(asset.thumbnailDigest, isNull);
+      expect(asset.byteLength, isNull);
+    },
+  );
+
+  test('a v6 database migrates to v7, keeping its shots and gaining the sound columns, the '
+      'active shots, the takes, the recording devices and their microphones', () async {
+    final tempDir = Directory.systemTemp.createTempSync('ocpt_migration_v6_to_v7_test_');
+    addTearDown(() => tempDir.delete(recursive: true));
+    final filePath = p.join(tempDir.path, 'movie.ocpt');
+
+    // The 6 to 7 step adds columns to `shots` (additive): a real v6 file is what `onCreate` builds
+    // minus those columns.
+    final seeded = OcptProjectDatabase(File(filePath));
+    await seeded
+        .into(seeded.ocptScreenplaysTable)
+        .insert(
+          OcptScreenplaysTableCompanion.insert(id: 's1', title: 'Draft', updatedAt: DateTime(2026)),
+        );
+    await seeded
+        .into(seeded.ocptShotsTable)
+        .insert(
+          OcptShotsTableCompanion.insert(
+            id: 'shot1',
+            screenplayId: 's1',
+            position: 0,
+            framing: const Value('Low angle'),
+          ),
+        );
+    await seeded.close();
+    sqlite3.open(filePath)
+      ..execute('ALTER TABLE shots DROP COLUMN is_mos')
+      ..execute('ALTER TABLE shots DROP COLUMN sound_only_kind')
+      ..execute('DROP TABLE on_set_notes')
+      ..execute('DROP TABLE take_tags')
+      ..execute('DROP TABLE take_scenes')
+      ..execute('DROP TABLE take_media')
+      ..execute('DROP TABLE media_loads')
+      ..execute('DROP TABLE media_cards')
+      ..execute('DROP TABLE on_set_settings')
+      ..execute('DROP TABLE recording_inputs')
+      ..execute('DROP TABLE recording_devices')
+      ..execute('DROP TABLE takes')
+      ..execute('DROP TABLE active_shots')
+      ..execute('DROP TABLE project_names')
+      ..execute('DROP TABLE asset_blob_transfers')
+      ..execute('PRAGMA user_version = 6')
+      ..dispose();
+
+    final migrated = OcptProjectDatabase(File(filePath));
+    addTearDown(migrated.close);
+
+    final shot = await migrated.select(migrated.ocptShotsTable).getSingle();
+    expect(shot.id, 'shot1');
+    expect(shot.framing, 'Low angle');
+    expect(shot.isMos, isFalse);
+    expect(shot.soundOnlyKind, isNull);
+
+    // The shot being shot on each day starts empty, and takes a row once one is designated.
+    expect(await migrated.select(migrated.ocptActiveShotsTable).get(), isEmpty);
+    // And so do the takes: none exists until one is recorded.
+    expect(await migrated.select(migrated.ocptTakesTable).get(), isEmpty);
+    // And so do the recording devices, their reels and the lines they wrote on the takes.
+    expect(await migrated.select(migrated.ocptRecordingDevicesTable).get(), isEmpty);
+    expect(await migrated.select(migrated.ocptRecordingInputsTable).get(), isEmpty);
+    expect(await migrated.select(migrated.ocptMediaLoadsTable).get(), isEmpty);
+    expect(await migrated.select(migrated.ocptMediaCardsTable).get(), isEmpty);
+    expect(await migrated.select(migrated.ocptOnSetSettingsTable).get(), isEmpty);
+    expect(await migrated.select(migrated.ocptTakeMediaTable).get(), isEmpty);
+    // And the sequences a sound-only take is attached to.
+    expect(await migrated.select(migrated.ocptTakeScenesTable).get(), isEmpty);
+    // And the notes of the takes.
+    expect(await migrated.select(migrated.ocptTakeTagsTable).get(), isEmpty);
+    // And the local table of the transfer of the files of owned assets, which takes a row.
+    expect(await migrated.select(migrated.ocptAssetBlobTransfersTable).get(), isEmpty);
+    await migrated
+        .into(migrated.ocptAssetBlobTransfersTable)
+        .insert(OcptAssetBlobTransfersTableCompanion.insert(digest: 'abc'));
+    expect(await migrated.select(migrated.ocptAssetBlobTransfersTable).get(), hasLength(1));
+    // And the continuity notes.
+    expect(await migrated.select(migrated.ocptOnSetNotesTable).get(), isEmpty);
+    // And the name a person gave the project: none until the first rename.
+    expect(await migrated.select(migrated.ocptProjectNamesTable).get(), isEmpty);
+
+    final userVersion = await migrated.customSelect('PRAGMA user_version').getSingle();
+    expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);
+  });
+
   test('a v5 database migrates to v6, gaining the sync tables and shedding the stamps of what '
       'is now local', () async {
     final tempDir = Directory.systemTemp.createTempSync('ocpt_migration_v5_to_v6_test_');
@@ -114,6 +272,8 @@ void main() {
         );
     await seeded.close();
     sqlite3.open(filePath)
+      ..execute('ALTER TABLE shots DROP COLUMN is_mos')
+      ..execute('ALTER TABLE shots DROP COLUMN sound_only_kind')
       ..execute('DROP TABLE sync_parked_changesets')
       ..execute('DROP TABLE screenplay_revisions')
       ..execute('DROP TABLE screenplay_sync_heads')
@@ -183,7 +343,7 @@ void main() {
     // — minus `shot_characters`' reshape to `{shotId, roleId}`
     // (`docs/adr/0030-a-shots-characters-are-the-productions-roles.md`), undone below by recreating
     // the table in its frozen v1/v2 shape. Seed a real database at the current schema, then undo
-    // those additions by hand — the same trick `home_bloc_recent_projects_and_import_test.dart`'s
+    // those additions by hand — the same trick `home_bloc_open_project_test.dart`'s
     // `createProjectAtPreviousFormat` uses — so reopening it exercises the real `onUpgrade` step
     // rather than a fixture standing in for it. [v1Ddl] below covers the structural side of the
     // same claim, verbatim rather than by undoing the current schema.
@@ -197,6 +357,8 @@ void main() {
 
     final raw = sqlite3.open(filePath);
     raw
+      ..execute('ALTER TABLE shots DROP COLUMN is_mos')
+      ..execute('ALTER TABLE shots DROP COLUMN sound_only_kind')
       ..execute('DROP TABLE sync_relay_cursors')
       ..execute('DROP TABLE sync_pairings')
       ..execute('ALTER TABLE budget_lines DROP COLUMN in_kind_resource_id')
@@ -584,7 +746,7 @@ void main() {
 /// and `budget_lines.in_kind_resource_id`, schema version 2's own frozen addition, which a fresh
 /// [OcptProjectDatabase] already creates. `shot_characters` itself, and its own stamps, go in
 /// through raw SQL against the v2 shape instead: the same trick `createProjectAtPreviousFormat` in
-/// `test/ui/pages/home/home_bloc_recent_projects_and_import_test.dart` uses.
+/// `test/ui/pages/home/home_bloc_open_project_test.dart` uses.
 ///
 /// Every id here is a fixed literal rather than a freshly generated UUID, which is what makes this
 /// fixture reproducible byte-for-byte between two calls at two different paths — the convergence
@@ -642,6 +804,8 @@ Future<void> _seedV2FixtureAt(String filePath) async {
 
   final raw = sqlite3.open(filePath);
   raw
+    ..execute('ALTER TABLE shots DROP COLUMN is_mos')
+    ..execute('ALTER TABLE shots DROP COLUMN sound_only_kind')
     ..execute('DROP TABLE shot_characters')
     ..execute(
       'CREATE TABLE "shot_characters" ("shot_id" TEXT NOT NULL REFERENCES shots (id), '

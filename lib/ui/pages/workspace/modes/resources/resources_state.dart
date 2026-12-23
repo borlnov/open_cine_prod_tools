@@ -50,6 +50,7 @@ class OcptResourcesState extends BlocStateForMixin<OcptResourcesState>
   final bool isLoading;
 
   /// The title shown in the toolbar: the name of the project currently open.
+  @override
   final String title;
 
   /// The current project's currency, an ISO 4217 code: what the element sheet's cost field shows
@@ -206,6 +207,11 @@ class OcptResourcesState extends BlocStateForMixin<OcptResourcesState>
   /// {@macro open_cine_prod_tools.MixinOcptProjectPackageState.projectPackagePendingExportTarget}
   @override
   final OcptProjectPackageTarget? projectPackagePendingExportTarget;
+
+  /// Whether the search field is actually on screen: the search is on and the left dock holding its
+  /// field is shown. The search can stay on while the dock is hidden — by the user, or by the
+  /// shell for want of width — in which case the field is on but nobody sees it.
+  bool get isSearchFieldOnScreen => isSearchVisible && isListPanelVisible;
 
   /// Get every person of [snapshot], in display order (empty while nothing is loaded).
   List<OcptPerson> get people => snapshot?.people ?? const [];
@@ -583,6 +589,10 @@ class OcptResourcesState extends BlocStateForMixin<OcptResourcesState>
             ? null
             : this.projectPackagePendingExportTarget),
   );
+
+  /// Copy this state with [title] as the name of the project, and everything else untouched.
+  @override
+  OcptResourcesState copyWithTitle({required String title}) => copyWith(title: title);
 
   /// {@macro open_cine_prod_tools.MixinOcptProjectVersionsState.copyProjectVersionsState}
   @override

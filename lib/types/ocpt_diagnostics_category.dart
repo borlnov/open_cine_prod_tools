@@ -23,4 +23,8 @@ enum OcptDiagnosticsCategory {
 
   /// A change to the connected-peers presence roster.
   presence,
+
+  /// A warning or an error some other part of the app logged, as `OcptDiagnosticsExternalLogger`
+  /// hands it over: the entry's `source` names the logger it came from.
+  application,
 }

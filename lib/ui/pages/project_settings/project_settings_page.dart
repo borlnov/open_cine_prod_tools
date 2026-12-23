@@ -11,10 +11,11 @@ import 'package:open_cine_prod_tools/ui/pages/project_settings/project_settings_
 /// Display the settings of the currently open project: its currency, its screenplay page format
 /// and the language its screenplays are written in.
 ///
-/// Reached from every production mode's own toolbar
-/// (`OcptWorkspaceShell.onProjectSettingsRequested`) rather than a dialog: each field writes to the
-/// project the moment it changes, exactly like the app-wide `OcptSettingsPage`'s appearance and
-/// language sections, so there is no separate save step and nothing to cancel.
+/// Reached from the toolbar of every production mode but the on-set one
+/// (`OcptWorkspaceShell.onProjectSettingsRequested`) and from the menu of a project card of the
+/// home page, rather than a dialog: each field writes to the project the moment it changes, exactly
+/// like the app-wide `OcptSettingsPage`'s appearance and language sections, so there is no separate
+/// save step and nothing to cancel.
 /// `OcptRouterManager.pop<bool>` hands the caller whether anything actually changed, so a mode with
 /// something to repaginate (the screenplay, on a page-format change) knows whether it is worth
 /// reloading.

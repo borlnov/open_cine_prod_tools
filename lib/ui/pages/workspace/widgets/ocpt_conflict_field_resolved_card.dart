@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
+import 'package:open_cine_prod_tools/constants/ocpt_font_families.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict_card.dart';
@@ -55,9 +55,7 @@ class OcptConflictFieldResolvedCard extends StatelessWidget {
     final discarded = isRowChoice || record.discardedText.isEmpty
         ? null
         : valueText(ocptDecodeFieldValue(record.discardedText));
-    final mono = theme.textTheme.bodySmall?.copyWith(
-      fontFamily: ocpt_theme.ocptMonospaceFontFamily,
-    );
+    final mono = theme.textTheme.bodySmall?.copyWith(fontFamily: ocptMonospaceFontFamily);
 
     return Card(
       margin: EdgeInsets.zero,

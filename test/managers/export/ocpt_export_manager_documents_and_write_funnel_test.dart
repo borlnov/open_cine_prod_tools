@@ -27,6 +27,7 @@ import 'package:open_cine_prod_tools/models/ocpt_resources_xlsx_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_scenario_coverage_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_xlsx_labels.dart';
+import 'package:open_cine_prod_tools/types/ocpt_share_status.dart';
 import 'package:path/path.dart' as p;
 
 import 'ocpt_export_manager_test_doubles.dart';
@@ -59,7 +60,7 @@ class _StubPlatformManager extends PlatformManager {
 /// recorded, so the manager's mobile write funnel can be exercised without any real OS share sheet.
 class _FakeShareService extends OcptShareService {
   /// Whether [shareFiles] reports the share sheet as shown.
-  final bool result;
+  final OcptShareStatus result;
 
   /// The paths of the last [shareFiles] call.
   List<String>? lastPaths;
@@ -71,7 +72,7 @@ class _FakeShareService extends OcptShareService {
   final Directory _directory;
 
   /// Class constructor
-  _FakeShareService({required this._directory, this.result = true})
+  _FakeShareService({required this._directory, this.result = OcptShareStatus.shared})
     : super(logger: const SilentLogger());
 
   /// Answer with the directory the test gave.
@@ -80,7 +81,10 @@ class _FakeShareService extends OcptShareService {
 
   /// Remember the paths and the share origin, and answer with the canned result.
   @override
-  Future<bool> shareFiles({required List<String> paths, Rect? sharePositionOrigin}) async {
+  Future<OcptShareStatus> shareFiles({
+    required List<String> paths,
+    Rect? sharePositionOrigin,
+  }) async {
     lastPaths = paths;
     lastSharePositionOrigin = sharePositionOrigin;
     return result;
@@ -205,25 +209,39 @@ void main() {
       },
     );
 
-    test(
-      'a share sheet that could not be shown reports null, exactly like a failed write',
-      () async {
-        final manager = OcptExportManager(
-          fileSelectorManager: const FileSelectorManager(),
-          saveLocationService: FakeSaveLocationService(),
-          platformManager: _StubPlatformManager(isMobile: true),
-          shareService: _FakeShareService(directory: tempDir, result: false),
-        );
+    test('a share sheet that the user dismissed reports null, like a cancelled dialog', () async {
+      final manager = OcptExportManager(
+        fileSelectorManager: const FileSelectorManager(),
+        saveLocationService: FakeSaveLocationService(),
+        platformManager: _StubPlatformManager(isMobile: true),
+        shareService: _FakeShareService(directory: tempDir, result: OcptShareStatus.dismissed),
+      );
 
-        final outcome = await manager.exportFountain(
-          fountainText: fountainText,
-          projectName: "My Movie",
-          fileTypeLabel: "Fountain screenplay",
-        );
+      final outcome = await manager.exportFountain(
+        fountainText: fountainText,
+        projectName: "My Movie",
+        fileTypeLabel: "Fountain screenplay",
+      );
 
-        expect(outcome, isNull);
-      },
-    );
+      expect(outcome, isNull);
+    });
+
+    test('a share sheet that could not be shown reports a failed export', () async {
+      final manager = OcptExportManager(
+        fileSelectorManager: const FileSelectorManager(),
+        saveLocationService: FakeSaveLocationService(),
+        platformManager: _StubPlatformManager(isMobile: true),
+        shareService: _FakeShareService(directory: tempDir, result: OcptShareStatus.failed),
+      );
+
+      final outcome = await manager.exportFountain(
+        fountainText: fountainText,
+        projectName: "My Movie",
+        fileTypeLabel: "Fountain screenplay",
+      );
+
+      expect(outcome, const OcptExportFailed());
+    });
   });
 
   group('exportPdf', () {
@@ -376,6 +394,9 @@ void main() {
       statusLabels: {},
       sequenceTitles: {},
       dayTagPrefix: "D",
+      soundOnlyWord: "Sound only",
+      soundOnlyKindLabels: {},
+      mosLabel: "No sound",
     );
 
     test('a cancelled dialog returns null and writes nothing', () async {

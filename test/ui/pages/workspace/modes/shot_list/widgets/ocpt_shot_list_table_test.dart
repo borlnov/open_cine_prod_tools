@@ -4,8 +4,8 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_font_families.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_placement.dart';
@@ -213,7 +213,7 @@ void main() {
     );
 
     final codeCell = tester.widget<Text>(find.text("1/1"));
-    expect(codeCell.style?.fontFamily, ocpt_theme.ocptMonospaceFontFamily);
+    expect(codeCell.style?.fontFamily, ocptMonospaceFontFamily);
   });
 
   testWidgets("a difficulty at or above the warning threshold is warning-coloured", (tester) async {

@@ -73,6 +73,16 @@ abstract final class OcptProjectVersionsPayloadOps {
     'floor_plan_sets',
     'floor_plan_symbols',
     'floor_plan_arrows',
+    'takes',
+    'recording_devices',
+    'recording_inputs',
+    'media_cards',
+    'on_set_settings',
+    'media_loads',
+    'take_media',
+    'take_scenes',
+    'take_tags',
+    'on_set_notes',
   ];
 
   /// Read the whole state of the project in [database] into a payload, at [pageMargins].
@@ -133,6 +143,16 @@ abstract final class OcptProjectVersionsPayloadOps {
       floorPlanSets: await database.select(database.ocptFloorPlanSetsTable).get(),
       floorPlanSymbols: await database.select(database.ocptFloorPlanSymbolsTable).get(),
       floorPlanArrows: await database.select(database.ocptFloorPlanArrowsTable).get(),
+      takes: await database.select(database.ocptTakesTable).get(),
+      recordingDevices: await database.select(database.ocptRecordingDevicesTable).get(),
+      recordingInputs: await database.select(database.ocptRecordingInputsTable).get(),
+      mediaCards: await database.select(database.ocptMediaCardsTable).get(),
+      onSetSettings: await database.select(database.ocptOnSetSettingsTable).get(),
+      mediaLoads: await database.select(database.ocptMediaLoadsTable).get(),
+      takeMedia: await database.select(database.ocptTakeMediaTable).get(),
+      takeScenes: await database.select(database.ocptTakeScenesTable).get(),
+      takeTags: await database.select(database.ocptTakeTagsTable).get(),
+      onSetNotes: await database.select(database.ocptOnSetNotesTable).get(),
       rowFieldVersions: await captureRowFieldVersions(database: database),
       pageSetup: OcptPageSetup(format: info.pageFormat, margins: pageMargins),
       settingsJson: info.settingsJson,
@@ -337,6 +357,22 @@ abstract final class OcptProjectVersionsPayloadOps {
       floorPlanSets: payload.floorPlanSets,
       floorPlanSymbols: payload.floorPlanSymbols,
       floorPlanArrows: payload.floorPlanArrows,
+      // A take names a shot and a day, never a person, so it travels through unchanged.
+      takes: payload.takes,
+      // The lines of the recording devices name a take, a device and a reel, and a microphone
+      // names a role, never a person; a card and the choice of tracking them name nobody either.
+      // A sound-only take's links name a take and a sequence.
+      recordingDevices: payload.recordingDevices,
+      recordingInputs: payload.recordingInputs,
+      mediaCards: payload.mediaCards,
+      onSetSettings: payload.onSetSettings,
+      mediaLoads: payload.mediaLoads,
+      takeMedia: payload.takeMedia,
+      takeScenes: payload.takeScenes,
+      // A tag names a take, and optionally a character, a camera and a microphone: never a person.
+      takeTags: payload.takeTags,
+      // A note names a sequence or a shot, and optionally a character: never a person.
+      onSetNotes: payload.onSetNotes,
       rowFieldVersions: payload.rowFieldVersions,
       pageSetup: payload.pageSetup,
       settingsJson: payload.settingsJson,

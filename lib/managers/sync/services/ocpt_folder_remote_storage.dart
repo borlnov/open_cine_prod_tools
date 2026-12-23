@@ -7,22 +7,27 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:act_dart_result/act_dart_result.dart';
+import 'package:crypto/crypto.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_transport_failure.dart';
+import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:path/path.dart' as p;
 
 /// An [OcptRemoteStorage] over a plain directory, usable with no network at all and, on desktop,
 /// over any file-sync client.
 ///
-/// [directory] holds two subdirectories this transport creates as needed:
+/// [directory] holds three subdirectories this transport creates as needed:
 ///
 /// - `changesets/`, one file per appended [OcptChangesetEnvelope], named by its own sequence
 ///   number zero-padded to [_sequenceNumberWidth] digits (`0000000001.json`, …) — a directory
 ///   listing already sorts by name in sequence order, which is exactly what [readSince] walks.
 /// - `snapshots/`, one `<snapshotId>.json`/`<snapshotId>.bin` pair per uploaded snapshot, plus a
 ///   `LATEST` marker file holding the id of the one [fetchLatestSnapshot] returns.
+/// - `blobs/`, one file per blob, named by its id (the lowercase hex SHA-256 of its bytes), written
+///   under a temporary name and renamed so that a reader never meets half of one. A folder has no
+///   cap and no quota of its own.
 ///
 /// Built on nothing but `dart:io` and `package:path`: no drift, no Flutter, no network — the same
 /// boundary [OcptRemoteStorage] itself draws, kept here so this class can be exercised, and used,
@@ -50,7 +55,13 @@ class OcptFolderRemoteStorage implements OcptRemoteStorage {
   /// The name of the file holding the id of the latest snapshot.
   static const _latestSnapshotMarkerFileName = 'LATEST';
 
-  /// The directory this transport reads and writes `changesets/` and `snapshots/` under.
+  /// The name of the subdirectory holding the blob files.
+  static const _blobsDirName = 'blobs';
+
+  /// The suffix of a blob file still being written.
+  static const _blobPartialSuffix = '.part';
+
+  /// The directory this transport reads and writes `changesets/`, `snapshots/` and `blobs/` under.
   final Directory directory;
 
   // No network and no other process to watch for on the common case of a plain local directory;
@@ -71,6 +82,9 @@ class OcptFolderRemoteStorage implements OcptRemoteStorage {
 
   /// Get the subdirectory holding the snapshot files.
   Directory get _snapshotsDir => Directory(p.join(directory.path, _snapshotsDirName));
+
+  /// Get the subdirectory holding the blob files.
+  Directory get _blobsDir => Directory(p.join(directory.path, _blobsDirName));
 
   /// Create a transport rooted at [directory]. Neither [directory] nor its two subdirectories
   /// need to exist yet — every method that writes creates what it needs first.
@@ -164,6 +178,76 @@ class OcptFolderRemoteStorage implements OcptRemoteStorage {
     return ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: (descriptor, bytes));
   });
 
+  /// Write [bytes] as the blob [blobId], unless a file already holds it.
+  ///
+  /// A malformed id, or bytes that do not hash to it, are refused as a `malformed` sync error
+  /// exactly as a relay refuses them.
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> putBlob(String blobId, Uint8List bytes) =>
+      _guardedBlob<Object>(() async {
+        if (!OcptBlobId.isValid(blobId) || sha256.convert(bytes).toString() != blobId) {
+          return const ResultWithStatus(
+            status: OcptBlobStatus.rejected,
+            extraInfo: OcptSyncError(
+              code: OcptSyncErrorCode.malformed,
+              message: 'the bytes do not hash to the blob id they were sent under',
+            ),
+          );
+        }
+
+        final file = File(p.join(_blobsDir.path, blobId));
+        if (!file.existsSync()) {
+          await _blobsDir.create(recursive: true);
+          final partial = File('${file.path}$_blobPartialSuffix');
+          await partial.writeAsBytes(bytes, flush: true);
+          await partial.rename(file.path);
+        }
+
+        return const ResultWithStatus(status: OcptBlobStatus.ok);
+      });
+
+  /// Read the blob [blobId], or answer [OcptBlobStatus.unknownBlob] when no file holds it.
+  @override
+  Future<ResultWithStatus<OcptBlobStatus, Uint8List>> getBlob(String blobId) =>
+      _guardedBlob(() async {
+        final file = _blobFile(blobId);
+        if (file == null || !file.existsSync()) {
+          return const ResultWithStatus(status: OcptBlobStatus.unknownBlob);
+        }
+
+        return ResultWithStatus(status: OcptBlobStatus.ok, value: await file.readAsBytes());
+      });
+
+  /// Tell whether a file holds the blob [blobId].
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> hasBlob(String blobId) => _guardedBlob<Object>(
+    () async {
+      final file = _blobFile(blobId);
+
+      return ResultWithStatus(
+        status: file != null && file.existsSync() ? OcptBlobStatus.ok : OcptBlobStatus.unknownBlob,
+      );
+    },
+  );
+
+  /// List the ids of the blob files, ascending.
+  @override
+  Future<ResultWithStatus<OcptBlobStatus, List<String>>> listBlobs() => _guardedBlob(() async {
+    final blobsDir = _blobsDir;
+    final ids = <String>[];
+    if (blobsDir.existsSync()) {
+      await for (final entry in blobsDir.list()) {
+        final name = p.basename(entry.path);
+        if (entry is File && OcptBlobId.isValid(name)) {
+          ids.add(name);
+        }
+      }
+    }
+    ids.sort();
+
+    return ResultWithStatus(status: OcptBlobStatus.ok, value: ids);
+  });
+
   // A plain directory has no live peer to reach — sharing it is always through a file-sync client
   // that only converges between launches, never a socket a presence heartbeat could ride. The call
   // is accepted and dropped rather than refused: a caller of the shared `OcptRemoteStorage` seam
@@ -184,6 +268,29 @@ class OcptFolderRemoteStorage implements OcptRemoteStorage {
     } catch (error, stackTrace) {
       result = ResultWithStatus(
         status: OcptRemoteStorageStatus.unreachable,
+        extraInfo: OcptSyncTransportFailure(error: error, stackTrace: stackTrace),
+      );
+    }
+
+    return result;
+  }
+
+  /// Get the file of the blob [blobId], or null when [blobId] is no blob id, so that a path never
+  /// is built from text that may climb out of the folder.
+  File? _blobFile(String blobId) =>
+      OcptBlobId.isValid(blobId) ? File(p.join(_blobsDir.path, blobId)) : null;
+
+  /// Run [call], answering [OcptBlobStatus.unreachable] with the failure it caught when it throws
+  /// anything at all, as [_guarded] does for the other calls.
+  Future<ResultWithStatus<OcptBlobStatus, T>> _guardedBlob<T>(
+    Future<ResultWithStatus<OcptBlobStatus, T>> Function() call,
+  ) async {
+    ResultWithStatus<OcptBlobStatus, T> result;
+    try {
+      result = await call();
+    } catch (error, stackTrace) {
+      result = ResultWithStatus(
+        status: OcptBlobStatus.unreachable,
         extraInfo: OcptSyncTransportFailure(error: error, stackTrace: stackTrace),
       );
     }

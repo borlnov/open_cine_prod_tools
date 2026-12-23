@@ -15,9 +15,17 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_shar
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_cards_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_notes_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photos_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_sound_only_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_tags_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_dictionary_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_file_compatibility_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_name_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_version_codec.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_versions_service.dart';
@@ -110,6 +118,31 @@ class OcptProjectsServices {
   /// convocations, and each day's timetable.
   final OcptScheduleService scheduleService;
 
+  /// The service used to read and write what the on-set mode keeps of the shoot itself: the shot
+  /// being shot on each shooting day.
+  final OcptOnSetService onSetService;
+
+  /// The service used to read and write what the recording devices recorded of the takes: the
+  /// cameras, their reels and the line of each on each take.
+  final OcptOnSetMediaService onSetMediaService;
+
+  /// The service used to write the physical cards of the crew, whether it tracks their offload, the
+  /// card a device holds and the offload of a reel.
+  final OcptOnSetMediaCardsService onSetMediaCardsService;
+
+  /// The service used to read and write the sound-only takes improvised on set: their numbers,
+  /// their label and what each is attached to.
+  final OcptOnSetSoundOnlyService onSetSoundOnlyService;
+
+  /// The service used to read and write the notes of the takes: one tag per row.
+  final OcptOnSetTagsService onSetTagsService;
+
+  /// The service used to read and write the continuity notes of the sequences and of the shots.
+  final OcptOnSetNotesService onSetNotesService;
+
+  /// The service used to read and write the continuity photos taken or imported on set.
+  final OcptOnSetPhotosService onSetPhotosService;
+
   /// The service used to mint and tombstone the `assets` rows referencing a file — a headshot, a
   /// scouting photo, an element's photo, a signed release.
   ///
@@ -121,6 +154,9 @@ class OcptProjectsServices {
   /// The service used to learn, unlearn and read back the words this project's writer has taught
   /// the spell checker.
   final OcptProjectDictionaryService projectDictionaryService;
+
+  /// The service used to read the name a project goes by and to give it a new one.
+  final OcptProjectNameService projectNameService;
 
   /// The service used to write the project out as a portable package, and to read one back.
   ///
@@ -406,6 +442,10 @@ class OcptProjectsServices {
          logger: _sub(logger, 'project_dictionary'),
          deviceId: _resolveDeviceId(propertiesManager),
        ),
+       projectNameService = OcptProjectNameService(
+         logger: _sub(logger, 'project_name'),
+         deviceId: _resolveDeviceId(propertiesManager),
+       ),
        projectPackageService = OcptProjectPackageService(logger: _sub(logger, 'project_package')),
        projectFileCompatibilityService = OcptProjectFileCompatibilityService(
          logger: _sub(logger, 'project_file_compatibility'),
@@ -430,6 +470,38 @@ class OcptProjectsServices {
            deviceId: _resolveDeviceId(propertiesManager),
          ),
          deviceId: _resolveDeviceId(propertiesManager),
+       ),
+       onSetService = OcptOnSetService(
+         logger: _sub(logger, 'on_set'),
+         deviceId: _resolveDeviceId(propertiesManager),
+       ),
+       onSetMediaService = OcptOnSetMediaService(
+         logger: _sub(logger, 'on_set_media'),
+         deviceId: _resolveDeviceId(propertiesManager),
+       ),
+       onSetMediaCardsService = OcptOnSetMediaCardsService(
+         logger: _sub(logger, 'on_set_media_cards'),
+         deviceId: _resolveDeviceId(propertiesManager),
+       ),
+       onSetSoundOnlyService = OcptOnSetSoundOnlyService(
+         logger: _sub(logger, 'on_set_sound_only'),
+         deviceId: _resolveDeviceId(propertiesManager),
+       ),
+       onSetTagsService = OcptOnSetTagsService(
+         logger: _sub(logger, 'on_set_tags'),
+         deviceId: _resolveDeviceId(propertiesManager),
+       ),
+       onSetNotesService = OcptOnSetNotesService(
+         logger: _sub(logger, 'on_set_notes'),
+         deviceId: _resolveDeviceId(propertiesManager),
+       ),
+       onSetPhotosService = OcptOnSetPhotosService(
+         logger: _sub(logger, 'on_set_photos'),
+         deviceId: _resolveDeviceId(propertiesManager),
+         assetsService: OcptAssetsService(
+           logger: _sub(logger, 'assets'),
+           deviceId: _resolveDeviceId(propertiesManager),
+         ),
        ),
        scheduleService = OcptScheduleService(
          logger: _sub(logger, 'schedule'),

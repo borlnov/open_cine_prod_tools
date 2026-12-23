@@ -218,14 +218,15 @@ extension OcptResourcesStateCopiesExtension on OcptResourcesState {
 
   /// Copy this state with the search bar toggled.
   ///
-  /// Opening it shows the list panel, and closing it clears the search query.
+  /// A press closes the search, and clears its query, only when the field is on screen
+  /// ([isSearchFieldOnScreen]). Otherwise it opens it — or, when the search is on but its dock is
+  /// hidden, shows the dock again — and leaves the query as it was.
   OcptResourcesState copyWithToggledSearch() {
-    final isOpening = !isSearchVisible;
-    return copyWith(
-      isSearchVisible: isOpening,
-      isListPanelVisible: isOpening ? true : null,
-      searchQuery: isOpening ? null : "",
-    );
+    if (isSearchFieldOnScreen) {
+      return copyWith(isSearchVisible: false, searchQuery: "");
+    }
+
+    return copyWith(isSearchVisible: true, isListPanelVisible: true);
   }
 
   /// Copy this state with the search query [query].

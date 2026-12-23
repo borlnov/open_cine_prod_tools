@@ -22,7 +22,9 @@ brut avec un aperçu à côté.
 - **Texte Fountain brut** — un champ de texte où vous tapez directement la source Fountain,
   avec un **aperçu papier côte à côte** qui montre le résultat mis en forme au fur et à mesure.
 
-Pour basculer d'un mode à l'autre : **Ctrl+Maj+M** (ou le menu **⋮**). L'historique d'annulation
+Pour basculer d'un mode à l'autre : **Ctrl+Maj+M**, ou le bouton de la barre d'outils qui nomme
+l'autre mode. Sur un téléphone, l'éditeur stylé est le seul : le bouton est là mais ne change rien
+à ce que vous voyez. L'historique d'annulation
 appartient à la surface où vous êtes : basculer repart d'un historique neuf, terminez donc une
 modification avant de changer.
 
@@ -122,7 +124,7 @@ Un panneau redimensionnable liste vos séquences pour naviguer et sauter de l'un
 
 À propos des **numéros de séquence** : un `#N#` explicite est toujours respecté. En mode stylé,
 l'éditeur peut en plus **afficher un numéro calculé** pour un en-tête qui n'en a pas (bascule
-*Afficher les numéros de séquence* dans le menu **⋮**, active par défaut). Les numéros calculés
+*Numéros de séquence* dans le menu **⋮**, active par défaut). Les numéros calculés
 ne sont qu'un affichage : ils ne sont jamais écrits dans votre fichier, et un `#N#` explicite
 l'emporte toujours. L'aperçu et le PDF n'impriment que les numéros explicites.
 
@@ -167,3 +169,27 @@ le scénario courant : l'application vous le fait **confirmer** avant d'écraser
 
 Les deux proposent un nom de fichier incluant l'épisode, pour ne pas écraser un scénario d'un
 autre épisode enregistré dans le même dossier.
+
+## L'aide
+
+La première fois que vous ouvrez le mode Scénario sur un appareil, une courte aide s'ouvre
+d'elle-même : quatre pages que l'on fait défiler (ou que l'on parcourt avec **Précédent** /
+**Suivant**, ou les flèches du clavier), sur l'écriture avec Entrée et Tab, le type de bloc, les
+notes, et chercher et mettre en page. Les trois premières pages décrivent l'édition mise en forme,
+et la première le dit là où l'édition du texte brut existe. Une fenêtre de 600 px ou moins, celle
+d'un téléphone, n'en a que trois : la page des notes est omise, et la page de recherche ne nomme pas
+la simulation de pages. Les mots suivent votre fenêtre, même redimensionnée pendant que l'aide est
+ouverte : le type de bloc est la liste de la barre d'outils sur une grande fenêtre et le bouton
+**Mise en forme** sur une plus étroite. **Passer** ou **Terminer**, ou Échap, la ferme, et le mode
+ne montre alors plus l'aide de lui-même.
+
+- Cochez **Ne plus afficher l'aide à l'ouverture des modes** pour couper l'aide automatique de tous
+  les modes.
+- **Aide de ce mode**, dans le menu **⋮** de la barre d'outils, la rouvre à tout moment.
+- Dans les réglages de l'application, l'interrupteur **Aide** remet l'aide automatique : chaque
+  mode montre alors de nouveau son aide à sa prochaine ouverture.
+- Elle ne s'ouvre pas d'elle-même pendant que vous regardez une ancienne version, ni tant que le
+  texte Fountain brut est affiché ; elle attend l'ouverture suivante. Un scénario vide ne
+  l'empêche pas.
+
+Elle est gardée sur l'appareil, jamais dans le projet.

@@ -125,6 +125,16 @@ void main() {
       floorPlanSets: const [],
       floorPlanSymbols: const [],
       floorPlanArrows: const [],
+      takes: const [],
+      recordingDevices: const [],
+      recordingInputs: const [],
+      mediaCards: const [],
+      onSetSettings: const [],
+      mediaLoads: const [],
+      takeMedia: const [],
+      takeScenes: const [],
+      takeTags: const [],
+      onSetNotes: const [],
       rowFieldVersions: const [],
       pageSetup: const OcptPageSetup(
         format: OcptPageFormat.a4,
@@ -675,80 +685,6 @@ void main() {
       );
     });
 
-    test(
-      "refuses an existing folder of the same name with destinationExists, leaving it untouched",
-      () async {
-        await export();
-
-        final clashingFolder = Directory(p.join(importsParent.path, "Les Vagues"))
-          ..createSync(recursive: true);
-        File(p.join(clashingFolder.path, "already-here.txt"))
-            .writeAsStringSync("somebody else's project");
-
-        final imported = await service.readPackage(
-          packageFilePath: packagePath,
-          parentDirectoryPath: importsParent.path,
-        );
-
-        expect(imported.status, OcptProjectPackageStatus.destinationExists);
-        expect(
-          File(p.join(clashingFolder.path, "already-here.txt")).readAsStringSync(),
-          "somebody else's project",
-        );
-        expect(clashingFolder.listSync().map((entry) => p.basename(entry.path)), [
-          "already-here.txt",
-        ]);
-      },
-    );
-
-    test(
-      "unpacks into the first free numbered folder when asked to, naming the one taken",
-      () async {
-        await export();
-
-        final clashingFolder = Directory(p.join(importsParent.path, "Les Vagues"))
-          ..createSync(recursive: true);
-        File(p.join(clashingFolder.path, "already-here.txt")).writeAsStringSync("another project");
-        Directory(p.join(importsParent.path, "Les Vagues (2)")).createSync();
-
-        final imported = await service.readPackage(
-          packageFilePath: packagePath,
-          parentDirectoryPath: importsParent.path,
-          numberIfTaken: true,
-        );
-
-        expect(imported.status, OcptProjectPackageStatus.ok);
-        final report = imported.value!;
-        expect(
-          report.projectFilePath,
-          p.join(importsParent.path, "Les Vagues (3)", "Les Vagues (3).ocpt"),
-        );
-        expect(File(report.projectFilePath).existsSync(), isTrue);
-        expect(report.takenProjectFilePath, p.join(clashingFolder.path, "Les Vagues.ocpt"));
-        expect(
-          File(p.join(clashingFolder.path, "already-here.txt")).readAsStringSync(),
-          "another project",
-        );
-      },
-    );
-
-    test("names no taken folder when the destination is free, even when asked to number", () async {
-      await export();
-
-      final imported = await service.readPackage(
-        packageFilePath: packagePath,
-        parentDirectoryPath: importsParent.path,
-        numberIfTaken: true,
-      );
-
-      expect(imported.status, OcptProjectPackageStatus.ok);
-      expect(imported.value!.takenProjectFilePath, isNull);
-      expect(
-        imported.value!.projectFilePath,
-        p.join(importsParent.path, "Les Vagues", "Les Vagues.ocpt"),
-      );
-    });
-
     test("refuses a packageFormat newer than this build's with unsupportedPackageFormat, writing "
         "nothing", () async {
       await export();
@@ -860,6 +796,94 @@ void main() {
       expect(imported.status, OcptProjectPackageStatus.unreadableArchive);
       expect(File(p.join(importsParent.path, "evil.txt")).existsSync(), isFalse);
       expect(Directory(p.join(importsParent.path, "Les Vagues")).existsSync(), isFalse);
+    });
+  });
+
+  group("the photos the app owns", () {
+    /// Write the two files of an owned photo `asset-photo` beside the project and add its row.
+    Future<String> addOwnedPhoto({bool hasThumbnail = true}) async {
+      const relative = "assets/asset-photo/0123456789abcdef.jpg";
+      final image = File(p.join(workspace.path, relative))..createSync(recursive: true);
+      image.writeAsStringSync("the photo bytes");
+      if (hasThumbnail) {
+        File(p.join(workspace.path, "assets/asset-photo/0123456789abcdef.thumb.jpg"))
+          ..createSync(recursive: true)
+          ..writeAsStringSync("the thumbnail bytes");
+      }
+      await database
+          .into(database.ocptAssetsTable)
+          .insert(
+            OcptAssetsTableCompanion.insert(
+              id: "asset-photo",
+              kind: OcptAssetKind.onSetPhoto,
+              path: relative,
+              addedAt: DateTime.utc(2026, 2, 2),
+            ),
+          );
+
+      return relative;
+    }
+
+    test("the image and its thumbnail travel at their relative path", () async {
+      final relative = await addOwnedPhoto();
+
+      final preflight = service.scanAssets(projectFilePath: projectPath)!;
+      final exported = await export();
+
+      expect(preflight.isComplete, isTrue);
+      expect(exported.status, OcptProjectPackageStatus.ok);
+      expect(exported.value!.packagedAssetCount, 1);
+      expect(
+        packagedEntries(),
+        containsAll([relative, "assets/asset-photo/0123456789abcdef.thumb.jpg"]),
+      );
+    });
+
+    test("the import leaves the row relative and the files beside the project", () async {
+      final relative = await addOwnedPhoto();
+      await export();
+      final importsParent = Directory(p.join(workspace.path, "imports"))
+        ..createSync(recursive: true);
+
+      final imported = await service.readPackage(
+        packageFilePath: packagePath,
+        parentDirectoryPath: importsParent.path,
+      );
+
+      expect(imported.status, OcptProjectPackageStatus.ok);
+      final importedDatabase = sqlite3.open(
+        imported.value!.projectFilePath,
+        mode: OpenMode.readOnly,
+      );
+      addTearDown(importedDatabase.dispose);
+      final path =
+          importedDatabase.select("SELECT path FROM assets WHERE id = 'asset-photo'").first["path"]
+              as String;
+      expect(path, relative);
+      final folder = p.dirname(imported.value!.projectFilePath);
+      expect(File(p.join(folder, relative)).readAsStringSync(), "the photo bytes");
+      expect(
+        File(p.join(folder, "assets/asset-photo/0123456789abcdef.thumb.jpg")).existsSync(),
+        isTrue,
+      );
+    });
+
+    test("a photo whose file is gone is reported missing, like any reference", () async {
+      await addOwnedPhoto();
+      File(p.join(workspace.path, "assets/asset-photo/0123456789abcdef.jpg")).deleteSync();
+
+      final preflight = service.scanAssets(projectFilePath: projectPath)!;
+
+      expect(preflight.missingAssets.map((asset) => asset.assetId), ["asset-photo"]);
+    });
+
+    test("a photo without a thumbnail still travels", () async {
+      await addOwnedPhoto(hasThumbnail: false);
+
+      await export();
+
+      expect(packagedEntries(), contains("assets/asset-photo/0123456789abcdef.jpg"));
+      expect(packagedEntries(), isNot(contains("assets/asset-photo/0123456789abcdef.thumb.jpg")));
     });
   });
 }

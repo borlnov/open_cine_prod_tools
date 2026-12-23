@@ -19,6 +19,10 @@ C'est le seul mode qui regarde **tout le projet à la fois** — tous les épiso
 l'absence de sélecteur d'épisode. Une même journée couvre couramment des séquences de deux
 épisodes dans un décor.
 
+Sur une fenêtre étroite (téléphone, petite tablette), le panneau de gauche est fermé au départ :
+ouvrez-le avec le bouton du panneau de gauche de la barre d'outils. La liste des journées et son
+bouton **+** ne se trouvent que là.
+
 ## Les objets que vous manipulez
 
 - **Journées de tournage.** Chaque journée est datée. Son numéro — le `J3` qu'imprime une feuille
@@ -28,8 +32,13 @@ l'absence de sélecteur d'épisode. Une même journée couvre couramment des sé
   travail avec son décor, son équipe et ses horaires propres — souvent deux dans une journée
   réelle (une unité du matin, une du soir).
 - **Blocs.** L'emploi du temps d'un créneau est fait de blocs : plans, réserves, répétitions,
-  auditions, et le temps autour (préparation, HMC, repas, pauses, trajets, fin de journée). On
-  les glisse en place ou on les décale par pas de cinq minutes.
+  auditions, et le temps autour (préparation, HMC, repas, pauses, trajets, fin de journée). Un plan
+  se place depuis le menu **Bloc** du créneau, qui ouvre une fenêtre où le choisir : les plans de
+  la liste **Plans à placer**, dans le panneau de gauche, ne se glissent pas. Une fois placé, un
+  bloc a deux glissements : sa poignée le réordonne dans le créneau, et le reste de sa ligne le
+  déplace vers un autre créneau de la journée (seule une journée de plusieurs créneaux en a un où
+  l'envoyer ; la commande **Déplacer vers…** fait de même). Sa durée se règle par pas de cinq
+  minutes.
 - **Le modèle horaire, en clair.** Vous ne remplissez jamais une colonne d'heures. Vous épinglez
   **un seul** bord d'un créneau — « on a le lieu jusqu'à 22:00 » ou « départ au lever du jour » —
   et tout le reste se calcule en enchaînant les durées des blocs. Les nuits qui passent minuit
@@ -41,8 +50,8 @@ l'absence de sélecteur d'épisode. Une même journée couvre couramment des sé
 ## Les quatre vues
 
 - **Vue Journée** — la surface de travail. Une carte par créneau, chacune avec une section
-  « Affecter des personnes » (équipe, casting, invités) et son emploi du temps. C'est là qu'on
-  place des plans, qu'on glisse des blocs, qu'on fixe l'état d'un plan.
+  « Assigner des personnes » (équipe, casting, invités) et son emploi du temps. C'est là qu'on
+  place des plans, qu'on déplace des blocs, qu'on fixe l'état d'un plan.
 - **Agenda** — trois présentations : une **bande** (ce que porte chaque journée), une **semaine**
   en grille horaire teintée par les heures de soleil, et un **mois**. Un contrôle « Colorer par »
   teinte les journées par décor ou par effet INT/EXT jour/nuit.
@@ -66,13 +75,33 @@ bande.
 
 ## Les alertes
 
-Le mode lève dix sortes d'alertes. **Dures** : une personne convoquée alors qu'elle est
-indisponible ; une personne en double sur deux créneaux qui se chevauchent ; un créneau hors de
-toute fenêtre déclarée par son décor. **Douces** : un rôle placé mais convoqué sur aucun créneau ;
-un rôle sans acteur ; un dépassement d'horaire contre un bord épinglé ; une journée au-delà du
-maximum d'une personne ; un repos sous le minimum du projet ; une autorisation de décor qui ne
-couvre pas la date. Les alertes vivent dans un onglet dédié, la barre d'état en porte le compte,
-et chaque journée en défaut porte un badge.
+Le mode lève dix sortes d'alertes. **Dures** : une personne convoquée alors qu'elle est
+indisponible ; une personne en double sur deux créneaux qui se chevauchent ; un créneau hors de
+toute fenêtre déclarée par son décor. **Douces** : un rôle placé mais convoqué sur aucun créneau ;
+un rôle sans acteur ; un dépassement d'horaire contre un bord épinglé ; un créneau dont la fin fixée
+n'est pas tenue par ses propres blocs ; une journée au-delà du maximum d'une personne ; un repos
+sous le minimum du projet ; une autorisation de décor qui ne couvre pas la date. Les alertes vivent
+dans un onglet dédié, la barre d'état en porte le compte, et chaque journée en défaut porte un
+badge.
+
+## L'aide
+
+La première fois que vous ouvrez le Plan de travail sur un appareil, une courte aide s'ouvre
+d'elle-même : quatre pages que l'on fait défiler (ou que l'on parcourt avec **Précédent** /
+**Suivant**, ou les flèches du clavier), sur la création d'une journée et de ses créneaux, la pose
+des plans, les horaires calculés, et les convocations et alertes. **Passer** ou **Terminer**, ou
+Échap, la ferme, et le mode ne montre alors plus l'aide de lui-même.
+
+- Cochez **Ne plus afficher l'aide à l'ouverture des modes** pour couper l'aide automatique de tous
+  les modes.
+- **Aide de ce mode**, dans le menu **⋮** de la barre d'outils, la rouvre à tout moment.
+- Dans les réglages de l'application, l'interrupteur **Aide** remet l'aide automatique : chaque
+  mode montre alors de nouveau son aide à sa prochaine ouverture.
+- Elle ne s'ouvre pas d'elle-même pendant que vous regardez une ancienne version, ni quand vous
+  arrivez d'ailleurs pour voir un objet précis (un conflit, par exemple) ; elle attend l'ouverture
+  suivante.
+
+Elle est gardée sur l'appareil, jamais dans le projet.
 
 ## Les documents
 

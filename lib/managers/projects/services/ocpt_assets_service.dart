@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_s
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:uuid/uuid.dart';
 
 /// CRUD over `assets`, the rows referencing a binary file by path — a person's headshot, a
@@ -50,6 +51,12 @@ class OcptAssetsService extends AbsOcptService {
   /// doc comment reads null: "nobody has recorded one", never "valid forever". Meaningless for
   /// anything but a document, and left null by every caller that references a photo.
   ///
+  /// An on-set photo (`OcptAssetKind.onSetPhoto`) names none of those four: it is about exactly one
+  /// of [sceneId], [shotId] and [takeId], is listed under [topic], may show the character [roleId],
+  /// and carries the digests and the [byteLength] of the files the app wrote for it
+  /// (`docs/adr/0039-owned-photos-next-to-the-project.md`). Its [path] is then relative to the
+  /// project file, and its [id] is given, since the path holds it and so is known before the row.
+  ///
   /// **Unguarded on purpose**: every caller is a service method that has already refused the write
   /// on a previewed database and is running inside its own transaction, so a second guard here
   /// would answer a question already answered — and answer it too late to roll the rest back.
@@ -67,17 +74,26 @@ class OcptAssetsService extends AbsOcptService {
     String? budgetEntryId,
     DateTime? validFrom,
     DateTime? validUntil,
+    String? id,
+    String? sceneId,
+    String? shotId,
+    String? takeId,
+    String? roleId,
+    OcptOnSetTopic? topic,
+    String? contentDigest,
+    String? thumbnailDigest,
+    int? byteLength,
     required OcptRowStampService? stamps,
   }) async {
-    final id = const Uuid().v4();
+    final assetId = id ?? const Uuid().v4();
 
     await OcptRowStampService.writeAndStamp(
       database: database,
       table: database.ocptAssetsTable,
-      rowId: id,
+      rowId: assetId,
       current: null,
       next: OcptAssetRow(
-        id: id,
+        id: assetId,
         kind: kind,
         path: path,
         label: label,
@@ -90,11 +106,19 @@ class OcptAssetsService extends AbsOcptService {
         budgetEntryId: budgetEntryId,
         validFrom: validFrom,
         validUntil: validUntil,
+        sceneId: sceneId,
+        shotId: shotId,
+        takeId: takeId,
+        roleId: roleId,
+        topic: topic,
+        contentDigest: contentDigest,
+        thumbnailDigest: thumbnailDigest,
+        byteLength: byteLength,
       ),
       stamps: stamps,
     );
 
-    return id;
+    return assetId;
   }
 
   /// Tombstone the `assets` row [assetId], if there is one.

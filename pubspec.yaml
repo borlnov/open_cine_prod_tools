@@ -67,6 +67,14 @@ dependencies:
   # dependency now that the app calls it itself
   http: ^1.6.0
 
+  # Decodes, resizes and re-encodes an on-set photo, and makes its thumbnail, in an isolate. Promoted
+  # from a transitive dependency; no ACT package handles images.
+  image: ^4.9.1
+
+  # Takes a photo or picks one from the gallery on Android and iOS, reduced at capture; no ACT
+  # package picks images.
+  image_picker: ^1.2.4
+
   # Code to deal with internationalized/localized messages
   intl: ^0.20.2
 
@@ -265,6 +273,7 @@ flutter:
     - assets/branding/ocpt_logo_glyph.svg
     - assets/fonts/courier_prime/
     - assets/fonts/roboto/
+    - assets/fonts/roboto_mono/
     # One directory per language: each holds the verbatim upstream `.dic`/`.aff` pair the
     # spell checker parses, plus the licence notice both upstream projects require to travel
     # next to the files it covers.
@@ -298,6 +307,13 @@ flutter:
         - asset: assets/fonts/roboto/Roboto-BoldItalic.ttf
           weight: 700
           style: italic
+    - family: RobotoMono
+      fonts:
+        - asset: assets/fonts/roboto_mono/RobotoMono-Regular.ttf
+        - asset: assets/fonts/roboto_mono/RobotoMono-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/roboto_mono/RobotoMono-Bold.ttf
+          weight: 700
 
 # Turns the branding masters of assets/branding/icons/ into every platform's launcher icon, through
 # `dart run icons_launcher:create`. The generated icons are committed, so this only has to be run

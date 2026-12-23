@@ -103,7 +103,15 @@ the persistence, the project versions, the sync-ready data model and the read-on
   `OcptDiagnosticsManager` keeps the in-app buffer, which its
   own user reads, intact and forwards each entry to its logger: an entry whose text carries one of
   the above passes a `logMessage` without it, and an entry repeating on a timer is `isRoutine`,
-  forwarded at debug.
+  forwarded at debug. The "Diagnostics log" screen lists that buffer and, beside its entries, every
+  warning and error the whole app logs during the session: `OcptDiagnosticsManager` registers an
+  `OcptDiagnosticsExternalLogger` on the logger manager, which hands each such line over as an
+  `application` entry (its level, and the logger it came from, in the line; the first line of the
+  message, never the stack trace, which stays in the file). A line logged under the manager's own
+  `diagnostics` category is skipped, since it is an entry coming back, and a site that records into
+  the buffer does not also log the same event at warning or above: it hands
+  `OcptDiagnosticsManager.log` the stack trace, which goes to the logger alone (a sync session already
+  offline logs a repeated failure at debug, the first one being the buffer's entry).
 
 - Routes: `enum OcptRoute with MixinRoute { home, workspace, settings, licenses }` +
   `OcptRouterManager extends AbstractRouterManager<OcptRoute>` (go_router underneath).
@@ -147,7 +155,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
     **It never references a sibling, and the mode bloc never references a view bloc** except as the
     `OcptPendingWritesFlusher` the view registered. If two views need to coordinate, the mode's
     state carries it (a selection cause, an epoch), never one view reading the other.
-    **One view is not a view of one mode**: the `Conflicts` dock tab is hosted by all six, and its
+    **One view is not a view of one mode**: the `Conflicts` dock tab is hosted by the six modes
+    that have docks (every mode but the on-set one, which has none), and its
     bloc (`OcptConflictsBloc`, `lib/ui/pages/workspace/conflicts/`) is provided by the workspace
     page instead, takes no mode bloc, and is read by the tab of every mode, the mode switcher's
     dots and the sync indicator alike (see [`sync.md`](sync.md)). Its widgets mount without it and
@@ -317,19 +326,19 @@ the persistence, the project versions, the sync-ready data model and the read-on
   state is `{ OcptWorkspaceMode mode, bool isLoading, OcptWorkspaceRevealRequest? revealRequest,
   List<OcptEpisode> episodes, String? selectedEpisodeId }` — it owns *which* production mode is
   active and *which episode* it shows, nothing about that mode's own content.
-  `OcptWorkspaceMode { screenplay, breakdown, shotList, resources, schedule, budget }` is ordered by
-  the order the work happens in (write, break down, shoot-list, resource, schedule) with `budget`
-  last since it is the one mode that reads every other mode's own figures rather than one anybody
-  starts from, and is never persisted: a fresh `OcptWorkspaceBloc` is built each time a project
-  opens and always starts on `screenplay`. The modes are `OcptEditorPage` (screenplay, under `lib/ui/pages/editor/`),
-  `OcptBreakdownMode`, `OcptShotListMode`, `OcptResourcesMode`, `OcptScheduleMode` and
-  `OcptBudgetMode` (each under `lib/ui/pages/workspace/modes/<mode>/`, each owning its own bloc, which
-  is a mode bloc and its view blocs once the mode is split, ADR 0034; the shot list, the schedule,
-  the resources, the breakdown and the budget are) —
-  `OcptWorkspaceMode.isImplemented` is true of all six today, kept as an explicit list rather than a
-  bare `true` so a mode shipped ahead of its own content (the way `budget` itself once sat here,
-  rendering the shared "coming in a future version" empty state) has a single, obvious place to be
-  left out of again.
+  `OcptWorkspaceMode { screenplay, breakdown, shotList, resources, schedule, onSet, budget }` is
+  ordered by the order the work happens in (write, break down, shoot-list, resource, schedule,
+  shoot) with `budget` last since it is the one mode that reads every other mode's own figures
+  rather than one anybody starts from, and is never persisted: a fresh `OcptWorkspaceBloc` is built
+  each time a project opens and always starts on `screenplay`. The modes are `OcptEditorPage`
+  (screenplay, under `lib/ui/pages/editor/`), `OcptBreakdownMode`, `OcptShotListMode`,
+  `OcptResourcesMode`, `OcptScheduleMode`, `OcptOnSetMode` and `OcptBudgetMode` (each under
+  `lib/ui/pages/workspace/modes/<mode>/`, each owning its own bloc, which is a mode bloc and its
+  view blocs once the mode is split, ADR 0034; the shot list, the schedule, the resources, the
+  breakdown, the on-set mode and the budget are) — `OcptWorkspaceMode.isImplemented` is true of
+  all seven today, kept as an explicit list rather than a bare `true` so a mode shipped ahead of
+  its own content (the way `budget` itself once sat here, rendering the shared "coming in a future
+  version" empty state) has a single, obvious place to be left out of again.
   `OcptWorkspaceShell` is a stateless slot widget (title, toolbar actions, overflow entries, left
   panel, right panel, centre, status bar, dock controller) built by whichever mode is active. The
   end of the toolbar is the shell's own chrome rather than a mode's actions, so its order can't
@@ -340,8 +349,9 @@ the persistence, the project versions, the sync-ready data model and the read-on
   rendered only when the mode wired it, so a mode with no dock, nothing to save, nothing to open
   there, or no help panel of its own simply shows fewer of them. `onHelpRequested` is never withheld
   under a version preview the way `onProjectSettingsRequested` is: only the budget mode wires it in
-  today, opening its own right dock onto a `Help` tab that only ever reads (`budget.md`), so a
-  preview has nothing about it to protect. A mode's own
+  today, opening its own right dock onto a `Help` tab that only ever reads (`budget.md`), which also
+  holds the button that opens the help pages of the mode, so a preview has nothing about it to
+  protect. A mode's own
   `toolbarActions` sit before that group, and the **episode selector** is the shell's own chrome at
   the *other* end, right after the project title, for the same reason (below). Two further slots
   serve the read-only preview of a project version: `isReadOnly`, which swaps the unsaved-changes
@@ -499,6 +509,40 @@ the persistence, the project versions, the sync-ready data model and the read-on
   (`OcptProjectSettingsScreenplayLanguageSection`, whose `None` entry is the honest off switch for
   a project). It is not per episode: a series is written in one language, and a bilingual one would
   be an additive nullable column on `screenplays` overriding this one.
+- The project settings are reached from the toolbar of every mode but the on-set one, and from a home
+  page project card's `⋮` `Project settings`. The card's entry is an ordinary open (`OcptHomeOpenProjectRequestedEvent`)
+  whose `destination` is the settings rather than the workspace, so it goes through the same
+  compatibility gate; the state keeps the destination while the migration question is up. Leaving
+  them then pops back to the home page, the project still open behind it, as from the Share screen.
+- The name of a project is renamed from the project settings page's own first card
+  (`OcptProjectSettingsNameSection`, one field committed on submit or on losing focus, and on the
+  way out of the page when it still holds an uncommitted name). `project_info` is local to each
+  replica, so the name a person gives cannot live there: it is the one row of the **synchronised**
+  `project_names` (`id` deterministic over the table alone, `name`, `isDeleted`), absent until the
+  first rename and written with its stamps by `OcptProjectNameService`. **The effective name** is
+  that row's name when it is live and not blank, and `project_info.name` (the name at creation,
+  never rewritten) otherwise; `ocptEffectiveProjectName` is the one place it is decided, and both
+  the project opening (the open model and the recent-projects entry) and the renames read it.
+  `OcptProjectsManager.renameCurrentProject` trims, ignores a blank or unchanged name and a
+  read-only preview, writes the row in one transaction, then publishes `currentProject` again under
+  the new name (`OcptOpenProjectModel.renamed` keeps both databases and any preview) and updates
+  the recent entry in place, keeping its position and date; `refreshCurrentProjectName` does the
+  same for a name that arrived from another device (`sync.md`). The `.ocpt` file name does not
+  change: `Move…` does that. **`project_names` stays out of the version payload, the content digest
+  and the restore**, like `active_shots`: the name says which project this is, not what it holds,
+  versions never carried it, and restoring an old version must not rename the project for the whole
+  team. A mode keeps the name as its state's `title` (the toolbar and the headings of its exports):
+  `MixinOcptModeBloc` listens to the open project and hands every mode the new name
+  (`OcptModeProjectRenamedEvent`, `copyWithTitle`), reading nothing again, and puts it back on any
+  state a load emitted with the name it read when it started (`onChange`). The operations that
+  publish a project captured before long awaits (a preview, leaving it, a restore) publish it under
+  the name the open project goes by *then* (`publishKeepingOpenName`), and a move publishes the
+  name its moved file holds. The project settings page hears of a rename received while it is open
+  (its bloc listens to the open project), writes its own with the name it shows as the edit base
+  (`ocptRunWithEditBases`, so that a name it replaces without having seen reaches the journal), and
+  has the field go back to the name that stands when a write fails; the Budget's `Edit prices`
+  button, which leads to that page, is withheld under a preview. A package carries the
+  effective name in its manifest, and moving the project or leaving a preview keeps it.
 - The project's own dictionary is `project_dictionary_words` (`id`, `word`, `isDeleted`), a
   **synchronised** table written by `OcptProjectDictionaryService` — a table rather than a key in
   `project_info.settingsJson` because that is the difference, once sync lands, between two writers
@@ -564,13 +608,22 @@ the persistence, the project versions, the sync-ready data model and the read-on
   below `ocptCompactWidthBreakpoint` the two side docks present as edge drawers over a full-width
   centre (`OcptWorkspaceShell`, in `_OcptWorkspaceCompactDrawers`) — summoned by the very same
   toolbar dock toggles that open a persistent column above the breakpoint, dismissed by tapping
-  the scrim beside the open drawer, full-width on a phone (`ocptIsPhoneWidth`) and, above that (a
-  tablet in portrait), a resizable drawer opened to its dock's own fraction and carrying the same
-  `OcptWorkspaceDockDivider` a persistent column has on its centre-facing edge, so its width is
-  dragged by touch and reuses the very same `OcptWorkspaceDockLayoutController` fraction the landscape
-  columns do. That divider is a 1 px seam carrying a small three-dot grip that reads as grabbable on
-  a tablet where no hover cursor ever appears; the right dock defaults to 0.40 of the row.
-  `OcptWorkspaceModeSwitcher` drops its six labelled entries for an icon-only
+  the scrim beside the open drawer (closing a drawer, by the scrim or by its toggle, also turns the
+  mode's own dock flag off, so that the mode's next opening of that dock is a change the shell sees
+  and the drawer opens again; a flag that is on with no drawer showing its side — a mode that
+  defaults a dock to open, or a window narrowed from wide — is turned off the same way once the
+  frame is built, and turned back on when the layout is wide again (a dock opened while the layout
+  is wide is a column and never a drawer, an open drawer is forgotten once the layout is wide, so
+  narrowing again repeats the same turn-off), unless a mode or the user opened or closed that dock
+  in between; a mode may answer through the shell's own by-width callbacks instead of its toggle,
+  and leave the dock closed when what it held cannot be shown), full-width on a phone
+  (`ocptIsPhoneWidth`) and, above that (a tablet in portrait), a resizable drawer opened to its
+  dock's own fraction and carrying the same `OcptWorkspaceDockDivider` a persistent column has on
+  its centre-facing edge, so its width is dragged by touch and reuses the very same
+  `OcptWorkspaceDockLayoutController` fraction the landscape columns do. That divider is a 1 px seam
+  carrying a small three-dot grip that reads as grabbable on a tablet where no hover cursor ever
+  appears; the right dock defaults to 0.40 of the row.
+  `OcptWorkspaceModeSwitcher` drops its seven labelled entries for an icon-only
   band, each keeping its label as its tooltip, once the row is narrower than its own labelled band
   (`OcptWorkspaceMode.values.length * _entryWidth`). On a phone (`ocptIsPhoneWidth`) the toolbar
   folds its `Export`, project-settings and `Help` controls out of their own slots into the `⋮`
@@ -581,7 +634,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   only at a compact width and wired to the mode's own existing creation flow — never a new one, so
   the two can't drift apart — withheld (a null callback, never disabled) under a read-only preview
   or whenever nothing can be added, matching the app's standing read-only idiom; the shot list wires
-  it to `+ Shot` and the budget mode to `+ New`, each the exact event its own desktop control
+  it to `+ Add` and the budget mode to `+ New`, each the exact event its own desktop control
   already fires.
 
 - Branding: the app mark lives in `assets/branding/` as three SVGs — `ocpt_logo_light.svg`
@@ -602,7 +655,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   wear). A **non-production build rebrands every launcher icon** with a blue `QUALIF` corner flag:
   the generator also emits `ocpt_icon_qualification_*` masters — a small blue triangle (the same
   `Colors.blue` the environment banner paints in qualification) tucked into the mark's bottom-left
-  corner — and `.github/actions/qualification-icons` swaps those over the plain masters, turns the
+  corner — and `.github/actions/qualif-icons` swaps those over the plain masters, turns the
   Android adaptive background blue, and reruns `icons_launcher:create` before packaging, all gated
   on the `get-version` job's `env` output. A stable release keeps the plain icons, so an alpha is
   recognisable at a glance on the home screen, taskbar or launcher.
@@ -662,17 +715,21 @@ the persistence, the project versions, the sync-ready data model and the read-on
   devcontainer carries no Android SDK, so the Android build is **CI-verified only**; the local
   verification gate stays `flutter build linux --debug`.
 
-- Persistence: drift schema v6, frozen by 0.6.0 (ADR 0029). `onCreate`
+- Persistence: drift schema v7, whose cycle is open on top of v6, frozen by 0.6.0 (ADR 0029). `onCreate`
   creates the whole
   schema at once — `project_info`, `screenplays`, `screenplay_snapshots`, `scenes`, the three shot
   list tables, the five storyboard and floor plan tables (`storyboard_panels`,
   `storyboard_annotations`, `floor_plan_sets`, `floor_plan_symbols`, `floor_plan_arrows`,
-  `shot-list.md`), the fifteen resources tables (`role_candidates`, `role_elements` and
+  `shot-list.md`), the eleven synchronised tables of the on-set mode (`active_shots`, `takes`,
+  `take_media`, `take_scenes`, `take_tags`, `recording_devices`, `recording_inputs`, `media_cards`,
+  `media_loads`, `on_set_settings` and `on_set_notes`; `on-set.md`),
+  the fifteen resources tables (`role_candidates`, `role_elements` and
   `role_episodes` among them),
   `breakdown_tags`, `scene_breakdowns`, the eight schedule tables, the nine budget tables
   (`budget_postes`, `budget_lines`, `budget_entries`, `budget_commitments`, `budget_resources`,
   `budget_mileage_rates`, `budget_revenues`, `budget_shares`, `budget_allowances`),
-  `project_dictionary_words`, `row_field_versions`, `project_versions`, `sync_relay_cursors` (the
+  `project_dictionary_words`, `project_names` (the name a person gave the project, schema v7),
+  `row_field_versions`, `project_versions`, `sync_relay_cursors` (the
   changeset engine's per-relay delivery state), `sync_pairings` (a project's relay base URL),
   `sync_parked_changesets` (the changesets received and not yet applied) and
   `screenplay_sync_heads` (where this replica stands in a screenplay's history) and
@@ -680,7 +737,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   this replica and never synchronised (see [`sync.md`](sync.md)) — `screenplay_revisions` and
   `sync_conflicts` (the history of the texts and what the merges set aside, synchronised) and
   `sync_devices` (the name each device goes by, synchronised) and, local again,
-  `sync_device_knowledge` and `sync_quiet_ticks` — with
+  `sync_device_knowledge` and `sync_quiet_ticks`, and, schema v7, `asset_blob_transfers` (where
+  the transfer of the files of owned assets stands on this replica, local) — with
   `storeDateTimeAsText: true`,
   `beforeOpen` turning SQLite's `foreign_keys` pragma on, and scene reconciliation in 3 passes
   (explicit scene number → exact heading → relative order, the third pass for a user's save
@@ -708,10 +766,12 @@ the persistence, the project versions, the sync-ready data model and the read-on
   local now (`scenes` becoming synchronised needs no step: its rows are stamped by the first
   session, which has the device id a migration lacks, nor does the first revision of a text, made by
   the first push, see [`sync.md`](sync.md)).
-  Two constants govern this: `currentSchemaVersion` (6) and `lastStableSchemaVersion` (6, frozen at
-  0.6.0). While `current == lastStable + 1` a cycle is open and the pending step is rewritten in
-  place; while `current == lastStable` the top step is frozen — the state today — so the next
-  schema change creates a new one.
+  Two constants govern this: `currentSchemaVersion` (7) and `lastStableSchemaVersion` (6, frozen at
+  0.6.0). While `current == lastStable + 1` a cycle is open — the state today — and the pending step
+  (`ocpt_migration_v7.dart`, which adds `shots.isMos` and `shots.soundOnlyKind`, creates the eleven
+  on-set tables above and the local `asset_blob_transfers`, and adds the eight columns an on-set
+  photo gives `assets`) is rewritten in place;
+  while `current == lastStable` the top step is frozen, so the next schema change creates a new one.
   Freezing sets `lastStableSchemaVersion` to `currentSchemaVersion` at release (`docs/RELEASING.md`),
   which a fail-closed CI guard on a stable tag enforces — a forgotten freeze blocks the release,
   an incorrect one fails the migration test. ADR 0007's additive-only guidance still governs how
@@ -734,15 +794,17 @@ the persistence, the project versions, the sync-ready data model and the read-on
   pointer seen from a card, and the base's card is an ordinary one in every other respect
   (previewable, restorable, deletable).
   `OcptProjectVersionCodec` is the only thing that knows the payload's shape: every row of the
-  forty-four captured tables verbatim (primary keys, tombstones and `row_field_versions` stamps
+  fifty-five captured tables verbatim (primary keys, tombstones and `row_field_versions` stamps
   included) plus the page setup, the currency and the minimum rest, in a JSON format versioned by
   `payloadFormat`, which follows the same freeze discipline the schema does (ADR 0029):
-  `currentPayloadFormat` (4) advances only at a stable release, `lastStablePayloadFormat` (4) tracks
-  the last one frozen, and a payload written in a newer format than this build knows is **refused**,
-  not half-read. The codec owns `encode`, `decode` and `contentDigest`; the JSON keys, the
-  field readers (which record the first read failure in one static that `decode` resets on entry and
-  on exit) and each table's row converters sit in the `ocpt_version_*` files beside it, so a new
-  synchronised table gets its converter pair in the file of its area.
+  `currentPayloadFormat` (5, which carries the two shot columns above, the ten on-set tables and the
+  photo columns of `assets`) advances only at a stable
+  release, `lastStablePayloadFormat` (4) tracks the last one frozen, and a payload written in a
+  newer format than this build knows is **refused**, not half-read. The codec owns `encode`,
+  `decode` and `contentDigest`; the JSON keys, the field readers (which record the first read
+  failure in one static that `decode` resets on entry and on exit) and each table's row converters
+  sit in the `ocpt_version_*` files beside it, so a new synchronised table gets its converter pair
+  in the file of its area.
   Like the schema, the pre-stable format ladder was squashed away — no payload older than format 1
   exists. Formats 1 (0.1.0) and 2 (0.2.0) were additive, so an older payload decodes
   directly; format 3 (0.2.1) is the first that is not — a pre-3 payload's `shotCharacters` rows are
@@ -837,6 +899,19 @@ the persistence, the project versions, the sync-ready data model and the read-on
   missing file being a state) and by `OcptAssetFileLine` (a document, read by its name, saying so
   out loud) — a photo silently falling back to initials and a list silently one item short are not
   the same failure.
+  **One kind is a file the app owns** (ADR 0039, which amends 0013): `OcptAssetKind.onSetPhoto`, a
+  continuity photo of the on-set mode (`on-set.md`). The app writes its two JPEG files once beside
+  the `.ocpt`, `assets/<assetId>/<short digest>.jpg` and the sibling `….thumb.jpg`, and the row's
+  `path` holds that **relative** path. `ocptAssetLocalPathOf(projectFilePath, path)`
+  (`lib/models/rules/ocpt_asset_local_path.dart`) is the one rule that resolves a path: an absolute
+  one is a reference and comes back as it is, so every other kind keeps working, a relative one is
+  resolved against the folder of the project file. The files are **never modified or deleted**:
+  removing a photo, or deleting its shot or its take, tombstones the row and leaves them, and a
+  file that is not on this device is a grey tile. The eight columns the table gained
+  (`sceneId`, `shotId`, `takeId`, `roleId`, `topic`, `contentDigest`, `thumbnailDigest`,
+  `byteLength`) are in the version payload, its digest, `applyPayload` and `hydratePreview` like the
+  others, the subject and the digests are `ignored` by the conflict policy, and a folded sequence
+  or a merged role re-points them. Only the rows travel in a version, never the files.
 
 - Erasing a person (`local_erasures`): deleting a person writes the tombstone **and blanks their
   personal columns**, so the file stops holding a phone number, a home address and an allergy for
@@ -901,7 +976,19 @@ the persistence, the project versions, the sync-ready data model and the read-on
   continuing records those rows in the manifest's `skippedAssets`, which the **import reports
   again** as the project lands. A packaged row is rewritten to its entry inside the archive and back
   to an absolute path on import; a skipped one keeps the path it always had, so either end can name
-  what is missing. `project_versions` travel **scrubbed**: on the staged copy alone, every stored
+  what is missing. **A file the app owns travels at its relative path**: the image and its
+  thumbnail of an on-set photo are added to the archive under the very path the row holds, the
+  manifest entry says `owned`, and the import leaves the row alone instead of rewiring it onto an
+  absolute path, since the files land beside the unpacked `.ocpt` exactly where the row points.
+  An import unpacks into `<parent>/<name>/<name>.ocpt`, `<name>` being the project name made safe
+  for a file name, unless the parent the person picked is itself an empty folder of that name: it
+  is then filled directly (`<parent>/<name>.ocpt`) rather than given a twin inside it. That folder
+  is theirs, so a failed import empties it of what it wrote and never deletes it; a folder the
+  import created is deleted whole. The home page names the folder the project file landed in
+  through a notice, carried over to the workspace by the app's root messenger.
+  Moving a project (`OcptProjectMoveOps`) copies the asset folders its rows name to beside the new
+  file before anything is swapped, and removes the old ones once the move has succeeded.
+  `project_versions` travel **scrubbed**: on the staged copy alone, every stored
   payload is rewritten with the erased people taken back out
   (`ocptScrubErasedPeopleFromPayload`, `lib/models/rules/`, the third implementation of the erasure
   rule after `OcptPeopleService.deletePerson` and
@@ -987,8 +1074,10 @@ the persistence, the project versions, the sync-ready data model and the read-on
   `lib/models/rules/`) inside `newProjectsDirectory`, the application's own documents directory. Joining
   a shared project mirrors the same split: a native folder picker on desktop,
   `newProjectsDirectory` with no dialog on mobile — the joined project creates its own sub-folder
-  inside whichever parent that names, which is what actually refuses an existing one,
-  `OcptProjectsManager` itself writing nothing there.
+  inside whichever parent that names, unless that parent is an empty folder already named after
+  the project, which it fills directly; a parent that already holds the project's file is the
+  taken destination, and the joined copy goes into a numbered folder beside it, never inside.
+  `OcptProjectsManager` itself writes nothing there.
   Moving the current project (`OcptProjectsManager.moveCurrentProject`, the project settings page's
   own `Project file` card) is a copy-then-swap, never an in-place rename: `VACUUM INTO` runs on the
   still-open `fileDatabase` straight onto the new path (needing no connection closed first, and
@@ -1099,3 +1188,60 @@ remounts the mode on that episode first. The host then holds an `OcptRevealTicke
 seconds, which the lists of the mode (`OcptRevealScrollTarget`, `OcptRevealAnchor`) read to scroll
 the object into view, a row that is not built included (`sync.md`). A text field shows a value
 changed elsewhere without moving its caret (`ocptShowExternalText`).
+
+## The help of a mode
+
+A mode may carry a short help that opens by itself the first time the mode is opened on a device,
+and again whenever the user asks. The common part knows no mode: `OcptModeHelpDialog`
+(`lib/ui/pages/workspace/widgets/`) takes a list of `OcptModeHelpPage`s, each a drawing, a title
+and a sentence or two, and offers the position dots, Previous, Next, `Skip` (hidden on the last
+page), `Done` (the last page), the swipe, the arrow keys and Escape. It also holds the checkbox
+`Don't show the help when a mode opens`, which acts at once. It closes through
+`OcptRouterManager`, like every dialog. The drawings are a mode's real widgets, wrapped in
+`IgnorePointer`, `ExcludeFocus` and `ExcludeSemantics`, so no gesture reaches them and a screen
+reader never reads a picture; the page scrolls when the text size leaves it no room, and the
+buttons never leave the screen.
+
+`OcptModeHelpBloc` (`lib/ui/pages/workspace/blocs/`, built by the mode, one per opening) decides
+*when*. `OcptModeHelpHost` wraps the mode's content, below its loading spinner, and sends it
+the mode's verdict once, after the first frame: the help opens by itself only if the mode says it
+may, the automatic help is on, the mode is not already marked seen, and no other route covers the
+mode. A mode that says no (a read-only preview, a sheet open, nothing yet to describe) leaves the
+mode unseen, so the help waits for the next opening. Closing the dialog in any way marks the mode
+seen. A request from the menu opens it whatever the preference and the seen modes say.
+
+The two writes the dialog leaves behind (the checkbox, the seen mode) are made by
+`OcptModeHelpDialogBloc`, which the host creates for each opening and closes only once the close
+is written: they do not depend on the mode bloc, so rebuilding the mode under the open dialog loses
+neither. Unticking the checkbox in the dialog only undoes the tick, and clears no seen mode,
+while the settings switch clears them, on purpose. An automatic request is checked again when it
+reaches the host's listener (the route is still the current one and the mode still says yes),
+otherwise it is dropped without marking the mode seen. The dialog is as high as its tallest page at
+the current width and text size (invisible copies of the pages measure it), the same on every
+page so the buttons stay put, and no higher than the window allows, where a page scrolls. A turn
+asks for a target page, so quick presses are not lost; with reduced motion the pages jump and the
+dots do not animate. The title is a header and the position a live region. A mode builds its pages
+from the dialog's own context, so that the pages follow a window resized while the dialog is open,
+even when their number changes: the dialog then keeps the page shown, found among the new pages by
+its title (a page inserted before it does not change the page under the reader), and failing that
+the same position, or the last one.
+
+Both preferences are local to the device, in `OcptPropertiesManager`, never in the project file:
+`modeHelpAutomatic` (absent means on) and `modeHelpSeenModes` (a set of `OcptWorkspaceMode`). The
+settings page's `Help` section holds the switch that turns the automatic help back on; turning it on
+also clears the seen modes, so each mode shows its help again at its next opening, which its
+sentence says. A mode with no pages mounts no bloc, no host and no menu entry. A mode wires its
+pages by handing the host a `pagesBuilder` and an entry `Help for this mode` among its
+`overflowEntries` (the workspace's `⋮` menu, on the phone layout as well as on the wide one). The
+budget is the one exception, since it adds no entry of its own to the `⋮` menu: it asks for its
+pages by a button at the top of the `Help` tab of its right dock (the tab `onHelpRequested` opens,
+which a read-only preview leaves offered), and mounts the bloc and the host all the same.
+
+Four small widgets serve the drawings of every mode (`lib/ui/pages/workspace/widgets/`):
+`OcptModeHelpKeyCap` draws a key of the keyboard, `OcptModeHelpPopup` a menu surface for popup menu
+items, `OcptModeHelpFixedText` keeps a drawing at the size it was laid out for, whatever the
+system's text size, so that a large text scale cannot overflow a picture, and `OcptModeHelpFramed`
+adds to it an inner margin and a clip to the rounded border of the dialog's frame, so that no
+drawing, whatever its width, sticks out of a corner (a drawing that has a margin of its own passes
+none). Each mode wraps its drawings in `OcptModeHelpFramed`, except the on-set mode, whose drawings
+are laid out for the frame as it is.

@@ -204,11 +204,11 @@ class OcptStoryboardPdfService extends AbsOcptService {
     final pdfDocument = pw.Document();
 
     for (final sequence in snapshot.sequences) {
-      if (sequence.shots.isEmpty) {
+      if (sequence.imageShots.isEmpty) {
         continue;
       }
 
-      for (final chunk in _chunked(sequence.shots, clampedShotsPerPage)) {
+      for (final chunk in _chunked(sequence.imageShots, clampedShotsPerPage)) {
         pdfDocument.addPage(
           _buildChunkPage(
             painter: painter,

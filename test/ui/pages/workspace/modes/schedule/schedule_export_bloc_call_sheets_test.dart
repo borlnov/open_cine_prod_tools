@@ -468,5 +468,41 @@ void main() {
       await exportBloc.close();
       await bloc.close();
     });
+
+    test("raises the failed notice when the file could not be written", () async {
+      final fixture = await writePlacedShot();
+      final bloc = buildBloc();
+      await waitForState(bloc, (state) => !state.isLoading);
+      final exportBloc = buildExportBloc(
+        bloc,
+        exportManager: FakeScheduleExportManager()..returnsFailedOutcome = true,
+      );
+
+      exportBloc.add(
+        OcptScheduleShootingPlanExportRequestedEvent(
+          options: OcptShootingPlanExportOptions(
+            format: OcptPageFormat.usLetter,
+            margins: const FountainPageMargins.standard(),
+            dayIds: [fixture.dayId],
+            includeTitlePage: true,
+            includeLocationsGrid: true,
+            includeSequencesGrid: true,
+            includePeopleGrid: true,
+            includeTenMinuteGrid: true,
+            includeElementsGrid: true,
+          ),
+          labels: shootingPlanLabels,
+          fileTypeLabel: "PDF document",
+        ),
+      );
+      await waitForExportState(exportBloc, (state) => state.ioNotice != null);
+      // Let any later notice land: the failure must be the last one told.
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(exportBloc.state.ioNotice?.kind, OcptScheduleIoNoticeKind.exportFailed);
+
+      await exportBloc.close();
+      await bloc.close();
+    });
   });
 }

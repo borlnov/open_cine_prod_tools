@@ -90,6 +90,7 @@ void main() {
     required String? selectedSequenceId,
     List<OcptShotSequence>? sequences,
     VoidCallback? onShotCreated,
+    VoidCallback? onSoundOnlyCreated,
     bool canDeleteOrphanedShots = true,
   }) async {
     final selectedSequences = <String>[];
@@ -106,6 +107,7 @@ void main() {
           onSequenceSelected: selectedSequences.add,
           onShotSelected: selectedShots.add,
           onShotCreated: onShotCreated,
+          onSoundOnlyCreated: onSoundOnlyCreated,
           onOrphanedShotDeleted: canDeleteOrphanedShots ? deletedShots.add : null,
         ),
       ),
@@ -114,6 +116,43 @@ void main() {
 
     return (sequences: selectedSequences, shots: selectedShots, deletedShots: deletedShots);
   }
+
+  testWidgets("a shot row keeps its status dot at the right edge whatever its code and summary", (
+    tester,
+  ) async {
+    final shots = [
+      _buildShot(id: "s-a", code: "1/1", shotSize: "Wide shot"),
+      _buildShot(id: "s-b", code: "1/12", shotSize: "Close-up on the hands of the old sailor"),
+      _buildShot(id: "s-c", code: "1/123", shotSize: "Wide shot"),
+    ];
+    final sequence = OcptSceneShotSequence(
+      sceneId: "scene-1",
+      heading: "INT. HOUSE - DAY",
+      sceneNumber: null,
+      displaySceneNumber: "1",
+      charStart: 0,
+      charEnd: 40,
+      shots: shots,
+    );
+    await pumpPanel(tester, selectedSequenceId: "scene-1", sequences: [sequence]);
+
+    final dots = find
+        .byWidgetPredicate(
+          (widget) =>
+              widget is Container &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration! as BoxDecoration).shape == BoxShape.circle &&
+              widget.constraints?.maxWidth == 6,
+        )
+        .evaluate()
+        .map((element) => tester.getTopRight(find.byWidget(element.widget)).dx)
+        .toList();
+
+    expect(dots, hasLength(3));
+    expect(dots.toSet(), hasLength(1), reason: "all the dots sit on the same vertical line");
+    // The row stops 16 px before the panel's right edge; the dot sits beside it.
+    expect(dots.first, greaterThan(260 - 16 - 40));
+  });
 
   testWidgets("lists every sequence with its number, heading and summary", (tester) async {
     await pumpPanel(tester, selectedSequenceId: null);
@@ -164,11 +203,49 @@ void main() {
     expect(disabledButton.onPressed, isNull);
 
     var created = 0;
-    await pumpPanel(tester, selectedSequenceId: "scene-1", onShotCreated: () => created++);
+    var soundOnlyCreated = 0;
+    await pumpPanel(
+      tester,
+      selectedSequenceId: "scene-1",
+      onShotCreated: () => created++,
+      onSoundOnlyCreated: () => soundOnlyCreated++,
+    );
     await tester.tap(find.byType(FilledButton));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey("shot-list-add-shot-entry")));
+    await tester.pumpAndSettle();
 
     expect(created, 1);
+    expect(soundOnlyCreated, 0);
+  });
+
+  testWidgets("the add menu's Sound only entry asks for a sound-only take", (tester) async {
+    var created = 0;
+    var soundOnlyCreated = 0;
+    await pumpPanel(
+      tester,
+      selectedSequenceId: "scene-1",
+      onShotCreated: () => created++,
+      onSoundOnlyCreated: () => soundOnlyCreated++,
+    );
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text("Sound only"), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey("shot-list-add-sound-only-entry")));
+    await tester.pumpAndSettle();
+
+    expect(soundOnlyCreated, 1);
+    expect(created, 0);
+  });
+
+  testWidgets("the add menu withholds the Sound only entry without a callback", (tester) async {
+    await pumpPanel(tester, selectedSequenceId: "scene-1", onShotCreated: () {});
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey("shot-list-add-shot-entry")), findsOneWidget);
+    expect(find.byKey(const ValueKey("shot-list-add-sound-only-entry")), findsNothing);
   });
 
   testWidgets("an empty screenplay shows the hint instead of the tree", (tester) async {

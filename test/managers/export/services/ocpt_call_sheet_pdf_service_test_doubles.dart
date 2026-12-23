@@ -50,6 +50,7 @@ const labels = OcptCallSheetLabels(
   directorLine: "Directed by Jane Doe",
   versionLabel: "Version",
   dayTagPrefix: "D",
+  soundOnlyWord: "Sound only",
   dayNumberLabel: "DAY",
   recipientsSectionTitle: "Recipients",
   namedRecipientLabel: "For",
