@@ -53,7 +53,7 @@ class _RecordingExportManager extends OcptExportManager {
   String? lastExportedEpisodeTag;
 
   /// Class constructor
-  _RecordingExportManager() : super(fileSelectorManager: const FileSelectorManager());
+  _RecordingExportManager() : super(fileSelectorManager: FileSelectorManager());
 
   /// Remember the episode tag, and answer that the workbook was saved under the project name.
   @override
@@ -78,7 +78,7 @@ class _StubFileSelectorManager extends FileSelectorManager {
   final String pickedPath;
 
   /// Class constructor
-  const _StubFileSelectorManager({required this.pickedPath});
+  _StubFileSelectorManager({required this.pickedPath});
 
   /// Answers with [pickedPath] instead of opening the platform's own dialog.
   @override
@@ -115,13 +115,13 @@ void main() {
       ..registerSingleton<OcptProjectsManager>(projectsManager)
       ..registerSingleton<OcptRouterManager>(RecordingRouterManager())
       ..registerSingleton<OcptExportManager>(
-        OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+        OcptExportManager(fileSelectorManager: FileSelectorManager()),
       )
       // `OcptShotListBloc` resolves this itself for the board's own frame picker, with no test
       // seam of its own (built by the mode, exactly like the export manager above) — the plain
       // manager here never actually opens a dialog unless a board test swaps it for
       // `_StubFileSelectorManager` through `useFileSelectorManager`.
-      ..registerSingleton<FileSelectorManager>(const FileSelectorManager());
+      ..registerSingleton<FileSelectorManager>(FileSelectorManager());
   });
 
   setUp(() async {
@@ -530,7 +530,7 @@ void main() {
       "importing a frame appends a panel, and Delete panel asks through the confirm dialog "
       "before removing it",
       (tester) async {
-        useFileSelectorManager(const _StubFileSelectorManager(pickedPath: "/frames/a.png"));
+        useFileSelectorManager(_StubFileSelectorManager(pickedPath: "/frames/a.png"));
 
         final bloc = await mountWithASelectedShot(tester);
         final shotId = bloc.state.selectedShotId!;
@@ -565,7 +565,7 @@ void main() {
 
     testWidgets("the board's own frame shows a Delete panel action too, asking through the same "
         "confirm dialog before removing it", (tester) async {
-      useFileSelectorManager(const _StubFileSelectorManager(pickedPath: "/frames/a.png"));
+      useFileSelectorManager(_StubFileSelectorManager(pickedPath: "/frames/a.png"));
 
       final bloc = await mountWithASelectedShot(tester);
       final shotId = bloc.state.selectedShotId!;
@@ -600,7 +600,7 @@ void main() {
     });
 
     testWidgets("a previewed version withholds Import frame and Delete panel", (tester) async {
-      useFileSelectorManager(const _StubFileSelectorManager(pickedPath: "/frames/a.png"));
+      useFileSelectorManager(_StubFileSelectorManager(pickedPath: "/frames/a.png"));
 
       final bloc = await mountWithASelectedShot(tester);
       final tr = Tr.of(tester.element(find.byType(OcptShotListMode)));
@@ -666,7 +666,7 @@ void main() {
       /// [mountWithASelectedShot], switched to the board, with one panel imported onto the
       /// selected shot and selected — the starting point every annotation test shares.
       Future<OcptShotListBloc> mountWithASelectedPanel(WidgetTester tester) async {
-        useFileSelectorManager(const _StubFileSelectorManager(pickedPath: "/frames/a.png"));
+        useFileSelectorManager(_StubFileSelectorManager(pickedPath: "/frames/a.png"));
 
         final bloc = await mountWithASelectedShot(tester);
         final tr = Tr.of(tester.element(find.byType(OcptShotListMode)));

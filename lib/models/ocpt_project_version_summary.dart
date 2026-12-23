@@ -102,7 +102,7 @@ class OcptProjectVersionSummary extends Equatable {
       logger: _createLogger(),
     );
 
-    if (!pageCountResult.isOk || !brokenDownSequenceCountResult.isOk) {
+    if (pageCountResult.isError || brokenDownSequenceCountResult.isError) {
       _createLogger().w(
         "A problem occurred when tried to get the project version summary from the "
         "given JSON",

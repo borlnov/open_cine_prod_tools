@@ -109,21 +109,21 @@ void main() {
     shotListService: shotListService,
     propertiesManager: propertiesManager,
     routerManager: RecordingRouterManager(),
-    exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+    exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
   );
 
   /// Builds the storyboard bloc of [modeBloc], picking frames through [fileSelectorManager] — a
   /// cancelled dialog unless the test says otherwise, so no test ever reaches a native one.
   OcptShotListStoryboardBloc buildBoard(
     OcptShotListBloc modeBloc, {
-    FileSelectorManager fileSelectorManager = const StubFileSelectorManager(pickedPath: null),
+    FileSelectorManager? fileSelectorManager,
     OcptStoryboardService? storyboardService,
     Duration fieldEditDebounce = const Duration(milliseconds: 30),
   }) => OcptShotListStoryboardBloc(
     modeBloc: modeBloc,
     projectsManager: projectsManager,
     storyboardService: storyboardService,
-    fileSelectorManager: fileSelectorManager,
+    fileSelectorManager: fileSelectorManager ?? StubFileSelectorManager(pickedPath: null),
     fieldEditDebounce: fieldEditDebounce,
   );
 
@@ -173,7 +173,7 @@ void main() {
     final board = buildBoard(
       mode,
       storyboardService: storyboardService,
-      fileSelectorManager: const StubFileSelectorManager(pickedPath: "/frames/a.png"),
+      fileSelectorManager: StubFileSelectorManager(pickedPath: "/frames/a.png"),
       fieldEditDebounce: fieldEditDebounce,
     );
     await waitForState(mode, (state) => !state.isLoading);
@@ -203,7 +203,7 @@ void main() {
     final mode = buildBloc();
     final board = buildBoard(
       mode,
-      fileSelectorManager: const StubFileSelectorManager(pickedPath: "/frames/shot.png"),
+      fileSelectorManager: StubFileSelectorManager(pickedPath: "/frames/shot.png"),
     );
     await waitForState(mode, (state) => !state.isLoading);
     final shotId = await createShot(mode);

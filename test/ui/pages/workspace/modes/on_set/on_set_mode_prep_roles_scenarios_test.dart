@@ -6,6 +6,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
@@ -197,7 +198,7 @@ void main() {
         };
         await _reveal(tester, find.text(label));
         await harness.tap(tester, find.text(label));
-        expect(await harness.propertiesManager.onSetRole.load(), role);
+        expect(await harness.propertiesManager.onSetRole.loadOrNull(), role);
       }
     });
   });

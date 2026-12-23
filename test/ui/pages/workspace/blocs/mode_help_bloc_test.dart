@@ -5,6 +5,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/types/ocpt_mode_help_cause.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_bloc.dart';
@@ -114,7 +115,7 @@ void main() {
       await waitFor(bloc, (state) => state.hasEvaluated);
 
       expect(bloc.state.request, isNull);
-      expect(await properties.modeHelpSeenModes.load(), isNull);
+      expect(await properties.modeHelpSeenModes.loadOrNull(), isNull);
     },
   );
 

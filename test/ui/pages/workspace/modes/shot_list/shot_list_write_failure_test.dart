@@ -107,7 +107,7 @@ void main() {
       projectsManager: projectsManager,
       propertiesManager: propertiesManager,
       routerManager: _RecordingRouterManager(),
-      exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+      exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
     );
     sets = OcptShotListFloorPlanSetsBloc(
       modeBloc: mode,

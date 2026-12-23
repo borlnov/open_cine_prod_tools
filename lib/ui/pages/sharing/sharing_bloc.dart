@@ -78,6 +78,7 @@ class OcptSharingBloc extends BlocForMixin<OcptSharingState>
   Future<void> initAsyncBloc({required Emitter<OcptSharingState> emit}) async {
     await super.initAsyncBloc(emit: emit);
 
+    await _syncManager.checkSecureStorageAvailability();
     final invite = await _loadCurrentInvite();
     emit(
       state.copyToLoaded(

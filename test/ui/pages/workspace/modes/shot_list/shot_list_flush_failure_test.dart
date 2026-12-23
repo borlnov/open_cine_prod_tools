@@ -74,7 +74,7 @@ class _RecordingExportManager extends OcptExportManager {
   OcptShotListSnapshot? lastExportedSnapshot;
 
   /// Class constructor
-  _RecordingExportManager() : super(fileSelectorManager: const FileSelectorManager());
+  _RecordingExportManager() : super(fileSelectorManager: FileSelectorManager());
 
   /// Remember the snapshot and answer that the workbook was saved.
   @override
@@ -173,7 +173,7 @@ void main() {
       propertiesManager: propertiesManager,
       routerManager: _SilentRouterManager(),
       exportManager: OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         saveLocationService: saveLocationService,
       ),
     );

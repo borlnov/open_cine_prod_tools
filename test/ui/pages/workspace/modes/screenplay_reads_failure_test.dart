@@ -116,7 +116,7 @@ void main() {
         projectsManager: projectsManager,
         propertiesManager: propertiesManager,
         routerManager: _SilentRouterManager(),
-        exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+        exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
       );
       addTearDown(mode.close);
       await settle();
@@ -169,7 +169,7 @@ void main() {
         projectsManager: projectsManager,
         propertiesManager: propertiesManager,
         routerManager: _SilentRouterManager(),
-        exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+        exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
       );
       addTearDown(mode.close);
       await settle();
@@ -219,7 +219,7 @@ void main() {
         projectsManager: projectsManager,
         propertiesManager: propertiesManager,
         routerManager: _SilentRouterManager(),
-        exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+        exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
       );
       addTearDown(mode.close);
       await settle();
@@ -258,7 +258,7 @@ void main() {
         projectsManager: projectsManager,
         propertiesManager: propertiesManager,
         routerManager: _SilentRouterManager(),
-        exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+        exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
       );
       addTearDown(mode.close);
       await settle();

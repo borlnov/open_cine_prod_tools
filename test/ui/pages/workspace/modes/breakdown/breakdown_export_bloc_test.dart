@@ -144,7 +144,7 @@ class _FakeExportManager extends OcptExportManager {
 
   /// Class constructor
   _FakeExportManager({this.exportResult, this.fails = false})
-    : super(fileSelectorManager: const FileSelectorManager());
+    : super(fileSelectorManager: FileSelectorManager());
 
   /// Remember what was exported as sheets and with which toggles, then answer with the canned
   /// result.
@@ -299,7 +299,7 @@ void main() {
     projectsManager: projectsManager,
     propertiesManager: propertiesManager,
     routerManager: _RecordingRouterManager(),
-    exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+    exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
   );
 
   /// Builds the inspector bloc of [modeBloc], which never writes what is typed on its own.

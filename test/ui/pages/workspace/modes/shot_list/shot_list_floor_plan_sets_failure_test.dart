@@ -79,12 +79,12 @@ void main() {
       projectsManager: projectsManager,
       propertiesManager: propertiesManager,
       routerManager: RecordingRouterManager(),
-      exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+      exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
     );
     sets = OcptShotListFloorPlanSetsBloc(
       modeBloc: mode,
       projectsManager: projectsManager,
-      fileSelectorManager: const StubFileSelectorManager(pickedPath: null),
+      fileSelectorManager: StubFileSelectorManager(pickedPath: null),
       fieldEditDebounce: const Duration(days: 1),
     );
     await mode.stream.firstWhere((state) => !state.isLoading).timeout(const Duration(seconds: 5));

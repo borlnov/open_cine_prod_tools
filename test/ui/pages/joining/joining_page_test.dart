@@ -118,7 +118,7 @@ class _StubPlatformManager extends PlatformManager {
 /// [OcptExportManager.isMobile] true, so a test that submits a join never touches a real native
 /// folder-picker dialog `flutter test` cannot show.
 OcptExportManager _joiningExportManager() => OcptExportManager(
-  fileSelectorManager: const FileSelectorManager(),
+  fileSelectorManager: FileSelectorManager(),
   platformManager: _StubPlatformManager(isMobile: true),
 );
 

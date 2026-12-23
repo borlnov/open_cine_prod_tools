@@ -140,15 +140,5 @@ abstract final class OcptProjectEpisodeOps {
     required String path,
     required int episodeCount,
     required OcptPropertiesManager propertiesManager,
-  }) async {
-    final recents = await propertiesManager.recentProjects.load() ?? const [];
-    final index = recents.indexWhere((entry) => entry.path == path);
-    if (index == -1) {
-      return;
-    }
-
-    final updated = [...recents];
-    updated[index] = updated[index].copyWith(episodeCount: episodeCount);
-    await propertiesManager.recentProjects.store(updated);
-  }
+  }) => propertiesManager.updateRecentProjectEpisodeCount(path: path, episodeCount: episodeCount);
 }

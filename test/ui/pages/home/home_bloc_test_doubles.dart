@@ -57,7 +57,7 @@ class FakeExportManager extends OcptExportManager {
     bool isMobile = true,
     super.saveLocationService,
   }) : super(
-         fileSelectorManager: const FileSelectorManager(),
+         fileSelectorManager: FileSelectorManager(),
          platformManager: StubPlatformManager(isMobile: isMobile),
        );
 

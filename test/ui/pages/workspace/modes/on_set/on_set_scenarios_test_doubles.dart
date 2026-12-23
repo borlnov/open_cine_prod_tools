@@ -106,7 +106,7 @@ class OnSetRecordingExportManager extends OcptExportManager {
   bool shouldCancel = false;
 
   /// Class constructor
-  OnSetRecordingExportManager() : super(fileSelectorManager: const FileSelectorManager());
+  OnSetRecordingExportManager() : super(fileSelectorManager: FileSelectorManager());
 
   /// Record the export, and answer as [shouldFail] and [shouldCancel] say.
   @override

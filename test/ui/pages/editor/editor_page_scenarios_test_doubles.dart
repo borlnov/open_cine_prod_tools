@@ -191,7 +191,7 @@ class EditorScenarioExportManager extends OcptExportManager {
   /// Class constructor
   EditorScenarioExportManager()
     : super(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         saveLocationService: EditorScenarioSaveLocationService(),
       );
 

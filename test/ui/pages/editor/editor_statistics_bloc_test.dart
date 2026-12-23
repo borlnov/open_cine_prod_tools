@@ -60,7 +60,7 @@ class _RecordingRouterManager extends OcptRouterManager {
 /// An export manager that is never asked for anything: these tests do not export.
 class _InertExportManager extends OcptExportManager {
   /// Class constructor
-  _InertExportManager() : super(fileSelectorManager: const FileSelectorManager());
+  _InertExportManager() : super(fileSelectorManager: FileSelectorManager());
 }
 
 /// The fields of both blocs these tests read, each answered by the bloc that owns it.

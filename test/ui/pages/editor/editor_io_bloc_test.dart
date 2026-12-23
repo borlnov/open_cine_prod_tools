@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_export_outcome.dart';
@@ -125,7 +126,7 @@ class _FakeExportManager extends OcptExportManager {
     this.importResult,
     this.exportPdfResult,
     this.importStatus = OcptScreenplayImportStatus.cancelled,
-  }) : super(fileSelectorManager: const FileSelectorManager());
+  }) : super(fileSelectorManager: FileSelectorManager());
 
   /// Remember what was exported, and answer with the canned saved path, or with nothing.
   @override
@@ -187,7 +188,7 @@ class _FakeExportManager extends OcptExportManager {
 /// path.
 class _ThrowingPdfExportManager extends OcptExportManager {
   /// Class constructor
-  _ThrowingPdfExportManager() : super(fileSelectorManager: const FileSelectorManager());
+  _ThrowingPdfExportManager() : super(fileSelectorManager: FileSelectorManager());
 
   /// Fail as a PDF export that breaks does.
   @override
@@ -207,7 +208,7 @@ class _ThrowingPdfExportManager extends OcptExportManager {
 /// funnel does when the target is open in another application.
 class _UnwritablePdfExportManager extends OcptExportManager {
   /// Class constructor
-  _UnwritablePdfExportManager() : super(fileSelectorManager: const FileSelectorManager());
+  _UnwritablePdfExportManager() : super(fileSelectorManager: FileSelectorManager());
 
   /// Answer a failed export.
   @override
@@ -428,7 +429,7 @@ void main() {
     await waitForState(bloc, (state) => !state.isLoading);
 
     final formatBefore = await projectsManager.loadCurrentProjectPageFormat().maybeValueOrFail;
-    final marginsBefore = await propertiesManager.pageMargins.load();
+    final marginsBefore = await propertiesManager.pageMargins.loadOrNull();
 
     bloc.add(const OcptEditorTextChangedEvent(text: editedText));
     await waitForState(bloc, (state) => state.isDirty);
@@ -477,7 +478,7 @@ void main() {
     // The PDF export's format/options choice is a one-off, export-time setting: it must never
     // persist the project's page format or the app-wide margins.
     expect(await projectsManager.loadCurrentProjectPageFormat().maybeValueOrFail, formatBefore);
-    expect(await propertiesManager.pageMargins.load(), marginsBefore);
+    expect(await propertiesManager.pageMargins.loadOrNull(), marginsBefore);
 
     await bloc.close();
   });

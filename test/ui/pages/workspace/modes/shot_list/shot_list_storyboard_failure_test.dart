@@ -91,12 +91,12 @@ void main() {
       projectsManager: projectsManager,
       propertiesManager: propertiesManager,
       routerManager: _SilentRouterManager(),
-      exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+      exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
     );
     final view = OcptShotListStoryboardBloc(
       modeBloc: mode,
       projectsManager: projectsManager,
-      fileSelectorManager: const StubFileSelectorManager(pickedPath: "/frames/frame.png"),
+      fileSelectorManager: StubFileSelectorManager(pickedPath: "/frames/frame.png"),
       fieldEditDebounce: const Duration(days: 1),
     );
     await mode.stream.firstWhere((state) => !state.isLoading).timeout(const Duration(seconds: 5));

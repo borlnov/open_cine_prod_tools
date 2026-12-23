@@ -5,6 +5,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_styled_screenplay_editor.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_inspector_panel.dart';
@@ -71,7 +72,7 @@ void main() {
     expect(find.byType(OcptStyledScreenplayEditor), findsOneWidget);
     expect(find.byType(OcptEditorSourceField), findsNothing);
     expect(styledTextAt(styledDocument().nodeCount - 1), "A fresh action line.");
-    expect(await harness.propertiesManager.editorMode.load(), OcptEditorMode.styled);
+    expect(await harness.propertiesManager.editorMode.loadOrNull(), OcptEditorMode.styled);
 
     // The switch itself writes nothing; the debounce started by the typing still does.
     await tester.pump(const Duration(seconds: 3));
@@ -97,7 +98,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(harness.rawText(tester), contains("@SOMETHING MOVES IN THE DARK."));
-    expect(await harness.propertiesManager.editorMode.load(), OcptEditorMode.raw);
+    expect(await harness.propertiesManager.editorMode.loadOrNull(), OcptEditorMode.raw);
   });
 
   testWidgets("Ctrl+Shift+M toggles the mode from the raw field and from the styled editor", (
@@ -302,7 +303,7 @@ void main() {
 
     expect(find.byType(OcptStyledScreenplayEditor), findsOneWidget);
     expect(find.byType(OcptEditorSourceField), findsNothing);
-    expect(await harness.propertiesManager.editorMode.load(), OcptEditorMode.raw);
+    expect(await harness.propertiesManager.editorMode.loadOrNull(), OcptEditorMode.raw);
 
     tester.view.physicalSize = const Size(1400, 900);
     await tester.pumpAndSettle();

@@ -100,7 +100,7 @@ void main() {
       projectsManager: projectsManager,
       propertiesManager: propertiesManager,
       routerManager: _SilentRouterManager(),
-      exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+      exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
       scheduleService: service,
     );
     await mode.stream.firstWhere((state) => !state.isLoading).timeout(const Duration(seconds: 5));

@@ -39,7 +39,7 @@ class _SilentRouterManager extends OcptRouterManager {
 /// A file selector manager answering the picker with a file of its own.
 class _StubFileSelectorManager extends FileSelectorManager {
   /// Class constructor
-  const _StubFileSelectorManager();
+  _StubFileSelectorManager();
 
   /// Answer with a file instead of opening the platform's own dialog.
   @override
@@ -148,12 +148,12 @@ void main() {
       projectsManager: projectsManager,
       propertiesManager: propertiesManager,
       routerManager: _SilentRouterManager(),
-      exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+      exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
     );
     view = OcptResourcesElementsBloc(
       modeBloc: mode,
       projectsManager: projectsManager,
-      fileSelectorManager: const _StubFileSelectorManager(),
+      fileSelectorManager: _StubFileSelectorManager(),
       fieldEditDebounce: const Duration(days: 1),
     );
     await mode.stream.firstWhere((state) => !state.isLoading).timeout(const Duration(seconds: 5));

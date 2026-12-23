@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_spell_check_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
 import 'package:open_cine_prod_tools/types/ocpt_screenplay_language.dart';
@@ -167,12 +168,12 @@ void main() {
         );
         expect(disabledState.isSpellCheckVisible, isFalse);
         expect(disabledState.rawSpellCheckRanges, isEmpty);
-        expect(await propertiesManager.spellCheckVisible.load(), isFalse);
+        expect(await propertiesManager.spellCheckVisible.loadOrNull(), isFalse);
 
         bloc.add(const OcptEditorSpellCheckToggledEvent());
         final enabledState = await waitForState(bloc, (state) => state.isSpellCheckVisible);
         expect(enabledState.isSpellCheckVisible, isTrue);
-        expect(await propertiesManager.spellCheckVisible.load(), isTrue);
+        expect(await propertiesManager.spellCheckVisible.loadOrNull(), isTrue);
 
         await bloc.close();
       },

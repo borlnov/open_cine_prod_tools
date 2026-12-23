@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_status.dart';
@@ -72,7 +73,7 @@ void main() {
         .valueOrFail;
     expect(screenplayText, "");
 
-    final recents = await propertiesManager.recentProjects.load();
+    final recents = await propertiesManager.recentProjects.loadOrNull();
     expect(recents?.first.path, filePath);
     expect(recents?.first.name, "My Movie");
     // A fresh project holds exactly one episode — no need to read it back.
@@ -145,7 +146,7 @@ void main() {
     expect(manager.currentProject?.name, "My Movie");
     expect(manager.currentProject?.path, filePath);
 
-    final recents = await propertiesManager.recentProjects.load();
+    final recents = await propertiesManager.recentProjects.loadOrNull();
     expect(recents?.first.path, filePath);
   });
 
@@ -159,12 +160,12 @@ void main() {
 
     // Tamper with what's stored, so the assertion below can only pass if openProject reads the
     // file's own episodes afresh rather than trusting whatever the list already says.
-    final recents = await propertiesManager.recentProjects.load();
+    final recents = await propertiesManager.recentProjects.loadOrNull();
     await propertiesManager.recentProjects.store([recents!.first.copyWith(episodeCount: 99)]);
 
     await manager.openProject(filePath: filePath);
 
-    final updated = await propertiesManager.recentProjects.load();
+    final updated = await propertiesManager.recentProjects.loadOrNull();
     expect(updated?.first.episodeCount, 2);
   });
 
@@ -189,7 +190,7 @@ void main() {
         .maybeValueOrFail;
     await manager.closeCurrentProject().okOrFail;
 
-    final recents = await propertiesManager.recentProjects.load();
+    final recents = await propertiesManager.recentProjects.loadOrNull();
     expect(recents?.first.episodeCount, 2);
   });
 
@@ -206,14 +207,14 @@ void main() {
     // What an app quit from inside the project would leave behind: the project is still open,
     // and the recent-projects entry already knows about the second episode.
     expect(manager.currentProject, isNotNull);
-    final recents = await propertiesManager.recentProjects.load();
+    final recents = await propertiesManager.recentProjects.loadOrNull();
     expect(recents?.first.episodeCount, 2);
 
     await manager.closeCurrentProject().okOrFail;
 
     // Calling it with no project open must not throw, nor touch what's stored.
     await manager.recordCurrentProjectEpisodeCount().okOrFail;
-    final unchanged = await propertiesManager.recentProjects.load();
+    final unchanged = await propertiesManager.recentProjects.loadOrNull();
     expect(unchanged?.first.episodeCount, 2);
   });
 
@@ -231,7 +232,7 @@ void main() {
     await manager.previewVersion(version!.id).maybeValueOrFail;
     await manager.recordCurrentProjectEpisodeCount().okOrFail;
 
-    final recents = await propertiesManager.recentProjects.load();
+    final recents = await propertiesManager.recentProjects.loadOrNull();
     expect(recents?.first.episodeCount, 2);
   });
 
@@ -251,7 +252,7 @@ void main() {
 
     await manager.closeCurrentProject().okOrFail;
 
-    final recents = await propertiesManager.recentProjects.load();
+    final recents = await propertiesManager.recentProjects.loadOrNull();
     // The previewed version only ever held one episode; the working copy — read through
     // fileDatabase, never the in-memory database the preview reads through — held two by the
     // time it closed.
@@ -458,7 +459,7 @@ void main() {
 
       // The manager is what fills in the facts a version records but the service can't know: the
       // replica's device id is minted through the properties manager on the way.
-      expect(await propertiesManager.deviceId.load(), isNotEmpty);
+      expect(await propertiesManager.deviceId.loadOrNull(), isNotEmpty);
     },
   );
 

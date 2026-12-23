@@ -161,7 +161,7 @@ void main() {
     projectsManager: projectsManager,
     propertiesManager: propertiesManager,
     routerManager: RecordingRouterManager(),
-    exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+    exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
   );
 
   /// Builds the tagging bloc of [modeBloc].
@@ -377,7 +377,7 @@ void main() {
           projectsManager: projectsManager,
           propertiesManager: slowProperties,
           routerManager: RecordingRouterManager(),
-          exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+          exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
         );
         final taggingBloc = buildTagging(bloc);
         final loaded = await waitForState(bloc, (state) => state.scenes.isNotEmpty);

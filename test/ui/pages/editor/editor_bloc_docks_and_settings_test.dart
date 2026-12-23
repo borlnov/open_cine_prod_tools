@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -135,13 +136,13 @@ void main() {
     bloc.add(const OcptEditorDockFractionsChangedEvent(left: 0.3));
     final leftState = await waitForState(bloc, (state) => state.leftDockFraction == 0.3);
     expect(leftState.rightDockFraction, OcptWorkspaceDock.rightDefaultFraction);
-    expect(await propertiesManager.editorLeftDockFraction.load(), 0.3);
-    expect(await propertiesManager.editorRightDockFraction.load(), isNull);
+    expect(await propertiesManager.editorLeftDockFraction.loadOrNull(), 0.3);
+    expect(await propertiesManager.editorRightDockFraction.loadOrNull(), isNull);
 
     bloc.add(const OcptEditorDockFractionsChangedEvent(right: 0.6));
     final rightState = await waitForState(bloc, (state) => state.rightDockFraction == 0.6);
     expect(rightState.leftDockFraction, 0.3);
-    expect(await propertiesManager.editorRightDockFraction.load(), 0.6);
+    expect(await propertiesManager.editorRightDockFraction.loadOrNull(), 0.6);
 
     await bloc.close();
   });
@@ -161,11 +162,11 @@ void main() {
 
     expect(state.rightDockFraction, OcptWorkspaceDock.rightDefaultFraction);
     expect(
-      await propertiesManager.editorLeftDockFraction.load(),
+      await propertiesManager.editorLeftDockFraction.loadOrNull(),
       OcptWorkspaceDock.leftDefaultFraction,
     );
     expect(
-      await propertiesManager.editorRightDockFraction.load(),
+      await propertiesManager.editorRightDockFraction.loadOrNull(),
       OcptWorkspaceDock.rightDefaultFraction,
     );
 
@@ -193,7 +194,7 @@ void main() {
       await projectsManager.loadCurrentProjectPageFormat().maybeValueOrFail,
       OcptPageFormat.a4,
     );
-    expect(await propertiesManager.pageMargins.load(), newSetup.margins);
+    expect(await propertiesManager.pageMargins.loadOrNull(), newSetup.margins);
 
     await bloc.close();
   });

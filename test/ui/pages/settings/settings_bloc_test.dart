@@ -12,6 +12,7 @@ import 'package:act_themes_manager/act_themes_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/types/ocpt_app_theme.dart';
 import 'package:open_cine_prod_tools/types/ocpt_first_weekday.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
@@ -272,7 +273,7 @@ void main() {
     );
 
     expect(state.firstWeekday, OcptFirstWeekday.sunday);
-    expect(await propertiesManager.firstWeekday.load(), OcptFirstWeekday.sunday);
+    expect(await propertiesManager.firstWeekday.loadOrNull(), OcptFirstWeekday.sunday);
 
     await bloc.close();
   });
@@ -327,8 +328,8 @@ void main() {
       bloc.add(const OcptSettingsModeHelpChangedEvent(isAutomatic: false));
       await waitForState(bloc, (state) => !state.isModeHelpAutomatic);
 
-      expect(await propertiesManager.modeHelpAutomatic.load(), isFalse);
-      expect(await propertiesManager.modeHelpSeenModes.load(), {OcptWorkspaceMode.onSet});
+      expect(await propertiesManager.modeHelpAutomatic.loadOrNull(), isFalse);
+      expect(await propertiesManager.modeHelpSeenModes.loadOrNull(), {OcptWorkspaceMode.onSet});
 
       await bloc.close();
     });
@@ -345,8 +346,8 @@ void main() {
       bloc.add(const OcptSettingsModeHelpChangedEvent(isAutomatic: true));
       await waitForState(bloc, (state) => state.isModeHelpAutomatic);
 
-      expect(await propertiesManager.modeHelpAutomatic.load(), isTrue);
-      expect(await propertiesManager.modeHelpSeenModes.load() ?? const {}, isEmpty);
+      expect(await propertiesManager.modeHelpAutomatic.loadOrNull(), isTrue);
+      expect(await propertiesManager.modeHelpSeenModes.loadOrNull() ?? const {}, isEmpty);
 
       await bloc.close();
     });

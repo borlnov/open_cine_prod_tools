@@ -44,15 +44,17 @@ class OcptSecretsManagerBuilder
 /// across restarts; it grants project creation on the hosted relay, so it lives in secure storage
 /// here, never in the `.ocpt`.
 ///
-/// **The secure storage may not exist at all** (a Linux session with no Secret Service, which makes
-/// libsecret answer with a message that is not UTF-8, so even reading the error throws): the app
-/// must still start. [initLifeCycle] therefore settles whatever the first-start cleanup raises and
-/// [isAvailable] says so, every read answers "nothing stored", a deletion is a no-op, and a write
-/// raises [OcptSecretsUnavailableException] for its caller to turn into words. Every operation
-/// updates [isAvailable], so a keyring started later makes sharing work again without a restart.
+/// **The secure storage may not exist at all** (a Linux session with no Secret Service): the app
+/// must still start. ACT reports a failed access instead of raising it, so here every read answers
+/// "nothing stored", a deletion is a no-op, and a write raises [OcptSecretsUnavailableException]
+/// for its caller to turn into words. Every operation updates [isAvailable], so a keyring started
+/// later makes sharing work again without a restart.
 class OcptSecretsManager extends AbstractSecretsManager {
   /// The logger category linked to this manager.
   static const _loggerCategory = "secrets_manager";
+
+  /// The key read to know whether the secure storage answers; nothing is ever stored under it.
+  static const _availabilityProbeKey = 'AVAILABILITY_PROBE';
 
   /// Whether the secure storage answered the last time it was asked.
   bool _isAvailable = true;
@@ -64,17 +66,13 @@ class OcptSecretsManager extends AbstractSecretsManager {
   /// Class constructor
   OcptSecretsManager({required super.propertiesGetter, required super.confGetter});
 
-  /// {@macro act_life_cycle.MixinWithLifeCycle.initLifeCycle}
-  ///
-  /// Never fails: a secure storage that cannot be reached is reported by [isAvailable] instead of
-  /// stopping the whole start of the app.
-  @override
-  Future<void> initLifeCycle() async {
-    try {
-      await super.initLifeCycle();
-    } catch (error) {
-      _noteFailure('starting', error);
-    }
+  /// Ask the secure storage whether it answers, and tell it: [isAvailable] is updated with the
+  /// answer. A screen which needs a secret asks this before showing what it can do, since nothing
+  /// else may have touched the storage yet.
+  Future<bool> checkAvailability() async {
+    await _load(_availabilityProbeKey);
+
+    return _isAvailable;
   }
 
   /// Get the project token stored for [projectId], or null when none has ever been stored — the
@@ -108,47 +106,35 @@ class OcptSecretsManager extends AbstractSecretsManager {
   /// Read the secret stored under [key], or null when none is or the secure storage cannot be
   /// reached.
   Future<String?> _load(String key) async {
-    String? value;
-    try {
-      value = await SecretItem<String>(key).load();
-      _isAvailable = true;
-    } catch (error) {
-      _noteFailure('reading', error);
-      value = null;
-    }
+    final result = await SecretItem<String>(key).load();
+    _noteOutcome('reading', isSuccess: result.isSuccess);
 
-    return value;
+    return result.isSuccess ? result.value : null;
   }
 
   /// Write [value] under [key], raising [OcptSecretsUnavailableException] when the secure storage
   /// cannot be reached.
   Future<void> _store(String key, String value) async {
-    try {
-      await SecretItem<String>(key).store(value);
-      _isAvailable = true;
-    } catch (error) {
-      _noteFailure('writing', error);
-      throw OcptSecretsUnavailableException(error.runtimeType.toString());
+    final isStored = await SecretItem<String>(key).store(value);
+    _noteOutcome('writing', isSuccess: isStored);
+    if (!isStored) {
+      throw const OcptSecretsUnavailableException();
     }
   }
 
   /// Delete the secret stored under [key]; a secure storage that cannot be reached holds nothing to
   /// delete as far as this app can tell.
   Future<void> _delete(String key) async {
-    try {
-      await SecretItem<String>(key).delete();
-      _isAvailable = true;
-    } catch (error) {
-      _noteFailure('deleting', error);
-    }
+    final isDeleted = await SecretItem<String>(key).delete();
+    _noteOutcome('deleting', isSuccess: isDeleted);
   }
 
-  /// Remember the secure storage failed while [action], and log it by type only: the message of a
-  /// platform error is not trusted to be readable.
-  void _noteFailure(String action, Object error) {
-    _isAvailable = false;
-    buildOcptLogsHelper(_loggerCategory)
-        .w('The secure storage failed while $action: ${error.runtimeType}');
+  /// Remember whether the secure storage answered while [action], and log it when it did not.
+  void _noteOutcome(String action, {required bool isSuccess}) {
+    _isAvailable = isSuccess;
+    if (!isSuccess) {
+      buildOcptLogsHelper(_loggerCategory).w('The secure storage failed while $action');
+    }
   }
 
   /// Get the secure-storage key [projectId]'s own token is stored under.

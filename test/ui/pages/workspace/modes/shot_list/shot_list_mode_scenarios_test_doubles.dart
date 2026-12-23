@@ -96,7 +96,7 @@ class ScenarioRecordingExportManager extends OcptExportManager {
   int exportCount = 0;
 
   /// Class constructor
-  ScenarioRecordingExportManager() : super(fileSelectorManager: const FileSelectorManager());
+  ScenarioRecordingExportManager() : super(fileSelectorManager: FileSelectorManager());
 
   /// Forgets everything recorded so far.
   void reset() {

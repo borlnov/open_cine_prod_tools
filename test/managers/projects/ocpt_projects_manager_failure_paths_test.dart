@@ -11,6 +11,7 @@ import 'package:fountain_kit/fountain_kit.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_project_open_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_project_preview_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
@@ -362,7 +363,7 @@ void main() {
 
       expect(closed.isError, isFalse);
       expect(manager.currentProject, isNull);
-      expect((await propertiesManager.recentProjects.load())!.single.episodeCount, 7);
+      expect((await propertiesManager.recentProjects.loadOrNull())!.single.episodeCount, 7);
     });
 
     test("records no episode count, and recording it answers the failure", () async {

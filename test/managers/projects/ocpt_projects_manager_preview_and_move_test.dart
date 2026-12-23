@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fountain_kit/fountain_kit.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_version.dart';
@@ -216,11 +217,11 @@ void main() {
 
       // ...without that ever reaching the preference the whole app paginates with. Only a restore
       // writes it back, and only once its transaction has committed.
-      expect(await propertiesManager.pageMargins.load(), workingCopyMargins);
+      expect(await propertiesManager.pageMargins.loadOrNull(), workingCopyMargins);
 
       await manager.exitPreview().okOrFail;
 
-      expect(await propertiesManager.pageMargins.load(), workingCopyMargins);
+      expect(await propertiesManager.pageMargins.loadOrNull(), workingCopyMargins);
     });
 
     test('refuses to write through the previewed database, whatever asks', () async {
@@ -405,7 +406,7 @@ void main() {
 
       // The margins are an app-wide preference rather than project data, so they are the one part
       // of a restore that lives outside its transaction — written only once that has committed.
-      expect(await propertiesManager.pageMargins.load(), versionMargins);
+      expect(await propertiesManager.pageMargins.loadOrNull(), versionMargins);
     });
 
     test("restoring records the episode count the restored version brings back", () async {
@@ -422,7 +423,7 @@ void main() {
 
       // The version was captured while the project held its single episode; the second one the
       // working copy grew afterwards is not part of what came back.
-      final recents = await propertiesManager.recentProjects.load();
+      final recents = await propertiesManager.recentProjects.loadOrNull();
       expect(recents?.first.episodeCount, 1);
     });
 
@@ -444,7 +445,7 @@ void main() {
 
       expect(status, OcptProjectRestoreStatus.versionNotFound);
       expect(await readTextThroughFile(), "EXT. STREET - NIGHT\n\nThe rewrite.");
-      expect(await propertiesManager.pageMargins.load(), workingCopyMargins);
+      expect(await propertiesManager.pageMargins.loadOrNull(), workingCopyMargins);
     });
 
     test('restoring with no project open reports it rather than throwing', () async {
@@ -529,7 +530,7 @@ void main() {
       expect(File(filePath).readAsBytesSync(), bytesBefore);
       expect(formatOf(filePath), OcptProjectDatabase.currentSchemaVersion + 1);
       expect(
-        await propertiesManager.recentProjects.load() ?? const [],
+        await propertiesManager.recentProjects.loadOrNull() ?? const [],
         isEmpty,
         reason: "a file that was never opened has no business in the recent projects list",
       );
@@ -700,7 +701,7 @@ void main() {
 
       await manager.moveCurrentProject(newFilePath: newPath);
 
-      final recents = await propertiesManager.recentProjects.load();
+      final recents = await propertiesManager.recentProjects.loadOrNull();
       expect(recents?.map((entry) => entry.path).toList(), [
         p.join(tempDir.path, "ghost.ocpt"),
         newPath,

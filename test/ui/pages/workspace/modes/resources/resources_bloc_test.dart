@@ -99,7 +99,7 @@ void main() {
     projectsManager: overrideProjectsManager ?? projectsManager,
     propertiesManager: propertiesManager,
     routerManager: routerManager ?? _RecordingRouterManager(),
-    exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+    exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
     revealRequest: revealRequest,
     selectedEpisodeId: selectedEpisodeId,
   );

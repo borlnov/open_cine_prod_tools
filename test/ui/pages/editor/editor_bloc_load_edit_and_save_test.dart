@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -766,12 +767,12 @@ void main() {
     bloc.add(const OcptEditorModeToggledEvent());
     final rawState = await waitForState(bloc, (state) => state.mode == OcptEditorMode.raw);
     expect(rawState.mode, OcptEditorMode.raw);
-    expect(await propertiesManager.editorMode.load(), OcptEditorMode.raw);
+    expect(await propertiesManager.editorMode.loadOrNull(), OcptEditorMode.raw);
 
     bloc.add(const OcptEditorModeToggledEvent());
     final styledState = await waitForState(bloc, (state) => state.mode == OcptEditorMode.styled);
     expect(styledState.mode, OcptEditorMode.styled);
-    expect(await propertiesManager.editorMode.load(), OcptEditorMode.styled);
+    expect(await propertiesManager.editorMode.loadOrNull(), OcptEditorMode.styled);
 
     await bloc.close();
   });
@@ -807,12 +808,12 @@ void main() {
     bloc.add(const OcptEditorPageSimulationToggledEvent());
     final disabledState = await waitForState(bloc, (state) => !state.isPageSimulationEnabled);
     expect(disabledState.isPageSimulationEnabled, isFalse);
-    expect(await propertiesManager.isPageSimulationEnabled.load(), isFalse);
+    expect(await propertiesManager.isPageSimulationEnabled.loadOrNull(), isFalse);
 
     bloc.add(const OcptEditorPageSimulationToggledEvent());
     final enabledState = await waitForState(bloc, (state) => state.isPageSimulationEnabled);
     expect(enabledState.isPageSimulationEnabled, isTrue);
-    expect(await propertiesManager.isPageSimulationEnabled.load(), isTrue);
+    expect(await propertiesManager.isPageSimulationEnabled.loadOrNull(), isTrue);
 
     await bloc.close();
   });
@@ -848,12 +849,12 @@ void main() {
     bloc.add(const OcptEditorStyledSceneNumbersToggledEvent());
     final disabledState = await waitForState(bloc, (state) => !state.areStyledSceneNumbersVisible);
     expect(disabledState.areStyledSceneNumbersVisible, isFalse);
-    expect(await propertiesManager.styledSceneNumbersVisible.load(), isFalse);
+    expect(await propertiesManager.styledSceneNumbersVisible.loadOrNull(), isFalse);
 
     bloc.add(const OcptEditorStyledSceneNumbersToggledEvent());
     final enabledState = await waitForState(bloc, (state) => state.areStyledSceneNumbersVisible);
     expect(enabledState.areStyledSceneNumbersVisible, isTrue);
-    expect(await propertiesManager.styledSceneNumbersVisible.load(), isTrue);
+    expect(await propertiesManager.styledSceneNumbersVisible.loadOrNull(), isTrue);
 
     await bloc.close();
   });

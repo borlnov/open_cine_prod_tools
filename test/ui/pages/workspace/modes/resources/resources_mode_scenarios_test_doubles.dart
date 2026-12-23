@@ -151,7 +151,7 @@ class ResourcesRecordingExportManager extends OcptExportManager {
   /// Class constructor
   ResourcesRecordingExportManager()
     : super(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         saveLocationService: ResourcesScenarioSaveLocationService(),
       );
 

@@ -130,8 +130,8 @@ class FakeSyncManager extends OcptSyncManager {
   /// The parent directory path of the last [joinFromRelay] call, or null if it never was.
   String? lastParentDirectoryPath;
 
-  /// Whether [isSecureStorageAvailable] answers true.
-  bool secureStorageAvailable = true;
+  /// What [isSecureStorageAvailable] answers, or null to ask the real secrets manager.
+  bool? secureStorageAvailable;
 
   /// The project file [joinFromRelay] answers with when it answers that the project is already
   /// here.
@@ -140,9 +140,9 @@ class FakeSyncManager extends OcptSyncManager {
   /// The project files [pairExistingProject] was asked to pair.
   final List<String> pairedExistingPaths = [];
 
-  /// Answer with [secureStorageAvailable], whatever the real secrets manager says.
+  /// Answer with [secureStorageAvailable] when set, or with what the real secrets manager says.
   @override
-  bool get isSecureStorageAvailable => secureStorageAvailable;
+  bool get isSecureStorageAvailable => secureStorageAvailable ?? super.isSecureStorageAvailable;
 
   /// Class constructor
   FakeSyncManager({
@@ -262,7 +262,7 @@ class FakeExportManager extends OcptExportManager {
   /// Class constructor
   FakeExportManager({bool isMobile = true, super.saveLocationService})
     : super(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         platformManager: StubPlatformManager(isMobile: isMobile),
       );
 }

@@ -9,6 +9,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_name_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -129,7 +130,7 @@ void main() {
 
       expect(reopened.status, OcptProjectStatus.ok);
       expect(reopened.value!.name, 'Les Vagues');
-      final recents = await propertiesManager.recentProjects.load();
+      final recents = await propertiesManager.recentProjects.loadOrNull();
       expect(recents!.single.name, 'Les Vagues');
     });
 
@@ -138,7 +139,7 @@ void main() {
       await manager.createProject(name: 'Other', filePath: other);
       await manager.openProject(filePath: filePath);
       // Two entries, the project open last on top: put the date of the open one back in the past.
-      final before = (await propertiesManager.recentProjects.load())!;
+      final before = (await propertiesManager.recentProjects.loadOrNull())!;
       final index = before.indexWhere((entry) => entry.path == filePath);
       final stale = [...before];
       stale[index] = OcptRecentProjectModel(
@@ -151,7 +152,7 @@ void main() {
 
       await manager.renameCurrentProject('Les Vagues').okOrFail;
 
-      final after = (await propertiesManager.recentProjects.load())!;
+      final after = (await propertiesManager.recentProjects.loadOrNull())!;
       expect(after.map((entry) => entry.path), stale.map((entry) => entry.path));
       expect(after[index].name, 'Les Vagues');
       expect(after[index].lastOpenedAt, DateTime(2020));
@@ -201,7 +202,7 @@ void main() {
 
       expect(manager.currentProject!.name, 'Les Vagues');
       expect(emitted.map((project) => project?.name), ['Les Vagues']);
-      expect((await propertiesManager.recentProjects.load())!.single.name, 'Les Vagues');
+      expect((await propertiesManager.recentProjects.loadOrNull())!.single.name, 'Les Vagues');
 
       // Reading it again finds nothing new to publish.
       await manager.refreshCurrentProjectName().okOrFail;

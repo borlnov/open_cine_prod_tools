@@ -300,6 +300,19 @@ void main() {
     return bloc;
   }
 
+  test("opening reports a secure storage that does not answer", () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      _secureStorageChannel,
+      (call) async => throw const FormatException('Unexpected extension byte'),
+    );
+    addTearDown(() => _mockSecureStorage(secureStore));
+
+    final bloc = buildBloc(_FakeTransportSyncManager(pairingService: pairingService));
+    await pumpEventQueue();
+
+    expect(bloc.state.isSecureStorageAvailable, isFalse);
+  });
+
   test("an unpaired project opens on ① Configure, with the project's own name", () async {
     final bloc = buildBloc(_FakeTransportSyncManager(pairingService: pairingService));
 

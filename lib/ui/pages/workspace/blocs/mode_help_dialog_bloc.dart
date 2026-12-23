@@ -55,8 +55,7 @@ class OcptModeHelpDialogBloc extends BlocForMixin<OcptModeHelpDialogState> {
     Emitter<OcptModeHelpDialogState> emitter,
   ) async {
     try {
-      final seenModes = await _propertiesManager.modeHelpSeenModes.load() ?? const {};
-      await _propertiesManager.modeHelpSeenModes.store({...seenModes, mode});
+      await _propertiesManager.addModeHelpSeenMode(mode);
     } finally {
       emitter(state.copyWithSettled());
     }

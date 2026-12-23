@@ -67,7 +67,7 @@ void main() {
   group('exportScriptReport', () {
     test('a cancelled dialog returns null and writes nothing', () async {
       final manager = OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         saveLocationService: FakeSaveLocationService(),
       );
 
@@ -78,7 +78,7 @@ void main() {
     test('a chosen path receives a single PDF and is returned', () async {
       final chosenPath = p.join(tempDir.path, "My Movie - script report - D2.pdf");
       final manager = OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         saveLocationService: FakeSaveLocationService(result: chosenPath),
       );
 
@@ -90,7 +90,7 @@ void main() {
     test('suggests the file name of the service, with the day tag, to a PDF dialog', () async {
       final saveLocationService = FakeSaveLocationService();
       final manager = OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         saveLocationService: saveLocationService,
       );
 

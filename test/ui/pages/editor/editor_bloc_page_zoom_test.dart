@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_page_zoom.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_bloc.dart';
@@ -118,7 +119,7 @@ void main() {
     final state = await waitForState(bloc, (state) => state.pageZoomFactor == 0.75);
 
     expect(state.styledPageZoom, OcptPageZoom.nearestStep(0.75));
-    expect(await propertiesManager.styledPageZoom.load(), OcptPageZoom.nearestStep(0.75));
+    expect(await propertiesManager.styledPageZoom.loadOrNull(), OcptPageZoom.nearestStep(0.75));
 
     await bloc.close();
   });
@@ -130,7 +131,7 @@ void main() {
 
     bloc.add(const OcptEditorPageZoomSteppedEvent(direction: 1));
     await waitForState(bloc, (state) => state.pageZoomFactor == 2);
-    expect(await propertiesManager.styledPageZoom.load(), OcptPageZoom.nearestStep(2));
+    expect(await propertiesManager.styledPageZoom.loadOrNull(), OcptPageZoom.nearestStep(2));
 
     bloc.add(const OcptEditorPageZoomSteppedEvent(direction: 1));
     bloc.add(const OcptEditorPageZoomSteppedEvent(direction: -1));
@@ -149,13 +150,13 @@ void main() {
     final measured = await waitForState(bloc, (state) => state.measuredFitPageZoomFactor == 1.3);
     expect(measured.pageZoomFactor, 1.3);
     // What is measured is never stored: only the mode is.
-    expect(await propertiesManager.styledPageZoom.load(), const OcptPageZoom.fitToWidth());
+    expect(await propertiesManager.styledPageZoom.loadOrNull(), const OcptPageZoom.fitToWidth());
 
     bloc.add(const OcptEditorPageZoomSteppedEvent(direction: 1));
     final state = await waitForState(bloc, (state) => !state.styledPageZoom.isFitToWidth);
 
     expect(state.styledPageZoom, OcptPageZoom.nearestStep(1.5));
-    expect(await propertiesManager.styledPageZoom.load(), OcptPageZoom.nearestStep(1.5));
+    expect(await propertiesManager.styledPageZoom.loadOrNull(), OcptPageZoom.nearestStep(1.5));
 
     await bloc.close();
   });

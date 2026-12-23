@@ -172,7 +172,7 @@ class _FakeBudgetExportManager extends OcptExportManager {
     this.financingPlanFails = false,
     this.cashJournalFails = false,
     this.financialReportFails = false,
-  }) : super(fileSelectorManager: const FileSelectorManager());
+  }) : super(fileSelectorManager: FileSelectorManager());
 
   /// Remember the snapshot and the tax basis, then fail when told to, otherwise answer with the
   /// canned saved path, or with nothing.
@@ -315,7 +315,7 @@ void main() {
     projectsManager: projectsManager,
     propertiesManager: propertiesManager,
     routerManager: _RecordingRouterManager(),
-    exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+    exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
   );
 
   /// Builds the export bloc of [modeBloc], exporting through [exportManager] (a cancelled save

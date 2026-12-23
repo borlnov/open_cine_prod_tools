@@ -468,8 +468,19 @@ the persistence, the project versions, the sync-ready data model and the read-on
 - Config: `OcptConfigManager` (yaml assets in `assets/config/`), properties persisted through
   `OcptPropertiesManager` (recent projects capped at 10, locale, theme, editor mode, page
   margins, spell-check visibility).
+  **A preference that cannot be read counts as one never set.** ACT's `load` answers a result that
+  tells an absent value from a failed read; `loadOrNull` and `loadOr`
+  (`lib/managers/ocpt_storage_item_extension.dart`) are the one place that folds the second into
+  the default, since a dock width or a theme lost for a session is worth no message. The exception
+  is a value the app reads in order to write it back: after a failed read, the recent projects and
+  the modes whose help was seen are left as they are, and the device id minted for the session is
+  not stored, because writing then would replace what is there with a guess.
+  **The secrets are not cleared on a first start** (`stores.secrets.cleanWhenReInstall: false` in
+  `default.yaml`). ACT's cleanup is meant for the iOS keychain, which outlives an uninstalled app;
+  when it fails, it runs again at the next start, and on a Linux session whose keyring came late it
+  would delete the token of a project joined in between.
 
-- Licenses: `ActLicensesManager` (`actlibs/act_licenses_manager`) is registered via
+- Licenses: `ActLicensesManager` (`actlibs/flutter/act_licenses_manager`) is registered via
   `registerManagerAsync<ActLicensesManager>(ActLicensesBuilder<OcptConfigManager>())` right
   after `LoggerManager`; `OcptConfigManager` mixes in `MixinLicensesConfig`, sourced from the
   `licenses:` block of `assets/config/default.yaml`. It feeds Flutter's `LicenseRegistry`,

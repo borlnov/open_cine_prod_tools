@@ -91,12 +91,12 @@ void main() {
       projectsManager: projectsManager,
       propertiesManager: propertiesManager,
       routerManager: _SilentRouterManager(),
-      exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+      exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
     );
     sets = OcptShotListFloorPlanSetsBloc(
       modeBloc: mode,
       projectsManager: projectsManager,
-      fileSelectorManager: const StubFileSelectorManager(pickedPath: "/plans/kitchen.png"),
+      fileSelectorManager: StubFileSelectorManager(pickedPath: "/plans/kitchen.png"),
       fieldEditDebounce: const Duration(days: 1),
     );
     canvas = OcptShotListFloorPlanCanvasBloc(modeBloc: mode, projectsManager: projectsManager);

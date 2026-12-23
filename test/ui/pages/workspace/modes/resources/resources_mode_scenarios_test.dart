@@ -4,6 +4,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
@@ -149,11 +150,11 @@ void main() {
     await harness.tap(tester, find.text(tr.resourcesResetPanelLayoutAction));
 
     expect(
-      await harness.propertiesManager.resourcesLeftDockFraction.load(),
+      await harness.propertiesManager.resourcesLeftDockFraction.loadOrNull(),
       OcptWorkspaceDock.leftDefaultFraction,
     );
     expect(
-      await harness.propertiesManager.resourcesRightDockFraction.load(),
+      await harness.propertiesManager.resourcesRightDockFraction.loadOrNull(),
       OcptWorkspaceDock.rightDefaultFraction,
     );
   });

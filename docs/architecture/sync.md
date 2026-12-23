@@ -87,9 +87,9 @@ one-service-per-responsibility split `OcptExportManager` set:
   `applySnapshot` verifies the digest and unpacks the bytes into a fresh project.
 - **`OcptPairingService`** — reads and writes a project's pairing: the relay base URL in the local
   `sync_pairings` table, the project token through `OcptSecretsManager` (secure storage), never in
-  the `.ocpt`. The secure storage may not exist (a Linux session with no Secret Service makes
-  libsecret answer with a message that is not UTF-8, so ACT's first-start `deleteAll` threw and the
-  app never started): `OcptSecretsManager.initLifeCycle` settles it and `isAvailable` says so, a
+  the `.ocpt`. The secure storage may not exist (a Linux session with no Secret Service). ACT
+  answers a failed result for it, `OcptSecretsManager.isAvailable` remembers what the last operation
+  found, and `checkAvailability` asks again, which the Share and Join screens do when they open: a
   read answers "nothing stored" (the project then reads as not paired), a deletion is a no-op, and a
   write raises `OcptSecretsUnavailableException`, which `joinFromRelay` turns into
   `OcptSyncFlowStatus.secureStorageUnavailable` before it downloads anything. The Share and Join

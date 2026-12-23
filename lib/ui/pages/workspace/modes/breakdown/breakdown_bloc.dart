@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_breakdown_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
@@ -358,15 +359,15 @@ class OcptBreakdownBloc extends BlocForMixin<OcptBreakdownState>
   /// Answers false when the breakdown could not be read, in which case nothing is emitted.
   @useResult
   Future<bool> _load(Emitter<OcptBreakdownState> emitter) async {
-    final leftDockFraction =
-        await _propertiesManager.breakdownLeftDockFraction.load() ??
-        OcptWorkspaceDock.leftDefaultFraction;
-    final rightDockFraction =
-        await _propertiesManager.breakdownRightDockFraction.load() ??
-        OcptWorkspaceDock.rightDefaultFraction;
-    final lastRightDockTab =
-        await _propertiesManager.breakdownLastRightDockTab.load() ??
-        OcptBreakdownRightDockTab.inspector;
+    final leftDockFraction = await _propertiesManager.breakdownLeftDockFraction.loadOr(
+      OcptWorkspaceDock.leftDefaultFraction,
+    );
+    final rightDockFraction = await _propertiesManager.breakdownRightDockFraction.loadOr(
+      OcptWorkspaceDock.rightDefaultFraction,
+    );
+    final lastRightDockTab = await _propertiesManager.breakdownLastRightDockTab.loadOr(
+      OcptBreakdownRightDockTab.inspector,
+    );
 
     final project = _projectsManager.currentProject;
     if (project == null) {

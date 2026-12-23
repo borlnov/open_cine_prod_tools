@@ -232,17 +232,15 @@ class OcptSyncManager extends AbsWithLifeCycle {
   OcptSyncSession? get syncSession => _syncSession;
 
   /// Get the running session's current status, or null when no session is running. The session's
-  /// own
-  /// status stream never replays this to a new listener — read this first to seed a fresh
+  /// own status stream never replays this to a new listener — read this first to seed a fresh
   /// subscriber, exactly as `OcptSyncSession.status`'s own doc comment says.
   OcptSyncStatus? get syncStatus => _syncSession?.status;
 
   /// Get the sync status across the whole session lifecycle: the running session's status, then
-  /// null
-  /// once it stops. Unlike the running session's own status stream, which is null when no session
-  /// runs, it never goes null-*valued* to mean "no stream": it is one stream that outlives every
-  /// session, so a widget subscribing to it once (seeded with [syncStatus]) keeps reflecting the
-  /// truth as sessions start and stop underneath it. This is what the workspace's own status
+  /// null once it stops. Unlike the running session's own status stream, which is null when no
+  /// session runs, it never goes null-*valued* to mean "no stream": it is one stream that outlives
+  /// every session, so a widget subscribing to it once (seeded with [syncStatus]) keeps reflecting
+  /// the truth as sessions start and stop underneath it. This is what the workspace's own status
   /// indicator listens to, since its session starts only *after* the workspace has already been
   /// built.
   Stream<OcptSyncStatus?> get syncStatusChanges => _syncStatus.valueStream;
@@ -386,6 +384,10 @@ class OcptSyncManager extends AbsWithLifeCycle {
     token: pairing.token,
     enrolmentSecret: enrolmentSecret,
   );
+
+  /// Ask the secure storage whether it answers; [isSecureStorageAvailable] follows.
+  Future<bool> checkSecureStorageAvailability() =>
+      pairingService.secretsManager.checkAvailability();
 
   /// Pair [projectId] to the relay at [relayBaseUri], push this replica's own edits to create it
   /// there, publish a first snapshot so a joiner can bootstrap, and start the ongoing sync

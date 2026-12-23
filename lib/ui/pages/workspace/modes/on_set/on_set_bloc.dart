@@ -11,6 +11,7 @@ import 'package:meta/meta.dart' show protected, useResult;
 import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
@@ -395,8 +396,8 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
   /// emitted.
   @useResult
   Future<bool> _load(Emitter<OcptOnSetState> emitter) async {
-    final textSize = await _propertiesManager.onSetTextSize.load() ?? OcptOnSetTextSize.normal;
-    final role = await _propertiesManager.onSetRole.load() ?? OcptOnSetRole.scriptSupervisor;
+    final textSize = await _propertiesManager.onSetTextSize.loadOr(OcptOnSetTextSize.normal);
+    final role = await _propertiesManager.onSetRole.loadOr(OcptOnSetRole.scriptSupervisor);
     final project = _projectsManager.currentProject;
     if (project == null) {
       emitter(state.copyToLoadedWithoutProject(textSize: textSize, role: role));

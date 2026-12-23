@@ -22,7 +22,7 @@ class _InertRouterManager extends OcptRouterManager {}
 /// An export manager that is never asked for anything.
 class _InertExportManager extends OcptExportManager {
   /// Class constructor
-  _InertExportManager() : super(fileSelectorManager: const FileSelectorManager());
+  _InertExportManager() : super(fileSelectorManager: FileSelectorManager());
 }
 
 /// Run the tests of [OcptEditorSearchBloc].

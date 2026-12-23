@@ -156,7 +156,7 @@ void main() {
     group('exportGeneralCallSheets', () {
       test('a cancelled directory dialog returns null and writes nothing', () async {
         final manager = OcptExportManager(
-          fileSelectorManager: const FileSelectorManager(),
+          fileSelectorManager: FileSelectorManager(),
           saveLocationService: FakeSaveLocationService(),
         );
 
@@ -176,7 +176,7 @@ void main() {
       test('a chosen folder receives one PDF per day, named after its own tag', () async {
         final saveLocationService = FakeSaveLocationService()..directoryResult = tempDir.path;
         final manager = OcptExportManager(
-          fileSelectorManager: const FileSelectorManager(),
+          fileSelectorManager: FileSelectorManager(),
           saveLocationService: saveLocationService,
         );
 
@@ -206,7 +206,7 @@ void main() {
           final saveLocationService = FakeSaveLocationService()
             ..directoryResult = p.join(tempDir.path, "does-not-exist");
           final manager = OcptExportManager(
-            fileSelectorManager: const FileSelectorManager(),
+            fileSelectorManager: FileSelectorManager(),
             saveLocationService: saveLocationService,
           );
 
@@ -230,7 +230,7 @@ void main() {
     group('exportNamedCallSheets', () {
       test('a cancelled directory dialog returns null and writes nothing', () async {
         final manager = OcptExportManager(
-          fileSelectorManager: const FileSelectorManager(),
+          fileSelectorManager: FileSelectorManager(),
           saveLocationService: FakeSaveLocationService(),
         );
 
@@ -251,7 +251,7 @@ void main() {
           'list', () async {
         final saveLocationService = FakeSaveLocationService()..directoryResult = tempDir.path;
         final manager = OcptExportManager(
-          fileSelectorManager: const FileSelectorManager(),
+          fileSelectorManager: FileSelectorManager(),
           saveLocationService: saveLocationService,
         );
 
@@ -283,7 +283,7 @@ void main() {
       test('convocationKeys narrows which people get their own file', () async {
         final saveLocationService = FakeSaveLocationService()..directoryResult = tempDir.path;
         final manager = OcptExportManager(
-          fileSelectorManager: const FileSelectorManager(),
+          fileSelectorManager: FileSelectorManager(),
           saveLocationService: saveLocationService,
         );
 
@@ -304,7 +304,7 @@ void main() {
       test('two convoked people whose names collide each keep a file of their own', () async {
         final saveLocationService = FakeSaveLocationService()..directoryResult = tempDir.path;
         final manager = OcptExportManager(
-          fileSelectorManager: const FileSelectorManager(),
+          fileSelectorManager: FileSelectorManager(),
           saveLocationService: saveLocationService,
         );
 
@@ -376,7 +376,7 @@ void main() {
           'exactly one and the two days never colliding', () async {
         final saveLocationService = FakeSaveLocationService()..directoryResult = tempDir.path;
         final manager = OcptExportManager(
-          fileSelectorManager: const FileSelectorManager(),
+          fileSelectorManager: FileSelectorManager(),
           saveLocationService: saveLocationService,
         );
 
@@ -609,7 +609,7 @@ void main() {
 
     test('a cancelled dialog returns null and writes nothing', () async {
       final manager = OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         saveLocationService: FakeSaveLocationService(),
       );
 
@@ -620,7 +620,7 @@ void main() {
     test('a chosen path receives a single PDF and is returned', () async {
       final chosenPath = p.join(tempDir.path, "My Movie - shooting plan.pdf");
       final manager = OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         saveLocationService: FakeSaveLocationService(result: chosenPath),
       );
 
@@ -632,7 +632,7 @@ void main() {
     test('suggests the file name computed by OcptShootingPlanPdfService, suffixed', () async {
       final saveLocationService = FakeSaveLocationService();
       final manager = OcptExportManager(
-        fileSelectorManager: const FileSelectorManager(),
+        fileSelectorManager: FileSelectorManager(),
         saveLocationService: saveLocationService,
       );
 

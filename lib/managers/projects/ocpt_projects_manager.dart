@@ -16,6 +16,7 @@ import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_project_file.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_project_name.dart';
 import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_project_settings.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_project_episode_ops.dart';
@@ -503,7 +504,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
   /// folder, when it is still there, or [getDefaultProjectsDirectory] the very first time, or again
   /// once a remembered folder has since been deleted from under the app.
   Future<String> suggestedProjectsDirectory() async {
-    final remembered = await _propertiesManager.lastProjectsDirectory.load();
+    final remembered = await _propertiesManager.lastProjectsDirectory.loadOrNull();
     if (remembered != null && Directory(remembered).existsSync()) {
       return remembered;
     }
@@ -948,7 +949,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
   /// Get the app-wide page margins a version is measured and restored against, falling back to the
   /// standard ones while the user has never set any.
   Future<FountainPageMargins> _loadPageMargins() async =>
-      await _propertiesManager.pageMargins.load() ?? const FountainPageMargins.standard();
+      await _propertiesManager.pageMargins.loadOr(const FountainPageMargins.standard());
 
   /// {@macro act_life_cycle.MixinWithLifeCycleDispose.disposeLifeCycle}
   @override

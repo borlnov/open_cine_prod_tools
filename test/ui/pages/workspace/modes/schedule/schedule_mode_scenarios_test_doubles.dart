@@ -117,7 +117,7 @@ class ScheduleRecordingExportManager extends OcptExportManager {
   List<String> failedFileNames = const [];
 
   /// Class constructor
-  ScheduleRecordingExportManager() : super(fileSelectorManager: const FileSelectorManager());
+  ScheduleRecordingExportManager() : super(fileSelectorManager: FileSelectorManager());
 
   /// Forgets everything recorded and answers normally again.
   void reset() {

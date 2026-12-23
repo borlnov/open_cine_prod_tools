@@ -187,7 +187,7 @@ void main() {
     projectsManager: projectsManager,
     propertiesManager: propertiesManager,
     routerManager: RecordingRouterManager(),
-    exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+    exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
     floorPlanService: floorPlanService,
   );
 
@@ -196,7 +196,7 @@ void main() {
   /// reaches a native one.
   OcptShotListFloorPlanSetsBloc buildSets(
     OcptShotListBloc modeBloc, {
-    FileSelectorManager fileSelectorManager = const StubFileSelectorManager(pickedPath: null),
+    FileSelectorManager? fileSelectorManager,
     OcptLocationsService? locationsService,
     OcptElementsService? elementsService,
     Duration fieldEditDebounce = const Duration(milliseconds: 30),
@@ -205,7 +205,7 @@ void main() {
     projectsManager: projectsManager,
     locationsService: locationsService,
     elementsService: elementsService,
-    fileSelectorManager: fileSelectorManager,
+    fileSelectorManager: fileSelectorManager ?? StubFileSelectorManager(pickedPath: null),
     fieldEditDebounce: fieldEditDebounce,
   );
 

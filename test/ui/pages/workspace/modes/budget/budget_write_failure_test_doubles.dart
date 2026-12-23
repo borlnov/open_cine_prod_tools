@@ -76,7 +76,7 @@ class BudgetFailureHarness {
       projectsManager: projectsManager,
       propertiesManager: propertiesManager,
       routerManager: RecordingRouterManager(),
-      exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+      exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
     );
     modeBloc = bloc;
     if (isWaitingForLoad) {

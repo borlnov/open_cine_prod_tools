@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_fountain_line_attributions.dart';
@@ -90,7 +91,7 @@ void main() {
   Future<Set<OcptWorkspaceMode>> seen(WidgetTester tester) async {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
 
-    return await harness.propertiesManager.modeHelpSeenModes.load() ?? const {};
+    return await harness.propertiesManager.modeHelpSeenModes.loadOrNull() ?? const {};
   }
 
   /// Let the real event loop go on for a while, to prove that nothing opens.
@@ -389,10 +390,10 @@ void main() {
         findsNWidgets(2),
       );
 
-      final isSimulated = await harness.propertiesManager.isPageSimulationEnabled.load();
+      final isSimulated = await harness.propertiesManager.isPageSimulationEnabled.loadOrNull();
       await harness.tapOverflowEntry(tester, tr.editorTogglePageSimulationAction);
       expect(
-        await harness.propertiesManager.isPageSimulationEnabled.load(),
+        await harness.propertiesManager.isPageSimulationEnabled.loadOrNull(),
         isNot(isSimulated ?? false),
       );
 

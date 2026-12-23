@@ -70,7 +70,7 @@ void main() {
       ..registerSingleton<OcptProjectsManager>(projectsManager)
       ..registerSingleton<OcptRouterManager>(OcptRouterManager())
       ..registerSingleton<OcptExportManager>(
-        OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+        OcptExportManager(fileSelectorManager: FileSelectorManager()),
       )
       ..registerSingleton<OcptSpellCheckManager>(
         OcptSpellCheckManager(loadAsset: _loadMiniatureDictionaryAsset),

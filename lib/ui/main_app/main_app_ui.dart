@@ -189,9 +189,7 @@ class _EdgeToEdgeShellState extends State<_EdgeToEdgeShell> {
         // release shows nothing. `EnvBanner` reads `OcptConfigManager`'s own env and is consumed
         // unchanged (ACT's default colours), the single insertion point being this one wrapper
         // every route passes through.
-        child: SafeArea(
-          child: EnvBanner.displayAppBarBanner<OcptConfigManager>(child: widget.child),
-        ),
+        child: SafeArea(child: EnvBanner<OcptConfigManager>(child: widget.child)),
       ),
     );
   }

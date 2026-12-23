@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_spell_check_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_export_outcome.dart';
 import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
@@ -57,7 +58,7 @@ class _RecordingExportManager extends OcptExportManager {
   String? lastExportedEpisodeTag;
 
   /// Class constructor
-  _RecordingExportManager() : super(fileSelectorManager: const FileSelectorManager());
+  _RecordingExportManager() : super(fileSelectorManager: FileSelectorManager());
 
   /// Remember the episode tag, and answer that the file was saved under the project name.
   @override
@@ -111,7 +112,7 @@ void main() {
       ..registerSingleton<OcptProjectsManager>(projectsManager)
       ..registerSingleton<OcptRouterManager>(routerManager)
       ..registerSingleton<OcptExportManager>(
-        OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+        OcptExportManager(fileSelectorManager: FileSelectorManager()),
       )
       ..registerSingleton<OcptSpellCheckManager>(
         OcptSpellCheckManager(loadAsset: loadMiniatureDictionaryAsset),
@@ -569,7 +570,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(await propertiesManager.isPageSimulationEnabled.load(), isFalse);
+    expect(await propertiesManager.isPageSimulationEnabled.loadOrNull(), isFalse);
   });
 
   testWidgets('toggling scene numbers from the ⋮ menu flips it and persists the new value', (
@@ -592,7 +593,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(await propertiesManager.styledSceneNumbersVisible.load(), isFalse);
+    expect(await propertiesManager.styledSceneNumbersVisible.loadOrNull(), isFalse);
   });
 
   testWidgets("scrolling the styled editor with page simulation on does not move the toolbar", (

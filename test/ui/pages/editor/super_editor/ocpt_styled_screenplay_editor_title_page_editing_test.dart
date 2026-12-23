@@ -291,7 +291,7 @@ void main() {
         propertiesManager: propertiesManager,
         routerManager: OcptRouterManager(),
         screenplayService: _RecordingScreenplayService(savedTexts: savedTexts),
-        exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+        exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
         parseDebounce: const Duration(milliseconds: 10),
         autosaveDebounce: const Duration(milliseconds: 30),
       );

@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_centre_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_reload_scope.dart';
@@ -97,7 +98,7 @@ void main() {
     projectsManager: overrideProjectsManager ?? projectsManager,
     propertiesManager: propertiesManager,
     routerManager: routerManager ?? RecordingRouterManager(),
-    exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+    exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
     selectedEpisodeId: selectedEpisodeId,
   );
 
@@ -574,8 +575,8 @@ void main() {
     await waitForState(bloc, (state) => state.rightDockFraction == 0.25);
     await bloc.close();
 
-    expect(await propertiesManager.breakdownLeftDockFraction.load(), 0.3);
-    expect(await propertiesManager.breakdownRightDockFraction.load(), 0.25);
+    expect(await propertiesManager.breakdownLeftDockFraction.loadOrNull(), 0.3);
+    expect(await propertiesManager.breakdownRightDockFraction.loadOrNull(), 0.25);
 
     final reopened = buildBloc();
     final reopenedState = await waitForState(reopened, (state) => !state.isLoading);
@@ -601,11 +602,11 @@ void main() {
 
     expect(state.rightDockFraction, OcptWorkspaceDock.rightDefaultFraction);
     expect(
-      await propertiesManager.breakdownLeftDockFraction.load(),
+      await propertiesManager.breakdownLeftDockFraction.loadOrNull(),
       OcptWorkspaceDock.leftDefaultFraction,
     );
     expect(
-      await propertiesManager.breakdownRightDockFraction.load(),
+      await propertiesManager.breakdownRightDockFraction.loadOrNull(),
       OcptWorkspaceDock.rightDefaultFraction,
     );
 

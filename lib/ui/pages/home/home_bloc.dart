@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_file_selector_extension.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_relay_host_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
@@ -196,7 +197,7 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
   /// too), and takes the project the host manager serves right now, so a hosted card shows whether
   /// its relay is running.
   Future<void> _refreshRecentProjects(Emitter<OcptHomeState> emitter) async {
-    final projects = await _propertiesManager.recentProjects.load() ?? const [];
+    final projects = await _propertiesManager.recentProjects.loadOr(const []);
     final entries = [
       for (final project in projects)
         if (File(project.path).existsSync())

@@ -5,6 +5,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
@@ -187,7 +188,7 @@ void main() {
     await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
 
     expect(find.text(tr.onSetSheetDayTitle), findsNothing);
-    expect(await harness.propertiesManager.onSetTextSize.load(), OcptOnSetTextSize.large);
+    expect(await harness.propertiesManager.onSetTextSize.loadOrNull(), OcptOnSetTextSize.large);
   });
 
   testWidgets("on an area narrower than 720 the phone column stays centred and narrow", (

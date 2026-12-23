@@ -659,8 +659,10 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
     _endRetryWait();
   }
 
-  /// Read whether no name is stored for this device, for the page to ask before a join.
+  /// Read whether no name is stored for this device, for the page to ask before a join, and
+  /// whether the secure storage answers.
   Future<void> _onStarted(OcptJoiningStartedEvent event, Emitter<OcptJoiningState> emitter) async {
+    await _syncManager.checkSecureStorageAvailability();
     emitter(
       state
           .copyWithDeviceNameMissing(isMissing: await _syncManager.loadDeviceName() == null)

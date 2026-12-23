@@ -43,7 +43,7 @@ class StubFileSelectorManager extends FileSelectorManager {
   final String? pickedPath;
 
   /// Class constructor
-  const StubFileSelectorManager({required this.pickedPath});
+  StubFileSelectorManager({required this.pickedPath});
 
   /// Answers with [pickedPath] instead of opening the platform's own dialog.
   @override

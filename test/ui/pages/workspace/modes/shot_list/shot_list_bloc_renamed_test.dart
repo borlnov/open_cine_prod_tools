@@ -36,7 +36,7 @@ class _RenamedShotListBloc extends OcptShotListBloc {
     : super(
         projectsManager: manager,
         routerManager: RecordingRouterManager(),
-        exportManager: OcptExportManager(fileSelectorManager: const FileSelectorManager()),
+        exportManager: OcptExportManager(fileSelectorManager: FileSelectorManager()),
       );
 }
 
