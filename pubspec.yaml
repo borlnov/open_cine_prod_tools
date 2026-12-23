@@ -96,6 +96,11 @@ dependencies:
   # Builds the exported screenplay PDF (embedded Courier Prime, paginated body, title page)
   pdf: ^3.12.0
 
+  # Names the answers of the system to a camera request (PermissionStatus), which
+  # act_permissions_manager returns without exporting the type; promoted from a transitive
+  # dependency for that alone, every request going through ACT's manager
+  permission_handler: ^12.0.3
+
   # Hands an export's bytes to the OS share sheet on mobile, where file_selector's getSaveLocation
   # and getDirectoryPath have no Android or iOS implementation
   share_plus: ^12.0.2

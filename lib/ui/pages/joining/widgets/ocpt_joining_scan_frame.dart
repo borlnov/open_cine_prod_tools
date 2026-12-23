@@ -10,15 +10,12 @@ import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_scan_
 /// A thin coloured frame around the Rejoindre screen's own camera preview, reporting
 /// [OcptJoiningScanStatus] as its border colour.
 ///
-/// Kept as its own widget, entirely free of `MobileScanner`, so a widget test can pump it in
-/// isolation: `MobileScanner` cannot be instantiated under `flutter test` at all
-/// (`OcptJoiningScannerView`'s own doc comment), which is exactly why the coloured border was
-/// pulled out of that widget rather than drawn inside it.
+/// Kept as its own widget, entirely free of the camera, so that it can be pumped in isolation.
 class OcptJoiningScanFrame extends StatelessWidget {
   /// The status driving the frame's own border colour.
   final OcptJoiningScanStatus status;
 
-  /// The framed content — `OcptJoiningScannerView`'s own `MobileScanner`, in the real app.
+  /// The framed content — `OcptJoiningScannerView`'s own `OcptBarcodeScanner`, in the real app.
   final Widget child;
 
   /// Class constructor

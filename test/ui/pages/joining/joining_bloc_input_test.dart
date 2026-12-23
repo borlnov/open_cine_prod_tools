@@ -114,6 +114,34 @@ void main() {
     expect(routerManager.replacedRoute, isNull);
   });
 
+  test("a code scanned during a join is ignored", () async {
+    final joinGate = Completer<void>();
+    var joins = 0;
+    final manager = FakeSyncManager(
+      pairingService: h.pairingService,
+      joinResultPath: h.joinedProjectPath,
+      whileJoining: () {
+        joins++;
+        return joinGate.future;
+      },
+    );
+    final bloc = h.buildBloc(manager: manager, routerManager: RecordingRouterManager());
+
+    for (final scannedText in [h.validInviteLink, "not an invite", h.validInviteLink]) {
+      bloc.add(
+        OcptJoiningInviteScannedEvent(scannedText, destinationConfirmButtonText: "Join here"),
+      );
+      await pumpEventQueue();
+    }
+
+    expect(joins, 1);
+    expect(bloc.state.isJoining, isTrue);
+
+    joinGate.complete();
+    await pumpEventQueue();
+    expect(bloc.state.joinSucceeded, isTrue);
+  });
+
   test("a malformed manual entry surfaces an error without ever calling the relay", () async {
     final manager = FakeSyncManager(
       pairingService: h.pairingService,

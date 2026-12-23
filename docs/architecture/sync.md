@@ -1179,6 +1179,8 @@ correction level. Both scan screens go through `OcptBarcodeScanner`
 (`lib/ui/widgets/ocpt_barcode_scanner.dart`), which hands each screen the raw text of what the camera
 reads, whatever its format, and holds the scanner's messages in one place. The camera permission is
 asked through `act_permissions_manager`'s `PermissionsManager` as soon as the scanner is shown: a
-refusal shows a message and a button asking again, and once the system no longer asks, the
-application's settings are opened instead. Each screen keeps its own rule for repeated reads: joining
+refusal shows a message and a button asking again, and once the system no longer asks, that button
+opens the application's settings instead. `OcptBarcodeScanner` asks before it builds ACT's
+`BarcodeScannerWidget`, which would open the settings by itself, with no tap, on a camera already
+refused for good. Each screen keeps its own rule for repeated reads: joining
 reports a code that differs from the last one, repointing one code per mounted scanner card.

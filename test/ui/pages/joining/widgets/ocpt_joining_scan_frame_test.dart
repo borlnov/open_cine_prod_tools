@@ -10,9 +10,7 @@ import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_scan_
 import 'package:open_cine_prod_tools/ui/pages/joining/widgets/ocpt_joining_scan_status.dart';
 
 /// Wraps [child] with the app theme, exactly `ocpt_hosting_panel_test.dart`'s own `_wrap` —
-/// `OcptJoiningScanFrame` is pumped directly here, never `OcptJoiningScannerView`: `MobileScanner`
-/// cannot be instantiated under `flutter test` at all, which is the whole reason the coloured
-/// border was pulled out into its own, camera-free widget.
+/// `OcptJoiningScanFrame` is pumped directly here, which needs no camera.
 Widget _wrap(Widget child) => MaterialApp(
   theme: ocpt_theme.ocptTheme.lightThemeData,
   home: Scaffold(body: child),
