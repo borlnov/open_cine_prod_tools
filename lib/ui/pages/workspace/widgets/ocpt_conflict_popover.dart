@@ -5,9 +5,12 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_popover_placement.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_wired_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_popup_sheet.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_drag_zone.dart';
 
 /// The width of the popover of a conflicting passage.
 const _ocptConflictPopoverWidth = 340.0;
@@ -19,8 +22,9 @@ const _ocptConflictPopoverGap = 12.0;
 /// card as the `Conflicts` tab, without the place (the passage is right there).
 ///
 /// It is shown by an [OcptConflictPopoverHost], which places it under the passage when there is
-/// room, over it otherwise, beside it for a passage taller than either; it closes by a click
-/// outside, by Escape, by an action, and by itself once the conflict is no longer open.
+/// room, over it otherwise, beside it for a passage taller than either; on a phone it is an
+/// [OcptPopupSheet]. It closes by a click outside, by Escape, by an action, and by itself once the
+/// conflict is no longer open.
 class OcptConflictPopover extends StatelessWidget {
   /// The id of the card the popover is about.
   final String groupId;
@@ -64,9 +68,14 @@ class OcptConflictPopover extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-                child: Text(tr.conflictPopoverTitle, style: Theme.of(context).textTheme.titleSmall),
+              OcptSheetDragZone(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+                  child: Text(
+                    tr.conflictPopoverTitle,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
               ),
               OcptConflictWiredCard(
                 group: group,
@@ -123,6 +132,9 @@ class OcptConflictPopoverHostState extends State<OcptConflictPopoverHost> {
   /// The focus of the popover: taken when it opens, since the editor it opens over holds the focus
   /// and would keep the keys, Escape included.
   final FocusNode _focusNode = FocusNode(debugLabel: 'OcptConflictPopover');
+
+  /// Keeps the popover's state while it moves between the passage and the sheet.
+  final GlobalKey _popoverKey = GlobalKey(debugLabel: 'conflictPopover');
 
   /// What held the focus when the popover opened, given it back when it closes.
   FocusNode? _previousFocus;
@@ -182,6 +194,7 @@ class OcptConflictPopoverHostState extends State<OcptConflictPopoverHost> {
       overlayChildBuilder: (context) => switch (_groupId) {
         null => const SizedBox.shrink(),
         final groupId => _OcptConflictPopoverSurface(
+          popoverKey: _popoverKey,
           groupId: groupId,
           anchor: _anchor,
           isSuspended: _isSuspended,
@@ -206,6 +219,9 @@ class OcptConflictPopoverHostState extends State<OcptConflictPopoverHost> {
 /// The popover over the whole overlay: the strip a click outside closes it on, and the card itself
 /// placed around the passage.
 class _OcptConflictPopoverSurface extends StatelessWidget {
+  /// The key of the popover's content.
+  final GlobalKey popoverKey;
+
   /// The card the popover is about.
   final String groupId;
 
@@ -229,6 +245,7 @@ class _OcptConflictPopoverSurface extends StatelessWidget {
 
   /// Class constructor
   const _OcptConflictPopoverSurface({
+    required this.popoverKey,
     required this.groupId,
     required this.anchor,
     required this.isSuspended,
@@ -247,30 +264,40 @@ class _OcptConflictPopoverSurface extends StatelessWidget {
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): onClose},
       child: Focus(
         focusNode: focusNode,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: onClose),
-            ),
-            Positioned.fill(
-              child: CustomSingleChildLayout(
-                delegate: _PopoverLayoutDelegate(anchor: anchor),
-                child: Material(
-                  elevation: 6,
-                  borderRadius: BorderRadius.circular(8),
-                  color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                  child: SingleChildScrollView(
-                    child: OcptConflictPopover(
-                      groupId: groupId,
-                      onClose: onClose,
-                      onDialogOpening: onDialogOpening,
-                      onDialogClosed: onDialogClosed,
+        child: Builder(
+          builder: (context) {
+            final popover = SingleChildScrollView(
+              key: popoverKey,
+              child: OcptConflictPopover(
+                groupId: groupId,
+                onClose: onClose,
+                onDialogOpening: onDialogOpening,
+                onDialogClosed: onDialogClosed,
+              ),
+            );
+            if (ocptIsPhoneWidth(MediaQuery.sizeOf(context).width)) {
+              return OcptPopupSheet(isOverlay: true, onClose: onClose, child: popover);
+            }
+
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: onClose),
+                ),
+                Positioned.fill(
+                  child: CustomSingleChildLayout(
+                    delegate: _PopoverLayoutDelegate(anchor: anchor),
+                    child: Material(
+                      elevation: 6,
+                      borderRadius: BorderRadius.circular(8),
+                      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                      child: popover,
                     ),
                   ),
                 ),
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         ),
       ),
     ),
