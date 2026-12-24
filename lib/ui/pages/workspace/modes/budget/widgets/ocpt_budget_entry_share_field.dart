@@ -32,6 +32,7 @@ class OcptBudgetEntryShareField extends StatelessWidget {
     final tr = Tr.of(context);
 
     return DropdownButtonFormField<String?>(
+      isExpanded: true,
       key: const Key("ocptBudgetEntryWizardShareField"),
       initialValue: shareId,
       decoration: InputDecoration(labelText: tr.budgetEntryDialogShareFieldLabel),

@@ -176,7 +176,8 @@ class _OcptScheduleNamedCallSheetsExportDialogState
               tr.scheduleExportRecipientsSectionTitle,
               style: Theme.of(context).textTheme.labelLarge,
             ),
-            Row(
+            // Wrapped: two long labels do not fit side by side on a phone.
+            Wrap(
               children: [
                 TextButton(
                   onPressed: () => setState(

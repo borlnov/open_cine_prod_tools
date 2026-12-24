@@ -271,6 +271,7 @@ class _OcptBudgetResourceFormBodyState extends State<OcptBudgetResourceFormBody>
               const SizedBox(height: 12),
             ],
             DropdownButtonFormField<String?>(
+              isExpanded: true,
               initialValue: _personId,
               decoration: InputDecoration(labelText: tr.budgetShareDialogPersonFieldLabel),
               items: [
@@ -538,6 +539,7 @@ class _OcptResourceAccountField extends StatelessWidget {
     final tr = Tr.of(context);
 
     return DropdownButtonFormField<String>(
+      isExpanded: true,
       initialValue: value,
       decoration: InputDecoration(
         labelText: tr.budgetResourceDialogAccountFieldLabel,

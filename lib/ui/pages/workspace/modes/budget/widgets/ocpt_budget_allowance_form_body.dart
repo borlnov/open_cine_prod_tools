@@ -202,6 +202,7 @@ class _OcptBudgetAllowanceFormBodyState extends State<OcptBudgetAllowanceFormBod
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             DropdownButtonFormField<String?>(
+              isExpanded: true,
               initialValue: _personId,
               decoration: InputDecoration(labelText: tr.budgetShareDialogPersonFieldLabel),
               items: [
