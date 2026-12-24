@@ -5,8 +5,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_scope.dart';
 
-/// A zone of a sheet that closes it when dragged down far or fast enough: its handle and its
-/// header, never its list, so that scrolling a list never closes the sheet.
+/// A zone of a sheet dragged by its handle or its header, never its list, so that scrolling a list
+/// never moves the sheet. A sheet with an [OcptSheetScope] drag of its own follows the finger and
+/// settles itself; any other closes when dragged down far or fast enough.
 class OcptSheetDragZone extends StatefulWidget {
   /// The distance dragged down that closes the sheet, in logical pixels.
   static const double closeDistance = 56;

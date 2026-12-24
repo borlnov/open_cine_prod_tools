@@ -260,7 +260,8 @@ class _OcptWorkspaceCompactDrawers extends StatelessWidget {
 
 /// Build one open compact drawer, anchored to [isLeft]'s edge of the row of [rowWidth].
 ///
-/// On a phone ([ocptIsPhoneWidth]) it fills the whole row and is not resizable. On a wider
+/// On a phone ([ocptIsPhoneWidth]), where only the left side has a drawer, it fills the whole row
+/// and is not resizable. On a wider
 /// compact row it opens to [controller]'s clamped fraction and carries an
 /// [OcptWorkspaceDockDivider] on its centre-facing edge, wired exactly like the matching
 /// persistent column's — the left drawer's handle on its right, the right drawer's on its left —
@@ -295,12 +296,7 @@ class _OcptWorkspaceCompactDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (ocptIsPhoneWidth(rowWidth)) {
-      return Positioned(
-        top: 0,
-        bottom: 0,
-        left: isLeft ? 0 : null,
-        right: isLeft ? null : 0,
-        width: rowWidth,
+      return Positioned.fill(
         child: OcptWorkspaceDock(width: rowWidth, child: panel),
       );
     }
