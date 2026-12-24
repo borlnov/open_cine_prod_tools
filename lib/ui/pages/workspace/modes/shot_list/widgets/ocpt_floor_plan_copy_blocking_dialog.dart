@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_copy_blocking_candidate.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_popup_dialog.dart';
 
 /// The dialog opened by the set tabs' own `＋ Set` menu's `Copy blocking from another shot` entry:
 /// a plain list of [candidates], each a one-click pick.
@@ -21,12 +22,13 @@ class OcptFloorPlanCopyBlockingDialog extends StatelessWidget {
   /// Class constructor
   const OcptFloorPlanCopyBlockingDialog({super.key, required this.candidates});
 
-  /// Build the floor plan copy blocking dialog as an [AlertDialog].
+  /// Build the floor plan copy blocking dialog as an [OcptPopupDialog].
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
 
-    return AlertDialog(
+    return OcptPopupDialog(
+      isScrollable: true,
       title: Text(tr.shotListFloorPlanCopyBlockingDialogTitle),
       content: SizedBox(
         width: 320,
@@ -59,8 +61,8 @@ class OcptFloorPlanCopyBlockingDialog extends StatelessWidget {
   static Future<String?> show(
     BuildContext context, {
     required List<OcptFloorPlanCopyBlockingCandidate> candidates,
-  }) => showDialog<String>(
-    context: context,
+  }) => ocptShowPopupDialog<String>(
+    context,
     builder: (context) => OcptFloorPlanCopyBlockingDialog(candidates: candidates),
   );
 }

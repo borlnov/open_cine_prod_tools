@@ -20,6 +20,8 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_lens_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_shot_picker_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_character_name_picker_dialog.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_copy_blocking_candidate.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_copy_blocking_dialog.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_card_choice_dialog.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_crew_position_pick_result.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_crew_position_picker_dialog.dart';
@@ -206,6 +208,16 @@ void main() {
       shows: 'Lens',
       tap: '35 mm',
       answer: '35 mm',
+    ),
+    _Case(
+      'blocking copy',
+      (context) => OcptFloorPlanCopyBlockingDialog.show(
+        context,
+        candidates: const [OcptFloorPlanCopyBlockingCandidate(shotId: 'shot-1', shotCode: '4/1')],
+      ),
+      shows: '4/1',
+      tap: '4/1',
+      answer: 'shot-1',
     ),
     _Case(
       'character name',
