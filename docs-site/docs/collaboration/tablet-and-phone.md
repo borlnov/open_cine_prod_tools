@@ -57,13 +57,22 @@ raw Fountain mode), and the shot list shows its table only, without the **Board*
 
 ## Exporting from a phone
 
-Exporting on a phone goes through the platform's own **share sheet** rather than a save-to-disk
-dialogue: choosing **Export** (in the ⋮ menu on a phone) offers the exported file (a PDF, a
-spreadsheet, a Fountain file, a portable project package) to whichever app or destination you pick
-from the system's own sharing menu — sending it by email, dropping it into a cloud-storage app,
-printing it, or handing it to any other app installed on the device. This is the same set of export
-formats the desktop Export panel offers, described in [Exporting your
-work](../exports/exporting-your-work.md); only how you receive the file differs.
+Choose **Export** (in the ⋮ menu on a phone) and pick what to export: a PDF, a spreadsheet, a
+Fountain file or a portable project package. These are the same formats as on desktop, described
+in [Exporting your work](../exports/exporting-your-work.md); only where the file goes differs.
+
+On an **Android** phone or tablet, the application then asks where the export goes:
+
+- **Save on this device**: the system asks where to put the file, in the phone's own storage or
+  in a cloud-storage app it offers. An export made of several files, such as call sheets, asks for
+  a folder once and writes all of them there.
+- **Share**: the system's sharing menu sends the file to another app or another person, by email
+  for instance.
+
+Closing the question, or the system's own screen, exports nothing.
+
+On an **iPhone or iPad**, the export goes straight to the **share sheet**, which also offers to save
+it in Files.
 
 ## Joining and sharing on a small screen
 

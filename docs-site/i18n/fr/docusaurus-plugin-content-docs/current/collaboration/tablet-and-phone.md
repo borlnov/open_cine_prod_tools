@@ -61,14 +61,23 @@ seulement (pas de mode Fountain brut), et le découpage ne montre que son tablea
 
 ## Exporter depuis un téléphone
 
-Exporter depuis un téléphone passe par le **menu de partage** de la plateforme plutôt que par une
-boîte de dialogue d'enregistrement sur disque : choisir **Exporter** (dans le menu ⋮ sur un
-téléphone) propose le fichier exporté (un PDF, un tableur, un fichier Fountain, un paquet de projet
-portable) à n'importe quelle application ou destination choisie dans le menu de partage du système —
-l'envoyer par courriel, le déposer dans une application de stockage en ligne, l'imprimer, ou le
-transmettre à n'importe quelle autre application installée sur l'appareil. Ce sont les mêmes formats
-d'export que ceux proposés par le panneau Exporter sur ordinateur, décrits dans [Exporter votre
-travail](../exports/exporting-your-work.md) ; seule la façon dont vous recevez le fichier diffère.
+Choisissez **Exporter** (dans le menu ⋮ sur un téléphone), puis le document : un PDF, un tableur,
+un fichier Fountain ou un paquet de projet portable. Ce sont les mêmes formats que sur ordinateur,
+décrits dans [Exporter votre travail](../exports/exporting-your-work.md) ; seule la destination du
+fichier diffère.
+
+Sur un téléphone ou une tablette **Android**, l'application demande ensuite où va l'export :
+
+- **Enregistrer sur l'appareil** : le système demande où ranger le fichier, dans la mémoire du
+  téléphone ou dans une application de stockage en ligne qu'il propose. Un export en plusieurs
+  fichiers, comme les feuilles de service, demande un dossier une seule fois et les y écrit tous.
+- **Partager** : le menu de partage du système envoie le fichier à une autre application ou à une
+  autre personne, par courriel par exemple.
+
+Refermer la question, ou l'écran du système, n'exporte rien.
+
+Sur un **iPhone ou un iPad**, l'export passe directement par le **menu de partage**, qui propose
+aussi de l'enregistrer dans Fichiers.
 
 ## Rejoindre et partager sur petit écran
 

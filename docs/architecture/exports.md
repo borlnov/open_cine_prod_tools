@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
 
 How a document leaves the app — and how the project itself does: the panel every mode reaches its
 exports from, the card grid that panel and the home page's `Import…` modal are both built on, the
-manager owning the twenty-four services, the door a foreign screenplay comes in through, and the
+manager owning the twenty-five services, the door a foreign screenplay comes in through, and the
 scenario coverage PDF. Each mode's own documents are described in that mode's file; the package a
 whole project travels as is `foundations.md`'s, this file covering only where the two gestures
 sit.
@@ -51,12 +51,14 @@ sit.
   chrome. Picking it pops `OcptWorkspaceExportProjectPackagePick`, which the mode's bloc answers
   through `MixinOcptProjectPackageBloc`: flush the pending writes, scan the referenced files, open
   `OcptConfirmDialog` when some are gone, then write the package — on desktop through the native
-  save dialog, on mobile into a temporary directory and straight to the OS share sheet
-  (`OcptExportManager.isMobile`, the very branch the manager's own write funnel takes, since
-  `file_selector`'s `getSaveLocation` has no Android or iOS implementation) — reported in a SnackBar
-  like every other export outcome, `exportShared` wording the mobile branch's own success where
-  `exportSucceeded`'s path has nothing to name. No bloc holds a `Tr`, the notice travelling as an
-  `OcptProjectPackageNotice` the mode words through `ocptProjectPackageNoticeMessage`.
+  save dialog, on mobile into a temporary directory and then to the OS share sheet or, on Android,
+  to the system's file picker (`OcptExportManager.isMobile`, the very branch the manager's own
+  write funnel takes, since `file_selector`'s `getSaveLocation` has no Android or iOS
+  implementation) — reported in a SnackBar like every other export outcome, `exportShared` and
+  `exportSavedOnDevice` wording the mobile successes where `exportSucceeded`'s path has nothing to
+  name. On Android the destination is asked before the package is written. No bloc holds a `Tr`,
+  the notice travelling as an `OcptProjectPackageNotice` the mode words through
+  `ocptProjectPackageNoticeMessage`.
   Under a **version preview** that card alone is drawn **unavailable with a reason** rather than
   withheld, and it is the one place the app's "withhold, don't disable" rule yields: what it would
   export is the working copy on disk, which is not what is on screen, while every other export under
@@ -144,7 +146,7 @@ sit.
   same reason.
 
 - `OcptExportManager` (`lib/managers/export/`) owns getting a project's documents in and out of the
-  app: the native open dialog, and twenty-four services it owns — `OcptFountainIoService`
+  app: the native open dialog, and twenty-five services it owns — `OcptFountainIoService`
   (bytes ↔ text, suggested file names), `OcptScriptImportService` (the three importable formats in
   and Fountain text out, above), `OcptPdfExportService` (the screenplay PDF),
   `OcptShotListXlsxExportService` (which prints a sequence's planned sound-only takes after its image
@@ -175,8 +177,8 @@ sit.
   screenplay text itself is always written through `OcptScreenplayService.saveScreenplayText`, never
   by hand.
 
-- **On mobile, the write funnel hands the bytes to the OS share sheet instead of a picked save
-  location.** `file_selector`'s `getSaveLocation`/`getDirectoryPath` have no Android or iOS
+- **On mobile, the write funnel stages the bytes in a temporary file instead of writing to a picked
+  save location.** `file_selector`'s `getSaveLocation`/`getDirectoryPath` have no Android or iOS
   implementation, so `OcptExportWriteService`'s single write funnel (which `OcptExportManager`
   owns, and which its `OcptDocumentExportOps`, `OcptBudgetExportOps`, `OcptScheduleExportOps` and
   `OcptOnSetExportOps` write through) branches on `PlatformManager.isMobile` (`foundations.md`):
@@ -187,7 +189,7 @@ sit.
   replace it exactly as `OcptSaveLocationService` already is). Every export method now returns a
   sealed `OcptExportOutcome` (`lib/models/`) — `OcptExportSaved(path)` or `OcptExportShared()` —
   rather than a nullable path, since a successful one no longer always names a path (a null return
-  is a cancelled dialog alone: a write or a share that fails, a PDF open in a reader for one, is
+  is a cancellation alone: a write or a share that fails, a PDF open in a reader for one, is
   `OcptExportFailed`); the success notice degrades accordingly, from
   "saved to `<path>`" on desktop to "Shared" on mobile, each mode's `IoNotice` carrying a
   `wasShared` flag rather than assuming a path is always there to word. A `Rect? shareAnchor`,
@@ -195,9 +197,21 @@ sit.
   `lib/ui/widgets/helpers/`, a manager seeing no `BuildContext` of its own) and threaded through
   every export event, is the popover source the OS share sheet needs on an iPad or a Mac; the phone
   toolbar's folded overflow entry hands down null, having no control of its own to anchor from.
+  On **Android, every export asks "Save on this device" or "Share"** (iOS keeps the share sheet,
+  which already offers saving to Files). `OcptDeviceSaveService` asks through `destinationAsker`,
+  a callback the app root registers, since no manager sees a `Tr`: it shows
+  `OcptExportDestinationSheet` over whatever route is on top. With no asker the export is shared,
+  and a closed question is a silent cancellation. A call sheet run and the project package ask
+  before they are produced, a single document once it is built. Saving goes through the app's own
+  platform channel (`DeviceSaveChannel.kt`), not a package: `saveFile` opens
+  `ACTION_CREATE_DOCUMENT` and `saveFiles` one `ACTION_OPEN_DOCUMENT_TREE` for a whole run, both
+  streaming the staged file to the document on a background thread and deleting a half-written
+  one. The staged copy is removed once the system has answered. The outcome is
+  `OcptExportSavedOnDevice`, which names no path: the notices say "Saved on this device", and a
+  call sheet file that could not be saved is reported as a failed one.
   The five XLSX services answer their workbook as a `ResultWithStatus<OcptXlsxExportStatus,
   Uint8List>` rather than throwing when `excel_community` cannot encode it; the manager logs that
-  and answers a third outcome, `OcptExportFailed`, before any save dialog opens, and the write
+  and answers another outcome, `OcptExportFailed`, before any save dialog opens, and the write
   funnel answers the same outcome when the file cannot be written or when the share
   sheet cannot be shown. `OcptShareService.shareFiles` answers an `OcptShareStatus`: `shared` (also
   when the platform cannot say what the user did, `ShareResultStatus.unavailable`, rather than
