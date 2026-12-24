@@ -49,7 +49,9 @@ l'écran :
 
 - Sélectionner quelque chose au centre l'ouvre sur la **moitié basse**, ce que vous avez
   sélectionné restant visible au-dessus ; sélectionnez autre chose et la feuille suit sans bouger.
-  Le bouton de panneau de la barre d'outils, et l'**Aide**, l'ouvrent sur **tout** l'écran.
+  Le bouton de panneau de la barre d'outils l'ouvre sur **tout** l'écran, comme l'**Aide** du mode
+  Budget, dont l'aide est un onglet de ce panneau. Les autres modes affichent leur aide dans une
+  fenêtre à part.
 - Glissez sa **poignée** ou sa rangée d'onglets pour changer sa hauteur, ou touchez la poignée pour
   passer de la moitié à la totalité et inversement. Glissez-la nettement sous le milieu, ou d'un
   geste vif vers le bas, pour la fermer ; faire défiler son contenu ne la déplace pas.

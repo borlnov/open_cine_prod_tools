@@ -44,7 +44,8 @@ On a phone, the right panel (inspector, versions, help) is a **sheet** at the bo
 
 - Selecting something in the centre opens it on the **lower half**, so what you selected stays in
   view above; select something else and the sheet follows without moving. The panel button of the
-  toolbar, and **Help**, open it over the **whole** screen.
+  toolbar opens it over the **whole** screen, and so does **Help** in the Budget mode, whose help is
+  a tab of that panel. The other modes show their help in a window of its own.
 - Drag its **handle** or its row of tabs to change its height, or tap the handle to go from half to
   whole and back. Drag it well below the middle, or flick it down, to close it; scrolling inside it
   does not move it.
