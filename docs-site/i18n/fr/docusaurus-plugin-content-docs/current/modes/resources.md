@@ -68,6 +68,25 @@ sous-catégorie libre. Les mêmes colonnes de suivi s'appliquent à tout : propr
 l'apporte, sécurisé, prêt, rendu, et où. Son **code** (par exemple PRP-3) est attribué par
 l'application et réécrit si vous changez sa catégorie.
 
+### Quand un élément loué ou emprunté doit repartir
+
+Sur la feuille d'un élément **loué** ou **emprunté**, la carte **Suivi** propose **À rendre le** :
+choisissez le jour puis, si vous la connaissez, l'**Heure**. La croix efface les deux. Si
+vous changez la provenance de l'élément, la date n'est plus affichée ni annoncée, mais elle est
+conservée.
+
+Dans la liste, le jour venu, l'élément affiche **À rendre 18:00** (ou **À rendre aujourd'hui**
+quand aucune heure n'est donnée) en ambre, à la place de son état de suivi. La mention passe à
+**Retour dépassé** en rouge à partir de l'heure indiquée, ou dès le lendemain s'il n'y en a pas.
+Cocher **Rendu** la retire. La recherche trouve aussi ces mots.
+
+### Ce qu'a tourné un boîtier
+
+Dès que le mode Plateau a enregistré des prises avec un élément comme boîtier d'une caméra, la
+feuille de cet élément (catégorie *Image*) montre une carte **Au plateau** : **En service : caméra
+A** tant qu'il est le dernier boîtier noté sur cette caméra et qu'il n'est pas rendu, et **Reels :
+A001, A002** pour les reels qu'il a enregistrés.
+
 ## Photos et documents
 
 Photos et documents sont **référencés par leur chemin, jamais incorporés**. Une fiche pointe
@@ -81,7 +100,8 @@ candidat** demandent d'abord confirmation, par un dialogue dont le libellé vari
 
 ## Les deux documents
 
-- **Classeur (XLSX)** à quatre feuilles : personnes, rôles, décors, éléments.
+- **Classeur (XLSX)** à quatre feuilles : personnes, rôles, décors, éléments. La feuille des
+  éléments indique dans la colonne **À rendre le** quand un élément loué ou emprunté doit repartir.
 - **Liste de contacts (PDF)** — toute l'équipe et le casting sur une feuille à faire circuler,
   groupés par département. Il n'y a délibérément **aucune adresse postale**, puisque cette
   feuille circule auprès de tout le monde.
@@ -92,9 +112,10 @@ Une recherche dans la barre d'outils filtre la liste de l'onglet actif, en ignor
 ## L'aide
 
 La première fois que vous ouvrez le mode Ressources sur un appareil, une courte aide s'ouvre
-d'elle-même : quatre pages que l'on fait défiler (ou que l'on parcourt avec **Précédent** /
+d'elle-même : cinq pages que l'on fait défiler (ou que l'on parcourt avec **Précédent** /
 **Suivant**, ou les flèches du clavier), sur les quatre listes, les rôles qui viennent du scénario,
-le choix d'un comédien parmi les candidats et les indisponibilités. **Passer** ou **Terminer**, ou
+le choix d'un comédien parmi les candidats, les indisponibilités et le matériel à rendre.
+**Passer** ou **Terminer**, ou
 Échap, la ferme, et le mode ne montre alors plus l'aide de lui-même.
 
 - Cochez **Ne plus afficher l'aide à l'ouverture des modes** pour couper l'aide automatique de tous

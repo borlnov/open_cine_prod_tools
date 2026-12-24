@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_minute_clock.dart';
 
 /// The minimum width of a row's code badge, so a column of them lines up whatever they hold.
 const double _codeBadgeMinWidth = 40;
@@ -23,7 +24,7 @@ const String _secondLineSeparator = " · ";
 /// Get the subset of [elements] matching [query], through [ocptResourcesSearchMatches] against
 /// every
 /// field a row shows or that names the element: its name, its code, its sub-category, and the
-/// localized category and tracking status.
+/// localized category, tracking status and return mark at [now].
 ///
 /// Shared by [OcptElementsList]'s own body and `OcptResourcesListPanel`'s header count, so the two
 /// can never disagree about how many elements a query actually matches.
@@ -31,18 +32,31 @@ List<OcptElement> ocptFilteredElementsOf({
   required List<OcptElement> elements,
   required String query,
   required Tr tr,
+  required MaterialLocalizations materialLocalizations,
+  required DateTime now,
 }) => [
   for (final element in elements)
-    if (ocptResourcesSearchMatches(query: query, fields: _searchFieldsOf(tr, element))) element,
+    if (ocptResourcesSearchMatches(
+      query: query,
+      fields: _searchFieldsOf(tr, materialLocalizations, element, now),
+    ))
+      element,
 ];
 
 /// Get every field of [element] a search query may match against, see [ocptFilteredElementsOf].
-Iterable<String> _searchFieldsOf(Tr tr, OcptElement element) => [
+Iterable<String> _searchFieldsOf(
+  Tr tr,
+  MaterialLocalizations materialLocalizations,
+  OcptElement element,
+  DateTime now,
+) => [
   element.name,
   element.code,
   element.subCategory,
   ocptElementCategoryLabel(tr, element.category),
-  ocptElementTrackingLabel(tr, element),
+  // The mark takes the place of the tracking state on the row, so it is what the row is found by.
+  ocptElementReturnMarkLabel(tr, materialLocalizations, element, now) ??
+      ocptElementTrackingLabel(tr, element),
 ];
 
 /// The elements catalogue: one row per [OcptElement], under a heading per category — the mock-up's
@@ -50,7 +64,9 @@ Iterable<String> _searchFieldsOf(Tr tr, OcptElement element) => [
 ///
 /// A row carries the element's code as a badge, its name, a muted line saying how many of it are
 /// needed and where it comes from, and its tracking state on the right, painted the colour that
-/// state is painted everywhere else in the mode. That last column is why the list is worth
+/// state is painted everywhere else in the mode. On the day a rented or borrowed element goes
+/// back, and once it is overdue, the return mark takes that place, following the clock minute by
+/// minute. That last column is why the list is worth
 /// scanning at all: it is the elements still to secure that lose a shooting day, exactly as it is
 /// the location still awaiting its permit.
 ///
@@ -72,6 +88,9 @@ class OcptElementsList extends StatelessWidget {
   /// Called with an element's id when its row is clicked.
   final ValueChanged<String> onElementSelected;
 
+  /// Asks what time it is, to say what goes back today and what is overdue.
+  final DateTime Function() clock;
+
   /// Class constructor
   const OcptElementsList({
     super.key,
@@ -79,18 +98,45 @@ class OcptElementsList extends StatelessWidget {
     required this.selectedElementId,
     required this.searchQuery,
     required this.onElementSelected,
+    this.clock = DateTime.now,
   });
 
-  /// Build the elements list as a [ListView].
+  /// Build the elements list, built again at each new minute.
+  @override
+  Widget build(BuildContext context) => OcptMinuteClock(
+    clock: clock,
+    builder: (context, now) => _ElementRows(list: this, now: now),
+  );
+}
+
+/// The rows of [OcptElementsList] as they read at [now].
+class _ElementRows extends StatelessWidget {
+  /// The list these rows are of.
+  final OcptElementsList list;
+
+  /// The time it is.
+  final DateTime now;
+
+  /// Class constructor
+  const _ElementRows({required this.list, required this.now});
+
+  /// Build the rows as a [ListView].
   @override
   Widget build(BuildContext context) {
+    final OcptElementsList(:elements, :searchQuery, :selectedElementId, :onElementSelected) = list;
     final tr = Tr.of(context);
 
     if (elements.isEmpty) {
       return OcptResourcesListMessage(message: tr.resourcesElementsEmptyHint);
     }
 
-    final filtered = ocptFilteredElementsOf(elements: elements, query: searchQuery, tr: tr);
+    final filtered = ocptFilteredElementsOf(
+      elements: elements,
+      query: searchQuery,
+      tr: tr,
+      materialLocalizations: MaterialLocalizations.of(context),
+      now: now,
+    );
     if (filtered.isEmpty) {
       return OcptResourcesListMessage(message: tr.resourcesSearchNoMatchHint(searchQuery));
     }
@@ -133,6 +179,7 @@ class OcptElementsList extends StatelessWidget {
           ),
           final OcptElement element => _OcptElementEntry(
             element: element,
+            now: now,
             isSelected: element.id == selectedElementId,
             onTap: () => onElementSelected(element.id),
           ),
@@ -158,6 +205,9 @@ class _OcptElementEntry extends StatelessWidget {
   /// The element this row shows.
   final OcptElement element;
 
+  /// The time it is.
+  final DateTime now;
+
   /// Whether this element is the selected one.
   final bool isSelected;
 
@@ -165,13 +215,24 @@ class _OcptElementEntry extends StatelessWidget {
   final VoidCallback onTap;
 
   /// Class constructor
-  const _OcptElementEntry({required this.element, required this.isSelected, required this.onTap});
+  const _OcptElementEntry({
+    required this.element,
+    required this.now,
+    required this.isSelected,
+    required this.onTap,
+  });
 
   /// Build the element entry as an [InkWell].
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tr = Tr.of(context);
+    final returnMark = ocptElementReturnMarkLabel(
+      tr,
+      MaterialLocalizations.of(context),
+      element,
+      now,
+    );
 
     return InkWell(
       onTap: onTap,
@@ -229,9 +290,11 @@ class _OcptElementEntry extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                ocptElementTrackingLabel(tr, element),
+                returnMark ?? ocptElementTrackingLabel(tr, element),
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: ocptElementTrackingColor(context, element),
+                  color: returnMark == null
+                      ? ocptElementTrackingColor(context, element)
+                      : ocptElementReturnMarkColor(context, element, now),
                 ),
               ),
               OcptConflictRowMark(

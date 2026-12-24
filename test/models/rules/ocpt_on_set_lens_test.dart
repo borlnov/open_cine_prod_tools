@@ -18,6 +18,7 @@ OcptTakeMedia _line(int index, String lens) => OcptTakeMedia(
   loadId: null,
   fileNumber: 'C00$index',
   lens: lens,
+  elementId: null,
   isVerified: false,
   verdict: OcptTakeVerdict.undecided,
 );

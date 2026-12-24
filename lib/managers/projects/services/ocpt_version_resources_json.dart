@@ -451,6 +451,8 @@ abstract final class OcptVersionResourcesJson {
     OcptVersionJsonProductionKeys.isSecuredKey: row.isSecured,
     OcptVersionJsonProductionKeys.isReadyForShootKey: row.isReadyForShoot,
     OcptVersionJsonProductionKeys.isReturnedKey: row.isReturned,
+    OcptVersionJsonProductionKeys.returnDateKey: row.returnDate?.toIso8601String(),
+    OcptVersionJsonProductionKeys.returnMinuteKey: row.returnMinute,
     OcptVersionJsonProductionKeys.costKey: row.cost,
     OcptVersionJsonProductionKeys.purposeNotesKey: row.purposeNotes,
     OcptVersionJsonKeys.notesKey: row.notes,
@@ -503,6 +505,14 @@ abstract final class OcptVersionResourcesJson {
       OcptVersionJsonProductionKeys.isReadyForShootKey,
     ),
     isReturned: OcptVersionJsonReader.readBool(json, OcptVersionJsonProductionKeys.isReturnedKey),
+    returnDate: OcptVersionJsonReader.readNullableDateTime(
+      json,
+      OcptVersionJsonProductionKeys.returnDateKey,
+    ),
+    returnMinute: OcptVersionJsonReader.readNullableInt(
+      json,
+      OcptVersionJsonProductionKeys.returnMinuteKey,
+    ),
     cost: OcptVersionJsonReader.readNullableInt(json, OcptVersionJsonProductionKeys.costKey),
     purposeNotes: OcptVersionJsonReader.readString(
       json,

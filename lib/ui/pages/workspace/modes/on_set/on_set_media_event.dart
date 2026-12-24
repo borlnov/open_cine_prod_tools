@@ -191,6 +191,53 @@ class OcptOnSetMediaLensSetEvent extends OcptOnSetMediaEvent {
   List<Object?> get props => [...super.props, takeId, deviceId, lens];
 }
 
+/// Write the element [elementId] as the camera body of [deviceId] for [takeId], or none.
+class OcptOnSetMediaCameraBodySetEvent extends OcptOnSetMediaEvent {
+  /// The id of the take.
+  final String takeId;
+
+  /// The id of the device.
+  final String deviceId;
+
+  /// The id of the element, or null for no body.
+  final String? elementId;
+
+  /// Class constructor
+  const OcptOnSetMediaCameraBodySetEvent({
+    required this.takeId,
+    required this.deviceId,
+    required this.elementId,
+  });
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, takeId, deviceId, elementId];
+}
+
+/// Mount on [deviceId] for [takeId] the camera element called [name], creating it when the
+/// catalogue has none of that name.
+class OcptOnSetMediaCameraBodyCreatedEvent extends OcptOnSetMediaEvent {
+  /// The id of the take.
+  final String takeId;
+
+  /// The id of the device.
+  final String deviceId;
+
+  /// The name of the body.
+  final String name;
+
+  /// Class constructor
+  const OcptOnSetMediaCameraBodyCreatedEvent({
+    required this.takeId,
+    required this.deviceId,
+    required this.name,
+  });
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, takeId, deviceId, name];
+}
+
 /// Give the sheet's take a line for the known camera [deviceId], and show the cards again.
 class OcptOnSetMediaCameraAddedEvent extends OcptOnSetMediaEvent {
   /// The id of the take.

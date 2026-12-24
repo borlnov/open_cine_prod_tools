@@ -86,7 +86,13 @@ List<OcptModeHelpPage> ocptOnSetHelpPagesOf(
         tr.onSetVerdictNoGood,
       ),
     ),
-    OcptOnSetHelpKind.trades => (tr.onSetHelpTakeTitleTrades, tr.onSetHelpTakeBodyTrades),
+    OcptOnSetHelpKind.trades => (
+      tr.onSetHelpTakeTitleTrades,
+      role == OcptOnSetRole.production
+          ? "${tr.onSetHelpTakeBodyTrades} "
+                "${tr.onSetHelpTakeBodyProduction(tr.onSetProdReturnTitle)}"
+          : tr.onSetHelpTakeBodyTrades,
+    ),
   };
   final gestureBody = switch (role) {
     OcptOnSetRole.scriptSupervisor || OcptOnSetRole.director => tr.onSetHelpGestureTake(where),

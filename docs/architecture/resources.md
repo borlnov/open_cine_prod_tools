@@ -18,8 +18,8 @@ their sets, the elements catalogue, and the two documents the mode prints.
   the roles, which the page confirms (`OcptConsistencyPanel`, see [`sync.md`](sync.md)). Its four
   services are `OcptPeopleService`, `OcptRoleIndexService`,
   `OcptLocationsService` and `OcptElementsService`, owned by `OcptProjectsManager` beside the shot
-  list's own, and `OcptResourcesBloc` joins their four reads into one `OcptResourcesSnapshot` the
-  way `OcptShotListBloc` builds its own.
+  list's own, and `OcptResourcesSnapshotReader` joins their reads into one `OcptResourcesSnapshot`
+  for `OcptResourcesBloc`, the way `OcptShotListBloc` builds its own.
   Each stays the one public entry to its area and forwards the groups of writes it would otherwise
   hold alone to stateless operation classes (`OcptPeopleAssetOps`, `OcptPeopleDetailOps`,
   `OcptLocationsSetOps`, `OcptLocationsReferenceOps`, `OcptRoleIndexReconcileOps`,
@@ -59,7 +59,32 @@ their sets, the elements catalogue, and the two documents the mode prints.
   **An element is anything that must be present on a day and is not a person** — one `elements`
   table with a category and a free sub-category rather than one table per department, because the
   tracking columns (owner, who brings it, secured, ready, returned, where) are the same whatever
-  the item is.
+  the item is. A rented or borrowed element also says when it goes back: `returnDate`, a day, and
+  `returnMinute`, minutes since midnight on the lender's own clock and not an instant. The day is
+  stored, like every other date of the project, as the instant of the local midnight, so a device in
+  another time zone can read the neighbouring day. The rule reading them is
+  `lib/models/rules/ocpt_element_return.dart`: an element is `none` without a date, once returned,
+  or with another origin (the date is kept and says nothing), then `later`, `today` or `overdue`,
+  the latter from the hour said, or with none from the next day. The element sheet's tracking card
+  offers the day, then the time once a day is said, for a rented or borrowed element only, and
+  writes both columns in one update (`OcptResourcesElementReturnChangedEvent`): clearing clears
+  both, and the two are coupled (`ocptCoupledColumns`), so a conflict decision never takes the hour
+  of one side with the day of the other. The event carries the day and the hour the gesture started
+  from, as shown when the picker opened, so that a value another device wrote while it was open is
+  recorded as replaced. In a narrow card the time goes under the day. In the elements list the mark
+  of a return (`ocptElementReturnMarkLabel`) takes the place of the tracking word on the day, amber,
+  and once overdue, in the error colour, and the search finds the element by those words. What says
+  something about the time of day is built by `OcptMinuteClock` (`lib/ui/widgets/`), again at each
+  minute boundary, from a clock a test or a drawing may replace. The workbook's elements sheet has a
+  `To return by` column beside `Returned`.
+  **A camera body** is an element of the camera category that a take's line names
+  (`take_media.elementId`, written by the on-set mode, see [`on-set.md`](on-set.md)). Its sheet
+  reads an `On set` card: the cameras it is in service on and the reels it recorded, from
+  `ocptCameraBodyUsesOf` (`lib/models/rules/ocpt_camera_body_use.dart`). In service means the
+  element is the body of the last line of that camera, takes ordered by `ocptTakeComesBefore`, and
+  has not been returned. The card is absent when there is nothing to say. The mode reads the lines
+  through `OcptOnSetMediaService.loadMedia` and `OcptOnSetService.loadTakes`, which leave out what
+  was deleted, and keeps the result in `OcptResourcesSnapshot.cameraBodyUses`.
   **What a role wears, carries and is made up with** is `role_elements`, `scene_elements`' sibling
   on the other side of the production: the same catalogue, linked from a role, with the same kind of
   per-link note and no quantity (a role wears the coat or they do not). It is **written from
@@ -351,16 +376,18 @@ to reveal a record shows its sheet.
 
 The mode has help pages (the common mechanism is in `foundations.md`, "The help of a mode").
 `ocptResourcesHelpPagesOf`
-(`lib/ui/pages/workspace/modes/resources/widgets/ocpt_resources_help_pages.dart`) builds four: the
+(`lib/ui/pages/workspace/modes/resources/widgets/ocpt_resources_help_pages.dart`) builds five: the
 four lists with the add button at the foot of a list (on a tablet's compact layout, where the lists
 are in a left panel closed at first, the page says to open it with the toolbar's left panel button;
 on a phone, which opens on them, it says so and how to come back to them), the
 roles that come from the screenplay and whose name is not typed, the candidates card of a role where
-retaining a person, already in the address book, casts them, and the unavailabilities card of a
-person's sheet, whose days the shooting schedule reads. The drawings are the mode's own widgets over
-invented data: `OcptResourcesTabBar`, `OcptRoleSheetHeader`, `OcptRoleSheetCandidatesCard` and
-`OcptPersonSheetUnavailabilitiesCard`. The first page reads the layout from the width of the
-dialog's context, so it follows a window resized while the help is open.
+retaining a person, already in the address book, casts them, the unavailabilities card of a
+person's sheet, whose days the shooting schedule reads, and the gear to give back, with what the
+sheet of a camera body says. The drawings are the mode's own widgets over invented data:
+`OcptResourcesTabBar`, `OcptRoleSheetHeader`, `OcptRoleSheetCandidatesCard`,
+`OcptPersonSheetUnavailabilitiesCard` and `OcptElementsList`, the last one read at a fixed moment.
+The first page reads the layout from the width of the dialog's context, so it follows a window
+resized while the help is open.
 
 `ocptResourcesCanOpenHelp` refuses a read-only preview and a mode reached by a request to reveal a
 record or a conflict's object, which has a place to go to: the view latches that at its first build,

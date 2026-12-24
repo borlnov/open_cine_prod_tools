@@ -366,12 +366,12 @@ void main() {
           await tester.pumpAndSettle();
           final tr = Tr.of(tester.element(find.byType(OcptModeHelpDialog)));
 
-          for (var page = 0; page < 4; page++) {
+          for (var page = 0; page < 5; page++) {
             expect(tester.takeException(), isNull);
-            final button = find.text(page < 3 ? tr.modeHelpNextAction : tr.modeHelpDoneAction);
+            final button = find.text(page < 4 ? tr.modeHelpNextAction : tr.modeHelpDoneAction);
             expect(button, findsOneWidget);
             expect(tester.getBottomLeft(button).dy, lessThanOrEqualTo(entry.value.height));
-            if (page < 3) {
+            if (page < 4) {
               await tester.tap(button);
               await tester.pumpAndSettle();
             }

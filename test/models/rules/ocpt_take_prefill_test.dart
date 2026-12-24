@@ -17,6 +17,7 @@ OcptTakeMedia _line(String take, String device, String number, {String? load = '
       loadId: load,
       fileNumber: number,
       lens: '35 mm',
+      elementId: 'body-1',
       isVerified: false,
       verdict: OcptTakeVerdict.undecided,
     );
@@ -48,6 +49,7 @@ void main() {
       expect(proposed.map((line) => '${line.deviceId}:${line.fileNumber}'), ['a:C003', 'b:D011']);
       expect(proposed.first.loadId, 'load-1');
       expect(proposed.first.lens, '35 mm');
+      expect(proposed.first.elementId, 'body-1');
     });
 
     test('follows the device across shots: the source is its latest line', () {

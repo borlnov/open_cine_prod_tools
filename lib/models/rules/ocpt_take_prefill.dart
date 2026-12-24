@@ -14,8 +14,9 @@ const ocptFirstClipNumber = 'C001';
 /// How many digits the counter of a reel and the one of a clip are written with at least.
 const _ocptCounterWidth = 3;
 
-/// The line a device is proposed for a new take, before anybody confirmed it: the reel and the lens
-/// of its previous line, the number that follows. It is born unverified and without a verdict.
+/// The line a device is proposed for a new take, before anybody confirmed it: the reel, the lens
+/// and the camera body of its previous line, the number that follows. It is born unverified and
+/// without a verdict.
 class OcptProposedMediaLine extends Equatable {
   /// The id of the device the line is proposed for.
   final String deviceId;
@@ -29,17 +30,21 @@ class OcptProposedMediaLine extends Equatable {
   /// The lens of the previous line, carried on.
   final String lens;
 
+  /// The id of the camera body of the previous line, carried on.
+  final String? elementId;
+
   /// Class constructor
   const OcptProposedMediaLine({
     required this.deviceId,
     required this.loadId,
     required this.fileNumber,
     required this.lens,
+    required this.elementId,
   });
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [deviceId, loadId, fileNumber, lens];
+  List<Object?> get props => [deviceId, loadId, fileNumber, lens, elementId];
 }
 
 /// Get the lines a new take is born with: one per device that had a line on the previous take.
@@ -50,7 +55,7 @@ class OcptProposedMediaLine extends Equatable {
 /// last line of its device, still by the time of the take, whichever shot it was on. A device that
 /// numbers **sequentially** is proposed the number that follows (`C012` gives `C013`, the zeros
 /// kept); one that names its files after the slate is proposed [slateNumber], the shot and the
-/// take. The reel and the lens are carried on either way.
+/// take. The reel, the lens and the camera body are carried on either way.
 ///
 /// [numberingOf] gives how each device numbers, by id; a device it does not know is sequential.
 /// Nothing is proposed while no take has any line: the first take of a project is for the caller
@@ -85,6 +90,7 @@ List<OcptProposedMediaLine> ocptProposeMediaLines({
           firstNumber: ocptFirstClipNumber,
         ),
         lens: source.lens,
+        elementId: source.elementId,
       ),
     );
   }

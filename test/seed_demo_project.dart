@@ -272,6 +272,7 @@ void main() {
       cafeSetId: cafeSetId,
       crewIds: crewIds,
       database: database,
+      elementsService: elementsService,
       harbourId: harbourId,
       pierSetId: pierSetId,
       projectFilePath: path,

@@ -44,6 +44,9 @@ enum OcptElementsXlsxColumn {
   /// Whether the element has been returned after the shoot.
   returned,
 
+  /// When a rented or borrowed element goes back, its day and its time when one is said.
+  returnDue,
+
   /// How far along the element is, derived from [secured]/[ready]/[returned].
   trackingStatus,
 

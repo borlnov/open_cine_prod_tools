@@ -26,6 +26,9 @@ class OcptTakeMedia extends Equatable {
   /// The lens mounted for the take, or an empty text.
   final String lens;
 
+  /// The id of the element that is the camera body of the take, or null when none is said.
+  final String? elementId;
+
   /// Whether the crew confirmed the number of the file.
   final bool isVerified;
 
@@ -40,6 +43,7 @@ class OcptTakeMedia extends Equatable {
     required this.loadId,
     required this.fileNumber,
     required this.lens,
+    required this.elementId,
     required this.isVerified,
     required this.verdict,
   });
@@ -52,6 +56,7 @@ class OcptTakeMedia extends Equatable {
     loadId: row.loadId,
     fileNumber: row.fileNumber,
     lens: row.lens,
+    elementId: row.elementId,
     isVerified: row.isVerified,
     verdict: row.verdict,
   );
@@ -63,5 +68,15 @@ class OcptTakeMedia extends Equatable {
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [id, takeId, deviceId, loadId, fileNumber, lens, isVerified, verdict];
+  List<Object?> get props => [
+    id,
+    takeId,
+    deviceId,
+    loadId,
+    fileNumber,
+    lens,
+    elementId,
+    isVerified,
+    verdict,
+  ];
 }

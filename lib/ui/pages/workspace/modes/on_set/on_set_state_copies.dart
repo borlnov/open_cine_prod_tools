@@ -102,8 +102,9 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
   /// Copy this state with the schedule and the shot lists a reload read, each given part
   /// replacing its counterpart.
   ///
-  /// The day goes when [isDayDropped], and the shot looked at when [isConsultedShotDropped];
-  /// dropping either moves the selection with the cause [OcptOnSetSelectionCause.dropped].
+  /// The day gives way to [replacementDayId] when [isDayDropped], and only then; the shot looked at
+  /// goes when [isConsultedShotDropped]. Dropping either moves the selection with the cause
+  /// [OcptOnSetSelectionCause.dropped].
   OcptOnSetState copyWithReloadedPlan({
     required OcptScheduleSnapshot? schedule,
     required List<OcptShotListSnapshot>? shotLists,
@@ -130,7 +131,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
       elements: elements,
       scriptTexts: scriptTexts,
       pageSetup: pageSetup,
-      selectedDayId: replacementDayId,
+      selectedDayId: isDayDropped ? replacementDayId : null,
       forceSelectedDayIdValue: isDayDropped,
       forceConsultedShotIdValue: isSelectionDropped,
       reloadEpoch: reloadEpoch + 1,

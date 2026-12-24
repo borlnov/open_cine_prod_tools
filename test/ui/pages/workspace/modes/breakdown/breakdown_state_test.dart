@@ -88,6 +88,8 @@ OcptBreakdownSnapshot _snapshot() {
         isSecured: false,
         isReadyForShoot: false,
         isReturned: false,
+        returnDate: null,
+        returnMinute: null,
         storageNotes: "",
         cost: null,
         purposeNotes: "",

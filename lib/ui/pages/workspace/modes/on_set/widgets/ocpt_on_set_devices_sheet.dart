@@ -71,6 +71,12 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
   /// Called to type the lens of a device.
   final ValueChanged<String>? onLensRequested;
 
+  /// Called to choose the body of a camera.
+  final ValueChanged<String>? onCameraBodyRequested;
+
+  /// The name of each element a camera line may name, by id.
+  final Map<String, String> cameraBodyNameById;
+
   /// Called to rename a device.
   final ValueChanged<String>? onRenameRequested;
 
@@ -135,6 +141,8 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
     this.onScopeWidened,
     this.isSoundOnly = false,
     this.cardLabelByReelId = const {},
+    this.cameraBodyNameById = const {},
+    this.onCameraBodyRequested,
     this.onChangeCardRequested,
     this.departureText,
   });
@@ -208,6 +216,12 @@ class OcptOnSetDevicesSheet extends StatelessWidget {
                           : null,
                       onLensRequested: device.kind == OcptRecordingDeviceKind.camera
                           ? _bind(onLensRequested, device.id)
+                          : null,
+                      cameraBodyName: device.kind == OcptRecordingDeviceKind.camera
+                          ? cameraBodyNameById[line.elementId]
+                          : null,
+                      onCameraBodyRequested: device.kind == OcptRecordingDeviceKind.camera
+                          ? _bind(onCameraBodyRequested, device.id)
                           : null,
                       onRenameRequested: _bind(onRenameRequested, device.id),
                       onRemoveRequested: _bind(onRemoveRequested, device.id),

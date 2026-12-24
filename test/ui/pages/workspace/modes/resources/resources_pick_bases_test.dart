@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dar
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_permit_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_resources_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_bloc.dart';
@@ -146,6 +147,53 @@ void main() {
     expect(journal, hasLength(1));
     expect(journal.single.columnName, 'category');
     expect(journal.single.loserText, contains('costume'));
+    await elements.close();
+    await bloc.close();
+  });
+
+  test('a return day picked from a stale hour records the hour a peer set meanwhile', () async {
+    final bloc = buildBloc();
+    final elements = OcptResourcesElementsBloc(
+      modeBloc: bloc,
+      projectsManager: projectsManager,
+      fieldEditDebounce: _neverDebounce,
+    );
+    await waitForState(bloc, (state) => !state.isLoading);
+    elements.add(
+      const OcptResourcesElementCreationRequestedEvent(category: OcptElementCategory.prop),
+    );
+    final created = await waitForState(bloc, (state) => state.selectedElementId != null);
+    final elementId = created.selectedElementId!;
+    final day = DateTime(2026, 3, 12);
+    elements.add(
+      OcptResourcesElementReturnChangedEvent(
+        elementId: elementId,
+        date: day,
+        minute: 18 * 60,
+        bases: const {},
+      ),
+    );
+    await waitForState(bloc, (state) => state.selectedElement?.returnMinute != null);
+
+    // The peer's hour arrives, and the mode reads it, while the picker is still open.
+    await peerWrites('elements', elementId, 'return_minute', 'returnMinute', 20 * 60);
+    await bloc.reload({OcptResourcesReloadScope.snapshot});
+    elements.add(
+      OcptResourcesElementReturnChangedEvent(
+        elementId: elementId,
+        date: DateTime(2026, 3, 14),
+        minute: 18 * 60,
+        bases: {'returnDate': day.millisecondsSinceEpoch, 'returnMinute': 18 * 60},
+      ),
+    );
+    await waitForState(bloc, (state) => state.selectedElement?.returnDate == DateTime(2026, 3, 14));
+
+    final conflicts =
+        await conflictsOf(OcptSyncConflictKind.fieldOverwritten) +
+        await conflictsOf(OcptSyncConflictKind.fieldJournal);
+    expect(conflicts, hasLength(1));
+    expect(conflicts.single.columnName, 'returnMinute');
+    expect(conflicts.single.loserText, contains('1200'));
     await elements.close();
     await bloc.close();
   });

@@ -24,6 +24,8 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_s
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_version.dart';
+import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
+import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_restore_status.dart';
@@ -259,10 +261,23 @@ void main() {
             ),
           );
       await database
+          .into(database.ocptElementsTable)
+          .insert(
+            OcptElementsTableCompanion.insert(
+              id: "body-1",
+              name: "Alexa",
+              category: OcptElementCategory.camera,
+              sourceKind: OcptElementSourceKind.rented,
+              returnDate: Value(DateTime(2026, 3, 12)),
+              returnMinute: const Value(1080),
+            ),
+          );
+      await database
           .into(database.ocptTakeMediaTable)
           .insert(
             OcptTakeMediaTableCompanion.insert(
               id: "media-1",
+              elementId: const Value("body-1"),
               takeId: "take-1",
               deviceId: "device-a",
               loadId: const Value("load-1"),
@@ -288,7 +303,13 @@ void main() {
             fileNumber: Value("C009"),
             isVerified: Value(false),
             verdict: Value(OcptTakeVerdict.noGood),
+            elementId: Value(null),
           ),
+        );
+        await (database.update(
+          database.ocptElementsTable,
+        )..where((table) => table.id.equals("body-1"))).write(
+          const OcptElementsTableCompanion(returnDate: Value(null), returnMinute: Value(null)),
         );
         await (database.update(database.ocptRecordingDevicesTable)
               ..where((table) => table.id.equals("device-a")))
@@ -357,6 +378,10 @@ void main() {
         expect(line.fileNumber, "C001");
         expect(line.isVerified, isTrue);
         expect(line.verdict, OcptTakeVerdict.good);
+        expect(line.elementId, "body-1");
+        final body = await database.select(database.ocptElementsTable).getSingle();
+        expect(body.returnDate, DateTime(2026, 3, 12));
+        expect(body.returnMinute, 1080);
         final camera = await (database.select(
           database.ocptRecordingDevicesTable,
         )..where((table) => table.id.equals("device-a"))).getSingle();
@@ -431,6 +456,10 @@ void main() {
       expect(line.fileNumber, "C001");
       expect(line.isVerified, isTrue);
       expect(line.isDeleted, isTrue);
+      expect(line.elementId, "body-1");
+      final body = await previewDatabase.select(previewDatabase.ocptElementsTable).getSingle();
+      expect(body.returnDate, DateTime(2026, 3, 12));
+      expect(body.returnMinute, 1080);
     });
 
     /// Seeds a tag on the take of [seedCameraOnATake], naming the camera, and a typed one buried.

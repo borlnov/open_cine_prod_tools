@@ -871,6 +871,7 @@ List<OcptTakeMediaRow> richTakeMedia() => const [
     loadId: "load-1",
     fileNumber: "C012",
     lens: "35 mm",
+    elementId: "element-1",
     isVerified: true,
     verdict: OcptTakeVerdict.good,
     isDeleted: false,
