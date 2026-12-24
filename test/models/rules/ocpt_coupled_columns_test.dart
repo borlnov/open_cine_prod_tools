@@ -36,4 +36,10 @@ void main() {
     expect(ocptCoupledColumnsOf('budget_entries', 'label'), isEmpty);
     expect(ocptCoupledColumnsOf('unknown', 'label'), isEmpty);
   });
+
+  test('the day and the hour an element goes back are taken back together', () {
+    expect(ocptCoupledColumnsOf('elements', 'returnDate'), {'returnDate', 'returnMinute'});
+    expect(ocptCoupledColumnsOf('elements', 'returnMinute'), {'returnDate', 'returnMinute'});
+    expect(ocptCoupledColumnsOf('elements', 'isReturned'), isEmpty);
+  });
 }
