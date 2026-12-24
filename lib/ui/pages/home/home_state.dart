@@ -98,6 +98,14 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
   /// once the project is open, so that the notice is not shown behind a dialog.
   final String? importedFolder;
 
+  /// The project file an open or an import has just brought onto this phone or tablet, while the
+  /// open that follows has not settled; null the rest of the time, and always on a desktop.
+  ///
+  /// The project is taken back off the device when it is not opened in the end (the migration
+  /// question is declined, the file is refused, the open fails): no card would show it, so nothing
+  /// could ever remove it.
+  final String? broughtProjectPath;
+
   /// The screen the last open goes to once its project is open.
   ///
   /// It is kept while the open waits for the answer to a migration question, so that the open the
@@ -118,6 +126,7 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
     required this.projectPackageImportReport,
     required this.screenplayImportError,
     required this.importedFolder,
+    required this.broughtProjectPath,
     required this.openDestination,
   });
 
@@ -135,6 +144,7 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
       projectPackageImportReport = null,
       screenplayImportError = null,
       importedFolder = null,
+      broughtProjectPath = null,
       openDestination = OcptRoute.workspace;
 
   /// {@macro act_flutter_utility.BlocStateForMixin.copyWith}
@@ -168,6 +178,8 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
     bool forceScreenplayImportErrorValue = false,
     String? importedFolder,
     bool forceImportedFolderValue = false,
+    String? broughtProjectPath,
+    bool forceBroughtProjectPathValue = false,
     OcptRoute? openDestination,
   }) => OcptHomeState(
     recentProjects: recentProjects ?? this.recentProjects,
@@ -199,6 +211,8 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
         screenplayImportError ??
         (forceScreenplayImportErrorValue ? null : this.screenplayImportError),
     importedFolder: importedFolder ?? (forceImportedFolderValue ? null : this.importedFolder),
+    broughtProjectPath:
+        broughtProjectPath ?? (forceBroughtProjectPathValue ? null : this.broughtProjectPath),
     openDestination: openDestination ?? this.openDestination,
   );
 
@@ -241,21 +255,41 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
   OcptHomeState copyWithBusy() => copyWith(isBusy: true, forceErrorValue: true);
 
   /// Copy this state busy with the open of a project, which keeps [importedFolder] to state once it
-  /// is open, or none, and the [destination] to go to then.
+  /// is open, or none, the [broughtProjectPath] to take back if it is not, or none, and the
+  /// [destination] to go to then.
   OcptHomeState copyWithOpening({
     required String? importedFolder,
+    required String? broughtProjectPath,
     required OcptRoute destination,
   }) => copyWith(
     isBusy: true,
     forceErrorValue: true,
     importedFolder: importedFolder,
     forceImportedFolderValue: importedFolder == null,
+    broughtProjectPath: broughtProjectPath,
+    forceBroughtProjectPathValue: broughtProjectPath == null,
     openDestination: destination,
   );
 
   /// Copy this state no longer busy, the project being open: the folder an import landed it in is
   /// stated once, in a notice, and forgotten.
-  OcptHomeState copyWithOpened() => copyWith(isBusy: false).copyWithImportedFolderStated();
+  OcptHomeState copyWithOpened() =>
+      copyWith(isBusy: false, forceBroughtProjectPathValue: true).copyWithImportedFolderStated();
+
+  /// Copy this state with [path] as the project file just brought onto the device.
+  OcptHomeState copyWithBroughtProject({required String path}) =>
+      copyWith(broughtProjectPath: path);
+
+  /// Copy this state with the project brought onto the device forgotten, once it is off it again.
+  OcptHomeState copyWithBroughtProjectForgotten() => copyWith(forceBroughtProjectPathValue: true);
+
+  /// Copy this state with the notice saying that the picked shared project is already on the
+  /// device, where it opens.
+  OcptHomeState copyWithAlreadyOnDevice() => copyWith(
+    projectPackageNotice: const OcptProjectPackageNotice(
+      kind: OcptProjectPackageNoticeKind.alreadyOnDevice,
+    ),
+  );
 
   /// Copy this state no longer busy.
   OcptHomeState copyWithIdle() => copyWith(isBusy: false);
@@ -350,6 +384,7 @@ class OcptHomeState extends BlocStateForMixin<OcptHomeState>
     projectPackageImportReport,
     screenplayImportError,
     importedFolder,
+    broughtProjectPath,
     openDestination,
   ];
 }

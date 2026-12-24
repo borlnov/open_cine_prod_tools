@@ -205,6 +205,53 @@ void main() {
       await bloc.close();
     }, skip: olderFileFlowSkip);
 
+    group("brought onto a phone by an import", () {
+      late String filePath;
+      late OcptHomeBloc bloc;
+
+      setUp(() async {
+        final folder = Directory(p.join(tempDir.path, "My Movie"))..createSync();
+        filePath = p.join(folder.path, "My Movie.ocpt");
+        await createProjectAtPreviousFormat(filePath);
+        bloc = buildBloc();
+        bloc.add(
+          OcptHomeOpenProjectRequestedEvent(
+            filePath: filePath,
+            fileTypeLabel: "Project",
+            importedFolder: folder.path,
+          ),
+        );
+        await waitForState(bloc, (state) => state.pendingFileCompatibility != null);
+        bloc.add(const OcptHomeFileCompatibilityStatedEvent());
+        await waitForState(bloc, (state) => state.pendingFileCompatibility == null);
+      });
+
+      tearDown(() => bloc.close());
+
+      test("is taken back off it when the question is declined", () async {
+        bloc.add(const OcptHomeImportedFolderStatedEvent());
+        await waitForState(bloc, (state) => state.broughtProjectPath == null);
+
+        expect(Directory(p.dirname(filePath)).existsSync(), isFalse);
+        expect(tempDir.existsSync(), isTrue);
+      });
+
+      test("stays when the question is answered", () async {
+        bloc.add(
+          OcptHomeOpenProjectRequestedEvent(
+            filePath: filePath,
+            fileTypeLabel: "Project",
+            allowMigration: true,
+          ),
+        );
+        await waitForState(bloc, (state) => state.isBusy);
+        final state = await waitForState(bloc, (state) => !state.isBusy);
+
+        expect(projectsManager.currentProject?.path, filePath);
+        expect(state.broughtProjectPath, isNull);
+      });
+    });
+
     test("answering the question asked on the way to the settings opens the settings", () async {
       final filePath = p.join(tempDir.path, "movie.ocpt");
       await createProjectAtPreviousFormat(filePath);

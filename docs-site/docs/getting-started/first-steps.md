@@ -55,7 +55,9 @@ project is unpacked, a notice names the folder it was written to, and the projec
 
 On a phone or a tablet nothing is asked: the project is written in the application's own space, like
 every project there, and opens. **Open…** copies the file you pick into that same space, so your
-work goes into the copy and the file you picked stays as it was.
+work goes into the copy and the file you picked stays as it was. Picking the same file or package
+again makes a second project, unless the project is shared: the one already on the device then
+opens.
 
 ## Finding your way next
 

@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import 'dart:math' as math;
-
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:flutter/foundation.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
@@ -44,10 +42,13 @@ class OcptScriptImportService extends AbsOcptService {
   /// The bytes a zip file starts with.
   static const _zipSignature = [0x50, 0x4B, 0x03, 0x04];
 
+  /// The bytes a PDF file starts with.
+  static const _pdfSignature = [0x25, 0x50, 0x44, 0x46];
+
   /// The start of the root element of a Final Draft file.
   static const _finalDraftRootElement = "<FinalDraft";
 
-  /// How many of a file's first bytes tell its format.
+  /// How many of a file's first bytes are searched for [_finalDraftRootElement].
   static const _recognisedBytesCount = 4096;
 
   /// The reader converting a foreign screenplay file to Fountain.
@@ -121,27 +122,6 @@ class OcptScriptImportService extends AbsOcptService {
     return imported;
   }
 
-  /// Get the extension of the format [bytes] are written in, or null when they are none of
-  /// [importableExtensions].
-  ///
-  /// A `.celtx` is a zip and an `.fdx` names its own root element. A Fountain file is plain text
-  /// with nothing to know it by, so any other text is taken for one.
-  static String? _recognisedExtension(Uint8List bytes) {
-    if (bytes.length >= _zipSignature.length &&
-        listEquals(bytes.sublist(0, _zipSignature.length), _zipSignature)) {
-      return celtxFileExtension;
-    }
-
-    final start = bytes.sublist(0, math.min(bytes.length, _recognisedBytesCount));
-    // An .fdx may be written in UTF-16, which puts a null byte in each of these characters.
-    final startText = String.fromCharCodes(start.where((byte) => byte != 0));
-    if (startText.contains(_finalDraftRootElement)) {
-      return finalDraftFileExtension;
-    }
-
-    return start.contains(0) ? null : OcptFountainIoService.fountainFileExtension;
-  }
-
   /// Tell whether [fileName]'s extension names a plain Fountain file, the one format read without
   /// any
   /// conversion.
@@ -154,6 +134,31 @@ class OcptScriptImportService extends AbsOcptService {
     return fileName.substring(dotIndex + 1).toLowerCase() ==
         OcptFountainIoService.fountainFileExtension;
   }
+
+  /// Get the extension of the format [bytes] are written in, or null when they are none of
+  /// [importableExtensions].
+  ///
+  /// A `.celtx` is a zip and an `.fdx` names its own root element. A Fountain file is plain text
+  /// with nothing to know it by, so any other text is taken for one: what holds a null byte is not
+  /// text, and a PDF, which may hold none, is told by how it starts.
+  static String? _recognisedExtension(Uint8List bytes) {
+    if (_startsWith(bytes, _zipSignature)) {
+      return celtxFileExtension;
+    }
+    if (_startsWith(bytes, _pdfSignature) || bytes.contains(0)) {
+      return null;
+    }
+
+    final start = String.fromCharCodes(bytes.take(_recognisedBytesCount));
+
+    return start.contains(_finalDraftRootElement)
+        ? finalDraftFileExtension
+        : OcptFountainIoService.fountainFileExtension;
+  }
+
+  /// Tell whether [bytes] start with [signature].
+  static bool _startsWith(Uint8List bytes, List<int> signature) =>
+      bytes.length >= signature.length && listEquals(bytes.sublist(0, signature.length), signature);
 
   /// {@macro act_life_cycle.MixinWithLifeCycleDispose.disposeLifeCycle}
   ///

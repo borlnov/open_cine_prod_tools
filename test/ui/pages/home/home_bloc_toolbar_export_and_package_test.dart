@@ -32,6 +32,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_packa
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 import '../../../ocpt_result_expectations.dart';
 import 'home_bloc_test_doubles.dart';
@@ -508,6 +509,18 @@ void main() {
         );
       }
 
+      /// Create the project "Les Vagues" at [filePath], paired with a relay, and close it.
+      Future<void> createSharedProject(String filePath) async {
+        await projectsManager.createProject(name: "Les Vagues", filePath: filePath);
+        await projectsManager.closeCurrentProject().okOrFail;
+        sqlite3.open(filePath)
+          ..execute(
+            "INSERT INTO sync_pairings (project_id, relay_base_url) "
+            "VALUES ('shared-1', 'https://relay.example')",
+          )
+          ..dispose();
+      }
+
       const importRequest = OcptHomeImportProjectPackageRequestedEvent(
         packageFileTypeLabel: "Project package",
         destinationConfirmButtonText: "Import here",
@@ -621,7 +634,56 @@ void main() {
         final state = await waitForState(phone.bloc, (state) => !state.isBusy);
 
         expect(state.error, isNull);
-        expect(projectsManager.currentProject?.path, p.join(tempDir.path, "Les Vagues.ocpt"));
+        expect(
+          projectsManager.currentProject?.path,
+          p.join(tempDir.path, "Les Vagues", "Les Vagues.ocpt"),
+        );
+        expect(state.projectPackageNotice, isNull);
+
+        await phone.bloc.close();
+      });
+
+      test("a shared project already here opens from there when its file is picked", () async {
+        final herePath = p.join(tempDir.path, "Les Vagues.ocpt");
+        await createSharedProject(herePath);
+        final pickedFolder = Directory(p.join(tempDir.path, "cache"))..createSync();
+        final picked = File(herePath).copySync(p.join(pickedFolder.path, "Les Vagues.bin"));
+        final phone = buildPhoneBloc(_FakeFileSelectorManager(result: XFile(picked.path)));
+
+        phone.bloc.add(const OcptHomeOpenProjectRequestedEvent(fileTypeLabel: "Project"));
+        await waitForState(phone.bloc, (state) => state.isBusy);
+        final state = await waitForState(phone.bloc, (state) => !state.isBusy);
+
+        expect(projectsManager.currentProject?.path, herePath);
+        expect(state.projectPackageNotice?.kind, OcptProjectPackageNoticeKind.alreadyOnDevice);
+        expect(Directory(p.join(tempDir.path, "Les Vagues")).existsSync(), isFalse);
+
+        await phone.bloc.close();
+      });
+
+      test("a shared project already here opens from there when its package is picked", () async {
+        final herePath = p.join(tempDir.path, "Les Vagues.ocpt");
+        await createSharedProject(herePath);
+        final packagePath = p.join(tempDir.path, "movie.bin");
+        await projectsManager
+            .exportProjectPackage(
+              projectFilePath: herePath,
+              projectName: "Les Vagues",
+              packageFilePath: packagePath,
+            )
+            .okOrFail;
+        final phone = buildPhoneBloc(_FakeFileSelectorManager(result: XFile(packagePath)));
+
+        phone.bloc.add(importRequest);
+        final state = await waitForState(
+          phone.bloc,
+          (state) => projectsManager.currentProject != null && !state.isBusy,
+        );
+
+        expect(projectsManager.currentProject?.path, herePath);
+        expect(state.projectPackageImportReport, isNull);
+        expect(state.projectPackageNotice?.kind, OcptProjectPackageNoticeKind.alreadyOnDevice);
+        expect(Directory(p.join(tempDir.path, "Les Vagues")).existsSync(), isFalse);
 
         await phone.bloc.close();
       });
@@ -635,7 +697,7 @@ void main() {
         final state = await waitForState(phone.bloc, (state) => state.error != null);
 
         expect(state.error, OcptProjectStatus.corruptedFile);
-        expect(File(p.join(tempDir.path, "notes.ocpt")).existsSync(), isFalse);
+        expect(Directory(p.join(tempDir.path, "notes")).existsSync(), isFalse);
 
         await phone.bloc.close();
       });

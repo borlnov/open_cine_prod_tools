@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/models/ocpt_recent_project_model.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 /// Run the tests of [OcptProjectsManager.deleteProjectCopy].
 void main() {
@@ -21,11 +22,12 @@ void main() {
   late Directory tempDir;
   late OcptProjectsManager manager;
 
-  /// Build and start the manager under test, standing for a phone when [isMobile].
-  Future<void> startManager({required bool isMobile}) async {
+  /// Build and start the manager under test, standing for a phone when [isMobile], whose
+  /// app folder is [directory], or the test's own.
+  Future<void> startManager({required bool isMobile, Directory? directory}) async {
     await manager.disposeLifeCycle();
     manager = _TestProjectsManager(
-      directory: tempDir,
+      directory: directory ?? tempDir,
       propertiesManager: propertiesManager,
       appLanguageCode: () => "en",
       platformManager: _StubPlatformManager(isMobile: isMobile),
@@ -86,6 +88,39 @@ void main() {
 
     expect(File(path).existsSync(), isFalse);
     expect(other.existsSync(), isTrue);
+  });
+
+  test("on a phone, a project lying beside the others takes its own photos with it", () async {
+    await startManager(isMobile: true);
+    final path = p.join(tempDir.path, "Les Vagues.ocpt");
+    sqlite3.open(path)
+      ..execute("CREATE TABLE assets (path TEXT NOT NULL)")
+      ..execute(
+        "INSERT INTO assets (path) VALUES "
+        "('assets/mine/a.jpg'), ('photo.jpg'), ('assets/../b.jpg'), ('assets/c.jpg')",
+      )
+      ..dispose();
+    final mine = File(p.join(tempDir.path, "assets", "mine", "a.jpg"))..createSync(recursive: true);
+    final other = File(p.join(tempDir.path, "assets", "other", "a.jpg"))
+      ..createSync(recursive: true);
+
+    await manager.deleteProjectCopy(path);
+
+    expect(File(path).existsSync(), isFalse);
+    expect(mine.parent.existsSync(), isFalse);
+    expect(other.existsSync(), isTrue);
+  });
+
+  test("on a phone, the app's own folder stays once its last project is gone", () async {
+    final appFolder = Directory(p.join(tempDir.path, "app"))..createSync();
+    await startManager(isMobile: true, directory: appFolder);
+    final path = p.join(appFolder.path, "Seul.ocpt");
+    File(path).writeAsStringSync("project");
+
+    await manager.deleteProjectCopy(path);
+
+    expect(File(path).existsSync(), isFalse);
+    expect(appFolder.existsSync(), isTrue);
   });
 
   test("on a desktop, deletes the project files and keeps the person's own", () async {

@@ -18,10 +18,10 @@ extension OcptFileSelectorManagerExtension on FileSelectorManager {
   /// The dialog is handed both spellings of each extension (`jpg` and `JPG`), since some platforms
   /// build case-sensitive filters from them (a GTK `*.jpg` pattern would hide `P1050262.JPG`).
   ///
-  /// With [isExtensionReliable] false, no extension is refused and the caller tells from the content
-  /// what the picked file is. That is Android, where the picked file is a copy named after the type
-  /// its provider states: a file of the app's own, whose type no provider knows, comes back as a
-  /// `.bin`.
+  /// With [isExtensionReliable] false, no extension is refused and the caller tells from the
+  /// content what the picked file is. That is Android, where the picked file is a copy named after
+  /// the type its provider states: a file of the app's own, whose type no provider knows, comes
+  /// back as a `.bin`.
   ///
   /// A refused file answers an error status and logs a warning, as the manager's own strict check
   /// does; a cancelled dialog answers a success holding no file.

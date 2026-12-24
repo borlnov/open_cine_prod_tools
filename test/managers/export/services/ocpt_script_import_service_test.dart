@@ -179,6 +179,26 @@ void main() {
         expect(result.status, OcptScreenplayImportStatus.unreadableFile);
       });
 
+      test('refuses a PDF that holds no null byte', () {
+        final result = service.readScreenplay(
+          bytes: _bytesOf("%PDF-1.4 INT. OFFICE - DAY"),
+          fileName: "draft.pdf",
+          isExtensionReliable: false,
+        );
+
+        expect(result.status, OcptScreenplayImportStatus.unreadableFile);
+      });
+
+      test('refuses a binary file whose first null byte comes late', () {
+        final result = service.readScreenplay(
+          bytes: Uint8List.fromList([...List.filled(10000, 0x41), 0x00]),
+          fileName: "archive.bin",
+          isExtensionReliable: false,
+        );
+
+        expect(result.status, OcptScreenplayImportStatus.unreadableFile);
+      });
+
       test('still trusts an extension the app imports', () {
         final result = service.readScreenplay(
           bytes: _bytesOf("Anything"),

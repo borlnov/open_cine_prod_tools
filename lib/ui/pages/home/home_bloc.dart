@@ -336,7 +336,17 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
     final importedFolder = _exportManager.isMobile
         ? null
         : event.importedFolder ?? (event.allowMigration ? state.importedFolder : null);
-    emitter(state.copyWithOpening(importedFolder: importedFolder, destination: destination));
+    // There it is the project itself which is remembered, to be taken back if it does not open.
+    final broughtProjectPath = event.importedFolder != null && _exportManager.isMobile
+        ? event.filePath
+        : (event.allowMigration ? state.broughtProjectPath : null);
+    emitter(
+      state.copyWithOpening(
+        importedFolder: importedFolder,
+        broughtProjectPath: broughtProjectPath,
+        destination: destination,
+      ),
+    );
 
     final filePath = event.filePath ?? await _pickProjectFile(event.fileTypeLabel, emitter);
     if (filePath == null) {
@@ -352,6 +362,7 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
       allowMigration: event.allowMigration,
     );
     if (!result.status.isSuccess) {
+      await _takeBackBroughtProject(emitter);
       emitter(state.copyWithFailure(error: result.status));
       return;
     }
@@ -366,7 +377,8 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
   ///
   /// On a phone or a tablet, the picked file is a copy in the app's cache whose extension the
   /// platform may have changed. A file this build can open is first copied into the app's own
-  /// folder ([OcptProjectsManager.copyIntoNewProjectsDirectory]); one it refuses is not.
+  /// folder ([OcptProjectsManager.copyIntoNewProjectsDirectory]); one it refuses is not, and a
+  /// shared project the device already has opens from there instead of being copied.
   Future<String?> _pickProjectFile(String fileTypeLabel, Emitter<OcptHomeState> emitter) async {
     final isMobile = _exportManager.isMobile;
     final selection = await _fileSelectorManager.openSelectorIgnoringCase(
@@ -398,18 +410,87 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
         return null;
       case OcptProjectFileVerdict.current:
       case OcptProjectFileVerdict.older:
-        try {
-          return await _projectsManager.copyIntoNewProjectsDirectory(pickedPath);
-        } catch (error, stackTrace) {
-          _logger.e(
-            "The picked project file can't be copied into the app's own folder: "
-            "${error.runtimeType}",
-            null,
-            stackTrace,
-          );
-          emitter(state.copyWithFailure(error: OcptProjectStatus.ioError));
-          return null;
+        final existingPath = await _sameSharedProjectPath(pickedPath);
+        if (existingPath != null) {
+          emitter(state.copyWithAlreadyOnDevice());
+          return existingPath;
         }
+
+        final copyPath = await _copyOntoDevice(pickedPath);
+        emitter(
+          copyPath == null
+              ? state.copyWithFailure(error: OcptProjectStatus.ioError)
+              : state.copyWithBroughtProject(path: copyPath),
+        );
+
+        return copyPath;
+    }
+  }
+
+  /// Copy the picked project file at [pickedPath] into the app's own folder, and get the path of
+  /// the copy, or null when that failed, which is logged.
+  Future<String?> _copyOntoDevice(String pickedPath) async {
+    String? copyPath;
+    try {
+      copyPath = await _projectsManager.copyIntoNewProjectsDirectory(pickedPath);
+    } catch (error, stackTrace) {
+      _logger.e(
+        "The picked project file can't be copied into the app's own folder: ${error.runtimeType}",
+        null,
+        stackTrace,
+      );
+    }
+
+    return copyPath;
+  }
+
+  /// Get the path of the recent project which is the very shared project the file at [filePath]
+  /// holds, or null when that project is not shared or not on this device.
+  ///
+  /// Two copies of one shared project must not live on one device: both would number their edits
+  /// under its one identity, and the other devices could not tell them apart.
+  Future<String?> _sameSharedProjectPath(String filePath) async {
+    final relayProjectId = _syncManager
+        .probeProjectSharing(projectFilePath: filePath)
+        .relayProjectId;
+    if (relayProjectId == null) {
+      return null;
+    }
+
+    final recentProjects = await _propertiesManager.recentProjects.loadOrNull() ?? const [];
+    for (final recentProject in recentProjects) {
+      final probe = _syncManager.probeProjectSharing(projectFilePath: recentProject.path);
+      if (probe.relayProjectId == relayProjectId) {
+        return recentProject.path;
+      }
+    }
+
+    return null;
+  }
+
+  /// Take the project an open or an import has just brought onto this phone or tablet back off it,
+  /// if there is one: it is not going to be opened (see [OcptHomeState.broughtProjectPath]).
+  Future<void> _takeBackBroughtProject(Emitter<OcptHomeState> emitter) async {
+    final path = state.broughtProjectPath;
+    if (path == null) {
+      return;
+    }
+
+    await _deleteUnopenedProject(path);
+    emitter(state.copyWithBroughtProjectForgotten());
+  }
+
+  /// Delete the project at [path], which was brought onto the device and never opened, logging a
+  /// failure rather than raising it.
+  Future<void> _deleteUnopenedProject(String path) async {
+    try {
+      await _projectsManager.deleteProjectCopy(path);
+    } catch (error, stackTrace) {
+      _logger.w(
+        "A project that was not opened can't be taken off the device: ${error.runtimeType}",
+        null,
+        stackTrace,
+      );
     }
   }
 
@@ -481,11 +562,12 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
   }
 
   /// State the folder an import landed in, once the dialog that stood between it and the user has
-  /// closed.
+  /// closed without the project being opened; on a phone or a tablet, take that project back.
   Future<void> _onImportedFolderStated(
     OcptHomeImportedFolderStatedEvent event,
     Emitter<OcptHomeState> emitter,
   ) async {
+    await _takeBackBroughtProject(emitter);
     emitter(state.copyWithImportedFolderStated());
   }
 
@@ -604,11 +686,15 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
   /// the picked file, which the platform may have changed, is not looked at there either: a file
   /// that is no package is refused for its content.
   ///
+  /// A shared project the device already has is not brought a second time: the package just
+  /// unpacked is dropped, and the one already there opens.
+  ///
   /// A cancelled open dialog or a cancelled folder picker are both silent no-ops, exactly as every
-  /// other import/export of this app treats one; a selection that failed is stated. **This does not open the project it unpacks, and
-  /// does not navigate anywhere** — see [OcptHomeImportProjectPackageRequestedEvent]'s own doc
-  /// comment for why: the page is what finishes the landing, once it has stated the skipped files
-  /// (if any) from the report this raises.
+  /// other import/export of this app treats one; a selection that failed is stated. **This does not
+  /// open the project it unpacks, and does not navigate anywhere** — see
+  /// [OcptHomeImportProjectPackageRequestedEvent]'s own doc comment for why: the page is what
+  /// finishes the landing, once it has stated the skipped files (if any) from the report this
+  /// raises.
   Future<void> _onImportProjectPackageRequested(
     OcptHomeImportProjectPackageRequestedEvent event,
     Emitter<OcptHomeState> emitter,
@@ -657,6 +743,19 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
     final report = result.value;
     if (!result.status.isSuccess || report == null) {
       emitter(state.copyWithProjectPackageImportFailed(projectPackageImportError: result.status));
+      return;
+    }
+
+    final existingPath = isMobile ? await _sameSharedProjectPath(report.projectFilePath) : null;
+    if (existingPath != null) {
+      await _deleteUnopenedProject(report.projectFilePath);
+      emitter(state.copyWithIdle().copyWithAlreadyOnDevice());
+      add(
+        OcptHomeOpenProjectRequestedEvent(
+          filePath: existingPath,
+          fileTypeLabel: event.packageFileTypeLabel,
+        ),
+      );
       return;
     }
 
