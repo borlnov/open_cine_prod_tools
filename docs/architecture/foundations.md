@@ -645,8 +645,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   legend and a row's menu are no choice and leave it open. A mode whose list is its home screen says
   so (`isLeftPanelFirst`, the resources mode alone) and whether its centre has something to show
   (`isCentreEmpty`): on entering a phone width with an empty centre the drawer is open from the first
-  frame, it opens again each time the centre empties, and it closes when the centre fills by another
-  way than a choice in it.
+  frame, it opens again each time the centre empties (once the right drawer closes, when that one is
+  open) and it closes when the centre fills by another way than a choice in it.
 - Below the compact width the system back closes one level before it leaves the project, through the
   shell's own `PopScope`: the right drawer, then the left one; on a phone with `isLeftPanelFirst` the
   list is the last level, so back returns to it from the centre and leaves from it. Above the

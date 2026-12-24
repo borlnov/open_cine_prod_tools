@@ -85,7 +85,17 @@ class _ModeHarnessState extends State<_ModeHarness> {
               ],
             ),
           ),
-    rightPanel: _isRightOpen ? const Text("right panel") : null,
+    rightPanel: !_isRightOpen
+        ? null
+        : Column(
+            children: [
+              const Text("right panel"),
+              TextButton(
+                onPressed: () => setState(() => _isRightOpen = false),
+                child: const Text("shut the inspector"),
+              ),
+            ],
+          ),
     dockLayoutController: _controller,
     centre: Column(
       children: [
@@ -277,6 +287,56 @@ void main() {
 
       expect(find.text("left panel"), findsOneWidget);
       expect(find.text("right panel"), findsNothing);
+    });
+  });
+
+  group("a right drawer opened over the list of a list-first mode", () {
+    /// Open the right drawer from the toolbar.
+    Future<void> toggleRight(WidgetTester tester) =>
+        tap(tester, find.byTooltip(trOf(tester).workspaceToggleRightDockTooltip));
+
+    for (final (exit, close) in <(String, Future<void> Function(WidgetTester))>[
+      ("the system back", back),
+      ("the toolbar toggle", toggleRight),
+      ("the mode", (tester) => tap(tester, find.text("shut the inspector"))),
+    ]) {
+      testWidgets("gives the list back when $exit closes it on an empty centre", (tester) async {
+        await mount(tester, isListFirst: true);
+        await toggleRight(tester);
+        expect(find.text("right panel"), findsOneWidget);
+        expect(find.text("left panel"), findsNothing);
+
+        await close(tester);
+
+        expect(find.text("right panel"), findsNothing);
+        expect(find.text("left panel"), findsOneWidget);
+        expect(find.text("left open"), findsOneWidget);
+      });
+    }
+
+    testWidgets("leaves the column of the list to come back once the window is wide", (
+      tester,
+    ) async {
+      await mount(tester, isListFirst: true);
+      await toggleRight(tester);
+
+      tester.view.physicalSize = const Size(1200, 900);
+      await tester.pumpAndSettle();
+
+      expect(find.text("left panel"), findsOneWidget);
+      expect(find.text("right panel"), findsOneWidget);
+    });
+
+    testWidgets("stays when the centre empties, the list showing after it", (tester) async {
+      await mount(tester, isListFirst: true, startsChosen: true);
+      await toggleRight(tester);
+      tester.widget<TextButton>(find.widgetWithText(TextButton, "delete")).onPressed!();
+      await tester.pumpAndSettle();
+      expect(find.text("right panel"), findsOneWidget);
+
+      await back(tester);
+
+      expect(find.text("left panel"), findsOneWidget);
     });
   });
 

@@ -156,7 +156,8 @@ class OcptWorkspaceShell extends StatefulWidget {
   /// Whether the left dock is open, driving its toolbar toggle's selected state.
   ///
   /// Below [ocptCompactWidthBreakpoint], which drawer (if any) is visible is this shell's own local
-  /// state, since both drawers start closed there regardless of this flag: a flag that is on with
+  /// state, since both drawers start closed there regardless of this flag, but for the list of a
+  /// list-first mode on a phone ([isLeftPanelFirst]): a flag that is on with
   /// no drawer showing is turned off through [onLeftDockHiddenByWidth] (or [onToggleLeftDock] when
   /// that is null), and turned back on through [onLeftDockRestoredByWidth] (or the toggle) once the
   /// layout is wide again (see the class doc comment).
@@ -322,7 +323,7 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
   /// it, honouring those mode-owned flags for visibility would mean a mode that defaults to open
   /// (most do) covers the whole centre with a drawer the moment it mounts on a phone — so
   /// visibility is driven from here instead, starting closed regardless of what the mode's own
-  /// flags say. A fresh mode mount (a mode switch, an episode switch) creates a fresh [State] and
+  /// flags say, but for the list of a list-first mode on a phone (see [_uncoverList]). A fresh mode mount (a mode switch, an episode switch) creates a fresh [State] and
   /// so a fresh `none`, which is what "starts closed" means in practice — there is no reset to
   /// write by hand.
   OcptWorkspaceDrawerSide _compactDrawer = OcptWorkspaceDrawerSide.none;
@@ -401,13 +402,17 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
         !widget.isRightDockOpen &&
         _compactDrawer == OcptWorkspaceDrawerSide.right) {
       _compactDrawer = OcptWorkspaceDrawerSide.none;
+      _uncoverList();
     }
 
     // A list-first mode shows its list when the centre empties, and leaves it when the centre gets
-    // something to show by another way than a choice in the list.
+    // something to show by another way than a choice in the list. An open right drawer stays: the
+    // list shows once it closes.
     if (_isListHome && oldWidget.isCentreEmpty != widget.isCentreEmpty) {
       if (widget.isCentreEmpty) {
-        _owe();
+        if (_compactDrawer != OcptWorkspaceDrawerSide.right) {
+          _owe();
+        }
       } else {
         _isListOwed = false;
         if (_compactDrawer == OcptWorkspaceDrawerSide.left) {
@@ -439,12 +444,8 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
         _compactDrawer = OcptWorkspaceDrawerSide.none;
       }
       // Set here rather than after the frame, so that the very first one already shows the list.
-      if (isEnteringPhone &&
-          _isListHome &&
-          widget.isCentreEmpty &&
-          _compactDrawer == OcptWorkspaceDrawerSide.none) {
-        _compactDrawer = OcptWorkspaceDrawerSide.left;
-        _owe();
+      if (isEnteringPhone) {
+        _uncoverList();
       }
       _scheduleDockSync();
 
@@ -510,6 +511,18 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
       _toggleCompactDrawer(OcptWorkspaceDrawerSide.left);
     } else {
       _closeCompactDrawer();
+    }
+  }
+
+  /// Show the list of a list-first mode when no drawer is open over an empty centre, which would
+  /// otherwise be all there is to see.
+  ///
+  /// The drawer is set at once, so that the frame being built already shows the list, and the dock
+  /// flag of the mode follows after the frame.
+  void _uncoverList() {
+    if (_isListHome && widget.isCentreEmpty && _compactDrawer == OcptWorkspaceDrawerSide.none) {
+      _compactDrawer = OcptWorkspaceDrawerSide.left;
+      _owe();
     }
   }
 
@@ -668,9 +681,15 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
     final replaced = _compactDrawer;
     setState(() => _compactDrawer = side);
     // The side the drawer replaces is closed as it would be by its scrim: its dock flag follows,
-    // or the mode's next opening of that dock would be a change of nothing.
+    // or the mode's next opening of that dock would be a change of nothing. The list of a
+    // list-first mode is only covered, not closed: its column comes back on a wide layout.
     if (replaced == OcptWorkspaceDrawerSide.left && widget.isLeftDockOpen) {
-      widget.onToggleLeftDock?.call();
+      if (_isListHome) {
+        _sidesToRestore.add(OcptWorkspaceDrawerSide.left);
+        _dockHiddenByWidth(OcptWorkspaceDrawerSide.left)?.call();
+      } else {
+        widget.onToggleLeftDock?.call();
+      }
     } else if (replaced == OcptWorkspaceDrawerSide.right && widget.isRightDockOpen) {
       widget.onToggleRightDock?.call();
     }
@@ -687,9 +706,16 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
   /// A mode reads its dock flags above the breakpoint and opens a dock by turning its flag on, so
   /// the flag has to follow the drawer: left open, the flag would make the mode's next opening a
   /// change of nothing, and a window widened afterwards would show a dock the user had closed.
+  ///
+  /// Closing the right drawer of a list-first mode over an empty centre shows the list.
   void _closeCompactDrawer() {
     final side = _compactDrawer;
-    setState(() => _compactDrawer = OcptWorkspaceDrawerSide.none);
+    setState(() {
+      _compactDrawer = OcptWorkspaceDrawerSide.none;
+      if (side == OcptWorkspaceDrawerSide.right) {
+        _uncoverList();
+      }
+    });
 
     if (side == OcptWorkspaceDrawerSide.left && widget.isLeftDockOpen) {
       widget.onToggleLeftDock?.call();

@@ -45,6 +45,33 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets("stays on its list through a change of tab and a search", (tester) async {
+    await harness.seedPerson("Alice");
+    await harness.mount(tester, size: phone);
+    final tr = harness.trOf(tester);
+
+    await harness.openTab(tester, tr.resourcesTabRoles);
+    expect(list, findsOneWidget);
+
+    await harness.openTab(tester, tr.resourcesTabPeople);
+    await harness.tap(tester, find.byTooltip(tr.resourcesToggleSearchTooltip));
+    await harness.type(tester, harness.inList(harness.editableFields()).first, "ali");
+
+    expect(list, findsOneWidget);
+    expect(harness.inList(find.text("Alice")), findsOneWidget);
+  });
+
+  testWidgets("gives its list back once the versions are closed", (tester) async {
+    await harness.seedPerson("Alice");
+    await harness.mount(tester, size: phone);
+    await harness.openVersions(tester);
+    expect(list, findsNothing);
+
+    await back(tester);
+
+    expect(list, findsOneWidget);
+  });
+
   testWidgets("shows the sheet of a record created from the list", (tester) async {
     await harness.mount(tester, size: phone);
     final tr = harness.trOf(tester);

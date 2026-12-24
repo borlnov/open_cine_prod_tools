@@ -8,7 +8,8 @@
 /// exclusive *by construction* — there is no state this enum can hold in which both sides are
 /// open at once.
 enum OcptWorkspaceDrawerSide {
-  /// Neither drawer is open — the starting state every time a mode mounts at a compact width.
+  /// Neither drawer is open — the starting state every time a mode mounts at a compact width, but
+  /// for a mode that opens on its list on a phone.
   none,
 
   /// The left drawer is open.
