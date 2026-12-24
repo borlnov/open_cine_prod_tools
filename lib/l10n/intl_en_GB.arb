@@ -1426,6 +1426,12 @@
       }
     }
   },
+  "homeProjectAlreadyOnDevice": "This shared project is already on this device: it is the one that opens, and the file you picked is left aside.",
+  "@homeProjectAlreadyOnDevice": {
+    "description": "Notice shown on a phone or a tablet when the picked project file or package holds a shared project the device already has",
+    "context": "Shown on the home page as the project already there opens",
+    "type": "text"
+  },
   "homeImportFileTypeLabel": "Screenplay",
   "@homeImportFileTypeLabel": {
     "description": "Label of the screenplay file types shown in the native open-file dialog",

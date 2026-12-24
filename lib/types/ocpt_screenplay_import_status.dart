@@ -15,10 +15,8 @@ enum OcptScreenplayImportStatus with MixinResultStatus {
   /// The file was picked and read: its Fountain text is the result's value.
   ok(isSuccess: true, canBeRetried: false),
 
-  /// The user cancelled the open dialog, or the selection failed.
-  ///
-  /// A silent no-op for every caller: the OS dialog itself already reported a failed selection, and
-  /// a cancellation is not something to state back to the user.
+  /// The user cancelled the open dialog: a silent no-op for every caller, a cancellation not being
+  /// something to state back to the user.
   cancelled(isSuccess: false, canBeRetried: false),
 
   /// The picked file could not be read as a screenplay at all: it is not the format its extension
@@ -26,7 +24,8 @@ enum OcptScreenplayImportStatus with MixinResultStatus {
   /// another file is all it takes.
   unreadableFile(isSuccess: false, canBeRetried: true),
 
-  /// The picked file's bytes could not be read (it went away, a permission denied it).
+  /// The selection itself failed, or the picked file's bytes could not be read (it went away, a
+  /// permission denied it).
   ioError(isSuccess: false, canBeRetried: true);
 
   /// {@macro act_dart_result.MixinResultStatus.isSuccess}

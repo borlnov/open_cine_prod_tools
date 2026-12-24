@@ -49,6 +49,12 @@ vous choisissez. Si le dossier choisi porte déjà le nom du projet et qu'il est
 dépaqueté directement, au lieu d'un second dossier du même nom. Une fois le projet dépaqueté, une
 notification indique le dossier où il a été écrit, puis le projet s'ouvre.
 
+Sur un téléphone ou une tablette, rien n'est demandé : le projet est écrit dans l'espace propre à
+l'application, comme tous ceux de l'appareil, puis s'ouvre. **Ouvrir…** copie le fichier choisi
+dans ce même espace : votre travail va dans la copie, et le fichier choisi reste tel quel. Choisir
+une seconde fois le même fichier ou le même paquet crée un second projet, sauf si le projet est
+partagé : c'est alors celui déjà présent sur l'appareil qui s'ouvre.
+
 ## Se repérer ensuite
 
 L'espace de travail est le même cadre autour de tous les outils. La page

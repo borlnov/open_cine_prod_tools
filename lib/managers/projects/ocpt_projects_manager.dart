@@ -19,6 +19,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_project_name.dart';
 import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_project_settings.dart';
+import 'package:open_cine_prod_tools/managers/projects/ocpt_project_device_copy_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_project_episode_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_project_move_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_project_open_ops.dart';
@@ -128,10 +129,6 @@ class OcptProjectsManager extends AbsWithLifeCycle
   /// The name of the folder created inside the platform's documents directory to hold projects
   /// created/saved without the user picking a different location.
   static const _defaultProjectsDirectoryName = "OpenCineProdTools";
-
-  /// The suffixes of a project's own file and of those SQLite keeps beside it while it is open or
-  /// after a crash: the write-ahead log, its shared memory and the rollback journal.
-  static const _sqliteFileSuffixes = ["", "-wal", "-shm", "-journal"];
 
   /// The app version stamped into newly created and migrated projects' `project_info` (see
   /// [createProject] and `_gateOnFileFormat`).
@@ -460,17 +457,25 @@ class OcptProjectsManager extends AbsWithLifeCycle
     exists: (path) => File(path).existsSync(),
   );
 
+  /// Copy the project file at [filePath] into a folder of its own inside [newProjectsDirectory],
+  /// and get the path of the copy (see [OcptProjectDeviceCopyOps.copyInto]).
+  ///
+  /// On a phone or a tablet a picked file is only a copy in the app's cache, which the system may
+  /// empty at any time: a project opened from there would be lost with it. Raises what `dart:io`
+  /// raises, like this manager's other directory methods.
+  Future<String> copyIntoNewProjectsDirectory(String filePath) async =>
+      OcptProjectDeviceCopyOps.copyInto(
+        filePath: filePath,
+        parentPath: (await newProjectsDirectory()).path,
+        logger: _logger,
+      );
+
   /// Delete the copy of the project at [projectFilePath] from this device, and its place in the
   /// recent projects.
   ///
-  /// On a phone or a tablet the folder its `.ocpt` sits in goes with it: it lies in the app's own
-  /// documents directory, where a join or an import created it for the project alone. On a desktop
-  /// the person chose that folder and may keep their own files in it, so only the project file and
-  /// the files SQLite keeps beside it are deleted, and the folder only when nothing is left in it.
-  ///
-  /// A file or folder already gone is a normal state, not an error. The project is closed first
-  /// when it is the open one. Raises what `dart:io` raises, like this manager's other directory
-  /// methods.
+  /// What goes with it depends on where it lies (see [OcptProjectDeviceCopyOps.delete]). A file or
+  /// folder already gone is a normal state, not an error. The project is closed first when it is
+  /// the open one. Raises what `dart:io` raises, like this manager's other directory methods.
   Future<void> deleteProjectCopy(String projectFilePath) async {
     if (currentProject?.path == projectFilePath) {
       final closed = await closeCurrentProject();
@@ -479,23 +484,11 @@ class OcptProjectsManager extends AbsWithLifeCycle
       }
     }
 
-    final directory = Directory(p.dirname(projectFilePath));
-    if (_platformManager.isMobile) {
-      if (directory.existsSync()) {
-        await directory.delete(recursive: true);
-      }
-    } else {
-      for (final suffix in _sqliteFileSuffixes) {
-        final file = File("$projectFilePath$suffix");
-        if (file.existsSync()) {
-          await file.delete();
-        }
-      }
-      if (directory.existsSync() && directory.listSync().isEmpty) {
-        await directory.delete();
-      }
-    }
-
+    await OcptProjectDeviceCopyOps.delete(
+      projectFilePath,
+      mobileProjectsPath: _platformManager.isMobile ? (await newProjectsDirectory()).path : null,
+      logger: _logger,
+    );
     await _propertiesManager.removeRecentProject(projectFilePath);
   }
 
@@ -894,12 +887,19 @@ class OcptProjectsManager extends AbsWithLifeCycle
   /// project file does: [probeProjectFile] then [openProject], which is what states a migration
   /// for a package built by an older build rather than one silently happening as a side effect of
   /// importing it.
+  ///
+  /// A folder of the project's name already there refuses the import, or with [numberIfTaken] has
+  /// it land in a numbered folder beside it.
   Future<ResultWithStatus<OcptProjectPackageStatus, OcptProjectPackageImportReport>>
-  importProjectPackage({required String packageFilePath, required String parentDirectoryPath}) =>
-      projectPackageService.readPackage(
-        packageFilePath: packageFilePath,
-        parentDirectoryPath: parentDirectoryPath,
-      );
+  importProjectPackage({
+    required String packageFilePath,
+    required String parentDirectoryPath,
+    bool numberIfTaken = false,
+  }) => projectPackageService.readPackage(
+    packageFilePath: packageFilePath,
+    parentDirectoryPath: parentDirectoryPath,
+    numberIfTaken: numberIfTaken,
+  );
 
   /// Close the [currentProject], disposing its database handle. Does nothing if no project is
   /// open.

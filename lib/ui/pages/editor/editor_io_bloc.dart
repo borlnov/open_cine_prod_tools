@@ -209,9 +209,8 @@ class OcptEditorIoBloc extends AbsOcptViewBloc<OcptEditorIoState, OcptEditorStat
     final result = await _exportManager.pickAndReadScreenplay(fileTypeLabel: event.fileTypeLabel);
     final imported = result.value;
     if (!result.status.isSuccess || imported == null) {
-      // A cancelled dialog, or a selection that failed, is a silent no-op: the OS dialog itself
-      // already reported the latter. A file that could not be read is the one outcome worth
-      // stating, and it leaves the screenplay on screen exactly as it was.
+      // A cancelled dialog is a silent no-op. A file that could not be picked or read is stated,
+      // and it leaves the screenplay on screen exactly as it was.
       if (result.status != OcptScreenplayImportStatus.cancelled) {
         emitter(
           state.copyWithIoNotice(

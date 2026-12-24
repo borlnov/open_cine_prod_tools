@@ -22,7 +22,9 @@ import 'package:open_cine_prod_tools/models/ocpt_project_package_target.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_project_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
+import 'package:open_cine_prod_tools/types/ocpt_screenplay_import_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/home/home_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/home/home_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/home/home_state.dart';
@@ -30,6 +32,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_packa
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 import '../../../ocpt_result_expectations.dart';
 import 'home_bloc_test_doubles.dart';
@@ -40,11 +43,14 @@ class _FakeFileSelectorManager extends FileSelectorManager {
   /// The file [openSelector] returns, or null to simulate a cancelled dialog.
   final XFile? result;
 
+  /// Whether [openSelector] fails instead of answering.
+  final bool isFailing;
+
   /// The extensions of the last [openSelector] call.
   List<String>? lastAllowedExtensions;
 
   /// Class constructor
-  _FakeFileSelectorManager({this.result});
+  _FakeFileSelectorManager({this.result, this.isFailing = false});
 
   /// Remember the allowed extensions, and answer with the canned file.
   @override
@@ -54,6 +60,10 @@ class _FakeFileSelectorManager extends FileSelectorManager {
     bool strictOnExtensions = true,
   }) async {
     lastAllowedExtensions = allowedExtensions;
+    if (isFailing) {
+      return const ResultWithBoolStatus(status: BoolResultStatus.error);
+    }
+
     // A cancelled native dialog reports success with no file, never a failure status — mirroring
     // FileSelectorManager.openSelector's own real behaviour.
     return ResultWithBoolStatus<XFile>(status: BoolResultStatus.success, value: result);
@@ -453,6 +463,256 @@ void main() {
       expect(importsParent.listSync(), isEmpty);
 
       await bloc.close();
+    });
+
+    test("a selection that failed is stated", () async {
+      final bloc = buildBloc(
+        fileSelectorManager: _FakeFileSelectorManager(isFailing: true),
+        exportManager: OcptExportManager(
+          fileSelectorManager: FileSelectorManager(),
+          saveLocationService: RecordingSaveLocationService(directoryAnswer: importsParent.path),
+        ),
+      );
+
+      bloc.add(
+        const OcptHomeImportProjectPackageRequestedEvent(
+          packageFileTypeLabel: "Project package",
+          destinationConfirmButtonText: "Import here",
+        ),
+      );
+
+      final state = await waitForState(bloc, (state) => state.projectPackageImportError != null);
+
+      expect(state.projectPackageImportError, OcptProjectPackageStatus.unreadableArchive);
+      expect(state.isBusy, isFalse);
+
+      await bloc.close();
+    });
+
+    group("on a phone", () {
+      /// Build a bloc standing for a phone, whose folder picker must never be reached.
+      ({OcptHomeBloc bloc, RecordingSaveLocationService saveLocationService}) buildPhoneBloc(
+        FileSelectorManager fileSelectorManager,
+      ) {
+        final saveLocationService = RecordingSaveLocationService();
+
+        return (
+          bloc: buildBloc(
+            fileSelectorManager: fileSelectorManager,
+            exportManager: OcptExportManager(
+              fileSelectorManager: fileSelectorManager,
+              platformManager: StubPlatformManager(isMobile: true),
+              saveLocationService: saveLocationService,
+            ),
+          ),
+          saveLocationService: saveLocationService,
+        );
+      }
+
+      /// Create the project "Les Vagues" at [filePath], paired with a relay, and close it.
+      Future<void> createSharedProject(String filePath) async {
+        await projectsManager.createProject(name: "Les Vagues", filePath: filePath);
+        await projectsManager.closeCurrentProject().okOrFail;
+        sqlite3.open(filePath)
+          ..execute(
+            "INSERT INTO sync_pairings (project_id, relay_base_url) "
+            "VALUES ('shared-1', 'https://relay.example')",
+          )
+          ..dispose();
+      }
+
+      const importRequest = OcptHomeImportProjectPackageRequestedEvent(
+        packageFileTypeLabel: "Project package",
+        destinationConfirmButtonText: "Import here",
+      );
+
+      test("a package Android renamed lands in the app's own folder, no folder asked", () async {
+        final packagePath = await exportedPackage(p.join(tempDir.path, "movie.bin"));
+        final phone = buildPhoneBloc(_FakeFileSelectorManager(result: XFile(packagePath)));
+
+        phone.bloc.add(importRequest);
+
+        final state = await waitForState(
+          phone.bloc,
+          (state) => state.projectPackageImportReport != null,
+        );
+
+        expect(phone.saveLocationService.lastDirectoryConfirmButtonText, isNull);
+        expect(
+          state.projectPackageImportReport!.projectFilePath,
+          p.join(tempDir.path, "Les Vagues", "Les Vagues.ocpt"),
+        );
+
+        await phone.bloc.close();
+      });
+
+      test("a package whose folder is taken lands in a numbered one", () async {
+        final packagePath = await exportedPackage(p.join(tempDir.path, "movie.bin"));
+        Directory(p.join(tempDir.path, "Les Vagues")).createSync();
+        final phone = buildPhoneBloc(_FakeFileSelectorManager(result: XFile(packagePath)));
+
+        phone.bloc.add(importRequest);
+
+        final state = await waitForState(
+          phone.bloc,
+          (state) => state.projectPackageImportReport != null,
+        );
+
+        expect(
+          p.dirname(state.projectPackageImportReport!.projectFilePath),
+          p.join(tempDir.path, "Les Vagues (2)"),
+        );
+
+        await phone.bloc.close();
+      });
+
+      test("a file that is no package is stated", () async {
+        final picked = File(p.join(tempDir.path, "notes.txt"))..writeAsStringSync("notes");
+        final phone = buildPhoneBloc(_FakeFileSelectorManager(result: XFile(picked.path)));
+
+        phone.bloc.add(importRequest);
+
+        final state = await waitForState(
+          phone.bloc,
+          (state) => state.projectPackageImportError != null,
+        );
+
+        expect(state.projectPackageImportError, OcptProjectPackageStatus.unreadableArchive);
+
+        await phone.bloc.close();
+      });
+
+      test("a screenplay Android renamed is imported into a new project", () async {
+        final picked = File(p.join(tempDir.path, "draft.bin"))
+          ..writeAsStringSync("INT. OFFICE - DAY\n\nShe waits.\n");
+        final phone = buildPhoneBloc(_FakeFileSelectorManager(result: XFile(picked.path)));
+
+        phone.bloc.add(
+          const OcptHomeImportScreenplayRequestedEvent(
+            screenplayFileTypeLabel: "Screenplay",
+            projectFileTypeLabel: "Project",
+          ),
+        );
+        await waitForState(phone.bloc, (state) => state.isBusy);
+        final state = await waitForState(phone.bloc, (state) => !state.isBusy);
+
+        expect(state.screenplayImportError, isNull);
+        expect(projectsManager.currentProject?.path, p.join(tempDir.path, "draft.ocpt"));
+
+        await phone.bloc.close();
+      });
+
+      test("a screenplay selection that failed is stated", () async {
+        final phone = buildPhoneBloc(_FakeFileSelectorManager(isFailing: true));
+
+        phone.bloc.add(
+          const OcptHomeImportScreenplayRequestedEvent(
+            screenplayFileTypeLabel: "Screenplay",
+            projectFileTypeLabel: "Project",
+          ),
+        );
+
+        final state = await waitForState(
+          phone.bloc,
+          (state) => state.screenplayImportError != null,
+        );
+
+        expect(state.screenplayImportError, OcptScreenplayImportStatus.ioError);
+
+        await phone.bloc.close();
+      });
+
+      test("a project file picked is copied into the app's own folder, then opened", () async {
+        final pickedFolder = Directory(p.join(tempDir.path, "cache"))..createSync();
+        final pickedPath = p.join(pickedFolder.path, "Les Vagues.bin");
+        await projectsManager.createProject(name: "Les Vagues", filePath: pickedPath);
+        await projectsManager.closeCurrentProject().okOrFail;
+        final phone = buildPhoneBloc(_FakeFileSelectorManager(result: XFile(pickedPath)));
+
+        phone.bloc.add(const OcptHomeOpenProjectRequestedEvent(fileTypeLabel: "Project"));
+        await waitForState(phone.bloc, (state) => state.isBusy);
+        final state = await waitForState(phone.bloc, (state) => !state.isBusy);
+
+        expect(state.error, isNull);
+        expect(
+          projectsManager.currentProject?.path,
+          p.join(tempDir.path, "Les Vagues", "Les Vagues.ocpt"),
+        );
+        expect(state.projectPackageNotice, isNull);
+
+        await phone.bloc.close();
+      });
+
+      test("a shared project already here opens from there when its file is picked", () async {
+        final herePath = p.join(tempDir.path, "Les Vagues.ocpt");
+        await createSharedProject(herePath);
+        final pickedFolder = Directory(p.join(tempDir.path, "cache"))..createSync();
+        final picked = File(herePath).copySync(p.join(pickedFolder.path, "Les Vagues.bin"));
+        final phone = buildPhoneBloc(_FakeFileSelectorManager(result: XFile(picked.path)));
+
+        phone.bloc.add(const OcptHomeOpenProjectRequestedEvent(fileTypeLabel: "Project"));
+        await waitForState(phone.bloc, (state) => state.isBusy);
+        final state = await waitForState(phone.bloc, (state) => !state.isBusy);
+
+        expect(projectsManager.currentProject?.path, herePath);
+        expect(state.projectPackageNotice?.kind, OcptProjectPackageNoticeKind.alreadyOnDevice);
+        expect(Directory(p.join(tempDir.path, "Les Vagues")).existsSync(), isFalse);
+
+        await phone.bloc.close();
+      });
+
+      test("a shared project already here opens from there when its package is picked", () async {
+        final herePath = p.join(tempDir.path, "Les Vagues.ocpt");
+        await createSharedProject(herePath);
+        final packagePath = p.join(tempDir.path, "movie.bin");
+        await projectsManager
+            .exportProjectPackage(
+              projectFilePath: herePath,
+              projectName: "Les Vagues",
+              packageFilePath: packagePath,
+            )
+            .okOrFail;
+        final phone = buildPhoneBloc(_FakeFileSelectorManager(result: XFile(packagePath)));
+
+        phone.bloc.add(importRequest);
+        final state = await waitForState(
+          phone.bloc,
+          (state) => projectsManager.currentProject != null && !state.isBusy,
+        );
+
+        expect(projectsManager.currentProject?.path, herePath);
+        expect(state.projectPackageImportReport, isNull);
+        expect(state.projectPackageNotice?.kind, OcptProjectPackageNoticeKind.alreadyOnDevice);
+        expect(Directory(p.join(tempDir.path, "Les Vagues")).existsSync(), isFalse);
+
+        await phone.bloc.close();
+      });
+
+      test("a file that is no project is stated, and leaves no copy behind", () async {
+        final picked = File(p.join(tempDir.path, "notes.txt"))..writeAsStringSync("notes");
+        final phone = buildPhoneBloc(_FakeFileSelectorManager(result: XFile(picked.path)));
+
+        phone.bloc.add(const OcptHomeOpenProjectRequestedEvent(fileTypeLabel: "Project"));
+
+        final state = await waitForState(phone.bloc, (state) => state.error != null);
+
+        expect(state.error, OcptProjectStatus.corruptedFile);
+        expect(Directory(p.join(tempDir.path, "notes")).existsSync(), isFalse);
+
+        await phone.bloc.close();
+      });
+
+      test("a project selection that failed is stated", () async {
+        final phone = buildPhoneBloc(_FakeFileSelectorManager(isFailing: true));
+
+        phone.bloc.add(const OcptHomeOpenProjectRequestedEvent(fileTypeLabel: "Project"));
+
+        final state = await waitForState(phone.bloc, (state) => state.error != null);
+
+        expect(state.error, OcptProjectStatus.ioError);
+
+        await phone.bloc.close();
+      });
     });
   });
 }

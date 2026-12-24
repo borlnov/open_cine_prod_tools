@@ -195,6 +195,7 @@
   "homeNewProjectDialogCreateAction": "Créer",
   "homeOpenFileTypeLabel": "Projet Open Cine Prod Tools",
   "homeProjectPackageImportedInto": "Importé dans {folder}",
+  "homeProjectAlreadyOnDevice": "Ce projet partagé est déjà sur cet appareil : c'est lui qui s'ouvre, et le fichier choisi est laissé de côté.",
   "homeImportFileTypeLabel": "Scénario",
   "homeErrorFileNotFound": "Ce fichier de projet est introuvable.",
   "homeErrorCorruptedFile": "Ce fichier de projet semble corrompu.",

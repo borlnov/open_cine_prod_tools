@@ -1124,13 +1124,28 @@ the persistence, the project versions, the sync-ready data model and the read-on
   dialog creates nothing. On Android/iOS, where `file_selector`'s `getSaveLocation` has no
   implementation at all (ADR 0009), `OcptProjectsManager.freeNewProjectFilePath` resolves a free
   name with no dialog instead — `Name.ocpt`, `Name (2).ocpt`, … (`ocptFreeFilePath`,
-  `lib/models/rules/`) inside `newProjectsDirectory`, the application's own documents directory. Joining
-  a shared project mirrors the same split: a native folder picker on desktop,
-  `newProjectsDirectory` with no dialog on mobile — the joined project creates its own sub-folder
-  inside whichever parent that names, unless that parent is an empty folder already named after
-  the project, which it fills directly; a parent that already holds the project's file is the
-  taken destination, and the joined copy goes into a numbered folder beside it, never inside.
-  `OcptProjectsManager` itself writes nothing there.
+  `lib/models/rules/`) inside `newProjectsDirectory`, the application's own documents directory.
+  Importing a project package asks for no folder there either, since the app may only write in its
+  own: it is unpacked inside `newProjectsDirectory`, in a numbered folder when one of its name is
+  taken, and no notice names that folder. **A picked file is never opened where it is on a phone
+  or a tablet**: the system hands over a copy in the app's cache, which it may empty at any time,
+  so `Open…` first copies it into a folder of its own there (`copyIntoNewProjectsDirectory`). A
+  project brought in by either door that does not open in the end — the migration question
+  declined, a refusal, a failure — is taken back off the device
+  (`OcptHomeState.broughtProjectPath`), since no card would show it; and a **shared** project a
+  recent card already holds is not brought a second time, that one opening instead with a notice
+  (`alreadyOnDevice`): two copies of one shared project must not live on one device. **Nor is its
+  extension trusted**: Android renames that copy after the type its provider states, and a type no
+  provider knows — a `.ocpt`, a `.ocptz`, a `.fountain` — comes back as a `.bin`. The three doors
+  that take the app's own files (`Open…` and the two imports) pass `isExtensionReliable: false` to
+  `openSelectorIgnoringCase` there and tell from the content what the file is, while a refused
+  file or a selection that failed is always stated: only a cancelled dialog is silent. Joining a
+  shared project mirrors the same split: a native folder picker on desktop, `newProjectsDirectory`
+  with no dialog on mobile — the joined project creates its own sub-folder inside whichever parent
+  that names, unless that parent is an empty folder already named after the project, which it
+  fills directly; a parent that already holds the project's file is the taken destination, and the
+  joined copy goes into a numbered folder beside it, never inside. `OcptProjectsManager` itself
+  writes nothing there.
   Moving the current project (`OcptProjectsManager.moveCurrentProject`, the project settings page's
   own `Project file` card) is a copy-then-swap, never an in-place rename: `VACUUM INTO` runs on the
   still-open `fileDatabase` straight onto the new path (needing no connection closed first, and
