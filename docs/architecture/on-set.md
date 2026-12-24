@@ -658,7 +658,9 @@ when the push at once stops working and never because the machine was slow.
   (`lib/models/rules/ocpt_on_set_script.dart`): one 48 high heading per sequence, the shot's passage
   marked by a 4 wide accent rule, a tint and a "Shot 2/3" label, and opens on that passage through
   fixed-pitch geometry (`OcptOnSetScriptGeometry`) so a lazy list can jump to it without laying out
-  what precedes, with room left under the text so that the passage reaches the top even near the
+  what precedes. A cue, a parenthetical, a speech and a lyric are set in by half of what the
+  screenplay page sets them in from its action (11, 8, 5 and 5 columns), at every width. Room is
+  left under the text so that the passage reaches the top even near the
   end. A "back to the passage" chip shows only when it is out of view. "Note a text
   change" opens the notes sheet of the reviewed take (else the last) on the dialogue lines that
   concern the text, then asks "Who?"; on a first take shown ready it is a first gesture, which

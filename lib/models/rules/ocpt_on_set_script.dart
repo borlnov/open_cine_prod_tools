@@ -63,10 +63,7 @@ class OcptOnSetScriptBlockItem extends OcptOnSetScriptItem {
   final bool isPassageStart;
 
   /// Get how many columns the block is indented by, from the left edge of the text.
-  int get indentColumns => switch (block.type) {
-    FountainLineType.dialogue || FountainLineType.parenthetical => _ocptOnSetScriptIndentColumns,
-    _ => 0,
-  };
+  int get indentColumns => _ocptOnSetScriptIndentColumnsOf(block.type);
 
   /// Class constructor
   const OcptOnSetScriptBlockItem({
@@ -82,8 +79,21 @@ class OcptOnSetScriptBlockItem extends OcptOnSetScriptItem {
   List<Object?> get props => [sequenceIndex, block, printed, isPassage, isPassageStart];
 }
 
-/// The columns a speech and its parentheticals are set in from the left edge of the text.
-const _ocptOnSetScriptIndentColumns = 2;
+/// Get the columns a line of [type] is set in from the left edge of the text: half of what the
+/// screenplay page sets it in from its action, which keeps names, parentheticals, speeches and
+/// lyrics apart in the same order on a narrow screen. Every other line starts at the edge.
+int _ocptOnSetScriptIndentColumnsOf(FountainLineType type) {
+  final metrics = FountainLayoutMetrics.usLetter();
+
+  return switch (type) {
+    FountainLineType.character ||
+    FountainLineType.parenthetical ||
+    FountainLineType.dialogue ||
+    FountainLineType.lyrics =>
+      (metrics.elementOf(type).leftIndentColumns - metrics.action.leftIndentColumns) ~/ 2,
+    _ => 0,
+  };
+}
 
 /// A sequence of the episode, as the reader lists it.
 class OcptOnSetScriptSequence extends Equatable {

@@ -424,7 +424,7 @@ class _OcptOnSetScriptBlock extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: EdgeInsets.only(
-                left: horizontalPadding + item.indentColumns * glyphWidth,
+                left: horizontalPadding,
                 right: horizontalPadding,
                 bottom: blockGap,
               ),
@@ -447,19 +447,22 @@ class _OcptOnSetScriptBlock extends StatelessWidget {
                           ),
                         ),
                       ),
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          for (final run in runs)
-                            TextSpan(
-                              text: isUppercase ? run.text.toUpperCase() : run.text,
-                              style: ocptBreakdownRunStyleOf(run.style, base),
-                            ),
-                        ],
-                        style: base,
+                    Padding(
+                      padding: EdgeInsets.only(left: item.indentColumns * glyphWidth),
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            for (final run in runs)
+                              TextSpan(
+                                text: isUppercase ? run.text.toUpperCase() : run.text,
+                                style: ocptBreakdownRunStyleOf(run.style, base),
+                              ),
+                          ],
+                          style: base,
+                        ),
+                        textAlign: textAlign,
+                        textScaler: TextScaler.noScaling,
                       ),
-                      textAlign: textAlign,
-                      textScaler: TextScaler.noScaling,
                     ),
                   ],
                 ),
