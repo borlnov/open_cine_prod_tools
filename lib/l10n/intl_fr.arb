@@ -352,7 +352,7 @@
   "shotListInspectorEstimatedDurationError": "Utilisez le format mm:ss",
   "shotListDifficultyAxisActing": "Jeu d'acteur",
   "shotListCharactersEmptyHint": "Aucun personnage parlant pour le moment.",
-  "shotListAddCharacterAction": "＋ Ajouter",
+  "shotListAddCharacterAction": "Ajouter",
   "shotListAddCharacterHint": "Nom du personnage",
   "shotListDeleteShotAction": "Supprimer le plan",
   "shotListDeleteConfirmTitle": "Supprimer ce plan ?",

@@ -111,7 +111,7 @@ class OcptShotInspectorPanel extends StatelessWidget {
   /// Called with a role's id when its chip is toggled.
   final ValueChanged<String> onCharacterToggled;
 
-  /// Called with a typed name when the character chips' `＋ Add` field is submitted.
+  /// Called with a typed name when the character chips' `Add` field is submitted.
   final ValueChanged<String> onCharacterAdded;
 
   /// Called with a field's raw text on every keystroke.

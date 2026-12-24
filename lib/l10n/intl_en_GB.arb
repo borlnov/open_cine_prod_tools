@@ -2669,7 +2669,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "shotListAddCharacterAction": "＋ Add",
+  "shotListAddCharacterAction": "Add",
   "@shotListAddCharacterAction": {
     "description": "Action opening the inline field adding a character to the shot, by name",
     "context": "Displayed after the last character chip in the shot inspector's characters section",

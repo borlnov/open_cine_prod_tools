@@ -7,7 +7,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_role.dart';
 
 /// The shot inspector's "Characters in shot" chips: one toggleable chip per role of the whole
-/// production's cast, plus a trailing **`＋ Add`** affordance resolving or creating one by name
+/// production's cast, plus a trailing **`Add`** affordance resolving or creating one by name
 /// (`docs/adr/0030-a-shots-characters-are-the-productions-roles.md`, decision 1).
 ///
 /// Every attached role is necessarily one of [roles]: a shot now points at a role that always
@@ -15,7 +15,7 @@ import 'package:open_cine_prod_tools/models/ocpt_role.dart';
 /// case to report here — an orphaned role's own alert is `OcptRoleAlertBanner`'s job, shown above
 /// the table, not this chip row's.
 ///
-/// Toggling a chip writes immediately — there is no typing debounce for this. The `＋ Add`
+/// Toggling a chip writes immediately — there is no typing debounce for this. The `Add`
 /// affordance opens a small inline text field on click: a typed name matching a live role attaches
 /// it, one matching none creates a hand-added silent role and attaches it — the resolve-or-create
 /// itself is the bloc's job, this widget only ever hands the typed name back through
@@ -32,7 +32,7 @@ class OcptShotCharacterChips extends StatelessWidget {
   /// reacting to a click.
   final ValueChanged<String>? onToggled;
 
-  /// Called with a typed name when the `＋ Add` field is submitted, or null to withhold the whole
+  /// Called with a typed name when the `Add` field is submitted, or null to withhold the whole
   /// affordance (a project version being previewed read-only).
   final ValueChanged<String>? onCharacterAdded;
 
@@ -99,7 +99,7 @@ class _OcptCharacterChip extends StatelessWidget {
   );
 }
 
-/// The trailing `＋ Add` affordance of [OcptShotCharacterChips]: a chip that turns into a small
+/// The trailing `Add` affordance of [OcptShotCharacterChips]: a chip that turns into a small
 /// inline text field on click, submitting the typed name to [onSubmitted] and collapsing back —
 /// on `Enter`, or on losing focus with something typed. Losing focus with nothing typed simply
 /// collapses back with no call at all.
@@ -121,7 +121,7 @@ class _OcptAddCharacterChipState extends State<_OcptAddCharacterChip> {
   /// The width of the inline text field, wide enough for a first and last name.
   static const double _fieldWidth = 160;
 
-  /// Whether the inline field is shown in place of the `＋ Add` chip.
+  /// Whether the inline field is shown in place of the `Add` chip.
   bool _isEditing = false;
 
   /// The inline field's own text.

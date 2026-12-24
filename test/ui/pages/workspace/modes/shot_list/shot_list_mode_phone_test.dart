@@ -4,8 +4,10 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/types/ocpt_shot_list_centre_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_inspector_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_sequence_panel.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_view_switch.dart';
 
 import 'shot_list_mode_scenarios_test_doubles.dart';
 
@@ -64,5 +66,19 @@ void main() {
     expect(panel, findsNothing);
     expect(find.byType(OcptShotListInspectorDock), findsOneWidget);
     expect((await harness.readShotList()).sequences.first.shotCount, 1);
+  });
+
+  testWidgets("the centre header offers no view switch when the table is the only view", (
+    tester,
+  ) async {
+    await harness.mount(tester, size: phone);
+
+    expect(find.byType(OcptViewSwitch<OcptShotListCentreView>), findsNothing);
+  });
+
+  testWidgets("a wide window keeps the view switch", (tester) async {
+    await harness.mount(tester);
+
+    expect(find.byType(OcptViewSwitch<OcptShotListCentreView>), findsOneWidget);
   });
 }
