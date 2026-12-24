@@ -68,7 +68,7 @@ its category.
 ### When a rented or borrowed element goes back
 
 On the sheet of an element that is **rented** or **borrowed**, the **Tracking** card offers **To
-return by**: pick the day, then, if you know it, the **Time**. The cross beside them clears both.
+return by**: pick the day, then, if you know it, the **Time**. The cross clears both.
 Change the element's source to anything else and the date is no longer shown or announced, but it
 is kept.
 

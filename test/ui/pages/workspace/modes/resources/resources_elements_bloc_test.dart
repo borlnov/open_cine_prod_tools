@@ -581,6 +581,7 @@ void main() {
           elementId: first,
           date: DateTime(2026, 3, 12),
           minute: 18 * 60,
+          bases: const {},
         ),
       );
       await waitForState(
@@ -595,7 +596,12 @@ void main() {
       expect(elements[second]!.returnMinute, isNull);
 
       elementsBloc.add(
-        OcptResourcesElementReturnChangedEvent(elementId: first, date: null, minute: 18 * 60),
+        OcptResourcesElementReturnChangedEvent(
+          elementId: first,
+          date: null,
+          minute: 18 * 60,
+          bases: const {},
+        ),
       );
       await waitForState(
         bloc,
@@ -713,7 +719,12 @@ void main() {
           flag: OcptElementTrackingFlag.secured,
           value: true,
         ),
-        const OcptResourcesElementReturnChangedEvent(elementId: "e", date: null, minute: null),
+        const OcptResourcesElementReturnChangedEvent(
+          elementId: "e",
+          date: null,
+          minute: null,
+          bases: {},
+        ),
         const OcptResourcesSceneAssignedToElementEvent(sceneId: "c", elementId: "e"),
         const OcptResourcesSceneElementUpdatedEvent(id: "i", quantity: "", notes: ""),
         const OcptResourcesSceneElementRemovedEvent(id: "i"),

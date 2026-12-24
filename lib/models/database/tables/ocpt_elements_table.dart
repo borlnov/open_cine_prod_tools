@@ -95,8 +95,9 @@ class OcptElementsTable extends Table {
   /// Tell whether this element has been returned (to its owner, its rental house) after the shoot.
   BoolColumn get isReturned => boolean().withDefault(const Constant(false))();
 
-  /// Get the day a rented or borrowed element has to go back, or null while none is said. A
-  /// calendar date, not an instant.
+  /// Get the day a rented or borrowed element has to go back, or null while none is said. Stored,
+  /// like every other date of the project, as the instant of the local midnight, so a device in
+  /// another time zone can read the neighbouring day.
   DateTimeColumn get returnDate => dateTime().nullable()();
 
   /// Get the time it has to go back, in minutes since midnight on the lender's own clock, or null

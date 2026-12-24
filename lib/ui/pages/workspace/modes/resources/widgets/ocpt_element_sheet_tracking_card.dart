@@ -40,9 +40,10 @@ class OcptElementSheetTrackingCard extends StatelessWidget {
   /// changed.
   final void Function(OcptElementTrackingFlag flag, {required bool value})? onTrackingFlagChanged;
 
-  /// Called with the day and the time the element now goes back, or null while they may not be
-  /// changed.
-  final void Function(DateTime? date, int? minute)? onReturnChanged;
+  /// Called with the day and the time the element now goes back and the values the change started
+  /// from, or null while they may not be changed.
+  final void Function(DateTime? date, int? minute, {required Map<String, Object?> bases})?
+  onReturnChanged;
 
   /// Class constructor
   const OcptElementSheetTrackingCard({

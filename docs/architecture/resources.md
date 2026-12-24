@@ -59,20 +59,24 @@ their sets, the elements catalogue, and the two documents the mode prints.
   **An element is anything that must be present on a day and is not a person** — one `elements`
   table with a category and a free sub-category rather than one table per department, because the
   tracking columns (owner, who brings it, secured, ready, returned, where) are the same whatever
-  the item is. A rented or borrowed element also says when it goes back: `returnDate`, a calendar
-  date, and `returnMinute`, minutes since midnight on the lender's own clock and not an instant. The
-  rule reading them is `lib/models/rules/ocpt_element_return.dart`: an element is `none` without a
-  date, once returned, or with another origin (the date is kept and says nothing), then `later`,
-  `today` or `overdue`, the latter from the hour said, or with none from the next day. The element
-  sheet's tracking card offers the day, then the time once a day is said, for a rented or borrowed
-  element only, and writes both columns in one update (`OcptResourcesElementReturnChangedEvent`):
-  clearing clears both, and the two are coupled (`ocptCoupledColumns`), so a conflict decision
-  never takes the hour of one side with the day of the other. In the elements list the mark of a
-  return (`ocptElementReturnMarkLabel`) takes the place of the tracking word on the day, amber, and
-  once overdue, in the error colour, and the search finds the element by those words. What says
+  the item is. A rented or borrowed element also says when it goes back: `returnDate`, a day, and
+  `returnMinute`, minutes since midnight on the lender's own clock and not an instant. The day is
+  stored, like every other date of the project, as the instant of the local midnight, so a device in
+  another time zone can read the neighbouring day. The rule reading them is
+  `lib/models/rules/ocpt_element_return.dart`: an element is `none` without a date, once returned,
+  or with another origin (the date is kept and says nothing), then `later`, `today` or `overdue`,
+  the latter from the hour said, or with none from the next day. The element sheet's tracking card
+  offers the day, then the time once a day is said, for a rented or borrowed element only, and
+  writes both columns in one update (`OcptResourcesElementReturnChangedEvent`): clearing clears
+  both, and the two are coupled (`ocptCoupledColumns`), so a conflict decision never takes the hour
+  of one side with the day of the other. The event carries the day and the hour the gesture started
+  from, as shown when the picker opened, so that a value another device wrote while it was open is
+  recorded as replaced. In a narrow card the time goes under the day. In the elements list the mark
+  of a return (`ocptElementReturnMarkLabel`) takes the place of the tracking word on the day, amber,
+  and once overdue, in the error colour, and the search finds the element by those words. What says
   something about the time of day is built by `OcptMinuteClock` (`lib/ui/widgets/`), again at each
-  minute boundary, from a clock a test or a drawing may replace. The workbook's elements sheet has
-  a `To return by` column beside `Returned`.
+  minute boundary, from a clock a test or a drawing may replace. The workbook's elements sheet has a
+  `To return by` column beside `Returned`.
   **A camera body** is an element of the camera category that a take's line names
   (`take_media.elementId`, written by the on-set mode, see [`on-set.md`](on-set.md)). Its sheet
   reads an `On set` card: the cameras it is in service on and the reels it recorded, from

@@ -111,8 +111,10 @@ class OcptElementSheet extends StatelessWidget {
   /// Called with the tracking flag ticked or unticked and what it now holds.
   final void Function(OcptElementTrackingFlag flag, {required bool value}) onTrackingFlagChanged;
 
-  /// Called with the day and the time the element now goes back.
-  final void Function(DateTime? date, int? minute) onReturnChanged;
+  /// Called with the day and the time the element now goes back and the values the change started
+  /// from.
+  final void Function(DateTime? date, int? minute, {required Map<String, Object?> bases})
+  onReturnChanged;
 
   /// Called with a scene's id when the scenes card's picker adds it.
   final ValueChanged<String> onSceneAssigned;

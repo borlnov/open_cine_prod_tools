@@ -13,8 +13,18 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_fi
 /// The hour the time picker opens on while no time is said.
 const TimeOfDay _defaultReturnTime = TimeOfDay(hour: 18, minute: 0);
 
+/// The width under which the time goes under the day instead of beside it.
+const double _narrowWidth = 240;
+
+/// The box the icon of an empty value takes, tight so that it leaves the value its room.
+const BoxConstraints _iconConstraints = BoxConstraints.tightFor(width: 26, height: 20);
+
 /// When a rented or borrowed element goes back: a box for the day, a box for the time once a day is
-/// said, and a cross that clears both.
+/// said, and a cross that clears both. In a narrow card the time goes under the day, the cross
+/// beside it.
+///
+/// Every change is reported with the values it started from, as they stood when the gesture began,
+/// so that a value another device wrote meanwhile is told as replaced.
 ///
 /// While the sheet may not be written to, the boxes read the values out and react to nothing, and
 /// the cross is withheld.
@@ -28,9 +38,16 @@ class OcptElementSheetReturnField extends StatelessWidget {
   /// The time it goes back, in minutes since midnight, or null.
   final int? minute;
 
-  /// Called with the day and the time the element now goes back, or null while they may not be
-  /// changed.
-  final void Function(DateTime? date, int? minute)? onChanged;
+  /// Called with the day and the time the element now goes back and the values the change started
+  /// from, by column name, or null while they may not be changed.
+  final void Function(DateTime? date, int? minute, {required Map<String, Object?> bases})?
+  onChanged;
+
+  /// Get the values the two boxes show, by column name, as the project's rows give them.
+  Map<String, Object?> get _bases => {
+    'returnDate': date?.millisecondsSinceEpoch,
+    'returnMinute': minute,
+  };
 
   /// Class constructor
   const OcptElementSheetReturnField({
@@ -41,7 +58,7 @@ class OcptElementSheetReturnField extends StatelessWidget {
     required this.onChanged,
   });
 
-  /// Build the return field as a [Row].
+  /// Build the return field, on one line or on two according to the width it is given.
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
@@ -49,46 +66,68 @@ class OcptElementSheetReturnField extends StatelessWidget {
     final date = this.date;
     final minute = this.minute;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Expanded(
-          flex: 3,
-          child: _Box(
-            elementId: elementId,
-            columnName: 'returnDate',
-            label: tr.resourcesElementReturnDateLabel,
-            text: date == null
-                ? ""
-                : DateFormat.yMMMd(Localizations.localeOf(context).toString()).format(date),
-            icon: Icons.calendar_today_outlined,
-            onTap: onChanged == null ? null : () => _pickDate(context, onChanged),
-          ),
-        ),
-        if (date != null) ...[
-          const SizedBox(width: 8),
-          Expanded(
-            flex: 2,
-            child: _Box(
-              elementId: elementId,
-              columnName: 'returnMinute',
-              label: tr.resourcesElementReturnTimeLabel,
-              text: minute == null
-                  ? ""
-                  : MaterialLocalizations.of(context)
-                        .formatTimeOfDay(TimeOfDay(hour: minute ~/ 60, minute: minute % 60)),
-              icon: Icons.schedule,
-              onTap: onChanged == null ? null : () => _pickTime(context, date, onChanged),
-            ),
-          ),
-          if (onChanged != null)
-            IconButton(
-              icon: const Icon(Icons.clear, size: 14),
-              tooltip: tr.resourcesElementClearReturnAction,
-              onPressed: () => onChanged(null, null),
-            ),
-        ],
-      ],
+    final dayBox = _Box(
+      elementId: elementId,
+      columnName: 'returnDate',
+      label: tr.resourcesElementReturnDateLabel,
+      text: date == null
+          ? ""
+          : DateFormat.yMMMd(Localizations.localeOf(context).toString()).format(date),
+      icon: Icons.calendar_today_outlined,
+      onTap: onChanged == null ? null : () => _pickDate(context, onChanged),
+    );
+    if (date == null) {
+      return dayBox;
+    }
+
+    final timeBox = _Box(
+      elementId: elementId,
+      columnName: 'returnMinute',
+      label: tr.resourcesElementReturnTimeLabel,
+      text: minute == null
+          ? ""
+          : MaterialLocalizations.of(context)
+                .formatTimeOfDay(TimeOfDay(hour: minute ~/ 60, minute: minute % 60)),
+      icon: Icons.schedule,
+      onTap: onChanged == null ? null : () => _pickTime(context, date, onChanged),
+    );
+    final clearButton = onChanged == null
+        ? null
+        : IconButton(
+            icon: const Icon(Icons.clear, size: 14),
+            tooltip: tr.resourcesElementClearReturnAction,
+            onPressed: () => onChanged(null, null, bases: _bases),
+          );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < _narrowWidth) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              dayBox,
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(child: timeBox),
+                  ?clearButton,
+                ],
+              ),
+            ],
+          );
+        }
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(flex: 3, child: dayBox),
+            const SizedBox(width: 8),
+            Expanded(flex: 2, child: timeBox),
+            ?clearButton,
+          ],
+        );
+      },
     );
   }
 
@@ -96,8 +135,9 @@ class OcptElementSheetReturnField extends StatelessWidget {
   /// dismissed with no pick.
   Future<void> _pickDate(
     BuildContext context,
-    void Function(DateTime? date, int? minute) onChanged,
+    void Function(DateTime? date, int? minute, {required Map<String, Object?> bases}) onChanged,
   ) async {
+    final bases = _bases;
     final now = DateTime.now();
     final initialDate = date ?? now;
     final picked = await showDatePicker(
@@ -108,7 +148,7 @@ class OcptElementSheetReturnField extends StatelessWidget {
     );
 
     if (picked != null) {
-      onChanged(picked, minute);
+      onChanged(picked, minute, bases: bases);
     }
   }
 
@@ -117,8 +157,9 @@ class OcptElementSheetReturnField extends StatelessWidget {
   Future<void> _pickTime(
     BuildContext context,
     DateTime day,
-    void Function(DateTime? date, int? minute) onChanged,
+    void Function(DateTime? date, int? minute, {required Map<String, Object?> bases}) onChanged,
   ) async {
+    final bases = _bases;
     final current = minute;
     final picked = await showTimePicker(
       context: context,
@@ -128,7 +169,7 @@ class OcptElementSheetReturnField extends StatelessWidget {
     );
 
     if (picked != null) {
-      onChanged(day, picked.hour * 60 + picked.minute);
+      onChanged(day, picked.hour * 60 + picked.minute, bases: bases);
     }
   }
 }
@@ -163,7 +204,7 @@ class _Box extends StatelessWidget {
     required this.onTap,
   });
 
-  /// Build the box as a [Column].
+  /// Build the box as a [Column], read out as one button bearing its label and its value.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -171,29 +212,40 @@ class _Box extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        OcptConflictFieldLabel(
-          tableName: 'elements',
-          rowId: elementId,
-          columnName: columnName,
-          text: label.toUpperCase(),
-          style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ExcludeSemantics(
+          child: OcptConflictFieldLabel(
+            tableName: 'elements',
+            rowId: elementId,
+            columnName: columnName,
+            text: label.toUpperCase(),
+            style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
         ),
         const SizedBox(height: 4),
-        OcptConflictFieldTint(
-          tableName: 'elements',
-          rowId: elementId,
-          columnName: columnName,
-          child: InkWell(
-            onTap: onTap,
-            mouseCursor: onTap == null ? MouseCursor.defer : ocpt_theme.ocptClickableCursor,
-            borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusSmall),
-            child: Builder(
-              builder: (context) => InputDecorator(
-                decoration: InputDecoration(
-                  isDense: true,
-                  suffixIcon: onTap == null ? null : Icon(icon, size: 14),
+        Semantics(
+          container: true,
+          button: onTap != null,
+          label: label,
+          value: text,
+          onTap: onTap,
+          excludeSemantics: true,
+          child: OcptConflictFieldTint(
+            tableName: 'elements',
+            rowId: elementId,
+            columnName: columnName,
+            child: InkWell(
+              onTap: onTap,
+              mouseCursor: onTap == null ? MouseCursor.defer : ocpt_theme.ocptClickableCursor,
+              borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusSmall),
+              child: Builder(
+                builder: (context) => InputDecorator(
+                  decoration: InputDecoration(
+                    isDense: true,
+                    suffixIcon: onTap == null || text.isNotEmpty ? null : Icon(icon, size: 14),
+                    suffixIconConstraints: _iconConstraints,
+                  ),
+                  child: Text(text, maxLines: 1, style: theme.textTheme.bodySmall),
                 ),
-                child: Text(text, maxLines: 1, style: theme.textTheme.bodySmall),
               ),
             ),
           ),

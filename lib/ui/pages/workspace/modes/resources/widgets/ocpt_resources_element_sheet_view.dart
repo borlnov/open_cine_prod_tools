@@ -111,11 +111,12 @@ class OcptResourcesElementSheetView extends StatelessWidget {
             value: value,
           ),
         ),
-        onReturnChanged: (date, minute) => elementsBloc.add(
+        onReturnChanged: (date, minute, {required bases}) => elementsBloc.add(
           OcptResourcesElementReturnChangedEvent(
             elementId: selectedElement.id,
             date: date,
             minute: minute,
+            bases: bases,
           ),
         ),
         onSceneAssigned: (sceneId) => elementsBloc.add(

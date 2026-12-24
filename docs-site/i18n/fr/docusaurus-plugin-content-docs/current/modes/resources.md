@@ -69,7 +69,7 @@ l'application et réécrit si vous changez sa catégorie.
 ### Quand un élément loué ou emprunté doit repartir
 
 Sur la feuille d'un élément **loué** ou **emprunté**, la carte **Suivi** propose **À rendre le** :
-choisissez le jour puis, si vous la connaissez, l'**Heure**. La croix à côté efface les deux. Si
+choisissez le jour puis, si vous la connaissez, l'**Heure**. La croix efface les deux. Si
 vous changez la provenance de l'élément, la date n'est plus affichée ni annoncée, mais elle est
 conservée.
 

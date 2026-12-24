@@ -168,7 +168,8 @@ void main() {
     VoidCallback? onPhotoPickRequested,
     VoidCallback? onDeleteRequested,
     ValueChanged<String>? onRoleSheetOpenRequested,
-    void Function(DateTime? date, int? minute)? onReturnChanged,
+    void Function(DateTime? date, int? minute, {required Map<String, Object?> bases})?
+    onReturnChanged,
     OcptCameraBodyUse? cameraBodyUse,
   }) async {
     final shown = element ?? _element();
@@ -193,7 +194,7 @@ void main() {
           onOwnerChanged: onOwnerChanged ?? (personId) {},
           onBringerChanged: (personId) {},
           onTrackingFlagChanged: onTrackingFlagChanged ?? (flag, {required value}) {},
-          onReturnChanged: onReturnChanged ?? (date, minute) {},
+          onReturnChanged: onReturnChanged ?? (date, minute, {required bases}) {},
           cameraBodyUse: cameraBodyUse,
           onSceneAssigned: onSceneAssigned ?? (sceneId) {},
           onLinkUpdated: onLinkUpdated ?? (id, {quantity, notes, required bases}) {},
@@ -483,7 +484,7 @@ void main() {
           returnDate: DateTime(2026, 3, 12),
           returnMinute: 18 * 60,
         ),
-        onReturnChanged: (date, minute) => reported = (date, minute),
+        onReturnChanged: (date, minute, {required bases}) => reported = (date, minute),
       );
 
       await tester.tap(find.byTooltip(tr.resourcesElementClearReturnAction));
@@ -501,7 +502,7 @@ void main() {
           returnDate: DateTime(2026, 3, 12),
           returnMinute: 18 * 60,
         ),
-        onReturnChanged: (date, minute) => reports++,
+        onReturnChanged: (date, minute, {required bases}) => reports++,
       );
 
       expect(find.text("12 Mar 2026"), findsOneWidget);
@@ -522,7 +523,7 @@ void main() {
           returnDate: DateTime(2026, 3, 12),
           returnMinute: 18 * 60,
         ),
-        onReturnChanged: (date, minute) => reported = (date, minute),
+        onReturnChanged: (date, minute, {required bases}) => reported = (date, minute),
       );
 
       await tester.tap(find.text("12 Mar 2026"));
@@ -532,6 +533,60 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(reported, (DateTime(2026, 3, 14), 18 * 60));
+    });
+
+    testWidgets("starts from what was shown when the picker opened", (tester) async {
+      (DateTime?, int?)? reported;
+      Map<String, Object?>? reportedBases;
+      void onReturnChanged(DateTime? date, int? minute, {required Map<String, Object?> bases}) {
+        reported = (date, minute);
+        reportedBases = bases;
+      }
+
+      OcptElement rented(int minute) => _element(
+        sourceKind: OcptElementSourceKind.rented,
+        returnDate: DateTime(2026, 3, 12),
+        returnMinute: minute,
+      );
+      await pumpSheet(tester, element: rented(18 * 60), onReturnChanged: onReturnChanged);
+      await tester.tap(find.text("12 Mar 2026"));
+      await tester.pumpAndSettle();
+
+      // Another device's hour is shown under the open picker.
+      await pumpSheet(tester, element: rented(20 * 60), onReturnChanged: onReturnChanged);
+      await tester.tap(find.text("14"));
+      await tester.tap(find.text("OK"));
+      await tester.pumpAndSettle();
+
+      expect(reported, (DateTime(2026, 3, 14), 18 * 60));
+      expect(reportedBases, {
+        'returnDate': DateTime(2026, 3, 12).millisecondsSinceEpoch,
+        'returnMinute': 18 * 60,
+      });
+    });
+
+    testWidgets("reads each box as one button bearing its label and value", (tester) async {
+      final semantics = tester.ensureSemantics();
+      final tr = await pumpSheet(
+        tester,
+        element: _element(
+          sourceKind: OcptElementSourceKind.rented,
+          returnDate: DateTime(2026, 3, 12),
+          returnMinute: 18 * 60,
+        ),
+      );
+
+      for (final (label, value) in [
+        (tr.resourcesElementReturnDateLabel, "12 Mar 2026"),
+        (tr.resourcesElementReturnTimeLabel, "18:00"),
+      ]) {
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(label)),
+          matchesSemantics(label: label, value: value, isButton: true, hasTapAction: true),
+        );
+        expect(find.bySemanticsLabel(value), findsNothing);
+      }
+      semantics.dispose();
     });
   });
 

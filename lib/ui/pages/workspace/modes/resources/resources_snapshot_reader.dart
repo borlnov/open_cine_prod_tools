@@ -62,11 +62,11 @@ class OcptResourcesSnapshotReader {
        _onSetService = onSetService ?? _projectsManager.onSetService,
        _onSetMediaService = onSetMediaService ?? _projectsManager.onSetMediaService;
 
-  /// Read the whole resources catalogue of [project], joining the four services' own reads into
-  /// one [OcptResourcesSnapshot], with what the on-set mode's data says of the camera bodies. The
+  /// Read the whole resources catalogue of [project], joining the services' own reads into one
+  /// [OcptResourcesSnapshot], with what the on-set mode's data says of the camera bodies. The
   /// scenes are those of the episode [screenplayId].
   ///
-  /// The scenes are numbered with their episode's own prefix: this bloc reads the project's live
+  /// The scenes are numbered with their episode's own prefix: the reader reads the project's live
   /// episodes through [_projectsManager]'s own `screenplayService` (never through
   /// [_locationsService], which `OcptScreenplayService` already depends on) and resolves the
   /// selected episode's number with `ocptEpisodePrefixNumberOf`, null on a single-episode project.

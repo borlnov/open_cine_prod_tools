@@ -492,10 +492,7 @@ class OcptResourcesElementsBloc
     OcptResourcesElementReturnChangedEvent event,
     Emitter<OcptResourcesElementsState> emitter,
   ) => _writeCatalogueChange(
-    editBases: _basesOfElement(event.elementId, {
-      'returnDate': (element) => element.returnDate?.millisecondsSinceEpoch,
-      'returnMinute': (element) => element.returnMinute,
-    }),
+    editBases: {('elements', event.elementId): event.bases},
     action: (project) => _elementsService.updateElement(
       database: project.database,
       elementId: event.elementId,
