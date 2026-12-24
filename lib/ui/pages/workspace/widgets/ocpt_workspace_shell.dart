@@ -71,6 +71,11 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_s
 /// whose list is its home screen ([isLeftPanelFirst]) has that drawer open while its centre is
 /// empty ([isCentreEmpty]).
 ///
+/// Below [ocptCompactWidthBreakpoint] the system back closes what is open before it leaves the page:
+/// the right drawer, then the left one. On a phone with [isLeftPanelFirst], the list is the last
+/// level: back returns to it from the centre, and leaves from it. The toolbar's own back button
+/// always leaves.
+///
 /// This is otherwise a **stateless slot widget with respect to a mode's own content**, exactly as
 /// the rest of the app relies on it being: it holds no opinion about what a mode shows, only about
 /// how its own chrome is laid out. The one piece of local state it keeps — which side drawer, if
@@ -454,7 +459,7 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
       }
       _scheduleDockSync();
 
-      return Column(
+      final column = Column(
         children: [
           OcptWorkspaceShellToolbar(
             shell: widget,
@@ -490,8 +495,41 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
           if (widget.statusBar != null) widget.statusBar!,
         ],
       );
+
+      return PopScope(
+        canPop: !isCompact || !_takesSystemBack,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && isCompact) {
+            _onSystemBack();
+          }
+        },
+        child: column,
+      );
     },
   );
+
+  /// Tell whether the system back has a level of the compact layout to act on.
+  bool get _takesSystemBack => switch (_compactDrawer) {
+    _OcptCompactDrawerSide.none => _isListHome,
+    _OcptCompactDrawerSide.left => !_isListHome,
+    _OcptCompactDrawerSide.right => true,
+  };
+
+  /// Close the open drawer, or show the list of a list-first mode when none is open.
+  ///
+  /// The list itself is left alone: back leaves the page from it. Nothing is done either when the
+  /// pop was refused by another widget of the page and the shell has no level of its own.
+  void _onSystemBack() {
+    if (!_takesSystemBack) {
+      return;
+    }
+
+    if (_compactDrawer == _OcptCompactDrawerSide.none) {
+      _toggleCompactDrawer(_OcptCompactDrawerSide.left);
+    } else {
+      _closeCompactDrawer();
+    }
+  }
 
   /// Ask for the list to be shown once the frame is built.
   void _owe() {

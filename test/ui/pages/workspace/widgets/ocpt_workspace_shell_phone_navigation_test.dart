@@ -157,6 +157,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Press the system back and settle.
+  Future<void> back(WidgetTester tester) async {
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+  }
+
   /// Open the left drawer from the toolbar.
   Future<void> openList(WidgetTester tester) =>
       tap(tester, find.byTooltip(trOf(tester).workspaceToggleLeftDockTooltip));
@@ -271,6 +277,88 @@ void main() {
 
       expect(find.text("left panel"), findsOneWidget);
       expect(find.text("right panel"), findsNothing);
+    });
+  });
+
+  group("the system back", () {
+    testWidgets("closes the right drawer", (tester) async {
+      await mount(tester);
+      await tap(tester, find.text("press a row"));
+      expect(find.text("right panel"), findsOneWidget);
+
+      await back(tester);
+
+      expect(find.text("right panel"), findsNothing);
+      expect(find.byType(OcptWorkspaceShell), findsOneWidget);
+    });
+
+    testWidgets("closes the left drawer", (tester) async {
+      await mount(tester);
+      await openList(tester);
+
+      await back(tester);
+
+      expect(find.text("left panel"), findsNothing);
+      expect(find.byType(OcptWorkspaceShell), findsOneWidget);
+    });
+
+    testWidgets("leaves the page from the centre of a mode with no home list", (tester) async {
+      await mount(tester);
+
+      await back(tester);
+
+      expect(find.byType(OcptWorkspaceShell), findsNothing);
+    });
+
+    testWidgets("opens the list from the centre of a list-first mode", (tester) async {
+      await mount(tester, isListFirst: true, startsChosen: true);
+
+      await back(tester);
+
+      expect(find.text("left panel"), findsOneWidget);
+      expect(find.byType(OcptWorkspaceShell), findsOneWidget);
+    });
+
+    testWidgets("leaves the page from the list of a list-first mode", (tester) async {
+      await mount(tester, isListFirst: true);
+
+      await back(tester);
+
+      expect(find.byType(OcptWorkspaceShell), findsNothing);
+    });
+
+    testWidgets("closes one level at a time from a right drawer", (tester) async {
+      await mount(tester, isListFirst: true, startsChosen: true);
+      await tap(tester, find.text("press a row"));
+
+      await back(tester);
+      expect(find.text("right panel"), findsNothing);
+      expect(find.text("left panel"), findsNothing);
+
+      await back(tester);
+      expect(find.text("left panel"), findsOneWidget);
+
+      await back(tester);
+      expect(find.byType(OcptWorkspaceShell), findsNothing);
+    });
+
+    testWidgets("closes a tablet drawer, then leaves", (tester) async {
+      await mount(tester, width: 700, isListFirst: true);
+      await openList(tester);
+
+      await back(tester);
+      expect(find.text("left panel"), findsNothing);
+
+      await back(tester);
+      expect(find.byType(OcptWorkspaceShell), findsNothing);
+    });
+
+    testWidgets("leaves at once on a wide window", (tester) async {
+      await mount(tester, width: 1200);
+
+      await back(tester);
+
+      expect(find.byType(OcptWorkspaceShell), findsNothing);
     });
   });
 
