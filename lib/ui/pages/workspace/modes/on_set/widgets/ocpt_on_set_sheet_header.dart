@@ -6,7 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_surfaces.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_frame.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_drag_zone.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_scope.dart';
 
 /// The header of a sheet of the on-set mode: its title, its actions and a button closing it, one
 /// [OcptOnSetMetrics.medium] high at least. A sheet that is a column of the mode, and so never
@@ -41,7 +42,7 @@ class OcptOnSetSheetHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    OcptOnSetSheetScope.maybeOf(context)?.register(onClosed);
+    OcptSheetScope.maybeOf(context)?.register(onClosed);
     final squares = theme.copyWith(
       iconButtonTheme: IconButtonThemeData(
         style: ocptOnSetSquareButtonStyle(
@@ -51,7 +52,7 @@ class OcptOnSetSheetHeader extends StatelessWidget {
       ),
     );
 
-    return OcptOnSetSheetDragZone(
+    return OcptSheetDragZone(
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: OcptOnSetMetrics.of(context).medium),
         child: Padding(

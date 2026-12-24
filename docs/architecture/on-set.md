@@ -767,7 +767,7 @@ when the push at once stops working and never because the machine was slow.
   motion). The banner stays visible under the scrim and the bar stays usable. The sheet closes by
   its cross, the scrim, a drag down, the system back, the Escape key and a tap on its access (a
   toggle event for that panel, which closes it while it is open): all but the last call what the
-  cross does, which the header registers in `OcptOnSetSheetScope`, so nothing typed is lost
+  cross does, which the header registers in `OcptSheetScope`, so nothing typed is lost
   whichever way. The back and Escape are `OcptOnSetSheetExits`, shared by the phone frame, the
   drawer and, through `OcptOnSetClosableSheet`, the window and the viewers. Escape is left to a
   menu or a dialog open over the sheet, but not to a text field, which would swallow it. The frame
