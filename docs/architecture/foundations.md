@@ -659,6 +659,16 @@ the persistence, the project versions, the sync-ready data model and the read-on
   mode switcher and the status bar out. The sheet core (`OcptSheetCloser`, `OcptSheetDrag`,
   `OcptSheetScope`, `OcptSheetDragZone`, `OcptSheetEntrance`, in `lib/ui/widgets/`) is shared with
   the on-set mode's sheets.
+- On a phone a popup with content of its own, or a list to pick from, is a sheet as well
+  (`OcptPopupSheet`, `lib/ui/widgets/`): as high as its content up to 85 % of the screen, the
+  content scrolling, above the keyboard and the bottom safe area, closed by a drag on its handle or
+  header, a tap on the scrim or the system back. A dialog gets it through `OcptPopupDialog` and
+  `ocptShowPopupDialog`, which are an `AlertDialog` on a wider window and answer the same thing in
+  both forms, null when dismissed. A popover that lives in its host's subtree builds the sheet in
+  its own overlay (`isOverlay`) and keeps its state under a `GlobalKey`, so that crossing the phone
+  width loses nothing typed. While such an overlay sheet is open the shell's own back does nothing
+  (`OcptPopupSheet.isOverlayOpen`), and a field focused inside a popup does not hide the panel's
+  sheet. Short menus, dropdowns, confirmations and one-field prompts stay as they are.
 - On a phone a left drawer covers the whole centre, so the shell wraps the left panel there in an
   `OcptWorkspaceDrawerScope` (`lib/ui/pages/workspace/widgets/`): a panel view calls
   `OcptWorkspaceDrawerScope.entryPicked` once it has dispatched the event of a choice (a scene, a

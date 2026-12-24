@@ -107,7 +107,9 @@ une **carte dans la marge**, à droite de la page, à hauteur de sa ligne :
 
 Quand la fenêtre est trop étroite pour la marge, les cartes sont masquées et un clic sur une bulle
 ouvre la note dans une **bulle flottante** sous elle, où l'on écrit de la même façon. Un clic à
-côté la referme. La marge revient dès qu'il y a de nouveau la place.
+côté la referme. Sur un téléphone, la note s'ouvre dans une **feuille** en bas de l'écran : un
+appui au-dessus, un glissement vers le bas ou le bouton retour la referme. La marge revient dès
+qu'il y a de nouveau la place.
 
 Rechercher et remplacer (**Ctrl+F**, **Ctrl+H**) cherche aussi dans les notes : la bulle d'une
 note qui contient un résultat est teintée, et quand le résultat courant est dans une note, sa carte

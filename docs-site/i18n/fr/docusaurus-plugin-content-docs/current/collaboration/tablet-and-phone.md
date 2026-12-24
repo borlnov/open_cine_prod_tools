@@ -69,6 +69,11 @@ Un panneau qui couvre l'écran s'efface aussi de lui-même :
   le projet. Dans Ressources, il revient aux listes, puis quitte le projet depuis celles-ci. Le
   bouton retour de la barre d'outils quitte toujours le projet.
 
+Les fenêtres qui portent un formulaire ou une liste où choisir (étiqueter un passage, choisir un
+décor ou un plan, une note, un conflit, les options d'un export) montent elles aussi du bas de
+l'écran en feuilles. Glissez-en une vers le bas, touchez au-dessus ou utilisez le bouton retour
+pour la fermer. Les menus courts et les confirmations restent tels quels.
+
 Quelques éléments n'existent pas sur téléphone : le scénario s'écrit dans l'éditeur stylé
 seulement (pas de mode Fountain brut), et le découpage ne montre que son tableau, sans les vues
 **Storyboard** et **Plans au sol**, absentes aussi d'une tablette tenue à la verticale.
