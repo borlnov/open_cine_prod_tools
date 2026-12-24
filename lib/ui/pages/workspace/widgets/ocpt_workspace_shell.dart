@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock_divider.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock_layout_controller.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_drawer_scope.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_shell_toolbar.dart';
 
 /// The persistent application chrome around a production mode's own content: a toolbar, an
@@ -64,6 +65,11 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_s
 /// open panel slides over it, summoned by the same toolbar dock toggles (see
 /// [_OcptWorkspaceCompactDrawers]). This is a pure width reduction — the widget
 /// stays presentational and reads no platform.
+///
+/// On a phone a drawer covers the whole centre, so the left panel is wrapped in an
+/// [OcptWorkspaceDrawerScope] there, through which a choice made in it closes the drawer. A mode
+/// whose list is its home screen ([isLeftPanelFirst]) has that drawer open while its centre is
+/// empty ([isCentreEmpty]).
 ///
 /// This is otherwise a **stateless slot widget with respect to a mode's own content**, exactly as
 /// the rest of the app relies on it being: it holds no opinion about what a mode shows, only about
@@ -235,6 +241,12 @@ class OcptWorkspaceShell extends StatefulWidget {
   /// The mode's own main area.
   final Widget centre;
 
+  /// Whether the left panel is the mode's home screen on a phone.
+  final bool isLeftPanelFirst;
+
+  /// Whether the centre has nothing to show.
+  final bool isCentreEmpty;
+
   /// The status band shown under the docks row, or null for no status band.
   final Widget? statusBar;
 
@@ -281,6 +293,8 @@ class OcptWorkspaceShell extends StatefulWidget {
     this.leftPanel,
     this.rightPanel,
     required this.centre,
+    this.isLeftPanelFirst = false,
+    this.isCentreEmpty = false,
     this.statusBar,
     this.dockLayoutController,
     this.onDockFractionsChanged,
@@ -339,8 +353,18 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
   /// frame, by [_syncDockFlags].
   bool _isCompactLayout = false;
 
+  /// Whether the last layout was at a phone width.
+  bool _isPhoneLayout = false;
+
   /// Whether a [_syncDockFlags] call is already scheduled for the end of the frame.
   bool _isDockSyncScheduled = false;
+
+  /// Whether the list still has to be shown at the end of the frame (see [_showOwedList]).
+  bool _isListOwed = false;
+
+  /// Tell whether the left panel is the home screen of the mode in the last layout.
+  bool get _isListHome =>
+      _isPhoneLayout && widget.isLeftPanelFirst && widget.onToggleLeftDock != null;
 
   /// Open or close the compact drawer of a side when its dock opens or closes programmatically.
   @override
@@ -384,6 +408,19 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
         _compactDrawer == _OcptCompactDrawerSide.right) {
       _compactDrawer = _OcptCompactDrawerSide.none;
     }
+
+    // A list-first mode shows its list when the centre empties, and leaves it when the centre gets
+    // something to show by another way than a choice in the list.
+    if (_isListHome && oldWidget.isCentreEmpty != widget.isCentreEmpty) {
+      if (widget.isCentreEmpty) {
+        _owe();
+      } else {
+        _isListOwed = false;
+        if (_compactDrawer == _OcptCompactDrawerSide.left) {
+          _compactDrawer = _OcptCompactDrawerSide.none;
+        }
+      }
+    }
   }
 
   /// Build the workspace shell as a [LayoutBuilder].
@@ -400,10 +437,20 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
       // [_OcptWorkspaceDocksRow]).
       final isCompact = ocptIsCompactWidth(constraints.maxWidth);
       _isCompactLayout = isCompact;
+      final isEnteringPhone = isPhone && !_isPhoneLayout;
+      _isPhoneLayout = isPhone;
       // A drawer is a compact presentation: once wide, the docks are columns and none is left
       // open, so that narrowing again finds the flags on with no drawer showing.
       if (!isCompact) {
         _compactDrawer = _OcptCompactDrawerSide.none;
+      }
+      // Set here rather than after the frame, so that the very first one already shows the list.
+      if (isEnteringPhone &&
+          _isListHome &&
+          widget.isCentreEmpty &&
+          _compactDrawer == _OcptCompactDrawerSide.none) {
+        _compactDrawer = _OcptCompactDrawerSide.left;
+        _owe();
       }
       _scheduleDockSync();
 
@@ -437,6 +484,7 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
               isCompact: isCompact,
               compactDrawer: _compactDrawer,
               onCompactDrawerClosed: _closeCompactDrawer,
+              onEntryPicked: _onEntryPicked,
             ),
           ),
           if (widget.statusBar != null) widget.statusBar!,
@@ -444,6 +492,50 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
       );
     },
   );
+
+  /// Ask for the list to be shown once the frame is built.
+  void _owe() {
+    if (_isListOwed) {
+      return;
+    }
+
+    _isListOwed = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showOwedList());
+  }
+
+  /// Show the list a list-first mode is owed, turning its dock flag on when it is off.
+  void _showOwedList() {
+    if (!mounted || !_isListOwed) {
+      return;
+    }
+
+    _isListOwed = false;
+    if (!_isListHome) {
+      return;
+    }
+
+    if (_compactDrawer != _OcptCompactDrawerSide.left) {
+      _toggleCompactDrawer(_OcptCompactDrawerSide.left);
+    } else if (!widget.isLeftDockOpen) {
+      widget.onToggleLeftDock?.call();
+    }
+  }
+
+  /// Close the phone drawer of the left panel after a choice made in it.
+  ///
+  /// The dock is hidden for want of room, not closed by the user: it comes back as a column once
+  /// the layout is wide again.
+  void _onEntryPicked() {
+    if (_compactDrawer != _OcptCompactDrawerSide.left) {
+      return;
+    }
+
+    setState(() => _compactDrawer = _OcptCompactDrawerSide.none);
+    if (widget.isLeftDockOpen) {
+      _sidesToRestore.add(_OcptCompactDrawerSide.left);
+      _dockHiddenByWidth(_OcptCompactDrawerSide.left)?.call();
+    }
+  }
 
   /// Tell whether the dock flag of [side] is on.
   bool _isDockOpen(_OcptCompactDrawerSide side) =>
@@ -614,12 +706,16 @@ class _OcptWorkspaceDocksRow extends StatelessWidget {
   /// Called when the scrim closes the open compact drawer.
   final VoidCallback onCompactDrawerClosed;
 
+  /// Called when an entry is chosen in the left panel of a phone drawer.
+  final VoidCallback onEntryPicked;
+
   /// Class constructor
   const _OcptWorkspaceDocksRow({
     required this.shell,
     required this.isCompact,
     required this.compactDrawer,
     required this.onCompactDrawerClosed,
+    required this.onEntryPicked,
   });
 
   /// Build the workspace docks row as a [LayoutBuilder].
@@ -640,6 +736,7 @@ class _OcptWorkspaceDocksRow extends StatelessWidget {
             compactDrawer: compactDrawer,
             rowWidth: rowWidth,
             onCompactDrawerClosed: onCompactDrawerClosed,
+            onEntryPicked: onEntryPicked,
           );
         }
 
@@ -733,12 +830,16 @@ class _OcptWorkspaceCompactDrawers extends StatelessWidget {
   /// Called when the scrim closes the open drawer.
   final VoidCallback onCompactDrawerClosed;
 
+  /// Called when an entry is chosen in the left panel of a phone drawer.
+  final VoidCallback onEntryPicked;
+
   /// Class constructor
   const _OcptWorkspaceCompactDrawers({
     required this.shell,
     required this.compactDrawer,
     required this.rowWidth,
     required this.onCompactDrawerClosed,
+    required this.onEntryPicked,
   });
 
   /// Build the workspace compact drawers as a [ListenableBuilder].
@@ -774,7 +875,9 @@ class _OcptWorkspaceCompactDrawers extends StatelessWidget {
                 controller: controller,
                 rowWidth: rowWidth,
                 isLeft: true,
-                panel: leftPanel,
+                panel: ocptIsPhoneWidth(rowWidth)
+                    ? OcptWorkspaceDrawerScope(onEntryPicked: onEntryPicked, child: leftPanel)
+                    : leftPanel,
                 onDockFractionsChanged: shell.onDockFractionsChanged,
               ),
             if (isRightDrawerOpen)
