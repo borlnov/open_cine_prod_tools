@@ -22,7 +22,14 @@ class OcptWorkspaceDrawerScope extends InheritedWidget {
   /// Close the phone drawer [context] is in, after the user chose an entry there; do nothing when
   /// [context] is in none.
   ///
-  /// Call it once the event carrying the choice is dispatched.
-  static void entryPicked(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<OcptWorkspaceDrawerScope>()?.onEntryPicked();
+  /// Call it once the event carrying the choice is dispatched. A choice that went through a dialog
+  /// may come back after the panel is gone (the window was widened meanwhile): nothing is left to
+  /// close then.
+  static void entryPicked(BuildContext context) {
+    if (!context.mounted) {
+      return;
+    }
+
+    context.getInheritedWidgetOfExactType<OcptWorkspaceDrawerScope>()?.onEntryPicked();
+  }
 }

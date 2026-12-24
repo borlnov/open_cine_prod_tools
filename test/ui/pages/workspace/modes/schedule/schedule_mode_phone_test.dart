@@ -44,6 +44,40 @@ void main() {
     expect((await harness.readSchedule()).days, hasLength(1));
   });
 
+  testWidgets("a day confirmed after the window was widened is still created", (tester) async {
+    await harness.mount(tester, size: phone);
+    final tr = harness.trOf(tester);
+    await harness.tap(tester, find.byTooltip(tr.workspaceToggleLeftDockTooltip));
+    await harness.tap(tester, find.byTooltip(tr.scheduleNewDayAction));
+
+    tester.view.physicalSize = const Size(1200, 844);
+    await tester.pumpAndSettle();
+    await harness.tap(tester, find.text("OK"));
+
+    expect(tester.takeException(), isNull);
+    expect(list, findsOneWidget);
+    expect((await harness.readSchedule()).days, hasLength(1));
+  });
+
+  testWidgets("the menu of a day leaves the list open", (tester) async {
+    await harness.seedDay(DateTime(2027, 3, 8));
+    await harness.mount(tester, size: phone);
+    final tr = harness.trOf(tester);
+    await harness.tap(tester, find.byTooltip(tr.workspaceToggleLeftDockTooltip));
+
+    await harness.tap(
+      tester,
+      find.descendant(
+        of: list,
+        matching: find.byWidgetPredicate((widget) => widget is PopupMenuButton),
+      ),
+    );
+    await harness.tap(tester, find.text(tr.scheduleChangeDayDateAction));
+    await harness.tap(tester, find.text("OK"));
+
+    expect(list, findsOneWidget);
+  });
+
   testWidgets("a shot still to place, picked in the list, shows the inspector in its place", (
     tester,
   ) async {
