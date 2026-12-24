@@ -3363,7 +3363,7 @@
   "scheduleHelpDaysBody": "Le bouton « + », en haut de la liste des journées, demande une date puis crée la journée avec un premier créneau. « {slot} », en bas de la journée, en ajoute d'autres.",
   "scheduleHelpDaysCompactBody": "Ouvrez la liste des journées par le bouton du panneau de gauche, dans la barre d'outils. Le « + », en haut, demande une date puis crée la journée avec un premier créneau ; « {slot} », en bas de la journée, en ajoute d'autres.",
   "scheduleHelpPlaceTitle": "Placer des plans",
-  "scheduleHelpPlaceBody": "Dans un créneau, « {block} » puis « {shot} » ouvre une fenêtre où choisir le plan. La poignée d'une ligne la réordonne dans le créneau ; si la journée a plusieurs créneaux, glissez le reste de la ligne vers un autre.",
+  "scheduleHelpPlaceBody": "Dans un créneau, « {block} » puis « {shot} » ouvre une fenêtre où choisir le plan. La poignée d'une ligne la réordonne dans le créneau ; si la journée a plusieurs créneaux, glissez le reste de la ligne (sur un téléphone, après un appui long) vers un autre.",
   "scheduleHelpTimesTitle": "Des horaires calculés",
   "scheduleHelpTimesBody": "Dans le menu de l'horaire d'un créneau, « {startFixed} » ou « {endFixed} » ne fixe qu'une borne : l'autre découle des durées des blocs, que les boutons de part et d'autre de la durée changent de 5 minutes. L'épingle d'un bloc le fixe à son horaire actuel.",
   "scheduleHelpPeopleTitle": "Convocations et alertes",

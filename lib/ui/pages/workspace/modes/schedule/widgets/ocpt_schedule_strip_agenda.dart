@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day_block.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_day_minute.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_schedule_alerts.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_shooting_day_timelines.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_shooting_timeline_entry.dart';
@@ -188,6 +189,101 @@ class _OcptScheduleStripDayCard extends StatelessWidget {
     required this.onBlockSelected,
   });
 
+  /// Build the card's header: the day, its location and status, and its hours and shot count. On a
+  /// phone the three columns have no room side by side, so they stack beside the tint bar.
+  Widget _buildHeader(BuildContext context, {required String dateLabel, required int shotCount}) {
+    final theme = Theme.of(context);
+    final tr = Tr.of(context);
+    final isPhone = ocptIsPhoneWidth(MediaQuery.sizeOf(context).width);
+    final crossAxisAlignment = isPhone ? CrossAxisAlignment.start : CrossAxisAlignment.end;
+
+    final day = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              ocptScheduleDayTagLabel(tr, this.day.dayNumber),
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.primary,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            if (alerts.isNotEmpty) ...[
+              const SizedBox(width: 6),
+              OcptScheduleDayAlertBadge(alerts: alerts),
+            ],
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(dateLabel, style: theme.textTheme.labelSmall),
+      ],
+    );
+    final place = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          location?.name ?? tr.scheduleDayNoLocation,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 2),
+        Text(
+          ocptShootingDayStatusLabel(tr, this.day.status),
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: ocptShootingDayStatusColor(context, this.day.status),
+          ),
+        ),
+      ],
+    );
+    final hours = Column(
+      crossAxisAlignment: crossAxisAlignment,
+      children: [
+        Text(
+          tr.scheduleDayArrivalToEndLabel,
+          style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          ocptScheduleDayMinuteRangeLabel(arrivalMinute, timeline?.dayEndMinute),
+          style: theme.textTheme.labelSmall,
+        ),
+        const SizedBox(height: 2),
+        Text(
+          shotCount == 0 ? tr.scheduleDayNoShotsPlaced : tr.scheduleDayShotsPlacedCount(shotCount),
+          style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+      ],
+    );
+    final tintBar = Container(
+      width: 4,
+      constraints: const BoxConstraints(minHeight: 34),
+      decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(2)),
+    );
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        tintBar,
+        const SizedBox(width: 12),
+        if (isPhone)
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 6,
+              children: [day, place, hours],
+            ),
+          )
+        else ...[
+          SizedBox(width: 120, child: day),
+          Expanded(child: place),
+          SizedBox(width: 150, child: hours),
+        ],
+      ],
+    );
+  }
+
   /// Build the schedule strip day card as a [Container].
   @override
   Widget build(BuildContext context) {
@@ -220,90 +316,7 @@ class _OcptScheduleStripDayCard extends StatelessWidget {
             mouseCursor: ocpt_theme.ocptClickableCursor,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(13, 11, 13, 11),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 4,
-                    constraints: const BoxConstraints(minHeight: 34),
-                    decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(2)),
-                  ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 120,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              ocptScheduleDayTagLabel(tr, day.dayNumber),
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: theme.colorScheme.primary,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            if (alerts.isNotEmpty) ...[
-                              const SizedBox(width: 6),
-                              OcptScheduleDayAlertBadge(alerts: alerts),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(dateLabel, style: theme.textTheme.labelSmall),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          location?.name ?? tr.scheduleDayNoLocation,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          ocptShootingDayStatusLabel(tr, day.status),
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: ocptShootingDayStatusColor(context, day.status),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(
-                    width: 150,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          tr.scheduleDayArrivalToEndLabel,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          ocptScheduleDayMinuteRangeLabel(arrivalMinute, timeline?.dayEndMinute),
-                          style: theme.textTheme.labelSmall,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          shotBlocks.isEmpty
-                              ? tr.scheduleDayNoShotsPlaced
-                              : tr.scheduleDayShotsPlacedCount(shotBlocks.length),
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+              child: _buildHeader(context, dateLabel: dateLabel, shotCount: shotBlocks.length),
             ),
           ),
           Padding(
@@ -376,10 +389,14 @@ class _OcptScheduleStripShotChip extends StatelessWidget {
               style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(width: 6),
-            Text(
-              shot == null ? "" : ocptShotSummaryOf(Tr.of(context), shot),
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            Flexible(
+              child: Text(
+                shot == null ? "" : ocptShotSummaryOf(Tr.of(context), shot),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
             if (startMinute != null) ...[

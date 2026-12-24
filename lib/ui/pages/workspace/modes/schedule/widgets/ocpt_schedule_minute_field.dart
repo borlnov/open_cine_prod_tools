@@ -4,6 +4,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_day_minute.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 
 /// A compact `HH:mm` field editing one of the schedule's own minute-from-midnight columns
 /// (`shooting_slots.anchorMinute`, a block's own anchor), shared by the slot cards, the timetable
@@ -127,8 +128,12 @@ class _OcptScheduleMinuteFieldState extends State<OcptScheduleMinuteField> {
       );
     }
 
+    // A phone's system text size is often larger than the default, which the field's fixed width
+    // would clip the reading at.
+    final isPhone = ocptIsPhoneWidth(MediaQuery.sizeOf(context).width);
+
     return SizedBox(
-      width: 64,
+      width: isPhone ? MediaQuery.textScalerOf(context).scale(64) : 64,
       child: TextField(
         controller: _controller,
         focusNode: _focusNode,

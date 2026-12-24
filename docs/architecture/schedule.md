@@ -297,7 +297,10 @@ seven documents a production runs on.
   how a computed time is read out), and shown in the error colour when their anchor over-ran. A
   block leaves its slot either by being **dragged onto another card's timetable** — the drag handle
   keeps the in-slot reorder and the row body carries the cross-slot drag, so the two never meet in
-  the gesture arena — or through its row's own `Move to…` entry, the pointerless path. A shot block
+  the gesture arena — or through its row's own `Move to…` entry, the pointerless path. On a phone
+  (`ocptIsPhoneWidth`) the row is two lines, the controls wrapping on the second, and the body drag
+  is a `LongPressDraggable`, since a plain one took a vertical swipe away from the list; an agenda
+  card stacks its three columns there too. A shot block
   carries a **status control writing `shots.status`**, the same column the shot list edits — one
   truth, two places to change it — so a day reads as a checklist on set. **A shot is placed from the
   slot it is shot in**: the timetable's own `+ Block` menu opens on `Shot`, which opens
@@ -773,8 +776,8 @@ width and shrunk to the room (`OcptScheduleHelpScaled`).
 
 What the second page says is what the mode does: a shot is placed from the `Block` menu of a slot
 and never dragged from the `Shots to place` list, the handle of a row reorders it within its slot,
-and the rest of the row (a `Draggable`, present only while the day has another slot) moves it to
-another slot.
+and the rest of the row (a `Draggable`, a `LongPressDraggable` on a phone, present only while
+the day has another slot) moves it to another slot.
 
 `ocptScheduleCanOpenHelp` refuses a read-only preview and a mode reached by a request to reveal an
 object, which the view latches at its first build since the workspace clears the request at once;
