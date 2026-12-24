@@ -60,6 +60,14 @@ status").
   Default mode: styled block editor (super_editor) with the real screenplay layout. Alternate
   mode: raw Fountain text with a side-by-side paper-simulated preview (white page even in dark
   theme). Courier Prime everywhere (source, preview, PDF).
+- **On a phone (`ocptIsPhoneWidth`), the panels stay the desktop's own; only what holds them
+  changes.** No view is written for the phone alone. A left panel used to navigate closes when an
+  entry is picked, and a mode whose centre is empty until something is chosen opens on it
+  (`isLeftPanelFirst`). A new popover with content of its own, or a list to pick from, is a bottom
+  sheet there; a short menu, a dropdown, a confirmation and a one-field prompt stay as they are. A
+  control that does nothing there is withheld, and the user guide says what is missing. The system
+  back closes one level at a time before leaving the project. **Every new view is looked at 390 px
+  wide before it is delivered**, and nothing in it may overflow.
 - **An irreversible action is always confirmed by a dialog**, never by an inline yes/no: deleting a
   record, removing a breakdown tag, replacing the screenplay with an imported file all go through
   `OcptConfirmDialog` (`lib/ui/widgets/`), which the *page or mode* opens — a widget only ever asks
