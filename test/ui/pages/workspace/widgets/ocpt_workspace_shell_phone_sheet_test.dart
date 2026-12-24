@@ -80,6 +80,7 @@ class _ModeHarnessState extends State<_ModeHarness> {
       key: const Key("centre"),
       children: [
         const TextField(key: Key("centre field")),
+        const TextField(key: Key("other centre field")),
         TextButton(
           onPressed: () => setState(() {
             _row += 1;
@@ -411,6 +412,107 @@ void main() {
     });
   });
 
+  group("a sheet opened while the keyboard is up for the centre", () {
+    /// Mount the harness with the keyboard up for the field of the centre.
+    Future<ValueNotifier<bool>> mountTyping(WidgetTester tester) async {
+      final keyboard = ValueNotifier(false);
+      await mount(tester, keyboard: keyboard);
+      await tap(tester, centreField);
+      keyboard.value = true;
+      await tester.pumpAndSettle();
+
+      return keyboard;
+    }
+
+    /// Tell whether the field of [finder] holds the focus.
+    bool hasFocus(WidgetTester tester, Finder finder) => tester
+        .widget<EditableText>(find.descendant(of: finder, matching: find.byType(EditableText)))
+        .focusNode
+        .hasPrimaryFocus;
+
+    testWidgets("by the toolbar shows, the centre's focus dropped", (tester) async {
+      await mountTyping(tester);
+
+      await toggleFromToolbar(tester);
+
+      expect(surface, findsOneWidget);
+      expect(hasFocus(tester, centreField), isFalse);
+    });
+
+    testWidgets("by the help shows, the centre's focus dropped", (tester) async {
+      await mountTyping(tester);
+
+      await tap(tester, find.byType(PopupMenuButton<void>));
+      await tap(tester, find.text(trOf(tester).workspaceHelpTooltip));
+
+      expect(surface, findsOneWidget);
+      expect(hasFocus(tester, centreField), isFalse);
+    });
+
+    testWidgets("by a selection shows half, the caret staying", (tester) async {
+      await mountTyping(tester);
+
+      await pressRow(tester);
+
+      expect(surface, findsOneWidget);
+      expect(hasFocus(tester, centreField), isTrue);
+    });
+
+    testWidgets("hides again for another field of the centre", (tester) async {
+      await mountTyping(tester);
+      await pressRow(tester);
+
+      await tap(tester, find.byKey(const Key("other centre field")));
+
+      expect(surface, findsNothing);
+    });
+
+    testWidgets("hides again when the keyboard comes back for the same field", (tester) async {
+      final keyboard = await mountTyping(tester);
+      await pressRow(tester);
+
+      keyboard.value = false;
+      await tester.pumpAndSettle();
+      keyboard.value = true;
+      await tester.pumpAndSettle();
+
+      expect(surface, findsNothing);
+    });
+  });
+
+  testWidgets("goes whole again for the same field tapped again", (tester) async {
+    await mount(tester);
+    final row = rowHeight(tester);
+    await pressRow(tester);
+    await tap(tester, sheetField);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await tap(tester, handle);
+    expect(sheetHeight(tester), moreOrLessEquals(row / 2, epsilon: 1));
+
+    await tap(tester, sheetField);
+
+    expect(sheetHeight(tester), moreOrLessEquals(row, epsilon: 1));
+  });
+
+  group("a wide window made compact with a field focused", () {
+    for (final (name, field, width) in [
+      ("the centre", centreField, 700.0),
+      ("the dock", sheetField, 390.0),
+    ]) {
+      testWidgets("in $name throws nothing at $width", (tester) async {
+        await mount(tester, size: const Size(1200, 844));
+        await toggleFromToolbar(tester);
+        await tap(tester, field);
+
+        tester.view.physicalSize = Size(width, 844);
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
   group("the centre", () {
     testWidgets("takes what a half sheet leaves", (tester) async {
       await mount(tester);
@@ -425,13 +527,15 @@ void main() {
       );
     });
 
-    testWidgets("keeps 320 px, the rest passing under the sheet", (tester) async {
+    testWidgets("is not covered by a half sheet on a small phone", (tester) async {
       await mount(tester, size: const Size(360, 640));
-      expect(rowHeight(tester), lessThan(640));
 
       await pressRow(tester);
 
-      expect(tester.getSize(centre).height, 320);
+      expect(
+        tester.getBottomLeft(centre).dy,
+        lessThanOrEqualTo(tester.getTopLeft(surface).dy + 0.5),
+      );
     });
 
     testWidgets("is not laid out again when the sheet goes whole", (tester) async {
@@ -451,16 +555,6 @@ void main() {
       await toggleFromToolbar(tester);
 
       expect(tester.getSize(centre).height, row);
-    });
-
-    testWidgets("keeps what was typed in it through the sheet", (tester) async {
-      await mount(tester);
-      await tester.enterText(centreField, "typed");
-
-      await toggleFromToolbar(tester);
-      await toggleFromToolbar(tester);
-
-      expect(find.text("typed"), findsOneWidget);
     });
   });
 

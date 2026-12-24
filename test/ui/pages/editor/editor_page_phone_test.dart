@@ -5,11 +5,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Key, Size;
 import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_styled_screenplay_editor.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_mode_toggle.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_scene_panel.dart';
 import 'package:super_editor/super_editor.dart';
+import 'package:super_editor/super_editor_test.dart';
 
 import 'editor_page_scenarios_test_doubles.dart';
 
@@ -45,6 +47,22 @@ void main() {
       expect(find.byType(OcptStyledScreenplayEditor), findsOneWidget);
     } finally {
       debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets("moving the caret from scene to scene raises no sheet", (tester) async {
+    await harness.mount(tester, size: const Size(390, 844));
+    final document = tester.widget<SuperEditor>(find.byType(SuperEditor)).editor.context.document;
+    final texts = [
+      for (final node in document)
+        if (node is TextNode && node.text.toPlainText().isNotEmpty) node,
+    ];
+
+    for (final node in [texts.first, texts.last]) {
+      await tester.placeCaretInParagraph(node.id, 1);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key("workspace-sheet")), findsNothing);
     }
   });
 

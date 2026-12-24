@@ -22,7 +22,9 @@ mode, reads the mode's blocs from its `BuildContext`, and may hold text typed an
 On a phone, `OcptWorkspaceShell` shows the right panel as **a sheet it draws itself**, in the tree
 of the mode, over the bottom of the docks row: `OcptWorkspacePhoneSheet`. It has a handle, two
 heights (half of the row and the whole of it), no scrim, and the panel as it is inside. It is not a
-route. The centre takes the height a half sheet leaves, so it stays in view and takes taps. The
+route. The centre takes the height a half sheet leaves, whatever it is, so it stays in view, none
+of it under the sheet, and takes taps. A sheet that opens always shows: one opening whole takes the
+focus off the centre, and one a selection opens half high leaves the caret where it is. The
 same widget holds the centre of the whole compact layout, so that the centre keeps its state when
 the window crosses the phone width.
 

@@ -649,9 +649,11 @@ the persistence, the project versions, the sync-ready data model and the read-on
   finger, settles on the nearest height, a fling going to the next one in its direction, and it
   closes well under half; scrolling its content never moves it. A tap on the handle toggles the two
   heights. A text field of the sheet taking the focus raises it whole; a field out of it typed in
-  while the keyboard is up hides it, offstage, so it keeps its state. The centre takes the height a
-  half sheet leaves (`centreMinWidth` at least, the rest passing under) and is not laid out again
-  while the sheet is dragged or whole. Closing it goes through the shell's own closing of a drawer.
+  while the keyboard is up hides it, offstage, so it keeps its state. A sheet that opens, or goes
+  whole, shows whatever the keyboard is doing, and a whole one also takes the focus off the centre
+  it covers; it hides again only once the user goes back to typing out of it. The centre takes the
+  height a half sheet leaves, so the sheet covers none of it, and is not laid out again while the
+  sheet is dragged or whole. Closing it goes through the shell's own closing of a drawer.
   `Scaffold` hides the keyboard's inset from its body, so `OcptWorkspaceKeyboardMeter` measures it
   above the page and `OcptWorkspaceKeyboardScope` tells it below; while it is up a phone leaves the
   mode switcher and the status bar out. The sheet core (`OcptSheetCloser`, `OcptSheetDrag`,

@@ -19,10 +19,11 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_scope.dart';
 /// The centre of a compact workspace with, on a phone, the sheet its right panel is, anchored to
 /// the bottom and drawn in the tree of the mode: no route, no scrim, the panel as it is.
 ///
-/// The centre takes the height a half sheet leaves, [OcptWorkspaceDock.centreMinWidth] at least,
-/// and is not laid out again while the sheet is dragged or whole. The sheet hides, without leaving
-/// the tree, while the keyboard is up for a field out of it, and goes whole when a field of its own
-/// takes the focus. It is also the frame of the tablet's compact layout, which gives it no panel.
+/// The centre takes the height a half sheet leaves, and is not laid out again while the sheet is
+/// dragged or whole. The sheet hides, without leaving the tree, when the user goes back to typing
+/// out of it, and goes whole when a field of its own takes the focus. A sheet opening shows
+/// whatever the keyboard is doing, and one opening whole also takes the focus off the centre it
+/// covers. It is also the frame of the tablet's compact layout, which gives it no panel.
 class OcptWorkspacePhoneSheet extends StatefulWidget {
   /// The corner radius of the top of the sheet.
   static const double cornerRadius = 16;
@@ -80,8 +81,11 @@ class _OcptWorkspacePhoneSheetState extends State<OcptWorkspacePhoneSheet> {
   /// The focused node, read to tell a change of focus from a mere notification.
   FocusNode? _focusedNode;
 
-  /// Whether the focus is out of the sheet.
+  /// Whether the user's last move to type was out of the sheet, forgotten as the sheet opens.
   bool _isFocusOutside = false;
+
+  /// Whether the keyboard was up at the last change of dependencies, or null before the first.
+  bool? _wasKeyboardUp;
 
   /// Whether the centre was last given the height a half sheet leaves.
   bool _isCentreShortened = false;
@@ -93,16 +97,42 @@ class _OcptWorkspacePhoneSheetState extends State<OcptWorkspacePhoneSheet> {
   @override
   void initState() {
     super.initState();
-    FocusManager.instance.addListener(_onFocusChanged);
-    _readFocus();
+    FocusManager.instance.addListener(_onFocusNotified);
+    // After the frame: a focused field this very build is moving has no ancestors to look up.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onFocusChanged(canRaise: false));
   }
 
-  /// Forget a drag of a sheet that is gone.
+  /// Read the focus again when the keyboard comes up: the same field may be typed in again.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final isKeyboardUp = OcptWorkspaceKeyboardScope.isOpenOf(context);
+    if (isKeyboardUp && _wasKeyboardUp == false) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _focusedNode = null;
+        _onFocusChanged(canRaise: false);
+      });
+    }
+    _wasKeyboardUp = isKeyboardUp;
+  }
+
+  /// Show a sheet that opens or goes whole, and forget a drag of a sheet that is gone.
   @override
   void didUpdateWidget(OcptWorkspacePhoneSheet oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.panel == null) {
       _dragFraction = null;
+
+      return;
+    }
+
+    final isWhole = widget.detent == OcptWorkspaceSheetDetent.full;
+    if (oldWidget.panel == null || (isWhole && oldWidget.detent != widget.detent)) {
+      _isFocusOutside = false;
+      if (isWhole) {
+        // After the frame: a menu the sheet was asked from gives the focus back before it.
+        WidgetsBinding.instance.addPostFrameCallback((_) => _dropOutsideFocus());
+      }
     }
   }
 
@@ -123,9 +153,7 @@ class _OcptWorkspacePhoneSheetState extends State<OcptWorkspacePhoneSheet> {
         } else if (_dragFraction == null && widget.detent == OcptWorkspaceSheetDetent.half) {
           _isCentreShortened = true;
         }
-        final centreHeight = _isCentreShortened && !isHidden
-            ? math.min(rowHeight, math.max(rowHeight / 2, OcptWorkspaceDock.centreMinWidth))
-            : rowHeight;
+        final centreHeight = _isCentreShortened && !isHidden ? rowHeight / 2 : rowHeight;
 
         return Stack(
           children: [
@@ -153,40 +181,71 @@ class _OcptWorkspacePhoneSheetState extends State<OcptWorkspacePhoneSheet> {
     );
   }
 
-  /// Read where the focus is, and tell whether it entered a text field of the sheet.
+  /// Tell whether [nodeContext] is in the sheet.
+  bool _isInSheet(BuildContext nodeContext) =>
+      nodeContext.findAncestorWidgetOfExactType<OcptSheetScope>()?.closer == _closer;
+
+  /// Read where the focus moved to, and tell whether it entered a text field of the sheet.
   ///
-  /// A scope holding the focus, which is what an unfocused field leaves behind, says nothing: the
-  /// place of the last real focus stays.
+  /// A scope holding the focus, which is what an unfocused field leaves behind, says nothing of
+  /// where the user types: the place of the last real focus stays, and the field focused next is
+  /// a new one, even when it is the same.
   bool _readFocus() {
     final node = FocusManager.instance.primaryFocus;
     final nodeContext = node?.context;
-    if (node == null || node is FocusScopeNode || nodeContext == null || !nodeContext.mounted) {
+    if (node is FocusScopeNode) {
+      _focusedNode = null;
+
+      return false;
+    }
+    if (node == null || node == _focusedNode || nodeContext == null || !nodeContext.mounted) {
       return false;
     }
 
-    final isNewNode = node != _focusedNode;
     _focusedNode = node;
-    final isInside = nodeContext.findAncestorWidgetOfExactType<OcptSheetScope>()?.closer == _closer;
+    final isInside = _isInSheet(nodeContext);
     _isFocusOutside = !isInside;
 
-    return isNewNode &&
-        isInside &&
-        nodeContext.findAncestorWidgetOfExactType<EditableText>() != null;
+    return isInside && nodeContext.findAncestorWidgetOfExactType<EditableText>() != null;
   }
 
-  /// Follow the focus: raise the sheet for a field of its own, hide it for one out of it.
-  void _onFocusChanged() {
+  /// Follow a change of the focus.
+  void _onFocusNotified() => _onFocusChanged();
+
+  /// Follow the focus: hide the sheet for a field out of it, and, when [canRaise], raise it for a
+  /// field of its own.
+  void _onFocusChanged({bool canRaise = true}) {
     if (!mounted) {
       return;
     }
 
     final wasOutside = _isFocusOutside;
     final hasEnteredAField = _readFocus();
-    if (hasEnteredAField && widget.panel != null) {
+    if (canRaise && hasEnteredAField && widget.panel != null) {
       widget.onDetentChanged(OcptWorkspaceSheetDetent.full);
     }
     if (wasOutside != _isFocusOutside) {
       setState(() {});
+    }
+  }
+
+  /// Take the focus off the centre, which a whole sheet covers.
+  void _dropOutsideFocus() {
+    if (!mounted) {
+      return;
+    }
+
+    final node = FocusManager.instance.primaryFocus;
+    final nodeContext = node?.context;
+    if (node != null &&
+        node is! FocusScopeNode &&
+        nodeContext != null &&
+        nodeContext.mounted &&
+        !_isInSheet(nodeContext)) {
+      node.unfocus();
+    }
+    if (_isFocusOutside) {
+      setState(() => _isFocusOutside = false);
     }
   }
 
@@ -238,7 +297,7 @@ class _OcptWorkspacePhoneSheetState extends State<OcptWorkspacePhoneSheet> {
   /// Stop listening to the focus, and release the closer.
   @override
   void dispose() {
-    FocusManager.instance.removeListener(_onFocusChanged);
+    FocusManager.instance.removeListener(_onFocusNotified);
     _closer.dispose();
     super.dispose();
   }
