@@ -50,7 +50,7 @@ On a phone, a panel that covers the screen gets out of your way:
   button of the toolbar always leaves the project.
 
 A few things are not on a phone: the screenplay is written in the styled editor only (there is no
-raw Fountain mode), and the shot list shows its table only, without the **Storyboard** and
+raw Fountain mode), and the shot list shows its table only, without the **Board** and
 **Floor plans** views, which are also missing from a tablet held upright.
 
 ![The compact phone-width workspace](/img/screenshots/collab-phone.png)

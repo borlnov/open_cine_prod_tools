@@ -58,14 +58,26 @@ void main() {
 
       expect(find.byType(OcptEditorModeToggle), findsNothing);
 
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-      await tester.pumpAndSettle();
+      // The shortcut only reaches the page once the focus is in it.
+      await harness.tap(tester, find.byType(OcptStyledScreenplayEditor));
+      await harness.chord(tester, LogicalKeyboardKey.keyM, shift: true);
 
       expect((await harness.propertiesManager.editorMode.load()).value, OcptEditorMode.styled);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets("the shortcut still switches at a tablet width", (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    try {
+      await harness.propertiesManager.editorMode.store(OcptEditorMode.styled);
+      await harness.mount(tester, size: const Size(700, 900));
+
+      await harness.tap(tester, find.byType(OcptStyledScreenplayEditor));
+      await harness.chord(tester, LogicalKeyboardKey.keyM, shift: true);
+
+      expect((await harness.propertiesManager.editorMode.load()).value, OcptEditorMode.raw);
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }

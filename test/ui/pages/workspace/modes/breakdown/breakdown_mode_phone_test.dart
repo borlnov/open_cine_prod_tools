@@ -4,6 +4,8 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/types/ocpt_breakdown_target_kind.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_category_legend.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_scene_panel.dart';
 
 import 'breakdown_mode_scenarios_test_doubles.dart';
@@ -30,5 +32,29 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(panel, findsNothing);
+  });
+
+  testWidgets("the legend leaves the list open", (tester) async {
+    final elementId = await harness.seedElement("Teapot");
+    await harness.seedTag(
+      sceneIndex: 0,
+      text: "teapot",
+      targetKind: OcptBreakdownTargetKind.element,
+      targetId: elementId,
+    );
+    await harness.mount(tester, size: const Size(390, 844));
+    final tr = harness.trOf(tester);
+    final panel = find.byType(OcptBreakdownScenePanel);
+    await harness.tap(tester, find.byTooltip(tr.workspaceToggleLeftDockTooltip));
+
+    await harness.tap(
+      tester,
+      find
+          .descendant(of: find.byType(OcptBreakdownCategoryLegend), matching: find.byType(InkWell))
+          .last,
+    );
+    await harness.tap(tester, find.text(tr.breakdownLegendShowAllAction));
+
+    expect(panel, findsOneWidget);
   });
 }
