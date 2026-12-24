@@ -489,10 +489,11 @@ model, the title page, the spell-checking, the docks and the syntax guide.
   `OcptEditorState.mode`/`isPageSimulationEnabled` are persisted as — `_EditorViewState._liveMode`/
   `_isPageSimulationLive` in `editor_page.dart` read the width rather than the state, so raw source
   (with its own find/replace and spell-check wiring) and a real-size simulated page are never what a
-  phone shows. The user's own raw/styled toggle and page-simulation checkbox keep reading and
-  writing the persisted preference untouched, so widening the window back out returns to whichever
-  was picked. On a phone that forced fluid surface is additionally painted with the fixed paper
-  colours (white ground, black text) rather than following the theme
+  phone shows. A phone draws no raw/styled toggle and its shortcut does nothing, so the persisted
+  mode is left as it was; widening the window back out returns to it, and to the page-simulation
+  preference, which the overflow menu keeps reading and writing. On a phone that forced fluid
+  surface is additionally painted with the fixed paper colours (white ground, black text) rather
+  than following the theme
   (`OcptStyledScreenplayEditor.usesPaperColorsWhileFluid`, passed to
   `OcptFountainEditorStylesheet.build`'s own `usePaperColors`): the desktop default is white paper
   sheets, so without it a phone in dark mode would be the one place the screenplay turned dark, and

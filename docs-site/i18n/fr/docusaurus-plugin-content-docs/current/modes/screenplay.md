@@ -23,8 +23,8 @@ brut avec un aperçu à côté.
   avec un **aperçu papier côte à côte** qui montre le résultat mis en forme au fur et à mesure.
 
 Pour basculer d'un mode à l'autre : **Ctrl+Maj+M**, ou le bouton de la barre d'outils qui nomme
-l'autre mode. Sur un téléphone, l'éditeur stylé est le seul : le bouton est là mais ne change rien
-à ce que vous voyez. L'historique d'annulation
+l'autre mode. Sur un téléphone, l'éditeur stylé est le seul, et le bouton n'y est pas.
+L'historique d'annulation
 appartient à la surface où vous êtes : basculer repart d'un historique neuf, terminez donc une
 modification avant de changer.
 

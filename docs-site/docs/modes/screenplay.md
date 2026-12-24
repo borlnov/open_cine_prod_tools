@@ -21,9 +21,8 @@ you write on a formatted page, or you edit the raw Fountain text with a preview 
   **paper-simulated preview side by side** that shows the formatted result as you go.
 
 To switch between the two: **Ctrl+Shift+M**, or the button of the toolbar that names the other
-mode. On a phone the styled editor is the only one: the button is there but changes nothing you
-see. Undo history belongs to the surface you are on: switching starts a fresh history, so finish
-an edit before you toggle.
+mode. On a phone the styled editor is the only one, and there is no button. Undo history belongs to
+the surface you are on: switching starts a fresh history, so finish an edit before you toggle.
 
 ## Zooming the page
 

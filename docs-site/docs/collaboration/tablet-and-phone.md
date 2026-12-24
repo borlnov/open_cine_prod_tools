@@ -35,12 +35,23 @@ A phone's screen is too narrow for the same layout side by side, so the workspac
 behind their own toolbar controls, opened one at a time over the content rather than beside it —
 on a phone, an opened panel fills the whole width. The toolbar also drops the project title and
 mode name, and on a phone it folds **Export**, the project settings and **Help** into its **⋮**
-menu.
-The screenplay mode in particular reflows its page to the narrower width rather than shrinking the
-whole layout down to an unreadable size. The mode switcher, the toolbar's essential controls and
-the [sync status and presence](how-collaboration-works.md#the-sync-status-indicator) indicators
-all stay reachable — nothing on a phone is a reduced feature set,
-only a rearranged one.
+menu. The screenplay mode in particular reflows its page to the narrower width rather than
+shrinking the whole layout down to an unreadable size. The mode switcher, the toolbar's essential
+controls and the [sync status and
+presence](how-collaboration-works.md#the-sync-status-indicator) indicators all stay reachable.
+
+On a phone, a panel that covers the screen gets out of your way:
+
+- Choosing something in the left panel (a sequence, a shot, a shooting day, a record), or creating
+  a record, a shot or a day from it, **closes the panel** and shows what you chose.
+- The **Resources** mode opens on its lists, and comes back to them once no record is chosen.
+- The **back** button or gesture of an Android phone closes the open panel before it leaves the
+  project. In Resources it returns to the lists, and leaves the project from there. The back
+  button of the toolbar always leaves the project.
+
+A few things are not on a phone: the screenplay is written in the styled editor only (there is no
+raw Fountain mode), and the shot list shows its table only, without the **Storyboard** and
+**Floor plans** views, which are also missing from a tablet held upright.
 
 ![The compact phone-width workspace](/img/screenshots/collab-phone.png)
 

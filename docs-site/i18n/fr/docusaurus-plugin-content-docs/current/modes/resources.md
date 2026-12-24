@@ -10,8 +10,10 @@ Le mode Ressources répond à la question : « qui tourne le film, où, et avec 
 s'organise en quatre onglets dans le panneau de gauche — **Personnes**, **Rôles** (le casting),
 **Lieux** et **Éléments**. Sélectionner une fiche ouvre au centre sa feuille éditable (qui est
 elle-même l'inspecteur), avec un onglet **Versions** partagé à droite. Sur une fenêtre étroite
-(téléphone, petite tablette), le panneau de gauche est fermé au départ : ouvrez-le avec le bouton
-du panneau de gauche de la barre d'outils, les listes et leurs boutons d'ajout n'y sont que là.
+(téléphone, petite tablette), les listes et leurs boutons d'ajout sont dans le panneau de gauche :
+une tablette l'ouvre avec le bouton du panneau de gauche de la barre d'outils, et un téléphone
+s'ouvre dessus, le ferme quand vous choisissez ou créez une fiche, et y revient avec ce bouton ou
+le bouton retour d'Android.
 
 ![Le mode Ressources et une fiche de personne](/img/screenshots/resources.png)
 

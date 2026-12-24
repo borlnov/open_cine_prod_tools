@@ -637,8 +637,23 @@ the persistence, the project versions, the sync-ready data model and the read-on
   `OcptWorkspaceDockLayoutController` fraction the landscape columns do. That divider is a 1 px seam
   carrying a small three-dot grip that reads as grabbable on a tablet where no hover cursor ever
   appears; the right dock defaults to 0.40 of the row.
-  `OcptWorkspaceModeSwitcher` drops its seven labelled entries for an icon-only
-  band, each keeping its label as its tooltip, once the row is narrower than its own labelled band
+- On a phone a drawer covers the whole centre, so the shell wraps the left panel there in an
+  `OcptWorkspaceDrawerScope` (`lib/ui/pages/workspace/widgets/`): a panel view calls
+  `OcptWorkspaceDrawerScope.entryPicked` once it has dispatched the event of a choice (a scene, a
+  shot, a day, a record, or the creation of one), which closes the drawer and hides the dock the way
+  a want of room does, so its column comes back once the layout is wide. Changing tab, searching, a
+  legend and a row's menu are no choice and leave it open. A mode whose list is its home screen says
+  so (`isLeftPanelFirst`, the resources mode alone) and whether its centre has something to show
+  (`isCentreEmpty`): on entering a phone width with an empty centre the drawer is open from the first
+  frame, it opens again each time the centre empties, and it closes when the centre fills by another
+  way than a choice in it.
+- Below the compact width the system back closes one level before it leaves the project, through the
+  shell's own `PopScope`: the right drawer, then the left one; on a phone with `isLeftPanelFirst` the
+  list is the last level, so back returns to it from the centre and leaves from it. Above the
+  breakpoint it leaves at once. The toolbar's back button is a plain pop and always leaves.
+- The other reductions of a narrow shell: `OcptWorkspaceModeSwitcher` drops its seven labelled
+  entries for an icon-only band, each keeping its label as its tooltip, once the row is narrower
+  than its own labelled band
   (`OcptWorkspaceMode.values.length * _entryWidth`). On a phone (`ocptIsPhoneWidth`) the toolbar
   folds its `Export`, project-settings and `Help` controls out of their own slots into the `⋮`
   overflow, above the mode's own entries and separated from them by a divider, each folding only

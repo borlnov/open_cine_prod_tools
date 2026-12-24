@@ -38,12 +38,24 @@ en dock à côté de la zone centrale mais rangés derrière leurs propres comma
 ouverts un par un par-dessus le contenu plutôt qu'à côté — sur un téléphone, un panneau ouvert
 occupe toute la largeur. La barre d'outils abandonne aussi le titre du projet et le nom du mode,
 et, sur un téléphone, range **Exporter**, les réglages du projet et l'**Aide** dans son menu
-**⋮**. Le mode Scénario en particulier redispose
-sa page à la largeur plus étroite plutôt que de réduire toute la mise en page à une taille
-illisible. Le sélecteur de mode, les commandes essentielles de la barre d'outils, ainsi que les
-[indicateurs de synchronisation et de présence](how-collaboration-works.md), restent tous
-accessibles — rien sur téléphone n'est
-une fonctionnalité amputée, seulement réorganisée.
+**⋮**. Le mode Scénario en particulier redispose sa page à la largeur plus étroite plutôt que de
+réduire toute la mise en page à une taille illisible. Le sélecteur de mode, les commandes
+essentielles de la barre d'outils, ainsi que les [indicateurs de synchronisation et de
+présence](how-collaboration-works.md), restent tous accessibles.
+
+Sur un téléphone, un panneau qui couvre l'écran s'efface de lui-même :
+
+- Choisir quelque chose dans le panneau de gauche (une séquence, un plan, un jour de tournage, une
+  fiche), ou y créer une fiche, un plan ou un jour, **ferme le panneau** et montre ce que vous
+  avez choisi.
+- Le mode **Ressources** s'ouvre sur ses listes, et y revient dès qu'aucune fiche n'est choisie.
+- Le bouton ou le geste **retour** d'un téléphone Android ferme le panneau ouvert avant de quitter
+  le projet. Dans Ressources, il revient aux listes, puis quitte le projet depuis celles-ci. Le
+  bouton retour de la barre d'outils quitte toujours le projet.
+
+Quelques éléments n'existent pas sur téléphone : le scénario s'écrit dans l'éditeur stylé
+seulement (pas de mode Fountain brut), et le découpage ne montre que son tableau, sans les vues
+**Storyboard** et **Plans au sol**, absentes aussi d'une tablette tenue à la verticale.
 
 ![L'espace de travail en disposition compacte, largeur téléphone](/img/screenshots/collab-phone.png)
 

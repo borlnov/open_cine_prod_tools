@@ -223,7 +223,8 @@ Two columns of `shots` (schema v7, payload format 5) record what a recording wit
   table, `OcptStoryboardPanelsGroup` on the board, `OcptFloorPlanPlacementsGroup` on the floor
   plans, drawn under the panel's header and above the shared découpage every view keeps underneath.
   A **compact width offers the table alone** — the board and the floor plans stay large-screen
-  views, the switch dropping their two segments rather than drawing them disabled.
+  views, and the centre header then draws no view switch at all, a switch of one segment being a
+  control that does nothing.
   **One selection is shared by all three.** `selectedShotId` is the single truth every view reads
   and writes; the board layers `selectedPanelId` on top of it and the floor plans layer
   `selectedSetId`, `selectedFloorPlanSymbolId` and `selectedFloorPlanArrowId`, each cleared the

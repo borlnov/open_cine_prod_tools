@@ -340,13 +340,21 @@ runs before a decision (`ocptRegisterEditHandover`) and show the decided value w
 changes. `OcptResourcesConflictHost` opens the tab and selects the record of an object a conflict
 is about (`OcptResourcesObjectRevealedEvent`).
 
+## On a phone
+
+The lists are the mode's home screen (`isLeftPanelFirst`, see `foundations.md`): the mode opens on
+them while no record of the active tab is chosen (`OcptResourcesState.isCentreEmpty`), picking or
+creating one shows its sheet, and deleting it, or the system back, returns to them. A mode reached
+to reveal a record shows its sheet.
+
 ## The help
 
 The mode has help pages (the common mechanism is in `foundations.md`, "The help of a mode").
 `ocptResourcesHelpPagesOf`
 (`lib/ui/pages/workspace/modes/resources/widgets/ocpt_resources_help_pages.dart`) builds four: the
-four lists with the add button at the foot of a list (on a compact layout, where the lists are in a
-left panel closed at first, the page says to open it with the toolbar's left panel button), the
+four lists with the add button at the foot of a list (on a tablet's compact layout, where the lists
+are in a left panel closed at first, the page says to open it with the toolbar's left panel button;
+on a phone, which opens on them, it says so and how to come back to them), the
 roles that come from the screenplay and whose name is not typed, the candidates card of a role where
 retaining a person, already in the address book, casts them, and the unavailabilities card of a
 person's sheet, whose days the shooting schedule reads. The drawings are the mode's own widgets over

@@ -10,8 +10,9 @@ The Resources mode answers the question "who shoots the film, where, and with wh
 organised into four tabs in the left panel — **People**, **Roles** (the cast), **Locations** and
 **Elements**. Selecting a record opens its editable sheet in the centre (which is itself the
 inspector), with a shared **Versions** tab on the right. On a narrow window (a phone, a small
-tablet) the left panel is closed at first: open it with the left panel button of the toolbar, the
-lists and their add buttons are only there.
+tablet) the lists and their add buttons are in the left panel: a tablet opens it with the left
+panel button of the toolbar, and a phone opens on it, closes it when you pick or create a record,
+and comes back to it with that button or the Android back button.
 
 ![The resources mode, showing a person sheet](/img/screenshots/resources.png)
 
