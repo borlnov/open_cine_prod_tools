@@ -46,11 +46,11 @@ import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_dock_ta
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_format_controls.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_format_overflow_menu.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_help_pages.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_left_dock_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_mode_toggle.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_passage_notice.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_read_only_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_right_dock_view.dart';
-import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_scene_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_status_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_width_reporter.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_zoom_intent.dart';
@@ -63,7 +63,6 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_h
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_toolbar_menu_item_label.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock_layout_controller.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_drawer_scope.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_shell.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
@@ -451,23 +450,9 @@ class _EditorViewState extends State<_EditorView> {
                         ? null
                         : OcptEditorReadOnlyBanner(version: state.previewedVersion!),
                     leftPanel: state.isScenePanelVisible
-                        ? OcptConflictsBuilder(
-                            builder: (context, conflicts) => OcptEditorScenePanel(
-                              scenes: state.scenes,
-                              currentLine: state.currentLine,
-                              conflictedSceneIndexes: {
-                                for (final group in conflicts.openGroupsOfScreenplay(
-                                  workspaceState.selectedEpisodeId,
-                                ))
-                                  if (group.sceneNumber > 0) group.sceneNumber - 1,
-                              },
-                              onSceneSelected: (charOffset) {
-                                context.read<OcptEditorBloc>().add(
-                                  OcptEditorSceneJumpRequestedEvent(charOffset: charOffset),
-                                );
-                                OcptWorkspaceDrawerScope.entryPicked(context);
-                              },
-                            ),
+                        ? OcptEditorLeftDockView(
+                            state: state,
+                            selectedEpisodeId: workspaceState.selectedEpisodeId,
                           )
                         : null,
                     rightPanel: state.rightDockTab == null

@@ -620,7 +620,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
 
 - The workspace shell's own compact-width reductions, all width-keyed rather than platform-keyed:
   below `ocptCompactWidthBreakpoint` the two side docks present as edge drawers over a full-width
-  centre (`OcptWorkspaceShell`, in `_OcptWorkspaceCompactDrawers`) — summoned by the very same
+  centre (`OcptWorkspaceShell`, in its `OcptWorkspaceDocksRow`) — summoned by the very same
   toolbar dock toggles that open a persistent column above the breakpoint, dismissed by tapping
   the scrim beside the open drawer (closing a drawer, by the scrim or by its toggle, also turns the
   mode's own dock flag off, so that the mode's next opening of that dock is a change the shell sees

@@ -15,14 +15,14 @@ class OcptWorkspaceDrawerScope extends InheritedWidget {
   /// Class constructor
   const OcptWorkspaceDrawerScope({super.key, required this.onEntryPicked, required super.child});
 
+  /// Tell that no dependent needs rebuilding: the callback is read when a choice is made only.
+  @override
+  bool updateShouldNotify(OcptWorkspaceDrawerScope oldWidget) => false;
+
   /// Close the phone drawer [context] is in, after the user chose an entry there; do nothing when
   /// [context] is in none.
   ///
   /// Call it once the event carrying the choice is dispatched.
   static void entryPicked(BuildContext context) =>
       context.getInheritedWidgetOfExactType<OcptWorkspaceDrawerScope>()?.onEntryPicked();
-
-  /// Tell that no dependent needs rebuilding: the callback is read when a choice is made only.
-  @override
-  bool updateShouldNotify(OcptWorkspaceDrawerScope oldWidget) => false;
 }
