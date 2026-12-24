@@ -20,6 +20,8 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 ///   `media_loads` and `take_media`, the cameras and recorders of the crew, the microphones of a
 ///   recorder, the physical cards, their reels and what each recorded of a take (in the version
 ///   payload);
+/// - adds `elements.return_date` and `elements.return_minute`, when a rented or borrowed element
+///   has to go back, each only when the file lacks it;
 /// - creates the synchronised `on_set_settings`, the one row of the crew's choices about the
 ///   on-set mode (in the version payload);
 /// - creates the synchronised `take_scenes`, the sequences a sound-only take is attached to (in
@@ -61,6 +63,10 @@ Future<void> ocptMigrateToSchemaV7({
   await migrator.createTable(database.ocptOnSetNotesTable);
   await migrator.createTable(database.ocptProjectNamesTable);
   await migrator.createTable(database.ocptAssetBlobTransfersTable);
+  final elements = database.ocptElementsTable;
+  for (final column in [elements.returnDate, elements.returnMinute]) {
+    await _addColumnIfMissing(migrator, database, elements, column);
+  }
   final assets = database.ocptAssetsTable;
   for (final column in [
     assets.sceneId,

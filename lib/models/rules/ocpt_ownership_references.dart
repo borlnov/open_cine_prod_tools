@@ -102,6 +102,7 @@ const ocptLookupReferences = <String>{
   'on_set_notes.role_id',
   'take_media.device_id',
   'take_media.load_id',
+  'take_media.element_id',
   'storyboard_panels.image_asset_id',
   'floor_plan_sets.underlay_asset_id',
   'floor_plan_symbols.overrides_symbol_id',

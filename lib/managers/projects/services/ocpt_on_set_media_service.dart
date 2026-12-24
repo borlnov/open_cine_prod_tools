@@ -5,6 +5,7 @@
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_database_outcome_abort.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_media_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -149,6 +150,60 @@ class OcptOnSetMediaService extends AbsOcptService {
     "setLens",
     () => _updateLine("setLens", database, takeId, deviceId, (row) => row.copyWith(lens: lens)),
   );
+
+  /// Write the element [elementId] as the camera body of the device [deviceId] for the take
+  /// [takeId], or none when it is null. The other takes keep their own.
+  ///
+  /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
+  @useResult
+  Future<OcptDatabaseOutcome> setCameraBody({
+    required OcptProjectDatabase database,
+    required String takeId,
+    required String deviceId,
+    required String? elementId,
+  }) => guardOutcome(
+    "setCameraBody",
+    () => _updateLine(
+      "setCameraBody",
+      database,
+      takeId,
+      deviceId,
+      (row) => row.copyWith(elementId: Value(elementId)),
+    ),
+  );
+
+  /// Create an element through [create] and write it as the camera body of [deviceId] on [takeId],
+  /// in one transaction, so that no element is left behind when it could not be mounted.
+  ///
+  /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
+  @useResult
+  Future<OcptDatabaseOutcome> mountNewCameraBody({
+    required OcptProjectDatabase database,
+    required String takeId,
+    required String deviceId,
+    required Future<OcptDatabaseResult<String>> Function() create,
+  }) => guardOutcome("mountNewCameraBody", () async {
+    if (database.refusesUserWrite("mountNewCameraBody")) {
+      return;
+    }
+
+    await database.transaction(() async {
+      final line = await _liveLine(database, takeId, deviceId);
+      final created = line == null ? null : await create();
+      final elementId = created?.value;
+      if (elementId == null) {
+        await Future.value(const OcptDatabaseOutcome(status: OcptDatabaseStatus.databaseError))
+            .okOrAbort();
+      }
+
+      await setCameraBody(
+        database: database,
+        takeId: takeId,
+        deviceId: deviceId,
+        elementId: elementId,
+      ).okOrAbort();
+    });
+  });
 
   /// Verify the number of the line of [deviceId] on [takeId], and answer the ids of the earlier,
   /// unverified lines of the same device on the same reel that were verified with it, in one
@@ -314,8 +369,9 @@ class OcptOnSetMediaService extends AbsOcptService {
   });
 
   /// Give the take [takeId] a line for the camera [deviceId] that is already known to the project
-  /// but has none on this take: its reel and lens are those of its last line, its number the one
-  /// that follows, or the first clip of a first reel when it has recorded nothing yet.
+  /// but has none on this take: its reel, lens and camera body are those of its last line, its
+  /// number the one that follows, or the first clip of a first reel when it has recorded nothing
+  /// yet.
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   @useResult

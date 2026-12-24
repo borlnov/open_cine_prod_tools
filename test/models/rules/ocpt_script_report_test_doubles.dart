@@ -225,6 +225,7 @@ OcptTakeMedia reportLine(
   loadId: loadId,
   fileNumber: number,
   lens: lens,
+  elementId: null,
   isVerified: isVerified,
   verdict: verdict,
 );

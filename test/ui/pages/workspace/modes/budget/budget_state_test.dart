@@ -72,6 +72,8 @@ OcptElement _buildElement({required String id, String name = "", int? cost}) => 
   isSecured: false,
   isReadyForShoot: false,
   isReturned: false,
+  returnDate: null,
+  returnMinute: null,
   cost: cost,
   purposeNotes: "",
   notes: "",

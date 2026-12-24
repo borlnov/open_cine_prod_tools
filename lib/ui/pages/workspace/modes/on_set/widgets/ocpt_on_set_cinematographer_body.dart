@@ -27,6 +27,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_tags_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_tags_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_camera_body_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_cards_rows.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_strip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_verdict_row.dart';
@@ -271,6 +272,15 @@ class _OcptOnSetCameraRow extends StatelessWidget {
     );
     final strip = OcptOnSetDeviceStrip(
       kind: OcptRecordingDeviceKind.camera,
+      cameraBody: state.elementOf(line?.elementId),
+      onCameraBodyRequested: isReadOnly
+          ? null
+          : () => ocptOnSetChooseCameraBody(
+              context,
+              state: state,
+              takeId: take.id,
+              deviceId: device.id,
+            ),
       lens: line?.lens ?? '',
       plannedLens: shot.lens,
       isLensGapShown: isLensGapShown,

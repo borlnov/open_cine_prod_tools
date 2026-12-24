@@ -4,6 +4,7 @@
 
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_take_verdict_converter.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_elements_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_media_loads_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_recording_devices_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_takes_table.dart';
@@ -42,6 +43,9 @@ class OcptTakeMediaTable extends Table {
 
   /// Get the lens mounted on the camera for this take, or an empty text.
   TextColumn get lens => text().withDefault(const Constant(''))();
+
+  /// Get the camera body the take was recorded with, or null when none is said.
+  TextColumn get elementId => text().nullable().references(OcptElementsTable, #id)();
 
   /// Get whether the crew confirmed the number of the file.
   BoolColumn get isVerified => boolean().withDefault(const Constant(false))();

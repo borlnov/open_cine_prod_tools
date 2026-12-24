@@ -71,6 +71,13 @@ abstract final class OcptVersionJsonProductionKeys {
   /// This is the key used to stringify or parse an element's `isReturned` column from a JSON object
   static const isReturnedKey = "isReturned";
 
+  /// This is the key used to stringify or parse an element's `returnDate` column from a JSON object
+  static const returnDateKey = "returnDate";
+
+  /// This is the key used to stringify or parse an element's `returnMinute` column from a JSON
+  /// object
+  static const returnMinuteKey = "returnMinute";
+
   /// This is the key used to stringify or parse an element's `cost` column from a JSON object
   static const costKey = "cost";
 
@@ -79,7 +86,8 @@ abstract final class OcptVersionJsonProductionKeys {
   static const purposeNotesKey = "purposeNotes";
 
   /// This is the key used to stringify or parse an `elementId` column (`scene_elements.elementId`,
-  /// `role_elements.elementId` or `breakdown_tags.elementId`) from a JSON object
+  /// `role_elements.elementId`, `breakdown_tags.elementId` or `take_media.elementId`) from a JSON
+  /// object
   static const elementIdKey = "elementId";
 
   /// This is the key used to stringify or parse a `budget_lines.inKindResourceId` column from a

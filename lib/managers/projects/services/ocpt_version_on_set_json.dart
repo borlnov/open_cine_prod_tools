@@ -230,6 +230,7 @@ abstract final class OcptVersionOnSetJson {
     OcptVersionJsonProductionKeys.loadIdKey: row.loadId,
     OcptVersionJsonProductionKeys.fileNumberKey: row.fileNumber,
     OcptVersionJsonKeys.lensKey: row.lens,
+    OcptVersionJsonProductionKeys.elementIdKey: row.elementId,
     OcptVersionJsonProductionKeys.isVerifiedKey: row.isVerified,
     OcptVersionJsonProductionKeys.verdictKey: row.verdict.name,
     OcptVersionJsonKeys.isDeletedKey: row.isDeleted,
@@ -243,6 +244,10 @@ abstract final class OcptVersionOnSetJson {
     loadId: OcptVersionJsonReader.readNullableString(json, OcptVersionJsonProductionKeys.loadIdKey),
     fileNumber: OcptVersionJsonReader.readString(json, OcptVersionJsonProductionKeys.fileNumberKey),
     lens: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.lensKey),
+    elementId: OcptVersionJsonReader.readNullableString(
+      json,
+      OcptVersionJsonProductionKeys.elementIdKey,
+    ),
     isVerified: OcptVersionJsonReader.readBool(json, OcptVersionJsonProductionKeys.isVerifiedKey),
     verdict: OcptVersionJsonReader.readEnum(
       json,

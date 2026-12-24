@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/ocpt_role.dart';
 import 'package:open_cine_prod_tools/models/ocpt_role_candidate.dart';
 import 'package:open_cine_prod_tools/models/ocpt_scene_ref.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_camera_body_use.dart';
 
 /// The whole resources mode's read, in one object: [people], [roles], [locations] and [elements],
 /// [candidatesByRoleId], the [scenes] a set is picked from, plus the five counts the mode's status
@@ -49,6 +50,10 @@ class OcptResourcesSnapshot extends Equatable {
   /// status bar counts what this mode owns, and the screenplay's scenes belong to the screenplay.
   final List<OcptSceneRef> scenes;
 
+  /// What each element has done on set as the body of a camera, by element id: the on-set data the
+  /// element sheet reads out, `ocptCameraBodyUsesOf`'s own return value.
+  final Map<String, OcptCameraBodyUse> cameraBodyUses;
+
   /// `people.length`.
   final int peopleCount;
 
@@ -72,6 +77,7 @@ class OcptResourcesSnapshot extends Equatable {
     required this.elements,
     required this.candidatesByRoleId,
     required this.scenes,
+    this.cameraBodyUses = const {},
     required this.peopleCount,
     required this.roleCount,
     required this.positionCount,
@@ -80,7 +86,7 @@ class OcptResourcesSnapshot extends Equatable {
   });
 
   /// Build an [OcptResourcesSnapshot] from [people], [roles], [locations], [elements],
-  /// [candidatesByRoleId] and [scenes], deriving the five counts from them.
+  /// [candidatesByRoleId], [scenes] and [cameraBodyUses], deriving the five counts from them.
   factory OcptResourcesSnapshot.build({
     required List<OcptPerson> people,
     required List<OcptRole> roles,
@@ -88,6 +94,7 @@ class OcptResourcesSnapshot extends Equatable {
     required List<OcptElement> elements,
     required Map<String, List<OcptRoleCandidate>> candidatesByRoleId,
     required List<OcptSceneRef> scenes,
+    Map<String, OcptCameraBodyUse> cameraBodyUses = const {},
   }) => OcptResourcesSnapshot(
     people: people,
     roles: roles,
@@ -95,6 +102,7 @@ class OcptResourcesSnapshot extends Equatable {
     elements: elements,
     candidatesByRoleId: candidatesByRoleId,
     scenes: scenes,
+    cameraBodyUses: cameraBodyUses,
     peopleCount: people.length,
     roleCount: roles.length,
     positionCount: people.fold(0, (sum, person) => sum + person.positions.length),
@@ -118,6 +126,7 @@ class OcptResourcesSnapshot extends Equatable {
     elements,
     candidatesByRoleId,
     scenes,
+    cameraBodyUses,
     peopleCount,
     roleCount,
     positionCount,

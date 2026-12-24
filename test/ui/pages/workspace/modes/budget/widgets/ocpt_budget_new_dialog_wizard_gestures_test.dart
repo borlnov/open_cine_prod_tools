@@ -68,6 +68,8 @@ OcptElement _element({required String id, required String name, int sceneCount =
   isSecured: false,
   isReadyForShoot: false,
   isReturned: false,
+  returnDate: null,
+  returnMinute: null,
   cost: null,
   purposeNotes: "",
   notes: "",

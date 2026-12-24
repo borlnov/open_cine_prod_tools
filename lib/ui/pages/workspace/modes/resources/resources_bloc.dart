@@ -17,6 +17,8 @@ import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_index_service.dart';
@@ -24,9 +26,7 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_project_info_ta
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_resources_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_scene_display_number.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
-import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_tab.dart';
@@ -36,16 +36,17 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_project
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_page_setup_loading.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_snapshot_reader.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock.dart';
 
 /// This is the bloc class for the resources production mode (the address book, the cast, locations
 /// and the physical elements catalogue): its **mode bloc**.
 ///
-/// It loads the current project's whole catalogue from [_peopleService], [_roleIndexService],
-/// [_roleCandidatesService], [_locationsService] and [_elementsService] on entry, combining the
-/// reads into one [OcptResourcesSnapshot] — the same "one read of everything, joined in memory"
-/// shape `OcptShotListBloc` builds its own snapshot with — and owns that data, the active tab, the
+/// It loads the current project's whole catalogue on entry through [_snapshotReader], which
+/// combines the services' reads into one [OcptResourcesSnapshot] — the same "one read of
+/// everything, joined in memory" shape `OcptShotListBloc` builds its own snapshot with — and owns
+/// that data, the active tab, the
 /// selected person, role, location and element, the search, the dock geometry and the transient
 /// write error. [OcptResourcesState.mileageRates] and [OcptResourcesState.setIdsWithPlan] are read
 /// once on every load alongside it: the mileage rates belong to the project settings page's own
@@ -106,20 +107,11 @@ class OcptResourcesBloc extends BlocForMixin<OcptResourcesState>
   /// `OcptResourcesExportBloc`'s).
   final OcptExportManager _exportManager;
 
-  /// The service used to read and write the address book.
-  final OcptPeopleService _peopleService;
-
-  /// The service used to read the cast, reconciled against the project's episodes.
-  final OcptRoleIndexService _roleIndexService;
-
-  /// The service used to read, and write, the people seen for each role.
-  final OcptRoleCandidatesService _roleCandidatesService;
-
-  /// The service used to read locations and their sets.
+  /// The service used to read locations: the scenes of a set and the sets holding a floor plan.
   final OcptLocationsService _locationsService;
 
-  /// The service used to read the physical elements catalogue.
-  final OcptElementsService _elementsService;
+  /// Reads the whole catalogue of the project, as one snapshot.
+  final OcptResourcesSnapshotReader _snapshotReader;
 
   /// The episode this bloc reads and writes, handed down by `OcptResourcesMode` from
   /// `OcptWorkspaceBloc.state.selectedEpisodeId` at construction time — safe to capture once rather
@@ -131,7 +123,7 @@ class OcptResourcesBloc extends BlocForMixin<OcptResourcesState>
   /// fallback to [OcptOpenProjectModel.primaryScreenplayId] is the honest last resort rather than a
   /// routine path.
   ///
-  /// Only [_loadSnapshot]'s own scene numbering and a hand-added role's own episode link
+  /// Only the snapshot's own scene numbering and a hand-added role's own episode link
   /// (`OcptResourcesRolesBloc`, through [screenplayIdOf]) read it: every other read here — the
   /// people, the locations, the elements — is already the production's, not one screenplay's.
   final String? _selectedEpisodeId;
@@ -157,6 +149,8 @@ class OcptResourcesBloc extends BlocForMixin<OcptResourcesState>
     OcptRoleCandidatesService? roleCandidatesService,
     OcptLocationsService? locationsService,
     OcptElementsService? elementsService,
+    OcptOnSetService? onSetService,
+    OcptOnSetMediaService? onSetMediaService,
     OcptResourcesRevealRequest? revealRequest,
     this._selectedEpisodeId,
   }) : _logger = buildOcptLogsHelper(_loggerCategory),
@@ -164,21 +158,19 @@ class OcptResourcesBloc extends BlocForMixin<OcptResourcesState>
        _propertiesManager = propertiesManager ?? globalGetIt().get<OcptPropertiesManager>(),
        _routerManager = routerManager ?? globalGetIt().get<OcptRouterManager>(),
        _exportManager = exportManager ?? globalGetIt().get<OcptExportManager>(),
-       _peopleService =
-           peopleService ??
-           (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).peopleService,
-       _roleIndexService =
-           roleIndexService ??
-           (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).roleIndexService,
-       _roleCandidatesService =
-           roleCandidatesService ??
-           (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).roleCandidatesService,
        _locationsService =
            locationsService ??
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).locationsService,
-       _elementsService =
-           elementsService ??
-           (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).elementsService,
+       _snapshotReader = OcptResourcesSnapshotReader(
+         projectsManager: projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
+         peopleService: peopleService,
+         roleIndexService: roleIndexService,
+         roleCandidatesService: roleCandidatesService,
+         locationsService: locationsService,
+         elementsService: elementsService,
+         onSetService: onSetService,
+         onSetMediaService: onSetMediaService,
+       ),
        super(OcptResourcesState.init(revealRequest: revealRequest));
 
   /// {@macro act_flutter_utility.BlocForMixin.registerMixinEvents}
@@ -272,7 +264,10 @@ class OcptResourcesBloc extends BlocForMixin<OcptResourcesState>
       for (final scope in scopes) {
         switch (scope) {
           case OcptResourcesReloadScope.snapshot:
-            final read = await _loadSnapshot(project);
+            final read = await _snapshotReader.read(
+              project: project,
+              screenplayId: screenplayIdOf(project),
+            );
             if (read.isError) {
               hasFailed = true;
             } else {
@@ -365,7 +360,10 @@ class OcptResourcesBloc extends BlocForMixin<OcptResourcesState>
     // older data over it.
     return runSerially(() async {
       final previewedVersion = project.previewedVersion;
-      final snapshotRead = await _loadSnapshot(project);
+      final snapshotRead = await _snapshotReader.read(
+        project: project,
+        screenplayId: screenplayIdOf(project),
+      );
       if (snapshotRead.isError) {
         return false;
       }
@@ -477,106 +475,6 @@ class OcptResourcesBloc extends BlocForMixin<OcptResourcesState>
     };
   }
 
-  /// Read the whole resources catalogue of [project], joining the four services' own reads into
-  /// one [OcptResourcesSnapshot].
-  ///
-  /// The scenes are numbered with their episode's own prefix: this bloc reads the project's live
-  /// episodes through [_projectsManager]'s own `screenplayService` (never through
-  /// [_locationsService], which `OcptScreenplayService` already depends on) and resolves the
-  /// selected episode's number with `ocptEpisodePrefixNumberOf`, null on a single-episode project.
-  @useResult
-  Future<OcptDatabaseResult<OcptResourcesSnapshot>> _loadSnapshot(
-    OcptOpenProjectModel project,
-  ) async {
-    final database = project.database;
-    final screenplayId = screenplayIdOf(project);
-
-    final peopleRead = await _peopleService.loadPeople(database: database);
-    if (peopleRead.isError) {
-      return OcptDatabaseResult<OcptResourcesSnapshot>(
-        status: peopleRead.status,
-        extraInfo: peopleRead.extraInfo,
-      );
-    }
-
-    final people = peopleRead.value!;
-    final rolesRead = await _roleIndexService.loadRoles(database: database);
-    if (rolesRead.isError) {
-      return OcptDatabaseResult<OcptResourcesSnapshot>(
-        status: rolesRead.status,
-        extraInfo: rolesRead.extraInfo,
-      );
-    }
-
-    final roles = rolesRead.value!;
-    final locationsRead = await _locationsService.loadLocations(database: database);
-    if (locationsRead.isError) {
-      return OcptDatabaseResult<OcptResourcesSnapshot>(
-        status: locationsRead.status,
-        extraInfo: locationsRead.extraInfo,
-      );
-    }
-
-    final locations = locationsRead.value!;
-    final elementsRead = await _elementsService.loadElements(database: database);
-    if (elementsRead.isError) {
-      return OcptDatabaseResult<OcptResourcesSnapshot>(
-        status: elementsRead.status,
-        extraInfo: elementsRead.extraInfo,
-      );
-    }
-
-    final elements = elementsRead.value!;
-    final candidatesRead = await _roleCandidatesService.loadCandidatesByRoleId(
-      database: database,
-      people: people,
-    );
-    if (candidatesRead.isError) {
-      return OcptDatabaseResult<OcptResourcesSnapshot>(
-        status: candidatesRead.status,
-        extraInfo: candidatesRead.extraInfo,
-      );
-    }
-
-    final candidatesByRoleId = candidatesRead.value!;
-    final episodesRead = await _projectsManager.screenplayService.loadEpisodes(database: database);
-    if (episodesRead.isError) {
-      return OcptDatabaseResult<OcptResourcesSnapshot>(
-        status: episodesRead.status,
-        extraInfo: episodesRead.extraInfo,
-      );
-    }
-
-    final scenesRead = await _locationsService.loadScenes(
-      database: database,
-      screenplayId: screenplayId,
-      episodeNumber: ocptEpisodePrefixNumberOf(
-        episodes: episodesRead.value!,
-        screenplayId: screenplayId,
-      ),
-    );
-    if (scenesRead.isError) {
-      return OcptDatabaseResult<OcptResourcesSnapshot>(
-        status: scenesRead.status,
-        extraInfo: scenesRead.extraInfo,
-      );
-    }
-
-    final scenes = scenesRead.value!;
-
-    return OcptDatabaseResult<OcptResourcesSnapshot>(
-      status: OcptDatabaseStatus.ok,
-      value: OcptResourcesSnapshot.build(
-        people: people,
-        roles: roles,
-        locations: locations,
-        elements: elements,
-        candidatesByRoleId: candidatesByRoleId,
-        scenes: scenes,
-      ),
-    );
-  }
-
   /// Leave the workspace: flushes any pending field edit, closes the current project, and
   /// navigates back to the home page.
   Future<void> _onBackRequested(
@@ -611,7 +509,10 @@ class OcptResourcesBloc extends BlocForMixin<OcptResourcesState>
     }
 
     await runSerially(() async {
-      final snapshotRead = await _loadSnapshot(project);
+      final snapshotRead = await _snapshotReader.read(
+        project: project,
+        screenplayId: screenplayIdOf(project),
+      );
       if (snapshotRead.isError) {
         return;
       }

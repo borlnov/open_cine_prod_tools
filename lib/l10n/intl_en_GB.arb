@@ -20902,6 +20902,27 @@
     "type": "text",
     "placeholders": {}
   },
+  "conflictFieldReturnDate": "Return date",
+  "@conflictFieldReturnDate": {
+    "description": "Name of the field saying the day a rented or borrowed element goes back",
+    "context": "Label of a field in a conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldReturnTime": "Return time",
+  "@conflictFieldReturnTime": {
+    "description": "Name of the field saying the time a rented or borrowed element goes back",
+    "context": "Label of a field in a conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldCameraBody": "Camera body",
+  "@conflictFieldCameraBody": {
+    "description": "Name of the field naming the camera body of a recorded file",
+    "context": "Label of a field in a conflict",
+    "type": "text",
+    "placeholders": {}
+  },
   "conflictFieldFileNumber": "File number",
   "@conflictFieldFileNumber": {
     "description": "Name of the field holding the number of a recorded file",
@@ -24808,7 +24829,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "onSetHelpTakeBodyDevices": "You give your verdict on the file of each of your devices: {good}, {partly} or {noGood}. Under each device, a line says what is mounted on it: the lens of a camera, its card when the cards are tracked, its reel or its folder, and the file number with its lock. Touch it to change or check it. Timing and circling the takes are for the script supervisor and the director.",
+  "onSetHelpTakeBodyDevices": "You give your verdict on the file of each of your devices: {good}, {partly} or {noGood}. Under each device, a line says what is mounted on it: the body and the lens of a camera, its card when the cards are tracked, its reel or its folder, and the file number with its lock. Touch it to change or check it. Timing and circling the takes are for the script supervisor and the director.",
   "@onSetHelpTakeBodyDevices": {
     "description": "Text of the second page of the on-set help, for the director of photography and the sound",
     "context": "Help of the on-set mode",
@@ -25854,5 +25875,229 @@
   "barcodeScannerCameraError": "The camera could not be started. Enter the details by hand instead.",
   "@barcodeScannerCameraError": {
     "description": "QR scanner message when the camera fails"
+  },
+  "resourcesElementReturnDateLabel": "To return by",
+  "@resourcesElementReturnDateLabel": {
+    "description": "Label of the day a rented or borrowed element goes back",
+    "context": "Resources mode, element sheet and list",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesElementReturnTimeLabel": "Time",
+  "@resourcesElementReturnTimeLabel": {
+    "description": "Label of the time a rented or borrowed element goes back",
+    "context": "Resources mode, element sheet and list",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesElementClearReturnAction": "Clear the return date",
+  "@resourcesElementClearReturnAction": {
+    "description": "Tooltip of the button clearing when an element goes back",
+    "context": "Resources mode, element sheet and list",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesElementReturnBy": "Return by {time}",
+  "@resourcesElementReturnBy": {
+    "description": "Mark of an element that goes back today at a given time",
+    "context": "Resources mode, element sheet and list",
+    "type": "text",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesElementReturnToday": "Return today",
+  "@resourcesElementReturnToday": {
+    "description": "Mark of an element that goes back today with no particular time",
+    "context": "Resources mode, element sheet and list",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesElementReturnOverdue": "Return overdue",
+  "@resourcesElementReturnOverdue": {
+    "description": "Mark of an element whose time to go back has passed",
+    "context": "Resources mode, element sheet and list",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesElementOnSetCardTitle": "On set",
+  "@resourcesElementOnSetCardTitle": {
+    "description": "Title of the card saying what a camera body has done on set",
+    "context": "Resources mode, element sheet and list",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesElementInService": "In service: camera {cameras}",
+  "@resourcesElementInService": {
+    "description": "Line naming the cameras an element is the body of",
+    "context": "Resources mode, element sheet and list",
+    "type": "text",
+    "placeholders": {
+      "cameras": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesElementReels": "Reels: {reels}",
+  "@resourcesElementReels": {
+    "description": "Line naming the reels a camera body recorded",
+    "context": "Resources mode, element sheet and list",
+    "type": "text",
+    "placeholders": {
+      "reels": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesXlsxColumnReturnDue": "To return by",
+  "@resourcesXlsxColumnReturnDue": {
+    "description": "Header of the column saying when an element goes back",
+    "context": "Exported resources workbook",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesHelpReturnsTitle": "Gear to give back",
+  "@resourcesHelpReturnsTitle": {
+    "description": "Title of the help page on rented and borrowed elements",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesHelpReturnsBody": "On the sheet of a rented or borrowed element, “{field}” takes the day it goes back, and the time if there is one. The {elements} list says so on that day, then in red once it is overdue. The sheet of a camera body that has recorded takes also lists its reels, and the camera it is in service on.",
+  "@resourcesHelpReturnsBody": {
+    "description": "Body of the help page on rented and borrowed elements",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "elements": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesHelpSampleCamera": "Camera body",
+  "@resourcesHelpSampleCamera": {
+    "description": "Name of the sample camera of a help drawing",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesHelpSampleMonitor": "Monitor",
+  "@resourcesHelpSampleMonitor": {
+    "description": "Name of the second sample element of a help drawing",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetDeviceMenuCameraBody": "Body",
+  "@onSetDeviceMenuCameraBody": {
+    "description": "Entry of the camera menu choosing the body of the camera for the take",
+    "context": "Menu entry",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetStripBodyEmpty": "Body…",
+  "@onSetStripBodyEmpty": {
+    "description": "Words of the dashed control of a camera when no body is mounted",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetStripBodySemantics": "Camera body, {body}",
+  "@onSetStripBodySemantics": {
+    "description": "Tooltip and screen reader label of the body control of a camera once a body is mounted",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "body": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetStripBodyReturnAt": "return {time}",
+  "@onSetStripBodyReturnAt": {
+    "description": "Said after the name of a camera body that goes back today at a given time",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetStripBodyReturnToday": "return today",
+  "@onSetStripBodyReturnToday": {
+    "description": "Said after the name of a camera body that goes back today with no particular time",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetStripBodyReturnOverdue": "return overdue",
+  "@onSetStripBodyReturnOverdue": {
+    "description": "Said after the name of an element whose time to go back has passed",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetStripBodyReturned": "returned",
+  "@onSetStripBodyReturned": {
+    "description": "Said after the name of a camera body marked returned while a camera still carries it",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCameraBodyDialogTitle": "Camera body",
+  "@onSetCameraBodyDialogTitle": {
+    "description": "Title of the dialog choosing the body of a camera",
+    "context": "Dialog of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCameraBodyNone": "No body",
+  "@onSetCameraBodyNone": {
+    "description": "Row of the dialog choosing no body",
+    "context": "Dialog of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCameraBodyNewLabel": "New body",
+  "@onSetCameraBodyNewLabel": {
+    "description": "Label of the field naming a new camera body",
+    "context": "Dialog of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCameraBodyReturnOn": "return {date}",
+  "@onSetCameraBodyReturnOn": {
+    "description": "Return of an element of the dialog that goes back on a later day",
+    "context": "Dialog of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetProdReturnTitle": "To return",
+  "@onSetProdReturnTitle": {
+    "description": "Heading of the rented or borrowed elements that go back today or are overdue",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetHelpTakeBodyProduction": "When rented or borrowed gear has to go back today, or is overdue, it is listed under “{section}”.",
+  "@onSetHelpTakeBodyProduction": {
+    "description": "Sentence of the help on what production has to give back",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
   }
 }

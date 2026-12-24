@@ -10,6 +10,8 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_role_id.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_key.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
+import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
@@ -196,10 +198,22 @@ void main() {
             framing: const Value('Low angle'),
           ),
         );
+    await seeded
+        .into(seeded.ocptElementsTable)
+        .insert(
+          OcptElementsTableCompanion.insert(
+            id: 'element1',
+            name: 'Alexa',
+            category: OcptElementCategory.camera,
+            sourceKind: OcptElementSourceKind.rented,
+          ),
+        );
     await seeded.close();
     sqlite3.open(filePath)
       ..execute('ALTER TABLE shots DROP COLUMN is_mos')
       ..execute('ALTER TABLE shots DROP COLUMN sound_only_kind')
+      ..execute('ALTER TABLE elements DROP COLUMN return_date')
+      ..execute('ALTER TABLE elements DROP COLUMN return_minute')
       ..execute('DROP TABLE on_set_notes')
       ..execute('DROP TABLE take_tags')
       ..execute('DROP TABLE take_scenes')
@@ -218,6 +232,12 @@ void main() {
 
     final migrated = OcptProjectDatabase(File(filePath));
     addTearDown(migrated.close);
+
+    // An element of a v6 file has no return to say.
+    final element = await migrated.select(migrated.ocptElementsTable).getSingle();
+    expect(element.name, 'Alexa');
+    expect(element.returnDate, isNull);
+    expect(element.returnMinute, isNull);
 
     final shot = await migrated.select(migrated.ocptShotsTable).getSingle();
     expect(shot.id, 'shot1');

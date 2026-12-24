@@ -137,19 +137,28 @@ which holds one card per **camera** and per **recorder**.
   proposed there and nothing is written until you save. **Microphones…** lists those of a recorder
   by kind (**Boom**, **Lavalier (radio)**, **Plant**, **Other**), a lavalier naming the character
   who wears it.
+- **Body** says which camera body a camera is, among the **Camera** elements of the Resources that
+  are not returned: those already used on a take come first, each with its code and, if it has one,
+  its return. Pick **No body**, or type a **New body** to add it to the Resources as an owned one;
+  a name that already exists mounts that element. The choice applies to this take and carries on to
+  the next ones, while earlier takes keep theirs, and it changes no file number.
 - **With sound** / **MOS (no sound)**: a take can be set without sound for that take alone. A
   shot planned without sound in the shot list starts there, and what you set on set holds for the
   takes that follow while the shot list stays as planned.
 
 The **director of photography** and the **sound** do not need the devices line: under each of their
-devices, **an equipment line** says what is mounted on it. On a camera it reads the lens (**Lens…**,
+devices, **an equipment line** says what is mounted on it. On a camera it reads the body
+(**Body…**, dashed, while none is mounted), followed by **return 18:00** or **return today** when
+a rented or borrowed one goes back today, **return overdue** once that has passed, or **returned**
+when it is marked returned while the camera still carries it; then the lens (**Lens…**,
 dashed, while none is mounted, or **50 mm planned** when the shot list planned one; **planned 50
 mm** in grey beside a different mounted lens, when the take has a single camera), then the card
 (only with card tracking on), the reel and the file number with its lock; on a recorder, the day
-folder, the file number, its lock and the number of microphones. Touch the lens to change it, or the
-rest to open the devices sheet. The sheet opened from there holds only the cameras for the director
-of photography, and only the sound control and the recorders for the sound; a last row (**Sound · N
-recorders**, **Picture · N cameras**) shows the other trade's devices when you want them.
+folder, the file number, its lock and the number of microphones. Touch the body or the lens to
+change it, or the rest to open the devices sheet. The sheet opened from there holds only the cameras
+for the director of photography, and only the sound control and the recorders for the sound; a last
+row (**Sound · N recorders**, **Picture · N cameras**) shows the other trade's devices when you want
+them.
 
 A device that holds takes cannot be deleted; **Remove from this take** only removes its line from
 one take, and asks first.
@@ -226,7 +235,7 @@ Each role has its own body under the shot banner, driven by the same takes:
 - **Script supervisor** — the take, its verdict, **Circled**, notes, devices and **Validate
   shot**. The default.
 - **Director of photography (DoP)** — one row per camera with its opinion, a note button on
-  the image family, the lens, card, reel and file number of each camera, the state of the cards,
+  the image family, the body, lens, card, reel and file number of each camera, the state of the cards,
   the shot's **storyboard** panels and a read-only **floor plan** of the set. A take set without
   sound says so in its title.
 - **Director / 1st AD** — the verdict and the circle, the notes with their crosses, **Validate
@@ -235,8 +244,10 @@ Each role has its own body under the shot banner, driven by the same takes:
   notes, the state of the cards, **Sound only of the day**, with the folder, the file number and the
   microphones of each recorder under its row.
 - **Production / unit** — the next meal, the next move and where it leads, the expected wrap,
-  **N shots shot out of M** and the shots **to complete**, then what the following sequences ask
-  of production, catering and vehicles.
+  **N shots shot out of M** and the shots **to complete**, **To return** (the rented or
+  borrowed gear that goes back today or is overdue, with the day it was due when that was before
+  today, when there is some), then what the following
+  sequences ask of production, catering and vehicles.
 - **Costume, hair and make-up (HMC)** and **Set, props and effects** — two segments, **To
   prepare** and **Continuity**: the elements of the breakdown for the sequence being shot (listed
   first, marked **Now**) and the **next two sequences** (costumes and make-up per character, with

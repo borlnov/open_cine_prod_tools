@@ -65,6 +65,25 @@ same tracking columns apply to everything: owner, who brings it, secured, ready,
 where. Its **code** (for example PRP-3) is minted by the application and rewritten if you change
 its category.
 
+### When a rented or borrowed element goes back
+
+On the sheet of an element that is **rented** or **borrowed**, the **Tracking** card offers **To
+return by**: pick the day, then, if you know it, the **Time**. The cross clears both.
+Change the element's source to anything else and the date is no longer shown or announced, but it
+is kept.
+
+In the list, on that day, the element reads **Return by 18:00** (or **Return today** when no time
+is set) in amber, instead of its tracking state. It turns to **Return overdue** in red from the
+time you set, or from the next day when there is none. Ticking **Returned** removes the mark. The
+search finds these words too.
+
+### What a camera body has done
+
+Once the on-set mode has recorded takes with an element as a camera's body, the sheet of that
+element (category *Camera*) shows an **On set** card: **In service: camera A** while it is the last
+body recorded on that camera and has not been returned, and **Reels: A001, A002** for the reels it
+recorded.
+
 ## Photos and documents
 
 Photos and documents are **referenced by their path, never embedded**. A record simply points at
@@ -77,7 +96,8 @@ through a dialog whose wording varies with the action.
 
 ## The two documents
 
-- **Workbook (XLSX)** with four sheets: people, roles, locations, elements.
+- **Workbook (XLSX)** with four sheets: people, roles, locations, elements. The elements sheet
+  says when a rented or borrowed element goes back, in the **To return by** column.
 - **Contact list (PDF)** — the whole crew and cast on one circulated sheet, grouped by
   department. There is deliberately **no postal address**, since this sheet circulates to
   everybody.
@@ -86,11 +106,11 @@ A search in the toolbar filters the active tab's list, ignoring diacritics ("lea
 
 ## The help
 
-The first time you open the Resources mode on a device, a short help opens by itself: four pages
+The first time you open the Resources mode on a device, a short help opens by itself: five pages
 you swipe through (or step with **Previous** / **Next**, or the arrow keys), on the four lists, the
-roles that come from the screenplay, choosing an actor among the candidates, and the
-unavailabilities. **Skip** or **Done**, or Escape, closes it, and the mode is then not shown the
-help again by itself.
+roles that come from the screenplay, choosing an actor among the candidates, the
+unavailabilities, and the gear to give back. **Skip** or **Done**, or Escape, closes it, and the
+mode is then not shown the help again by itself.
 
 - Tick **Don't show the help when a mode opens** to turn the automatic help off for every mode.
 - **Help for this mode**, in the **⋮** menu of the toolbar, opens it again at any time.

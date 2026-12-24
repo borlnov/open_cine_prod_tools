@@ -8,14 +8,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/ocpt_element.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_lens.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_control.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_camera_body_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_file_number_mark.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_minute_clock.dart';
 
 /// The line saying what is mounted on a device and where its numbering stands, under the row of
-/// its opinion in the body of a role: for a camera the lens and the support, for a recorder the
-/// support alone.
+/// its opinion in the body of a role: for a camera the body, the lens and the support, for a
+/// recorder the support alone.
+///
+/// The body is a control: touched, it asks for the body of the camera. Its name is followed by what
+/// the time of day says of its return, built again at each minute; a long name is cut, the words
+/// after it are not. An empty one is dashed. The three sit on one line when they fit, otherwise the
+/// body and the lens go above the support.
 ///
 /// The lens is a control: touched, it asks for the lens mounted. An empty lens is dashed and says
 /// what the shot list planned, if anything, without writing it. The support reads the card, the
@@ -26,6 +34,9 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_file_number_mark.dart';
 class OcptOnSetDeviceStrip extends StatelessWidget {
   /// The narrowest a lens control is, in logical pixels.
   static const double minLensWidth = 96;
+
+  /// The narrowest a body control is, in logical pixels.
+  static const double minBodyWidth = 96;
 
   /// The side padding of a control, in logical pixels.
   static const double _padding = 10;
@@ -41,6 +52,13 @@ class OcptOnSetDeviceStrip extends StatelessWidget {
 
   /// The kind of the device: a recorder has no lens.
   final OcptRecordingDeviceKind kind;
+
+  /// The element that is the body of the camera, or null when none was said or it is gone from the
+  /// catalogue.
+  final OcptElement? cameraBody;
+
+  /// Asks what time it is, which decides what is said of the return of the body.
+  final DateTime Function() clock;
 
   /// The lens mounted, or an empty text when none was said.
   final String lens;
@@ -69,6 +87,9 @@ class OcptOnSetDeviceStrip extends StatelessWidget {
   /// How many microphones a recorder declares.
   final int microphoneCount;
 
+  /// Called to choose the body, or null to withhold the control.
+  final VoidCallback? onCameraBodyRequested;
+
   /// Called to type the lens, or null to withhold the control.
   final VoidCallback? onLensRequested;
 
@@ -79,6 +100,8 @@ class OcptOnSetDeviceStrip extends StatelessWidget {
   const OcptOnSetDeviceStrip({
     super.key,
     required this.kind,
+    required this.cameraBody,
+    this.clock = DateTime.now,
     required this.lens,
     required this.plannedLens,
     required this.isLensGapShown,
@@ -87,128 +110,17 @@ class OcptOnSetDeviceStrip extends StatelessWidget {
     required this.fileNumber,
     required this.isVerified,
     required this.microphoneCount,
+    required this.onCameraBodyRequested,
     required this.onLensRequested,
     required this.onNumbersRequested,
   });
 
-  /// Build the line as a [Row] of the controls, or as a [Column] of two rows when they do not fit
-  /// side by side.
+  /// Build the line as an [OcptMinuteClock] over its controls.
   @override
-  Widget build(BuildContext context) {
-    final tr = Tr.of(context);
-    final theme = Theme.of(context);
-    final metrics = OcptOnSetMetrics.of(context);
-    final typography = OcptOnSetTypography.of(context);
-    final scaler = MediaQuery.textScalerOf(context);
-    final isCamera = kind == OcptRecordingDeviceKind.camera;
-    final mounted = lens.trim();
-    final planned = plannedLens.trim();
-    final isLensEmpty = mounted.isEmpty;
-    final lensText = isLensEmpty
-        ? (planned.isEmpty ? tr.onSetStripLensEmpty : tr.onSetStripLensPlanned(planned))
-        : mounted;
-    final gapText = !isLensEmpty && isLensGapShown && ocptLensDiffers(planned, mounted)
-        ? tr.onSetStripLensGap(planned)
-        : null;
-    // What the controls really draw is the style of the material under them, then their own: that
-    // is what is measured, so that nothing is cut by a text measured narrower than it is drawn.
-    final ambient = theme.textTheme.bodyMedium ?? const TextStyle();
-    final markStyle = typography.listFigure.copyWith(fontWeight: FontWeight.w600);
-    // The number is measured with its question mark in both states, so that the line does not
-    // change shape when the number is verified.
-    final markWidth =
-        2 * _padding +
-        ocptOnSetTextWidthOf('$fileNumber ?', theme.textTheme.titleLarge?.merge(markStyle), scaler);
-    final micText = !isCamera && microphoneCount > 0
-        ? tr.onSetMicrophoneCount(microphoneCount)
-        : null;
-    final figureStyle = ambient.merge(typography.listFigure);
-    final micWidth = micText == null ? 0.0 : ocptOnSetTextWidthOf(micText, figureStyle, scaler);
-    final lensSpan = _lensSpanOf(
-      ambient: ambient,
-      typography: typography,
-      text: lensText,
-      gapText: gapText,
-      isEmpty: isLensEmpty,
-      grey: theme.colorScheme.onSurfaceVariant,
-    );
-    final lensNatural =
-        2 * _padding + 16 + metrics.gap + ocptOnSetSpanWidthOf(lensSpan, scaler) + _slack;
-    final (mainText, fullText) = _prefixTextsOf(tr);
-    final mainWidth = mainText.isEmpty ? 0.0 : ocptOnSetTextWidthOf(mainText, figureStyle, scaler);
-    final fullWidth = fullText.isEmpty ? 0.0 : ocptOnSetTextWidthOf(fullText, figureStyle, scaler);
-    // The number, the microphones and the lock, with the gaps between, without the prefix.
-    final supportChildren = micText == null ? 3 : 4;
-    final supportFixed =
-        2 * _padding +
-        markWidth +
-        micWidth +
-        _lockSize +
-        metrics.gap * (supportChildren - 1) +
-        _slack;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final lensWidth = math.max(lensNatural, minLensWidth);
-        final lensBeside = math.min(lensWidth, width * 0.5);
-        final besideRoom = width - lensBeside - metrics.gap;
-        // The reel is never cut or dropped, and the lens is never cut, while putting the lens above
-        // the rest would save them.
-        final isStacked =
-            isCamera &&
-            (lensWidth > lensBeside ||
-                besideRoom - supportFixed - (mainWidth == 0 ? 0 : mainWidth + metrics.gap) < 0);
-        final supportWidth = isStacked || !isCamera ? width : besideRoom;
-        final available = supportWidth - supportFixed - metrics.gap;
-        final prefix = available < math.min(mainWidth, _minPrefixWidth)
-            ? ''
-            : (fullWidth <= available ? fullText : mainText);
-        final lensControl = isCamera
-            ? _OcptOnSetStripLens(strip: this, text: lensText, span: lensSpan, isEmpty: isLensEmpty)
-            : null;
-        final support = _OcptOnSetStripSupport(
-          strip: this,
-          prefix: prefix,
-          prefixWidth: available,
-          isNumberWhole: supportWidth >= supportFixed,
-          markStyle: markStyle,
-          micText: micText,
-        );
-
-        if (lensControl == null) {
-          return SizedBox(height: metrics.small, child: support);
-        }
-        if (isStacked) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: metrics.gap,
-            children: [
-              SizedBox(
-                height: metrics.small,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: SizedBox(width: math.min(lensWidth, width), child: lensControl),
-                ),
-              ),
-              SizedBox(height: metrics.small, child: support),
-            ],
-          );
-        }
-
-        return SizedBox(
-          height: metrics.small,
-          child: Row(
-            spacing: metrics.gap,
-            children: [
-              SizedBox(width: math.min(lensWidth, width * 0.5), child: lensControl),
-              Expanded(child: support),
-            ],
-          ),
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) => OcptMinuteClock(
+    clock: clock,
+    builder: (context, now) => _OcptOnSetStripLayout(strip: this, now: now),
+  );
 
   /// Get the words before the number without the card, and with it: the reel of a camera or the
   /// folder of a recorder, then the card before it.
@@ -256,6 +168,288 @@ class OcptOnSetDeviceStrip extends StatelessWidget {
         ),
     ],
   );
+}
+
+/// The controls of an [OcptOnSetDeviceStrip] at one time of day, laid out for the width given.
+class _OcptOnSetStripLayout extends StatelessWidget {
+  /// The line being laid out.
+  final OcptOnSetDeviceStrip strip;
+
+  /// The time it is.
+  final DateTime now;
+
+  /// Class constructor
+  const _OcptOnSetStripLayout({required this.strip, required this.now});
+
+  /// Build the line as a [Row] of the controls, or as a [Column] of rows when they do not fit side
+  /// by side.
+  @override
+  Widget build(BuildContext context) {
+    final OcptOnSetDeviceStrip(
+      :kind,
+      :cameraBody,
+      :lens,
+      :plannedLens,
+      :isLensGapShown,
+      :fileNumber,
+      :microphoneCount,
+    ) = strip;
+    final tr = Tr.of(context);
+    final theme = Theme.of(context);
+    final metrics = OcptOnSetMetrics.of(context);
+    final typography = OcptOnSetTypography.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    final isCamera = kind == OcptRecordingDeviceKind.camera;
+    final mounted = lens.trim();
+    final planned = plannedLens.trim();
+    final isLensEmpty = mounted.isEmpty;
+    final lensText = isLensEmpty
+        ? (planned.isEmpty ? tr.onSetStripLensEmpty : tr.onSetStripLensPlanned(planned))
+        : mounted;
+    final gapText = !isLensEmpty && isLensGapShown && ocptLensDiffers(planned, mounted)
+        ? tr.onSetStripLensGap(planned)
+        : null;
+    // What the controls really draw is the style of the material under them, then their own: that
+    // is what is measured, so that nothing is cut by a text measured narrower than it is drawn.
+    final ambient = theme.textTheme.bodyMedium ?? const TextStyle();
+    final markStyle = typography.listFigure.copyWith(fontWeight: FontWeight.w600);
+    // The number is measured with its question mark in both states, so that the line does not
+    // change shape when the number is verified.
+    final markWidth =
+        2 * OcptOnSetDeviceStrip._padding +
+        ocptOnSetTextWidthOf('$fileNumber ?', theme.textTheme.titleLarge?.merge(markStyle), scaler);
+    final micText = !isCamera && microphoneCount > 0
+        ? tr.onSetMicrophoneCount(microphoneCount)
+        : null;
+    final figureStyle = ambient.merge(typography.listFigure);
+    final micWidth = micText == null ? 0.0 : ocptOnSetTextWidthOf(micText, figureStyle, scaler);
+    final lensSpan = OcptOnSetDeviceStrip._lensSpanOf(
+      ambient: ambient,
+      typography: typography,
+      text: lensText,
+      gapText: gapText,
+      isEmpty: isLensEmpty,
+      grey: theme.colorScheme.onSurfaceVariant,
+    );
+    final lensNatural =
+        2 * OcptOnSetDeviceStrip._padding +
+        16 +
+        metrics.gap +
+        ocptOnSetSpanWidthOf(lensSpan, scaler) +
+        OcptOnSetDeviceStrip._slack;
+    final body = cameraBody;
+    final bodyMark = body == null ? null : ocptOnSetCameraBodyMarkOf(context, body, now);
+    final bodyName = body?.name ?? tr.onSetStripBodyEmpty;
+    final bodySuffix = bodyMark == null ? null : ' · ${bodyMark.text}';
+    final bodyStyle = ambient.merge(typography.smallLabel);
+    // What the body control takes besides its name, then whole and at the narrowest it is worth
+    // showing beside the lens: enough to keep what follows the name.
+    final bodyFixed =
+        2 * OcptOnSetDeviceStrip._padding +
+        16 +
+        metrics.gap +
+        (bodySuffix == null ? 0 : ocptOnSetTextWidthOf(bodySuffix, bodyStyle, scaler)) +
+        OcptOnSetDeviceStrip._slack;
+    final bodyNatural = math.max(
+      bodyFixed + ocptOnSetTextWidthOf(bodyName, bodyStyle, scaler),
+      OcptOnSetDeviceStrip.minBodyWidth,
+    );
+    final bodyNarrowest = math.min(
+      bodyNatural,
+      math.max(
+        bodyFixed + 2 * OcptOnSetDeviceStrip._minPrefixWidth,
+        OcptOnSetDeviceStrip.minBodyWidth,
+      ),
+    );
+    final (mainText, fullText) = strip._prefixTextsOf(tr);
+    final mainWidth = mainText.isEmpty ? 0.0 : ocptOnSetTextWidthOf(mainText, figureStyle, scaler);
+    final fullWidth = fullText.isEmpty ? 0.0 : ocptOnSetTextWidthOf(fullText, figureStyle, scaler);
+    // The number, the microphones and the lock, with the gaps between, without the prefix.
+    final supportChildren = micText == null ? 3 : 4;
+    final supportFixed =
+        2 * OcptOnSetDeviceStrip._padding +
+        markWidth +
+        micWidth +
+        OcptOnSetDeviceStrip._lockSize +
+        metrics.gap * (supportChildren - 1) +
+        OcptOnSetDeviceStrip._slack;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final lensWidth = math.max(lensNatural, OcptOnSetDeviceStrip.minLensWidth);
+        final prefixRoom = fullWidth == 0 ? 0.0 : fullWidth + metrics.gap;
+        final isOneLine =
+            isCamera &&
+            bodyNatural + lensWidth + 2 * metrics.gap + supportFixed + prefixRoom <= width;
+        final supportWidth = isOneLine ? width - bodyNatural - lensWidth - 2 * metrics.gap : width;
+        final available = supportWidth - supportFixed - metrics.gap;
+        final prefix = available < math.min(mainWidth, OcptOnSetDeviceStrip._minPrefixWidth)
+            ? ''
+            : (fullWidth <= available ? fullText : mainText);
+        final support = _OcptOnSetStripSupport(
+          strip: strip,
+          prefix: prefix,
+          prefixWidth: available,
+          isNumberWhole: supportWidth >= supportFixed,
+          markStyle: markStyle,
+          micText: micText,
+        );
+        if (!isCamera) {
+          return SizedBox(height: metrics.small, child: support);
+        }
+
+        // Stacked, the lens keeps its words: the body shares its line while what follows its name
+        // stays readable there, and takes a line of its own otherwise.
+        final isPaired = isOneLine || bodyNarrowest + metrics.gap + lensWidth <= width;
+        final bodyControl = SizedBox(
+          width: isOneLine
+              ? bodyNatural
+              : math.min(bodyNatural, isPaired ? width - metrics.gap - lensWidth : width),
+          child: _OcptOnSetStripBody(
+            strip: strip,
+            name: bodyName,
+            suffix: bodySuffix,
+            color: bodyMark?.color,
+            style: bodyStyle,
+            isEmpty: body == null,
+          ),
+        );
+        final lensControl = SizedBox(
+          width: math.min(lensWidth, width),
+          child: _OcptOnSetStripLens(
+            strip: strip,
+            text: lensText,
+            span: lensSpan,
+            isEmpty: isLensEmpty,
+          ),
+        );
+        if (isOneLine) {
+          return _OcptOnSetStripRow(
+            children: [
+              bodyControl,
+              lensControl,
+              Expanded(child: support),
+            ],
+          );
+        }
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: metrics.gap,
+          children: [
+            if (isPaired)
+              _OcptOnSetStripRow(children: [bodyControl, lensControl])
+            else ...[
+              _OcptOnSetStripRow(children: [bodyControl]),
+              _OcptOnSetStripRow(children: [lensControl]),
+            ],
+            SizedBox(height: metrics.small, child: support),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// One row of the controls of an [OcptOnSetDeviceStrip].
+class _OcptOnSetStripRow extends StatelessWidget {
+  /// The controls, from left to right.
+  final List<Widget> children;
+
+  /// Class constructor
+  const _OcptOnSetStripRow({required this.children});
+
+  /// Build the row.
+  @override
+  Widget build(BuildContext context) {
+    final metrics = OcptOnSetMetrics.of(context);
+
+    return SizedBox(
+      height: metrics.small,
+      child: Row(spacing: metrics.gap, children: children),
+    );
+  }
+}
+
+/// The control of the camera body, or its plain text when it is withheld: the name, cut when it is
+/// too long, then what is said of its return, which is kept whole.
+class _OcptOnSetStripBody extends StatelessWidget {
+  /// The line the control belongs to.
+  final OcptOnSetDeviceStrip strip;
+
+  /// The name of the body, or the words asking for one.
+  final String name;
+
+  /// What follows the name, or null.
+  final String? suffix;
+
+  /// The colour of the words, or null for the control's own.
+  final Color? color;
+
+  /// The style the line measured the words in.
+  final TextStyle style;
+
+  /// Whether no body is mounted.
+  final bool isEmpty;
+
+  /// Class constructor
+  const _OcptOnSetStripBody({
+    required this.strip,
+    required this.name,
+    required this.suffix,
+    required this.color,
+    required this.style,
+    required this.isEmpty,
+  });
+
+  /// Build the control, or its plain text when it is withheld.
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final metrics = OcptOnSetMetrics.of(context);
+    final ink = color ?? (isEmpty ? theme.colorScheme.onSurfaceVariant : null);
+    final words = style.copyWith(color: ink);
+    final ending = suffix;
+    final content = LayoutBuilder(
+      builder: (context, constraints) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.videocam_outlined, size: 16, color: ink),
+          SizedBox(width: metrics.gap),
+          Flexible(
+            child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: words),
+          ),
+          if (ending != null)
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: math.max(0, constraints.maxWidth - 16 - metrics.gap),
+              ),
+              child: Text(ending, maxLines: 1, overflow: TextOverflow.ellipsis, style: words),
+            ),
+        ],
+      ),
+    );
+    final label = isEmpty ? name : Tr.of(context).onSetStripBodySemantics('$name${ending ?? ''}');
+    final onPressed = strip.onCameraBodyRequested;
+    if (onPressed == null) {
+      return Semantics(
+        label: label,
+        excludeSemantics: true,
+        child: Align(alignment: Alignment.centerLeft, child: content),
+      );
+    }
+
+    return OcptOnSetControl(
+      onPressed: onPressed,
+      look: isEmpty ? OcptOnSetControlLook.dashed : OcptOnSetControlLook.resting,
+      height: metrics.small,
+      padding: const EdgeInsets.symmetric(horizontal: OcptOnSetDeviceStrip._padding),
+      tooltip: label,
+      child: content,
+    );
+  }
 }
 
 /// The control of the lens, or its plain text when it is withheld.

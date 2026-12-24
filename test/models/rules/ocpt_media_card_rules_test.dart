@@ -549,6 +549,7 @@ void main() {
       loadId: loadId,
       fileNumber: 'A001C001',
       lens: '',
+      elementId: null,
       isVerified: false,
       verdict: OcptTakeVerdict.undecided,
     );

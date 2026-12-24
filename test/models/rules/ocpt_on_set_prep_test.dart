@@ -44,6 +44,8 @@ OcptElement _element(
   isSecured: false,
   isReadyForShoot: false,
   isReturned: false,
+  returnDate: null,
+  returnMinute: null,
   cost: null,
   purposeNotes: '',
   notes: '',

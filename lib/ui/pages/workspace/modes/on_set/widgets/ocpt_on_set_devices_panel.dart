@@ -19,6 +19,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_medi
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_add_camera_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_add_device_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_camera_body_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_card_change_flow.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_lens_dialog.dart';
@@ -337,6 +338,10 @@ class _OcptOnSetDevicesPanelBody extends StatelessWidget {
             ? (id) => openSub(OcptOnSetMediaSubSheet.microphones, deviceId: id)
             : null,
         onLensRequested: isEditable ? (id) => _typeLens(context, bloc, takeId, id) : null,
+        cameraBodyNameById: {for (final element in state.elements) element.id: element.name},
+        onCameraBodyRequested: isEditable
+            ? (id) => ocptOnSetChooseCameraBody(context, state: state, takeId: takeId, deviceId: id)
+            : null,
         onRenameRequested: isEditable
             ? (id) => openSub(OcptOnSetMediaSubSheet.rename, deviceId: id)
             : null,

@@ -530,7 +530,7 @@ List<OcptSceneSetRow> richSceneSets() => const [
 ];
 
 /// The `elements` rows of the payload [buildRichPayload] builds.
-List<OcptElementRow> richElements() => const [
+List<OcptElementRow> richElements() => [
   OcptElementRow(
     id: "element-1",
     sortKey: "V",
@@ -549,12 +549,14 @@ List<OcptElementRow> richElements() => const [
     isSecured: true,
     isReadyForShoot: true,
     isReturned: false,
+    returnDate: DateTime.utc(2026, 8, 10),
+    returnMinute: 1080,
     cost: 1200,
     purposeNotes: "Breakfast scene",
     notes: "Handle with care",
     photoAssetId: "asset-1",
   ),
-  OcptElementRow(
+  const OcptElementRow(
     id: "element-2",
     sortKey: "k",
     isDeleted: true,

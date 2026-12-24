@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_return_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_sourcing_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_tracking_card.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
@@ -33,6 +34,8 @@ const _element = OcptElement(
   isSecured: false,
   isReadyForShoot: false,
   isReturned: false,
+  returnDate: null,
+  returnMinute: null,
   cost: null,
   purposeNotes: '',
   notes: '',
@@ -72,6 +75,7 @@ void main() {
           fieldValueOf: (field) => '',
           onFieldChanged: (field, rawValue) {},
           onTrackingFlagChanged: (flag, {required value}) {},
+          onReturnChanged: (date, minute, {required bases}) {},
         ),
         bloc: bloc,
       ),
@@ -83,6 +87,45 @@ void main() {
       labelColor(tester, tr.resourcesElementStorageNotesLabel),
       ocptWarningColor(tester.element(find.byType(OcptElementSheetTrackingCard))),
     );
+  });
+
+  testWidgets('both boxes of a return are tinted by a conflict on their own column', (
+    tester,
+  ) async {
+    final bloc = StubConflictsBloc();
+    addTearDown(bloc.close);
+    bloc.seed(
+      testConflictsState(
+        fieldRows: [
+          for (final column in ['returnDate', 'returnMinute'])
+            testFieldRow(
+              table: 'elements',
+              rowId: 'e1',
+              column: column,
+              mode: OcptWorkspaceMode.resources,
+            ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(
+      wrapWithConflicts(
+        SingleChildScrollView(
+          child: OcptElementSheetReturnField(
+            elementId: 'e1',
+            date: DateTime(2026, 3, 12),
+            minute: 18 * 60,
+            onChanged: (date, minute, {required bases}) {},
+          ),
+        ),
+        bloc: bloc,
+      ),
+    );
+    await tester.pump();
+    final context = tester.element(find.byType(OcptElementSheetReturnField));
+    final tr = Tr.of(context);
+
+    expect(labelColor(tester, tr.resourcesElementReturnDateLabel), ocptWarningColor(context));
+    expect(labelColor(tester, tr.resourcesElementReturnTimeLabel), ocptWarningColor(context));
   });
 
   testWidgets('the owner notes are tinted for their own column only', (tester) async {

@@ -75,8 +75,11 @@ are rows) and 0043 (files travel through the relay as blobs).
   hands it over), `media_loads` (a reel of a device: its label, the day it was
   mounted, the physical card it sits on and the offload columns, written by the card tracking
   below) and `take_media`
-  (what one device recorded of one take: its reel, the number of the file, the lens, whether the
-  number was verified, and the opinion on the file). Their ids are deterministic
+  (what one device recorded of one take: its reel, the number of the file, the lens, the camera
+  body as a nullable reference to the element that is it, `elementId`, whether the number was
+  verified, and the opinion on the file). The body is on the line and not on the camera, which is a
+  position of the set: who shot what stays readable after a change, even in the middle of a reel. A
+  body removed from the catalogue leaves its id on the lines. Their ids are deterministic
   (`OcptTakeMediaOps.deviceId`, `loadId`, `lineId`), so two devices that declare camera A, open
   reel A003 or write the line of a take write the same row. Deleting a shot, an episode or a take
   buries its lines; a device that has live lines cannot be deleted
@@ -385,18 +388,20 @@ are rows) and 0043 (files travel through the relay as blobs).
   the card that just left a device. It never references the other view blocs.
 - **File numbers** (`lib/models/rules/ocpt_take_prefill.dart`, `ocpt_trailing_number.dart`,
   `ocpt_media_verification.dart`). A new take is born with one line per device that had a line on
-  the previous take of the project, all shots together: the number follows the device, not the
-  shot. A device numbering in sequence is proposed the number that follows (`C012` gives `C013`,
-  the zeros kept), the reel and the lens are carried on. The very first take of a project starts
-  the camera A on reel `A001` at `C001`. A line is born **unverified**; a verified number cannot
-  be typed over. **Verifying a line verifies the earlier unverified lines of the same device and
-  reel in one transaction**, and the transient line `Verified, along with N earlier takes · Undo`
-  takes them all back; opening the lock of a verified line touches that line only. A number
-  corrected during the sheet raises, once, when the sheet closes, the question `Shift the N
-  following takes too?` if later takes exist on the same reel: `Shift` moves them by the same gap
-  and puts them back to unverified, `This one only` leaves them. A `New reel` restarts the file
-  number at the first clip of the reel and unverifies the line; the takes that follow carry the
-  new reel.
+  the previous take of the project, all shots together: the number follows the device, not the shot.
+  A device numbering in sequence is proposed the number that follows (`C012` gives `C013`, the zeros
+  kept), the reel, the lens and the camera body are carried on. Setting a body
+  (`OcptOnSetMediaService.setCameraBody`) writes that take's line alone; see "The camera body"
+  below. The very first take of a
+  project starts the camera A on reel `A001` at `C001`. A line is born **unverified**; a verified
+  number cannot be typed over. **Verifying a line verifies the earlier unverified lines of the same
+  device and reel in one transaction**, and the transient line
+  `Verified, along with N earlier takes · Undo` takes them all back; opening the lock of a verified
+  line touches that line only. A number corrected during the sheet raises, once, when the sheet
+  closes, the question `Shift the N following takes too?` if later takes exist on the same reel:
+  `Shift` moves them by the same gap and puts them back to unverified, `This one only` leaves them.
+  A `New reel` restarts the file number at the first clip of the reel and unverifies the line; the
+  takes that follow carry the new reel.
 - **Sound** (`lib/models/rules/ocpt_recorder_numbering.dart`). The first take of a shot copies
   `takes.isMos` from the shot, and every later one from the shot's last take, so that sound put
   back or taken off on set holds for the takes that follow while the shot list stays as planned.
@@ -480,7 +485,7 @@ are rows) and 0043 (files travel through the relay as blobs).
   | `OcptOnSetTagsChoiceSelectedEvent`, `…TypedEvent`, `…AnsweredEvent` | ensure + the tag |
   | `OcptOnSetMediaSheetOpenedEvent` | opens the sheet (with the trade it is scoped to), writes nothing |
   | `OcptOnSetMediaSheetScopeWidenedEvent` | widens a scoped sheet to every device, writes nothing |
-  | `OcptOnSetMediaNumberSteppedEvent`, `…NumberTypedEvent`, `…VerificationToggledEvent`, `…VerdictSelectedEvent`, `…LensSetEvent`, `…CameraAddedEvent`, `…CameraCreatedEvent`, `…RemovedFromTakeEvent`, `…NewReelStartedEvent`, `…RecorderAddedEvent`, `…RecorderCreatedEvent`, `…NumberingSetEvent`, `…TakeSoundSetEvent` | ensure + write (`OcptOnSetMediaBloc._write`) |
+  | `OcptOnSetMediaNumberSteppedEvent`, `…NumberTypedEvent`, `…VerificationToggledEvent`, `…VerdictSelectedEvent`, `…LensSetEvent`, `…CameraBodySetEvent`, `…CameraBodyCreatedEvent`, `…CameraAddedEvent`, `…CameraCreatedEvent`, `…RemovedFromTakeEvent`, `…NewReelStartedEvent`, `…RecorderAddedEvent`, `…RecorderCreatedEvent`, `…NumberingSetEvent`, `…TakeSoundSetEvent` | ensure + write (`OcptOnSetMediaBloc._write`) |
   | `OcptOnSetMediaDeviceRenamedEvent`, `…InputSavedEvent`, `…InputRemovedEvent` (no take of their own) | ensure + write when the sheet open is the pending take's |
   | `OcptOnSetMediaShiftAnsweredEvent`, `…VerificationUndoneEvent` | about lines that exist, so a take that exists |
   | `OcptOnSetCardsChangeRequestedEvent` (opens), `…CardChangedEvent` (writes) | opens writes nothing; the change of card ensures + writes |
@@ -815,7 +820,8 @@ when the push at once stops working and never because the machine was slow.
   second tap clears the opinion), then `Add a device`. The number is framed dashed while it is to
   be checked, solid with a closed lock once verified (`OcptFileNumberMark`, the fourth mark of the
   legend; the lens, once typed, is written in the card's subtitle after the reel). `⋯` offers
-  `New reel` (`New folder` for a recorder), `Numbering`, `Mounted lens`
+  `New reel` (`New folder` for a recorder), `Numbering`, `Mounted lens`, `Body` (cameras only,
+  right after the lens; the card's grey line names the body after the lens),
   (cameras only; its dialog proposes the lenses already typed on the project, from
   `ocptKnownLenses` through `OcptOnSetState.knownLenses`, as chips, and starts from the lens the
   shot list plans when none is mounted yet), `Microphones…` (recorders only), `Rename` and
@@ -832,6 +838,22 @@ when the push at once stops working and never because the machine was slow.
   suggesting `HF <role>`; `Remove` is confirmed through `OcptConfirmDialog`. The devices line shows
   `Without sound` in place of the `Son` square on a take without sound. Under a read-only preview
   the cards only show.
+- **The camera body** is an element of the Resources, named by the take's line. The control of the
+  equipment line (`Body…`, dashed, while the line names none, or names an element gone from the
+  catalogue) and the menu entry `Body` open `ocptOnSetAskCameraBody`: the `camera` elements not yet
+  returned, and the one mounted, those already on a take of the project first, then by name
+  (`ocptCameraBodyChoicesOf`, `lib/models/rules/ocpt_camera_body_choice.dart`), each with its code
+  and its return; then `No body`, and a `New body` field. A name typed that a camera element
+  already carries, case and surrounding spaces aside, mounts that element, one not returned first
+  (`ocptCameraBodyCalled`); otherwise an owned `camera` element is created and mounted in one
+  transaction (`OcptOnSetMediaService.mountNewCameraBody`), and the mode reads its plan again, the
+  elements being read with it. Both write through `OcptOnSetMediaBloc`, on a pending take too, and
+  change nothing about the file numbers. On the control the name is cut when too long, and is
+  followed by `return 18:00` or `return today` (amber), `return overdue` (red), or `returned`
+  (amber) for an element marked returned that the camera still carries, following the clock
+  (`OcptMinuteClock`). `To return` in the production body lists `ocptElementsToReturn`, every
+  category together, one row per element with its hour, and its day when that was before today,
+  red once overdue; the ending goes under a name the row has no room to hold beside it.
 - **The bottom bar** holds `Takes` (the log), the central gesture and `Next up`. The gesture is
   `Start` while the first take is not saved, then `+ Take n`, unless another shot is looked at
   (`Live`, or `Shoot 2/3` with no shot being shot) or the shot is validated and a next one exists
@@ -871,13 +893,13 @@ when the push at once stops working and never because the machine was slow.
     panel; absent when the shot has none), a 200 high read-only floor plan opening full screen
     (the `floorPlan` panel) and "Next shot" (shot sheet). The central gesture is the photo flow.
     Under each camera's row the **equipment line** (`OcptOnSetDeviceStrip`) puts side by side, or
-    one over the other when the room is narrow, the mounted lens (a dashed `Lens…` while none is
-    typed, `50 mm planned` while only the shot list plans one, a grey `planned 50 mm` beside a
-    lens that differs from the planned one, compared by `ocptLensDiffers`) and the support: card,
-    reel and file number in its mark, with its lock. The lens opens the lens dialog and the
-    support the devices sheet, scoped to the cameras. A take set without sound says `without
-    sound` in its title. A take with no camera shows a dashed `No camera on this take · Add`
-    row, which opens the devices sheet scoped to the cameras, where `Add a camera` stands.
+    the first two over the third when the room is narrow, the camera body, the mounted lens (a
+    dashed `Lens…` while none is typed, `50 mm planned` while only the shot list plans one, a grey
+    `planned 50 mm` beside a lens that differs from the planned one, compared by `ocptLensDiffers`)
+    and the support: card, reel and file number in its mark, with its lock. The lens opens the lens
+    dialog and the support the devices sheet, scoped to the cameras. A take set without sound says
+    `without sound` in its title. A take with no camera shows a dashed `No camera on this take ·
+    Add` row, which opens the devices sheet scoped to the cameras, where `Add a camera` stands.
   - the director (`OcptOnSetDirectorBody`) shows the read-only verdict and device squares, the
     circled toggle, the take's notes with their crosses or "No note", "Validate shot" and "New
     shot". The central gesture is the script supervisor's.
@@ -885,7 +907,7 @@ when the push at once stops working and never because the machine was slow.
     recorder, a note button on the sound family, the take's sound tags, the cards row, the shot's
     sound note and "Sound only of the day" (the takes sheet opened on its sound-only segment).
     Each recorder row carries the same equipment line, its prefix being the folder of the day, its
-    support closing with the number of microphones, and no lens. The central gesture is the
+    support closing with the number of microphones, and no body nor lens. The central gesture is the
     sound-only one.
   - the three roles that prepare what follows read the breakdown and the schedule instead of the
     take, and all three keep the photo flow as their central gesture (withheld, like every write,
@@ -894,7 +916,8 @@ when the push at once stops working and never because the machine was slow.
     a column of 56 high rows: the next meal, the next move with the location it leads to, the
     expected wrap, "n shots shot out of m" and, when some shot is flagged to be completed, "n
     shots to complete", both opening the `nextUp` sheet (which marks a shot to complete with the
-    orange dot of the banner), then what the following sequences ask of production, catering and
+    orange dot of the banner), then `To return` when something rented or borrowed goes back
+    today or is overdue, then what the following sequences ask of production, catering and
     vehicles. A row whose data does not exist is absent. The costume / hair / make-up body
     (`OcptOnSetHairMakeUpBody`) and the set and props body (`OcptOnSetSetPropsBody`) have two 48
     high segments, "To prepare" and "Continuity". The first lists, for the sequence being shot
@@ -1003,11 +1026,13 @@ notes; the first gesture saves the take, and pressing a lit verdict clears it); 
 day, the role and the text size. The pages follow the role, through `OcptOnSetHelpKind`
 (`lib/types/`, an exhaustive switch on the role): the script supervisor (timer, verdict buttons,
 circled), the director (verdict marks and circled, no verdict button, no start button), the devices
-(the cinematographer and sound: the opinion buttons of their own device) and the trades (production,
+(the cinematographer and sound: the opinion buttons of their own device and the equipment line under
+them, `OcptOnSetDeviceStrip`) and the trades (production,
 hair-make-up-costume, set-and-props: no verdict, the one gesture of their big button). The first
 page says that a tap in `Next up` only shows a shot and names `Make it the current shot` only for
 the roles that `ocptOnSetRoleDesignates` allows; the third page names the big button of the role
-(`ocptOnSetCentralGestureOf`). `on_set_mode_help_roles_test.dart` ties each claim to what the
+(`ocptOnSetCentralGestureOf`). Production's second page adds a sentence on the rented or borrowed
+gear listed under `To return`. `on_set_mode_help_roles_test.dart` ties each claim to what the
 mounted mode offers, role by role. The drawings are the mode's real widgets (`OcptOnSetShotBanner`,
 `OcptOnSetVerdictRow`, `OcptOnSetBottomBar`, `OcptOnSetHead` (the banner and the big gesture),
 `OcptOnSetBarAccess`, `OcptOnSetDayChip` and `OcptOnSetTextSizeChoice`, which the mode and the help

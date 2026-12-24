@@ -11,6 +11,8 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_serv
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_media.dart';
+import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
+import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 
 import '../../../ocpt_result_expectations.dart';
@@ -102,6 +104,68 @@ void main() {
     expect({
       for (final take in [first, second, third]) state.lineOf(take, camera)!.loadId,
     }, hasLength(1));
+  });
+
+  /// Declare a camera body element called [name], and answer its id.
+  Future<String> declareBody(String name) async {
+    await database
+        .into(database.ocptElementsTable)
+        .insert(
+          OcptElementsTableCompanion.insert(
+            id: name,
+            name: name,
+            category: OcptElementCategory.camera,
+            sourceKind: OcptElementSourceKind.rented,
+          ),
+        );
+
+    return name;
+  }
+
+  test("a camera body set on a take changes that take only, and is carried on", () async {
+    final alexa = await declareBody("alexa");
+    final venice = await declareBody("venice");
+    final first = await recordTake();
+    final camera = (await read()).devices.single.id;
+    expect((await read()).lineOf(first, camera)!.elementId, isNull);
+
+    await media
+        .setCameraBody(database: database, takeId: first, deviceId: camera, elementId: alexa)
+        .okOrFail;
+    final second = await recordTake();
+    await media
+        .setCameraBody(database: database, takeId: second, deviceId: camera, elementId: venice)
+        .okOrFail;
+    final third = await recordTake();
+
+    final state = await read();
+    expect(
+      [
+        for (final take in [first, second, third]) state.lineOf(take, camera)!.elementId,
+      ],
+      [alexa, venice, venice],
+    );
+
+    await media
+        .setCameraBody(database: database, takeId: third, deviceId: camera, elementId: null)
+        .okOrFail;
+    expect((await read()).lineOf(third, camera)!.elementId, isNull);
+    expect((await read()).lineOf(second, camera)!.elementId, venice);
+  });
+
+  test("a camera added back to a take brings the body of its last line", () async {
+    final alexa = await declareBody("alexa");
+    final first = await recordTake();
+    final camera = (await read()).devices.single.id;
+    await media
+        .setCameraBody(database: database, takeId: first, deviceId: camera, elementId: alexa)
+        .okOrFail;
+    final second = await recordTake();
+    await media.removeFromTake(database: database, takeId: second, deviceId: camera).okOrFail;
+
+    await media.addCameraToTake(database: database, takeId: second, deviceId: camera).okOrFail;
+
+    expect((await read()).lineOf(second, camera)!.elementId, alexa);
   });
 
   test("correcting a number then shifting moves the later takes and un-verifies them", () async {

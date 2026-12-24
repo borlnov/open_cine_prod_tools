@@ -251,6 +251,11 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     shots: [for (final list in shotLists) ...list.shotsById.values],
   );
 
+  /// The elements of [elements], by id.
+  late final Map<String, OcptElement> elementById = {
+    for (final element in elements) element.id: element,
+  };
+
   /// The date of each shooting day, by the day's id.
   late final Map<String, DateTime> dayDates = {for (final day in days) day.id: day.date};
 
@@ -565,6 +570,9 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
 
   /// Get the live takes of the shot [shotId], in take number order.
   List<OcptTake> takesOf(String shotId) => takesByShotId[shotId] ?? const [];
+
+  /// Get the element [id] names, or null when there is no id or the element is gone.
+  OcptElement? elementOf(String? id) => id == null ? null : elementById[id];
 
   /// Get what the cards of [kind] ask of the crew, in one reading, computed once.
   OcptMediaCardsSummary cardsSummaryOf(OcptRecordingDeviceKind kind) =>

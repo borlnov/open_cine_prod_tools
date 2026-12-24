@@ -84,6 +84,7 @@ void main() {
       loadId: 'load-1',
       fileNumber: 'A0042',
       lens: '',
+      elementId: null,
       isVerified: false,
       verdict: OcptTakeVerdict.undecided,
     );
@@ -142,6 +143,7 @@ void main() {
         loadId: 'folder-1',
         fileNumber: '0042',
         lens: '',
+        elementId: null,
         isVerified: false,
         verdict: OcptTakeVerdict.undecided,
       );
@@ -159,4 +161,30 @@ void main() {
       expect(plan.media.loadOf(folderId)!.label, '260810-2');
     },
   );
+
+  test('the lines of a take not yet written carry the camera body of the previous one', () {
+    const camera = OcptRecordingDevice(
+      id: 'cam',
+      kind: OcptRecordingDeviceKind.camera,
+      label: 'A',
+      numbering: OcptFileNumbering.sequential,
+      sortKey: 'a',
+    );
+    const line = OcptTakeMedia(
+      id: 'line-1',
+      takeId: 'old-take',
+      deviceId: 'cam',
+      loadId: null,
+      fileNumber: 'C001',
+      lens: '',
+      elementId: 'body-1',
+      isVerified: false,
+      verdict: OcptTakeVerdict.undecided,
+    );
+
+    final plan = _plan(const OcptOnSetMedia(devices: [camera], loads: [], lines: [line]));
+
+    expect(plan.steps.whereType<OcptPlannedLine>().first.elementId, 'body-1');
+    expect(plan.media.lineOf(plan.take.id, 'cam')!.elementId, 'body-1');
+  });
 }

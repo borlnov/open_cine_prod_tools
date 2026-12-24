@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/models/ocpt_role.dart';
 import 'package:open_cine_prod_tools/models/ocpt_role_element_link.dart';
 import 'package:open_cine_prod_tools/models/ocpt_scene_element_link.dart';
 import 'package:open_cine_prod_tools/models/ocpt_scene_ref.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_camera_body_use.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
@@ -84,17 +85,21 @@ OcptElement _element({
   String? ownerPersonId,
   String? broughtByPersonId,
   bool isSecured = false,
+  OcptElementCategory category = OcptElementCategory.prop,
+  OcptElementSourceKind sourceKind = OcptElementSourceKind.owned,
+  DateTime? returnDate,
+  int? returnMinute,
   List<OcptSceneElementLink> sceneLinks = const [],
   List<OcptRoleElementLink> roleLinks = const [],
 }) => OcptElement(
   status: OcptElementStatus.toFind,
   id: "e1",
-  category: OcptElementCategory.prop,
+  category: category,
   subCategory: "",
   name: name,
   code: code,
   quantity: "",
-  sourceKind: OcptElementSourceKind.owned,
+  sourceKind: sourceKind,
   ownerPersonId: ownerPersonId,
   ownerNotes: "",
   broughtByPersonId: broughtByPersonId,
@@ -102,6 +107,8 @@ OcptElement _element({
   isSecured: isSecured,
   isReadyForShoot: false,
   isReturned: false,
+  returnDate: returnDate,
+  returnMinute: returnMinute,
   cost: cost,
   purposeNotes: "",
   notes: "",
@@ -161,6 +168,9 @@ void main() {
     VoidCallback? onPhotoPickRequested,
     VoidCallback? onDeleteRequested,
     ValueChanged<String>? onRoleSheetOpenRequested,
+    void Function(DateTime? date, int? minute, {required Map<String, Object?> bases})?
+    onReturnChanged,
+    OcptCameraBodyUse? cameraBodyUse,
   }) async {
     final shown = element ?? _element();
 
@@ -184,6 +194,8 @@ void main() {
           onOwnerChanged: onOwnerChanged ?? (personId) {},
           onBringerChanged: (personId) {},
           onTrackingFlagChanged: onTrackingFlagChanged ?? (flag, {required value}) {},
+          onReturnChanged: onReturnChanged ?? (date, minute, {required bases}) {},
+          cameraBodyUse: cameraBodyUse,
           onSceneAssigned: onSceneAssigned ?? (sceneId) {},
           onLinkUpdated: onLinkUpdated ?? (id, {quantity, notes, required bases}) {},
           onLinkRemoved: onLinkRemoved ?? (id) {},
@@ -440,6 +452,168 @@ void main() {
     await tester.tap(find.widgetWithText(ActionChip, "CLARA"));
     await tester.pumpAndSettle();
     expect(opened, ["r1"]);
+  });
+
+  group("the return of a rented or borrowed element", () {
+    for (final sourceKind in [OcptElementSourceKind.rented, OcptElementSourceKind.borrowed]) {
+      testWidgets("is offered for one that is ${sourceKind.name}, with no hour before a day", (
+        tester,
+      ) async {
+        final tr = await pumpSheet(tester, element: _element(sourceKind: sourceKind));
+
+        expect(find.text(tr.resourcesElementReturnDateLabel.toUpperCase()), findsOneWidget);
+        expect(find.text(tr.resourcesElementReturnTimeLabel.toUpperCase()), findsNothing);
+        expect(find.byTooltip(tr.resourcesElementClearReturnAction), findsNothing);
+      });
+    }
+
+    testWidgets("is not shown once it is owned, the day staying on the element", (tester) async {
+      final element = _element(returnDate: DateTime(2026, 3, 12));
+      final tr = await pumpSheet(tester, element: element);
+
+      expect(find.text(tr.resourcesElementReturnDateLabel.toUpperCase()), findsNothing);
+      expect(element.returnDate, DateTime(2026, 3, 12));
+    });
+
+    testWidgets("is cleared whole by its cross", (tester) async {
+      (DateTime?, int?)? reported;
+      final tr = await pumpSheet(
+        tester,
+        element: _element(
+          sourceKind: OcptElementSourceKind.rented,
+          returnDate: DateTime(2026, 3, 12),
+          returnMinute: 18 * 60,
+        ),
+        onReturnChanged: (date, minute, {required bases}) => reported = (date, minute),
+      );
+
+      await tester.tap(find.byTooltip(tr.resourcesElementClearReturnAction));
+
+      expect(reported, (null, null));
+    });
+
+    testWidgets("is read out and not written under a read-only preview", (tester) async {
+      var reports = 0;
+      final tr = await pumpSheet(
+        tester,
+        isReadOnly: true,
+        element: _element(
+          sourceKind: OcptElementSourceKind.rented,
+          returnDate: DateTime(2026, 3, 12),
+          returnMinute: 18 * 60,
+        ),
+        onReturnChanged: (date, minute, {required bases}) => reports++,
+      );
+
+      expect(find.text("12 Mar 2026"), findsOneWidget);
+      expect(find.text("18:00"), findsOneWidget);
+      expect(find.byTooltip(tr.resourcesElementClearReturnAction), findsNothing);
+      await tester.tap(find.text("12 Mar 2026"));
+      await tester.pumpAndSettle();
+      expect(find.byType(DatePickerDialog), findsNothing);
+      expect(reports, 0);
+    });
+
+    testWidgets("keeps the hour said when another day is picked", (tester) async {
+      (DateTime?, int?)? reported;
+      await pumpSheet(
+        tester,
+        element: _element(
+          sourceKind: OcptElementSourceKind.rented,
+          returnDate: DateTime(2026, 3, 12),
+          returnMinute: 18 * 60,
+        ),
+        onReturnChanged: (date, minute, {required bases}) => reported = (date, minute),
+      );
+
+      await tester.tap(find.text("12 Mar 2026"));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text("14"));
+      await tester.tap(find.text("OK"));
+      await tester.pumpAndSettle();
+
+      expect(reported, (DateTime(2026, 3, 14), 18 * 60));
+    });
+
+    testWidgets("starts from what was shown when the picker opened", (tester) async {
+      (DateTime?, int?)? reported;
+      Map<String, Object?>? reportedBases;
+      void onReturnChanged(DateTime? date, int? minute, {required Map<String, Object?> bases}) {
+        reported = (date, minute);
+        reportedBases = bases;
+      }
+
+      OcptElement rented(int minute) => _element(
+        sourceKind: OcptElementSourceKind.rented,
+        returnDate: DateTime(2026, 3, 12),
+        returnMinute: minute,
+      );
+      await pumpSheet(tester, element: rented(18 * 60), onReturnChanged: onReturnChanged);
+      await tester.tap(find.text("12 Mar 2026"));
+      await tester.pumpAndSettle();
+
+      // Another device's hour is shown under the open picker.
+      await pumpSheet(tester, element: rented(20 * 60), onReturnChanged: onReturnChanged);
+      await tester.tap(find.text("14"));
+      await tester.tap(find.text("OK"));
+      await tester.pumpAndSettle();
+
+      expect(reported, (DateTime(2026, 3, 14), 18 * 60));
+      expect(reportedBases, {
+        'returnDate': DateTime(2026, 3, 12).millisecondsSinceEpoch,
+        'returnMinute': 18 * 60,
+      });
+    });
+
+    testWidgets("reads each box as one button bearing its label and value", (tester) async {
+      final semantics = tester.ensureSemantics();
+      final tr = await pumpSheet(
+        tester,
+        element: _element(
+          sourceKind: OcptElementSourceKind.rented,
+          returnDate: DateTime(2026, 3, 12),
+          returnMinute: 18 * 60,
+        ),
+      );
+
+      for (final (label, value) in [
+        (tr.resourcesElementReturnDateLabel, "12 Mar 2026"),
+        (tr.resourcesElementReturnTimeLabel, "18:00"),
+      ]) {
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(label)),
+          matchesSemantics(label: label, value: value, isButton: true, hasTapAction: true),
+        );
+        expect(find.bySemanticsLabel(value), findsNothing);
+      }
+      semantics.dispose();
+    });
+  });
+
+  group("the on set card", () {
+    const use = OcptCameraBodyUse(cameraLabels: ["A"], reelLabels: ["A001", "A002"]);
+
+    testWidgets("reads what a camera body has done", (tester) async {
+      final tr = await pumpSheet(
+        tester,
+        element: _element(category: OcptElementCategory.camera),
+        cameraBodyUse: use,
+      );
+
+      expect(find.text(tr.resourcesElementInService("A")), findsOneWidget);
+      expect(find.text(tr.resourcesElementReels("A001, A002")), findsOneWidget);
+    });
+
+    testWidgets("is absent when the body recorded nothing, and on another category", (
+      tester,
+    ) async {
+      final tr = await pumpSheet(tester, element: _element(category: OcptElementCategory.camera));
+      expect(find.text(tr.resourcesElementOnSetCardTitle.toUpperCase()), findsNothing);
+      expect(find.text(tr.resourcesElementOnSetCardTitle), findsNothing);
+
+      await pumpSheet(tester, cameraBodyUse: use);
+      expect(find.text(tr.resourcesElementInService("A")), findsNothing);
+    });
   });
 }
 

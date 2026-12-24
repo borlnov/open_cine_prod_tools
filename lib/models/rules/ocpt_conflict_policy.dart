@@ -180,7 +180,7 @@ const _ocptConflictPolicy = <String, _OcptTablePolicy>{
   ),
   'take_media': (
     longText: <String>{},
-    short: {'load_id', 'file_number', 'lens', 'is_verified', 'verdict'},
+    short: {'load_id', 'file_number', 'lens', 'element_id', 'is_verified', 'verdict'},
     ignored: {'id', 'take_id', 'device_id', 'is_deleted'},
   ),
   'take_scenes': (
@@ -394,6 +394,8 @@ const _ocptConflictPolicy = <String, _OcptTablePolicy>{
       'is_secured',
       'is_ready_for_shoot',
       'is_returned',
+      'return_date',
+      'return_minute',
       'cost',
       'photo_asset_id',
     },

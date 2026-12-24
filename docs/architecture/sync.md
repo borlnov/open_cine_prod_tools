@@ -327,9 +327,9 @@ the scene id). For every column the save changes:
 - when the new value is its base, the person did not change it: the stored value stays, nothing is
   written and nothing is stamped (a form that rewrites every field only changes what was edited).
   The columns of a coupled group (`ocptCoupledColumns`: a debit and a credit, a position id and its
-  free label, a slot's anchor) are written whole or not at all: when one of them is written, the
-  others are written from the person's values too, recording what they replace, so that a debit of
-  120 never sits beside the peer's credit of 50;
+  free label, a slot's anchor, the day and the hour an element goes back) are written whole or not
+  at all: when one of them is written, the others are written from the person's values too,
+  recording what they replace, so that a debit of 120 never sits beside the peer's credit of 50;
 - when the stored value is neither the base nor the new value, someone else wrote it since the edit
   began, and when **another device** stamped it, `OcptReplacedValueRecorder` tells what the save
   replaces, as `OcptConcurrencyDetector` does: an open conflict for a long text, a journal entry for
@@ -696,17 +696,17 @@ and fields, latest decision first), then `Overwritten automatically (n)`, both c
 grouped by object so that a version restore that overwrote dozens of fields is one line per object.
 Taking a journal value back is `takeOther` on its row, an ordinary edit; the columns that only mean
 something together (`ocptCoupledColumns`: a debit and a credit, a position id and its custom label,
-the three columns anchoring a slot) are taken back together, and a value is never put back on an
-object that was deleted since (`rowDeleted`). A card of several rows is decided in one transaction:
-a row that cannot be decided leaves none written, and a decision shown against a value that moved
-since (`expectedInPlace`) is refused as `changed`. The conflicts bloc reads again, debounced, after
-any local save while it holds an open card or a journal entry (`OcptSyncManager.localEdits`), but
-only when what the conflicts depend on changed: a sync of a table no conflict is about, or a save
-of a value no conflict is about, first compares `OcptConflictService.loadFingerprint` (three
-aggregate queries: the conflict and decision rows, and the stamps of the rows the conflicts are
-about) with the one of the last read, and stops there when it is the same. The rows in place and the
-places of the objects are read a table at a time, and the places of the journal only once its
-section is open (`OcptConflictsJournalToggledEvent`).
+the three columns anchoring a slot, the day and the hour an element goes back) are taken back
+together, and a value is never put back on an object that was deleted since (`rowDeleted`). A card
+of several rows is decided in one transaction: a row that cannot be decided leaves none written, and
+a decision shown against a value that moved since (`expectedInPlace`) is refused as `changed`. The
+conflicts bloc reads again, debounced, after any local save while it holds an open card or a journal
+entry (`OcptSyncManager.localEdits`), but only when what the conflicts depend on changed: a sync of
+a table no conflict is about, or a save of a value no conflict is about, first compares
+`OcptConflictService.loadFingerprint` (three aggregate queries: the conflict and decision rows, and
+the stamps of the rows the conflicts are about) with the one of the last read, and stops there when
+it is the same. The rows in place and the places of the objects are read a table at a time, and the
+places of the journal only once its section is open (`OcptConflictsJournalToggledEvent`).
 A document is placed where it shows (`reverseParents` of the place spec): a receipt under its entry,
 a panel's image under its panel and a floor plan's underlay under its set, and its conflicts belong
 to the budget or the shot list (`ocptConflictModeOfRow`, `OcptObjectPlace.mode`).

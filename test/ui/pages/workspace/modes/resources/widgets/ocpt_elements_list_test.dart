@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_elements_list.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
 import '../../../widgets/ocpt_reveal_test_doubles.dart';
 
@@ -35,6 +36,8 @@ OcptElement _element({
   bool isSecured = false,
   bool isReadyForShoot = false,
   bool isReturned = false,
+  DateTime? returnDate,
+  int? returnMinute,
 }) => OcptElement(
   status: OcptElementStatus.toFind,
   id: id,
@@ -51,6 +54,8 @@ OcptElement _element({
   isSecured: isSecured,
   isReadyForShoot: isReadyForShoot,
   isReturned: isReturned,
+  returnDate: returnDate,
+  returnMinute: returnMinute,
   cost: null,
   purposeNotes: "",
   notes: "",
@@ -69,6 +74,7 @@ void main() {
     String? selectedElementId,
     String searchQuery = "",
     ValueChanged<String>? onElementSelected,
+    DateTime Function()? clock,
   }) async {
     await tester.pumpWidget(
       _wrapInApp(
@@ -77,6 +83,7 @@ void main() {
           selectedElementId: selectedElementId,
           searchQuery: searchQuery,
           onElementSelected: onElementSelected ?? (elementId) {},
+          clock: clock ?? DateTime.now,
         ),
       ),
     );
@@ -200,6 +207,94 @@ void main() {
 
     expect(find.text(tr.resourcesSearchNoMatchHint("zzz")), findsOneWidget);
     expect(find.text(tr.resourcesElementsEmptyHint), findsNothing);
+  });
+
+  group("returns", () {
+    final day = DateTime(2026, 3, 12);
+
+    OcptElement rented(
+      String id,
+      String name, {
+      int? minute,
+      DateTime? date,
+      bool isReturned = false,
+    }) => _element(
+      id: id,
+      name: name,
+      sourceKind: OcptElementSourceKind.rented,
+      returnDate: date ?? day,
+      returnMinute: minute,
+      isReturned: isReturned,
+    );
+
+    Color? colorOf(WidgetTester tester, String text) =>
+        tester.widget<Text>(find.text(text)).style?.color;
+
+    testWidgets("the mark replaces the tracking word, and turns red at the minute", (tester) async {
+      var now = DateTime(2026, 3, 12, 17, 59, 30);
+      final tr = await pumpList(tester, [rented("e1", "Alexa", minute: 18 * 60)], clock: () => now);
+      final context = tester.element(find.byType(OcptElementsList));
+
+      expect(find.text(tr.resourcesElementReturnBy("18:00")), findsOneWidget);
+      expect(find.text(tr.resourcesElementTrackingToSecure), findsNothing);
+      expect(colorOf(tester, tr.resourcesElementReturnBy("18:00")), ocptWarningColor(context));
+
+      now = DateTime(2026, 3, 12, 18);
+      await tester.pump(const Duration(seconds: 30));
+
+      expect(find.text(tr.resourcesElementReturnBy("18:00")), findsNothing);
+      expect(
+        colorOf(tester, tr.resourcesElementReturnOverdue),
+        Theme.of(context).colorScheme.error,
+      );
+    });
+
+    testWidgets("with no hour it is amber all day and red the next day", (tester) async {
+      var now = DateTime(2026, 3, 12, 23, 59);
+      final tr = await pumpList(tester, [rented("e1", "Alexa")], clock: () => now);
+
+      expect(find.text(tr.resourcesElementReturnToday), findsOneWidget);
+
+      now = DateTime(2026, 3, 13);
+      await tester.pump(const Duration(minutes: 1));
+
+      expect(find.text(tr.resourcesElementReturnOverdue), findsOneWidget);
+    });
+
+    testWidgets("a later, returned or owned element keeps its tracking word", (tester) async {
+      final tr = await pumpList(tester, [
+        rented("e1", "Later", date: DateTime(2026, 3, 13)),
+        rented("e2", "Back", isReturned: true),
+        _element(id: "e3", name: "Ours", returnDate: day),
+      ], clock: () => DateTime(2026, 3, 12, 12));
+
+      expect(find.text(tr.resourcesElementReturnToday), findsNothing);
+      expect(find.text(tr.resourcesElementReturnOverdue), findsNothing);
+      expect(find.text(tr.resourcesElementTrackingToSecure), findsNWidgets(2));
+      expect(find.text(tr.resourcesElementTrackingReturned), findsOneWidget);
+    });
+
+    testWidgets("the search finds the words of the mark", (tester) async {
+      await pumpList(
+        tester,
+        [rented("e1", "Alexa"), rented("e2", "Lamp", date: DateTime(2026, 3, 11))],
+        searchQuery: "overdue",
+        clock: () => DateTime(2026, 3, 12, 12),
+      );
+
+      expect(find.text("Lamp"), findsOneWidget);
+      expect(find.text("Alexa"), findsNothing);
+    });
+
+    testWidgets("two elements of one name keep a mark each", (tester) async {
+      final tr = await pumpList(tester, [
+        rented("e1", "Alexa", minute: 18 * 60),
+        rented("e2", "Alexa", date: DateTime(2026, 3, 11)),
+      ], clock: () => DateTime(2026, 3, 12, 12));
+
+      expect(find.text(tr.resourcesElementReturnBy("18:00")), findsOneWidget);
+      expect(find.text(tr.resourcesElementReturnOverdue), findsOneWidget);
+    });
   });
 
   group("reveal", () {
