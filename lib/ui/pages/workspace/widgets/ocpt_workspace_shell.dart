@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_d
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_docks_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_keyboard_scope.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_shell_toolbar.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_popup_sheet.dart';
 
 /// The persistent application chrome around a production mode's own content: a toolbar, an
 /// optional full-width [OcptWorkspaceShell.banner] under it, an optional pair of resizable side
@@ -531,7 +532,8 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
   /// The list itself is left alone: back leaves the page from it. Nothing is done either when the
   /// pop was refused by another widget of the page and the shell has no level of its own.
   void _onSystemBack() {
-    if (!_takesSystemBack) {
+    // A sheet over the page takes the back first, and closes itself.
+    if (!_takesSystemBack || OcptPopupSheet.isOverlayOpen) {
       return;
     }
 

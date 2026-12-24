@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_sheet_detent.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_keyboard_scope.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_popup_sheet.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_closer.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_drag.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_drag_zone.dart';
@@ -199,6 +200,12 @@ class _OcptWorkspacePhoneSheetState extends State<OcptWorkspacePhoneSheet> {
       return false;
     }
     if (node == null || node == _focusedNode || nodeContext == null || !nodeContext.mounted) {
+      return false;
+    }
+    // A popup over the page is neither in the sheet nor in the centre.
+    if (OcptPopupSheet.isIn(nodeContext)) {
+      _focusedNode = node;
+
       return false;
     }
 

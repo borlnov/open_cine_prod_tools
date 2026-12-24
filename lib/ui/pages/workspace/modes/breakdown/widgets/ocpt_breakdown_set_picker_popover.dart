@@ -2,13 +2,18 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_set.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_resources_search.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_breakdown_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_popup_sheet.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_drag_zone.dart';
 
 /// The widest the popover's own panel is ever drawn, in logical pixels.
 const double _ocptBreakdownSetPickerPopoverWidth = 300;
@@ -20,6 +25,13 @@ const double _ocptBreakdownSetPickerPopoverMaxHeight = 360;
 /// The gap kept between the chip and the popover, in logical pixels.
 const double _ocptBreakdownSetPickerPopoverGap = 6;
 
+/// The margin kept between the popover and the window's edges, in logical pixels.
+const double _ocptBreakdownSetPickerPopoverMargin = 12;
+
+/// The room wanted under the chip before the popover goes above it, and the least height it is
+/// drawn at, in logical pixels.
+const double _ocptBreakdownSetPickerPopoverMinRoom = 160;
+
 /// The `+ Set` chip a scene's breakdown sheet opens this popover from, and the popover itself: a
 /// single control that both **links** an existing set to the scene and **creates** a new one,
 /// replacing what used to be two separate controls side by side.
@@ -30,7 +42,8 @@ const double _ocptBreakdownSetPickerPopoverGap = 6;
 /// [OverlayPortal] and a [LayerLink]/[CompositedTransformFollower] pair, so it is not clipped by
 /// the right dock's `ListView` — the same idiom `OcptBreakdownTagPopoverAnchor` uses for the script
 /// sheet's own tag popover, simplified here since this one is toggled by a tap rather than shown
-/// automatically, and always drawn below the chip rather than flipping sides.
+/// automatically, drawn below the chip unless the window only has room above it, and always inside
+/// the window. On a phone it is an [OcptPopupSheet] instead.
 ///
 /// Closes on an outside tap, on `Escape`, or right after [onSetLinked]/[onSetCreationRequested] is
 /// called — there is nothing left to do in it once either has fired.
@@ -84,8 +97,10 @@ class OcptBreakdownSetPickerPopover extends StatefulWidget {
 }
 
 /// State of [OcptBreakdownSetPickerPopover]: owns the overlay controller, the layer link and the
-/// name field's text controller.
-class _OcptBreakdownSetPickerPopoverState extends State<OcptBreakdownSetPickerPopover> {
+/// name field's text controller. It is kept alive while the popover is open, the list it lives in
+/// building its rows lazily.
+class _OcptBreakdownSetPickerPopoverState extends State<OcptBreakdownSetPickerPopover>
+    with AutomaticKeepAliveClientMixin {
   /// Owns whether the overlay entry is currently inserted.
   final OverlayPortalController _controller = OverlayPortalController();
 
@@ -100,6 +115,10 @@ class _OcptBreakdownSetPickerPopoverState extends State<OcptBreakdownSetPickerPo
   /// The field's own focus, requested as soon as the popover appears.
   final FocusNode _fieldFocusNode = FocusNode();
 
+  /// Keep the state while the popover is open.
+  @override
+  bool get wantKeepAlive => _controller.isShowing;
+
   /// Refill the name field with the new default name while the popover is closed.
   @override
   void didUpdateWidget(OcptBreakdownSetPickerPopover oldWidget) {
@@ -112,28 +131,16 @@ class _OcptBreakdownSetPickerPopoverState extends State<OcptBreakdownSetPickerPo
   /// Build the breakdown set picker popover as a [CompositedTransformTarget].
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final tr = Tr.of(context);
 
     return CompositedTransformTarget(
       link: _link,
       child: OverlayPortal(
         controller: _controller,
-        overlayChildBuilder: (overlayContext) => _OverlayChild(
-          link: _link,
-          textController: _textController,
-          fieldFocusNode: _fieldFocusNode,
-          sets: widget.sets,
-          locationNameById: widget.locationNameById,
-          sceneId: widget.sceneId,
-          suggestedSetId: widget.suggestedSetId,
-          locations: widget.locations,
-          onSetLinked: widget.onSetLinked,
-          onSetCreationRequested: widget.onSetCreationRequested,
-          onTextChanged: () => setState(() {}),
-          onClose: _controller.hide,
-        ),
+        overlayChildBuilder: _buildOverlay,
         child: InkWell(
-          onTap: _controller.show,
+          onTap: _show,
           mouseCursor: ocpt_theme.ocptClickableCursor,
           borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusLarge),
           child: Chip(
@@ -142,6 +149,100 @@ class _OcptBreakdownSetPickerPopoverState extends State<OcptBreakdownSetPickerPo
           ),
         ),
       ),
+    );
+  }
+
+  /// Open the popover.
+  void _show() {
+    _controller.show();
+    updateKeepAlive();
+  }
+
+  /// Close the popover.
+  void _hide() {
+    _controller.hide();
+    updateKeepAlive();
+  }
+
+  /// Build what the overlay shows: a sheet on a phone, else the panel next to the chip.
+  Widget _buildOverlay(BuildContext overlayContext) {
+    final isPhone = ocptIsPhoneWidth(MediaQuery.sizeOf(overlayContext).width);
+    final placement = isPhone ? null : _placementIn(overlayContext);
+    final panel = Focus(
+      onKeyEvent: (node, event) {
+        if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.escape) {
+          _hide();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: _Panel(
+        textController: _textController,
+        fieldFocusNode: _fieldFocusNode,
+        maxHeight: placement?.maxHeight,
+        sets: widget.sets,
+        locationNameById: widget.locationNameById,
+        sceneId: widget.sceneId,
+        suggestedSetId: widget.suggestedSetId,
+        locations: widget.locations,
+        onSetLinked: widget.onSetLinked,
+        onSetCreationRequested: widget.onSetCreationRequested,
+        onTextChanged: () => setState(() {}),
+        onClose: _hide,
+      ),
+    );
+
+    if (placement == null) {
+      return OcptPopupSheet(isOverlay: true, onClose: _hide, child: panel);
+    }
+
+    return _OverlayChild(link: _link, placement: placement, onClose: _hide, child: panel);
+  }
+
+  /// Tell where the panel goes: under the chip while there is room for it, else above, and inside
+  /// the window either way.
+  _OcptBreakdownSetPickerPlacement _placementIn(BuildContext overlayContext) {
+    final chip = context.findRenderObject();
+    final overlay = Overlay.of(overlayContext).context.findRenderObject();
+    if (chip is! RenderBox || !chip.hasSize || overlay is! RenderBox || !overlay.hasSize) {
+      return const _OcptBreakdownSetPickerPlacement(
+        isAbove: false,
+        maxHeight: _ocptBreakdownSetPickerPopoverMaxHeight,
+      );
+    }
+
+    final anchor = chip.localToGlobal(Offset.zero, ancestor: overlay) & chip.size;
+    final bounds = overlay.size;
+    const margin = _ocptBreakdownSetPickerPopoverMargin;
+    const inset = _ocptBreakdownSetPickerPopoverGap + margin;
+    final roomBelow = bounds.height - anchor.bottom - inset;
+    final roomAbove = anchor.top - inset;
+    final isAbove = roomBelow < _ocptBreakdownSetPickerPopoverMinRoom && roomAbove > roomBelow;
+    final maxHeight = math
+        .min(
+          (isAbove ? roomAbove : roomBelow).clamp(
+            _ocptBreakdownSetPickerPopoverMinRoom,
+            _ocptBreakdownSetPickerPopoverMaxHeight,
+          ),
+          math.max(0, bounds.height - 2 * margin),
+        )
+        .toDouble();
+
+    final width = math.min(_ocptBreakdownSetPickerPopoverWidth, bounds.width - 2 * margin);
+    final dx = math.max(margin, math.min(anchor.left, bounds.width - margin - width)) - anchor.left;
+    final double dy;
+    if (isAbove) {
+      final bottom = anchor.top - _ocptBreakdownSetPickerPopoverGap;
+      dy = math.max(margin + maxHeight, math.min(bottom, bounds.height - margin)) - bottom;
+    } else {
+      final top = anchor.bottom + _ocptBreakdownSetPickerPopoverGap;
+      dy = math.max(margin, math.min(top, bounds.height - margin - maxHeight)) - top;
+    }
+
+    return _OcptBreakdownSetPickerPlacement(
+      isAbove: isAbove,
+      maxHeight: maxHeight,
+      shift: Offset(dx, dy),
     );
   }
 
@@ -154,97 +255,69 @@ class _OcptBreakdownSetPickerPopoverState extends State<OcptBreakdownSetPickerPo
   }
 }
 
+/// Where the panel goes next to the chip.
+class _OcptBreakdownSetPickerPlacement {
+  /// Whether the panel is drawn above the chip rather than under it.
+  final bool isAbove;
+
+  /// The tallest the panel may be drawn there.
+  final double maxHeight;
+
+  /// How far the panel is moved off the chip to stay inside the window.
+  final Offset shift;
+
+  /// Class constructor
+  const _OcptBreakdownSetPickerPlacement({
+    required this.isAbove,
+    required this.maxHeight,
+    this.shift = Offset.zero,
+  });
+}
+
 /// The barrier closing the popover on an outside tap, and the panel itself, followed onto the
-/// chip and placed under it.
+/// chip.
 class _OverlayChild extends StatelessWidget {
   /// Links the chip's own geometry to the panel's `CompositedTransformFollower`.
   final LayerLink link;
 
-  /// The field's own text, both the existing-sets filter and the name a creation would use.
-  final TextEditingController textController;
-
-  /// The field's own focus.
-  final FocusNode fieldFocusNode;
-
-  /// The whole set catalogue, every location's sets flattened.
-  final List<OcptSet> sets;
-
-  /// The name of every live location, keyed by id.
-  final Map<String, String> locationNameById;
-
-  /// The scene the popover is offered from.
-  final String sceneId;
-
-  /// The id of the set the scene's heading suggests, or null while it suggests none.
-  final String? suggestedSetId;
-
-  /// Every live location of the project, `(id, name)`.
-  final List<(String, String)> locations;
-
-  /// Called with a set's id when an existing-sets row is clicked.
-  final ValueChanged<String> onSetLinked;
-
-  /// Called with the name and the location (null for a new one) when a create-in entry is clicked.
-  final void Function(String name, String? locationId) onSetCreationRequested;
-
-  /// Called whenever the field's text changes, so the lists are filtered again.
-  final VoidCallback onTextChanged;
+  /// Where the panel goes.
+  final _OcptBreakdownSetPickerPlacement placement;
 
   /// Called to close the popover.
   final VoidCallback onClose;
 
+  /// The panel.
+  final Widget child;
+
   /// Class constructor
   const _OverlayChild({
     required this.link,
-    required this.textController,
-    required this.fieldFocusNode,
-    required this.sets,
-    required this.locationNameById,
-    required this.sceneId,
-    required this.suggestedSetId,
-    required this.locations,
-    required this.onSetLinked,
-    required this.onSetCreationRequested,
-    required this.onTextChanged,
+    required this.placement,
     required this.onClose,
+    required this.child,
   });
 
   /// Build the overlay child as a [Stack].
   @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      Positioned.fill(
-        child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onClose),
-      ),
-      CompositedTransformFollower(
-        link: link,
-        targetAnchor: Alignment.bottomLeft,
-        offset: const Offset(0, _ocptBreakdownSetPickerPopoverGap),
-        child: Focus(
-          onKeyEvent: (node, event) {
-            if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.escape) {
-              onClose();
-              return KeyEventResult.handled;
-            }
-            return KeyEventResult.ignored;
-          },
-          child: _Panel(
-            textController: textController,
-            fieldFocusNode: fieldFocusNode,
-            sets: sets,
-            locationNameById: locationNameById,
-            sceneId: sceneId,
-            suggestedSetId: suggestedSetId,
-            locations: locations,
-            onSetLinked: onSetLinked,
-            onSetCreationRequested: onSetCreationRequested,
-            onTextChanged: onTextChanged,
-            onClose: onClose,
-          ),
+  Widget build(BuildContext context) {
+    final isAbove = placement.isAbove;
+    final gap = isAbove ? -_ocptBreakdownSetPickerPopoverGap : _ocptBreakdownSetPickerPopoverGap;
+
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onClose),
         ),
-      ),
-    ],
-  );
+        CompositedTransformFollower(
+          link: link,
+          targetAnchor: isAbove ? Alignment.topLeft : Alignment.bottomLeft,
+          followerAnchor: isAbove ? Alignment.bottomLeft : Alignment.topLeft,
+          offset: placement.shift + Offset(0, gap),
+          child: child,
+        ),
+      ],
+    );
+  }
 }
 
 /// The panel: the name field, the filtered existing-sets list and the create-in section.
@@ -254,6 +327,9 @@ class _Panel extends StatelessWidget {
 
   /// The field's own focus.
   final FocusNode fieldFocusNode;
+
+  /// The tallest the panel may be drawn, or null in a sheet, which bounds it itself.
+  final double? maxHeight;
 
   /// The whole set catalogue, every location's sets flattened.
   final List<OcptSet> sets;
@@ -286,6 +362,7 @@ class _Panel extends StatelessWidget {
   const _Panel({
     required this.textController,
     required this.fieldFocusNode,
+    required this.maxHeight,
     required this.sets,
     required this.locationNameById,
     required this.sceneId,
@@ -303,26 +380,30 @@ class _Panel extends StatelessWidget {
     final theme = Theme.of(context);
     final tr = Tr.of(context);
 
+    final maxHeight = this.maxHeight;
+
     return Material(
-      elevation: 8,
+      elevation: maxHeight == null ? 0 : 8,
       color: theme.colorScheme.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusMedium),
+      borderRadius: maxHeight == null ? null : BorderRadius.circular(ocpt_theme.ocptRadiusMedium),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxWidth: _ocptBreakdownSetPickerPopoverWidth,
-          maxHeight: _ocptBreakdownSetPickerPopoverMaxHeight,
+        constraints: BoxConstraints(
+          maxWidth: maxHeight == null ? double.infinity : _ocptBreakdownSetPickerPopoverWidth,
+          maxHeight: maxHeight ?? double.infinity,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-              child: Text(
-                tr.breakdownSceneInspectorSetPickerNameLabel.toUpperCase(),
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+            OcptSheetDragZone(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+                child: Text(
+                  tr.breakdownSceneInspectorSetPickerNameLabel.toUpperCase(),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ),
