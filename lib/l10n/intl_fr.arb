@@ -3290,7 +3290,7 @@
   "onSetHelpTakeTitleDirector": "Suivre une prise",
   "onSetHelpTakeBodyDirector": "Lancez le chrono avec le gros bouton. Les verdicts de la scripte, des caméras et du son s'affichent sous le nom de la prise, et vous cerclez celle que vous gardez. Validez ensuite le plan : vous pourrez encore le marquer à refaire.",
   "onSetHelpTakeTitleDevices": "Donner votre verdict",
-  "onSetHelpTakeBodyDevices": "Vous donnez votre verdict sur le fichier de chacun de vos appareils : {good}, {partly} ou {noGood}. Sous chaque appareil, une ligne dit ce qui est monté dessus : la focale d'une caméra, sa carte quand les cartes sont suivies, son reel ou son dossier, et le numéro de fichier avec son cadenas. Touchez-la pour la changer ou la vérifier. Chronométrer et cercler les prises revient à la scripte et à la réalisation.",
+  "onSetHelpTakeBodyDevices": "Vous donnez votre verdict sur le fichier de chacun de vos appareils : {good}, {partly} ou {noGood}. Sous chaque appareil, une ligne dit ce qui est monté dessus : le boîtier et la focale d'une caméra, sa carte quand les cartes sont suivies, son reel ou son dossier, et le numéro de fichier avec son cadenas. Touchez-la pour la changer ou la vérifier. Chronométrer et cercler les prises revient à la scripte et à la réalisation.",
   "onSetHelpTakeTitleTrades": "Photos et raccords",
   "onSetHelpTakeBodyTrades": "Votre rôle n'a pas de prise à juger. Le gros bouton prend une photo, et vous ajoutez des notes et des photos de raccord pour le plan.",
   "onSetHelpBarBody": "« {text} » affiche le texte du scénario, « {continuity} » les notes et les photos de raccord d'un plan à l'autre, « {takes} » le journal des prises et « {nextUp} » les plans à venir.",
@@ -3415,5 +3415,18 @@
   "resourcesHelpReturnsTitle": "Le matériel à rendre",
   "resourcesHelpReturnsBody": "Sur la fiche d’un élément loué ou emprunté, « {field} » note le jour où il doit repartir, et l’heure s’il y en a une. La liste {elements} le signale ce jour-là, puis en rouge une fois le retour dépassé. La fiche d’un boîtier qui a tourné liste aussi ses reels, et la caméra sur laquelle il est en service.",
   "resourcesHelpSampleCamera": "Boîtier caméra",
-  "resourcesHelpSampleMonitor": "Moniteur"
+  "resourcesHelpSampleMonitor": "Moniteur",
+  "onSetDeviceMenuCameraBody": "Boîtier",
+  "onSetStripBodyEmpty": "Boîtier…",
+  "onSetStripBodySemantics": "Boîtier, {body}",
+  "onSetStripBodyReturnAt": "retour {time}",
+  "onSetStripBodyReturnToday": "retour aujourd'hui",
+  "onSetStripBodyReturnOverdue": "retour dépassé",
+  "onSetStripBodyReturned": "rendu",
+  "onSetCameraBodyDialogTitle": "Boîtier",
+  "onSetCameraBodyNone": "Aucun boîtier",
+  "onSetCameraBodyNewLabel": "Nouveau boîtier",
+  "onSetCameraBodyReturnOn": "retour {date}",
+  "onSetProdReturnTitle": "À rendre aujourd'hui",
+  "onSetHelpTakeBodyProduction": "Quand du matériel loué ou emprunté doit repartir aujourd'hui, ou que son retour est dépassé, il est listé sous « {section} »."
 }

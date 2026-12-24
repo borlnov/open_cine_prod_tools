@@ -81,8 +81,19 @@ camera's file names.
 
 What is left out: the lens is the only camera setting kept (iris, filter, ISO and frame rate, the
 end slate, the out timecode, checksums and the camera and sound reports as documents of their own
-are left to a later change), and a camera of the set is a position ("Camera A"), not a link to an
-element of the Resources.
+are left to a later change).
+
+## Amendment: the camera body is on the line
+
+A camera of the set stays a position ("Camera A"): it is what the slate and the report name, what
+its reels and numbers follow, and it outlives the hardware standing in it. Which body stands there
+is nonetheless worth knowing, when a rented one has to go back or a fault turns up in the rushes.
+`take_media.elementId` names it, an element of the Resources, next to the lens and carried from take
+to take the same way. A body changed in the middle of a day, or of a reel, therefore leaves the
+earlier takes as they were.
+
+A column of `recording_devices` would have kept only the body of today and lost who shot what; a
+column of the reel would be wrong when the body changes within one.
 
 ## Alternatives considered
 

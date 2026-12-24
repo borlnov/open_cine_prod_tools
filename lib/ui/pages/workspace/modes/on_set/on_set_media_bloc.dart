@@ -6,13 +6,19 @@ import 'dart:async';
 
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
+import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_camera_body_choice.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_media_verification.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_trailing_number.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
+import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_file_numbering.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_media_sub_sheet.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
@@ -49,6 +55,9 @@ class OcptOnSetMediaBloc
   /// The service creating the first take of a shot along with the gesture made on it.
   final OcptOnSetService _onSetService;
 
+  /// The service creating a camera body the catalogue does not have yet.
+  final OcptElementsService _elementsService;
+
   /// The push of a gesture to the other devices once it is written.
   final OcptOnSetGesturePush _gesturePush;
 
@@ -65,6 +74,8 @@ class OcptOnSetMediaBloc
            mediaService ??
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetMediaService,
        _onSetService = (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetService,
+       _elementsService =
+           (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).elementsService,
        _gesturePush = OcptOnSetGesturePush(syncManager: syncManager),
        super(const OcptOnSetMediaState.init());
 
@@ -84,6 +95,8 @@ class OcptOnSetMediaBloc
     on<OcptOnSetMediaVerificationUndoneEvent>(_onVerificationUndone);
     on<OcptOnSetMediaVerdictSelectedEvent>(_onVerdictSelected);
     on<OcptOnSetMediaLensSetEvent>(_onLensSet);
+    on<OcptOnSetMediaCameraBodySetEvent>(_onCameraBodySet);
+    on<OcptOnSetMediaCameraBodyCreatedEvent>(_onCameraBodyCreated);
     on<OcptOnSetMediaCameraAddedEvent>(_onCameraAdded);
     on<OcptOnSetMediaCameraCreatedEvent>(_onCameraCreated);
     on<OcptOnSetMediaDeviceRenamedEvent>(_onDeviceRenamed);
@@ -372,6 +385,77 @@ class OcptOnSetMediaBloc
       takeId: event.takeId,
     );
   }
+
+  /// Write the camera body of the camera for the take.
+  Future<void> _onCameraBodySet(
+    OcptOnSetMediaCameraBodySetEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    if (project == null) {
+      return;
+    }
+
+    final _ = await _write(
+      emitter,
+      () => _mediaService.setCameraBody(
+        database: project.database,
+        takeId: event.takeId,
+        deviceId: event.deviceId,
+        elementId: event.elementId,
+      ),
+      takeId: event.takeId,
+    );
+  }
+
+  /// Mount the camera element of the name typed, creating an owned one when the catalogue has none.
+  Future<void> _onCameraBodyCreated(
+    OcptOnSetMediaCameraBodyCreatedEvent event,
+    Emitter<OcptOnSetMediaState> emitter,
+  ) async {
+    final project = _projectsManager.currentProject;
+    final name = event.name.trim();
+    if (project == null || name.isEmpty) {
+      return;
+    }
+
+    final known = ocptCameraBodyCalled(modeBloc.state.elements, name);
+    if (known != null) {
+      await _onCameraBodySet(
+        OcptOnSetMediaCameraBodySetEvent(
+          takeId: event.takeId,
+          deviceId: event.deviceId,
+          elementId: known.id,
+        ),
+        emitter,
+      );
+
+      return;
+    }
+
+    // The elements are read with the plan, which the new one has to reach.
+    final _ = await _write(
+      emitter,
+      () => _mediaService.mountNewCameraBody(
+        database: project.database,
+        takeId: event.takeId,
+        deviceId: event.deviceId,
+        create: () => _createCameraBody(project.database, name),
+      ),
+      takeId: event.takeId,
+      scopes: const {OcptOnSetReloadScope.plan, OcptOnSetReloadScope.onSet},
+    );
+  }
+
+  /// Create the owned camera element called [name].
+  @useResult
+  Future<OcptDatabaseResult<String>> _createCameraBody(OcptProjectDatabase database, String name) =>
+      _elementsService.createElement(
+        database: database,
+        name: name,
+        category: OcptElementCategory.camera,
+        sourceKind: OcptElementSourceKind.owned,
+      );
 
   /// Give the take a line for a camera the project already knows.
   Future<void> _onCameraAdded(
@@ -747,6 +831,7 @@ class OcptOnSetMediaBloc
     Emitter<OcptOnSetMediaState> emitter,
     Future<OcptDatabaseOutcome> Function() write, {
     String? takeId,
+    Set<OcptOnSetReloadScope> scopes = const {OcptOnSetReloadScope.onSet},
   }) async {
     final database = _projectsManager.currentProject?.database;
     final aboutTakeId = takeId ?? state.sheetTakeId;
@@ -776,7 +861,7 @@ class OcptOnSetMediaBloc
     }
     unawaited(_gesturePush());
 
-    return modeBloc.reload({OcptOnSetReloadScope.onSet});
+    return modeBloc.reload(scopes);
   }
 
   /// Close the sheet and forget what it held.

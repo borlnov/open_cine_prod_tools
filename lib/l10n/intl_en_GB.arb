@@ -24829,7 +24829,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "onSetHelpTakeBodyDevices": "You give your verdict on the file of each of your devices: {good}, {partly} or {noGood}. Under each device, a line says what is mounted on it: the lens of a camera, its card when the cards are tracked, its reel or its folder, and the file number with its lock. Touch it to change or check it. Timing and circling the takes are for the script supervisor and the director.",
+  "onSetHelpTakeBodyDevices": "You give your verdict on the file of each of your devices: {good}, {partly} or {noGood}. Under each device, a line says what is mounted on it: the body and the lens of a camera, its card when the cards are tracked, its reel or its folder, and the file number with its lock. Touch it to change or check it. Timing and circling the takes are for the script supervisor and the director.",
   "@onSetHelpTakeBodyDevices": {
     "description": "Text of the second page of the on-set help, for the director of photography and the sound",
     "context": "Help of the on-set mode",
@@ -25992,5 +25992,112 @@
     "context": "Help of the resources mode",
     "type": "text",
     "placeholders": {}
+  },
+  "onSetDeviceMenuCameraBody": "Body",
+  "@onSetDeviceMenuCameraBody": {
+    "description": "Entry of the camera menu choosing the body of the camera for the take",
+    "context": "Menu entry",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetStripBodyEmpty": "Body…",
+  "@onSetStripBodyEmpty": {
+    "description": "Words of the dashed control of a camera when no body is mounted",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetStripBodySemantics": "Camera body, {body}",
+  "@onSetStripBodySemantics": {
+    "description": "Tooltip and screen reader label of the body control of a camera once a body is mounted",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "body": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetStripBodyReturnAt": "return {time}",
+  "@onSetStripBodyReturnAt": {
+    "description": "Said after the name of a camera body that goes back today at a given time",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetStripBodyReturnToday": "return today",
+  "@onSetStripBodyReturnToday": {
+    "description": "Said after the name of a camera body that goes back today with no particular time",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetStripBodyReturnOverdue": "return overdue",
+  "@onSetStripBodyReturnOverdue": {
+    "description": "Said after the name of an element whose time to go back has passed",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetStripBodyReturned": "returned",
+  "@onSetStripBodyReturned": {
+    "description": "Said after the name of a camera body marked returned while a camera still carries it",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCameraBodyDialogTitle": "Camera body",
+  "@onSetCameraBodyDialogTitle": {
+    "description": "Title of the dialog choosing the body of a camera",
+    "context": "Dialog of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCameraBodyNone": "No body",
+  "@onSetCameraBodyNone": {
+    "description": "Row of the dialog choosing no body",
+    "context": "Dialog of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCameraBodyNewLabel": "New body",
+  "@onSetCameraBodyNewLabel": {
+    "description": "Label of the field naming a new camera body",
+    "context": "Dialog of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetCameraBodyReturnOn": "return {date}",
+  "@onSetCameraBodyReturnOn": {
+    "description": "Return of an element of the dialog that goes back on a later day",
+    "context": "Dialog of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetProdReturnTitle": "To return today",
+  "@onSetProdReturnTitle": {
+    "description": "Heading of the rented or borrowed elements that go back today or are overdue",
+    "context": "Body of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetHelpTakeBodyProduction": "When rented or borrowed gear has to go back today, or is overdue, it is listed under “{section}”.",
+  "@onSetHelpTakeBodyProduction": {
+    "description": "Sentence of the help on what production has to give back",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
   }
 }

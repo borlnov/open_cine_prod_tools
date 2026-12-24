@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_central_gesture.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_circled_button.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_strip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_verdict_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_role_parts.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_round_button.dart';
@@ -25,7 +26,8 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_verdict_mark.dart';
 /// The script supervisor gets a take with its timer and its round start button, the three verdicts,
 /// one of them lit, and the round `Circled` button. The director gets the title of the take, the
 /// verdicts as marks to read, and the `Circled` button. The director of photography and the sound
-/// get the row of one of their devices, with the opinion buttons. The other roles judge no take:
+/// get the row of one of their devices, with the opinion buttons and the line of what is mounted on
+/// it. The other roles judge no take:
 /// they get the big button that takes a photo.
 class OcptOnSetHelpTakeDrawing extends StatelessWidget {
   /// What the page says to the role.
@@ -109,6 +111,23 @@ class OcptOnSetHelpTakeDrawing extends StatelessWidget {
               label: isSound ? "S" : "A",
               opinion: OcptTakeVerdict.good,
               onOpinionSelected: (_) {},
+            ),
+            OcptOnSetDeviceStrip(
+              kind: isSound
+                  ? OcptRecordingDeviceKind.soundRecorder
+                  : OcptRecordingDeviceKind.camera,
+              cameraBody: null,
+              onCameraBodyRequested: () {},
+              lens: isSound ? "" : "35 mm",
+              plannedLens: "",
+              isLensGapShown: false,
+              cardLabel: null,
+              reelLabel: isSound ? "261208" : "A001",
+              fileNumber: isSound ? "014" : "C002",
+              isVerified: false,
+              microphoneCount: isSound ? 2 : 0,
+              onLensRequested: () {},
+              onNumbersRequested: () {},
             ),
           ],
           OcptOnSetHelpKind.trades => [Align(child: OcptOnSetHeadGesture(gesture: gesture))],

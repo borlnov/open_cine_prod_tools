@@ -9,9 +9,14 @@ import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/ocpt_element.dart';
+import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
+import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_element_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_control.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_strip.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_file_number_mark.dart';
 
 /// Mount [child] on a surface of [size], in the on-set theme with [metrics], at [textScale].
@@ -47,6 +52,9 @@ Future<void> _mount(
 /// Build a camera strip, every field defaulting to a lens mounted and a verified number.
 OcptOnSetDeviceStrip _strip({
   OcptRecordingDeviceKind kind = OcptRecordingDeviceKind.camera,
+  OcptElement? cameraBody,
+  DateTime Function() clock = DateTime.now,
+  VoidCallback? onCameraBodyRequested,
   String lens = '35 mm',
   String plannedLens = '',
   bool isLensGapShown = true,
@@ -59,6 +67,9 @@ OcptOnSetDeviceStrip _strip({
   VoidCallback? onNumbersRequested,
 }) => OcptOnSetDeviceStrip(
   kind: kind,
+  cameraBody: cameraBody,
+  clock: clock,
+  onCameraBodyRequested: onCameraBodyRequested,
   lens: lens,
   plannedLens: plannedLens,
   isLensGapShown: isLensGapShown,
@@ -70,6 +81,43 @@ OcptOnSetDeviceStrip _strip({
   onLensRequested: onLensRequested,
   onNumbersRequested: onNumbersRequested,
 );
+
+/// Build a camera element going back at [returnDate].
+OcptElement _body({
+  String name = 'Alexa Mini',
+  DateTime? returnDate,
+  int? returnMinute,
+  bool isReturned = false,
+}) => OcptElement(
+  id: 'body',
+  category: OcptElementCategory.camera,
+  subCategory: '',
+  name: name,
+  code: 'CAM-1',
+  quantity: '',
+  sourceKind: OcptElementSourceKind.rented,
+  status: OcptElementStatus.toFind,
+  ownerPersonId: null,
+  ownerNotes: '',
+  broughtByPersonId: null,
+  storageNotes: '',
+  isSecured: false,
+  isReadyForShoot: false,
+  isReturned: isReturned,
+  returnDate: returnDate,
+  returnMinute: returnMinute,
+  cost: null,
+  purposeNotes: '',
+  notes: '',
+  photoAssetId: null,
+  photo: null,
+  sceneLinks: const [],
+  roleLinks: const [],
+);
+
+/// Get the colour the text [words] is painted in.
+Color? _colorOf(WidgetTester tester, String words) =>
+    tester.widget<Text>(find.text(words)).style?.color;
 
 /// Run the widget tests of the line saying what is mounted on a device.
 void main() {
@@ -395,8 +443,120 @@ void main() {
       tester,
       _strip(onLensRequested: () {}, onNumbersRequested: () {}),
       metrics: OcptOnSetMetrics.pointer,
+      size: const Size(900, 700),
     );
 
     expect(tester.getSize(find.byType(OcptOnSetDeviceStrip)).height, 28);
+  });
+
+  group('the body', () {
+    final now = DateTime(2026, 3, 12, 14);
+
+    Future<void> mountBody(
+      WidgetTester tester,
+      OcptElement? body, {
+      DateTime? at,
+      Size size = const Size(390, 844),
+      VoidCallback? onCameraBodyRequested,
+    }) => _mount(
+      tester,
+      _strip(
+        cameraBody: body,
+        clock: () => at ?? now,
+        onCameraBodyRequested: onCameraBodyRequested ?? () {},
+        onLensRequested: () {},
+        onNumbersRequested: () {},
+      ),
+      size: size,
+    );
+
+    testWidgets('is offered dashed while none is mounted, and is touched to choose one', (
+      tester,
+    ) async {
+      var taps = 0;
+      await mountBody(tester, null, onCameraBodyRequested: () => taps++);
+
+      final control = tester.widget<OcptOnSetControl>(
+        find.ancestor(of: find.text('Body…'), matching: find.byType(OcptOnSetControl)),
+      );
+      expect(control.look, OcptOnSetControlLook.dashed);
+      await tester.tap(find.text('Body…'));
+      expect(taps, 1);
+    });
+
+    testWidgets('reads its name alone while nothing has to go back today', (tester) async {
+      await mountBody(tester, _body(returnDate: DateTime(2026, 3, 13)));
+
+      expect(find.text('Alexa Mini'), findsOneWidget);
+      expect(find.textContaining('return'), findsNothing);
+    });
+
+    testWidgets('is amber before the hour it goes back, red after it', (tester) async {
+      final body = _body(returnDate: DateTime(2026, 3, 12), returnMinute: 18 * 60);
+      await mountBody(tester, body);
+
+      final context = tester.element(find.byType(OcptOnSetDeviceStrip));
+      expect(_colorOf(tester, ' · return 18:00'), ocptWarningColor(context));
+
+      await mountBody(tester, body, at: DateTime(2026, 3, 12, 18, 1));
+      expect(find.text(' · return 18:00'), findsNothing);
+      expect(_colorOf(tester, ' · return overdue'), Theme.of(context).colorScheme.error);
+    });
+
+    testWidgets('says today with no hour, and returned once marked so', (tester) async {
+      await mountBody(tester, _body(returnDate: DateTime(2026, 3, 12)));
+      expect(find.text(' · return today'), findsOneWidget);
+
+      await mountBody(tester, _body(returnDate: DateTime(2026, 3, 12), isReturned: true));
+      final context = tester.element(find.byType(OcptOnSetDeviceStrip));
+      expect(_colorOf(tester, ' · returned'), ocptWarningColor(context));
+    });
+
+    testWidgets('cuts a long name on a narrow line, and never the reel nor the number', (
+      tester,
+    ) async {
+      await mountBody(
+        tester,
+        _body(
+          name: 'ARRI Alexa Mini LF with the whole shoulder kit',
+          returnDate: DateTime(2026, 3, 11),
+        ),
+        size: const Size(320, 700),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text(' · return overdue'), findsOneWidget);
+      expect(find.textContaining('A003 ·'), findsOneWidget);
+      expect(find.text('C012'), findsOneWidget);
+    });
+
+    testWidgets('sits on one line with the rest when the three fit', (tester) async {
+      await mountBody(tester, _body(), size: const Size(900, 700));
+
+      expect(tester.getCenter(find.text('Alexa Mini')).dy, tester.getCenter(find.text('C012')).dy);
+
+      await mountBody(tester, _body(), size: const Size(390, 700));
+      expect(
+        tester.getCenter(find.text('Alexa Mini')).dy,
+        lessThan(tester.getCenter(find.text('C012')).dy),
+      );
+    });
+
+    testWidgets('is shown as plain words when it cannot be chosen', (tester) async {
+      await _mount(tester, _strip(cameraBody: _body()));
+
+      expect(find.text('Alexa Mini'), findsOneWidget);
+      expect(find.byType(OcptOnSetControl), findsNothing);
+    });
+
+    testWidgets('has no control on a sound recorder', (tester) async {
+      await _mount(
+        tester,
+        _strip(kind: OcptRecordingDeviceKind.soundRecorder, onNumbersRequested: () {}),
+      );
+
+      expect(find.byIcon(Icons.videocam_outlined), findsNothing);
+      expect(find.text('Body…'), findsNothing);
+    });
   });
 }

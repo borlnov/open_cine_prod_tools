@@ -63,6 +63,12 @@ class OcptOnSetDeviceCard extends StatelessWidget {
   /// Called to type the lens mounted, or null to withhold the entry of the menu.
   final VoidCallback? onLensRequested;
 
+  /// The name of the body of the camera, said after the lens, or null when it has none.
+  final String? cameraBodyName;
+
+  /// Called to choose the body of the camera, or null to withhold the entry of the menu.
+  final VoidCallback? onCameraBodyRequested;
+
   /// Called to rename the camera, or null to withhold the entry of the menu.
   final VoidCallback? onRenameRequested;
 
@@ -93,6 +99,8 @@ class OcptOnSetDeviceCard extends StatelessWidget {
     required this.onNumberingRequested,
     required this.onMicrophonesRequested,
     required this.onLensRequested,
+    this.cameraBodyName,
+    this.onCameraBodyRequested,
     required this.onRenameRequested,
     required this.onRemoveRequested,
     this.cardLabel,
@@ -113,6 +121,7 @@ class OcptOnSetDeviceCard extends StatelessWidget {
         onNumberingRequested != null ||
         onMicrophonesRequested != null ||
         onLensRequested != null ||
+        onCameraBodyRequested != null ||
         onRenameRequested != null ||
         onRemoveRequested != null;
     final isRecorder = device.kind == OcptRecordingDeviceKind.soundRecorder;
@@ -190,6 +199,11 @@ class OcptOnSetDeviceCard extends StatelessWidget {
                           PopupMenuItem(
                             value: onLensRequested,
                             child: Text(tr.onSetDeviceMenuLens),
+                          ),
+                        if (onCameraBodyRequested != null)
+                          PopupMenuItem(
+                            value: onCameraBodyRequested,
+                            child: Text(tr.onSetDeviceMenuCameraBody),
                           ),
                         if (onNumberingRequested != null)
                           PopupMenuItem(
@@ -287,8 +301,8 @@ class OcptOnSetDeviceCard extends StatelessWidget {
     );
   }
 
-  /// Get the grey line under the name: the reel of a camera with the lens mounted, or the day
-  /// folder of a recorder with the count of its microphones.
+  /// Get the grey line under the name: the reel of a camera with the lens mounted and the body, or
+  /// the day folder of a recorder with the count of its microphones.
   String _subtitle(Tr tr, bool isRecorder) {
     final reel = reelLabel;
     final card = cardLabel == null ? '' : '$cardLabel · ';
@@ -297,7 +311,8 @@ class OcptOnSetDeviceCard extends StatelessWidget {
 
       return card +
           (reel == null ? tr.onSetReelNone : tr.onSetReelName(reel)) +
-          (lens.isEmpty ? '' : ' · $lens');
+          (lens.isEmpty ? '' : ' · $lens') +
+          (cameraBodyName == null ? '' : ' · $cameraBodyName');
     }
 
     final folder = reel == null ? tr.onSetRecorderFolderNone : tr.onSetRecorderFolder(reel);

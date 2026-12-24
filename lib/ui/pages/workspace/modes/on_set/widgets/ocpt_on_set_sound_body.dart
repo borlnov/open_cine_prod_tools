@@ -185,6 +185,8 @@ class _OcptOnSetRecorderRow extends StatelessWidget {
         ),
         OcptOnSetDeviceStrip(
           kind: device.kind,
+          cameraBody: null,
+          onCameraBodyRequested: null,
           lens: '',
           plannedLens: '',
           isLensGapShown: false,

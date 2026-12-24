@@ -5,6 +5,7 @@
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_database_outcome_abort.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_take_media_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -170,6 +171,39 @@ class OcptOnSetMediaService extends AbsOcptService {
       (row) => row.copyWith(elementId: Value(elementId)),
     ),
   );
+
+  /// Create an element through [create] and write it as the camera body of [deviceId] on [takeId],
+  /// in one transaction, so that no element is left behind when it could not be mounted.
+  ///
+  /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
+  @useResult
+  Future<OcptDatabaseOutcome> mountNewCameraBody({
+    required OcptProjectDatabase database,
+    required String takeId,
+    required String deviceId,
+    required Future<OcptDatabaseResult<String>> Function() create,
+  }) => guardOutcome("mountNewCameraBody", () async {
+    if (database.refusesUserWrite("mountNewCameraBody")) {
+      return;
+    }
+
+    await database.transaction(() async {
+      final line = await _liveLine(database, takeId, deviceId);
+      final created = line == null ? null : await create();
+      final elementId = created?.value;
+      if (elementId == null) {
+        await Future.value(const OcptDatabaseOutcome(status: OcptDatabaseStatus.databaseError))
+            .okOrAbort();
+      }
+
+      await setCameraBody(
+        database: database,
+        takeId: takeId,
+        deviceId: deviceId,
+        elementId: elementId,
+      ).okOrAbort();
+    });
+  });
 
   /// Verify the number of the line of [deviceId] on [takeId], and answer the ids of the earlier,
   /// unverified lines of the same device on the same reel that were verified with it, in one
