@@ -63,6 +63,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_h
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_toolbar_menu_item_label.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock_layout_controller.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_drawer_scope.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_shell.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
@@ -458,9 +459,12 @@ class _EditorViewState extends State<_EditorView> {
                                 ))
                                   if (group.sceneNumber > 0) group.sceneNumber - 1,
                               },
-                              onSceneSelected: (charOffset) => context.read<OcptEditorBloc>().add(
-                                OcptEditorSceneJumpRequestedEvent(charOffset: charOffset),
-                              ),
+                              onSceneSelected: (charOffset) {
+                                context.read<OcptEditorBloc>().add(
+                                  OcptEditorSceneJumpRequestedEvent(charOffset: charOffset),
+                                );
+                                OcptWorkspaceDrawerScope.entryPicked(context);
+                              },
                             ),
                           )
                         : null,

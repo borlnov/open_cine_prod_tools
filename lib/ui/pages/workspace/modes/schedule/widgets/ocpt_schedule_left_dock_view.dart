@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_left_dock.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_drawer_scope.dart';
 
 /// The schedule mode's left dock, the shell's `leftPanel`: the shooting days over the shots still
 /// to place, an [OcptScheduleLeftDock] wired to the mode bloc.
@@ -44,8 +45,16 @@ class OcptScheduleLeftDockView extends StatelessWidget {
         for (final day in state.days) day.id: state.firstLocationOfDay(day.id),
       },
       alertsOfDay: state.alertsOfDay,
-      onDaySelected: (dayId) => bloc.add(OcptScheduleDaySelectedEvent(dayId: dayId)),
-      onDayCreated: isReadOnly ? null : (date) => bloc.add(OcptScheduleDayCreatedEvent(date: date)),
+      onDaySelected: (dayId) {
+        bloc.add(OcptScheduleDaySelectedEvent(dayId: dayId));
+        OcptWorkspaceDrawerScope.entryPicked(context);
+      },
+      onDayCreated: isReadOnly
+          ? null
+          : (date) {
+              bloc.add(OcptScheduleDayCreatedEvent(date: date));
+              OcptWorkspaceDrawerScope.entryPicked(context);
+            },
       onDayDateChangeRequested: isReadOnly
           ? null
           : (dayId, date) => bloc.add(OcptScheduleDayDateChangedEvent(dayId: dayId, date: date)),
