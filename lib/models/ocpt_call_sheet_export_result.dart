@@ -40,6 +40,10 @@ class OcptCallSheetExportResult extends Equatable {
   /// for the user to find — mobile's own outcome, `false` everywhere else.
   final bool wasShared;
 
+  /// Whether the files could not be handed to the share sheet, which leaves the person with
+  /// nothing.
+  final bool hasShareFailed;
+
   /// Whether [writtenFileNames] were saved into a folder picked on the device, `false` everywhere
   /// else.
   final bool wasSavedOnDevice;
@@ -53,6 +57,7 @@ class OcptCallSheetExportResult extends Equatable {
     required this.writtenFileNames,
     required this.failedFileNames,
     this.wasShared = false,
+    this.hasShareFailed = false,
     this.wasSavedOnDevice = false,
   });
 
@@ -61,7 +66,8 @@ class OcptCallSheetExportResult extends Equatable {
   String toString() =>
       "OcptCallSheetExportResult(folderPath: $folderPath, "
       "writtenCount: ${writtenFileNames.length}, failedCount: ${failedFileNames.length}, "
-      "wasShared: $wasShared, wasSavedOnDevice: $wasSavedOnDevice)";
+      "wasShared: $wasShared, hasShareFailed: $hasShareFailed, "
+      "wasSavedOnDevice: $wasSavedOnDevice)";
 
   /// List the fields that decide equality.
   @override
@@ -70,6 +76,7 @@ class OcptCallSheetExportResult extends Equatable {
     writtenFileNames,
     failedFileNames,
     wasShared,
+    hasShareFailed,
     wasSavedOnDevice,
   ];
 }

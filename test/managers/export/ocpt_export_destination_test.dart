@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:act_platform_manager/act_platform_manager.dart';
@@ -11,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_device_save_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_export_write_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_share_service.dart';
+import 'package:open_cine_prod_tools/models/ocpt_call_sheet_export_result.dart';
 import 'package:open_cine_prod_tools/models/ocpt_export_outcome.dart';
 import 'package:open_cine_prod_tools/types/ocpt_export_destination.dart';
 import 'package:open_cine_prod_tools/types/ocpt_share_status.dart';
@@ -40,8 +42,18 @@ class _RecordingShareService extends OcptShareService {
   /// The paths of every share.
   final List<List<String>> shares = [];
 
+  /// What [shareFiles] answers.
+  OcptShareStatus status = OcptShareStatus.shared;
+
+  /// How far ahead of the real clock this service runs.
+  Duration ahead = Duration.zero;
+
   /// Class constructor
   _RecordingShareService(this.directory) : super(logger: const SilentLogger());
+
+  /// Get the time, [ahead] of the real one.
+  @override
+  DateTime now() => DateTime.now().add(ahead);
 
   /// Answer with the directory the test gave.
   @override
@@ -54,7 +66,7 @@ class _RecordingShareService extends OcptShareService {
     Rect? sharePositionOrigin,
   }) async {
     shares.add(paths);
-    return OcptShareStatus.shared;
+    return status;
   }
 }
 
@@ -66,7 +78,7 @@ void main() {
   late Directory temp;
   late _RecordingShareService shareService;
   late List<MethodCall> calls;
-  late Object? Function(MethodCall call) answer;
+  late FutureOr<Object?> Function(MethodCall call) answer;
   late List<bool> stagedExisted;
   var questions = 0;
   OcptExportDestination? choice;
@@ -100,6 +112,9 @@ void main() {
     );
     await temp.delete(recursive: true);
   });
+
+  /// List the files left in the staging folders.
+  List<File> stagedFiles() => temp.listSync(recursive: true).whereType<File>().toList();
 
   /// Build the write funnel over the platform asked for, its question answered by [choice].
   OcptExportWriteService writerOf({bool isAndroid = true, bool isMobile = true, String? path}) {
@@ -182,13 +197,12 @@ void main() {
 
     expect(outcome, const OcptExportSavedOnDevice());
     expect(calls.single.method, "saveFile");
-    expect(calls.single.arguments, {
-      "sourcePath": p.join(temp.path, "movie.pdf"),
-      "suggestedName": "movie.pdf",
-      "mimeType": "application/pdf",
-    });
+    final arguments = calls.single.arguments as Map<Object?, Object?>;
+    expect(p.basename(arguments["sourcePath"]! as String), "movie.pdf");
+    expect(arguments["suggestedName"], "movie.pdf");
+    expect(arguments["mimeType"], "application/pdf");
     expect(stagedExisted, [true]);
-    expect(temp.listSync(), isEmpty);
+    expect(stagedFiles(), isEmpty);
     expect(shareService.shares, isEmpty);
   });
 
@@ -196,19 +210,56 @@ void main() {
     answer = (call) => false;
 
     expect(await export(writerOf()), isNull);
-    expect(temp.listSync(), isEmpty);
+    expect(stagedFiles(), isEmpty);
   });
 
   test("a failed save is stated", () async {
     answer = (call) => throw PlatformException(code: "io");
 
     expect(await export(writerOf()), const OcptExportFailed());
-    expect(temp.listSync(), isEmpty);
+    expect(stagedFiles(), isEmpty);
+  });
+
+  test("two exports of one name never share a staged file", () async {
+    final gate = Completer<bool>();
+    final sources = <String>[];
+    answer = (call) {
+      sources.add((call.arguments as Map<Object?, Object?>)["sourcePath"]! as String);
+      return sources.length == 1 ? gate.future : true;
+    };
+    final writer = writerOf();
+
+    final first = export(writer);
+    while (sources.isEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    await export(writer);
+
+    expect(sources.toSet(), hasLength(2));
+    expect(File(sources.first).readAsBytesSync(), [1, 2, 3, 4]);
+    gate.complete(true);
+    expect(await first, const OcptExportSavedOnDevice());
+    expect(stagedFiles(), isEmpty);
+  });
+
+  test("a shared file stays until a day has passed", () async {
+    choice = OcptExportDestination.share;
+    final writer = writerOf();
+    await export(writer);
+    final shared = File(shareService.shares.single.single);
+
+    await export(writer);
+    expect(shared.existsSync(), isTrue);
+
+    shareService.ahead = const Duration(days: 2);
+    await export(writer);
+    expect(shared.existsSync(), isFalse);
+    expect(File(shareService.shares.last.single).existsSync(), isTrue);
   });
 
   group("several files", () {
     /// Stage two files through [writer] and finish the run.
-    Future<Object?> run(OcptExportWriteService writer) async {
+    Future<OcptCallSheetExportResult?> run(OcptExportWriteService writer) async {
       final folder = await writer.resolveCallSheetFolder(confirmButtonText: "Choose");
       if (folder == null) {
         return null;
@@ -225,21 +276,15 @@ void main() {
 
     test("are saved together and removed from the staging folder", () async {
       answer = (call) => ["a.pdf", "b.pdf"];
-      final writer = writerOf();
-      final folder = await writer.resolveCallSheetFolder(confirmButtonText: "Choose");
+
+      final result = await run(writerOf());
+
       expect(questions, 1);
-
-      final result = await run(writer);
-
       expect(calls.single.method, "saveFiles");
       expect(stagedExisted, [true, true]);
-      expect(temp.listSync(), isEmpty);
-      expect(folder, isNotNull);
-      expect(
-        result,
-        isA<Object>().having((result) => "$result", "text", contains("writtenCount: 2")),
-      );
-      expect("$result", contains("wasSavedOnDevice: true"));
+      expect(stagedFiles(), isEmpty);
+      expect(result?.writtenFileNames, ["a.pdf", "b.pdf"]);
+      expect(result?.wasSavedOnDevice, isTrue);
     });
 
     test("report the ones that failed", () async {
@@ -247,21 +292,54 @@ void main() {
 
       final result = await run(writerOf());
 
-      expect("$result", contains("writtenCount: 1, failedCount: 1"));
+      expect(result?.writtenFileNames, ["a.pdf"]);
+      expect(result?.failedFileNames, ["b.pdf"]);
+    });
+
+    test("are all reported when the whole save fails", () async {
+      answer = (call) => throw PlatformException(code: "io");
+
+      final result = await run(writerOf());
+
+      expect(result?.writtenFileNames, isEmpty);
+      expect(result?.failedFileNames, ["a.pdf", "b.pdf"]);
+      expect(result?.wasSavedOnDevice, isTrue);
+      expect(stagedFiles(), isEmpty);
     });
 
     test("are dropped when the folder choice is cancelled", () async {
       answer = (call) => null;
 
       expect(await run(writerOf()), isNull);
-      expect(temp.listSync(), isEmpty);
+      expect(stagedFiles(), isEmpty);
     });
 
     test("are not produced when the question is dismissed", () async {
       choice = null;
 
       expect(await run(writerOf()), isNull);
-      expect(temp.listSync(), isEmpty);
+      expect(stagedFiles(), isEmpty);
     });
+
+    for (final isAndroid in [true, false]) {
+      final platform = isAndroid ? "Android" : "iOS";
+
+      test("say nothing when the share is dismissed on $platform", () async {
+        choice = OcptExportDestination.share;
+        shareService.status = OcptShareStatus.dismissed;
+
+        expect(await run(writerOf(isAndroid: isAndroid)), isNull);
+      });
+
+      test("are a failure when the share fails on $platform", () async {
+        choice = OcptExportDestination.share;
+        shareService.status = OcptShareStatus.failed;
+
+        final result = await run(writerOf(isAndroid: isAndroid));
+
+        expect(result?.hasShareFailed, isTrue);
+        expect(result?.wasShared, isFalse);
+      });
+    }
   });
 }

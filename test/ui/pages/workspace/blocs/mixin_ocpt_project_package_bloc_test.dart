@@ -545,8 +545,9 @@ void main() {
 
       bloc.add(const OcptProjectPackageExportRequestedEvent(fileTypeLabel: "Project package"));
       await waitUntil(() => asked);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
 
-      expect(File(p.join(tempDir.path, "My Movie.ocptz")).existsSync(), isFalse);
+      expect(tempDir.listSync(recursive: true).where((e) => e.path.endsWith(".ocptz")), isEmpty);
       expect(bloc.state.projectPackageNotice, isNull);
     });
   });

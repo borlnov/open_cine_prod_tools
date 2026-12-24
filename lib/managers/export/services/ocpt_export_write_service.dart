@@ -134,8 +134,8 @@ class OcptExportWriteService extends AbsOcptService {
     );
   }
 
-  /// Get [writeToPickedLocation]'s mobile branch: writes [bytes] to [fileName] under
-  /// [OcptShareService.temporaryDirectory] and hands that file to `shareService`, anchored at
+  /// Get [writeToPickedLocation]'s mobile branch: writes [bytes] to [fileName] in a staging folder
+  /// of [OcptShareService.stagingDirectory] and hands that file to `shareService`, anchored at
   /// [shareAnchor].
   ///
   /// Returns [OcptExportShared] once the share went through (or the platform cannot say), null if
@@ -148,7 +148,7 @@ class OcptExportWriteService extends AbsOcptService {
   }) async {
     OcptExportOutcome? outcome;
     try {
-      final directory = await _shareService.temporaryDirectory();
+      final directory = await _shareService.stagingDirectory();
       final path = p.join(directory.path, fileName);
       await File(path).writeAsBytes(bytes, flush: true);
 
@@ -213,7 +213,7 @@ class OcptExportWriteService extends AbsOcptService {
         return null;
       }
 
-      final directory = await _shareService.temporaryDirectory();
+      final directory = await _shareService.stagingDirectory();
       return (folderPath: directory.path, destination: destination);
     }
 
@@ -224,11 +224,11 @@ class OcptExportWriteService extends AbsOcptService {
 
   /// Finish a call sheet run: on mobile, hands every file in [written] together to the OS share
   /// sheet, anchored at [shareAnchor], or saves them into a folder picked on the device, according
-  /// to [folder]'s destination. A no-op on desktop, and when [written] is empty.
+  /// to [folder]'s destination. A no-op on desktop.
   ///
-  /// A share the user dismissed, or that could not be shown, leaves the result as not shared: the
-  /// files stay in the folder the result names. A file which could not be saved on the device is
-  /// reported as failed, and null answers a folder choice the user cancelled.
+  /// Null answers a share or a folder choice the person closed. A share which could not be shown,
+  /// or had nothing to hand over because every write failed, is told by the result. A file which
+  /// could not be saved on the device is reported as failed.
   Future<OcptCallSheetExportResult?> finishCallSheetExport({
     required OcptCallSheetFolder folder,
     required List<String> written,
@@ -239,20 +239,36 @@ class OcptExportWriteService extends AbsOcptService {
     var writtenNames = written;
     var failedNames = failed;
     var wasShared = false;
+    var hasShareFailed = false;
     var wasSavedOnDevice = false;
-    if (folder.destination == OcptExportDestination.share && written.isNotEmpty) {
-      final status = await _shareService.shareFiles(paths: paths, sharePositionOrigin: shareAnchor);
-      wasShared = status == OcptShareStatus.shared;
-    } else if (folder.destination == OcptExportDestination.save) {
-      if (written.isNotEmpty) {
-        final saved = await _deviceSaveService.saveStagedFiles(paths);
-        if (saved.status == OcptDeviceSaveStatus.cancelled) {
+    if (folder.destination == OcptExportDestination.share) {
+      if (written.isEmpty) {
+        hasShareFailed = failed.isNotEmpty;
+      } else {
+        final status = await _shareService.shareFiles(
+          paths: paths,
+          sharePositionOrigin: shareAnchor,
+        );
+        if (status == OcptShareStatus.dismissed) {
           return null;
         }
 
+        wasShared = status == OcptShareStatus.shared;
+        hasShareFailed = status == OcptShareStatus.failed;
+      }
+    } else if (folder.destination == OcptExportDestination.save) {
+      var isCancelled = false;
+      if (written.isNotEmpty) {
+        final saved = await _deviceSaveService.saveStagedFiles(paths);
+        isCancelled = saved.status == OcptDeviceSaveStatus.cancelled;
         writtenNames = [...written.where(saved.savedNames.contains)];
         failedNames = [...failed, ...written.where((name) => !saved.savedNames.contains(name))];
       }
+      await _shareService.discardStagingDirectory(folder.folderPath);
+      if (isCancelled) {
+        return null;
+      }
+
       wasSavedOnDevice = true;
     }
 
@@ -261,25 +277,25 @@ class OcptExportWriteService extends AbsOcptService {
       writtenFileNames: writtenNames,
       failedFileNames: failedNames,
       wasShared: wasShared,
+      hasShareFailed: hasShareFailed,
       wasSavedOnDevice: wasSavedOnDevice,
     );
   }
 
-  /// Stage [bytes] as [fileName] in the temporary directory and save that file on the device.
+  /// Stage [bytes] as [fileName] in a folder of its own and save that file on the device.
   Future<OcptExportOutcome?> _saveBytesOnDevice({
     required String fileName,
     required Uint8List bytes,
   }) async {
-    final directory = await _shareService.temporaryDirectory();
-    if (!await writeBytesInFolder(folderPath: directory.path, fileName: fileName, bytes: bytes)) {
-      return const OcptExportFailed();
+    final directory = await _shareService.stagingDirectory();
+    OcptExportOutcome? outcome = const OcptExportFailed();
+    if (await writeBytesInFolder(folderPath: directory.path, fileName: fileName, bytes: bytes)) {
+      final status = await _deviceSaveService.saveStagedFile(p.join(directory.path, fileName));
+      outcome = _outcomeOfSave(status);
     }
+    await _shareService.discardStagingDirectory(directory.path);
 
-    return switch (await _deviceSaveService.saveStagedFile(p.join(directory.path, fileName))) {
-      OcptDeviceSaveStatus.saved => const OcptExportSavedOnDevice(),
-      OcptDeviceSaveStatus.cancelled => null,
-      OcptDeviceSaveStatus.failed => const OcptExportFailed(),
-    };
+    return outcome;
   }
 
   /// Get [fileName], suffixed with `-2`, `-3`… while [written] or [failed] already holds it.
@@ -323,5 +339,17 @@ class OcptExportWriteService extends AbsOcptService {
     }
 
     return plan.roleById[convocation.roleId]?.name ?? "";
+  }
+
+  /// Get the outcome of an export whose save on the device answered [status].
+  static OcptExportOutcome? _outcomeOfSave(OcptDeviceSaveStatus status) {
+    switch (status) {
+      case OcptDeviceSaveStatus.saved:
+        return const OcptExportSavedOnDevice();
+      case OcptDeviceSaveStatus.cancelled:
+        return null;
+      case OcptDeviceSaveStatus.failed:
+        return const OcptExportFailed();
+    }
   }
 }

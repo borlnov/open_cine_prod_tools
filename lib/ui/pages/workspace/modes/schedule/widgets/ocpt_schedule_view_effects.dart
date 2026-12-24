@@ -39,7 +39,7 @@ class OcptScheduleViewEffects extends StatelessWidget {
       return;
     }
 
-    ocptShowNotice(context, _ioNoticeMessage(context, ioNotice), isError: ioNotice.kind.isFailure);
+    ocptShowNotice(context, ioNoticeMessage(context, ioNotice), isError: ioNotice.kind.isFailure);
     context.read<OcptScheduleExportBloc>().add(const OcptScheduleIoNoticeDismissedEvent());
   }
 
@@ -52,7 +52,7 @@ class OcptScheduleViewEffects extends StatelessWidget {
   /// directory rather than one the user picked — since which files failed still matters more than
   /// where they sat, and that case is rare enough on mobile (a share sheet's own temp storage
   /// failing to write) not to warrant its own wording.
-  String _ioNoticeMessage(BuildContext context, OcptScheduleIoNotice notice) {
+  static String ioNoticeMessage(BuildContext context, OcptScheduleIoNotice notice) {
     final tr = Tr.of(context);
 
     return switch (notice.kind) {

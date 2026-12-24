@@ -34,6 +34,18 @@ class DeviceSaveChannel(private val activity: Activity, messenger: BinaryMesseng
         val isSingleFile: Boolean,
     )
 
+    /** Where a document being written comes from, which decides whether a failure deletes it. */
+    private enum class Origin {
+        /** Created by this call in a chosen folder. */
+        CREATED,
+
+        /** Answered by the "create" screen: new, or an existing one chosen to be replaced. */
+        PICKED,
+
+        /** Already in the chosen folder. */
+        EXISTING,
+    }
+
     private val channel = MethodChannel(messenger, CHANNEL_NAME)
     private val resolver = activity.applicationContext.contentResolver
     private val executor = Executors.newSingleThreadExecutor()
@@ -108,9 +120,16 @@ class DeviceSaveChannel(private val activity: Activity, messenger: BinaryMesseng
             return false
         }
 
-        // Nothing is pending when the activity was recreated: the caller is gone with it.
-        val request = pending ?: return true
         val uri = if (resultCode == Activity.RESULT_OK) data?.data else null
+        val request = pending
+        if (request == null) {
+            // The activity was recreated and the caller is gone with it: the document the picker
+            // has just created would stay empty.
+            if (requestCode == CREATE_REQUEST && uri != null) {
+                executor.execute { if (isEmpty(uri)) delete(uri) }
+            }
+            return true
+        }
         if (uri == null) {
             pending = null
             request.result.success(if (request.isSingleFile) false else null)
@@ -120,7 +139,7 @@ class DeviceSaveChannel(private val activity: Activity, messenger: BinaryMesseng
         executor.execute {
             try {
                 val answer: Any = if (request.isSingleFile) {
-                    writeDocument(request.sources.first(), uri)
+                    writeDocument(request.sources.first(), uri, Origin.PICKED)
                     true
                 } else {
                     writeIntoTree(request, uri)
@@ -140,36 +159,88 @@ class DeviceSaveChannel(private val activity: Activity, messenger: BinaryMesseng
         return true
     }
 
-    /** Copy [source] into the document at [target], deleting the document if that fails. */
-    private fun writeDocument(source: File, target: Uri) {
+    /**
+     * Copy [source] into the document at [target].
+     *
+     * On failure a document this call created is deleted. A picked one is deleted only once it has
+     * been opened for writing, or if it is empty. An existing one of the folder is never deleted.
+     */
+    private fun writeDocument(source: File, target: Uri, origin: Origin) {
+        var isOpened = false
         try {
             source.inputStream().use { input ->
                 val output = resolver.openOutputStream(target, "wt")
                     ?: throw IOException("No output stream")
+                isOpened = true
                 output.use { input.copyTo(it) }
             }
         } catch (error: Exception) {
-            delete(target)
+            val isLeftBehind = when (origin) {
+                Origin.CREATED -> true
+                Origin.PICKED -> isOpened || isEmpty(target)
+                Origin.EXISTING -> false
+            }
+            if (isLeftBehind) {
+                delete(target)
+            }
             throw error
         }
     }
 
-    /** Create each file in the folder at [tree], returning the names of the ones written. */
+    /** Tell whether [document] is known to hold no byte. */
+    private fun isEmpty(document: Uri): Boolean = try {
+        resolver.query(document, arrayOf(DocumentsContract.Document.COLUMN_SIZE), null, null, null)
+            ?.use { it.moveToFirst() && !it.isNull(0) && it.getLong(0) == 0L } ?: false
+    } catch (error: Exception) {
+        false
+    }
+
+    /** Get the files already in the folder at [tree], by name. */
+    private fun filesOf(tree: Uri): Map<String, Uri> {
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(
+            tree,
+            DocumentsContract.getTreeDocumentId(tree),
+        )
+        val columns = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+        )
+        val files = mutableMapOf<String, Uri>()
+        resolver.query(children, columns, null, null, null)?.use { cursor ->
+            while (cursor.moveToNext()) {
+                val name = cursor.getString(1) ?: continue
+                if (cursor.getString(2) != DocumentsContract.Document.MIME_TYPE_DIR) {
+                    files[name] =
+                        DocumentsContract.buildDocumentUriUsingTree(tree, cursor.getString(0))
+                }
+            }
+        }
+        return files
+    }
+
+    /**
+     * Write each file into the folder at [tree], replacing the one of the same name, and return
+     * the names of the ones written.
+     */
     private fun writeIntoTree(request: Request, tree: Uri): List<String> {
         val folder = DocumentsContract.buildDocumentUriUsingTree(
             tree,
             DocumentsContract.getTreeDocumentId(tree),
         )
+        val existing = filesOf(tree)
         val written = mutableListOf<String>()
         request.sources.forEachIndexed { index, source ->
             try {
-                val document = DocumentsContract.createDocument(
+                val replaced = existing[source.name]
+                val document = replaced ?: DocumentsContract.createDocument(
                     resolver,
                     folder,
                     request.mimeTypes[index],
                     source.name,
                 ) ?: throw IOException("No document")
-                writeDocument(source, document)
+                val origin = if (replaced == null) Origin.CREATED else Origin.EXISTING
+                writeDocument(source, document, origin)
                 written.add(source.name)
             } catch (error: Exception) {
                 Log.w(TAG, "A file could not be saved: ${error.javaClass.simpleName}")

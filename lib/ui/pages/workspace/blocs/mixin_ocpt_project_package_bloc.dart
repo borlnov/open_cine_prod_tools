@@ -303,9 +303,9 @@ mixin MixinOcptProjectPackageBloc<S extends MixinOcptProjectPackageState<S>> on 
     }
   }
 
-  /// Get the path a package of [target] is staged at before it leaves the app.
+  /// Get a path of its own where a package of [target] is staged before it leaves the app.
   Future<String> _stagedPackagePath(OcptProjectPackageTarget target) async {
-    final dir = await exportManager.shareService.temporaryDirectory();
+    final dir = await exportManager.shareService.stagingDirectory();
 
     return p.join(
       dir.path,
@@ -320,13 +320,17 @@ mixin MixinOcptProjectPackageBloc<S extends MixinOcptProjectPackageState<S>> on 
     required OcptProjectPackageTarget target,
   }) async {
     final packagePath = await _stagedPackagePath(target);
-    final report = await _writePackageAt(emitter, target: target, packagePath: packagePath);
-    if (report == null) {
-      return;
+    final OcptProjectPackageExportReport? report;
+    var status = OcptDeviceSaveStatus.failed;
+    try {
+      report = await _writePackageAt(emitter, target: target, packagePath: packagePath);
+      if (report != null) {
+        status = await exportManager.deviceSaveService.saveStagedFile(report.packagePath);
+      }
+    } finally {
+      await exportManager.shareService.discardStagingDirectory(p.dirname(packagePath));
     }
-
-    final status = await exportManager.deviceSaveService.saveStagedFile(report.packagePath);
-    if (status == OcptDeviceSaveStatus.cancelled) {
+    if (report == null || status == OcptDeviceSaveStatus.cancelled) {
       return;
     }
 

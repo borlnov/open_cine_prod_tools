@@ -8496,28 +8496,28 @@
   "exportDestinationSaveTitle": "Save on this device",
   "@exportDestinationSaveTitle": {
     "description": "Title of the choice saving an export on the device",
-    "context": "Shown on Android, where a saved file has no path worth naming",
+    "context": "Shown in the bottom sheet asking where an export goes, on Android",
     "type": "text",
     "placeholders": {}
   },
-  "exportDestinationSaveDescription": "Choose the folder where the file goes.",
+  "exportDestinationSaveDescription": "Choose where the export goes on this device.",
   "@exportDestinationSaveDescription": {
     "description": "Explanation of the choice saving an export on the device",
-    "context": "Shown on Android, where a saved file has no path worth naming",
+    "context": "Shown in the bottom sheet asking where an export goes, on Android",
     "type": "text",
     "placeholders": {}
   },
   "exportDestinationShareTitle": "Share",
   "@exportDestinationShareTitle": {
     "description": "Title of the choice sharing an export",
-    "context": "Shown on Android, where a saved file has no path worth naming",
+    "context": "Shown in the bottom sheet asking where an export goes, on Android",
     "type": "text",
     "placeholders": {}
   },
   "exportDestinationShareDescription": "Send the file to another app or another person.",
   "@exportDestinationShareDescription": {
     "description": "Explanation of the choice sharing an export",
-    "context": "Shown on Android, where a saved file has no path worth naming",
+    "context": "Shown in the bottom sheet asking where an export goes, on Android",
     "type": "text",
     "placeholders": {}
   },

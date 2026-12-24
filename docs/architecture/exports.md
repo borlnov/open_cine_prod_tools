@@ -203,10 +203,16 @@ sit.
   `OcptExportDestinationSheet` over whatever route is on top. With no asker the export is shared,
   and a closed question is a silent cancellation. A call sheet run and the project package ask
   before they are produced, a single document once it is built. Saving goes through the app's own
-  platform channel (`DeviceSaveChannel.kt`), not a package: `saveFile` opens
+  platform channel (`DeviceSaveChannel.kt`). ACT's `FileSaverManager`, which the invite view uses
+  for its QR code, does not do it: it takes bytes only, so a large package would be held in memory
+  whole, and it offers neither a file picker nor a folder. `saveFile` opens
   `ACTION_CREATE_DOCUMENT` and `saveFiles` one `ACTION_OPEN_DOCUMENT_TREE` for a whole run, both
-  streaming the staged file to the document on a background thread and deleting a half-written
-  one. The staged copy is removed once the system has answered. The outcome is
+  streaming the staged file to the document on a background thread. A file of the same name in the
+  chosen folder is rewritten in place, as desktop replaces it; only a document the call created is
+  deleted when left empty or half written. Each export is staged in a folder of its own
+  (`OcptShareService.stagingDirectory`), removed once saved; a shared one stays for the target
+  application until a later export finds it more than a day old. A call sheet share the person
+  closed is silent, and one which failed is a failed export. The outcome is
   `OcptExportSavedOnDevice`, which names no path: the notices say "Saved on this device", and a
   call sheet file that could not be saved is reported as a failed one.
   The five XLSX services answer their workbook as a `ResultWithStatus<OcptXlsxExportStatus,

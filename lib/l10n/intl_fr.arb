@@ -1139,7 +1139,7 @@
   "exportSavedOnDeviceMessage": "Enregistré sur l'appareil",
   "exportPartiallySavedOnDeviceMessage": "{savedCount, plural, one{{savedCount} fichier enregistré sur l'appareil.} other{{savedCount} fichiers enregistrés sur l'appareil.}} {failedCount, plural, one{{failedCount} fichier n'a pas pu être enregistré.} other{{failedCount} fichiers n'ont pas pu être enregistrés.}}",
   "exportDestinationSaveTitle": "Enregistrer sur l'appareil",
-  "exportDestinationSaveDescription": "Choisissez le dossier où ranger le fichier.",
+  "exportDestinationSaveDescription": "Choisissez où ranger l'export sur l'appareil.",
   "exportDestinationShareTitle": "Partager",
   "exportDestinationShareDescription": "Envoyer le fichier à une autre application ou à une autre personne.",
   "projectSettingsPageTitle": "Param\u00e8tres du projet",

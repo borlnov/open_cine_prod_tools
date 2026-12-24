@@ -71,6 +71,7 @@ Sur un téléphone ou une tablette **Android**, l'application demande ensuite o�
 - **Enregistrer sur l'appareil** : le système demande où ranger le fichier, dans la mémoire du
   téléphone ou dans une application de stockage en ligne qu'il propose. Un export en plusieurs
   fichiers, comme les feuilles de service, demande un dossier une seule fois et les y écrit tous.
+  Un fichier de même nom déjà présent est remplacé.
 - **Partager** : le menu de partage du système envoie le fichier à une autre application ou à une
   autre personne, par courriel par exemple.
 

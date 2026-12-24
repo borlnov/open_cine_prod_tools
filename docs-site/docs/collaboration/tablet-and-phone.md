@@ -65,7 +65,7 @@ On an **Android** phone or tablet, the application then asks where the export go
 
 - **Save on this device**: the system asks where to put the file, in the phone's own storage or
   in a cloud-storage app it offers. An export made of several files, such as call sheets, asks for
-  a folder once and writes all of them there.
+  a folder once and writes all of them there. A file of the same name already in it is replaced.
 - **Share**: the system's sharing menu sends the file to another app or another person, by email
   for instance.
 
