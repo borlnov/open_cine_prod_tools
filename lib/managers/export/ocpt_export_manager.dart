@@ -941,6 +941,7 @@ class OcptExportManager extends AbsWithLifeCycle {
         fileSelectorManager: _fileSelectorManager,
         scriptImportService: scriptImportService,
         logger: _logger,
+        isExtensionReliable: !isMobile,
       );
 
   /// Get the sub-logger named [category] of [logger]: the one logger each service this manager

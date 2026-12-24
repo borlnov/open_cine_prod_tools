@@ -131,5 +131,63 @@ void main() {
       expect(result.status, OcptScreenplayImportStatus.unreadableFile);
       expect(result.value, isNull);
     });
+
+    group('of a file whose extension the platform may have changed', () {
+      test('recognises a Fountain text', () {
+        const text = "INT. OFFICE - DAY\n\nShe waits.\n";
+
+        final result = service.readScreenplay(
+          bytes: _bytesOf(text),
+          fileName: "draft.bin",
+          isExtensionReliable: false,
+        );
+
+        expect(result.status, OcptScreenplayImportStatus.ok);
+        expect(result.value, text);
+      });
+
+      test('recognises an .fdx file', () {
+        final result = service.readScreenplay(
+          bytes: _bytesOf(_finalDraftDocument),
+          fileName: "draft.xml",
+          isExtensionReliable: false,
+        );
+
+        expect(result.status, OcptScreenplayImportStatus.ok);
+        expect(result.value, contains("INT. OFFICE - DAY"));
+        expect(result.value, isNot(contains("<")));
+      });
+
+      test('recognises a .celtx file', () {
+        final result = service.readScreenplay(
+          bytes: _celtxProject,
+          fileName: "draft.zip",
+          isExtensionReliable: false,
+        );
+
+        expect(result.status, OcptScreenplayImportStatus.ok);
+        expect(result.value, contains("She waits."));
+      });
+
+      test('refuses a binary file rather than reading it as text', () {
+        final result = service.readScreenplay(
+          bytes: Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10]),
+          fileName: "photo.jpg",
+          isExtensionReliable: false,
+        );
+
+        expect(result.status, OcptScreenplayImportStatus.unreadableFile);
+      });
+
+      test('still trusts an extension the app imports', () {
+        final result = service.readScreenplay(
+          bytes: _bytesOf("Anything"),
+          fileName: "draft.fdx",
+          isExtensionReliable: false,
+        );
+
+        expect(result.status, OcptScreenplayImportStatus.unreadableFile);
+      });
+    });
   });
 }

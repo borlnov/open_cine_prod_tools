@@ -53,6 +53,10 @@ the place you pick. If the folder you pick is already named after the project an
 project is unpacked straight into it instead of into a second folder of the same name. Once the
 project is unpacked, a notice names the folder it was written to, and the project opens.
 
+On a phone or a tablet nothing is asked: the project is written in the application's own space, like
+every project there, and opens. **Open…** copies the file you pick into that same space, so your
+work goes into the copy and the file you picked stays as it was.
+
 ## Finding your way next
 
 The workspace is the same frame around every tool. The page [The workspace](workspace-tour.md)

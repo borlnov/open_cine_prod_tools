@@ -109,13 +109,16 @@ sit.
   **one way** — nothing in the app writes either format — and `OcptImportedFountainModel` keeps its
   name because its text *is* Fountain by the time anyone sees it, its `sourceFileName` still
   feeding `OcptFountainIoService.suggestedProjectName` so that the converted title page's `Title`
-  names the new project by itself, for all three formats.
+  names the new project by itself, for all three formats. On a phone or a tablet, where the picked
+  file's extension cannot be trusted (`foundations.md`), an extension of none of the three has
+  `OcptScriptImportService` recognise the format from the content instead: a zip is a `.celtx`, a
+  `<FinalDraft` root an `.fdx`, any other text a `.fountain`, and a binary file is refused.
 - The result is a `ResultWithStatus<OcptScreenplayImportStatus, OcptImportedFountainModel>`
   (`lib/types/`) rather than a nullable model, because once a file can be **refused for not being a
   screenplay**, "nothing came back" no longer tells that apart from a cancelled dialog: `ok`,
-  `cancelled`, `unreadableFile`, `ioError`. `cancelled` is a silent no-op everywhere — the OS
-  dialog already reported a selection that failed, and a cancellation is not something to state
-  back. The other two share one sentence to the user, whether the bytes never came back or came
+  `cancelled`, `unreadableFile`, `ioError`. `cancelled` is a silent no-op everywhere, a
+  cancellation not being something to state back; a selection that failed is an `ioError`. The other
+  two share one sentence to the user, whether the bytes never came back or came
   back as something that is not a screenplay: the home page raises it as a transient
   `OcptHomeState.screenplayImportError` (cleared by its own `copyWith` flag, exactly as
   `projectPackageImportError` is) and the editor as an `OcptEditorIoNoticeKind.importUnreadable`

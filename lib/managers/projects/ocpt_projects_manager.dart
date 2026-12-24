@@ -460,6 +460,19 @@ class OcptProjectsManager extends AbsWithLifeCycle
     exists: (path) => File(path).existsSync(),
   );
 
+  /// Copy the project file at [filePath] into [newProjectsDirectory], under its own name or the
+  /// first free one after it, and get the path of the copy.
+  ///
+  /// On a phone or a tablet a picked file is only a copy in the app's cache, which the system may
+  /// empty at any time: a project opened from there would be lost with it. Raises what `dart:io`
+  /// raises, like this manager's other directory methods.
+  Future<String> copyIntoNewProjectsDirectory(String filePath) async {
+    final copyPath = await freeNewProjectFilePath(p.basenameWithoutExtension(filePath));
+    await File(filePath).copy(copyPath);
+
+    return copyPath;
+  }
+
   /// Delete the copy of the project at [projectFilePath] from this device, and its place in the
   /// recent projects.
   ///
@@ -896,12 +909,19 @@ class OcptProjectsManager extends AbsWithLifeCycle
   /// project file does: [probeProjectFile] then [openProject], which is what states a migration
   /// for a package built by an older build rather than one silently happening as a side effect of
   /// importing it.
+  ///
+  /// A folder of the project's name already there refuses the import, or with [numberIfTaken] has
+  /// it land in a numbered folder beside it.
   Future<ResultWithStatus<OcptProjectPackageStatus, OcptProjectPackageImportReport>>
-  importProjectPackage({required String packageFilePath, required String parentDirectoryPath}) =>
-      projectPackageService.readPackage(
-        packageFilePath: packageFilePath,
-        parentDirectoryPath: parentDirectoryPath,
-      );
+  importProjectPackage({
+    required String packageFilePath,
+    required String parentDirectoryPath,
+    bool numberIfTaken = false,
+  }) => projectPackageService.readPackage(
+    packageFilePath: packageFilePath,
+    parentDirectoryPath: parentDirectoryPath,
+    numberIfTaken: numberIfTaken,
+  );
 
   /// Close the [currentProject], disposing its database handle. Does nothing if no project is
   /// open.

@@ -270,7 +270,10 @@ void main() {
       final filePath = p.join(tempDir.path, "movie.ocpt");
       await createProjectAtPreviousFormat(filePath);
       final routerManager = RecordingRouterManager();
-      final bloc = buildBloc(routerManager: routerManager);
+      final bloc = buildBloc(
+        exportManager: FakeExportManager(isMobile: false),
+        routerManager: routerManager,
+      );
       final states = <OcptHomeState>[];
       final subscription = bloc.stream.listen(states.add);
 
@@ -312,10 +315,32 @@ void main() {
       await bloc.close();
     }, skip: olderFileFlowSkip);
 
+    test("on a phone, the folder an import landed in is not stated", () async {
+      final path = p.join(tempDir.path, "imported.ocpt");
+      await projectsManager.createProject(name: "Imported", filePath: path);
+      await projectsManager.closeCurrentProject().okOrFail;
+      final bloc = buildBloc();
+
+      bloc.add(
+        OcptHomeOpenProjectRequestedEvent(
+          filePath: path,
+          fileTypeLabel: "Project",
+          importedFolder: tempDir.path,
+        ),
+      );
+      await waitForState(bloc, (state) => state.isBusy);
+      final state = await waitForState(bloc, (state) => !state.isBusy);
+
+      expect(projectsManager.currentProject?.path, path);
+      expect(state.projectPackageNotice, isNull);
+
+      await bloc.close();
+    });
+
     test("a question the page stated is followed by the folder once it is closed", () async {
       final filePath = p.join(tempDir.path, "movie.ocpt");
       await createProjectAtPreviousFormat(filePath);
-      final bloc = buildBloc();
+      final bloc = buildBloc(exportManager: FakeExportManager(isMobile: false));
 
       bloc.add(
         OcptHomeOpenProjectRequestedEvent(
@@ -348,7 +373,7 @@ void main() {
     test("a refused file's folder is stated only once the page says so", () async {
       final filePath = p.join(tempDir.path, "movie.ocpt");
       await createProjectFromTheFuture(filePath);
-      final bloc = buildBloc();
+      final bloc = buildBloc(exportManager: FakeExportManager(isMobile: false));
 
       bloc.add(
         OcptHomeOpenProjectRequestedEvent(
@@ -370,7 +395,7 @@ void main() {
 
     test("a failed open states the folder beside its error", () async {
       final filePath = p.join(tempDir.path, "missing.ocpt");
-      final bloc = buildBloc();
+      final bloc = buildBloc(exportManager: FakeExportManager(isMobile: false));
 
       bloc.add(
         OcptHomeOpenProjectRequestedEvent(
