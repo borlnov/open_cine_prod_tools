@@ -34,6 +34,18 @@ void main() {
     expect(panel, findsNothing);
   });
 
+  testWidgets("a scene heading pressed opens its sheet on the lower half", (tester) async {
+    await harness.mount(tester, size: const Size(390, 844));
+
+    await harness.tapQuickly(tester, find.textContaining("EXT. GARDEN"));
+    await tester.pumpAndSettle();
+
+    final sheet = find.byKey(const Key("workspace-sheet"));
+    expect(sheet, findsOneWidget);
+    expect(tester.getSize(sheet).height, lessThan(844 / 2));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets("the legend leaves the list open", (tester) async {
     final elementId = await harness.seedElement("Teapot");
     await harness.seedTag(

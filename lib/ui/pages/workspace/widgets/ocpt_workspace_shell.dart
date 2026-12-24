@@ -6,8 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_drawer_side.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_sheet_detent.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock_layout_controller.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_docks_row.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_keyboard_scope.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_shell_toolbar.dart';
 
 /// The persistent application chrome around a production mode's own content: a toolbar, an
@@ -64,13 +66,18 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_s
 /// panel slides over it, summoned by the same toolbar dock toggles (see `OcptWorkspaceDocksRow`).
 /// This is a pure width reduction — the widget stays presentational and reads no platform.
 ///
-/// On a phone a drawer covers the whole centre, so the left panel is wrapped in an
+/// On a phone a left drawer covers the whole centre, so the left panel is wrapped in an
 /// `OcptWorkspaceDrawerScope` there, through which a choice made in it closes the drawer. A mode
 /// whose list is its home screen ([isLeftPanelFirst]) has that drawer open while its centre is
 /// empty ([isCentreEmpty]).
 ///
+/// On a phone the right panel is a sheet at the bottom (`OcptWorkspacePhoneSheet`), at half of the
+/// row when the mode opens it, as a selection does, and over all of it when the toolbar does (its
+/// dock toggle, or the help that opens in the dock). While the keyboard is up there
+/// ([OcptWorkspaceKeyboardScope]), the status bar is left out.
+///
 /// Below [ocptCompactWidthBreakpoint] the system back closes what is open before it leaves the
-/// page: the right drawer, then the left one. On a phone with [isLeftPanelFirst], the list is the
+/// page: the right panel, then the left one. On a phone with [isLeftPanelFirst], the list is the
 /// last level: back returns to it from the centre, and leaves from it. The toolbar's own back
 /// button always leaves.
 ///
@@ -350,6 +357,12 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
   /// Whether the list still has to be shown at the end of the frame (see [_showOwedList]).
   bool _isListOwed = false;
 
+  /// The height the phone sheet of the right panel rests at, chosen as it opens.
+  OcptWorkspaceSheetDetent _sheetDetent = OcptWorkspaceSheetDetent.half;
+
+  /// Whether the dock the mode is about to open was asked for from the toolbar, and so opens whole.
+  bool _isFullSheetOwed = false;
+
   /// Tell whether the left panel is the home screen of the mode in the last layout.
   bool get _isListHome =>
       _isPhoneLayout && widget.isLeftPanelFirst && widget.onToggleLeftDock != null;
@@ -397,6 +410,13 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
     }
 
     if (_isCompactLayout && !oldWidget.isRightDockOpen && widget.isRightDockOpen) {
+      // A dock already showing was opened by the toolbar, which chose its height itself.
+      if (_compactDrawer != OcptWorkspaceDrawerSide.right) {
+        _sheetDetent = _isFullSheetOwed
+            ? OcptWorkspaceSheetDetent.full
+            : OcptWorkspaceSheetDetent.half;
+      }
+      _isFullSheetOwed = false;
       _compactDrawer = OcptWorkspaceDrawerSide.right;
     } else if (oldWidget.isRightDockOpen &&
         !widget.isRightDockOpen &&
@@ -436,6 +456,7 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
       // [OcptWorkspaceDocksRow]).
       final isCompact = ocptIsCompactWidth(constraints.maxWidth);
       _isCompactLayout = isCompact;
+      final isKeyboardUp = OcptWorkspaceKeyboardScope.isOpenOf(context);
       final isEnteringPhone = isPhone && !_isPhoneLayout;
       _isPhoneLayout = isPhone;
       // A drawer is a compact presentation: once wide, the docks are columns and none is left
@@ -471,6 +492,11 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
                 : isCompact
                 ? () => _toggleCompactDrawer(OcptWorkspaceDrawerSide.right)
                 : widget.onToggleRightDock,
+            onHelpRequested: widget.onHelpRequested == null
+                ? null
+                : isPhone
+                ? _requestHelpInSheet
+                : widget.onHelpRequested,
           ),
           if (widget.banner != null) widget.banner!,
           Expanded(
@@ -480,9 +506,11 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
               compactDrawer: _compactDrawer,
               onCompactDrawerClosed: _closeCompactDrawer,
               onEntryPicked: _onEntryPicked,
+              sheetDetent: _sheetDetent,
+              onSheetDetentChanged: (detent) => setState(() => _sheetDetent = detent),
             ),
           ),
-          if (widget.statusBar != null) widget.statusBar!,
+          if (widget.statusBar != null && !(isPhone && isKeyboardUp)) widget.statusBar!,
         ],
       );
 
@@ -512,6 +540,17 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
     } else {
       _closeCompactDrawer();
     }
+  }
+
+  /// Ask the mode for its help, whose dock opens over the whole row, or grows to it when it is
+  /// already showing.
+  void _requestHelpInSheet() {
+    if (_compactDrawer == OcptWorkspaceDrawerSide.right) {
+      setState(() => _sheetDetent = OcptWorkspaceSheetDetent.full);
+    } else {
+      _isFullSheetOwed = true;
+    }
+    widget.onHelpRequested?.call();
   }
 
   /// Show the list of a list-first mode when no drawer is open over an empty centre, which would
@@ -679,7 +718,12 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
     }
 
     final replaced = _compactDrawer;
-    setState(() => _compactDrawer = side);
+    setState(() {
+      _compactDrawer = side;
+      if (side == OcptWorkspaceDrawerSide.right) {
+        _sheetDetent = OcptWorkspaceSheetDetent.full;
+      }
+    });
     // The side the drawer replaces is closed as it would be by its scrim: its dock flag follows,
     // or the mode's next opening of that dock would be a change of nothing. The list of a
     // list-first mode is only covered, not closed: its column comes back on a wide layout.

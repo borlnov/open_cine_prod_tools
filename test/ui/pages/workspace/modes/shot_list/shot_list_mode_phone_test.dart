@@ -17,6 +17,7 @@ void main() {
   // The table's own trailing controls overflow the test font on a narrower phone.
   const phone = Size(600, 960);
   final panel = find.byType(OcptShotListSequencePanel);
+  final sheet = find.byKey(const Key("workspace-sheet"));
 
   setUpAll(harness.setUpAll);
   setUp(harness.setUp);
@@ -66,6 +67,43 @@ void main() {
     expect(panel, findsNothing);
     expect(find.byType(OcptShotListInspectorDock), findsOneWidget);
     expect((await harness.readShotList()).sequences.first.shotCount, 1);
+  });
+
+  testWidgets("a shot pressed opens a half sheet, which the next one updates in place", (
+    tester,
+  ) async {
+    await harness.seedShots(2);
+    await harness.mount(tester, size: phone);
+    final tr = harness.trOf(tester);
+
+    await harness.tapRow(tester, 0);
+    final top = tester.getTopLeft(sheet).dy;
+    expect(harness.inspectorHeader(tr, "1/1"), findsOneWidget);
+    // Half of the row under the toolbar.
+    expect(tester.getSize(sheet).height, lessThan(phone.height / 2));
+
+    await harness.tapRow(tester, 1);
+
+    expect(harness.inspectorHeader(tr, "1/2"), findsOneWidget);
+    expect(tester.getTopLeft(sheet).dy, top);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("what was typed in the sheet is saved when it is dragged shut", (tester) async {
+    await harness.seedShots(1);
+    await harness.mount(tester, size: phone);
+    final tr = harness.trOf(tester);
+    await harness.tapRow(tester, 0);
+    await harness.scrollInspectorTo(tester, harness.inspectorField(tr.shotListColumnFraming));
+    await harness.typeIntoInspector(tester, tr.shotListColumnFraming, "Wide shot");
+    await tester.pumpAndSettle();
+
+    await tester.fling(find.byKey(const Key("workspace-sheet-handle")), const Offset(0, 600), 2000);
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+    await harness.unmount(tester);
+
+    expect((await harness.readShotList()).sequences.first.shots.single.framing, "Wide shot");
   });
 
   testWidgets("the centre header offers no view switch when the table is the only view", (

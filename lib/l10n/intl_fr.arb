@@ -269,6 +269,8 @@
   "workspaceModeLabelSchedule": "Plan de tournage",
   "workspaceModeLabelShotList": "Découpage technique",
   "workspaceToggleLeftDockTooltip": "Afficher ou masquer le panneau de gauche",
+  "workspaceSheetExpandLabel": "Déployer le panneau",
+  "workspaceSheetReduceLabel": "Réduire le panneau",
   "workspaceToggleRightDockTooltip": "Afficher ou masquer le panneau de droite",
   "workspaceModeComingSoonTooltip": "{modeName} — disponible dans une future version",
   "shotListSequencesPanelTitle": "Séquences",

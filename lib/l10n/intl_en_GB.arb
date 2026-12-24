@@ -2028,6 +2028,20 @@
     "type": "text",
     "placeholders": {}
   },
+  "workspaceSheetExpandLabel": "Expand the panel",
+  "@workspaceSheetExpandLabel": {
+    "description": "Accessibility label of the handle of a half-height panel sheet",
+    "context": "Read by a screen reader on the handle of the phone panel sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "workspaceSheetReduceLabel": "Reduce the panel",
+  "@workspaceSheetReduceLabel": {
+    "description": "Accessibility label of the handle of a full-height panel sheet",
+    "context": "Read by a screen reader on the handle of the phone panel sheet",
+    "type": "text",
+    "placeholders": {}
+  },
   "workspaceToggleRightDockTooltip": "Show or hide the right panel",
   "@workspaceToggleRightDockTooltip": {
     "description": "Tooltip of the workspace toolbar's right dock toggle",
