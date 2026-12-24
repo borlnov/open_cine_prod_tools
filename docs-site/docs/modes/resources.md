@@ -12,7 +12,8 @@ organised into four tabs in the left panel — **People**, **Roles** (the cast),
 inspector), with a shared **Versions** tab on the right. On a narrow window (a phone, a small
 tablet) the lists and their add buttons are in the left panel: a tablet opens it with the left
 panel button of the toolbar, and a phone opens on it, closes it when you pick or create a record,
-and comes back to it with that button or the Android back button.
+and comes back to it with that button or the Android back button. There a sheet reads as one column:
+the photo sits above the fields and the cards follow one another.
 
 ![The resources mode, showing a person sheet](/img/screenshots/resources.png)
 

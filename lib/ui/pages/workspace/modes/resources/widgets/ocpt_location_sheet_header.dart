@@ -7,6 +7,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_coverage_palette.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_location.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/types/ocpt_location_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_permit_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_color_swatches.dart';
@@ -62,7 +63,7 @@ class OcptLocationSheetHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final tr = Tr.of(context);
 
-    return Row(
+    final name = Row(
       children: [
         _OcptLocationColorBar(colorIndex: location.colorIndex, onColorChanged: onColorChanged),
         const SizedBox(width: 12),
@@ -76,8 +77,26 @@ class OcptLocationSheetHeader extends StatelessWidget {
             onChanged: _onNameChangedOrNull(),
           ),
         ),
+      ],
+    );
+    final badge = _OcptPermitStatusBadge(
+      status: location.permitStatus,
+      onChanged: onPermitStatusChanged,
+    );
+
+    // A phone has no room for the name beside the permit's status.
+    if (ocptIsPhoneWidth(MediaQuery.sizeOf(context).width)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [name, const SizedBox(height: 8), badge],
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(child: name),
         const SizedBox(width: 12),
-        _OcptPermitStatusBadge(status: location.permitStatus, onChanged: onPermitStatusChanged),
+        badge,
       ],
     );
   }

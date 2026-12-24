@@ -7,6 +7,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_breakdown_palette.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_element.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_target_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_editable_field.dart';
@@ -75,30 +76,40 @@ class OcptElementSheetHeader extends StatelessWidget {
     required this.onPhotoCleared,
   });
 
-  /// Build the element sheet header as a [Row].
+  /// Build the element sheet header, the photo beside the fields, or above them on a phone.
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      OcptResourcesPhotoSlot(
-        photo: element.photo,
-        currentColorIndex: null,
-        placeholderBuilder: (context) => _PhotoPlaceholder(category: element.category),
-        onPhotoPickRequested: onPhotoPickRequested,
-        onPhotoCleared: onPhotoCleared,
-        onColorChanged: null,
-      ),
-      const SizedBox(width: 16),
-      Expanded(
-        child: _Fields(
-          element: element,
-          fieldValueOf: fieldValueOf,
-          onFieldChanged: onFieldChanged,
-          onCategoryChanged: onCategoryChanged,
-        ),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final photo = OcptResourcesPhotoSlot(
+      photo: element.photo,
+      currentColorIndex: null,
+      placeholderBuilder: (context) => _PhotoPlaceholder(category: element.category),
+      onPhotoPickRequested: onPhotoPickRequested,
+      onPhotoCleared: onPhotoCleared,
+      onColorChanged: null,
+    );
+    final fields = _Fields(
+      element: element,
+      fieldValueOf: fieldValueOf,
+      onFieldChanged: onFieldChanged,
+      onCategoryChanged: onCategoryChanged,
+    );
+
+    if (ocptIsPhoneWidth(MediaQuery.sizeOf(context).width)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [photo, const SizedBox(height: 16), fields],
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        photo,
+        const SizedBox(width: 16),
+        Expanded(child: fields),
+      ],
+    );
+  }
 }
 
 /// What the photo slot shows while the element references none: the category's own colour, which
@@ -123,7 +134,7 @@ class _PhotoPlaceholder extends StatelessWidget {
   }
 }
 
-/// The header's own two rows, to the right of the photo slot.
+/// The header's own rows of fields, beside the photo slot, or under it on a phone.
 class _Fields extends StatelessWidget {
   /// The element the rows show.
   final OcptElement element;
@@ -150,70 +161,84 @@ class _Fields extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tr = Tr.of(context);
+    final isPhone = ocptIsPhoneWidth(MediaQuery.sizeOf(context).width);
+
+    final code = SizedBox(
+      width: _codeFieldWidth,
+      child: OcptResourcesCodeReadOut(label: tr.resourcesElementCodeLabel, code: element.code),
+    );
+    final name = OcptResourcesSheetField(
+      ownerId: element.id,
+      label: "",
+      value: fieldValueOf(OcptElementField.name),
+      hintText: tr.resourcesElementNameHint,
+      textStyle: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+      onChanged: _onChangedOf(OcptElementField.name),
+    );
+    final badge = Padding(
+      padding: const EdgeInsets.only(bottom: _trackingBadgeBottomInset),
+      child: _TrackingBadge(element: element),
+    );
+    final category = _CategoryPicker(element: element, onCategoryChanged: onCategoryChanged);
+    final subCategory = _OcptElementSheetHeaderField(
+      fields: this,
+      field: OcptElementField.subCategory,
+      label: tr.resourcesElementSubCategoryLabel,
+    );
+    final quantity = OcptResourcesSheetField(
+      ownerId: element.id,
+      label: tr.resourcesElementQuantityLabel,
+      value: fieldValueOf(OcptElementField.quantity),
+      inputFormatters: ocptDecimalInputFormatters,
+      keyboardType: ocptDecimalKeyboardType,
+      onChanged: _onChangedOf(OcptElementField.quantity),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Aligned by the bottom rather than by the top: the code carries a label and the name does
-        // not, and the name is a title-sized field, so the two have neither the same height nor the
-        // same first line. What has to line up is the bottom of them — the badge follows them
-        // instead of the top of the row it used to hang from.
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            SizedBox(
-              width: _codeFieldWidth,
-              child: OcptResourcesCodeReadOut(
-                label: tr.resourcesElementCodeLabel,
-                code: element.code,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: OcptResourcesSheetField(
-                ownerId: element.id,
-                label: "",
-                value: fieldValueOf(OcptElementField.name),
-                hintText: tr.resourcesElementNameHint,
-                textStyle: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-                onChanged: _onChangedOf(OcptElementField.name),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Padding(
-              padding: const EdgeInsets.only(bottom: _trackingBadgeBottomInset),
-              child: _TrackingBadge(element: element),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _CategoryPicker(element: element, onCategoryChanged: onCategoryChanged),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _OcptElementSheetHeaderField(
-                fields: this,
-                field: OcptElementField.subCategory,
-                label: tr.resourcesElementSubCategoryLabel,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: OcptResourcesSheetField(
-                ownerId: element.id,
-                label: tr.resourcesElementQuantityLabel,
-                value: fieldValueOf(OcptElementField.quantity),
-                inputFormatters: ocptDecimalInputFormatters,
-                keyboardType: ocptDecimalKeyboardType,
-                onChanged: _onChangedOf(OcptElementField.quantity),
-              ),
-            ),
-          ],
-        ),
+        // A phone has no room for the name between the code and the badge, so it takes a line of
+        // its own, as the category does above the two fields it shares a line with elsewhere.
+        if (isPhone) ...[
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [code, const Spacer(), badge]),
+          const SizedBox(height: 10),
+          name,
+          const SizedBox(height: 10),
+          category,
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              Expanded(child: subCategory),
+              Expanded(child: quantity),
+            ],
+          ),
+        ] else ...[
+          // Aligned by the bottom rather than by the top: the code carries a label and the name does
+          // not, and the name is a title-sized field, so the two have neither the same height nor
+          // the same first line. What has to line up is the bottom of them — the badge follows them
+          // instead of the top of the row it used to hang from.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            spacing: 12,
+            children: [
+              code,
+              Expanded(child: name),
+              badge,
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              Expanded(child: category),
+              Expanded(child: subCategory),
+              Expanded(child: quantity),
+            ],
+          ),
+        ],
       ],
     );
   }

@@ -13,7 +13,8 @@ elle-même l'inspecteur), avec un onglet **Versions** partagé à droite. Sur un
 (téléphone, petite tablette), les listes et leurs boutons d'ajout sont dans le panneau de gauche :
 une tablette l'ouvre avec le bouton du panneau de gauche de la barre d'outils, et un téléphone
 s'ouvre dessus, le ferme quand vous choisissez ou créez une fiche, et y revient avec ce bouton ou
-le bouton retour d'Android.
+le bouton retour d'Android. Une fiche s'y lit sur une seule colonne : la photo au-dessus des champs,
+et les cartes les unes sous les autres.
 
 ![Le mode Ressources et une fiche de personne](/img/screenshots/resources.png)
 

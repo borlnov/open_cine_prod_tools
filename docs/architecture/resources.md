@@ -372,6 +372,10 @@ them while no record of the active tab is chosen (`OcptResourcesState.isCentreEm
 creating one shows its sheet, and deleting it, or the system back, returns to them. A mode reached
 to reveal a record shows its sheet.
 
+A sheet is one column there: the person's and the element's photo sits above their fields, the cards
+of a line follow one another (`OcptResourcesCardRow`), and the permit status of a location and the
+name of an element take lines of their own. The role sheet needs none of it.
+
 ## The help
 
 The mode has help pages (the common mechanism is in `foundations.md`, "The help of a mode").
