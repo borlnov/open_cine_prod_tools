@@ -9,6 +9,7 @@ import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_media_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_notes_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_encoder.dart';
@@ -20,6 +21,8 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_se
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sound_only_take.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_tag_vocabulary.dart';
+import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
+import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_mic_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
@@ -37,6 +40,7 @@ Future<void> seedSchedule({
   required String cafeSetId,
   required Map<String, String> crewIds,
   required OcptProjectDatabase database,
+  required OcptElementsService elementsService,
   required String projectFilePath,
   required String harbourId,
   required String pierSetId,
@@ -192,6 +196,28 @@ Future<void> seedSchedule({
     logger: const SilentLogger(),
     deviceId: scheduleService.deviceId,
   );
+  // The camera bodies: the rented one goes back tonight, the two others are the crew's own.
+  Future<String> createBody(String name, OcptElementSourceKind sourceKind) => elementsService
+      .createElement(
+        database: database,
+        name: name,
+        category: OcptElementCategory.camera,
+        sourceKind: sourceKind,
+      )
+      .valueOrFail;
+  final rentedBodyId = await createBody("Alexa Mini LF", OcptElementSourceKind.rented);
+  final ownBodyId = await createBody("Sony FX6", OcptElementSourceKind.owned);
+  final spareBodyId = await createBody("Sony FX3", OcptElementSourceKind.owned);
+  final today = DateTime.now();
+  await elementsService
+      .updateElement(
+        database: database,
+        elementId: rentedBodyId,
+        returnDate: Value(DateTime(today.year, today.month, today.day)),
+        returnMinute: const Value(23 * 60 + 30),
+      )
+      .okOrFail;
+
   final shotOfTheDay = shotsByScene[0]![0];
   final takeIds = <String>[];
   for (final (verdict, durationMs) in [
@@ -208,10 +234,41 @@ Future<void> seedSchedule({
     if (takeIds.length == 1) {
       // A second camera joins from the first take, so every following take proposes it too.
       await mediaService.createCamera(database: database, takeId: takeId, label: "B").okOrFail;
+      final cameras = (await mediaService.loadMedia(database: database).valueOrFail).devices.where(
+        (device) => device.kind == OcptRecordingDeviceKind.camera,
+      );
+      for (final (camera, bodyId, lens) in [
+        (cameras.first, rentedBodyId, "35 mm"),
+        (cameras.last, ownBodyId, "85 mm"),
+      ]) {
+        await mediaService
+            .setCameraBody(
+              database: database,
+              takeId: takeId,
+              deviceId: camera.id,
+              elementId: bodyId,
+            )
+            .okOrFail;
+        await mediaService
+            .setLens(database: database, takeId: takeId, deviceId: camera.id, lens: lens)
+            .okOrFail;
+      }
     }
     if (takeIds.length == 3) {
+      // Camera B changed body before the third take: the first two keep the one they were shot on.
+      final devices = (await mediaService.loadMedia(database: database).valueOrFail).devices;
+      await mediaService
+          .setCameraBody(
+            database: database,
+            takeId: takeId,
+            deviceId: devices
+                .lastWhere((device) => device.kind == OcptRecordingDeviceKind.camera)
+                .id,
+            elementId: spareBodyId,
+          )
+          .okOrFail;
       // The magazine of camera A is full: the third take opens a new reel.
-      final cameraA = (await mediaService.loadMedia(database: database).valueOrFail).devices.first;
+      final cameraA = devices.first;
       await mediaService
           .startNewReel(database: database, takeId: takeId, deviceId: cameraA.id, reelLabel: "A002")
           .okOrFail;
