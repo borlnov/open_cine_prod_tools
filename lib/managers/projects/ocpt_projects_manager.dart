@@ -463,8 +463,9 @@ class OcptProjectsManager extends AbsWithLifeCycle
   /// Delete the copy of the project at [projectFilePath] from this device, and its place in the
   /// recent projects.
   ///
-  /// On a phone or a tablet the folder its `.ocpt` sits in goes with it: it lies in the app's own
-  /// documents directory, where a join or an import created it for the project alone. On a desktop
+  /// On a phone or a tablet the folder its `.ocpt` sits in goes with it when a join or an import
+  /// created it for the project alone; a project created on the device lies in
+  /// [newProjectsDirectory] itself, beside the others, which must stay. On a desktop
   /// the person chose that folder and may keep their own files in it, so only the project file and
   /// the files SQLite keeps beside it are deleted, and the folder only when nothing is left in it.
   ///
@@ -480,7 +481,8 @@ class OcptProjectsManager extends AbsWithLifeCycle
     }
 
     final directory = Directory(p.dirname(projectFilePath));
-    if (_platformManager.isMobile) {
+    if (_platformManager.isMobile &&
+        !p.equals(directory.path, (await newProjectsDirectory()).path)) {
       if (directory.existsSync()) {
         await directory.delete(recursive: true);
       }

@@ -24,7 +24,8 @@ void main() {
   /// Build and start the manager under test, standing for a phone when [isMobile].
   Future<void> startManager({required bool isMobile}) async {
     await manager.disposeLifeCycle();
-    manager = OcptProjectsManager(
+    manager = _TestProjectsManager(
+      directory: tempDir,
       propertiesManager: propertiesManager,
       appLanguageCode: () => "en",
       platformManager: _StubPlatformManager(isMobile: isMobile),
@@ -74,6 +75,18 @@ void main() {
       expect(tempDir.existsSync(), isTrue);
     },
   );
+
+  test("on a phone, a project lying beside the others takes none of them with it", () async {
+    await startManager(isMobile: true);
+    final path = p.join(tempDir.path, "Les Vagues.ocpt");
+    File(path).writeAsStringSync("project");
+    final other = File(p.join(tempDir.path, "Autre.ocpt"))..writeAsStringSync("other");
+
+    await manager.deleteProjectCopy(path);
+
+    expect(File(path).existsSync(), isFalse);
+    expect(other.existsSync(), isTrue);
+  });
 
   test("on a desktop, deletes the project files and keeps the person's own", () async {
     final folder = Directory(p.join(tempDir.path, "Les Vagues"))..createSync();
@@ -135,4 +148,23 @@ class _StubPlatformManager extends PlatformManager {
 
   /// Class constructor
   _StubPlatformManager({required this.isMobile});
+}
+
+/// A projects manager whose [newProjectsDirectory] is the [directory] the test gave, since asking
+/// the platform for its own needs the plugins a plain test run does not register.
+class _TestProjectsManager extends OcptProjectsManager {
+  /// The folder standing for the app's own documents directory.
+  final Directory directory;
+
+  /// Class constructor
+  _TestProjectsManager({
+    required this.directory,
+    super.propertiesManager,
+    super.appLanguageCode,
+    super.platformManager,
+  });
+
+  /// Answer with the directory the test gave.
+  @override
+  Future<Directory> newProjectsDirectory() async => directory;
 }
