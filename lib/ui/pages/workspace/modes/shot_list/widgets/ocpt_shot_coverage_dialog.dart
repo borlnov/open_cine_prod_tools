@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/models/ocpt_script_word_block.dart';
 import 'package:open_cine_prod_tools/models/ocpt_script_word_layout.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_coverage_range.dart';
 import 'package:open_cine_prod_tools/models/ocpt_specific_colors.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_preview_layout.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_coverage_anchor.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_fountain_line_display.dart';
@@ -36,12 +37,20 @@ const double _ocptOtherCoverageAlpha = 0.10;
 /// their two bands.
 const double _ocptWordVerticalPadding = 2;
 
+/// The space kept above and below the sequence on a phone, where the printed page's own margins
+/// are dropped, in logical pixels.
+const double _ocptCompactSheetVerticalPadding = 16;
+
 /// The colour of the dual-dialogue `^` a cue shows after its name when its speech is not set
 /// beside another: dimmed, and no click target, since it is no word.
 const Color _ocptDualMarkerColor = Colors.black38;
 
 /// The dialog a shot's scenario coverage is selected in: the sequence typeset on a simulated paper
 /// sheet, in Courier Prime at its true screenplay indents, every word clickable.
+///
+/// On a phone the dialog fills the screen, the sheet drops its printed margins, every indent and
+/// box width is scaled by `OcptEditorPreviewLayout.compactLayoutScale` and a dual dialogue is
+/// stacked, as the breakdown script does.
 ///
 /// The right dock only ever *shows* what a shot covers (`OcptShotCoverageSummary`); the selecting
 /// happens here, where there is room to read the sequence and to click comfortably. The
@@ -110,17 +119,10 @@ class OcptShotCoverageDialog extends StatelessWidget {
   /// Build the shot coverage dialog as a [Focus].
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final tr = Tr.of(context);
     final previewLayout = OcptEditorPreviewLayout(metrics: pageSetup.toMetrics());
     final media = MediaQuery.sizeOf(context);
-    final wordsCovered = tr.shotListCoverageWordsCovered(
-      layout.countCoveredWords(ownRanges),
-      _totalWordCount,
-    );
-    final rangesCount = tr.shotListCoverageRangesCount(
-      layout.rangesInReadingOrder(ownRanges).length,
-    );
+    final isPhone = ocptIsPhoneWidth(media.width);
+    final content = _buildContent(context, previewLayout: previewLayout, isPhone: isPhone);
 
     return Focus(
       // Nothing in the dialog otherwise requests focus (there is no text field to autofocus, as
@@ -140,114 +142,137 @@ class OcptShotCoverageDialog extends StatelessWidget {
         }
         return KeyEventResult.ignored;
       },
-      child: Dialog(
-        child: SizedBox(
-          width: previewLayout.pageWidth + 48,
-          height: media.height * 0.85,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: isPhone
+          ? Dialog.fullscreen(child: SafeArea(child: content))
+          : Dialog(
+              child: SizedBox(
+                width: previewLayout.pageWidth + 48,
+                height: media.height * 0.85,
+                child: content,
+              ),
+            ),
+    );
+  }
+
+  /// Build the dialog's header, sheet and footer, laid out for a phone when [isPhone].
+  Widget _buildContent(
+    BuildContext context, {
+    required OcptEditorPreviewLayout previewLayout,
+    required bool isPhone,
+  }) {
+    final theme = Theme.of(context);
+    final tr = Tr.of(context);
+    final wordsCovered = tr.shotListCoverageWordsCovered(
+      layout.countCoveredWords(ownRanges),
+      _totalWordCount,
+    );
+    final rangesCount = tr.shotListCoverageRangesCount(
+      layout.rangesInReadingOrder(ownRanges).length,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
+          child: Row(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            tr.shotListCoverageDialogTitle(shotCode),
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            sequenceHeading,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close, size: 18),
-                      tooltip: tr.shotListCoverageDialogCloseAction,
-                      onPressed: _cancelAnchorAndClose,
-                    ),
-                  ],
-                ),
-              ),
               Expanded(
-                child: ColoredBox(
-                  color: theme.extension<OcptSpecificColors>()!.previewBackdrop,
-                  child: GestureDetector(
-                    // A tap that lands on a word is claimed by that word's own, nested
-                    // `GestureDetector` first (hit-tested, and so added to the gesture arena,
-                    // before this one): this only ever sees a tap on the sheet's empty space.
-                    onTap: pendingAnchor == null ? null : onAnchorCancelled,
-                    behavior: HitTestBehavior.opaque,
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      child: Center(
-                        child: _OcptShotCoverageSheet(
-                          layout: layout,
-                          previewLayout: previewLayout,
-                          ownRanges: ownRanges,
-                          otherShotsRanges: otherShotsRanges,
-                          pendingAnchor: pendingAnchor,
-                          onWordTapped: onWordTapped,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      pendingAnchor == null
-                          ? tr.shotListCoverageHintNoAnchor
-                          : tr.shotListCoverageHintPendingAnchor,
+                      tr.shotListCoverageDialogTitle(shotCode),
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      sequenceHeading,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
-                        fontStyle: FontStyle.italic,
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            "$wordsCovered · $rangesCount",
-                            style: theme.textTheme.bodySmall,
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: onClearAll,
-                          child: Text(tr.shotListCoverageClearAllAction),
-                        ),
-                        const SizedBox(width: 8),
-                        FilledButton(
-                          onPressed: _cancelAnchorAndClose,
-                          child: Text(tr.shotListCoverageDialogCloseAction),
-                        ),
-                      ],
                     ),
                   ],
                 ),
               ),
+              IconButton(
+                icon: const Icon(Icons.close, size: 18),
+                tooltip: tr.shotListCoverageDialogCloseAction,
+                onPressed: _cancelAnchorAndClose,
+              ),
             ],
           ),
         ),
-      ),
+        Expanded(
+          child: ColoredBox(
+            color: theme.extension<OcptSpecificColors>()!.previewBackdrop,
+            child: GestureDetector(
+              // A tap that lands on a word is claimed by that word's own, nested
+              // `GestureDetector` first (hit-tested, and so added to the gesture arena,
+              // before this one): this only ever sees a tap on the sheet's empty space.
+              onTap: pendingAnchor == null ? null : onAnchorCancelled,
+              behavior: HitTestBehavior.opaque,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Center(
+                  child: _OcptShotCoverageSheet(
+                    layout: layout,
+                    previewLayout: previewLayout,
+                    isPhone: isPhone,
+                    ownRanges: ownRanges,
+                    otherShotsRanges: otherShotsRanges,
+                    pendingAnchor: pendingAnchor,
+                    onWordTapped: onWordTapped,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                pendingAnchor == null
+                    ? tr.shotListCoverageHintNoAnchor
+                    : tr.shotListCoverageHintPendingAnchor,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+              const SizedBox(height: 6),
+              if (isPhone) ...[
+                Text("$wordsCovered · $rangesCount", style: theme.textTheme.bodySmall),
+                Row(mainAxisAlignment: MainAxisAlignment.end, children: _buildActions(tr)),
+              ] else
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text("$wordsCovered · $rangesCount", style: theme.textTheme.bodySmall),
+                    ),
+                    ..._buildActions(tr),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
+
+  /// Get the footer's two actions.
+  List<Widget> _buildActions(Tr tr) => [
+    TextButton(onPressed: onClearAll, child: Text(tr.shotListCoverageClearAllAction)),
+    const SizedBox(width: 8),
+    FilledButton(
+      onPressed: _cancelAnchorAndClose,
+      child: Text(tr.shotListCoverageDialogCloseAction),
+    ),
+  ];
 
   /// Cancel [pendingAnchor], if one is pending, then close the dialog through
   /// `OcptRouterManager` — what the × close button and the footer's own close button both do.
@@ -281,10 +306,17 @@ class _OcptShotCoverageSheet extends StatelessWidget {
   /// Called with a clicked word's own scene-relative start/end offsets.
   final void Function(int wordStartOffset, int wordEndOffset) onWordTapped;
 
+  /// Whether the sheet is laid out for a phone.
+  final bool isPhone;
+
+  /// Get the multiplier every indent and box width is scaled by.
+  double get layoutScale => isPhone ? OcptEditorPreviewLayout.compactLayoutScale : 1;
+
   /// Class constructor
   const _OcptShotCoverageSheet({
     required this.layout,
     required this.previewLayout,
+    required this.isPhone,
     required this.ownRanges,
     required this.otherShotsRanges,
     required this.pendingAnchor,
@@ -305,16 +337,19 @@ class _OcptShotCoverageSheet extends StatelessWidget {
     borderRadius: BorderRadius.circular(3),
     clipBehavior: Clip.antiAlias,
     child: SizedBox(
-      width: previewLayout.pageWidth,
+      width: isPhone ? double.infinity : previewLayout.pageWidth,
       child: Padding(
-        padding: EdgeInsets.only(top: previewLayout.marginTop, bottom: previewLayout.marginBottom),
+        padding: EdgeInsets.only(
+          top: isPhone ? _ocptCompactSheetVerticalPadding : previewLayout.marginTop,
+          bottom: isPhone ? _ocptCompactSheetVerticalPadding : previewLayout.marginBottom,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final item in ocptScriptWordItemsOf(
               layout: layout,
               metrics: previewLayout.metrics,
-              allowSideBySide: true,
+              allowSideBySide: !isPhone,
             ))
               if (item.right == null)
                 _OcptShotCoverageSheetBlock(sheet: this, index: item.left.first)
@@ -486,9 +521,9 @@ class _OcptShotCoverageSheetBlock extends StatelessWidget {
       child: Align(
         alignment: Alignment.topLeft,
         child: Padding(
-          padding: EdgeInsets.only(left: previewLayout.indentOf(element)),
+          padding: EdgeInsets.only(left: previewLayout.indentOf(element) * sheet.layoutScale),
           child: SizedBox(
-            width: previewLayout.widthOf(element),
+            width: previewLayout.widthOf(element) * sheet.layoutScale,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

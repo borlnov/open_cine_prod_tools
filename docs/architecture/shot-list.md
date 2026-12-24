@@ -453,6 +453,13 @@ Two columns of `shots` (schema v7, payload format 5) record what a recording wit
   together without ever disagreeing about what a plan looks like. Both share the app's other PDF
   services' own `OcptCourierPrimeFontsLoader` — fourteen services in all now (`exports.md`).
 
+## The coverage dialog on a phone
+
+At a phone width the dialog is full screen (`Dialog.fullscreen` under a `SafeArea`) and sets the
+sheet as the breakdown script does: no printed margins, every indent and box width scaled by
+`OcptEditorPreviewLayout.compactLayoutScale`, a dual dialogue stacked, and the footer's counter on a
+line of its own above the two actions.
+
 ## Dual dialogue in the coverage dialog
 
 The coverage dialog and the shot inspector read the screenplay through `OcptScriptWordLayout`
