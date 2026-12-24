@@ -620,24 +620,44 @@ the persistence, the project versions, the sync-ready data model and the read-on
 
 - The workspace shell's own compact-width reductions, all width-keyed rather than platform-keyed:
   below `ocptCompactWidthBreakpoint` the two side docks present as edge drawers over a full-width
-  centre (`OcptWorkspaceShell`, in its `OcptWorkspaceDocksRow`) — summoned by the very same
-  toolbar dock toggles that open a persistent column above the breakpoint, dismissed by tapping
-  the scrim beside the open drawer (closing a drawer, by the scrim or by its toggle, also turns the
-  mode's own dock flag off, so that the mode's next opening of that dock is a change the shell sees
-  and the drawer opens again; a flag that is on with no drawer showing its side — a mode that
-  defaults a dock to open, or a window narrowed from wide — is turned off the same way once the
-  frame is built, and turned back on when the layout is wide again (a dock opened while the layout
-  is wide is a column and never a drawer, an open drawer is forgotten once the layout is wide, so
-  narrowing again repeats the same turn-off), unless a mode or the user opened or closed that dock
-  in between; a mode may answer through the shell's own by-width callbacks instead of its toggle,
-  and leave the dock closed when what it held cannot be shown), full-width on a phone
-  (`ocptIsPhoneWidth`) and, above that (a tablet in portrait), a resizable drawer opened to its
-  dock's own fraction and carrying the same `OcptWorkspaceDockDivider` a persistent column has on
-  its centre-facing edge, so its width is dragged by touch and reuses the very same
-  `OcptWorkspaceDockLayoutController` fraction the landscape columns do. That divider is a 1 px seam
-  carrying a small three-dot grip that reads as grabbable on a tablet where no hover cursor ever
-  appears; the right dock defaults to 0.40 of the row.
-- On a phone a drawer covers the whole centre, so the shell wraps the left panel there in an
+  centre (`OcptWorkspaceShell`, in its `OcptWorkspaceDocksRow`; on a phone the right one is a sheet,
+  see below) — summoned by the very same toolbar dock toggles that open a persistent column above
+  the breakpoint, dismissed by tapping the scrim beside the open drawer (closing a drawer, by the
+  scrim or by its toggle, also turns the mode's own dock flag off, so that the mode's next opening
+  of that dock is a change the shell sees and the drawer opens again; a flag that is on with no
+  drawer showing its side — a mode that defaults a dock to open, or a window narrowed from wide — is
+  turned off the same way once the frame is built, and turned back on when the layout is wide again
+  (a dock opened while the layout is wide is a column and never a drawer, an open drawer is
+  forgotten once the layout is wide, so narrowing again repeats the same turn-off), unless a mode or
+  the user opened or closed that dock in between; a mode may answer through the shell's own by-width
+  callbacks instead of its toggle, and leave the dock closed when what it held cannot be shown), the
+  left one full-width on a phone (`ocptIsPhoneWidth`) and, above that (a tablet in portrait), a
+  resizable drawer opened to its dock's own fraction and carrying the same
+  `OcptWorkspaceDockDivider` a persistent column has on its centre-facing edge, so its width is
+  dragged by touch and reuses the very same `OcptWorkspaceDockLayoutController` fraction the
+  landscape columns do. That divider is a 1 px seam carrying a small three-dot grip that reads as
+  grabbable on a tablet where no hover cursor ever appears; the right dock defaults to 0.40 of the
+  row.
+- On a phone the right panel is a **sheet** the shell draws itself, in the tree of the mode
+  (`OcptWorkspacePhoneSheet`, ADR 0044): the panel as it is, under a handle, anchored to the bottom
+  of the docks row, with rounded top corners, a shadow and no scrim. The same widget holds the
+  centre of the whole compact layout, so the centre keeps its state across the phone width. It
+  rests at half of the row or at the whole of it (`OcptWorkspaceSheetDetent`), chosen as it opens:
+  half when the mode opens the dock (a selection), whole from the toolbar toggle or from the help
+  that opens in the dock; an open sheet keeps its height when another entry is picked. The handle
+  and the tab strip (`OcptRightDockFrame` wraps it in `OcptSheetDragZone`) drag it: it follows the
+  finger, settles on the nearest height, a fling going to the next one in its direction, and it
+  closes well under half; scrolling its content never moves it. A tap on the handle toggles the two
+  heights. A text field of the sheet taking the focus raises it whole; a field out of it typed in
+  while the keyboard is up hides it, offstage, so it keeps its state. The centre takes the height a
+  half sheet leaves (`centreMinWidth` at least, the rest passing under) and is not laid out again
+  while the sheet is dragged or whole. Closing it goes through the shell's own closing of a drawer.
+  `Scaffold` hides the keyboard's inset from its body, so `OcptWorkspaceKeyboardMeter` measures it
+  above the page and `OcptWorkspaceKeyboardScope` tells it below; while it is up a phone leaves the
+  mode switcher and the status bar out. The sheet core (`OcptSheetCloser`, `OcptSheetDrag`,
+  `OcptSheetScope`, `OcptSheetDragZone`, `OcptSheetEntrance`, in `lib/ui/widgets/`) is shared with
+  the on-set mode's sheets.
+- On a phone a left drawer covers the whole centre, so the shell wraps the left panel there in an
   `OcptWorkspaceDrawerScope` (`lib/ui/pages/workspace/widgets/`): a panel view calls
   `OcptWorkspaceDrawerScope.entryPicked` once it has dispatched the event of a choice (a scene, a
   shot, a day, a record, or the creation of one), which closes the drawer and hides the dock the way
@@ -648,9 +668,10 @@ the persistence, the project versions, the sync-ready data model and the read-on
   frame, it opens again each time the centre empties (once the right drawer closes, when that one is
   open) and it closes when the centre fills by another way than a choice in it.
 - Below the compact width the system back closes one level before it leaves the project, through the
-  shell's own `PopScope`: the right drawer, then the left one; on a phone with `isLeftPanelFirst` the
-  list is the last level, so back returns to it from the centre and leaves from it. Above the
-  breakpoint it leaves at once. The toolbar's back button is a plain pop and always leaves.
+  shell's own `PopScope`: the right drawer or sheet, then the left drawer; on a phone with
+  `isLeftPanelFirst` the list is the last level, so back returns to it from the centre and leaves
+  from it. Above the breakpoint it leaves at once. The toolbar's back button is a plain pop and
+  always leaves.
 - The other reductions of a narrow shell: `OcptWorkspaceModeSwitcher` drops its seven labelled
   entries for an icon-only band, each keeping its label as its tooltip, once the row is narrower
   than its own labelled band

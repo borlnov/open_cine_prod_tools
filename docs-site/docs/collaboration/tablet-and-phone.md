@@ -32,15 +32,27 @@ touch screen than on a desktop.
 
 A phone's screen is too narrow for the same layout side by side, so the workspace switches to a
 **compact layout**: the side panels are no longer shown docked next to the centre but tucked away
-behind their own toolbar controls, opened one at a time over the content rather than beside it —
-on a phone, an opened panel fills the whole width. The toolbar also drops the project title and
-mode name, and on a phone it folds **Export**, the project settings and **Help** into its **⋮**
-menu. The screenplay mode in particular reflows its page to the narrower width rather than
-shrinking the whole layout down to an unreadable size. The mode switcher, the toolbar's essential
-controls and the [sync status and
+behind their own toolbar controls, opened one at a time over the content rather than beside it — on
+a phone, an opened left panel fills the whole width, and the right panel rises from the bottom as a
+sheet. The toolbar also drops the project title and mode name, and on a phone it folds **Export**,
+the project settings and **Help** into its **⋮** menu. The screenplay mode in particular reflows its
+page to the narrower width rather than shrinking the whole layout down to an unreadable size. The
+mode switcher, the toolbar's essential controls and the [sync status and
 presence](how-collaboration-works.md#the-sync-status-indicator) indicators all stay reachable.
 
-On a phone, a panel that covers the screen gets out of your way:
+On a phone, the right panel (inspector, versions, help) is a **sheet** at the bottom of the screen:
+
+- Selecting something in the centre opens it on the **lower half**, so what you selected stays in
+  view above; select something else and the sheet follows without moving. The panel button of the
+  toolbar, and **Help**, open it over the **whole** screen.
+- Drag its **handle** or its row of tabs to change its height, or tap the handle to go from half to
+  whole and back. Drag it well below the middle, or flick it down, to close it; scrolling inside it
+  does not move it.
+- Touching a text field of the sheet raises it over the whole screen. While you type somewhere else,
+  the sheet steps aside and comes back when the keyboard leaves.
+- While the keyboard is up, the mode switcher and the status bar are hidden to leave room.
+
+A panel that covers the screen also gets out of your way:
 
 - Choosing something in the left panel (a sequence, a shot, a shooting day, a record), or creating
   a record, a shot or a day from it, **closes the panel** and shows what you chose.

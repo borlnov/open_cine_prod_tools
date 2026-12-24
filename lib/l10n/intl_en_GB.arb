@@ -25563,7 +25563,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "scheduleHelpPeopleBody": "In a slot, under “{assign}”, add the crew, cast and guests already created in “{resources}”. The “{convocations}” tab of the right panel works out when each one arrives; “{alerts}” flags a person who is unavailable or booked twice at the same time.",
+  "scheduleHelpPeopleBody": "In a slot, under “{assign}”, add the crew, cast and guests already created in “{resources}”. The panel’s “{convocations}” tab works out when each one arrives; “{alerts}” flags a person who is unavailable or booked twice at the same time.",
   "@scheduleHelpPeopleBody": {
     "description": "Text of the fourth page of the schedule help; the placeholders are the label of the people section of a slot, the label of the resources mode and the labels of the two tabs of the right panel",
     "context": "Help of the schedule mode",
@@ -25633,7 +25633,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "budgetModeHelpFiguresBody": "A poste reads in three figures: what the quote plans, what is committed (promised, not yet settled) and what is paid (out of the account). Tap a poste in “{expenses}”: its figures open in the right panel.",
+  "budgetModeHelpFiguresBody": "A poste reads in three figures: what the quote plans, what is committed (promised, not yet settled) and what is paid (out of the account). Tap a poste in “{expenses}”: its figures open in the panel.",
   "@budgetModeHelpFiguresBody": {
     "description": "Text of the second page of the budget help; the placeholder is the label of the expenses view",
     "context": "Help of the budget mode",
