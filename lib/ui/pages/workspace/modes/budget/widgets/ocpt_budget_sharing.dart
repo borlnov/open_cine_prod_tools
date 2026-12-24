@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_budget_repayment_line.dar
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_share_split.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_shares.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_sharing_pot.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_add_button_clearance.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_sharing_distribution_column.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_sharing_left_column.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_sharing_metrics.dart';
@@ -195,6 +196,7 @@ class OcptBudgetSharing extends StatelessWidget {
               return OcptRevealScrollTarget(
                 builder: (context, controller) => SingleChildScrollView(
                   controller: controller,
+                  padding: EdgeInsets.only(bottom: ocptBudgetAddButtonClearanceOf(context)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [leftColumn, const SizedBox(height: 16), rightColumn],

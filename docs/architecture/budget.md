@@ -654,6 +654,11 @@ tables and the version codec pin on purpose.
   never disagree with the table over the same account. Tapping a card fires the same
   `onAccountSelected` callback tapping a row does. Above the breakpoint the two-pane table is
   unchanged.
+- **On a phone, every view leaves room for the floating `+`** (`ocptBudgetAddButtonClearanceOf`),
+  which otherwise covers the amounts at the bottom right. The dashboard and the sharing scroll as a
+  whole and add that room to the end of their scroll; the other views keep a foot in place (a total,
+  a creation row, a note), so the centre ends them higher. A preview draws no button and gets no
+  room.
 
 ## The resources tree folds the takings in
 

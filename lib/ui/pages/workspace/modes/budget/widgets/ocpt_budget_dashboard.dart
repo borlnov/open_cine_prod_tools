@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_budget_needs_resources_ba
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_totals.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_resource_group_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_tax_basis.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_add_button_clearance.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_detail_badge.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_empty_mode.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
@@ -182,6 +183,7 @@ class OcptBudgetDashboard extends StatelessWidget {
     }
 
     return ListView(
+      padding: EdgeInsets.only(bottom: ocptBudgetAddButtonClearanceOf(context)),
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),

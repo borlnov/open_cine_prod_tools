@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_bloc
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_wizard_flows.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_add_button_clearance.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_cash_journal_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_cost_tracking_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_dashboard_view.dart';
@@ -177,10 +178,22 @@ class OcptBudgetCentre extends StatelessWidget {
               },
             ),
           ),
-          const SizedBox(height: 24),
+          SizedBox(height: 24 + (newButton == null ? 0 : _pinnedFootClearanceOf(context))),
         ],
       ),
     );
+  }
+
+  /// Get the room left under the view shown for the floating add button, for a view whose foot
+  /// stays in place: the dashboard and the sharing scroll to their end and make that room there.
+  double _pinnedFootClearanceOf(BuildContext context) {
+    final isSharing =
+        state.view == OcptBudgetView.tools && state.toolsView == OcptBudgetToolsView.sharing;
+    if (state.view == OcptBudgetView.dashboard || isSharing) {
+      return 0;
+    }
+
+    return ocptBudgetAddButtonClearanceOf(context);
   }
 
   /// Get the header band's own trailing button, `+ Nouveau` — offered on all five routes, including
