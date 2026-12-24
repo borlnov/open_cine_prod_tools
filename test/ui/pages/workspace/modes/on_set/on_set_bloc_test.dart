@@ -112,6 +112,19 @@ void main() {
       expect(bloc.state.selectedDayId, second);
     });
 
+    test("a reload of the plan keeps the day followed, not the day to come", () async {
+      final shotIds = await harness.seedShots(1);
+      await harness.seedDayWithShots(DateTime(2099), shotIds);
+      final second = await harness.seedDayWithShots(DateTime(2099, 1, 2), shotIds);
+      final (bloc, _) = await buildLoaded();
+      bloc.add(OcptOnSetDaySelectedEvent(dayId: second));
+      await waitFor(bloc, (s) => s.selectedDayId == second);
+
+      expect(await bloc.reload(const {OcptOnSetReloadScope.plan}), isTrue);
+
+      expect(bloc.state.selectedDayId, second);
+    });
+
     test("a shot is consulted, and the live shot restored", () async {
       final shotIds = await harness.seedShots(2);
       await harness.seedDayWithShots(DateTime(2099), shotIds);
