@@ -112,6 +112,7 @@ class OcptBudgetExportBloc
               kind: OcptBudgetIoNoticeKind.fileExportSucceeded,
               path: outcome.savedPath,
               wasShared: outcome.wasShared,
+              wasSavedOnDevice: outcome.wasSavedOnDevice,
             ),
           ),
         );
@@ -174,6 +175,7 @@ class OcptBudgetExportBloc
               kind: OcptBudgetIoNoticeKind.fileExportSucceeded,
               path: outcome.savedPath,
               wasShared: outcome.wasShared,
+              wasSavedOnDevice: outcome.wasSavedOnDevice,
             ),
           ),
         );
@@ -237,6 +239,7 @@ class OcptBudgetExportBloc
                 kind: OcptBudgetIoNoticeKind.fileExportSucceeded,
                 path: outcome.savedPath,
                 wasShared: outcome.wasShared,
+                wasSavedOnDevice: outcome.wasSavedOnDevice,
               ),
             ),
           );
@@ -300,6 +303,7 @@ class OcptBudgetExportBloc
               kind: OcptBudgetIoNoticeKind.fileExportSucceeded,
               path: outcome.savedPath,
               wasShared: outcome.wasShared,
+              wasSavedOnDevice: outcome.wasSavedOnDevice,
             ),
           ),
         );

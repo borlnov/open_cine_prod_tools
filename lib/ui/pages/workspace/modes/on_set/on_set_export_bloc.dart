@@ -100,6 +100,7 @@ class OcptOnSetExportBloc
                     kind: OcptOnSetIoNoticeKind.scriptReportExportSucceeded,
                     path: outcome.savedPath,
                     wasShared: outcome.wasShared,
+                    wasSavedOnDevice: outcome.wasSavedOnDevice,
                   ),
           ),
         );

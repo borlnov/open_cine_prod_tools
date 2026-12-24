@@ -25,6 +25,7 @@ import 'package:open_cine_prod_tools/managers/export/services/ocpt_call_sheet_pd
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_contact_list_pdf_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_courier_prime_fonts_loader.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_day_out_of_days_pdf_service.dart';
+import 'package:open_cine_prod_tools/managers/export/services/ocpt_device_save_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_export_write_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_floor_plan_pdf_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_fountain_io_service.dart';
@@ -113,16 +114,16 @@ class OcptExportManagerBuilder extends AbsLifeCycleFactory<OcptExportManager> {
 /// [budgetCashJournalXlsxExportService] and [budgetFinancialReportPdfService], the "save
 /// as"/"choose a folder" location picking to [saveLocationService], and — on mobile, where
 /// `file_selector`'s `getSaveLocation`/`getDirectoryPath` have no Android or iOS implementation —
-/// the OS share sheet to [shareService] — the twenty-four services this manager owns.
+/// the OS share sheet to [shareService] — the twenty-five services this manager owns.
 ///
 /// Every write funnels through `OcptExportWriteService.writeToPickedLocation` (a single file) or
 /// `writeBytesInFolder` and its two callers (several files at once): on [PlatformManager.isMobile]
-/// each writes into a `path_provider` temporary directory and hands the result to [shareService]
-/// instead of showing the native dialog, which is why every export method below returns an
-/// [OcptExportOutcome] rather than a bare path — [OcptExportSaved] on desktop, [OcptExportShared]
-/// on mobile — and takes an optional `shareAnchor`, the tapped `Export` control's own screen `Rect`
-/// (`sharePositionOrigin` on an iPad/Mac popover; this manager sees no `BuildContext` to resolve
-/// one itself).
+/// each writes into a temporary directory and hands the result to [shareService] or, on Android
+/// when the person chooses so, to [deviceSaveService], which is why every export method below
+/// returns an [OcptExportOutcome] rather than a bare path — [OcptExportSaved] on desktop,
+/// [OcptExportShared] or [OcptExportSavedOnDevice] on mobile — and takes an optional
+/// `shareAnchor`, the tapped `Export` control's own screen `Rect` (`sharePositionOrigin` on an
+/// iPad/Mac popover; this manager sees no `BuildContext` to resolve one itself).
 class OcptExportManager extends AbsWithLifeCycle {
   /// The logger category linked to this manager.
   static const _loggerCategory = "export";
@@ -201,6 +202,9 @@ class OcptExportManager extends AbsWithLifeCycle {
   /// The service handing an export's bytes to the OS share sheet on mobile.
   final OcptShareService shareService;
 
+  /// The service saving files on an Android device, holding the question of where an export goes.
+  final OcptDeviceSaveService deviceSaveService;
+
   /// The logger this manager writes to, and the parent of every service's own.
   final LogsHelper _logger;
 
@@ -218,6 +222,7 @@ class OcptExportManager extends AbsWithLifeCycle {
     logger: _sub(_logger, 'export_write'),
     saveLocationService: saveLocationService,
     shareService: shareService,
+    deviceSaveService: deviceSaveService,
     platformManager: _platformManager,
   );
 
@@ -268,6 +273,10 @@ class OcptExportManager extends AbsWithLifeCycle {
        saveLocationService =
            saveLocationService ?? OcptSaveLocationService(logger: _sub(logger, 'save_location')),
        shareService = shareService ?? OcptShareService(logger: _sub(logger, 'share')),
+       deviceSaveService = OcptDeviceSaveService(
+         logger: _sub(logger, 'device_save'),
+         platformManager: platformManager ?? PlatformManager(),
+       ),
        fountainIoService = OcptFountainIoService(logger: _sub(logger, 'fountain_io')),
        scriptImportService = OcptScriptImportService(
          logger: _sub(logger, 'script_import'),
@@ -361,6 +370,7 @@ class OcptExportManager extends AbsWithLifeCycle {
     await super.initLifeCycle();
     await saveLocationService.initLifeCycle();
     await shareService.initLifeCycle();
+    await deviceSaveService.initLifeCycle();
     await _writer.initLifeCycle();
     await fountainIoService.initLifeCycle();
     await scriptImportService.initLifeCycle();
@@ -979,6 +989,7 @@ class OcptExportManager extends AbsWithLifeCycle {
     await scriptImportService.disposeLifeCycle();
     await fountainIoService.disposeLifeCycle();
     await _writer.disposeLifeCycle();
+    await deviceSaveService.disposeLifeCycle();
     await shareService.disposeLifeCycle();
     await saveLocationService.disposeLifeCycle();
 

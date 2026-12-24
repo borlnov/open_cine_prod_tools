@@ -61,8 +61,8 @@ abstract final class OcptScheduleExportOps {
     required OcptExportWriteService writer,
     required OcptCallSheetPdfService callSheetPdfService,
   }) async {
-    final folderPath = await writer.resolveCallSheetFolder(confirmButtonText: confirmButtonText);
-    if (folderPath == null) {
+    final folder = await writer.resolveCallSheetFolder(confirmButtonText: confirmButtonText);
+    if (folder == null) {
       return null;
     }
 
@@ -87,7 +87,7 @@ abstract final class OcptScheduleExportOps {
       );
 
       if (await writer.writeBytesInFolder(
-        folderPath: folderPath,
+        folderPath: folder.folderPath,
         fileName: fileName,
         bytes: bytes,
       )) {
@@ -98,7 +98,7 @@ abstract final class OcptScheduleExportOps {
     }
 
     return writer.finishCallSheetExport(
-      folderPath: folderPath,
+      folder: folder,
       written: written,
       failed: failed,
       shareAnchor: shareAnchor,
@@ -146,8 +146,8 @@ abstract final class OcptScheduleExportOps {
     required OcptExportWriteService writer,
     required OcptCallSheetPdfService callSheetPdfService,
   }) async {
-    final folderPath = await writer.resolveCallSheetFolder(confirmButtonText: confirmButtonText);
-    if (folderPath == null) {
+    final folder = await writer.resolveCallSheetFolder(confirmButtonText: confirmButtonText);
+    if (folder == null) {
       return null;
     }
 
@@ -187,7 +187,7 @@ abstract final class OcptScheduleExportOps {
         );
 
         if (await writer.writeBytesInFolder(
-          folderPath: folderPath,
+          folderPath: folder.folderPath,
           fileName: fileName,
           bytes: bytes,
         )) {
@@ -199,7 +199,7 @@ abstract final class OcptScheduleExportOps {
     }
 
     return writer.finishCallSheetExport(
-      folderPath: folderPath,
+      folder: folder,
       written: written,
       failed: failed,
       shareAnchor: shareAnchor,

@@ -20,10 +20,11 @@ import 'package:equatable/equatable.dart';
 /// silently dropped, so [isComplete] is the one place a caller asks "did every file make it"
 /// without having to compare the two lists' lengths by hand.
 ///
-/// [folderPath] is a temporary directory rather than one the user picked when [wasShared] is true:
-/// on mobile there is no "choose a folder" dialog to show at all (`file_selector`'s
-/// `getDirectoryPath` has no Android or iOS implementation), so every written file is instead
-/// handed to the OS share sheet together, in one gesture, once the run is done.
+/// [folderPath] is a temporary directory rather than one the user picked when [wasShared] or
+/// [wasSavedOnDevice] is true: on mobile there is no "choose a folder" dialog to write into
+/// (`file_selector`'s `getDirectoryPath` has no Android or iOS implementation), so every written
+/// file is instead handed to the OS share sheet together, or saved into a folder picked on an
+/// Android device, once the run is done.
 class OcptCallSheetExportResult extends Equatable {
   /// The folder every written file sits directly under.
   final String folderPath;
@@ -39,6 +40,10 @@ class OcptCallSheetExportResult extends Equatable {
   /// for the user to find — mobile's own outcome, `false` everywhere else.
   final bool wasShared;
 
+  /// Whether [writtenFileNames] were saved into a folder picked on the device, `false` everywhere
+  /// else.
+  final bool wasSavedOnDevice;
+
   /// Tell whether every file this run attempted was written successfully.
   bool get isComplete => failedFileNames.isEmpty;
 
@@ -48,6 +53,7 @@ class OcptCallSheetExportResult extends Equatable {
     required this.writtenFileNames,
     required this.failedFileNames,
     this.wasShared = false,
+    this.wasSavedOnDevice = false,
   });
 
   /// Get a string representation of the object, useful for debugging and logging.
@@ -55,9 +61,15 @@ class OcptCallSheetExportResult extends Equatable {
   String toString() =>
       "OcptCallSheetExportResult(folderPath: $folderPath, "
       "writtenCount: ${writtenFileNames.length}, failedCount: ${failedFileNames.length}, "
-      "wasShared: $wasShared)";
+      "wasShared: $wasShared, wasSavedOnDevice: $wasSavedOnDevice)";
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [folderPath, writtenFileNames, failedFileNames, wasShared];
+  List<Object?> get props => [
+    folderPath,
+    writtenFileNames,
+    failedFileNames,
+    wasShared,
+    wasSavedOnDevice,
+  ];
 }

@@ -103,6 +103,7 @@ class OcptResourcesExportBloc
                 kind: OcptResourcesIoNoticeKind.xlsxExportSucceeded,
                 path: outcome.savedPath,
                 wasShared: outcome.wasShared,
+                wasSavedOnDevice: outcome.wasSavedOnDevice,
               ),
             ),
           );
@@ -168,6 +169,7 @@ class OcptResourcesExportBloc
               kind: OcptResourcesIoNoticeKind.contactListExportSucceeded,
               path: outcome.savedPath,
               wasShared: outcome.wasShared,
+              wasSavedOnDevice: outcome.wasSavedOnDevice,
             ),
           ),
         );

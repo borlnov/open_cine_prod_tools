@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:act_platform_manager/act_platform_manager.dart';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_cine_prod_tools/managers/export/services/ocpt_device_save_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_export_write_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_save_location_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_share_service.dart';
@@ -62,6 +63,10 @@ void main() {
     logger: const SilentLogger(),
     saveLocationService: saveLocation ?? FakeSaveLocationService(),
     shareService: share ?? const OcptShareService(logger: SilentLogger()),
+    deviceSaveService: OcptDeviceSaveService(
+      logger: const SilentLogger(),
+      platformManager: _StubPlatformManager(isMobile: isMobile),
+    ),
     platformManager: _StubPlatformManager(isMobile: isMobile),
   );
 

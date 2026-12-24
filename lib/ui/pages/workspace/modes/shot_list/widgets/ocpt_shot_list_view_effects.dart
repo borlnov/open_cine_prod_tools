@@ -211,22 +211,30 @@ class OcptShotListViewEffects extends StatelessWidget {
 
     return switch (notice.kind) {
       OcptShotListIoNoticeKind.xlsxExportSucceeded =>
-        notice.wasShared
+        notice.wasSavedOnDevice
+            ? tr.exportSavedOnDeviceMessage
+            : notice.wasShared
             ? tr.exportSharedMessage
             : tr.shotListExportXlsxSuccessMessage(notice.path ?? ""),
       OcptShotListIoNoticeKind.xlsxExportFailed => tr.shotListExportXlsxError,
       OcptShotListIoNoticeKind.scenarioCoverageExportSucceeded =>
-        notice.wasShared
+        notice.wasSavedOnDevice
+            ? tr.exportSavedOnDeviceMessage
+            : notice.wasShared
             ? tr.exportSharedMessage
             : tr.shotListExportCoverageSuccessMessage(notice.path ?? ""),
       OcptShotListIoNoticeKind.scenarioCoverageExportFailed => tr.shotListExportCoverageError,
       OcptShotListIoNoticeKind.storyboardExportSucceeded =>
-        notice.wasShared
+        notice.wasSavedOnDevice
+            ? tr.exportSavedOnDeviceMessage
+            : notice.wasShared
             ? tr.exportSharedMessage
             : tr.shotListExportStoryboardSuccessMessage(notice.path ?? ""),
       OcptShotListIoNoticeKind.storyboardExportFailed => tr.shotListExportStoryboardError,
       OcptShotListIoNoticeKind.floorPlansExportSucceeded =>
-        notice.wasShared
+        notice.wasSavedOnDevice
+            ? tr.exportSavedOnDeviceMessage
+            : notice.wasShared
             ? tr.exportSharedMessage
             : tr.shotListExportFloorPlansSuccessMessage(notice.path ?? ""),
       OcptShotListIoNoticeKind.floorPlansExportFailed => tr.shotListExportFloorPlansError,

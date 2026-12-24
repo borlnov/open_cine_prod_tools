@@ -3,14 +3,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:io';
-import 'dart:ui';
 
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:act_platform_manager/act_platform_manager.dart';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
+import 'package:open_cine_prod_tools/managers/export/services/ocpt_device_save_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_save_location_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_share_service.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
@@ -20,6 +21,7 @@ import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dar
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_target.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_export_destination.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_share_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_package_events.dart';
@@ -89,8 +91,12 @@ class _StubPlatformManager extends PlatformManager {
   @override
   final bool isMobile;
 
+  /// Whether this double stands for Android.
+  @override
+  final bool isAndroid;
+
   /// Class constructor
-  _StubPlatformManager({required this.isMobile});
+  _StubPlatformManager({required this.isMobile, this.isAndroid = false});
 }
 
 /// A share service answering [temporaryDirectory] with the directory given at construction and
@@ -134,6 +140,8 @@ class _RecordingShareService extends OcptShareService {
 
 /// Run the tests of `MixinOcptProjectPackageBloc`.
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late OcptPropertiesManager propertiesManager;
   late OcptProjectsManager projectsManager;
   late Directory tempDir;
@@ -209,17 +217,23 @@ void main() {
     OcptSaveLocationService saveLocationService, {
     PlatformManager? platformManager,
     OcptShareService? shareService,
-  }) => OcptShotListBloc(
-    projectsManager: projectsManager,
-    propertiesManager: propertiesManager,
-    routerManager: _SilentRouterManager(),
-    exportManager: OcptExportManager(
+    Future<OcptExportDestination?> Function()? asker,
+  }) {
+    final exportManager = OcptExportManager(
       fileSelectorManager: FileSelectorManager(),
       saveLocationService: saveLocationService,
       platformManager: platformManager,
       shareService: shareService,
-    ),
-  );
+    );
+    exportManager.deviceSaveService.destinationAsker = asker;
+
+    return OcptShotListBloc(
+      projectsManager: projectsManager,
+      propertiesManager: propertiesManager,
+      routerManager: _SilentRouterManager(),
+      exportManager: exportManager,
+    );
+  }
 
   /// Builds a bloc through [buildBloc] and waits for its own initial read of the project to land,
   /// so nothing of the mode's is still in flight when a test's assertions — or its teardown —
@@ -228,11 +242,13 @@ void main() {
     OcptSaveLocationService saveLocationService, {
     PlatformManager? platformManager,
     OcptShareService? shareService,
+    Future<OcptExportDestination?> Function()? asker,
   }) async {
     final bloc = buildBloc(
       saveLocationService,
       platformManager: platformManager,
       shareService: shareService,
+      asker: asker,
     );
     await bloc.stream.firstWhere((state) => !state.isLoading).timeout(const Duration(seconds: 20));
     return bloc;
@@ -459,6 +475,79 @@ void main() {
       final state = await waitForState(bloc, (state) => state.projectPackageNotice != null);
 
       expect(state.projectPackageNotice?.kind, OcptProjectPackageNoticeKind.exportFailed);
+    });
+  });
+
+  group("on Android", () {
+    const channel = MethodChannel(OcptDeviceSaveService.channelName);
+    late List<String> savedSources;
+    late _RecordingShareService shareService;
+    late bool isSaved;
+
+    setUp(() {
+      savedSources = [];
+      isSaved = true;
+      shareService = _RecordingShareService(directory: tempDir, answer: OcptShareStatus.shared);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        (call) async {
+          final arguments = call.arguments as Map<Object?, Object?>;
+          savedSources.add(arguments["sourcePath"]! as String);
+          return isSaved;
+        },
+      );
+    });
+
+    tearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+
+    /// Build a bloc whose question is answered by [asker].
+    Future<OcptShotListBloc> buildAndroidBloc(Future<OcptExportDestination?> Function() asker) =>
+        buildLoadedBloc(
+          _RecordingSaveLocationService(answer: null),
+          platformManager: _StubPlatformManager(isMobile: true, isAndroid: true),
+          shareService: shareService,
+          asker: asker,
+        );
+
+    test("saving writes the package, saves it and removes the staged copy", () async {
+      final bloc = await buildAndroidBloc(() async => OcptExportDestination.save);
+
+      bloc.add(const OcptProjectPackageExportRequestedEvent(fileTypeLabel: "Project package"));
+      final state = await waitForState(bloc, (state) => state.projectPackageNotice != null);
+
+      expect(state.projectPackageNotice?.kind, OcptProjectPackageNoticeKind.exportSavedOnDevice);
+      expect(state.projectPackageNotice?.path, isNull);
+      expect(p.basename(savedSources.single), "My Movie.ocptz");
+      expect(File(savedSources.single).existsSync(), isFalse);
+      expect(shareService.shareCount, 0);
+    });
+
+    test("a cancelled picker says nothing", () async {
+      isSaved = false;
+      final bloc = await buildAndroidBloc(() async => OcptExportDestination.save);
+
+      bloc.add(const OcptProjectPackageExportRequestedEvent(fileTypeLabel: "Project package"));
+      await waitUntil(() => savedSources.isNotEmpty);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      expect(bloc.state.projectPackageNotice, isNull);
+    });
+
+    test("a dismissed question writes no package", () async {
+      var asked = false;
+      final bloc = await buildAndroidBloc(() async {
+        asked = true;
+        return null;
+      });
+
+      bloc.add(const OcptProjectPackageExportRequestedEvent(fileTypeLabel: "Project package"));
+      await waitUntil(() => asked);
+
+      expect(File(p.join(tempDir.path, "My Movie.ocptz")).existsSync(), isFalse);
+      expect(bloc.state.projectPackageNotice, isNull);
     });
   });
 }

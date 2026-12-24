@@ -36,6 +36,9 @@ class OcptScheduleIoNotice extends Equatable {
   /// `getDirectoryPath` having no Android or iOS implementation.
   final bool wasShared;
 
+  /// Whether the export was saved on the device, where there is no path to name.
+  final bool wasSavedOnDevice;
+
   /// Class constructor
   const OcptScheduleIoNotice({
     required this.kind,
@@ -44,9 +47,18 @@ class OcptScheduleIoNotice extends Equatable {
     this.writtenCount,
     this.failedCount,
     this.wasShared = false,
+    this.wasSavedOnDevice = false,
   });
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [kind, path, folderPath, writtenCount, failedCount, wasShared];
+  List<Object?> get props => [
+    kind,
+    path,
+    folderPath,
+    writtenCount,
+    failedCount,
+    wasShared,
+    wasSavedOnDevice,
+  ];
 }

@@ -23,6 +23,9 @@ enum OcptProjectPackageNoticeKind {
   /// carries no path.
   exportShared,
 
+  /// The package was saved on the device, where no path means anything to the person.
+  exportSavedOnDevice,
+
   /// A package was imported and its project is now open: the notice carries the folder the project
   /// file was written to.
   importedInto,

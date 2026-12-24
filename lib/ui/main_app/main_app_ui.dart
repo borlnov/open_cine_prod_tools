@@ -15,12 +15,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_config_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
+import 'package:open_cine_prod_tools/types/ocpt_export_destination.dart';
 import 'package:open_cine_prod_tools/ui/main_app/main_app_bloc.dart';
 import 'package:open_cine_prod_tools/ui/main_app/main_app_state.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_export_destination_sheet.dart';
 
 /// The extra factor the mobile UI is scaled up by, on top of `flutter_screenutil`'s own
 /// design-size scaling.
@@ -154,8 +157,16 @@ class _EdgeToEdgeShell extends StatefulWidget {
   State<_EdgeToEdgeShell> createState() => _EdgeToEdgeShellState();
 }
 
-/// State of [_EdgeToEdgeShell]: applies the orientation policy once its [MediaQuery] is available.
+/// State of [_EdgeToEdgeShell]: applies the orientation policy once its [MediaQuery] is available,
+/// and answers the export manager when it asks where an export goes.
 class _EdgeToEdgeShellState extends State<_EdgeToEdgeShell> {
+  /// Register the question of where an export goes.
+  @override
+  void initState() {
+    super.initState();
+    globalGetIt().get<OcptExportManager>().deviceSaveService.destinationAsker = _askDestination;
+  }
+
   /// Lock the orientation for the device class, now that [MediaQuery] is available.
   @override
   void didChangeDependencies() {
@@ -220,5 +231,21 @@ class _EdgeToEdgeShellState extends State<_EdgeToEdgeShell> {
               ],
       ),
     );
+  }
+
+  /// Show the sheet asking where an export goes, over whichever route is on top. Without a
+  /// navigator there is nobody to ask, so the export is shared.
+  Future<OcptExportDestination?> _askDestination() async {
+    final context = globalGetIt()
+        .get<OcptRouterManager>()
+        .router
+        .routerDelegate
+        .navigatorKey
+        .currentContext;
+    if (context == null) {
+      return OcptExportDestination.share;
+    }
+
+    return OcptExportDestinationSheet.show(context);
   }
 }

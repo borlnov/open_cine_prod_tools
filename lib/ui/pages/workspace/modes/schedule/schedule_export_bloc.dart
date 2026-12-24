@@ -115,6 +115,7 @@ class OcptScheduleExportBloc
               writtenCount: result.writtenFileNames.length,
               failedCount: result.failedFileNames.length,
               wasShared: result.wasShared,
+              wasSavedOnDevice: result.wasSavedOnDevice,
             ),
           ),
         );
@@ -173,6 +174,7 @@ class OcptScheduleExportBloc
               writtenCount: result.writtenFileNames.length,
               failedCount: result.failedFileNames.length,
               wasShared: result.wasShared,
+              wasSavedOnDevice: result.wasSavedOnDevice,
             ),
           ),
         );
@@ -243,6 +245,7 @@ class OcptScheduleExportBloc
               kind: OcptScheduleIoNoticeKind.fileExportSucceeded,
               path: outcome.savedPath,
               wasShared: outcome.wasShared,
+              wasSavedOnDevice: outcome.wasSavedOnDevice,
             ),
           ),
         );
@@ -304,6 +307,7 @@ class OcptScheduleExportBloc
                 kind: OcptScheduleIoNoticeKind.fileExportSucceeded,
                 path: outcome.savedPath,
                 wasShared: outcome.wasShared,
+                wasSavedOnDevice: outcome.wasSavedOnDevice,
               ),
             ),
           );
@@ -367,6 +371,7 @@ class OcptScheduleExportBloc
               kind: OcptScheduleIoNoticeKind.fileExportSucceeded,
               path: outcome.savedPath,
               wasShared: outcome.wasShared,
+              wasSavedOnDevice: outcome.wasSavedOnDevice,
             ),
           ),
         );
@@ -429,6 +434,7 @@ class OcptScheduleExportBloc
               kind: OcptScheduleIoNoticeKind.fileExportSucceeded,
               path: outcome.savedPath,
               wasShared: outcome.wasShared,
+              wasSavedOnDevice: outcome.wasSavedOnDevice,
             ),
           ),
         );
@@ -516,6 +522,7 @@ class OcptScheduleExportBloc
                 kind: OcptScheduleIoNoticeKind.fileExportSucceeded,
                 path: outcome.savedPath,
                 wasShared: outcome.wasShared,
+                wasSavedOnDevice: outcome.wasSavedOnDevice,
               ),
             ),
           );
