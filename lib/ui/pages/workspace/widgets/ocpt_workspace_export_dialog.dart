@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/models/ocpt_project_package_manifest.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_export_entry.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_export_pick.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_card_choice_dialog.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_popup_dialog.dart';
 
 /// The panel every production mode's toolbar `Export` button opens: the documents the active mode
 /// knows how to print, generic over that mode's own export enum [T], and under them the project
@@ -105,8 +106,8 @@ class OcptWorkspaceExportDialog<T> extends StatelessWidget {
     required String message,
     required List<OcptWorkspaceExportEntry<T>> entries,
     required bool isPreviewingVersion,
-  }) => showDialog<OcptWorkspaceExportPick<T>>(
-    context: context,
+  }) => ocptShowPopupDialog<OcptWorkspaceExportPick<T>>(
+    context,
     builder: (context) => OcptWorkspaceExportDialog<T>(
       title: title,
       message: message,

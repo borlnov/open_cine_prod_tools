@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_crew_position_search.dart
 import 'package:open_cine_prod_tools/types/ocpt_crew_department.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_crew_position_pick_result.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_popup_dialog.dart';
 
 /// The tallest [OcptCrewPositionPickerDialog]'s own scrollable list is ever drawn before it starts
 /// scrolling, in logical pixels — the catalogue's own thirteen departments still have to fit on one
@@ -72,8 +73,8 @@ class OcptCrewPositionPickerDialog extends StatefulWidget {
     List<OcptCrewPositionRef> promoted = const [],
     Set<OcptCrewPositionRef> excluded = const {},
     bool allowCustomLabel = false,
-  }) => showDialog<OcptCrewPositionPickResult>(
-    context: context,
+  }) => ocptShowPopupDialog<OcptCrewPositionPickResult>(
+    context,
     builder: (context) => OcptCrewPositionPickerDialog(
       promoted: promoted,
       excluded: excluded,
@@ -95,7 +96,7 @@ class _OcptCrewPositionPickerDialogState extends State<OcptCrewPositionPickerDia
     _searchController.addListener(_onQueryChanged);
   }
 
-  /// Build the crew position picker dialog as an [AlertDialog].
+  /// Build the crew position picker dialog as an [OcptPopupDialog].
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
@@ -118,7 +119,7 @@ class _OcptCrewPositionPickerDialogState extends State<OcptCrewPositionPickerDia
     }
     final hasResults = filteredPromoted.isNotEmpty || byDepartment.isNotEmpty;
 
-    return AlertDialog(
+    return OcptPopupDialog(
       title: Text(tr.resourcesCrewPositionPickerTitle),
       content: SizedBox(
         width: 420,
@@ -136,44 +137,46 @@ class _OcptCrewPositionPickerDialogState extends State<OcptCrewPositionPickerDia
               ),
             ),
             const SizedBox(height: 12),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: _ocptCrewPositionPickerMaxListHeight),
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (!hasResults)
-                      _OcptCrewPositionPickerHint(
-                        message: tr.resourcesCrewPositionPickerNoResultsHint,
-                      )
-                    else ...[
-                      if (filteredPromoted.isNotEmpty)
-                        _OcptCrewPositionPickerSection(
-                          heading: tr.resourcesCrewPositionPickerPromotedHeading,
-                          uppercase: false,
-                          children: [
-                            for (final ref in filteredPromoted)
-                              _OcptCrewPositionPickerRow(label: _labelOf(tr, ref), ref: ref),
-                          ],
-                        ),
-                      for (final department in OcptCrewDepartment.values)
-                        if (byDepartment[department] case final positions?)
+            Flexible(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: _ocptCrewPositionPickerMaxListHeight),
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (!hasResults)
+                        _OcptCrewPositionPickerHint(
+                          message: tr.resourcesCrewPositionPickerNoResultsHint,
+                        )
+                      else ...[
+                        if (filteredPromoted.isNotEmpty)
                           _OcptCrewPositionPickerSection(
-                            heading: ocptCrewDepartmentLabel(tr, department),
+                            heading: tr.resourcesCrewPositionPickerPromotedHeading,
+                            uppercase: false,
                             children: [
-                              for (final position in positions)
-                                _OcptCrewPositionPickerRow(
-                                  label: ocptCrewPositionLabel(tr, position.id),
-                                  ref: OcptCrewPositionRef(
-                                    positionId: position.id,
-                                    customLabel: "",
-                                  ),
-                                ),
+                              for (final ref in filteredPromoted)
+                                _OcptCrewPositionPickerRow(label: _labelOf(tr, ref), ref: ref),
                             ],
                           ),
+                        for (final department in OcptCrewDepartment.values)
+                          if (byDepartment[department] case final positions?)
+                            _OcptCrewPositionPickerSection(
+                              heading: ocptCrewDepartmentLabel(tr, department),
+                              children: [
+                                for (final position in positions)
+                                  _OcptCrewPositionPickerRow(
+                                    label: ocptCrewPositionLabel(tr, position.id),
+                                    ref: OcptCrewPositionRef(
+                                      positionId: position.id,
+                                      customLabel: "",
+                                    ),
+                                  ),
+                              ],
+                            ),
+                      ],
+                      if (widget.allowCustomLabel) const _OcptCrewPositionPickerCustomRow(),
                     ],
-                    if (widget.allowCustomLabel) const _OcptCrewPositionPickerCustomRow(),
-                  ],
+                  ),
                 ),
               ),
             ),
