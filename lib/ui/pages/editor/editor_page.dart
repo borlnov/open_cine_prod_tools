@@ -419,7 +419,9 @@ class _EditorViewState extends State<_EditorView> {
                                 tooltip: Tr.of(context).editorToggleSyntaxGuideTooltip,
                               ),
                             ],
-                            OcptEditorModeToggle(mode: state.mode, onPressed: _toggleMode),
+                            // A phone has the styled editor only: there is nothing to switch to.
+                            if (!_isPhoneWidth)
+                              OcptEditorModeToggle(mode: state.mode, onPressed: _toggleMode),
                           ],
                     modeLabel: Tr.of(context).workspaceModeLabelScreenplay,
                     onExportRequested: (anchor) =>
@@ -665,6 +667,12 @@ class _EditorViewState extends State<_EditorView> {
 
   /// Send the mode toggle request (toolbar button or Ctrl+Shift+M).
   void _toggleMode() {
+    // A phone shows the styled editor whatever the stored mode is, which a switch made there would
+    // change for the wider windows unseen.
+    if (_isPhoneWidth) {
+      return;
+    }
+
     context.read<OcptEditorBloc>().add(const OcptEditorModeToggledEvent());
   }
 
