@@ -261,6 +261,9 @@ OcptElement _buildElement({
   String? ownerPersonId,
   String? broughtByPersonId,
   List<OcptSceneElementLink> sceneLinks = const [],
+  OcptElementSourceKind sourceKind = OcptElementSourceKind.owned,
+  DateTime? returnDate,
+  int? returnMinute,
 }) => OcptElement(
   status: OcptElementStatus.toFind,
   id: id,
@@ -269,7 +272,7 @@ OcptElement _buildElement({
   name: name,
   code: "",
   quantity: "",
-  sourceKind: OcptElementSourceKind.owned,
+  sourceKind: sourceKind,
   ownerPersonId: ownerPersonId,
   ownerNotes: "",
   broughtByPersonId: broughtByPersonId,
@@ -277,8 +280,8 @@ OcptElement _buildElement({
   isSecured: isSecured,
   isReadyForShoot: isReadyForShoot,
   isReturned: isReturned,
-  returnDate: null,
-  returnMinute: null,
+  returnDate: returnDate,
+  returnMinute: returnMinute,
   cost: cost,
   purposeNotes: "",
   notes: "",
@@ -561,6 +564,44 @@ void main() {
       expect(windows, contains("Mon, Tue"));
       expect(windows, contains("No noise after 22:00"));
       expect(windows, contains("Every day"));
+    });
+
+    test("writes when a rented element goes back, and nothing for an owned one", () {
+      final bytes = service
+          .generate(
+            snapshot: OcptResourcesSnapshot.build(
+              people: const [],
+              roles: const [],
+              locations: const [],
+              elements: [
+                _buildElement(
+                  id: "e1",
+                  sourceKind: OcptElementSourceKind.rented,
+                  returnDate: DateTime(2026, 3, 12),
+                ),
+                _buildElement(
+                  id: "e2",
+                  sourceKind: OcptElementSourceKind.borrowed,
+                  returnDate: DateTime(2026, 3, 12),
+                  returnMinute: 18 * 60 + 30,
+                ),
+                _buildElement(id: "e3", returnDate: DateTime(2026, 3, 12)),
+              ],
+              candidatesByRoleId: const {},
+              scenes: const [],
+            ),
+            labels: _buildLabels(),
+          )
+          .value!;
+
+      final rows = _rowsOf(bytes, _elementsSheetName);
+      final column = OcptElementsXlsxColumn.returnDue.index;
+      expect(_cellAt(rows[1], column), const DateCellValue(year: 2026, month: 3, day: 12));
+      expect(
+        _cellAt(rows[2], column),
+        const DateTimeCellValue(year: 2026, month: 3, day: 12, hour: 18, minute: 30).toString(),
+      );
+      expect(_cellAt(rows[3], column), isNull);
     });
 
     test("writes an element's tracking flags, cost and scene links", () {

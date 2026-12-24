@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/models/ocpt_element.dart';
 import 'package:open_cine_prod_tools/models/ocpt_resources_xlsx_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_scene_ref.dart';
 import 'package:open_cine_prod_tools/models/ocpt_specific_colors.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_element_return.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_scene_set_suggestion.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_weekday_mask.dart';
 import 'package:open_cine_prod_tools/types/ocpt_crew_department.dart';
@@ -308,6 +309,34 @@ Color ocptElementTrackingColor(BuildContext context, OcptElement element) {
   return ocptWarningColor(context);
 }
 
+/// Get the words saying [element] goes back today or is overdue at [now], or null when it is
+/// neither: what takes the place of its tracking state in the elements list.
+/// [materialLocalizations] writes the hour.
+String? ocptElementReturnMarkLabel(
+  Tr tr,
+  MaterialLocalizations materialLocalizations,
+  OcptElement element,
+  DateTime now,
+) {
+  final minute = element.returnMinute;
+
+  return switch (ocptElementReturnStateOf(element, now)) {
+    OcptElementReturnState.none || OcptElementReturnState.later => null,
+    OcptElementReturnState.today when minute == null => tr.resourcesElementReturnToday,
+    OcptElementReturnState.today => tr.resourcesElementReturnBy(
+      materialLocalizations.formatTimeOfDay(TimeOfDay(hour: minute! ~/ 60, minute: minute % 60)),
+    ),
+    OcptElementReturnState.overdue => tr.resourcesElementReturnOverdue,
+  };
+}
+
+/// Get the colour [ocptElementReturnMarkLabel]'s answer is painted with: the warning colour on the
+/// day, the error colour once overdue.
+Color ocptElementReturnMarkColor(BuildContext context, OcptElement element, DateTime now) =>
+    ocptElementReturnStateOf(element, now) == OcptElementReturnState.overdue
+    ? Theme.of(context).colorScheme.error
+    : ocptWarningColor(context);
+
 /// Tell how [scene] reads wherever the resources mode names one outside the screenplay — on a set's
 /// chips, on an element's own scene rows, and in the pickers adding either: its number, then the
 /// place its heading names.
@@ -434,6 +463,7 @@ String ocptElementsXlsxColumnLabel(
   OcptElementsXlsxColumn.secured => tr.resourcesXlsxColumnSecured,
   OcptElementsXlsxColumn.ready => tr.resourcesXlsxColumnReady,
   OcptElementsXlsxColumn.returned => tr.resourcesXlsxColumnReturned,
+  OcptElementsXlsxColumn.returnDue => tr.resourcesXlsxColumnReturnDue,
   OcptElementsXlsxColumn.trackingStatus => tr.resourcesXlsxColumnTrackingStatus,
   OcptElementsXlsxColumn.cost => tr.resourcesXlsxColumnCost(currencyCode),
   OcptElementsXlsxColumn.scenes => tr.resourcesXlsxColumnScenes,

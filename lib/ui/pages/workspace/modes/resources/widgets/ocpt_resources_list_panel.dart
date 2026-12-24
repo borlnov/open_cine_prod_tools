@@ -21,6 +21,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_tab_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_roles_list.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_minute_clock.dart';
 
 /// The separator joining the roles tab header's two counts, `N roles · M cast`.
 const _rolesHeaderStatsSeparator = " · ";
@@ -120,6 +121,9 @@ class OcptResourcesListPanel extends StatelessWidget {
   /// may not be used — no button is rendered at all then.
   final ValueChanged<OcptElementCategory>? onAddElementRequested;
 
+  /// Asks what time it is, for what the elements tab says goes back today or is overdue.
+  final DateTime Function() clock;
+
   /// Class constructor
   const OcptResourcesListPanel({
     super.key,
@@ -146,6 +150,7 @@ class OcptResourcesListPanel extends StatelessWidget {
     required this.onAddRoleRequested,
     required this.onAddLocationRequested,
     required this.onAddElementRequested,
+    this.clock = DateTime.now,
   });
 
   /// Build the resources list panel as a [Column].
@@ -204,12 +209,21 @@ class OcptResourcesListPanel extends StatelessWidget {
                   ),
                 )
               else if (isElementsTab)
-                Text(
-                  tr.resourcesStatsElements(
-                    ocptFilteredElementsOf(elements: elements, query: searchQuery, tr: tr).length,
-                  ),
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                OcptMinuteClock(
+                  clock: clock,
+                  builder: (context, now) => Text(
+                    tr.resourcesStatsElements(
+                      ocptFilteredElementsOf(
+                        elements: elements,
+                        query: searchQuery,
+                        tr: tr,
+                        materialLocalizations: MaterialLocalizations.of(context),
+                        now: now,
+                      ).length,
+                    ),
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
             ],
@@ -395,6 +409,7 @@ class _Body extends StatelessWidget {
       selectedElementId: panel.selectedElementId,
       searchQuery: panel.searchQuery,
       onElementSelected: panel.onElementSelected,
+      clock: panel.clock,
     );
   }
 }

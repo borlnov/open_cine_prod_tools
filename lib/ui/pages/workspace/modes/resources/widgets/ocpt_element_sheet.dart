@@ -8,12 +8,14 @@ import 'package:open_cine_prod_tools/models/ocpt_element.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/ocpt_role.dart';
 import 'package:open_cine_prod_tools/models/ocpt_scene_ref.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_camera_body_use.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_tracking_flag.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_header.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_on_set_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_scenes_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_sourcing_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_tracking_card.dart';
@@ -26,7 +28,8 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_delete_action.dart';
 /// The resources mode's centre, once an element is selected: the whole element sheet, a single
 /// scrolling column edited in place — the header (code, name, tracking badge, category,
 /// sub-category, quantity), a two-column grid pairing where it comes from with how far along it is,
-/// the full-width scenes card, the read-only card naming the roles concerned, the "why it is
+/// the read-only `On set` card of a camera body that has recorded something, the full-width scenes
+/// card, the read-only card naming the roles concerned, the "why it is
 /// needed" and notes card, and `Delete this element` at the very bottom.
 ///
 /// It is `OcptPersonSheet`'s, `OcptRoleSheet`'s and `OcptLocationSheet`'s sibling and follows the
@@ -57,6 +60,10 @@ class OcptElementSheet extends StatelessWidget {
 
   /// The person who brings it to set, or null while nobody does.
   final OcptPerson? bringer;
+
+  /// What this element has done on set as the body of a camera, or null when it has nothing to
+  /// say. Read for an element of the camera category only.
+  final OcptCameraBodyUse? cameraBodyUse;
 
   /// The whole address book, offered by the owner and bringer pickers.
   final List<OcptPerson> people;
@@ -103,6 +110,9 @@ class OcptElementSheet extends StatelessWidget {
 
   /// Called with the tracking flag ticked or unticked and what it now holds.
   final void Function(OcptElementTrackingFlag flag, {required bool value}) onTrackingFlagChanged;
+
+  /// Called with the day and the time the element now goes back.
+  final void Function(DateTime? date, int? minute) onReturnChanged;
 
   /// Called with a scene's id when the scenes card's picker adds it.
   final ValueChanged<String> onSceneAssigned;
@@ -155,6 +165,7 @@ class OcptElementSheet extends StatelessWidget {
     required this.roles,
     required this.scenes,
     required this.currencyCode,
+    this.cameraBodyUse,
     this.isReadOnly = false,
     required this.fieldValueOf,
     required this.onFieldChanged,
@@ -165,6 +176,7 @@ class OcptElementSheet extends StatelessWidget {
     required this.onOwnerChanged,
     required this.onBringerChanged,
     required this.onTrackingFlagChanged,
+    required this.onReturnChanged,
     required this.onSceneAssigned,
     required this.onLinkUpdated,
     required this.onLinkRemoved,
@@ -222,10 +234,16 @@ class OcptElementSheet extends StatelessWidget {
                   fieldValueOf: fieldValueOf,
                   onFieldChanged: isReadOnly ? null : onFieldChanged,
                   onTrackingFlagChanged: isReadOnly ? null : onTrackingFlagChanged,
+                  onReturnChanged: isReadOnly ? null : onReturnChanged,
                 ),
               ),
             ],
           ),
+          if (element.category == OcptElementCategory.camera)
+            if (cameraBodyUse case final use?) ...[
+              const SizedBox(height: 12),
+              OcptElementSheetOnSetCard(use: use),
+            ],
           const SizedBox(height: 12),
           OcptElementSheetScenesCard(
             sceneLinks: element.sceneLinks,

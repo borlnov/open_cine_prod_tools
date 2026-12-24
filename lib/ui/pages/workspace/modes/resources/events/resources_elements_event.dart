@@ -173,6 +173,29 @@ class OcptResourcesElementBringerChangedEvent extends OcptResourcesElementsEvent
   List<Object?> get props => [...super.props, elementId, personId];
 }
 
+/// Say when a rented or borrowed element goes back, or clear it.
+class OcptResourcesElementReturnChangedEvent extends OcptResourcesElementsEvent {
+  /// The id of the element whose return changes.
+  final String elementId;
+
+  /// The day it goes back, or null to clear the return.
+  final DateTime? date;
+
+  /// The time it goes back, in minutes since midnight, or null for no particular time.
+  final int? minute;
+
+  /// Class constructor
+  const OcptResourcesElementReturnChangedEvent({
+    required this.elementId,
+    required this.date,
+    required this.minute,
+  });
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, elementId, date, minute];
+}
+
 /// Set one of element [elementId]'s three tracking flags, written immediately.
 ///
 /// One event for the three of them rather than three events differing only in their name: they are

@@ -7,12 +7,15 @@ import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_element.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_editable_field.dart';
+import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_tracking_flag.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_return_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_field.dart';
 
 /// "Tracking": the three boxes both reference spreadsheets tick about an element, in the order the
-/// shoot goes through them, and where the thing waits until then.
+/// shoot goes through them, when a rented or borrowed one goes back, and where the thing waits
+/// until then.
 ///
 /// The three are shown as one column of ticks rather than as a single "status" picker because they
 /// are **not** exclusive: an item can be secured and returned without ever having been marked
@@ -37,6 +40,10 @@ class OcptElementSheetTrackingCard extends StatelessWidget {
   /// changed.
   final void Function(OcptElementTrackingFlag flag, {required bool value})? onTrackingFlagChanged;
 
+  /// Called with the day and the time the element now goes back, or null while they may not be
+  /// changed.
+  final void Function(DateTime? date, int? minute)? onReturnChanged;
+
   /// Class constructor
   const OcptElementSheetTrackingCard({
     super.key,
@@ -44,6 +51,7 @@ class OcptElementSheetTrackingCard extends StatelessWidget {
     required this.fieldValueOf,
     required this.onFieldChanged,
     required this.onTrackingFlagChanged,
+    required this.onReturnChanged,
   });
 
   /// Build the element sheet tracking card as an [OcptResourcesSheetCard].
@@ -75,6 +83,16 @@ class OcptElementSheetTrackingCard extends StatelessWidget {
             value: element.isReturned,
             onTrackingFlagChanged: onTrackingFlagChanged,
           ),
+          if (element.sourceKind == OcptElementSourceKind.rented ||
+              element.sourceKind == OcptElementSourceKind.borrowed) ...[
+            const SizedBox(height: 8),
+            OcptElementSheetReturnField(
+              elementId: element.id,
+              date: element.returnDate,
+              minute: element.returnMinute,
+              onChanged: onReturnChanged,
+            ),
+          ],
           const SizedBox(height: 8),
           OcptResourcesSheetField(
             ownerId: element.id,

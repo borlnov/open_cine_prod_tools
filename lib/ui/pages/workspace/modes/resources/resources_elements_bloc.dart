@@ -44,9 +44,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resource
 /// [OcptResourcesBloc.defaultFieldEditDebounce] after the last keystroke, on a timer of its own;
 /// the mode flushes them ahead of anything that needs the database to be up to date.
 ///
-/// An element's category, provenance, owner, bringer, tracking flags, photo, scene links and role
-/// links are written the moment they change. The role links are written here although the role
-/// sheet is where they are added: the row is a link onto an element, written by
+/// An element's category, provenance, owner, bringer, tracking flags, return, photo, scene links
+/// and role links are written the moment they change. The role links are written here although the
+/// role sheet is where they are added: the row is a link onto an element, written by
 /// `OcptElementsService`, and the sheets only ever read it back. Referencing a file is a native
 /// dialog and a path, with no bytes to read: see [_pickFilePath].
 ///
@@ -94,6 +94,7 @@ class OcptResourcesElementsBloc
     on<OcptResourcesElementOwnerChangedEvent>(_onElementOwnerChanged);
     on<OcptResourcesElementBringerChangedEvent>(_onElementBringerChanged);
     on<OcptResourcesElementTrackingFlagChangedEvent>(_onElementTrackingFlagChanged);
+    on<OcptResourcesElementReturnChangedEvent>(_onElementReturnChanged);
     on<OcptResourcesSceneAssignedToElementEvent>(_onSceneAssignedToElement);
     on<OcptResourcesSceneElementUpdatedEvent>(_onSceneElementUpdated);
     on<OcptResourcesSceneElementRemovedEvent>(_onSceneElementRemoved);
@@ -482,6 +483,24 @@ class OcptResourcesElementsBloc
       isReturned: event.flag == OcptElementTrackingFlag.returned
           ? Value(event.value)
           : const Value.absent(),
+    ),
+  );
+
+  /// Write when element `event.elementId` goes back, both columns at once, immediately. No day
+  /// means no time either.
+  Future<void> _onElementReturnChanged(
+    OcptResourcesElementReturnChangedEvent event,
+    Emitter<OcptResourcesElementsState> emitter,
+  ) => _writeCatalogueChange(
+    editBases: _basesOfElement(event.elementId, {
+      'returnDate': (element) => element.returnDate?.millisecondsSinceEpoch,
+      'returnMinute': (element) => element.returnMinute,
+    }),
+    action: (project) => _elementsService.updateElement(
+      database: project.database,
+      elementId: event.elementId,
+      returnDate: Value(event.date),
+      returnMinute: Value(event.date == null ? null : event.minute),
     ),
   );
 

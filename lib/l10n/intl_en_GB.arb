@@ -25875,5 +25875,122 @@
   "barcodeScannerCameraError": "The camera could not be started. Enter the details by hand instead.",
   "@barcodeScannerCameraError": {
     "description": "QR scanner message when the camera fails"
+  },
+  "resourcesElementReturnDateLabel": "To return by",
+  "@resourcesElementReturnDateLabel": {
+    "description": "Label of the day a rented or borrowed element goes back",
+    "context": "Resources mode, element sheet and list",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesElementReturnTimeLabel": "Time",
+  "@resourcesElementReturnTimeLabel": {
+    "description": "Label of the time a rented or borrowed element goes back",
+    "context": "Resources mode, element sheet and list",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesElementClearReturnAction": "Clear the return date",
+  "@resourcesElementClearReturnAction": {
+    "description": "Tooltip of the button clearing when an element goes back",
+    "context": "Resources mode, element sheet and list",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesElementReturnBy": "Return by {time}",
+  "@resourcesElementReturnBy": {
+    "description": "Mark of an element that goes back today at a given time",
+    "context": "Resources mode, element sheet and list",
+    "type": "text",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesElementReturnToday": "Return today",
+  "@resourcesElementReturnToday": {
+    "description": "Mark of an element that goes back today with no particular time",
+    "context": "Resources mode, element sheet and list",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesElementReturnOverdue": "Return overdue",
+  "@resourcesElementReturnOverdue": {
+    "description": "Mark of an element whose time to go back has passed",
+    "context": "Resources mode, element sheet and list",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesElementOnSetCardTitle": "On set",
+  "@resourcesElementOnSetCardTitle": {
+    "description": "Title of the card saying what a camera body has done on set",
+    "context": "Resources mode, element sheet and list",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesElementInService": "In service: camera {cameras}",
+  "@resourcesElementInService": {
+    "description": "Line naming the cameras an element is the body of",
+    "context": "Resources mode, element sheet and list",
+    "type": "text",
+    "placeholders": {
+      "cameras": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesElementReels": "Reels: {reels}",
+  "@resourcesElementReels": {
+    "description": "Line naming the reels a camera body recorded",
+    "context": "Resources mode, element sheet and list",
+    "type": "text",
+    "placeholders": {
+      "reels": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesXlsxColumnReturnDue": "To return by",
+  "@resourcesXlsxColumnReturnDue": {
+    "description": "Header of the column saying when an element goes back",
+    "context": "Exported resources workbook",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesHelpReturnsTitle": "Gear to give back",
+  "@resourcesHelpReturnsTitle": {
+    "description": "Title of the help page on rented and borrowed elements",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesHelpReturnsBody": "On the sheet of a rented or borrowed element, “{field}” takes the day it goes back, and the time if there is one. The {elements} list says so on that day, then in red once it is overdue. The sheet of a camera body that has recorded takes also lists its reels, and the camera it is in service on.",
+  "@resourcesHelpReturnsBody": {
+    "description": "Body of the help page on rented and borrowed elements",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "elements": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesHelpSampleCamera": "Camera body",
+  "@resourcesHelpSampleCamera": {
+    "description": "Name of the sample camera of a help drawing",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesHelpSampleMonitor": "Monitor",
+  "@resourcesHelpSampleMonitor": {
+    "description": "Name of the second sample element of a help drawing",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
   }
 }

@@ -3401,5 +3401,19 @@
   "barcodeScannerWaitingPermission": "En attente de l'accès à la caméra…",
   "barcodeScannerPermissionDenied": "L'application n'a pas accès à la caméra. Autorisez-la pour scanner un QR code, ou saisissez les informations à la main.",
   "barcodeScannerAskPermissionAction": "Autoriser la caméra",
-  "barcodeScannerCameraError": "Impossible de démarrer la caméra. Saisissez les informations à la main."
+  "barcodeScannerCameraError": "Impossible de démarrer la caméra. Saisissez les informations à la main.",
+  "resourcesElementReturnDateLabel": "À rendre le",
+  "resourcesElementReturnTimeLabel": "Heure",
+  "resourcesElementClearReturnAction": "Effacer la date de retour",
+  "resourcesElementReturnBy": "À rendre {time}",
+  "resourcesElementReturnToday": "À rendre aujourd'hui",
+  "resourcesElementReturnOverdue": "Retour dépassé",
+  "resourcesElementOnSetCardTitle": "Au plateau",
+  "resourcesElementInService": "En service : caméra {cameras}",
+  "resourcesElementReels": "Reels : {reels}",
+  "resourcesXlsxColumnReturnDue": "À rendre le",
+  "resourcesHelpReturnsTitle": "Le matériel à rendre",
+  "resourcesHelpReturnsBody": "Sur la fiche d’un élément loué ou emprunté, « {field} » note le jour où il doit repartir, et l’heure s’il y en a une. La liste {elements} le signale ce jour-là, puis en rouge une fois le retour dépassé. La fiche d’un boîtier qui a tourné liste aussi ses reels, et la caméra sur laquelle il est en service.",
+  "resourcesHelpSampleCamera": "Boîtier caméra",
+  "resourcesHelpSampleMonitor": "Moniteur"
 }

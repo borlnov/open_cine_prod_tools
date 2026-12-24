@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/models/ocpt_role.dart';
 import 'package:open_cine_prod_tools/models/ocpt_set.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_weekday_mask.dart';
 import 'package:open_cine_prod_tools/types/ocpt_day_part_slot.dart';
+import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_elements_xlsx_column.dart';
 import 'package:open_cine_prod_tools/types/ocpt_locations_xlsx_column.dart';
 import 'package:open_cine_prod_tools/types/ocpt_people_xlsx_column.dart';
@@ -453,6 +454,7 @@ class OcptResourcesXlsxExportService extends AbsOcptService {
     OcptElementsXlsxColumn.secured => BoolCellValue(element.isSecured),
     OcptElementsXlsxColumn.ready => BoolCellValue(element.isReadyForShoot),
     OcptElementsXlsxColumn.returned => BoolCellValue(element.isReturned),
+    OcptElementsXlsxColumn.returnDue => _returnDueCellOf(element),
     OcptElementsXlsxColumn.trackingStatus => _textOrNull(labels.elementTrackingLabelOf(element)),
     OcptElementsXlsxColumn.cost => switch (element.cost) {
       final cents? => DoubleCellValue(cents / 100),
@@ -464,6 +466,30 @@ class OcptResourcesXlsxExportService extends AbsOcptService {
     OcptElementsXlsxColumn.purposeNotes => _textOrNull(element.purposeNotes),
     OcptElementsXlsxColumn.notes => _textOrNull(element.notes),
   };
+
+  /// Get the cell saying when [element] goes back: a date, or a date and a time when one is said.
+  /// Null while it is neither rented nor borrowed, or no day is said.
+  CellValue? _returnDueCellOf(OcptElement element) {
+    final date = element.returnDate;
+    final isLent =
+        element.sourceKind == OcptElementSourceKind.rented ||
+        element.sourceKind == OcptElementSourceKind.borrowed;
+    if (date == null || !isLent) {
+      return null;
+    }
+
+    final minute = element.returnMinute;
+
+    return minute == null
+        ? DateCellValue.fromDateTime(date)
+        : DateTimeCellValue(
+            year: date.year,
+            month: date.month,
+            day: date.day,
+            hour: minute ~/ 60,
+            minute: minute % 60,
+          );
+  }
 
   /// Get the text [element]'s scene links read as in one cell: each scene's own label, with its
   /// quantity and notes for that scene alone in parentheses when either is given, joined into the

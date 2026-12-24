@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_tab.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_help_cast_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_help_lists_drawing.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_help_returns_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_help_role_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_help_unavailable_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_framed.dart';
@@ -21,8 +22,9 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.da
 bool ocptResourcesCanOpenHelp({required bool isReadOnly, required bool hasRevealRequest}) =>
     !isReadOnly && !hasRevealRequest;
 
-/// Make the four pages of the help of the resources mode: the four lists, the roles that come from
-/// the screenplay, choosing an actor among the candidates, and the unavailabilities.
+/// Make the five pages of the help of the resources mode: the four lists, the roles that come from
+/// the screenplay, choosing an actor among the candidates, the unavailabilities, and the gear to
+/// give back.
 ///
 /// [context] is the context of the dialog, whose width is the one of the window: it says whether
 /// the mode is laid out compactly, where the lists are in a panel closed at first.
@@ -61,6 +63,14 @@ List<OcptModeHelpPage> ocptResourcesHelpPagesOf(BuildContext context) {
       drawing: const OcptModeHelpFramed(child: OcptResourcesHelpUnavailableDrawing()),
       title: tr.resourcesHelpUnavailableTitle,
       body: tr.resourcesHelpUnavailableBody(tr.resourcesAddUnavailabilityAction),
+    ),
+    OcptModeHelpPage(
+      drawing: const OcptModeHelpFramed(child: OcptResourcesHelpReturnsDrawing()),
+      title: tr.resourcesHelpReturnsTitle,
+      body: tr.resourcesHelpReturnsBody(
+        tr.resourcesElementReturnDateLabel,
+        ocptResourcesTabLabel(tr, OcptResourcesTab.elements),
+      ),
     ),
   ];
 }

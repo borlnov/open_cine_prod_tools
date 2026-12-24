@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
@@ -15,6 +16,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_element.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_camera_body_use.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
@@ -566,6 +568,98 @@ void main() {
     });
   });
 
+  group("the return of an element", () {
+    test("is written on the one element named, and cleared whole", () async {
+      final bloc = buildBloc();
+      final elementsBloc = buildElements(bloc);
+      await waitForState(bloc, (state) => !state.isLoading);
+      final first = await createElement(bloc, elementsBloc);
+      final second = await createElement(bloc, elementsBloc);
+
+      elementsBloc.add(
+        OcptResourcesElementReturnChangedEvent(
+          elementId: first,
+          date: DateTime(2026, 3, 12),
+          minute: 18 * 60,
+        ),
+      );
+      await waitForState(
+        bloc,
+        (state) => state.elements.any((element) => element.returnMinute != null),
+      );
+
+      var elements = {for (final element in await readElements()) element.id: element};
+      expect(elements[first]!.returnDate, DateTime(2026, 3, 12));
+      expect(elements[first]!.returnMinute, 18 * 60);
+      expect(elements[second]!.returnDate, isNull);
+      expect(elements[second]!.returnMinute, isNull);
+
+      elementsBloc.add(
+        OcptResourcesElementReturnChangedEvent(elementId: first, date: null, minute: 18 * 60),
+      );
+      await waitForState(
+        bloc,
+        (state) => state.elements.every((element) => element.returnDate == null),
+      );
+
+      elements = {for (final element in await readElements()) element.id: element};
+      expect(elements[first]!.returnDate, isNull);
+      expect(elements[first]!.returnMinute, isNull);
+
+      await closeAll(elementsBloc, bloc);
+    });
+  });
+
+  group("the camera body of the snapshot", () {
+    test("reads the cameras and reels the on-set data names for an element", () async {
+      final bloc = buildBloc();
+      final elementsBloc = buildElements(bloc);
+      await waitForState(bloc, (state) => !state.isLoading);
+      final elementId = await createElement(
+        bloc,
+        elementsBloc,
+        category: OcptElementCategory.camera,
+      );
+      final project = projectsManager.currentProject!;
+      final database = project.database;
+      await database
+          .into(database.ocptShotsTable)
+          .insert(
+            OcptShotsTableCompanion.insert(
+              id: "shot-1",
+              screenplayId: project.primaryScreenplayId,
+              position: 0,
+              isMos: const Value(true),
+            ),
+          );
+      final dayId = await projectsManager.scheduleService
+          .createDay(database: database, date: DateTime(2026, 8, 10))
+          .valueOrFail;
+      final takeId = await projectsManager.onSetService
+          .createTake(database: database, shotId: "shot-1", shootingDayId: dayId)
+          .valueOrFail;
+      final media = projectsManager.onSetMediaService;
+      final camera = (await media.loadMedia(database: database).valueOrFail).devices.single.id;
+      await media
+          .setCameraBody(database: database, takeId: takeId, deviceId: camera, elementId: elementId)
+          .okOrFail;
+
+      await bloc.reload({OcptResourcesReloadScope.snapshot});
+
+      expect(
+        bloc.state.snapshot!.cameraBodyUses[elementId],
+        const OcptCameraBodyUse(cameraLabels: ["A"], reelLabels: ["A001"]),
+      );
+
+      await projectsManager.onSetService.deleteTake(database: database, takeId: takeId).okOrFail;
+      await bloc.reload({OcptResourcesReloadScope.snapshot});
+
+      expect(bloc.state.snapshot!.cameraBodyUses, isEmpty);
+
+      await closeAll(elementsBloc, bloc);
+    });
+  });
+
   group("the events of the elements bloc", () {
     String nameOf(OcptResourcesElementsEvent event) => switch (event) {
       OcptResourcesElementCreationRequestedEvent() => "creation",
@@ -576,6 +670,7 @@ void main() {
       OcptResourcesElementOwnerChangedEvent() => "owner",
       OcptResourcesElementBringerChangedEvent() => "bringer",
       OcptResourcesElementTrackingFlagChangedEvent() => "tracking flag",
+      OcptResourcesElementReturnChangedEvent() => "return",
       OcptResourcesSceneAssignedToElementEvent() => "scene assigned",
       OcptResourcesSceneElementUpdatedEvent() => "scene link updated",
       OcptResourcesSceneElementRemovedEvent() => "scene link removed",
@@ -618,6 +713,7 @@ void main() {
           flag: OcptElementTrackingFlag.secured,
           value: true,
         ),
+        const OcptResourcesElementReturnChangedEvent(elementId: "e", date: null, minute: null),
         const OcptResourcesSceneAssignedToElementEvent(sceneId: "c", elementId: "e"),
         const OcptResourcesSceneElementUpdatedEvent(id: "i", quantity: "", notes: ""),
         const OcptResourcesSceneElementRemovedEvent(id: "i"),
@@ -630,7 +726,7 @@ void main() {
       ];
       expect(
         events.map(nameOf).toSet(),
-        hasLength(17),
+        hasLength(18),
         reason: 'one event per name of the hierarchy',
       );
 

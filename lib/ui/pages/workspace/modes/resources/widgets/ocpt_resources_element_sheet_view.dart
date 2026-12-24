@@ -65,6 +65,7 @@ class OcptResourcesElementSheetView extends StatelessWidget {
         roles: state.roles,
         scenes: state.scenes,
         currencyCode: state.currencyCode,
+        cameraBodyUse: state.snapshot?.cameraBodyUses[selectedElement.id],
         isReadOnly: state.isPreviewingVersion,
         fieldValueOf: (field) => _elementFieldValueOf(elementsState, selectedElement, field),
         onPhotoPickRequested: () => elementsBloc.add(
@@ -108,6 +109,13 @@ class OcptResourcesElementSheetView extends StatelessWidget {
             elementId: selectedElement.id,
             flag: flag,
             value: value,
+          ),
+        ),
+        onReturnChanged: (date, minute) => elementsBloc.add(
+          OcptResourcesElementReturnChangedEvent(
+            elementId: selectedElement.id,
+            date: date,
+            minute: minute,
           ),
         ),
         onSceneAssigned: (sceneId) => elementsBloc.add(
