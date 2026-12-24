@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:drift/drift.dart' hide isNull;
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
@@ -30,6 +32,7 @@ void main() {
     String name, {
     OcptElementCategory category = OcptElementCategory.camera,
     DateTime? returnDate,
+    int? returnMinute,
   }) async {
     final id = await harness.projectsManager.elementsService
         .createElement(
@@ -41,7 +44,12 @@ void main() {
         .valueOrFail;
     if (returnDate != null) {
       await harness.projectsManager.elementsService
-          .updateElement(database: harness.database, elementId: id, returnDate: Value(returnDate))
+          .updateElement(
+            database: harness.database,
+            elementId: id,
+            returnDate: Value(returnDate),
+            returnMinute: Value(returnMinute),
+          )
           .okOrFail;
     }
 
@@ -55,6 +63,7 @@ void main() {
     OcptOnSetRole role = OcptOnSetRole.cinematographer,
     String? body,
     bool isPreviewed = false,
+    Size size = const Size(390, 844),
   }) async {
     await harness.propertiesManager.onSetRole.store(role);
     final shotIds = await harness.seedShots(1);
@@ -80,7 +89,7 @@ void main() {
           .maybeValueOrFail;
       await tester.runAsync(() => harness.projectsManager.previewVersion(version!.id));
     }
-    await harness.mount(tester);
+    await harness.mount(tester, size: size);
   }
 
   /// Get the names listed by the dialog, from the top.
@@ -188,9 +197,46 @@ void main() {
 
     expect(find.text(tr.onSetProdReturnTitle), findsOneWidget);
     expect(find.text('Crane'), findsOneWidget);
-    expect(find.text(' · ${tr.onSetStripBodyReturnOverdue}'), findsOneWidget);
+    final yesterday = DateTime(today.year, today.month, today.day - 1);
+    expect(
+      find.text(
+        ' · ${DateFormat.MMMd('en_GB').format(yesterday)} · ${tr.onSetStripBodyReturnOverdue}',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Alexa'), findsOneWidget);
     expect(find.text('Later'), findsNothing);
+  });
+
+  testWidgets('keeps a return readable on a narrow screen with large text', (tester) async {
+    final today = DateTime.now();
+    final date = DateTime(today.year, today.month, today.day - 1);
+    await seedElement(
+      'Arri Alexa Mini LF with its full accessory set',
+      returnDate: date,
+      returnMinute: 18 * 60,
+    );
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    // The toolbar above the body has its own width to answer for: only what the body raises counts.
+    final errors = <String>[];
+    final previousOnError = FlutterError.onError;
+    FlutterError.onError = (details) => errors.add(details.toString());
+    final ending = find.text(
+      ' · ${DateFormat.MMMd('en_GB').format(date)} · 18:00 · return overdue',
+    );
+    try {
+      await open(tester, role: OcptOnSetRole.production, size: const Size(360, 844));
+    } finally {
+      FlutterError.onError = previousOnError;
+    }
+    await tester.ensureVisible(ending);
+    await tester.pumpAndSettle();
+
+    expect(errors.where((error) => error.contains('ocpt_on_set_production_body')), isEmpty);
+    expect(tester.getRect(ending).left, greaterThanOrEqualTo(0));
+    expect(tester.getRect(ending).right, lessThanOrEqualTo(360));
+    expect(tester.renderObject<RenderParagraph>(ending).didExceedMaxLines, isFalse);
   });
 
   testWidgets('has no section of returns while nothing has to go back', (tester) async {

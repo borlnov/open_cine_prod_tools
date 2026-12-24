@@ -26082,7 +26082,7 @@
       }
     }
   },
-  "onSetProdReturnTitle": "To return today",
+  "onSetProdReturnTitle": "To return",
   "@onSetProdReturnTitle": {
     "description": "Heading of the rented or borrowed elements that go back today or are overdue",
     "context": "Body of the on-set mode",

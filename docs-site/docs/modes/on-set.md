@@ -137,7 +137,7 @@ which holds one card per **camera** and per **recorder**.
   proposed there and nothing is written until you save. **Microphones…** lists those of a recorder
   by kind (**Boom**, **Lavalier (radio)**, **Plant**, **Other**), a lavalier naming the character
   who wears it.
-- **Body** says which camera body a camera is, among the **Image** elements of the Resources that
+- **Body** says which camera body a camera is, among the **Camera** elements of the Resources that
   are not returned: those already used on a take come first, each with its code and, if it has one,
   its return. Pick **No body**, or type a **New body** to add it to the Resources as an owned one;
   a name that already exists mounts that element. The choice applies to this take and carries on to
@@ -244,8 +244,9 @@ Each role has its own body under the shot banner, driven by the same takes:
   notes, the state of the cards, **Sound only of the day**, with the folder, the file number and the
   microphones of each recorder under its row.
 - **Production / unit** — the next meal, the next move and where it leads, the expected wrap,
-  **N shots shot out of M** and the shots **to complete**, **To return today** (the rented or
-  borrowed gear that goes back today or is overdue, when there is some), then what the following
+  **N shots shot out of M** and the shots **to complete**, **To return** (the rented or
+  borrowed gear that goes back today or is overdue, with the day it was due when that was before
+  today, when there is some), then what the following
   sequences ask of production, catering and vehicles.
 - **Costume, hair and make-up (HMC)** and **Set, props and effects** — two segments, **To
   prepare** and **Continuity**: the elements of the breakdown for the sequence being shot (listed

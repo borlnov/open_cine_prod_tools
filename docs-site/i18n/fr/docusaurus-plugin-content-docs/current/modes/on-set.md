@@ -261,9 +261,9 @@ Chaque rôle a son propre corps sous la bannière du plan, alimenté par les mê
   l'état des cartes, **Sons seuls du jour**, avec le dossier, le numéro de fichier et les micros
   de chaque enregistreur sous sa ligne.
 - **Production / régie** — le prochain repas, le prochain déplacement et où il mène, la fin
-  prévue, **N plans tournés sur M** et les plans **à compléter**, **À rendre aujourd'hui** (le
-  matériel loué ou emprunté qui repart aujourd'hui ou dont le retour est dépassé, quand il y en a),
-  puis ce que les séquences
+  prévue, **N plans tournés sur M** et les plans **à compléter**, **À rendre** (le matériel
+  loué ou emprunté qui repart aujourd'hui ou dont le retour est dépassé, avec le jour prévu quand
+  il est antérieur à aujourd'hui, quand il y en a), puis ce que les séquences
   suivantes demandent à la production, à l'intendance et aux véhicules.
 - **HMC** et **Décor / accessoires / effets** — deux segments, **À préparer** et **Raccords** :
   les éléments du dépouillement pour la séquence en cours (en tête, marquée **En cours**) et les

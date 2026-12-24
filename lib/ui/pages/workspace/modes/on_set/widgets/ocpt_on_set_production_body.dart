@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
@@ -167,8 +168,9 @@ class _OcptOnSetProductionLine extends StatelessWidget {
   );
 }
 
-/// A line of what has to go back: its name, cut when it is too long, then its hour when it has one,
-/// in red with the words saying it is overdue once it is.
+/// A line of what has to go back: its name, cut when it is too long, then the day it was due when
+/// that was before today, its hour when it has one, and in red the words saying it is overdue once
+/// it is. What follows the name goes to the next line when the row has no room for both.
 class _OcptOnSetProductionReturn extends StatelessWidget {
   /// The element.
   final OcptElement element;
@@ -187,13 +189,17 @@ class _OcptOnSetProductionReturn extends StatelessWidget {
     final minute = element.returnMinute;
     final isOverdue = ocptElementReturnStateOf(element, now) == OcptElementReturnState.overdue;
     final style = TextStyle(color: isOverdue ? theme.colorScheme.error : null);
+    final date = element.returnDate;
+    final isFromEarlierDay = date != null && date.isBefore(DateTime(now.year, now.month, now.day));
     final ending = [
+      if (isFromEarlierDay)
+        DateFormat.MMMd(Localizations.localeOf(context).toString()).format(date),
       if (minute != null) ocptFormatDayMinute(minute),
       if (isOverdue) Tr.of(context).onSetStripBodyReturnOverdue,
     ];
 
-    return SizedBox(
-      height: metrics.medium,
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: metrics.medium),
       child: Row(
         children: [
           Icon(
@@ -201,10 +207,14 @@ class _OcptOnSetProductionReturn extends StatelessWidget {
             color: isOverdue ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant,
           ),
           SizedBox(width: metrics.gap),
-          Flexible(
-            child: Text(element.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+          Expanded(
+            child: Wrap(
+              children: [
+                Text(element.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+                if (ending.isNotEmpty) Text(' · ${ending.join(' · ')}', style: style),
+              ],
+            ),
           ),
-          if (ending.isNotEmpty) Text(' · ${ending.join(' · ')}', maxLines: 1, style: style),
         ],
       ),
     );

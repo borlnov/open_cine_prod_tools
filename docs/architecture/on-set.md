@@ -485,7 +485,7 @@ are rows) and 0043 (files travel through the relay as blobs).
   | `OcptOnSetTagsChoiceSelectedEvent`, `…TypedEvent`, `…AnsweredEvent` | ensure + the tag |
   | `OcptOnSetMediaSheetOpenedEvent` | opens the sheet (with the trade it is scoped to), writes nothing |
   | `OcptOnSetMediaSheetScopeWidenedEvent` | widens a scoped sheet to every device, writes nothing |
-  | `OcptOnSetMediaNumberSteppedEvent`, `…NumberTypedEvent`, `…VerificationToggledEvent`, `…VerdictSelectedEvent`, `…LensSetEvent`, `…CameraAddedEvent`, `…CameraCreatedEvent`, `…RemovedFromTakeEvent`, `…NewReelStartedEvent`, `…RecorderAddedEvent`, `…RecorderCreatedEvent`, `…NumberingSetEvent`, `…TakeSoundSetEvent` | ensure + write (`OcptOnSetMediaBloc._write`) |
+  | `OcptOnSetMediaNumberSteppedEvent`, `…NumberTypedEvent`, `…VerificationToggledEvent`, `…VerdictSelectedEvent`, `…LensSetEvent`, `…CameraBodySetEvent`, `…CameraBodyCreatedEvent`, `…CameraAddedEvent`, `…CameraCreatedEvent`, `…RemovedFromTakeEvent`, `…NewReelStartedEvent`, `…RecorderAddedEvent`, `…RecorderCreatedEvent`, `…NumberingSetEvent`, `…TakeSoundSetEvent` | ensure + write (`OcptOnSetMediaBloc._write`) |
   | `OcptOnSetMediaDeviceRenamedEvent`, `…InputSavedEvent`, `…InputRemovedEvent` (no take of their own) | ensure + write when the sheet open is the pending take's |
   | `OcptOnSetMediaShiftAnsweredEvent`, `…VerificationUndoneEvent` | about lines that exist, so a take that exists |
   | `OcptOnSetCardsChangeRequestedEvent` (opens), `…CardChangedEvent` (writes) | opens writes nothing; the change of card ensures + writes |
@@ -851,8 +851,9 @@ when the push at once stops working and never because the machine was slow.
   change nothing about the file numbers. On the control the name is cut when too long, and is
   followed by `return 18:00` or `return today` (amber), `return overdue` (red), or `returned`
   (amber) for an element marked returned that the camera still carries, following the clock
-  (`OcptMinuteClock`). `To return today` in the production body lists `ocptElementsToReturn`, every
-  category together, one row per element with its hour, red once overdue.
+  (`OcptMinuteClock`). `To return` in the production body lists `ocptElementsToReturn`, every
+  category together, one row per element with its hour, and its day when that was before today,
+  red once overdue; the ending goes under a name the row has no room to hold beside it.
 - **The bottom bar** holds `Takes` (the log), the central gesture and `Next up`. The gesture is
   `Start` while the first take is not saved, then `+ Take n`, unless another shot is looked at
   (`Live`, or `Shoot 2/3` with no shot being shot) or the shot is validated and a next one exists
@@ -915,7 +916,7 @@ when the push at once stops working and never because the machine was slow.
     a column of 56 high rows: the next meal, the next move with the location it leads to, the
     expected wrap, "n shots shot out of m" and, when some shot is flagged to be completed, "n
     shots to complete", both opening the `nextUp` sheet (which marks a shot to complete with the
-    orange dot of the banner), then `To return today` when something rented or borrowed goes back
+    orange dot of the banner), then `To return` when something rented or borrowed goes back
     today or is overdue, then what the following sequences ask of production, catering and
     vehicles. A row whose data does not exist is absent. The costume / hair / make-up body
     (`OcptOnSetHairMakeUpBody`) and the set and props body (`OcptOnSetSetPropsBody`) have two 48
@@ -1025,11 +1026,13 @@ notes; the first gesture saves the take, and pressing a lit verdict clears it); 
 day, the role and the text size. The pages follow the role, through `OcptOnSetHelpKind`
 (`lib/types/`, an exhaustive switch on the role): the script supervisor (timer, verdict buttons,
 circled), the director (verdict marks and circled, no verdict button, no start button), the devices
-(the cinematographer and sound: the opinion buttons of their own device) and the trades (production,
+(the cinematographer and sound: the opinion buttons of their own device and the equipment line under
+them, `OcptOnSetDeviceStrip`) and the trades (production,
 hair-make-up-costume, set-and-props: no verdict, the one gesture of their big button). The first
 page says that a tap in `Next up` only shows a shot and names `Make it the current shot` only for
 the roles that `ocptOnSetRoleDesignates` allows; the third page names the big button of the role
-(`ocptOnSetCentralGestureOf`). `on_set_mode_help_roles_test.dart` ties each claim to what the
+(`ocptOnSetCentralGestureOf`). Production's second page adds a sentence on the rented or borrowed
+gear listed under `To return`. `on_set_mode_help_roles_test.dart` ties each claim to what the
 mounted mode offers, role by role. The drawings are the mode's real widgets (`OcptOnSetShotBanner`,
 `OcptOnSetVerdictRow`, `OcptOnSetBottomBar`, `OcptOnSetHead` (the banner and the big gesture),
 `OcptOnSetBarAccess`, `OcptOnSetDayChip` and `OcptOnSetTextSizeChoice`, which the mode and the help

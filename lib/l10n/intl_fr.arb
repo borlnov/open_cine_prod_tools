@@ -3427,6 +3427,6 @@
   "onSetCameraBodyNone": "Aucun boîtier",
   "onSetCameraBodyNewLabel": "Nouveau boîtier",
   "onSetCameraBodyReturnOn": "retour {date}",
-  "onSetProdReturnTitle": "À rendre aujourd'hui",
+  "onSetProdReturnTitle": "À rendre",
   "onSetHelpTakeBodyProduction": "Quand du matériel loué ou emprunté doit repartir aujourd'hui, ou que son retour est dépassé, il est listé sous « {section} »."
 }
