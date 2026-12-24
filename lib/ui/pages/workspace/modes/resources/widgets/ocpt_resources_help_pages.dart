@@ -25,16 +25,22 @@ bool ocptResourcesCanOpenHelp({required bool isReadOnly, required bool hasReveal
 /// the screenplay, choosing an actor among the candidates, and the unavailabilities.
 ///
 /// [context] is the context of the dialog, whose width is the one of the window: it says whether
-/// the mode is laid out compactly, where the lists are in a panel closed at first.
+/// the mode is laid out compactly, where the lists are in a panel closed at first, or on a phone,
+/// which opens on them.
 List<OcptModeHelpPage> ocptResourcesHelpPagesOf(BuildContext context) {
   final tr = Tr.of(context);
-  final isCompact = ocptIsCompactWidth(MediaQuery.sizeOf(context).width);
+  final width = MediaQuery.sizeOf(context).width;
+  final isPhone = ocptIsPhoneWidth(width);
+  // A phone opens on the lists: the drawing with the button leading to them is the tablet's.
+  final isCompact = ocptIsCompactWidth(width) && !isPhone;
 
   return [
     OcptModeHelpPage(
       drawing: OcptModeHelpFramed(child: OcptResourcesHelpListsDrawing(isCompact: isCompact)),
       title: tr.resourcesHelpListsTitle,
-      body: isCompact
+      body: isPhone
+          ? tr.resourcesHelpListsPhoneBody
+          : isCompact
           ? tr.resourcesHelpListsCompactBody
           : tr.resourcesHelpListsBody(
               ocptResourcesTabLabel(tr, OcptResourcesTab.people),

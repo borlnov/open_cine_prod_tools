@@ -280,6 +280,8 @@ class _ResourcesViewState extends State<_ResourcesView> {
                     state: state,
                     onVersionCreationRequested: () => unawaited(_requestVersionCreation(context)),
                   ),
+            isLeftPanelFirst: true,
+            isCentreEmpty: state.isCentreEmpty,
             centre: OcptResourcesCentre(
               state: state,
               episodes: workspaceState.episodes,

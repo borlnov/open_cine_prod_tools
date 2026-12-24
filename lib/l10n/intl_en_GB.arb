@@ -25348,6 +25348,13 @@
     "type": "text",
     "placeholders": {}
   },
+  "resourcesHelpListsPhoneBody": "The mode opens on its four lists. Pick a tab, then an entry to open its sheet, or use the add button at the foot of the list. To come back to the list, press the left panel button of the toolbar.",
+  "@resourcesHelpListsPhoneBody": {
+    "description": "Text of the first page of the resources help on a phone, where the lists are the first screen of the mode",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
   "resourcesHelpRolesTitle": "Roles come from the screenplay",
   "@resourcesHelpRolesTitle": {
     "description": "Title of the second page of the resources help",

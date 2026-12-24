@@ -216,6 +216,14 @@ class OcptResourcesState extends BlocStateForMixin<OcptResourcesState>
   /// Get every person of [snapshot], in display order (empty while nothing is loaded).
   List<OcptPerson> get people => snapshot?.people ?? const [];
 
+  /// Tell whether no record of [activeTab] is chosen, which leaves the centre with no sheet.
+  bool get isCentreEmpty => switch (activeTab) {
+    OcptResourcesTab.people => selectedPerson == null,
+    OcptResourcesTab.roles => selectedRole == null,
+    OcptResourcesTab.locations => selectedLocation == null,
+    OcptResourcesTab.elements => selectedElement == null,
+  };
+
   /// Get the person [selectedPersonId] identifies, or null if none is selected (or the selected one
   /// disappeared from a freshly loaded [snapshot], e.g. it was just deleted).
   OcptPerson? get selectedPerson {

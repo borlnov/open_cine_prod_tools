@@ -3343,6 +3343,7 @@
   "resourcesHelpListsTitle": "Les quatre listes",
   "resourcesHelpListsBody": "Le panneau de gauche contient quatre listes : « {people} », « {roles} », « {locations} » et « {elements} ». Choisissez un onglet, puis le bouton d'ajout au pied de la liste pour créer une fiche.",
   "resourcesHelpListsCompactBody": "Les quatre listes sont dans le panneau de gauche, fermé au départ. Touchez le bouton du panneau de gauche, dans la barre d'outils, pour l'ouvrir, choisissez un onglet, puis le bouton d'ajout au pied de la liste.",
+  "resourcesHelpListsPhoneBody": "Le mode s'ouvre sur ses quatre listes. Choisissez un onglet, puis une entrée pour ouvrir sa fiche, ou le bouton d'ajout au pied de la liste. Pour revenir à la liste, touchez le bouton du panneau de gauche, dans la barre d'outils.",
   "resourcesHelpRolesTitle": "Les rôles viennent du scénario",
   "resourcesHelpRolesBody": "Chaque personnage du scénario apparaît tout seul dans « {roles} ». Le nom d'un tel rôle suit le scénario : on le change là-bas, pas ici.",
   "resourcesHelpCastTitle": "Choisir un comédien",
