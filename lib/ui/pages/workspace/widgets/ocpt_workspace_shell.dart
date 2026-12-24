@@ -323,9 +323,9 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
   /// it, honouring those mode-owned flags for visibility would mean a mode that defaults to open
   /// (most do) covers the whole centre with a drawer the moment it mounts on a phone — so
   /// visibility is driven from here instead, starting closed regardless of what the mode's own
-  /// flags say, but for the list of a list-first mode on a phone (see [_uncoverList]). A fresh mode mount (a mode switch, an episode switch) creates a fresh [State] and
-  /// so a fresh `none`, which is what "starts closed" means in practice — there is no reset to
-  /// write by hand.
+  /// flags say, but for the list of a list-first mode on a phone (see [_uncoverList]). A fresh mode
+  /// mount (a mode switch, an episode switch) creates a fresh [State] and so a fresh `none`, which
+  /// is what "starts closed" means in practice — there is no reset to write by hand.
   OcptWorkspaceDrawerSide _compactDrawer = OcptWorkspaceDrawerSide.none;
 
   /// The sides whose dock flag the shell turned off because no drawer showed them at a compact
