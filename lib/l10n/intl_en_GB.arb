@@ -20902,6 +20902,27 @@
     "type": "text",
     "placeholders": {}
   },
+  "conflictFieldReturnDate": "Return date",
+  "@conflictFieldReturnDate": {
+    "description": "Name of the field saying the day a rented or borrowed element goes back",
+    "context": "Label of a field in a conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldReturnTime": "Return time",
+  "@conflictFieldReturnTime": {
+    "description": "Name of the field saying the time a rented or borrowed element goes back",
+    "context": "Label of a field in a conflict",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldCameraBody": "Camera body",
+  "@conflictFieldCameraBody": {
+    "description": "Name of the field naming the camera body of a recorded file",
+    "context": "Label of a field in a conflict",
+    "type": "text",
+    "placeholders": {}
+  },
   "conflictFieldFileNumber": "File number",
   "@conflictFieldFileNumber": {
     "description": "Name of the field holding the number of a recorded file",

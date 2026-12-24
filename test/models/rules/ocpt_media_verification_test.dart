@@ -16,6 +16,7 @@ OcptTakeMedia _line(String take, String device, {String load = 'l1', bool verifi
       loadId: load,
       fileNumber: 'C001',
       lens: '',
+      elementId: null,
       isVerified: verified,
       verdict: OcptTakeVerdict.undecided,
     );

@@ -132,6 +132,7 @@ void main() {
         line.copyWith(verdict: OcptTakeVerdict.noGood),
         line.copyWith(lens: "50 mm"),
         line.copyWith(loadId: const drift.Value(null)),
+        line.copyWith(elementId: const drift.Value(null)),
         line.copyWith(isDeleted: true),
       ]) {
         expect(

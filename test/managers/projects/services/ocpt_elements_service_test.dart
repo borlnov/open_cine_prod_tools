@@ -165,6 +165,37 @@ void main() {
       expect(row.name, "Valise"); // untouched
     });
 
+    test("updateElement writes the return date and hour, and takes them back", () async {
+      final id = await createElement("Alexa");
+
+      await elementsService
+          .updateElement(
+            database: database,
+            elementId: id,
+            returnDate: Value(DateTime(2026, 8, 10)),
+            returnMinute: const Value(1080),
+          )
+          .okOrFail;
+
+      var row = await readElement(id);
+      expect(row.returnDate, DateTime(2026, 8, 10));
+      expect(row.returnMinute, 1080);
+      expect((await readStamps()).keys, contains("elements/$id/returnDate"));
+
+      await elementsService
+          .updateElement(
+            database: database,
+            elementId: id,
+            returnDate: const Value(null),
+            returnMinute: const Value(null),
+          )
+          .okOrFail;
+
+      row = await readElement(id);
+      expect(row.returnDate, isNull);
+      expect(row.returnMinute, isNull);
+    });
+
     test("updateElement writes a new status", () async {
       final id = await createElement("Valise");
       expect((await readElement(id)).status, OcptElementStatus.toFind);

@@ -168,6 +168,7 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
     'budget_allowances.date',
     'budget_allowances.end_date',
     'budget_commitments.due_date',
+    'elements.return_date',
   },
   OcptFieldValueKind.minuteOfDay: {
     'person_unavailabilities.start_minute',
@@ -177,6 +178,7 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
     'shooting_slots.anchor_minute',
     'shooting_day_blocks.anchor_minute',
     'shooting_day_events.minute',
+    'elements.return_minute',
   },
   OcptFieldValueKind.minutes: {
     'people.max_daily_presence_minutes',
@@ -297,6 +299,7 @@ const _ocptFieldReferenceTargets = <String, String>{
   'budget_allowances.person_id': 'people',
   'storyboard_panels.image_asset_id': 'assets',
   'take_media.load_id': 'media_loads',
+  'take_media.element_id': 'elements',
   'media_loads.card_id': 'media_cards',
   'takes.shot_id': 'shots',
   'takes.related_take_id': 'takes',

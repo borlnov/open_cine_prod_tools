@@ -277,6 +277,8 @@ OcptElement _buildElement({
   isSecured: isSecured,
   isReadyForShoot: isReadyForShoot,
   isReturned: isReturned,
+  returnDate: null,
+  returnMinute: null,
   cost: cost,
   purposeNotes: "",
   notes: "",

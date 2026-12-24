@@ -27,8 +27,15 @@ import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 /// own [OcptRowStampService].
 abstract final class OcptTakeMediaOps {
   /// The columns of a line nobody typed when a take is born with it: its reel, the number
-  /// proposed, the lens carried on, and the unverified, undecided state.
-  static const _lineDefaultColumns = {'loadId', 'fileNumber', 'lens', 'isVerified', 'verdict'};
+  /// proposed, the lens and the camera body carried on, and the unverified, undecided state.
+  static const _lineDefaultColumns = {
+    'loadId',
+    'fileNumber',
+    'lens',
+    'elementId',
+    'isVerified',
+    'verdict',
+  };
 
   /// The columns of a reel nobody typed when a take opens it.
   static const _loadDefaultColumns = {
@@ -148,6 +155,7 @@ abstract final class OcptTakeMediaOps {
     required String? loadId,
     required String fileNumber,
     required String lens,
+    required String? elementId,
     bool isProposed = false,
   }) async {
     final id = lineId(takeId, deviceId);
@@ -177,6 +185,7 @@ abstract final class OcptTakeMediaOps {
         loadId: loadId,
         fileNumber: fileNumber,
         lens: lens,
+        elementId: elementId,
         isVerified: false,
         verdict: OcptTakeVerdict.undecided,
         isDeleted: false,
@@ -512,6 +521,7 @@ abstract final class OcptTakeMediaOps {
             loadId: step.loadId,
             fileNumber: step.fileNumber,
             lens: step.lens,
+            elementId: step.elementId,
             isProposed: isProposed,
           );
       }

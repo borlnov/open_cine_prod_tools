@@ -150,6 +150,27 @@ class OcptOnSetMediaService extends AbsOcptService {
     () => _updateLine("setLens", database, takeId, deviceId, (row) => row.copyWith(lens: lens)),
   );
 
+  /// Write the element [elementId] as the camera body of the device [deviceId] for the take
+  /// [takeId], or none when it is null. The other takes keep their own.
+  ///
+  /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
+  @useResult
+  Future<OcptDatabaseOutcome> setCameraBody({
+    required OcptProjectDatabase database,
+    required String takeId,
+    required String deviceId,
+    required String? elementId,
+  }) => guardOutcome(
+    "setCameraBody",
+    () => _updateLine(
+      "setCameraBody",
+      database,
+      takeId,
+      deviceId,
+      (row) => row.copyWith(elementId: Value(elementId)),
+    ),
+  );
+
   /// Verify the number of the line of [deviceId] on [takeId], and answer the ids of the earlier,
   /// unverified lines of the same device on the same reel that were verified with it, in one
   /// transaction ([ocptLinesVerifiedWith]). The answer is null when no line was verified.
@@ -314,8 +335,9 @@ class OcptOnSetMediaService extends AbsOcptService {
   });
 
   /// Give the take [takeId] a line for the camera [deviceId] that is already known to the project
-  /// but has none on this take: its reel and lens are those of its last line, its number the one
-  /// that follows, or the first clip of a first reel when it has recorded nothing yet.
+  /// but has none on this take: its reel, lens and camera body are those of its last line, its
+  /// number the one that follows, or the first clip of a first reel when it has recorded nothing
+  /// yet.
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   @useResult

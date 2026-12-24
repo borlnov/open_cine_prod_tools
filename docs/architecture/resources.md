@@ -59,7 +59,11 @@ their sets, the elements catalogue, and the two documents the mode prints.
   **An element is anything that must be present on a day and is not a person** — one `elements`
   table with a category and a free sub-category rather than one table per department, because the
   tracking columns (owner, who brings it, secured, ready, returned, where) are the same whatever
-  the item is.
+  the item is. A rented or borrowed element also says when it goes back: `returnDate`, a calendar
+  date, and `returnMinute`, minutes since midnight on the lender's own clock and not an instant. The
+  rule reading them is `lib/models/rules/ocpt_element_return.dart`: an element is `none` without a
+  date, once returned, or with another origin (the date is kept and says nothing), then `later`,
+  `today` or `overdue`, the latter from the hour said, or with none from the next day.
   **What a role wears, carries and is made up with** is `role_elements`, `scene_elements`' sibling
   on the other side of the production: the same catalogue, linked from a role, with the same kind of
   per-link note and no quantity (a role wears the coat or they do not). It is **written from

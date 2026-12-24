@@ -783,8 +783,9 @@ the persistence, the project versions, the sync-ready data model and the read-on
   Two constants govern this: `currentSchemaVersion` (7) and `lastStableSchemaVersion` (6, frozen at
   0.6.0). While `current == lastStable + 1` a cycle is open — the state today — and the pending step
   (`ocpt_migration_v7.dart`, which adds `shots.isMos` and `shots.soundOnlyKind`, creates the eleven
-  on-set tables above and the local `asset_blob_transfers`, and adds the eight columns an on-set
-  photo gives `assets`) is rewritten in place;
+  on-set tables above and the local `asset_blob_transfers`, adds `elements.returnDate` and
+  `elements.returnMinute`, and adds the eight columns an on-set photo gives `assets`) is rewritten
+  in place;
   while `current == lastStable` the top step is frozen, so the next schema change creates a new one.
   Freezing sets `lastStableSchemaVersion` to `currentSchemaVersion` at release (`docs/RELEASING.md`),
   which a fail-closed CI guard on a stable tag enforces — a forgotten freeze blocks the release,

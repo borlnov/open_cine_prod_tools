@@ -102,6 +102,8 @@ OcptElement _element({
   isSecured: isSecured,
   isReadyForShoot: false,
   isReturned: false,
+  returnDate: null,
+  returnMinute: null,
   cost: cost,
   purposeNotes: "",
   notes: "",

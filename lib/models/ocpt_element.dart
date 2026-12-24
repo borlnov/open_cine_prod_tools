@@ -70,6 +70,12 @@ class OcptElement extends Equatable {
   /// Whether this element has been returned after the shoot.
   final bool isReturned;
 
+  /// The day a rented or borrowed element has to go back, or null while none is said.
+  final DateTime? returnDate;
+
+  /// The time it has to go back, in minutes since midnight, or null for no particular time.
+  final int? returnMinute;
+
   /// The cost of this element, in cents, or null while unknown.
   final int? cost;
 
@@ -120,6 +126,8 @@ class OcptElement extends Equatable {
     required this.isSecured,
     required this.isReadyForShoot,
     required this.isReturned,
+    required this.returnDate,
+    required this.returnMinute,
     required this.cost,
     required this.purposeNotes,
     required this.notes,
@@ -152,6 +160,8 @@ class OcptElement extends Equatable {
     isSecured: row.isSecured,
     isReadyForShoot: row.isReadyForShoot,
     isReturned: row.isReturned,
+    returnDate: row.returnDate,
+    returnMinute: row.returnMinute,
     cost: row.cost,
     purposeNotes: row.purposeNotes,
     notes: row.notes,
@@ -183,6 +193,8 @@ class OcptElement extends Equatable {
     isSecured,
     isReadyForShoot,
     isReturned,
+    returnDate,
+    returnMinute,
     cost,
     purposeNotes,
     notes,

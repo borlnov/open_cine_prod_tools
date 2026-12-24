@@ -75,8 +75,11 @@ are rows) and 0043 (files travel through the relay as blobs).
   hands it over), `media_loads` (a reel of a device: its label, the day it was
   mounted, the physical card it sits on and the offload columns, written by the card tracking
   below) and `take_media`
-  (what one device recorded of one take: its reel, the number of the file, the lens, whether the
-  number was verified, and the opinion on the file). Their ids are deterministic
+  (what one device recorded of one take: its reel, the number of the file, the lens, the camera
+  body as a nullable reference to the element that is it, `elementId`, whether the number was
+  verified, and the opinion on the file). The body is on the line and not on the camera, which is a
+  position of the set: who shot what stays readable after a change, even in the middle of a reel. A
+  body removed from the catalogue leaves its id on the lines. Their ids are deterministic
   (`OcptTakeMediaOps.deviceId`, `loadId`, `lineId`), so two devices that declare camera A, open
   reel A003 or write the line of a take write the same row. Deleting a shot, an episode or a take
   buries its lines; a device that has live lines cannot be deleted
@@ -385,18 +388,19 @@ are rows) and 0043 (files travel through the relay as blobs).
   the card that just left a device. It never references the other view blocs.
 - **File numbers** (`lib/models/rules/ocpt_take_prefill.dart`, `ocpt_trailing_number.dart`,
   `ocpt_media_verification.dart`). A new take is born with one line per device that had a line on
-  the previous take of the project, all shots together: the number follows the device, not the
-  shot. A device numbering in sequence is proposed the number that follows (`C012` gives `C013`,
-  the zeros kept), the reel and the lens are carried on. The very first take of a project starts
-  the camera A on reel `A001` at `C001`. A line is born **unverified**; a verified number cannot
-  be typed over. **Verifying a line verifies the earlier unverified lines of the same device and
-  reel in one transaction**, and the transient line `Verified, along with N earlier takes · Undo`
-  takes them all back; opening the lock of a verified line touches that line only. A number
-  corrected during the sheet raises, once, when the sheet closes, the question `Shift the N
-  following takes too?` if later takes exist on the same reel: `Shift` moves them by the same gap
-  and puts them back to unverified, `This one only` leaves them. A `New reel` restarts the file
-  number at the first clip of the reel and unverifies the line; the takes that follow carry the
-  new reel.
+  the previous take of the project, all shots together: the number follows the device, not the shot.
+  A device numbering in sequence is proposed the number that follows (`C012` gives `C013`, the zeros
+  kept), the reel, the lens and the camera body are carried on. Setting a body
+  (`OcptOnSetMediaService.setCameraBody`) writes that take's line alone. The very first take of a
+  project starts the camera A on reel `A001` at `C001`. A line is born **unverified**; a verified
+  number cannot be typed over. **Verifying a line verifies the earlier unverified lines of the same
+  device and reel in one transaction**, and the transient line
+  `Verified, along with N earlier takes · Undo` takes them all back; opening the lock of a verified
+  line touches that line only. A number corrected during the sheet raises, once, when the sheet
+  closes, the question `Shift the N following takes too?` if later takes exist on the same reel:
+  `Shift` moves them by the same gap and puts them back to unverified, `This one only` leaves them.
+  A `New reel` restarts the file number at the first clip of the reel and unverifies the line; the
+  takes that follow carry the new reel.
 - **Sound** (`lib/models/rules/ocpt_recorder_numbering.dart`). The first take of a shot copies
   `takes.isMos` from the shot, and every later one from the shot's last take, so that sound put
   back or taken off on set holds for the takes that follow while the shot list stays as planned.

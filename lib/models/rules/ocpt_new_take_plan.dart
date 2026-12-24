@@ -127,6 +127,9 @@ class OcptPlannedLine extends OcptMediaPlanStep {
   /// The lens carried on from the previous line of the device.
   final String lens;
 
+  /// The id of the camera body carried on from the previous line of the device.
+  final String? elementId;
+
   /// Class constructor
   const OcptPlannedLine({
     required this.takeId,
@@ -134,6 +137,7 @@ class OcptPlannedLine extends OcptMediaPlanStep {
     required this.loadId,
     required this.fileNumber,
     required this.lens,
+    required this.elementId,
   });
 
   /// Get a string representation of the object, useful for debugging and logging.
@@ -143,7 +147,7 @@ class OcptPlannedLine extends OcptMediaPlanStep {
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [takeId, deviceId, loadId, fileNumber, lens];
+  List<Object?> get props => [takeId, deviceId, loadId, fileNumber, lens, elementId];
 }
 
 /// What a plan reads of the project to plan from: the recording devices as the mode knows them,
@@ -593,6 +597,7 @@ class _OcptMediaWork {
     required String? loadId,
     required String fileNumber,
     required String lens,
+    required String? elementId,
   }) {
     steps.add(
       OcptPlannedLine(
@@ -601,6 +606,7 @@ class _OcptMediaWork {
         loadId: loadId,
         fileNumber: fileNumber,
         lens: lens,
+        elementId: elementId,
       ),
     );
     final reel = loadId == null ? null : loads.indexWhere((load) => load.id == loadId);
@@ -628,6 +634,7 @@ class _OcptMediaWork {
         loadId: loadId,
         fileNumber: fileNumber,
         lens: lens,
+        elementId: elementId,
         isVerified: false,
         verdict: OcptTakeVerdict.undecided,
       ),
@@ -647,6 +654,7 @@ class _OcptMediaWork {
             ? numberAfterLastFileOf(mounted.id) ?? ocptRestartedFileNumber(proposed.fileNumber)
             : proposed.fileNumber,
         lens: proposed.lens,
+        elementId: proposed.elementId,
       );
 
       return;
@@ -663,6 +671,7 @@ class _OcptMediaWork {
           ? ocptRestartedFileNumber(proposed.fileNumber)
           : proposed.fileNumber,
       lens: proposed.lens,
+      elementId: proposed.elementId,
     );
   }
 
@@ -689,6 +698,7 @@ class _OcptMediaWork {
           ? ocptSlateFileNumber(shotCode: slateCode, takeNumber: takeNumber)
           : ocptFirstClipNumber,
       lens: '',
+      elementId: null,
     );
   }
 
@@ -811,7 +821,13 @@ class _OcptMediaWork {
           : null;
       folderId = planLoad(recorder.id, proposed.folderLabel, shootingDayId, cardId: card);
     }
-    planLine(deviceId: recorder.id, loadId: folderId, fileNumber: proposed.fileNumber, lens: '');
+    planLine(
+      deviceId: recorder.id,
+      loadId: folderId,
+      fileNumber: proposed.fileNumber,
+      lens: '',
+      elementId: null,
+    );
   }
 
   /// Get what the plan comes to: its steps, and the recording devices once they are written.

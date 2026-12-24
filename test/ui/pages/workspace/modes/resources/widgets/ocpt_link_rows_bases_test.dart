@@ -45,6 +45,8 @@ OcptElement _element(List<OcptRoleElementLink> roleLinks) => OcptElement(
   isSecured: false,
   isReadyForShoot: false,
   isReturned: false,
+  returnDate: null,
+  returnMinute: null,
   cost: null,
   purposeNotes: '',
   notes: '',
