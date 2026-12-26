@@ -196,7 +196,9 @@ class OcptBudgetSharing extends StatelessWidget {
               return OcptRevealScrollTarget(
                 builder: (context, controller) => SingleChildScrollView(
                   controller: controller,
-                  padding: EdgeInsets.only(bottom: ocptBudgetAddButtonClearanceOf(context)),
+                  padding: EdgeInsets.only(
+                    bottom: ocptBudgetAddButtonClearanceOf(context, isButtonShown: !isReadOnly),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [leftColumn, const SizedBox(height: 16), rightColumn],

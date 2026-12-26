@@ -26,3 +26,11 @@ const double ocptBudgetSharingRepaymentMenuColumnWidth = 36;
 /// The trailing `⋮` menu column's own fixed width, in logical pixels — matches every other table
 /// of this mode's own menu column.
 const double ocptBudgetSharingMenuColumnWidth = 36;
+
+/// The width under which the `Repaying the contributions` table scrolls sideways, in logical
+/// pixels: its amounts, its menu and a name.
+const double ocptBudgetSharingRepaymentTableMinWidth = 420;
+
+/// The width under which the distribution table scrolls sideways, in logical pixels: its columns,
+/// its menu and a name.
+const double ocptBudgetSharingDistributionTableMinWidth = 560;

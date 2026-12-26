@@ -22,6 +22,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_header.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_logistics_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_sharing_view.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_view_scroller.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_floating_add_button.dart';
 
 /// The shell's `centre`: the header band, then whichever widget the current
@@ -145,56 +146,56 @@ class OcptBudgetCentre extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: switch (state.view) {
-                OcptBudgetView.dashboard => OcptBudgetDashboardView(state: state),
-                OcptBudgetView.expenses => OcptBudgetCostTrackingView(
-                  state: state,
-                  onAccountDeletionRequested: onAccountDeletionRequested,
-                  onCommitmentDeletionRequested: onCommitmentDeletionRequested,
-                  onEntryDeletionRequested: onEntryDeletionRequested,
-                ),
-                OcptBudgetView.resources => OcptBudgetFinancingView(
-                  state: state,
-                  onResourceDeletionRequested: onResourceDeletionRequested,
-                  onResourceReceiptUndoRequested: onResourceReceiptUndoRequested,
-                  onRevenueDeletionRequested: onRevenueDeletionRequested,
-                ),
-                OcptBudgetView.tools => switch (state.toolsView) {
-                  OcptBudgetToolsView.cashFlow => OcptBudgetCashJournalView(
+              child: OcptBudgetViewScroller(
+                // The dashboard and the sharing scroll as a whole, and make their own room.
+                clearance: newButton == null || _scrollsWhole
+                    ? 0
+                    : ocptBudgetAddButtonClearanceOf(context, isButtonShown: true),
+                child: switch (state.view) {
+                  OcptBudgetView.dashboard => OcptBudgetDashboardView(state: state),
+                  OcptBudgetView.expenses => OcptBudgetCostTrackingView(
                     state: state,
+                    onAccountDeletionRequested: onAccountDeletionRequested,
+                    onCommitmentDeletionRequested: onCommitmentDeletionRequested,
                     onEntryDeletionRequested: onEntryDeletionRequested,
                   ),
-                  OcptBudgetToolsView.logistics => OcptBudgetLogisticsView(
+                  OcptBudgetView.resources => OcptBudgetFinancingView(
                     state: state,
-                    onProjectSettingsRequested: onProjectSettingsRequested,
-                    onAllowanceDeletionRequested: onAllowanceDeletionRequested,
-                    onProvisionRequested: onProvisionRequested,
+                    onResourceDeletionRequested: onResourceDeletionRequested,
+                    onResourceReceiptUndoRequested: onResourceReceiptUndoRequested,
+                    onRevenueDeletionRequested: onRevenueDeletionRequested,
                   ),
-                  OcptBudgetToolsView.sharing => OcptBudgetSharingView(
-                    state: state,
-                    onShareDeletionRequested: onShareDeletionRequested,
-                  ),
+                  OcptBudgetView.tools => switch (state.toolsView) {
+                    OcptBudgetToolsView.cashFlow => OcptBudgetCashJournalView(
+                      state: state,
+                      onEntryDeletionRequested: onEntryDeletionRequested,
+                    ),
+                    OcptBudgetToolsView.logistics => OcptBudgetLogisticsView(
+                      state: state,
+                      onProjectSettingsRequested: onProjectSettingsRequested,
+                      onAllowanceDeletionRequested: onAllowanceDeletionRequested,
+                      onProvisionRequested: onProvisionRequested,
+                    ),
+                    OcptBudgetToolsView.sharing => OcptBudgetSharingView(
+                      state: state,
+                      onShareDeletionRequested: onShareDeletionRequested,
+                    ),
+                  },
                 },
-              },
+              ),
             ),
           ),
-          SizedBox(height: 24 + (newButton == null ? 0 : _pinnedFootClearanceOf(context))),
+          const SizedBox(height: 24),
         ],
       ),
     );
   }
 
-  /// Get the room left under the view shown for the floating add button, for a view whose foot
-  /// stays in place: the dashboard and the sharing scroll to their end and make that room there.
-  double _pinnedFootClearanceOf(BuildContext context) {
-    final isSharing =
-        state.view == OcptBudgetView.tools && state.toolsView == OcptBudgetToolsView.sharing;
-    if (state.view == OcptBudgetView.dashboard || isSharing) {
-      return 0;
-    }
-
-    return ocptBudgetAddButtonClearanceOf(context);
-  }
+  /// Tell whether the view shown scrolls from its top to its foot, rather than keeping a foot in
+  /// place under a list.
+  bool get _scrollsWhole =>
+      state.view == OcptBudgetView.dashboard ||
+      (state.view == OcptBudgetView.tools && state.toolsView == OcptBudgetToolsView.sharing);
 
   /// Get the header band's own trailing button, `+ Nouveau` — offered on all five routes, including
   /// [OcptBudgetView.dashboard] and `tools › cashFlow`. Opens the capture wizard's own step 1, the

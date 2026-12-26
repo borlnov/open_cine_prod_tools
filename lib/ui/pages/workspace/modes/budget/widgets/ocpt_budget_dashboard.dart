@@ -101,6 +101,10 @@ class OcptBudgetDashboard extends StatelessWidget {
   /// `Flux de trésorerie` page — the statement is what answers a cash question.
   final VoidCallback onCashAlertActionRequested;
 
+  /// Whether the workspace draws its floating add button over the page, which then leaves room
+  /// under it on a phone.
+  final bool hasAddButton;
+
   /// Class constructor
   const OcptBudgetDashboard({
     super.key,
@@ -116,6 +120,7 @@ class OcptBudgetDashboard extends StatelessWidget {
     required this.resources,
     required this.onAccountOpened,
     required this.onCashAlertActionRequested,
+    this.hasAddButton = true,
   });
 
   /// Build the budget dashboard as a [ListView].
@@ -183,7 +188,9 @@ class OcptBudgetDashboard extends StatelessWidget {
     }
 
     return ListView(
-      padding: EdgeInsets.only(bottom: ocptBudgetAddButtonClearanceOf(context)),
+      padding: EdgeInsets.only(
+        bottom: ocptBudgetAddButtonClearanceOf(context, isButtonShown: hasAddButton),
+      ),
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
