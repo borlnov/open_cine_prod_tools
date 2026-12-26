@@ -11,10 +11,12 @@ import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_storyboard_aspect_ratio.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_storyboard_pages.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_panel_size.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_status_pill.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_board.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_panel_frame.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_viewer_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_reveal_scroll_target.dart';
@@ -55,10 +57,10 @@ class OcptStoryboardCompactBoard extends StatelessWidget {
       );
     }
 
-    final pages = OcptStoryboardViewerDialog.pagesOf(shots: shots, panelsByShotId: panelsByShotId);
+    final pages = ocptStoryboardPagesOf(shots: shots, panelsByShotId: panelsByShotId);
 
     return OcptRevealScrollTarget(
-      indexOf: _shotIndexOf,
+      indexOf: (tableName, rowId) => OcptStoryboardBoard.rowIndexOf(shots, tableName, rowId),
       builder: (context, controller) => ListView.separated(
         controller: controller,
         itemCount: shots.length,
@@ -82,17 +84,6 @@ class OcptStoryboardCompactBoard extends StatelessWidget {
         },
       ),
     );
-  }
-
-  /// Get the index of the row of the shot a `shots` row names, or null for any other row.
-  int? _shotIndexOf(String tableName, String rowId) {
-    if (tableName != 'shots') {
-      return null;
-    }
-    final index = sequence.imageShots.indexWhere((shot) => shot.id == rowId);
-
-    // The list is separated: its children alternate a shot and a separator.
-    return index < 0 ? null : index * 2;
   }
 }
 
@@ -130,8 +121,8 @@ class _OcptStoryboardCompactShot extends StatelessWidget {
     final mutedStyle = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    const height = OcptStoryboardPanelSize.small;
-    final width = height.height * ocptAspectRatioOf(shot.recordingFormat);
+    const panelSize = OcptStoryboardPanelSize.small;
+    final width = panelSize.height * ocptAspectRatioOf(shot.recordingFormat);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -141,33 +132,41 @@ class _OcptStoryboardCompactShot extends StatelessWidget {
           onTap: onSelected,
           mouseCursor: ocpt_theme.ocptClickableCursor,
           borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusMedium),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: _headerMinHeight),
+          child: Ink(
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            color: isSelected
-                ? theme.colorScheme.primary.withValues(alpha: ocpt_theme.ocptSelectedStateAlpha)
-                : null,
-            child: Row(
-              children: [
-                Text(
-                  shot.code,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontFamily: ocptMonospaceFontFamily,
-                    fontWeight: FontWeight.w700,
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? theme.colorScheme.primary.withValues(alpha: ocpt_theme.ocptSelectedStateAlpha)
+                  : null,
+              borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusMedium),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: _headerMinHeight),
+              child: Row(
+                children: [
+                  Text(
+                    shot.code,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontFamily: ocptMonospaceFontFamily,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                OcptShotStatusPill(status: shot.status),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    [shot.shotSize, shot.cameraMove].where((value) => value.isNotEmpty).join(" · "),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: mutedStyle,
+                  const SizedBox(width: 8),
+                  OcptShotStatusPill(status: shot.status),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      [
+                        shot.shotSize,
+                        shot.cameraMove,
+                      ].where((value) => value.isNotEmpty).join(" · "),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: mutedStyle,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -191,7 +190,7 @@ class _OcptStoryboardCompactShot extends StatelessWidget {
                       rank: index + 1,
                       total: panels.length,
                       width: width,
-                      height: height.height,
+                      height: panelSize.height,
                       isSelected: false,
                       isReadOnly: true,
                       onTap: panel.imagePath == null ? null : () => onPanelOpened(panel.id),

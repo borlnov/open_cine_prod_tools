@@ -40,13 +40,13 @@ OcptShot _shot(String id, String code, [String recordingFormat = "4K"]) => OcptS
   averageDifficulty: 1,
 );
 
-/// Build the panel [id] of the shot [shotId].
-OcptStoryboardPanel _panel(String id, String shotId) => OcptStoryboardPanel(
+/// Build the panel [id] of the shot [shotId], holding an image unless [hasImage] is false.
+OcptStoryboardPanel _panel(String id, String shotId, {bool hasImage = true}) => OcptStoryboardPanel(
   id: id,
   shotId: shotId,
   sortKey: id,
-  imageAssetId: "asset-$id",
-  imagePath: "/missing/$id.png",
+  imageAssetId: hasImage ? "asset-$id" : null,
+  imagePath: hasImage ? "/missing/$id.png" : null,
   comment: "",
   annotations: const [],
 );
@@ -79,5 +79,18 @@ void main() {
     );
 
     expect([for (final page in pages) page.shotId], ["second"]);
+  });
+
+  test("give no page to a panel without image, which keeps its place in the numbering", () {
+    final pages = ocptStoryboardPagesOf(
+      shots: [_shot("first", "12/1"), _shot("second", "12/2")],
+      panelsByShotId: {
+        "first": [_panel("a", "first", hasImage: false), _panel("b", "first")],
+        "second": [_panel("c", "second", hasImage: false)],
+      },
+    );
+
+    expect([for (final page in pages) page.panel.id], ["b"]);
+    expect([for (final page in pages) "${page.rank}/${page.total}"], ["2/2"]);
   });
 }

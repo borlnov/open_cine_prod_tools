@@ -8,10 +8,9 @@ import 'package:act_global_manager/act_global_manager.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
-import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_page.dart';
-import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_shot_list_selection.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_storyboard_pages.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_bloc.dart';
@@ -41,22 +40,9 @@ class OcptStoryboardViewerDialog extends StatefulWidget {
   @override
   State<OcptStoryboardViewerDialog> createState() => _OcptStoryboardViewerDialogState();
 
-  /// Get the pages of [shots]: the panels of [panelsByShotId] which have an image.
-  static List<OcptStoryboardPage> pagesOf({
-    required List<OcptShot> shots,
-    required Map<String, List<OcptStoryboardPanel>> panelsByShotId,
-  }) => ocptStoryboardPagesOf(
-    shots: shots,
-    panelsByShotId: {
-      for (final MapEntry(:key, :value) in panelsByShotId.entries)
-        key: [
-          for (final panel in value)
-            if (panel.imagePath != null) panel,
-        ],
-    },
-  );
-
-  /// Show the pages of the sequence holding [pages], opened on the one at [initialIndex].
+  /// Show the storyboard full screen. [pages] only tells which sequence to open, and on which page,
+  /// the one at [initialIndex]: the dialog then follows the pages of that sequence as the mode has
+  /// them.
   static Future<void> show(
     BuildContext context, {
     required List<OcptStoryboardPage> pages,
@@ -90,7 +76,7 @@ class _OcptStoryboardViewerDialogState extends State<OcptStoryboardViewerDialog>
     final sequence = state.sequences.firstWhereOrNull(
       (candidate) => candidate.id == widget.sequenceId,
     );
-    final pages = OcptStoryboardViewerDialog.pagesOf(
+    final pages = ocptStoryboardPagesOf(
       shots: sequence?.imageShots ?? const [],
       panelsByShotId: state.storyboardSnapshot?.panelsByShotId ?? const {},
     );
@@ -121,11 +107,18 @@ class _OcptStoryboardViewerDialogState extends State<OcptStoryboardViewerDialog>
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 4),
-                child: OcptStoryboardPager(
-                  pages: pages,
-                  initialIndex: widget.initialIndex,
-                  onPageChanged: (page) => setState(() => _page = page),
-                ),
+                child: pages.isEmpty
+                    ? Center(
+                        child: Text(
+                          Tr.of(context).shotListBoardNoPanelYetHint,
+                          textAlign: TextAlign.center,
+                        ),
+                      )
+                    : OcptStoryboardPager(
+                        pages: pages,
+                        initialIndex: widget.initialIndex,
+                        onPageChanged: (page) => setState(() => _page = page),
+                      ),
               ),
             ),
           ],

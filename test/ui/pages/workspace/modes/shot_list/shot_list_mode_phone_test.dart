@@ -5,11 +5,16 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/models/ocpt_conflict_go_to_request.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_object_place.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_centre_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_panel_size.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_storyboard_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_inspector_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_read_only_banner.dart';
@@ -260,8 +265,10 @@ void main() {
     await tap(tester, find.byType(OcptStoryboardPanelFrame).first);
     expect(viewer, findsNothing);
 
-    await tap(tester, find.byType(OcptStoryboardPanelFrame).at(1));
-    expect(viewerTitle("1/1 · 1/1"), findsOneWidget);
+    final second = find.byType(OcptStoryboardPanelFrame).at(1);
+    expect(find.descendant(of: second, matching: find.text("2/2")), findsOneWidget);
+    await tap(tester, second);
+    expect(viewerTitle("1/1 · 2/2"), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -280,6 +287,65 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(viewerTitle("1/1 · 1/1"), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("the viewer says so once its last image is deleted, and still closes", (
+    tester,
+  ) async {
+    final shotId = (await harness.seedShots(1)).single;
+    final panelId = await seedPanel(shotId);
+    await mountBoard(tester, narrowSizes.first);
+    final tr = harness.trOf(tester);
+    await tap(tester, find.byType(OcptStoryboardPanelFrame));
+
+    tester
+        .element(board)
+        .read<OcptShotListStoryboardBloc>()
+        .add(OcptShotListPanelDeletionRequestedEvent(panelId: panelId));
+    await tester.pumpAndSettle();
+
+    final hint = find.descendant(of: viewer, matching: find.text(tr.shotListBoardNoPanelYetHint));
+    expect(hint, findsOneWidget);
+    expect(tester.getCenter(hint).dx, closeTo(narrowSizes.first.width / 2, 1));
+    expect(tester.takeException(), isNull);
+
+    await tap(tester, find.descendant(of: viewer, matching: find.byIcon(Icons.close)));
+    expect(viewer, findsNothing);
+  });
+
+  testWidgets("a shot brought into view is scrolled to on the board", (tester) async {
+    final shotIds = await harness.seedShots(20);
+    final sceneId = (await harness.sceneIds()).first;
+    await harness.propertiesManager.shotListLastCentreView.store(OcptShotListCentreView.board);
+    tester.view.physicalSize = narrowSizes.last;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      harness.wrap(
+        OcptShotListMode(
+          objectRevealRequest: OcptObjectRevealRequest(
+            request: OcptConflictGoToRequest(
+              tableName: "shots",
+              rowId: shotIds.last,
+              conflictId: "conflict",
+              mode: OcptWorkspaceMode.shotList,
+              steps: [
+                OcptPlaceStep(tableName: "scenes", rowId: sceneId),
+                OcptPlaceStep(tableName: "shots", rowId: shotIds.last),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final header = find.byKey(const ValueKey("shot-list-compact-board-header-1/20"));
+    expect(header, findsOneWidget);
+    expect(tester.getRect(board).contains(tester.getCenter(header)), isTrue);
     expect(tester.takeException(), isNull);
   });
 
