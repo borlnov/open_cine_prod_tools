@@ -27,13 +27,13 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_note_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_notes_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_row_frame.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_frame.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_area.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_text_sheet.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_drag_zone.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
 import 'on_set_scenarios_test_doubles.dart';
@@ -591,12 +591,12 @@ void main() {
       await harness.tap(tester, find.text(tr.onSetTextAccess).last);
       final before = tester.getSize(find.byType(OcptOnSetTextSheet)).height;
 
-      await tester.drag(find.byType(OcptOnSetSheetDragZone).first, const Offset(0, -300));
+      await tester.drag(find.byType(OcptSheetDragZone).first, const Offset(0, -300));
       await tester.pumpAndSettle();
       final grown = tester.getSize(find.byType(OcptOnSetTextSheet)).height;
       expect(grown, greaterThan(before));
 
-      await tester.drag(find.byType(OcptOnSetSheetDragZone).first, const Offset(0, 120));
+      await tester.drag(find.byType(OcptSheetDragZone).first, const Offset(0, 120));
       await tester.pumpAndSettle();
       expect(tester.getSize(find.byType(OcptOnSetTextSheet)).height, lessThan(grown));
       expect(find.byType(OcptOnSetTextSheet), findsOneWidget);

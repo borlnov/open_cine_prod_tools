@@ -32,18 +32,34 @@ grandes sur un écran tactile que sur un ordinateur.
 
 ## Sur téléphone
 
-L'écran d'un téléphone est trop étroit pour la même disposition côte à côte, si bien que l'espace
-de travail bascule vers une **disposition compacte** : les panneaux latéraux ne sont plus affichés
-en dock à côté de la zone centrale mais rangés derrière leurs propres commandes de barre d'outils,
-ouverts un par un par-dessus le contenu plutôt qu'à côté — sur un téléphone, un panneau ouvert
-occupe toute la largeur. La barre d'outils abandonne aussi le titre du projet et le nom du mode,
-et, sur un téléphone, range **Exporter**, les réglages du projet et l'**Aide** dans son menu
-**⋮**. Le mode Scénario en particulier redispose sa page à la largeur plus étroite plutôt que de
-réduire toute la mise en page à une taille illisible. Le sélecteur de mode, les commandes
-essentielles de la barre d'outils, ainsi que les [indicateurs de synchronisation et de
-présence](how-collaboration-works.md), restent tous accessibles.
+L'écran d'un téléphone est trop étroit pour la même disposition côte à côte, si bien que l'espace de
+travail bascule vers une **disposition compacte** : les panneaux latéraux ne sont plus affichés en
+dock à côté de la zone centrale mais rangés derrière leurs propres commandes de barre d'outils,
+ouverts un par un par-dessus le contenu plutôt qu'à côté — sur un téléphone, le panneau de gauche
+ouvert occupe toute la largeur, et le panneau de droite monte du bas de l'écran en feuille. La barre
+d'outils abandonne aussi le titre du projet et le nom du mode, et, sur un téléphone, range
+**Exporter**, les réglages du projet et l'**Aide** dans son menu **⋮**. Le mode Scénario en
+particulier redispose sa page à la largeur plus étroite plutôt que de réduire toute la mise en page
+à une taille illisible. Le sélecteur de mode, les commandes essentielles de la barre d'outils, ainsi
+que les [indicateurs de synchronisation et de présence](how-collaboration-works.md), restent tous
+accessibles.
 
-Sur un téléphone, un panneau qui couvre l'écran s'efface de lui-même :
+Sur un téléphone, le panneau de droite (inspecteur, versions, aide) est une **feuille** en bas de
+l'écran :
+
+- Sélectionner quelque chose au centre l'ouvre sur la **moitié basse**, ce que vous avez
+  sélectionné restant visible au-dessus ; sélectionnez autre chose et la feuille suit sans bouger.
+  Le bouton de panneau de la barre d'outils l'ouvre sur **tout** l'écran, comme l'**Aide** du mode
+  Budget, dont l'aide est un onglet de ce panneau. Les autres modes affichent leur aide dans une
+  fenêtre à part.
+- Glissez sa **poignée** ou sa rangée d'onglets pour changer sa hauteur, ou touchez la poignée pour
+  passer de la moitié à la totalité et inversement. Glissez-la nettement sous le milieu, ou d'un
+  geste vif vers le bas, pour la fermer ; faire défiler son contenu ne la déplace pas.
+- Toucher un champ de texte de la feuille la déploie sur tout l'écran. Pendant que vous saisissez
+  ailleurs, la feuille s'efface et revient au départ du clavier.
+- Clavier ouvert, le sélecteur de mode et la barre d'état sont masqués pour laisser de la place.
+
+Un panneau qui couvre l'écran s'efface aussi de lui-même :
 
 - Choisir quelque chose dans le panneau de gauche (une séquence, un plan, un jour de tournage, une
   fiche), ou y créer une fiche, un plan ou un jour, **ferme le panneau** et montre ce que vous
@@ -52,6 +68,11 @@ Sur un téléphone, un panneau qui couvre l'écran s'efface de lui-même :
 - Le bouton ou le geste **retour** d'un téléphone Android ferme le panneau ouvert avant de quitter
   le projet. Dans Ressources, il revient aux listes, puis quitte le projet depuis celles-ci. Le
   bouton retour de la barre d'outils quitte toujours le projet.
+
+Les fenêtres qui portent un formulaire ou une liste où choisir (étiqueter un passage, choisir un
+décor ou un plan, une note, un conflit, les options d'un export) montent elles aussi du bas de
+l'écran en feuilles. Glissez-en une vers le bas, touchez au-dessus ou utilisez le bouton retour
+pour la fermer. Les menus courts et les confirmations restent tels quels.
 
 Quelques éléments n'existent pas sur téléphone : le scénario s'écrit dans l'éditeur stylé
 seulement (pas de mode Fountain brut), et le découpage ne montre que son tableau, sans les vues

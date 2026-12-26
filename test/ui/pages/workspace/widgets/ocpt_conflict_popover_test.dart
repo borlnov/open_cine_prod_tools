@@ -34,8 +34,9 @@ void main() {
     WidgetTester tester, {
     required Rect anchor,
     bool isHostShown = true,
+    Size window = _window,
   }) async {
-    tester.view.physicalSize = _window;
+    tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -207,6 +208,55 @@ void main() {
     await tester.pump();
 
     expect(find.widgetWithText(TextField, 'Marc hesitates, then enters.'), findsOneWidget);
+  });
+
+  group('on a phone', () {
+    const phone = Size(390, 844);
+    final sheet = find.byKey(const ValueKey('popup-sheet'));
+    const anchor = Rect.fromLTWH(20, 100, 3, 80);
+
+    testWidgets('is a sheet at the bottom, with the same card', (tester) async {
+      await pumpHost(tester, anchor: anchor, window: phone);
+      await open(tester);
+
+      expect(sheet, findsOneWidget);
+      expect(tester.getRect(sheet).bottom, phone.height);
+      expect(find.text(tr(tester).conflictActionKeep), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final (name, close) in <(String, Future<void> Function(WidgetTester))>[
+      ('the scrim', (tester) async => tester.tapAt(const Offset(10, 10))),
+      (
+        'a drag of its title',
+        (tester) async =>
+            tester.drag(find.text(tr(tester).conflictPopoverTitle), const Offset(0, 200)),
+      ),
+      ('the system back', (tester) async => tester.binding.handlePopRoute()),
+      ('Escape', (tester) async => tester.sendKeyEvent(LogicalKeyboardKey.escape)),
+    ]) {
+      testWidgets('closes by $name', (tester) async {
+        await pumpHost(tester, anchor: anchor, window: phone);
+        await open(tester);
+
+        await close(tester);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(OcptConflictPopover), findsNothing);
+        expect(find.text('open'), findsOneWidget);
+      });
+    }
+
+    testWidgets('hides while the edit dialog is open over it', (tester) async {
+      await pumpHost(tester, anchor: anchor, window: phone);
+      await open(tester);
+
+      await tester.tap(find.text(tr(tester).conflictActionEdit));
+      await tester.pumpAndSettle();
+      expect(find.text(tr(tester).conflictEditTitle), findsOneWidget);
+      expect(sheet, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('ocptPlaceConflictPopover', () {

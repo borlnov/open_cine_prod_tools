@@ -91,5 +91,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(list, findsNothing);
     expect(find.byType(OcptScheduleRightDock), findsOneWidget);
+    // Opened by a selection: the lower half, the day staying in view above.
+    expect(tester.getSize(find.byKey(const Key("workspace-sheet"))).height, lessThan(844 / 2));
   });
 }

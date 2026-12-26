@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_card_choice_entry.dart';
 import 'package:open_cine_prod_tools/models/ocpt_card_choice_section.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_popup_dialog.dart';
 
 /// The width the grid lays its two columns out at, at an expanded width. Below
 /// [ocptCompactWidthBreakpoint] the dialog drops to a single column and takes the width the screen
@@ -86,7 +87,7 @@ class OcptCardChoiceDialog<T> extends StatelessWidget {
     super.key,
   });
 
-  /// Build the card choice dialog as an [AlertDialog].
+  /// Build the card choice dialog as an [OcptPopupDialog].
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -102,7 +103,7 @@ class OcptCardChoiceDialog<T> extends StatelessWidget {
     final isCompact = ocptIsCompactWidth(MediaQuery.sizeOf(context).width);
     final crossAxisCount = isCompact ? 1 : 2;
 
-    return AlertDialog(
+    return OcptPopupDialog(
       title: Text(title),
       content: SizedBox(
         width: isCompact ? double.maxFinite : _ocptCardChoiceGridWidth,
@@ -154,8 +155,8 @@ class OcptCardChoiceDialog<T> extends StatelessWidget {
     required String title,
     required String message,
     required List<OcptCardChoiceSection<T>> sections,
-  }) => showDialog<T>(
-    context: context,
+  }) => ocptShowPopupDialog<T>(
+    context,
     builder: (context) =>
         OcptCardChoiceDialog<T>(title: title, message: message, sections: sections),
   );

@@ -72,6 +72,18 @@ void main() {
     expect(list, findsOneWidget);
   });
 
+  testWidgets("gives its list back once the sheet of the versions is dragged shut", (tester) async {
+    await harness.seedPerson("Alice");
+    await harness.mount(tester, size: phone);
+    await harness.openVersions(tester);
+
+    await tester.fling(find.byKey(const Key("workspace-sheet-handle")), const Offset(0, 900), 2000);
+    await tester.pumpAndSettle();
+
+    expect(list, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets("shows the sheet of a record created from the list", (tester) async {
     await harness.mount(tester, size: phone);
     final tr = harness.trOf(tester);

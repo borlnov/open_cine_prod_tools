@@ -45,6 +45,7 @@ class OcptBudgetEntryAccountField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         DropdownButtonFormField<String?>(
+          isExpanded: true,
           key: const Key("ocptBudgetEntryWizardAccountField"),
           initialValue: accountId,
           decoration: InputDecoration(labelText: tr.budgetEntryDialogAccountFieldLabel),

@@ -6,6 +6,7 @@ import 'package:act_global_manager/act_global_manager.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_popup_dialog.dart';
 
 /// The dialog opened the moment a character symbol is placed on the floor plans canvas, setting or
 /// changing its own free-text `label`.
@@ -61,8 +62,8 @@ class OcptFloorPlanCharacterNamePickerDialog extends StatefulWidget {
     required List<String> suggestedNames,
     String? title,
     String? fieldHint,
-  }) => showDialog<String>(
-    context: context,
+  }) => ocptShowPopupDialog<String>(
+    context,
     builder: (context) => OcptFloorPlanCharacterNamePickerDialog(
       initialValue: initialValue,
       suggestedNames: suggestedNames,
@@ -79,13 +80,14 @@ class _OcptFloorPlanCharacterNamePickerDialogState
   /// .initialValue].
   late final TextEditingController _controller = TextEditingController(text: widget.initialValue);
 
-  /// Build the floor plan character name picker dialog as an [AlertDialog].
+  /// Build the floor plan character name picker dialog as an [OcptPopupDialog].
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
     final theme = Theme.of(context);
 
-    return AlertDialog(
+    return OcptPopupDialog(
+      isScrollable: true,
       title: Text(widget.title ?? tr.shotListFloorPlanCharacterNamePickerTitle),
       content: SizedBox(
         width: 360,

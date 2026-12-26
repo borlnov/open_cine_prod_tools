@@ -21,6 +21,7 @@ import 'package:open_cine_prod_tools/ui/pages/editor/editor_page.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_source_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_mode_switcher.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_status_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_page.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -243,4 +244,51 @@ void main() {
       ValueKey<String?>(secondEpisodeId),
     );
   });
+
+  for (final (width, hidesBars) in [(390.0, true), (700.0, false)]) {
+    testWidgets("at $width px the keyboard ${hidesBars ? "takes" : "leaves"} the two bars", (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+
+      await tester.pumpWidget(_wrapWithLocalization(const OcptWorkspacePage()));
+      await tester.pumpAndSettle();
+      final tr = Tr.of(tester.element(find.byType(OcptWorkspacePage)));
+      await tester.tap(find.byTooltip(tr.workspaceModeResources));
+      await tester.pumpAndSettle();
+      // A wider window starts with the list shut, a phone opens on it.
+      if (width > 600) {
+        await tester.tap(find.byTooltip(tr.workspaceToggleLeftDockTooltip));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byTooltip(tr.resourcesToggleSearchTooltip));
+      await tester.pumpAndSettle();
+      final field = find.byType(TextField);
+      await tester.enterText(field, "Martin");
+      await tester.pumpAndSettle();
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+
+      final bars = hidesBars ? findsNothing : findsOneWidget;
+      expect(find.byType(OcptWorkspaceModeSwitcher), bars);
+      expect(find.byType(OcptWorkspaceStatusBar), bars);
+      final editable = tester.state<EditableTextState>(
+        find.descendant(of: field, matching: find.byType(EditableText)),
+      );
+      expect(editable.widget.focusNode.hasFocus, isTrue);
+      expect(find.text("Martin"), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+
+      expect(find.byType(OcptWorkspaceModeSwitcher), findsOneWidget);
+      expect(find.byType(OcptWorkspaceStatusBar), findsOneWidget);
+    });
+  }
 }

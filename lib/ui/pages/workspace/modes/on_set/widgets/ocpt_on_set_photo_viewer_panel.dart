@@ -11,8 +11,8 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_phot
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_photos_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_viewer.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_frame.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_scope.dart';
 
 /// The viewer of the photo the photos bloc shows, wired to the mode.
 ///
@@ -39,7 +39,7 @@ class OcptOnSetPhotoViewerPanel extends StatelessWidget {
       final photo = matching.first;
       final bloc = context.read<OcptOnSetPhotosBloc>();
       void close() => bloc.add(const OcptOnSetPhotoViewerClosedEvent());
-      OcptOnSetSheetScope.maybeOf(context)?.register(close);
+      OcptSheetScope.maybeOf(context)?.register(close);
 
       return OcptOnSetPhotoViewer(
         key: ValueKey(photo.id),

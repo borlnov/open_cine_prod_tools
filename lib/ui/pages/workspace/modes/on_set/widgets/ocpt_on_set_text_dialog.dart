@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_control.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_popup_dialog.dart';
 
 /// A dialog asking for one short text, as a file number or a lens: a field and a save button.
 ///
@@ -48,8 +49,8 @@ class OcptOnSetTextDialog extends StatefulWidget {
     required String label,
     required String initialText,
     List<String> suggestions = const [],
-  }) => showDialog<String>(
-    context: context,
+  }) => ocptShowPopupDialog<String>(
+    context,
     builder: (context) => OcptOnSetTextDialog(
       title: title,
       label: label,
@@ -64,52 +65,55 @@ class _OcptOnSetTextDialogState extends State<OcptOnSetTextDialog> {
   /// The controller of the field, which starts on the text given.
   late final TextEditingController _controller = TextEditingController(text: widget.initialText);
 
-  /// Build the dialog as an [AlertDialog].
+  /// Build the dialog, an [OcptPopupDialog] when it proposes values.
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
     final metrics = OcptOnSetMetrics.of(context);
     final typography = OcptOnSetTypography.of(context);
 
-    // The content scrolls, so that the chips and the field stay reachable under a keyboard.
-    return AlertDialog(
-      scrollable: true,
-      title: Text(widget.title),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: metrics.gap,
-        children: [
-          if (widget.suggestions.isNotEmpty)
-            Wrap(
-              spacing: metrics.gap,
-              runSpacing: metrics.gap,
-              children: [
-                for (final suggestion in widget.suggestions)
-                  OcptOnSetControl(
-                    height: metrics.small,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    onPressed: () => globalGetIt().get<OcptRouterManager>().pop(suggestion),
-                    child: Text(suggestion, style: typography.smallLabel),
-                  ),
-              ],
-            ),
-          TextField(
-            controller: _controller,
-            autofocus: true,
-            decoration: InputDecoration(labelText: widget.label),
-            onSubmitted: (_) => _submit(),
+    final title = Text(widget.title);
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: metrics.gap,
+      children: [
+        if (widget.suggestions.isNotEmpty)
+          Wrap(
+            spacing: metrics.gap,
+            runSpacing: metrics.gap,
+            children: [
+              for (final suggestion in widget.suggestions)
+                OcptOnSetControl(
+                  height: metrics.small,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  onPressed: () => globalGetIt().get<OcptRouterManager>().pop(suggestion),
+                  child: Text(suggestion, style: typography.smallLabel),
+                ),
+            ],
           ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => globalGetIt().get<OcptRouterManager>().pop(),
-          child: Text(tr.onSetCancelAction),
+        TextField(
+          controller: _controller,
+          autofocus: true,
+          decoration: InputDecoration(labelText: widget.label),
+          onSubmitted: (_) => _submit(),
         ),
-        FilledButton(onPressed: _submit, child: Text(tr.onSetSaveAction)),
       ],
     );
+
+    final actions = [
+      TextButton(
+        onPressed: () => globalGetIt().get<OcptRouterManager>().pop(),
+        child: Text(tr.onSetCancelAction),
+      ),
+      FilledButton(onPressed: _submit, child: Text(tr.onSetSaveAction)),
+    ];
+
+    // Proposed values make this a list to pick from: a sheet on a phone. The content scrolls in
+    // both forms, so that the chips and the field stay reachable under a keyboard.
+    return widget.suggestions.isEmpty
+        ? AlertDialog(scrollable: true, title: title, content: content, actions: actions)
+        : OcptPopupDialog(isScrollable: true, title: title, content: content, actions: actions);
   }
 
   /// Answer the text typed.

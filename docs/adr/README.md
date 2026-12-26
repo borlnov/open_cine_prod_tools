@@ -100,6 +100,7 @@ number is a stable identifier other documents and commits can reference.
 | [0041](0041-recording-devices-reels-and-verified-numbers.md) | Recording devices, reels and verified numbers | Accepted |
 | [0042](0042-take-notes-and-planned-sound-are-rows.md) | Take notes and planned sound are rows | Accepted |
 | [0043](0043-files-travel-through-the-relay-as-blobs.md) | Files travel through the relay as blobs | Accepted |
+| [0044](0044-the-phone-inspector-is-a-sheet-in-the-shell.md) | The phone inspector is a sheet drawn in the workspace shell | Accepted |
 
 ## Candidates
 

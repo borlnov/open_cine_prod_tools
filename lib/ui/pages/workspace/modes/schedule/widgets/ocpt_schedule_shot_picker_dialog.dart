@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_resources_search.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_episode_band.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_shot_row.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_workspace_episode_label.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_popup_dialog.dart';
 
 /// The tallest the dialog's own scrollable shot list is ever drawn before it starts scrolling, in
 /// logical pixels — a découpage of hundreds of shots still has to fit inside one screen.
@@ -77,8 +78,8 @@ class OcptScheduleShotPickerDialog extends StatefulWidget {
     required List<OcptEpisode> episodes,
     required Map<String, List<int>> placedDayNumbersByShotId,
     required Map<String, String> storyboardThumbnailPathByShotId,
-  }) => showDialog<String>(
-    context: context,
+  }) => ocptShowPopupDialog<String>(
+    context,
     builder: (context) => OcptScheduleShotPickerDialog(
       shotListSnapshots: shotListSnapshots,
       episodes: episodes,
@@ -116,7 +117,7 @@ class _OcptScheduleShotPickerDialogState extends State<OcptScheduleShotPickerDia
     _searchController.addListener(_onQueryChanged);
   }
 
-  /// Build the schedule shot picker dialog as an [AlertDialog].
+  /// Build the schedule shot picker dialog as an [OcptPopupDialog].
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
@@ -125,7 +126,7 @@ class _OcptScheduleShotPickerDialogState extends State<OcptScheduleShotPickerDia
     );
     final filteredSections = _filteredSections();
 
-    return AlertDialog(
+    return OcptPopupDialog(
       title: Text(tr.scheduleShotPickerDialogTitle),
       content: SizedBox(
         width: 560,
@@ -143,32 +144,34 @@ class _OcptScheduleShotPickerDialogState extends State<OcptScheduleShotPickerDia
               ),
             ),
             const SizedBox(height: 12),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: _ocptScheduleShotPickerMaxListHeight),
-              child: !hasAnyShot
-                  ? _OcptScheduleShotPickerHint(message: tr.scheduleShotPickerEmptyHint)
-                  : (filteredSections.isEmpty
-                        ? _OcptScheduleShotPickerHint(message: tr.scheduleShotPickerNoResultsHint)
-                        : SingleChildScrollView(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                for (final section in filteredSections) ...[
-                                  // No band at all while the project holds one episode or none,
-                                  // or while the section names none of them.
-                                  if (_episodeBandLabelOf(tr, section) case final label?)
-                                    OcptScheduleEpisodeBand(label: label),
-                                  for (final sequence in section.sequences)
-                                    _OcptScheduleShotPickerSequenceSection(
-                                      sequence: sequence,
-                                      placedDayNumbersByShotId: widget.placedDayNumbersByShotId,
-                                      storyboardThumbnailPathByShotId:
-                                          widget.storyboardThumbnailPathByShotId,
-                                    ),
+            Flexible(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: _ocptScheduleShotPickerMaxListHeight),
+                child: !hasAnyShot
+                    ? _OcptScheduleShotPickerHint(message: tr.scheduleShotPickerEmptyHint)
+                    : (filteredSections.isEmpty
+                          ? _OcptScheduleShotPickerHint(message: tr.scheduleShotPickerNoResultsHint)
+                          : SingleChildScrollView(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  for (final section in filteredSections) ...[
+                                    // No band at all while the project holds one episode or none,
+                                    // or while the section names none of them.
+                                    if (_episodeBandLabelOf(tr, section) case final label?)
+                                      OcptScheduleEpisodeBand(label: label),
+                                    for (final sequence in section.sequences)
+                                      _OcptScheduleShotPickerSequenceSection(
+                                        sequence: sequence,
+                                        placedDayNumbersByShotId: widget.placedDayNumbersByShotId,
+                                        storyboardThumbnailPathByShotId:
+                                            widget.storyboardThumbnailPathByShotId,
+                                      ),
+                                  ],
                                 ],
-                              ],
-                            ),
-                          )),
+                              ),
+                            )),
+              ),
             ),
           ],
         ),

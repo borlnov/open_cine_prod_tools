@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sound_only_sheet.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_drag_zone.dart';
 
 import 'on_set_scenarios_test_doubles.dart';
 
@@ -154,7 +155,7 @@ void main() {
       final tr = harness.trOf(tester);
       await harness.tap(tester, find.text(tr.onSetNextUpTitle));
 
-      await tester.drag(find.byType(OcptOnSetSheetDragZone).first, const Offset(0, 160));
+      await tester.drag(find.byType(OcptSheetDragZone).first, const Offset(0, 160));
       await tester.pumpAndSettle();
 
       expect(surface(), findsNothing);

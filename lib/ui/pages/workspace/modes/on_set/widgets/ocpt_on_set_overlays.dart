@@ -9,6 +9,9 @@ import 'package:open_cine_prod_tools/constants/ocpt_on_set_surfaces.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_exits.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_frame.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_closer.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_entrance.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_scope.dart';
 
 /// Get the width of the drawer in an area [areaWidth] wide: 60% of it at most, and what leaves the
 /// body of the shot [OcptOnSetDrawer.minBodyWidth] beside it, but never under
@@ -64,9 +67,7 @@ class OcptOnSetDrawer extends StatefulWidget {
 /// The state of [OcptOnSetDrawer]: the closer its header registers with.
 class _OcptOnSetDrawerState extends State<OcptOnSetDrawer> {
   /// What every way of closing the drawer calls.
-  late final OcptOnSetSheetCloser _closer = OcptOnSetSheetCloser(
-    fallback: () => widget.onClosedFallback(),
-  );
+  late final OcptSheetCloser _closer = OcptSheetCloser(fallback: () => widget.onClosedFallback());
 
   /// Forget what the sheet that is gone registered when the panel changes.
   @override
@@ -100,14 +101,14 @@ class _OcptOnSetDrawerState extends State<OcptOnSetDrawer> {
               child: SizedBox(
                 width: ocptOnSetDrawerWidthOf(constraints.maxWidth),
                 height: constraints.maxHeight - top,
-                child: OcptOnSetEntrance(
+                child: OcptSheetEntrance(
                   from: const Offset(1, 0),
                   child: Material(
                     key: const ValueKey('on-set-drawer-surface'),
                     color: scheme.onSetSheetFill,
                     shape: Border(left: BorderSide(color: scheme.outline)),
                     clipBehavior: Clip.antiAlias,
-                    child: OcptOnSetSheetScope(closer: _closer, child: widget.child),
+                    child: OcptSheetScope(closer: _closer, child: widget.child),
                   ),
                 ),
               ),
@@ -157,7 +158,7 @@ class OcptOnSetWindow extends StatelessWidget {
     return Stack(
       children: [
         Positioned.fill(
-          child: OcptOnSetEntrance(
+          child: OcptSheetEntrance(
             child: ModalBarrier(dismissible: false, color: scheme.onSetScrim),
           ),
         ),
@@ -166,7 +167,7 @@ class OcptOnSetWindow extends StatelessWidget {
             padding: const EdgeInsets.all(margin),
             child: SizedBox(
               width: width,
-              child: OcptOnSetEntrance(
+              child: OcptSheetEntrance(
                 from: const Offset(0, 0.04),
                 child: DecoratedBox(
                   decoration: ShapeDecoration(

@@ -3,14 +3,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_note_popover_layout_delegate.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_styled_note_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_styled_note_editing.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_styled_notes.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_styled_notes_margin.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_popup_sheet.dart';
 
 /// The popover a note opens in, under its marker, while the margin column has no room: the card
-/// of the selected note with a pointer to its marker, over the editor.
+/// of the selected note with a pointer to its marker, over the editor. On a phone the card is in
+/// an [OcptPopupSheet] instead, except for a note the search navigated to, which leaves the
+/// writer in the find field.
 ///
 /// It is the card of the column, and writes to the note the same way. It closes when the writer
 /// clicks outside it while typing in it, and on Enter and Escape, which give the focus back to the
@@ -116,6 +120,9 @@ class _NotePopoverContentState extends State<_NotePopoverContent> {
   /// The group of the regions a click lands inside of, for the popover not to see them as outside.
   final Object _regionGroup = Object();
 
+  /// Keeps the card's state while it moves between the marker and the sheet.
+  final GlobalKey _cardKey = GlobalKey(debugLabel: "notePopoverCardState");
+
   /// The focus node telling whether the writer is typing in the card.
   final FocusNode _cardFocus = FocusNode(
     debugLabel: "notePopoverCard",
@@ -161,8 +168,36 @@ class _NotePopoverContentState extends State<_NotePopoverContent> {
       final entry = selectedId == null || widget.notes.hasMargin.value
           ? null
           : widget.notes.entryOf(selectedId);
+      if (entry == null) {
+        return const SizedBox.shrink();
+      }
+
+      final card = Focus(
+        key: _cardKey,
+        focusNode: _cardFocus,
+        child: OcptStyledNoteCard(
+          key: ValueKey(entry.note.id),
+          entry: entry,
+          notes: widget.notes,
+          editing: widget.editing,
+          isSelected: true,
+          closesOnLeave: true,
+        ),
+      );
+
+      if (ocptIsPhoneWidth(MediaQuery.sizeOf(context).width) && widget.notes.takesFocusOnSelect) {
+        return OcptPopupSheet(
+          isOverlay: true,
+          onClose: widget.notes.clearSelection,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: card,
+          ),
+        );
+      }
+
       final measure = _measure;
-      if (entry == null || measure == null || !measure.bounds.overlaps(measure.anchor)) {
+      if (measure == null || !measure.bounds.overlaps(measure.anchor)) {
         return const SizedBox.shrink();
       }
 
@@ -183,17 +218,7 @@ class _NotePopoverContentState extends State<_NotePopoverContent> {
                   widget.notes.clearSelection();
                 }
               },
-              child: Focus(
-                focusNode: _cardFocus,
-                child: OcptStyledNoteCard(
-                  key: ValueKey(entry.note.id),
-                  entry: entry,
-                  notes: widget.notes,
-                  editing: widget.editing,
-                  isSelected: true,
-                  closesOnLeave: true,
-                ),
-              ),
+              child: card,
             ),
           ),
           for (final part in [OcptNotePopoverPart.pointerUp, OcptNotePopoverPart.pointerDown])

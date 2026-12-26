@@ -397,6 +397,7 @@ class _OcptCommitmentAccountField extends StatelessWidget {
   /// Build the commitment account field as a [DropdownButtonFormField].
   @override
   Widget build(BuildContext context) => DropdownButtonFormField<String>(
+    isExpanded: true,
     initialValue: value,
     decoration: InputDecoration(labelText: Tr.of(context).budgetEntryDialogAccountFieldLabel),
     items: [

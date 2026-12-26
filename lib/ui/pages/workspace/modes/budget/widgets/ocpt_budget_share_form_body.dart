@@ -151,6 +151,7 @@ class _OcptBudgetShareFormBodyState extends State<OcptBudgetShareFormBody> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String?>(
+              isExpanded: true,
               initialValue: _personId,
               decoration: InputDecoration(labelText: tr.budgetShareDialogPersonFieldLabel),
               items: [

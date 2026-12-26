@@ -19,6 +19,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_stat
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_list_row.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_camera_body_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_minute_clock.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_popup_dialog.dart';
 
 /// Ask for the camera body of the device [deviceId] on the take [takeId], then tell the devices
 /// bloc; nothing is written when the dialog is dismissed.
@@ -59,8 +60,8 @@ Future<OcptOnSetCameraBodyChoice?> ocptOnSetAskCameraBody(
   BuildContext context, {
   required List<OcptElement> choices,
   required String? mountedElementId,
-}) => showDialog<OcptOnSetCameraBodyChoice>(
-  context: context,
+}) => ocptShowPopupDialog<OcptOnSetCameraBodyChoice>(
+  context,
   builder: (context) =>
       OcptOnSetCameraBodyDialog(choices: choices, mountedElementId: mountedElementId),
 );
@@ -95,14 +96,14 @@ class _OcptOnSetCameraBodyDialogState extends State<OcptOnSetCameraBodyDialog> {
   /// The controller of the field.
   final TextEditingController _controller = TextEditingController();
 
-  /// Build the dialog as an [AlertDialog].
+  /// Build the dialog as an [OcptPopupDialog].
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
     final metrics = OcptOnSetMetrics.of(context);
 
-    return AlertDialog(
-      scrollable: true,
+    return OcptPopupDialog(
+      isScrollable: true,
       title: Text(tr.onSetCameraBodyDialogTitle),
       content: OcptMinuteClock(
         clock: widget.clock,

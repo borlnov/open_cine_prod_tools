@@ -51,6 +51,9 @@ class OcptWorkspaceShellToolbar extends StatelessWidget {
   /// Called when the right dock toggle is tapped, or null when there is no such toggle.
   final VoidCallback? onRightDockToggled;
 
+  /// Called when the help is asked for, or null when the mode has none.
+  final VoidCallback? onHelpRequested;
+
   /// Class constructor
   const OcptWorkspaceShellToolbar({
     super.key,
@@ -61,6 +64,7 @@ class OcptWorkspaceShellToolbar extends StatelessWidget {
     required this.isRightDockToggledOn,
     required this.onLeftDockToggled,
     required this.onRightDockToggled,
+    required this.onHelpRequested,
   });
 
   /// Build the workspace shell toolbar as an [OcptWorkspaceToolbar].
@@ -70,7 +74,7 @@ class OcptWorkspaceShellToolbar extends StatelessWidget {
     final onEpisodeSelected = shell.onEpisodeSelected;
     final onAddEpisodeRequested = shell.onAddEpisodeRequested;
     final onProjectSettingsRequested = shell.onProjectSettingsRequested;
-    final onHelpRequested = shell.onHelpRequested;
+    final onHelpRequested = this.onHelpRequested;
     final onSave = shell.onSave;
     final onLeftDockToggled = this.onLeftDockToggled;
     final onRightDockToggled = this.onRightDockToggled;
@@ -159,7 +163,7 @@ class OcptWorkspaceShellToolbar extends StatelessWidget {
     final tr = Tr.of(context);
     final onExportRequested = shell.onExportRequested;
     final onProjectSettingsRequested = shell.onProjectSettingsRequested;
-    final onHelpRequested = shell.onHelpRequested;
+    final onHelpRequested = this.onHelpRequested;
 
     return [
       // No control's own bounds are meaningful once the gesture came through a menu item rather
