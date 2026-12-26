@@ -105,7 +105,10 @@ extension OcptShotListStateDerivedExtension on OcptShotListState {
 
   /// Get the id of the shot the floor plan focuses, or null for the whole sequence: a planned
   /// sound-only take has no camera to focus.
-  String? get floorPlanFocusShotId => selectedShot?.isSoundOnly ?? false ? null : selectedShotId;
+  String? get floorPlanFocusShotId {
+    final shot = selectedShot;
+    return shot == null || shot.isSoundOnly ? null : shot.id;
+  }
 
   /// Get the 1-based rank of each image shot of the selected sequence, keyed by shot id: a camera
   /// is numbered by it, and a sound-only take has none.

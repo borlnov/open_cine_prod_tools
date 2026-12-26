@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_lis
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_floor_plan_canvas_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_floor_plan_sets_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_state_derived.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_compact_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_focus_strip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_paint_layer.dart';
@@ -536,6 +537,40 @@ void main() {
     expect(modeBlocOf(tester).state.selectedSetId, ids.last);
     expect(find.text(harness.trOf(tester).shotListFloorPlanCompactEmptyHint), findsNothing);
     expect(drawn(tester).sheet.setId, ids.last);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("the shot selected, once deleted elsewhere, leaves the whole sequence drawn", (
+    tester,
+  ) async {
+    final shotIds = await harness.seedShots(3);
+    final setId = await harness.seedLinkedSet("KITCHEN");
+    for (final (index, shotId) in shotIds.indexed) {
+      await harness.projectsManager.floorPlanService
+          .placeSymbol(
+            database: harness.database,
+            setId: setId,
+            sceneId: null,
+            shotId: shotId,
+            layer: OcptFloorPlanLayer.cameras,
+            xM: index.toDouble(),
+            yM: 0,
+          )
+          .maybeValueOrFail;
+    }
+    await mountPlans(tester);
+    modeBlocOf(tester).add(OcptShotListShotSelectedEvent(shotId: shotIds[1]));
+    await tester.pumpAndSettle();
+
+    await tester.runAsync(
+      () => harness.projectsManager.shotListService
+          .deleteShot(database: harness.database, shotId: shotIds[1])
+          .okOrFail,
+    );
+    await applySync(tester);
+
+    expect(modeBlocOf(tester).state.floorPlanFocusShotId, isNull);
+    expect(drawn(tester).sheet.symbols, hasLength(2));
     expect(tester.takeException(), isNull);
   });
 
