@@ -129,7 +129,7 @@ class OcptScheduleSlotCastColumn extends StatelessWidget {
               children: [
                 const Icon(Icons.add, size: 14),
                 const SizedBox(width: 4),
-                Text(tr.scheduleAddCastAction, style: theme.textTheme.labelSmall),
+                Flexible(child: Text(tr.scheduleAddCastAction, style: theme.textTheme.labelSmall)),
               ],
             ),
           ),

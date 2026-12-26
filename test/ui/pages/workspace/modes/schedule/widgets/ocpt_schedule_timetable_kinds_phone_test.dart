@@ -21,14 +21,14 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/o
 import 'ocpt_schedule_timetable_test_doubles.dart';
 
 /// The sequence a hold or a rehearsal can name.
-final _sequence = OcptSceneShotSequence(
+const _sequence = OcptSceneShotSequence(
   sceneId: "scene-1",
   heading: "INT. HOUSE - DAY",
   sceneNumber: "12",
   displaySceneNumber: "12",
   charStart: 0,
   charEnd: 10,
-  shots: const [],
+  shots: [],
 );
 
 /// Builds a shot with the few fields these tests read, everything else neutral.

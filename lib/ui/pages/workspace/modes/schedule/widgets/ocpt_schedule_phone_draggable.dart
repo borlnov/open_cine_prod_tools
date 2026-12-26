@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import 'dart:ui';
-
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 

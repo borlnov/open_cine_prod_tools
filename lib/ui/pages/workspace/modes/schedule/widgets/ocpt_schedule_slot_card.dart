@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shooting_day_block.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_slot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_shooting_slot_timeline.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_slot_anchor_edge.dart';
@@ -39,6 +40,10 @@ const String _noLocationOption = "";
 /// The header width under which a linked anchor reads as `⛓ <slot>` rather than as the whole
 /// sentence — the inspector opening beside the day view is what usually takes a card below it.
 const double _compactHeaderWidth = 460;
+
+/// The width under which a phone's header sets the anchor hour under its fields, in logical pixels
+/// at the default text size.
+const double _stackedAnchorHeaderWidth = 200;
 
 /// One slot's own card in the day view: its `▲`/`▼` reorder pair, its label, its location and set,
 /// its own note below them — what this slot alone needs saying, the day's own note to the crew
@@ -363,54 +368,76 @@ class OcptScheduleSlotCard extends StatelessWidget {
             color: theme.colorScheme.surfaceContainer,
             padding: const EdgeInsets.fromLTRB(13, 11, 13, 11),
             child: LayoutBuilder(
-              builder: (context, constraints) => Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (onMovedUp != null || onMovedDown != null)
-                    _MoveControls(onMovedUp: onMovedUp, onMovedDown: onMovedDown),
-                  Container(
-                    width: 4,
-                    constraints: const BoxConstraints(minHeight: 30),
-                    decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(2)),
-                  ),
-                  const SizedBox(width: 11),
-                  Expanded(
-                    child: _HeaderFields(
-                      slot: slot,
-                      location: location,
-                      set: set,
-                      locations: locations,
-                      labelValue: labelValue,
-                      onLabelChanged: onLabelChanged,
-                      notesValue: notesValue,
-                      onNotesChanged: onNotesChanged,
-                      onPlaceChanged: onPlaceChanged,
+              builder: (context, constraints) {
+                // With large text on a narrow phone, the hour beside the fields would leave them
+                // no width: it goes under them.
+                final stacksAnchor =
+                    ocptIsPhoneWidth(MediaQuery.sizeOf(context).width) &&
+                    constraints.maxWidth <
+                        MediaQuery.textScalerOf(context).scale(_stackedAnchorHeaderWidth);
+                final anchor = OcptScheduleSlotAnchorControl(
+                  slot: slot,
+                  timeline: timeline,
+                  otherSlots: otherSlots,
+                  anchorSourceBySlotId: anchorSourceBySlotId,
+                  isCompact: constraints.maxWidth < _compactHeaderWidth,
+                  onAnchorChanged: onAnchorChanged,
+                );
+                final header = Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (onMovedUp != null || onMovedDown != null)
+                      _MoveControls(onMovedUp: onMovedUp, onMovedDown: onMovedDown),
+                    Container(
+                      width: 4,
+                      constraints: const BoxConstraints(minHeight: 30),
+                      decoration: BoxDecoration(
+                        color: tint,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 11),
-                  OcptScheduleSlotAnchorControl(
-                    slot: slot,
-                    timeline: timeline,
-                    otherSlots: otherSlots,
-                    anchorSourceBySlotId: anchorSourceBySlotId,
-                    isCompact: constraints.maxWidth < _compactHeaderWidth,
-                    onAnchorChanged: onAnchorChanged,
-                  ),
-                  if (onDeletionRequested != null)
-                    PopupMenuButton<VoidCallback>(
-                      icon: const Icon(Icons.more_vert, size: 16),
-                      tooltip: "",
-                      padding: EdgeInsets.zero,
-                      onSelected: (action) => action(),
-                      itemBuilder: (context) => [
-                        PopupMenuItem<VoidCallback>(
-                          value: onDeletionRequested,
-                          child: Text(tr.scheduleDeleteSlotAction),
-                        ),
-                      ],
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: _HeaderFields(
+                        slot: slot,
+                        location: location,
+                        set: set,
+                        locations: locations,
+                        labelValue: labelValue,
+                        onLabelChanged: onLabelChanged,
+                        notesValue: notesValue,
+                        onNotesChanged: onNotesChanged,
+                        onPlaceChanged: onPlaceChanged,
+                      ),
                     ),
-                ],
-              ),
+                    if (!stacksAnchor) ...[const SizedBox(width: 11), anchor],
+                    if (onDeletionRequested != null)
+                      PopupMenuButton<VoidCallback>(
+                        icon: const Icon(Icons.more_vert, size: 16),
+                        tooltip: "",
+                        padding: EdgeInsets.zero,
+                        onSelected: (action) => action(),
+                        itemBuilder: (context) => [
+                          PopupMenuItem<VoidCallback>(
+                            value: onDeletionRequested,
+                            child: Text(tr.scheduleDeleteSlotAction),
+                          ),
+                        ],
+                      ),
+                  ],
+                );
+
+                return stacksAnchor
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 8,
+                        children: [
+                          header,
+                          Align(alignment: Alignment.centerRight, child: anchor),
+                        ],
+                      )
+                    : header;
+              },
             ),
           ),
           Padding(

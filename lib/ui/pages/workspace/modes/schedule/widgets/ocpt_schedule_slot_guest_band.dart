@@ -133,7 +133,7 @@ class OcptScheduleSlotGuestBand extends StatelessWidget {
               children: [
                 const Icon(Icons.add, size: 14),
                 const SizedBox(width: 4),
-                Text(tr.scheduleAddGuestAction, style: theme.textTheme.labelSmall),
+                Flexible(child: Text(tr.scheduleAddGuestAction, style: theme.textTheme.labelSmall)),
               ],
             ),
           ),
