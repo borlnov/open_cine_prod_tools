@@ -3423,6 +3423,20 @@
     "type": "text",
     "placeholders": {}
   },
+  "shotListFloorPlanCompactEmptyHint": "No floor plan for this sequence yet. Link a set to it in the breakdown, or here on a wider window.",
+  "@shotListFloorPlanCompactEmptyHint": {
+    "description": "Hint shown in place of the floor plans view on a narrow window",
+    "context": "Displayed in the centre of the shot list mode on a narrow window",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListFloorPlanViewOptionsCloseAction": "Close",
+  "@shotListFloorPlanViewOptionsCloseAction": {
+    "description": "Button closing the view options of the floor plan on a narrow window",
+    "context": "Displayed under the view options popup of the floor plans view",
+    "type": "text",
+    "placeholders": {}
+  },
   "shotListFloorPlanGalleryEmptyPlanLabel": "Empty",
   "@shotListFloorPlanGalleryEmptyPlanLabel": {
     "description": "Placeholder shown on a gallery card's own thumbnail when the set's plan has nothing drawn on it yet",
@@ -19160,12 +19174,15 @@
       }
     }
   },
-  "onSetStoryboardTitle": "Storyboard · {index}/{count}",
+  "onSetStoryboardTitle": "Storyboard · {code} · {index}/{count}",
   "@onSetStoryboardTitle": {
-    "description": "Title of the sheet showing a storyboard panel in full: its rank among the shot's panels",
+    "description": "Title of the sheet showing a storyboard panel in full: the code of its shot, then its rank among the shot's panels",
     "context": "Body of the on-set mode",
     "type": "text",
     "placeholders": {
+      "code": {
+        "type": "String"
+      },
       "index": {
         "type": "int"
       },
@@ -22768,6 +22785,27 @@
     "type": "text",
     "placeholders": {}
   },
+  "storyboardImageMissing": "Image not on this device",
+  "@storyboardImageMissing": {
+    "description": "Shown full screen in place of a storyboard image whose file is not on this device",
+    "context": "Storyboard read in full",
+    "type": "text",
+    "placeholders": {}
+  },
+  "storyboardPagerPrevious": "Previous image",
+  "@storyboardPagerPrevious": {
+    "description": "Tooltip of the button going back to the image before, in the full screen storyboard",
+    "context": "Full screen storyboard",
+    "type": "text",
+    "placeholders": {}
+  },
+  "storyboardPagerNext": "Next image",
+  "@storyboardPagerNext": {
+    "description": "Tooltip of the button going to the image after, in the full screen storyboard",
+    "context": "Full screen storyboard",
+    "type": "text",
+    "placeholders": {}
+  },
   "onSetShotSheetCharacters": "Characters",
   "@onSetShotSheetCharacters": {
     "description": "Title of the characters of the shot on its sheet",
@@ -24878,6 +24916,31 @@
       }
     }
   },
+  "onSetHelpShotPicturesDirector": "Under the decisions are the shot's storyboard panels and floor plan, when it has some.",
+  "@onSetHelpShotPicturesDirector": {
+    "description": "Sentence ending the first page of the on-set help for the director, on a layout with a bottom bar",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "onSetHelpShotPicturesSetAndProps": "At the top of “{prepare}” are the shot's storyboard panels and floor plan, when it has some.",
+  "@onSetHelpShotPicturesSetAndProps": {
+    "description": "Sentence ending the first page of the on-set help for the set, props and effects role, on a layout with a bottom bar; prepare is the label of its segment",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {
+      "prepare": {
+        "type": "String"
+      }
+    }
+  },
+  "onSetHelpShotPicturesWide": "The centre also shows the shot's storyboard panels and floor plan, when it has some.",
+  "@onSetHelpShotPicturesWide": {
+    "description": "Sentence ending the first page of the on-set help for the director and the set, props and effects role, on the wide layout",
+    "context": "Help of the on-set mode",
+    "type": "text",
+    "placeholders": {}
+  },
   "onSetHelpTakeBody": "Start the timer when the camera rolls, then give the verdict: {good}, {partly} or {noGood}. Circle the take the director keeps, and add your notes. The first gesture saves the take; press a lit verdict again to clear it.",
   "@onSetHelpTakeBody": {
     "description": "Text of the second page of the on-set help, for the script supervisor",
@@ -25335,7 +25398,7 @@
       }
     }
   },
-  "shotListHelpAddCompactBody": "Press the “{add}” button at the bottom right, then “{shot}” for an image shot or “{sound}” for a sound-only take. It goes at the end of the selected sequence.",
+  "shotListHelpAddCompactBody": "On the table, press the “{add}” button at the bottom right, then “{shot}” for an image shot or “{sound}” for a sound-only take. It goes at the end of the selected sequence.",
   "@shotListHelpAddCompactBody": {
     "description": "Text of the first page of the shot list help on a compact layout, where the add button floats at the bottom right; add, shot and sound are the labels of the button and of its two entries",
     "context": "Help of the shot list mode",
@@ -25397,6 +25460,20 @@
   "shotListHelpViewsBody": "Above the table, “{board}” lines up the frames of each shot and “{plans}” draws the set from above with its cameras.",
   "@shotListHelpViewsBody": {
     "description": "Text of the fourth page of the shot list help; board and plans are the labels of the two view buttons",
+    "context": "Help of the shot list mode",
+    "type": "text",
+    "placeholders": {
+      "board": {
+        "type": "String"
+      },
+      "plans": {
+        "type": "String"
+      }
+    }
+  },
+  "shotListHelpViewsCompactBody": "Above the table, “{board}” shows the images of each shot and “{plans}” the set from above. Here they are only read: tap an image to go through the whole sequence full screen, and on a floor plan move with one finger and zoom with two. Drawing and editing take a wider window.",
+  "@shotListHelpViewsCompactBody": {
+    "description": "Text of the fourth page of the shot list help on a compact layout, where the board and the floor plans are only read; board and plans are the labels of the two view buttons",
     "context": "Help of the shot list mode",
     "type": "text",
     "placeholders": {

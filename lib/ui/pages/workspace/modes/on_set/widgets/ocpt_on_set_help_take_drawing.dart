@@ -76,23 +76,8 @@ class OcptOnSetHelpTakeDrawing extends StatelessWidget {
               child: Row(
                 spacing: metrics.gap,
                 children: [
-                  const SizedBox(
-                    height: OcptOnSetDeviceVerdictRow.squareSize,
-                    child: OcptVerdictMark(verdict: OcptTakeVerdict.good),
-                  ),
-                  const OcptDeviceOpinionMark(
-                    icon: Icons.videocam,
-                    opinion: OcptTakeVerdict.good,
-                    size: OcptOnSetDeviceVerdictRow.squareSize,
-                    label: "A",
-                  ),
-                  const OcptDeviceOpinionMark(
-                    icon: Icons.mic,
-                    opinion: OcptTakeVerdict.good,
-                    size: OcptOnSetDeviceVerdictRow.squareSize,
-                    label: "S",
-                  ),
-                  const Spacer(),
+                  // The marks shrink rather than push the button out of a narrow dialog.
+                  const Expanded(child: _OcptOnSetHelpTakeMarks()),
                   OcptOnSetCircledButton(isCircled: false, onPressed: () {}, onLongPressed: () {}),
                 ],
               ),
@@ -135,6 +120,40 @@ class OcptOnSetHelpTakeDrawing extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The verdicts of a take of the help as the director reads them: marks, side by side.
+class _OcptOnSetHelpTakeMarks extends StatelessWidget {
+  /// Class constructor
+  const _OcptOnSetHelpTakeMarks();
+
+  /// Build the marks as a [Row] scaled down to the room it is given.
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: AlignmentDirectional.centerStart,
+    child: Row(
+      spacing: OcptOnSetMetrics.of(context).gap,
+      children: const [
+        SizedBox(
+          height: OcptOnSetDeviceVerdictRow.squareSize,
+          child: OcptVerdictMark(verdict: OcptTakeVerdict.good),
+        ),
+        OcptDeviceOpinionMark(
+          icon: Icons.videocam,
+          opinion: OcptTakeVerdict.good,
+          size: OcptOnSetDeviceVerdictRow.squareSize,
+          label: "A",
+        ),
+        OcptDeviceOpinionMark(
+          icon: Icons.mic,
+          opinion: OcptTakeVerdict.good,
+          size: OcptOnSetDeviceVerdictRow.squareSize,
+          label: "S",
+        ),
+      ],
+    ),
+  );
 }
 
 /// The title row of a take of the help: its name, its time and, when [isTimerShown], the round

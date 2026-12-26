@@ -6,7 +6,7 @@
 /// coordinate `(xNorm, yNorm)` maps to — the one place a mark's drawn position is derived from
 /// its stored, normalised coordinate, read alike by
 /// `OcptStoryboardAnnotationOverlayPainter` (the on-screen overlay,
-/// `lib/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_annotation_painter.dart`) and
+/// `lib/ui/widgets/ocpt_storyboard_annotation_painter.dart`) and
 /// `OcptStoryboardPdfService` (the storyboard PDF), so a panel's marks can never draw at two
 /// different places between screen and paper.
 ///

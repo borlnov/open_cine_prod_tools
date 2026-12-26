@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
+import 'package:open_cine_prod_tools/types/ocpt_shot_list_centre_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_event.dart';
@@ -15,9 +16,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_role_alert_
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_floating_add_button.dart';
 
 /// The shell's `centre` of the shot list mode: the shared role alert banners, then the [child] —
-/// the selected sequence's header and its table, board or floor plans — under them, overlaid at a
-/// compact width ([isCompact]) with the same floating `+ Shot` affordance the left dock's own
-/// button already fires — see [OcptWorkspaceFloatingAddButton]'s own doc comment.
+/// the selected sequence's header and its table, board or floor plans — under them. At a compact
+/// width ([isCompact]), the table is overlaid with the same floating `+ Shot` affordance the left
+/// dock's own button already fires — see [OcptWorkspaceFloatingAddButton]'s own doc comment.
 ///
 /// The floating button mirrors the sequence tree's own `onShotCreated` gating exactly: wired only
 /// while the selected sequence is a real scene and no version is being previewed, withheld (a null
@@ -33,7 +34,8 @@ class OcptShotListCentre extends StatelessWidget {
   /// The mode's state, which the role alerts and the selected sequence are read from.
   final OcptShotListState state;
 
-  /// Whether the window is at a compact width, where the floating `+ Shot` button shows.
+  /// Whether the window is at a compact width, where the floating `+ Shot` button shows over the
+  /// table.
   final bool isCompact;
 
   /// Called with the id of the orphaned role the user asked to delete; the mode confirms it, then
@@ -80,7 +82,7 @@ class OcptShotListCentre extends StatelessWidget {
           );
 
     return OcptWorkspaceFloatingAddButton(
-      isVisible: isCompact,
+      isVisible: isCompact && state.centreView == OcptShotListCentreView.table,
       label: Tr.of(context).shotListAddAction,
       onPressed: state.selectedSequence is OcptSceneShotSequence && !state.isPreviewingVersion
           ? () =>

@@ -34,8 +34,8 @@ Three zones, all resizable (the **⋮** menu → **Reset panel layout** restores
   difficulty. The **`Columns ▾`** menu adds others (set, lens, format, duration, takes, sound,
   shooting day, status). Clicking a row selects the shot and opens the inspector — no editing in
   the table.
-- **A narrow window** (a phone, a small tablet) shows the shot table alone: the **Board** and
-  **Floor plans** views are only there on a wide window.
+- **A narrow window** (a phone, a small tablet held upright) has the three views too, the **Board**
+  and the **Floor plans** being [read only](#reading-on-a-narrow-window) there.
 - **Right panel — the tabbed dock**: **Inspector** (edit the shot), **Metadata** (a read-only
   summary) and **Versions**.
 - **Status bar**: number of scenes, total shots, filmed shots, shots to check.
@@ -44,7 +44,7 @@ Three zones, all resizable (the **⋮** menu → **Reset panel layout** restores
 
 - **Add**: select a real scene (not the orphan group), then **`+ Add`** and **Shot** (or **Sound
   only**, for a planned take with no image). A shot is created at the end of the scene and
-  selected. On a narrow window the same button floats at the bottom right.
+  selected. On a narrow window the same button floats at the bottom right of the table.
 - **Edit**: click a shot to open the **inspector**, then edit the fields in place. Text fields
   save themselves a couple of seconds after you stop typing.
 - **Reorder**: shot codes are `scene/rank` and are derived automatically; the application
@@ -237,6 +237,44 @@ A set's own card in a [location's sheet](resources.md#locations-and-their-sets) 
 plan · N sequences`** (or **`No floor plan yet`**) and an **Open in shot list** action that jumps
 here, straight to the set's plan on its first linked sequence.
 
+## Reading on a narrow window
+
+On a phone, or a tablet held narrower than about 800 pixels, the **Table · Board · Floor plans**
+switch stays in the centre header. The board and the floor plans are there to be read: drawing and
+editing them take a wide window.
+
+Storyboard images and a floor plan's underlay are files of the device that added them, and syncing a
+shared project does not send them. A device that joins receives the images that were there when the
+project was shared (or last moved to another relay); one added afterwards stays on the device that
+added it. Where an image is missing, the panel shows its frame, comment and marks (**Image not on
+this device** in full screen), and an underlay a plain rectangle. A project opened from an [`.ocptz`
+package](../concepts/exporting-overview.md) exported where the images are holds them.
+
+### The board
+
+The shots of the scene follow one another, each under a one-line header: its code, its status,
+then the shot size and the camera move. Tap a header to open the shot in the inspector. The panels
+of a shot sit side by side below, with their arrows and labels.
+
+![The board on a phone, each shot's header over its panels](/img/screenshots/phone-board.png)
+
+Tap an image to see it full screen. A swipe, or the **Previous image** and **Next image** arrows,
+goes through every image of the scene; the top line gives the shot and the rank of the image
+(`12/2 · 1/1`). Pinch to zoom; a zoomed image moves with your finger instead of turning the page.
+
+### The floor plans
+
+The screen shows the set's name (a menu when the scene has several sets), the plan, and one chip per
+shot. Tap a chip to change the shot shown; the inspector does not open over the plan. Move the plan
+with one finger, zoom with two, and press **Recenter** (the target icon beside **View**) to frame it
+again.
+
+**View** chooses what is drawn: the layers, each camera, the onion skin with its opacity, the field
+of view and the underlay. A scene with no linked set says so; link one in the
+[breakdown](breakdown.md), or here on a wide window.
+
+![A floor plan on a phone, with its shot chips](/img/screenshots/phone-floor-plan.png)
+
 ## What this mode exports
 
 - **Shot list workbook (XLSX)** — one row per shot with all its fields (code, characters, set,
@@ -263,9 +301,9 @@ them: the shot list only reads them out.
 
 The first time you open the Shot list mode on a device, a short help opens by itself: four pages
 you swipe through (or step with **Previous** / **Next**, or the arrow keys), on adding a shot, on
-opening a shot from its row, on covering the screenplay text, and, on a wide window, on the board
-and the floor plans. On a narrow window it has the first three pages only. **Skip** or **Done**, or
-Escape, closes it, and the mode is then not shown the help again by itself.
+opening a shot from its row, on covering the screenplay text, and on the board and the floor plans,
+which a narrow window only reads. **Skip** or **Done**, or Escape, closes it, and the mode is then
+not shown the help again by itself.
 
 - Tick **Don't show the help when a mode opens** to turn the automatic help off for every mode.
 - **Help for this mode**, in the **⋮** menu of the toolbar, opens it again at any time.

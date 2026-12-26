@@ -103,15 +103,19 @@ Resources set carries across its three scopes, and the mode's two newest documen
     selection, with `OcptShotListSetAddedEvent` or `OcptShotListSetRemovedEvent`, waiting for it.
     The props are read again when the mode loads or selects another sequence, the previous ones
     staying on screen until the new ones replace them, and nothing else the bloc holds depends
-    on the selection or on a reload.
+    on the selection or on a reload. A reload does keep the selected set among the sequence's own
+    (`copyWithReloadedData`): a set linked or unlinked on another device leaves no stale selection,
+    the first set of the sequence taking the place of one that went, or of none once the sequence
+    has a set, and a set that went moves the selection as removing it here does.
   - **`OcptShotListFloorPlanCanvasBloc`.** The gestures made on the plan: the tool in hand, the
     selected symbol or arrow, the first end of the arrow being drawn, the scope question a shared
     symbol's move, resize or rotation asks, and the character name prompt a placement arms. It
     places, moves, resizes, rotates and duplicates symbols and draws and bends arrows, each write
     followed by a reload of the floor plans before it selects what it wrote. It clears by what
     moved the mode's selection: a different sequence clears the symbol, the arrow, the anchor and
-    the scope question; a shot selected or deleted, a set selected, added or removed and a fresh
-    load clear the symbol, the arrow and the anchor; the sequence already shown, selected again,
+    the scope question; a shot selected or deleted, a set selected or added and a fresh load clear
+    the symbol, the arrow and the anchor; a set removed clears those and the scope question, which
+    was asked about one of its symbols; the sequence already shown, selected again,
     clears the anchor alone; creating a shot clears nothing. A reload drops a selected symbol or
     arrow the floor plans no longer hold, and a selected symbol a hidden override now masks where
     the canvas looks (`ocptIsFloorPlanSymbolMaskedAt`), but never the scope question or the prompt.
@@ -137,7 +141,8 @@ Resources set carries across its three scopes, and the mode's two newest documen
     withholds the affordance under a version preview. The views: `OcptShotListSequenceDock`
     (the sequence tree), `OcptShotListCentre` (the role alert banners and the compact `+ Add`
     button around the body), `OcptShotListSequenceBody` (the header and the table, the board or the
-    floor plans), `OcptShotListFloorPlanSetTabsView` (the set tabs in the header),
+    floor plans, or their reading forms `OcptStoryboardCompactBoard` and `OcptFloorPlanCompactView`
+    on a narrow window), `OcptShotListFloorPlanSetTabsView` (the set tabs in the header),
     `OcptShotListFloorPlanCentre` (the plan, or the gallery while the sequence has no set),
     `OcptShotListInspectorDock` (the right dock), `OcptShotListPlacementsView` (the Placements
     group), `OcptShotListVersionsPanel`, `OcptShotListReadOnlyBanner`, `OcptShotListStatusBarView`,
@@ -155,7 +160,8 @@ Resources set carries across its three scopes, and the mode's two newest documen
     drag, and the canvas settles it into one write when it ends. The two delete handles only *ask*
     (`onSymbolDeleteRequested`, `onArrowDeleteRequested`, both null under a version preview, so the
     handle is not built): the mode answers each with its `OcptConfirmDialog`, the arrow's being the
-    one the inspector's Placements group already opens.
+    one the inspector's Placements group already opens. `OcptFloorPlanView` keys the canvas by the
+    set shown, so that a gesture or an inline edit never carries over to another set.
 
 ## No sound and sound-only takes
 
@@ -222,9 +228,10 @@ Two columns of `shots` (schema v7, payload format 5) record what a recording wit
   set tabs on the floor plans) and the inspector's own `leadingGroup` slot change: null on the
   table, `OcptStoryboardPanelsGroup` on the board, `OcptFloorPlanPlacementsGroup` on the floor
   plans, drawn under the panel's header and above the shared découpage every view keeps underneath.
-  A **compact width offers the table alone** — the board and the floor plans stay large-screen
-  views, and the centre header then draws no view switch at all, a switch of one segment being a
-  control that does nothing.
+  **A narrow window** (`ocptIsCompactWidth`) offers the same three views and the same switch, the
+  board and the floor plans being **read only** there (below): the header then has no trailing
+  control for them, the inspector has no leading group and the status bar no hint. The floating
+  `+ Add` button stands over the table alone.
   **One selection is shared by all three.** `selectedShotId` is the single truth every view reads
   and writes; the board layers `selectedPanelId` on top of it and the floor plans layer
   `selectedSetId`, `selectedFloorPlanSymbolId` and `selectedFloorPlanArrowId`, each cleared the
@@ -232,8 +239,49 @@ Two columns of `shots` (schema v7, payload format 5) record what a recording wit
   belongs to the shot currently shown. Switching view keeps the shot and sequence selections exactly
   as they stood: the board scrolls its strip to the selected shot, the floor plans focus it.
 
+## Reading on a narrow window
+
+Drawing and editing need the room of a wide window. A narrow one has a widget of its own for each
+of the two views, which only dispatches selections and view preferences: what writes is not built.
+
+- **The board** (`OcptStoryboardCompactBoard`) lists the sequence's image shots one under the
+  other: a header of one line (code, status pill, `size · move`) over the shot's panels, at the
+  `small` panel height, in a horizontal scroll. A header press selects the shot, which opens its
+  inspector. A panel holding an image opens `OcptStoryboardViewerDialog`, a full-screen dialog over
+  **every image of the sequence**, titled with the shot's code and the panel's rank (`12/2 · 1/1`).
+  The dialog follows the mode bloc while it is open, so a panel written or deleted meanwhile is
+  shown as it now is.
+- **The floor plans** (`OcptFloorPlanCompactView`) are, top to bottom: the set's name, or a menu
+  once the sequence has several (`OcptFloorPlanSetMenu`); `View` and `Recenter`; the plan
+  (`OcptFloorPlanReadingCanvas`); and the focus strip without its arrow-key hint. A shot chip
+  selects the shot with `isInspectorOpened: false`, so that the inspector does not rise over the
+  plan. A sequence with no linked set says so instead, the gallery being a way to write. The canvas
+  draws the sheet the editor draws, with no selection, handle or tool: one finger pans, two zoom
+  around the point between them, the wheel around the pointer, and it fits the content when the
+  set, the room or `Recenter` asks, and when an empty set gets its first content. Its zoom and pan
+  live in the view's own `OcptFloorPlanViewportController` and are reported to no bloc.
+- **The view options** are one widget, `OcptFloorPlanViewOptions`, which the editor's palette ends
+  with and `View` shows in `OcptFloorPlanViewOptionsDialog` (a sheet on a phone): the layer and
+  camera eyes, the onion skin and its opacity, the field of view and the underlay's eye. The
+  popup offers neither the metrics, which need a selected symbol, nor `Clear underlay`, which
+  writes. The layers, cameras, underlay and onion skin are the floor plan sets bloc's, so they are
+  the same at both widths. The popup closes once the view that opened it leaves the tree.
+
 ## The storyboard
 
+- **Reading the panels full screen is shared with the on-set mode**, so it lives outside both.
+  `ocptStoryboardPagesOf` (`lib/models/rules/`) turns shots and their panels into
+  `OcptStoryboardPage`s, a panel with no image giving no page yet counting in the ranks.
+  `OcptStoryboardPicture` draws a panel's image with its marks, in the frame of the shot's ratio,
+  and `OcptStoryboardPager` (both in `lib/ui/widgets/`) shows one page at a time over its comment,
+  turned by a swipe or a chevron and zoomed by a pinch; full screen, a panel with no mark shows its
+  whole image, uncropped, since no mark has to be placed on it. An image whose file is not on this
+  device is drawn by `OcptStoryboardMissingImage`, which the pager words ("Image not on this
+  device") and the board, the strip and the shot sheet show as its icon alone: the sync transfers
+  only the files the app owns, so these reach another device in a snapshot or a package alone. A
+  zoomed picture is moved by the drag rather than turned, and a second finger holds the pages still.
+  When the list changes under it, the pager stays on the panel it shows, or takes the page at its
+  index once that panel is gone.
 - **A shot holds 0..N ordered panels**, `storyboard_panels` (`shotId`, `sortKey`, a nullable
   `imageAssetId` and a free `comment`) — a shot's action rarely fits one drawing, and a panel
   **outlives its image**: replacing it tombstones the old `assets` row and mints a fresh one
@@ -247,8 +295,10 @@ Two columns of `shots` (schema v7, payload format 5) record what a recording wit
   its `x1`/`y1`/`x2`/`y2` are **normalised 0..1 to the frame**, so a replaced image of another size
   keeps the marks where they were. `ocptStoryboardAnnotationPointOf`
   (`lib/models/rules/ocpt_storyboard_annotation_geometry.dart`) is the one function that turns a normalised
-  coordinate into a drawn point, read alike by the board's own overlay painter and the storyboard
-  PDF, so a mark can never draw at two different places between screen and paper. `OcptStoryboardService`
+  coordinate into a drawn point, read alike by the screen's overlay painter
+  (`OcptStoryboardAnnotationOverlayPainter`, in `lib/ui/widgets/`, which the on-set mode paints with
+  too) and the storyboard PDF, so a mark can never draw at two different places between screen and
+  paper. `OcptStoryboardService`
   owns the CRUD (`addPanel`, `reorderPanel` writing exactly one `sortKey`, `replacePanelImage`,
   `updatePanelComment`, `deletePanel` — its annotations and its image asset tombstoned with it —
   `addAnnotation`/`updateAnnotation`/`deleteAnnotation`, and the unguarded `tombstonePanelsOfShot`
@@ -317,7 +367,8 @@ Two columns of `shots` (schema v7, payload format 5) record what a recording wit
   sequence scope, plus one chip per the sequence's own breakdown props — read off `scene_elements`,
   a placed prop's label filled from the chip's name but carrying no stored link back to it — and an
   `Other…` chip for a free-typed one, placed at once, selected, rather than merely arming a tool),
-  and, only while a shot is focused, `Shot <code> — this shot only` (camera, character, light).
+  and, only while a shot is focused, `Shot <code> — this shot only` (camera, character, light). It
+  ends with the view options (`OcptFloorPlanViewOptions`, above).
   **No entry is ever dimmed**: every one is both a click-to-arm control and a drag source, and only
   the write itself is withheld under a read-only preview. A character symbol asks its name the
   moment it is placed, offering the shot's own characters field as a convenience only — it carries
@@ -492,11 +543,10 @@ with its view) is selected, the nearest live container standing in for a deleted
 
 The mode has help pages (the common mechanism is in `foundations.md`, "The help of a mode").
 `ocptShotListHelpPagesOf` (`lib/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_help_pages.dart`)
-builds four on a wide layout and three on a compact one, which has neither the board nor the floor
-plans: adding a shot (the `+ Add` button under the sequence list, or floating on a compact layout,
-and its `Shot` and `Sound only` entries), opening a shot from its table row in the inspector,
-covering the screenplay text of an image shot with a first then a last word, and the two extra
-views. The drawings
+builds four: adding a shot (the `+ Add` button under the sequence list, or floating over the table
+on a compact layout, and its `Shot` and `Sound only` entries), opening a shot from its table row in
+the inspector, covering the screenplay text of an image shot with a first then a last word, and the
+two other views, worded for reading on a compact layout. The drawings
 are the mode's own widgets over invented data: `OcptShotListRow` and `OcptShotStatusPill`,
 `OcptShotCoverageSummary`, `OcptViewSwitch`, and the popup surface `OcptModeHelpPopup` for the add
 menu, whose real entries need a live menu anchor.
@@ -508,5 +558,5 @@ The pages read the layout from the width of the dialog's context, so they follow
 while the help is open; the entry `Help for this mode` is the first of the
 `⋮` menu, which the reset of the panel layout follows. `shot_list_mode_help_test.dart` makes each
 gesture in the mounted mode (the two add entries, a row press, the two clicks of a coverage, the
-view switch), wide and compact; the shot list scenario harness turns the automatic help off in its
-set-up.
+view switch and what it shows), wide and compact; the shot list scenario harness turns the
+automatic help off in its set-up.

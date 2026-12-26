@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_help_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bottom_bar.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_floor_plan.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_row_frame.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_storyboard_strip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_verdict_button.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_dialog.dart';
 
@@ -73,6 +75,51 @@ void main() {
         expect(claimed, offered);
         expect(dialog, findsOneWidget);
       });
+    }
+  });
+
+  group('the pictures of the shot', () {
+    for (final size in const [Size(390, 844), Size(1400, 900)]) {
+      for (final role in OcptOnSetRole.values) {
+        testWidgets('${role.name} at ${size.width}: page 1 says where the panels are', (
+          tester,
+        ) async {
+          await harness.propertiesManager.onSetRole.store(role);
+          final shotIds = await harness.seedShots(2);
+          final dayId = await harness.seedDayWithShots(_day, shotIds);
+          await harness.designate(dayId, shotIds.first);
+          await harness.seedPanel(shotIds.first);
+          await harness.seedFloorPlan(shotIds.first);
+          await harness.mount(tester, size: size);
+          final tr = harness.trOf(tester);
+          final isWide = size.width > 1000;
+          final sentences = {
+            OcptOnSetRole.director: tr.onSetHelpShotPicturesDirector,
+            OcptOnSetRole.setAndProps: tr.onSetHelpShotPicturesSetAndProps(
+              tr.onSetPrepSegmentPrepare,
+            ),
+          };
+          // What the mounted mode itself shows the role.
+          final shows = find.byType(OcptOnSetStoryboardStrip).evaluate().isNotEmpty;
+          expect(find.byType(OcptOnSetFloorPlan).evaluate().isNotEmpty, shows);
+          // The director of photography is shown them too, which page 1 of the help of the roles
+          // that judge a take does not tell.
+          expect(shows, sentences.containsKey(role) || role == OcptOnSetRole.cinematographer);
+          final expected = shows && role != OcptOnSetRole.cinematographer
+              ? (isWide ? tr.onSetHelpShotPicturesWide : sentences[role])
+              : null;
+
+          await openHelp(tester);
+
+          for (final sentence in [...sentences.values, tr.onSetHelpShotPicturesWide]) {
+            expect(
+              find.descendant(of: dialog, matching: find.textContaining(sentence)),
+              sentence == expected ? findsOneWidget : findsNothing,
+            );
+          }
+          expect(tester.takeException(), isNull);
+        });
+      }
     }
   });
 

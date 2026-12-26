@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_circled_button.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_verdict_row.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_pictures_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_role_parts.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_decision.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_tag_chips.dart';
@@ -24,8 +25,9 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_verdict_mark.dart';
 /// It reads what the take says, which the director does not change here: the verdict and the
 /// opinion on each device, as marks, and the notes of the take, each with its cross. The director
 /// circles the take, validates the shot or asks for a new one. A shot with no take yet says so and
-/// keeps the decisions. A gesture that writes is withheld, not disabled, when its callback is null
-/// (the read-only preview).
+/// keeps the decisions. Under all of it, the storyboard strip and the floor plan of the shot, which
+/// the wide layout may set beside it ([OcptOnSetPicturesBody]). A gesture that writes is withheld,
+/// not disabled, when its callback is null (the read-only preview).
 class OcptOnSetDirectorBody extends StatelessWidget {
   /// The mode's state.
   final OcptOnSetState state;
@@ -73,6 +75,9 @@ class OcptOnSetDirectorBody extends StatelessWidget {
   /// current.
   final bool hasNoLiveShot;
 
+  /// Whether the body is the centre of the wide layout.
+  final bool isWide;
+
   /// Class constructor
   const OcptOnSetDirectorBody({
     super.key,
@@ -91,9 +96,10 @@ class OcptOnSetDirectorBody extends StatelessWidget {
     required this.onMakeCurrentRequested,
     required this.onNewShotRequested,
     this.hasNoLiveShot = false,
+    this.isWide = false,
   });
 
-  /// Build the body as a scrolling [OcptOnSetRoleColumn].
+  /// Build the body as an [OcptOnSetPicturesBody].
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
@@ -110,8 +116,11 @@ class OcptOnSetDirectorBody extends StatelessWidget {
       isPrimary: hasNoLiveShot,
     );
 
-    return OcptOnSetRoleColumn(
-      children: [
+    return OcptOnSetPicturesBody(
+      state: state,
+      shot: shot,
+      isWide: isWide,
+      before: [
         if (decision.isPrimary && decision.isOffered) decision,
         if (current == null)
           const OcptOnSetRoleNoTake()

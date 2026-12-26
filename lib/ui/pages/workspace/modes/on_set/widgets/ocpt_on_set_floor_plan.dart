@@ -31,7 +31,7 @@ class OcptOnSetFloorPlan extends StatelessWidget {
     final theme = Theme.of(context);
     final tr = Tr.of(context);
 
-    return ClipRRect(
+    final plan = ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: Material(
         color: theme.colorScheme.surfaceContainerHighest,
@@ -77,5 +77,9 @@ class OcptOnSetFloorPlan extends StatelessWidget {
         ),
       ),
     );
+
+    return onTapped == null
+        ? plan
+        : Semantics(container: true, button: true, label: tr.conflictKindFloorPlan, child: plan);
   }
 }

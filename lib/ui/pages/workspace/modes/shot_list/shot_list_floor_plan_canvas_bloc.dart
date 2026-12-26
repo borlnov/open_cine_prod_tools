@@ -125,8 +125,9 @@ class OcptShotListFloorPlanCanvasBloc
             OcptShotListSelectionCause.shotDeleted ||
             OcptShotListSelectionCause.set ||
             OcptShotListSelectionCause.setAdded ||
-            OcptShotListSelectionCause.setRemoved ||
             OcptShotListSelectionCause.load => (true, true, true, false),
+            // A set that is gone takes the question asked about one of its symbols with it.
+            OcptShotListSelectionCause.setRemoved => (true, true, true, true),
             // A symbol deleted or restored drops the selection if it was the symbol, and always the
             // arrow: deleting a symbol cascades to every arrow touching it.
             OcptShotListSelectionCause.symbolRemoved => (

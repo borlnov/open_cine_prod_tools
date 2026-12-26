@@ -129,7 +129,7 @@ class OcptStoryboardBoard extends StatelessWidget {
     }
 
     return OcptRevealScrollTarget(
-      indexOf: _shotIndexOf,
+      indexOf: (tableName, rowId) => rowIndexOf(shots, tableName, rowId),
       builder: (context, controller) => ListView.separated(
         controller: controller,
         padding: const EdgeInsets.all(4),
@@ -169,9 +169,9 @@ class OcptStoryboardBoard extends StatelessWidget {
     );
   }
 
-  /// Get the index of the row of the shot a `shots` row names, or null for any other row: a panel
-  /// is found through the shot that holds it.
-  int? _shotIndexOf(String tableName, String rowId) {
+  /// Get the index, in a list separating [shots], of the row of the shot a `shots` row names, or
+  /// null for any other row: a panel is found through the shot that holds it.
+  static int? rowIndexOf(List<OcptShot> shots, String tableName, String rowId) {
     if (tableName != 'shots') {
       return null;
     }

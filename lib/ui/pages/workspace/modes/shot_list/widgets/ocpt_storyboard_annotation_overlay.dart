@@ -7,7 +7,7 @@ import 'package:open_cine_prod_tools/models/ocpt_storyboard_annotation.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_tool.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_tool_behaviour.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_annotation_painter.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_annotation_painter.dart';
 
 /// The distance, in logical pixels, a drag must travel before [OcptStoryboardAnnotationOverlay]
 /// treats it as an arrow rather than an accidental jitter on what was meant to be a tap.

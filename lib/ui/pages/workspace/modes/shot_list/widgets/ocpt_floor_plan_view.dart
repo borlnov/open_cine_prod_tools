@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/types/ocpt_floor_plan_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_set_element_shape.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_tool.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_canvas.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_canvas_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_character_name_picker_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_focus_strip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_palette.dart';
@@ -423,7 +424,7 @@ class _OcptFloorPlanViewState extends State<OcptFloorPlanView> {
       return const {};
     }
 
-    final sheet = OcptFloorPlanSheet.of(
+    return ocptFloorPlanLayerCountsOf(
       floorPlanSet: floorPlanSet,
       focusSceneId: widget.focusSceneId,
       focusShotId: widget.focusShotId,
@@ -431,17 +432,6 @@ class _OcptFloorPlanViewState extends State<OcptFloorPlanView> {
       previousShotId: widget.isOnionSkinPreviousShown ? widget.previousShotId : null,
       nextShotId: widget.isOnionSkinNextShown ? widget.nextShotId : null,
     );
-
-    final counts = <OcptFloorPlanLayer, int>{};
-    for (final symbol in sheet.symbols) {
-      // The faint ghost of an overridden original is the same element as its override, drawn
-      // again at its old place: counting it would count that element twice.
-      if (symbol.isOverriddenOriginalGhost) {
-        continue;
-      }
-      counts[symbol.layer] = (counts[symbol.layer] ?? 0) + 1;
-    }
-    return counts;
   }
 
   /// Fit the plan to its content after the first frame.
@@ -549,6 +539,8 @@ class _OcptFloorPlanViewState extends State<OcptFloorPlanView> {
                   child: KeyedSubtree(
                     key: _canvasAreaKey,
                     child: OcptFloorPlanCanvas(
+                      // A gesture or an inline edit belongs to the set it began on.
+                      key: ValueKey(widget.floorPlanSet?.id),
                       floorPlanSet: widget.floorPlanSet,
                       shotRankByShotId: widget.shotRankByShotId,
                       focusSceneId: widget.focusSceneId,

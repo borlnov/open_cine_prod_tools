@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/models/ocpt_on_set_places.dart';
 import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_tag.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_pending_take.dart';
@@ -34,8 +35,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     required OcptScheduleSnapshot schedule,
     required List<OcptShotListSnapshot> shotLists,
     required List<OcptEpisode> episodes,
-    required Map<String, String> storyboardThumbnailPathByShotId,
-    required Map<String, List<String>> storyboardPanelPathsByShotId,
+    required Map<String, List<OcptStoryboardPanel>> storyboardPanelsByShotId,
     List<OcptFloorPlanSnapshot> floorPlans = const [],
     List<OcptElement> elements = const [],
     required Map<String, OcptActiveShot> activeShots,
@@ -59,8 +59,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     schedule: schedule,
     shotLists: shotLists,
     episodes: episodes,
-    storyboardThumbnailPathByShotId: storyboardThumbnailPathByShotId,
-    storyboardPanelPathsByShotId: storyboardPanelPathsByShotId,
+    storyboardPanelsByShotId: storyboardPanelsByShotId,
     floorPlans: floorPlans,
     elements: elements,
     activeShots: activeShots,
@@ -109,8 +108,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
     required OcptScheduleSnapshot? schedule,
     required List<OcptShotListSnapshot>? shotLists,
     required List<OcptEpisode>? episodes,
-    required Map<String, String>? storyboardThumbnailPathByShotId,
-    required Map<String, List<String>>? storyboardPanelPathsByShotId,
+    required Map<String, List<OcptStoryboardPanel>>? storyboardPanelsByShotId,
     List<OcptFloorPlanSnapshot>? floorPlans,
     List<OcptElement>? elements,
     Map<String, String>? scriptTexts,
@@ -125,8 +123,7 @@ extension OcptOnSetStateCopiesExtension on OcptOnSetState {
       schedule: schedule,
       shotLists: shotLists,
       episodes: episodes,
-      storyboardThumbnailPathByShotId: storyboardThumbnailPathByShotId,
-      storyboardPanelPathsByShotId: storyboardPanelPathsByShotId,
+      storyboardPanelsByShotId: storyboardPanelsByShotId,
       floorPlans: floorPlans,
       elements: elements,
       scriptTexts: scriptTexts,

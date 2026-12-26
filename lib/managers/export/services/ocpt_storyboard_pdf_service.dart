@@ -108,7 +108,7 @@ const double _annotationHeadAnglePt = 0.45;
 ///
 /// **Annotations are drawn from the very same normalised coordinate convention the on-screen
 /// overlay reads** (`OcptStoryboardAnnotationOverlayPainter`,
-/// `lib/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_annotation_painter.dart`): each
+/// `lib/ui/widgets/ocpt_storyboard_annotation_painter.dart`): each
 /// mark's `x1`/`y1`/`x2`/`y2` is normalised 0..1 to the frame and mapped by a plain product against
 /// the frame's own printed width/height, no other transform — only the vertical axis is flipped
 /// once, at the lowest drawing call, because `PdfGraphics` measures Y from the page's own bottom

@@ -22,7 +22,7 @@ class OcptShotListStatusBarView extends StatelessWidget {
   /// The mode's state, which the counters and the selections are read from.
   final OcptShotListState state;
 
-  /// Whether the window is at a compact width, which forces the table and so no hint.
+  /// Whether the window is at a compact width, where the views only read and so add no hint.
   final bool isCompact;
 
   /// Class constructor
