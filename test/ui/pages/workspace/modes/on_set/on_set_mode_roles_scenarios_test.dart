@@ -312,6 +312,44 @@ void main() {
       expect(find.byType(OcptOnSetStoryboardPanel), findsNothing);
     });
 
+    testWidgets('keep the title on the image shown when panels come back', (tester) async {
+      await harness.propertiesManager.onSetRole.store(OcptOnSetRole.cinematographer);
+      final shotIds = await harness.seedShots(3);
+      final dayId = await harness.seedDayWithShots(_day, shotIds);
+      await harness.designate(dayId, shotIds.first);
+      for (final shotId in [shotIds.first, shotIds.last]) {
+        for (var rank = 1; rank <= 3; rank++) {
+          final panelId = await harness.seedPanel(shotId);
+          await harness.projectsManager.storyboardService
+              .updatePanelComment(
+                database: harness.database,
+                panelId: panelId,
+                comment: 'panel $rank of ${shotIds.indexOf(shotId) + 1}',
+              )
+              .okOrFail;
+        }
+      }
+      await harness.mount(tester);
+      final tr = harness.trOf(tester);
+      final code = (await harness.readShots()).last.code;
+      await harness.tap(tester, pictures.first);
+      await harness.tap(tester, find.byTooltip(tr.storyboardPagerNext));
+      final modeBloc = tester.element(find.byType(OcptOnSetStoryboardPanel)).read<OcptOnSetBloc>();
+
+      // The shot being shot moves on another device: first to one with no panel.
+      for (final shotId in [shotIds[1], shotIds.last]) {
+        await tester.runAsync(() => harness.designate(dayId, shotId));
+        var isReloaded = false;
+        unawaited(
+          modeBloc.reload(OcptOnSetReloadScope.values.toSet()).then((_) => isReloaded = true),
+        );
+        await harness.pumpUntil(tester, () => isReloaded);
+      }
+
+      expect(find.text(tr.onSetStoryboardTitle(code, 2, 3)), findsOneWidget);
+      expect(find.text('panel 2 of 3'), findsOneWidget);
+    });
+
     testWidgets('and the floor plan are buttons with a name for a screen reader', (tester) async {
       final semantics = tester.ensureSemantics();
       await openPanels(tester, [false, true], hasFloorPlan: true);

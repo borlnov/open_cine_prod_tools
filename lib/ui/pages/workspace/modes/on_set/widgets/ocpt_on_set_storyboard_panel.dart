@@ -62,7 +62,7 @@ class _OcptOnSetStoryboardPanelState extends State<OcptOnSetStoryboardPanel> {
                 ? Center(child: Text(tr.shotListBoardNoPanelYetHint, textAlign: TextAlign.center))
                 : OcptStoryboardPager(
                     pages: pages,
-                    initialIndex: widget.state.viewedStoryboardIndex,
+                    initialIndex: _page,
                     onPageChanged: (index) => setState(() => _page = index),
                   ),
           ),
