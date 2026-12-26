@@ -26,6 +26,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_list_selection_cause.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_mode_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_project_package_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_project_versions_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_state_derived.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock.dart';
 
 export 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_state_derived.dart';
@@ -523,6 +524,10 @@ class OcptShotListState extends BlocStateForMixin<OcptShotListState>
   /// Copy this state with the data a reload read, each given part replacing its counterpart.
   ///
   /// A null part is kept as it is. [reloadEpoch] moves by one, whichever parts were given.
+  ///
+  /// A [selectedSetId] the new data no longer links to the selected sequence falls back to that
+  /// sequence's first set, or to none, and so does no selection once the sequence has a set. When
+  /// a selected set went, the selection moves as it does when the set is removed here.
   OcptShotListState copyWithReloadedData({
     required OcptShotListSnapshot? snapshot,
     required OcptShotFieldSuggestions? suggestions,
@@ -531,16 +536,26 @@ class OcptShotListState extends BlocStateForMixin<OcptShotListState>
     required List<OcptLocation>? locations,
     required Map<String, List<OcptFloorPlanSymbol>>? setScopeSymbolsBySetId,
     required List<OcptRole>? roles,
-  }) => copyWith(
-    snapshot: snapshot,
-    suggestions: suggestions,
-    storyboardSnapshot: storyboardSnapshot,
-    floorPlanSnapshot: floorPlanSnapshot,
-    locations: locations,
-    setScopeSymbolsBySetId: setScopeSymbolsBySetId,
-    roles: roles,
-    reloadEpoch: reloadEpoch + 1,
-  );
+  }) {
+    final reloaded = copyWith(
+      snapshot: snapshot,
+      suggestions: suggestions,
+      storyboardSnapshot: storyboardSnapshot,
+      floorPlanSnapshot: floorPlanSnapshot,
+      locations: locations,
+      setScopeSymbolsBySetId: setScopeSymbolsBySetId,
+      roles: roles,
+      reloadEpoch: reloadEpoch + 1,
+    );
+    if (reloaded.selectedSet != null) {
+      return reloaded;
+    }
+
+    final firstSetId = reloaded.setsOfSelectedSequence.firstOrNull?.id;
+    return selectedSetId == null
+        ? reloaded.copyWith(selectedSetId: firstSetId)
+        : reloaded.copyWithRemovedSetFallback(setId: firstSetId);
+  }
 
   /// Copy this state as loaded when no project is open: the preferences restored, no snapshot,
   /// and no version previewed.
