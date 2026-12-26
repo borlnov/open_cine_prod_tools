@@ -20,6 +20,9 @@ const double _chevronExtent = 48;
 /// zoom. A zoomed page does not turn: the drag moves the image instead. Nor does a page with two
 /// fingers on it, so that a pinch is not taken for a swipe.
 ///
+/// When [pages] change, the panel shown stays shown wherever it now is. Once it is gone, the page
+/// at its index takes its place.
+///
 /// It only reads. No page draws nothing.
 class OcptStoryboardPager extends StatefulWidget {
   /// The pages shown.
@@ -28,7 +31,8 @@ class OcptStoryboardPager extends StatefulWidget {
   /// The index of the page shown first.
   final int initialIndex;
 
-  /// Called with the index of the page now shown, when it changes.
+  /// Called with the index of the page now shown, when it changes, whether the pages turned or
+  /// their list did.
   final ValueChanged<int> onPageChanged;
 
   /// Class constructor
@@ -49,6 +53,12 @@ class _OcptStoryboardPagerState extends State<OcptStoryboardPager> {
   /// The index of the page shown.
   late int _page;
 
+  /// The id of the panel shown, followed when the pages change, or null while none was.
+  String? _shownId;
+
+  /// The index the caller was last told, or started from.
+  late int _reported;
+
   /// Whether the page shown is zoomed, which holds the turning of pages.
   bool _isZoomed = false;
 
@@ -56,33 +66,47 @@ class _OcptStoryboardPagerState extends State<OcptStoryboardPager> {
   final Set<int> _pointers = {};
 
   /// The controller of the pages.
-  late final PageController _controller;
+  late PageController _controller;
+
+  /// How many times the pages were started again, which keys them.
+  int _generation = 0;
 
   /// Start on the initial page, brought back among those there are.
   @override
   void initState() {
     super.initState();
     _page = _clamped(widget.initialIndex);
-    _controller = PageController(initialPage: _page);
-    if (widget.pages.isNotEmpty && _page != widget.initialIndex) {
-      _reportAfterFrame();
-    }
+    _reported = widget.initialIndex;
+    _shownId = widget.pages.isEmpty ? null : widget.pages[_page].panel.id;
+    _controller = PageController(initialPage: _page, keepPage: false);
+    _reportAfterFrame();
   }
 
-  /// Go to the last page when the list was cut short under the page shown.
+  /// Stay on the panel shown when the pages change, or take the page at its index once it is gone.
   @override
   void didUpdateWidget(covariant OcptStoryboardPager oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final page = _clamped(_page);
-    if (page == _page) {
+    final pages = widget.pages;
+    if (pages.isEmpty) {
+      _isZoomed = false;
+      _pointers.clear();
       return;
     }
 
-    _page = page;
-    _isZoomed = false;
-    if (widget.pages.isNotEmpty) {
-      _reportAfterFrame();
+    final found = pages.indexWhere((page) => page.panel.id == _shownId);
+    final page = found < 0 ? _clamped(_page) : found;
+    // A viewer survives only where its panel already was: any other one starts unzoomed.
+    final isRestarted = page != _page || oldWidget.pages.isEmpty;
+    if (isRestarted) {
+      _restartAt(page);
     }
+    if (isRestarted || found < 0) {
+      _isZoomed = false;
+    }
+
+    _page = page;
+    _shownId = pages[page].panel.id;
+    _reportAfterFrame();
   }
 
   /// Build the pages over the line of the comment and its chevrons.
@@ -103,6 +127,7 @@ class _OcptStoryboardPagerState extends State<OcptStoryboardPager> {
             onPointerUp: (event) => _onPointersChanged(() => _pointers.remove(event.pointer)),
             onPointerCancel: (event) => _onPointersChanged(() => _pointers.remove(event.pointer)),
             child: PageView.builder(
+              key: ValueKey(_generation),
               controller: _controller,
               physics: _isZoomed || _pointers.length > 1
                   ? const NeverScrollableScrollPhysics()
@@ -178,8 +203,10 @@ class _OcptStoryboardPagerState extends State<OcptStoryboardPager> {
   void _onPageChanged(int page) {
     setState(() {
       _page = page;
+      _shownId = widget.pages[page].panel.id;
       _isZoomed = false;
     });
+    _reported = page;
     widget.onPageChanged(page);
   }
 
@@ -187,15 +214,22 @@ class _OcptStoryboardPagerState extends State<OcptStoryboardPager> {
   void _turnTo(int page) =>
       unawaited(_controller.animateToPage(page, duration: _turnDuration, curve: Curves.easeInOut));
 
-  /// Show and report the page the list was cut to, once the frame being built is over.
+  /// Replace the pages by new ones opening on [page], which no frame shows at the old index.
+  void _restartAt(int page) {
+    final previous = _controller;
+    _controller = PageController(initialPage: page, keepPage: false);
+    _generation++;
+    // The old pages still hold their controller until the frame being built is over.
+    WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
+  }
+
+  /// Tell the caller the page shown when it does not know it, once the frame being built is over.
   void _reportAfterFrame() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (!mounted || widget.pages.isEmpty) {
+    if (!mounted || widget.pages.isEmpty || _page == _reported) {
       return;
     }
 
-    if (_controller.hasClients) {
-      _controller.jumpToPage(_page);
-    }
+    _reported = _page;
     widget.onPageChanged(_page);
   });
 
@@ -246,7 +280,7 @@ class _OcptStoryboardPagerPageState extends State<_OcptStoryboardPagerPage> {
         panel: widget.page.panel,
         aspectRatio: widget.page.aspectRatio,
         isWhole: true,
-        fallbackBuilder: (context) => const SizedBox.shrink(),
+        fallbackBuilder: (context) => const _OcptStoryboardPagerMissingImage(),
       ),
     ),
   );
@@ -259,5 +293,23 @@ class _OcptStoryboardPagerPageState extends State<_OcptStoryboardPagerPage> {
   void dispose() {
     _transformation.dispose();
     super.dispose();
+  }
+}
+
+/// The filled frame standing for an image whose file is missing, so that its marks keep a ground.
+class _OcptStoryboardPagerMissingImage extends StatelessWidget {
+  /// Class constructor
+  const _OcptStoryboardPagerMissingImage();
+
+  /// Build the frame as a filled [Container] around an icon.
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Container(
+      color: colorScheme.surfaceContainerHighest,
+      alignment: Alignment.center,
+      child: Icon(Icons.image_not_supported_outlined, color: colorScheme.onSurfaceVariant),
+    );
   }
 }

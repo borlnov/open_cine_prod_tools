@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_annotation_painter.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_pager.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_picture.dart';
 
 /// Build the page [index], with one mark when [isMarked].
 OcptStoryboardPage _page(int index, {bool isMarked = false}) => OcptStoryboardPage(
@@ -96,6 +97,19 @@ Future<void> _zoom(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Expect the picture and the comment shown to be those of the page [index].
+void _expectShown(WidgetTester tester, int index) {
+  final picture = tester.widget<OcptStoryboardPicture>(find.byType(OcptStoryboardPicture));
+  expect(picture.panel.id, "panel-$index");
+  expect(find.text("comment $index"), findsOneWidget);
+}
+
+/// Swipe to the next page.
+Future<void> _swipe(WidgetTester tester) async {
+  await tester.drag(find.byType(PageView), const Offset(-300, 0));
+  await tester.pumpAndSettle();
+}
+
 /// Run the widget tests of the pager of a storyboard.
 void main() {
   final pages = [_page(0), _page(1), _page(2)];
@@ -118,7 +132,7 @@ void main() {
     expect(_transform(tester).getMaxScaleOnAxis(), greaterThan(1.5));
     final before = _transform(tester).getTranslation().x;
 
-    await tester.drag(find.byType(InteractiveViewer), const Offset(-60, 0));
+    await tester.drag(find.byType(InteractiveViewer), const Offset(-300, 0));
     await tester.pumpAndSettle();
 
     expect(log, isEmpty);
@@ -192,5 +206,90 @@ void main() {
       findsOneWidget,
     );
     expect(tester.widget<AspectRatio>(find.byType(AspectRatio)).aspectRatio, 16 / 9);
+  });
+
+  testWidgets("a zoomed panel taken away leaves the pages swiping", (tester) async {
+    final log = <int>[];
+    await _mount(tester, pages, log);
+    await _zoom(tester);
+
+    await _mount(tester, [_page(1), _page(2)], log);
+    _expectShown(tester, 1);
+    await _swipe(tester);
+
+    expect(log, [1]);
+    _expectShown(tester, 2);
+  });
+
+  testWidgets("a rebuild leaving the panel where it was keeps its zoom", (tester) async {
+    final log = <int>[];
+    await _mount(tester, pages, log);
+    await _zoom(tester);
+
+    await _mount(tester, [...pages], log);
+
+    expect(_transform(tester).getMaxScaleOnAxis(), greaterThan(1.5));
+    await _swipe(tester);
+    expect(log, isEmpty);
+  });
+
+  testWidgets("the panel shown is followed when one before it goes", (tester) async {
+    final log = <int>[];
+    await _mount(tester, pages, log, initialIndex: 1);
+
+    await _mount(tester, [_page(1), _page(2)], log, initialIndex: 1);
+
+    _expectShown(tester, 1);
+    expect(log, [0]);
+    expect(_previous, findsNothing);
+  });
+
+  testWidgets("the panel shown is followed when one is put before it", (tester) async {
+    final log = <int>[];
+    await _mount(tester, pages, log, initialIndex: 1);
+    await _zoom(tester);
+
+    await _mount(tester, [_page(7), ...pages], log, initialIndex: 1);
+
+    _expectShown(tester, 1);
+    expect(log, [2]);
+    await _swipe(tester);
+    expect(log, [2, 3]);
+    _expectShown(tester, 2);
+  });
+
+  testWidgets("a panel shown that goes gives its place to the next one", (tester) async {
+    final log = <int>[];
+    await _mount(tester, pages, log, initialIndex: 1);
+
+    await _mount(tester, [_page(0), _page(2)], log, initialIndex: 1);
+
+    _expectShown(tester, 2);
+    expect(log, isEmpty);
+  });
+
+  testWidgets("a list emptied then filled again shows one page all over", (tester) async {
+    final log = <int>[];
+    await _mount(tester, pages, log, initialIndex: 2);
+
+    await _mount(tester, const [], log, initialIndex: 2);
+    await _mount(tester, pages, log, initialIndex: 2);
+
+    _expectShown(tester, 2);
+    expect(log, isEmpty);
+    expect(_previous, findsOneWidget);
+    expect(_next, findsNothing);
+  });
+
+  testWidgets("a marked panel whose image is missing draws an empty frame", (tester) async {
+    await _mount(tester, [_page(0, isMarked: true)], <int>[]);
+
+    expect(
+      find.descendant(
+        of: find.byType(AspectRatio),
+        matching: find.byIcon(Icons.image_not_supported_outlined),
+      ),
+      findsOneWidget,
+    );
   });
 }

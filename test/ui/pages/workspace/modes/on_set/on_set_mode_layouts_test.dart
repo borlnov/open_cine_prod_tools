@@ -357,6 +357,12 @@ void main() {
         final centre = tester.getRect(find.byType(OcptOnSetShotArea));
         expect(columns(), findsNWidgets(2));
         expect(tester.getRect(columns().first).right, lessThanOrEqualTo(centre.center.dx));
+        if (role == OcptOnSetRole.cinematographer) {
+          expect(
+            tester.getRect(find.byType(OcptOnSetDeviceVerdictRow).first).right,
+            lessThan(centre.center.dx),
+          );
+        }
         expect(tester.getRect(find.byType(OcptOnSetFloorPlan)).left, greaterThan(centre.center.dx));
         expect(
           tester.getRect(find.byType(OcptOnSetStoryboardStrip)).left,
