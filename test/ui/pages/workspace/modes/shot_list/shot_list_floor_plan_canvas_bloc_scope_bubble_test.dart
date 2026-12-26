@@ -15,12 +15,14 @@ import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dar
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_snapshot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_override_level.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_scope_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_tool.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_column.dart';
+import 'package:open_cine_prod_tools/types/ocpt_shot_list_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_bloc.dart';
@@ -359,6 +361,42 @@ void main() {
 
       expect(bloc.state.selectedSet!.symbols, hasLength(1));
       expect(bloc.state.selectedSet!.symbols.single.xM, 0); // untouched
+
+      await bloc.close();
+    });
+
+    test("the pending decision is dropped when its set is unlinked elsewhere", () async {
+      await writeScreenplay(twoSceneText);
+      final bloc = buildBloc();
+      await waitForState(bloc, (state) => !state.isLoading);
+      final setId = await createCase(bloc);
+      final firstSequenceId = bloc.state.selectedSequenceId!;
+      final symbolId = await placeWallAndFocus(bloc, setId: setId, sequenceId: firstSequenceId);
+      await linkSecondSequence(bloc, setId);
+      bloc.add(OcptShotListSequenceSelectedEvent(sequenceId: firstSequenceId));
+      await waitForState(bloc, (state) => state.selectedSequenceId == firstSequenceId);
+      canvasOf(bloc).add(
+        OcptShotListFloorPlanScopeDecisionRequestedEvent(
+          symbolId: symbolId,
+          setId: setId,
+          level: OcptFloorPlanOverrideLevel.sequence,
+          sequenceCount: 2,
+          xM: 9,
+          yM: 9,
+        ),
+      );
+      await waitUntil(() => canvasOf(bloc).state.pendingFloorPlanScopeDecision != null);
+
+      final sequence = bloc.state.sequences.first as OcptSceneShotSequence;
+      await projectsManager.locationsService
+          .removeSceneFromSet(
+            database: projectsManager.currentProject!.database,
+            sceneId: sequence.sceneId,
+            setId: setId,
+          )
+          .okOrFail;
+      await bloc.reload(OcptShotListReloadScope.values.toSet());
+      await waitUntil(() => canvasOf(bloc).state.pendingFloorPlanScopeDecision == null);
 
       await bloc.close();
     });

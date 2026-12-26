@@ -539,6 +539,8 @@ class _OcptFloorPlanViewState extends State<OcptFloorPlanView> {
                   child: KeyedSubtree(
                     key: _canvasAreaKey,
                     child: OcptFloorPlanCanvas(
+                      // A gesture or an inline edit belongs to the set it began on.
+                      key: ValueKey(widget.floorPlanSet?.id),
                       floorPlanSet: widget.floorPlanSet,
                       shotRankByShotId: widget.shotRankByShotId,
                       focusSceneId: widget.focusSceneId,
