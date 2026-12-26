@@ -28,8 +28,34 @@ const double _ocptOnSetScriptLabelHeight = 18;
 /// The width of the rule marking the passage, in logical pixels.
 const double _ocptOnSetScriptRuleWidth = 4;
 
+/// The width a measured line is given beyond its columns, against the rounding of the glyph width.
+const double _ocptOnSetScriptWidthSlack = 0.01;
+
 /// The alpha of the tint behind the passage.
 const double _ocptOnSetScriptTintAlpha = 0.1;
+
+/// Get the text of the block [item] as the reader sets it, before its indent, from [baseStyle].
+TextSpan _ocptOnSetScriptSpanOf(OcptOnSetScriptBlockItem item, TextStyle baseStyle) {
+  final block = item.block;
+  final base = switch (block.type) {
+    FountainLineType.character => baseStyle.copyWith(fontWeight: FontWeight.bold),
+    FountainLineType.parenthetical ||
+    FountainLineType.lyrics => baseStyle.copyWith(fontStyle: FontStyle.italic),
+    _ => baseStyle,
+  };
+  final isUppercase = ocptFountainBlockPrintsUppercase(block);
+
+  return TextSpan(
+    children: [
+      for (final run in ocptFountainWordDisplayRuns(block).expand((word) => word))
+        TextSpan(
+          text: isUppercase ? run.text.toUpperCase() : run.text,
+          style: ocptBreakdownRunStyleOf(run.style, base),
+        ),
+    ],
+    style: base,
+  );
+}
 
 /// The text of a whole episode, recomposed for the width of the screen and read in a lazy list.
 ///
@@ -79,6 +105,12 @@ class _OcptOnSetScriptReaderState extends State<OcptOnSetScriptReader> {
   /// a heading.
   ({int columns, double lineHeight, double headingHeight})? _layout;
 
+  /// The lines each block already measured wraps to, at [_measuredFontSize].
+  final Map<(OcptOnSetScriptBlockItem, int), int> _lineCounts = {};
+
+  /// The font size [_lineCounts] were measured at.
+  double? _measuredFontSize;
+
   /// What the sheet was last told.
   OcptOnSetScriptReaderView? _lastView;
 
@@ -109,15 +141,25 @@ class _OcptOnSetScriptReaderState extends State<OcptOnSetScriptReader> {
     final metrics = OcptOnSetMetrics.of(context);
     final theme = Theme.of(context);
     final fontSize = MediaQuery.textScalerOf(context).scale(_ocptOnSetScriptFontSize);
-    final lineHeight = fontSize * _ocptOnSetScriptLineHeightFactor;
     final blockGap = fontSize * 0.8;
     final baseStyle = TextStyle(
       fontFamily: ocptMonospaceFontFamily,
       fontSize: fontSize,
       height: _ocptOnSetScriptLineHeightFactor,
       color: theme.colorScheme.onSurface,
+      // Nothing of the surrounding text style may reach the text: what is drawn is what is
+      // measured, and the glyphs are exactly the columns apart.
+      inherit: false,
+      letterSpacing: 0,
+      wordSpacing: 0,
+      textBaseline: TextBaseline.alphabetic,
     );
-    final glyphWidth = _glyphWidthOf(baseStyle);
+    if (fontSize != _measuredFontSize) {
+      _measuredFontSize = fontSize;
+      _lineCounts.clear();
+    }
+    // Measured rather than worked out: the engine rounds the height of a line.
+    final (width: glyphWidth, height: lineHeight) = _glyphSizeOf(baseStyle);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -137,6 +179,12 @@ class _OcptOnSetScriptReaderState extends State<OcptOnSetScriptReader> {
           lineHeight: layout.lineHeight,
           blockGap: blockGap,
           headingHeight: layout.headingHeight,
+          lineCountOf: (block, columns) => _lineCounts[(block, columns)] ??= _measureLineCount(
+            block,
+            columns: columns,
+            baseStyle: baseStyle,
+            glyphWidth: glyphWidth,
+          ),
           startLabelHeight: widget.passageLabel == null ? 0 : _ocptOnSetScriptLabelHeight,
         );
         final viewportHeight = constraints.maxHeight;
@@ -177,6 +225,30 @@ class _OcptOnSetScriptReaderState extends State<OcptOnSetScriptReader> {
         );
       },
     );
+  }
+
+  /// Measure the lines [block] wraps to in [columns] columns, by laying out the very text the
+  /// block draws: a line breaks after a hyphen too, and elsewhere than at spaces.
+  int _measureLineCount(
+    OcptOnSetScriptBlockItem block, {
+    required int columns,
+    required TextStyle baseStyle,
+    required double glyphWidth,
+  }) {
+    // What fits on one line of fixed-pitch glyphs needs no layout.
+    if (block.printed.length <= columns && !block.printed.contains("\n")) {
+      return 1;
+    }
+
+    final painter = TextPainter(
+      text: _ocptOnSetScriptSpanOf(block, baseStyle),
+      textDirection: TextDirection.ltr,
+      textScaler: TextScaler.noScaling,
+    )..layout(maxWidth: math.max(1, columns) * glyphWidth + _ocptOnSetScriptWidthSlack);
+    final lines = painter.computeLineMetrics().length;
+    painter.dispose();
+
+    return lines;
   }
 
   /// Get the room left under the text for a list [viewportHeight] high, so that the line the reader
@@ -245,17 +317,17 @@ class _OcptOnSetScriptReaderState extends State<OcptOnSetScriptReader> {
     });
   }
 
-  /// Measure the width of a glyph of [style], the font being fixed-pitch.
-  double _glyphWidthOf(TextStyle style) {
+  /// Measure a glyph of [style], the font being fixed-pitch: its width, and the height of a line.
+  ({double width, double height}) _glyphSizeOf(TextStyle style) {
     final painter = TextPainter(
       text: TextSpan(text: "M", style: style),
       textDirection: TextDirection.ltr,
       textScaler: TextScaler.noScaling,
     )..layout();
-    final width = painter.width;
+    final size = (width: painter.width, height: painter.height);
     painter.dispose();
 
-    return width;
+    return size;
   }
 
   /// Scroll to the opening position, then tell where the reader is.
@@ -396,14 +468,6 @@ class _OcptOnSetScriptBlock extends StatelessWidget {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
     final block = item.block;
-    final base = switch (block.type) {
-      FountainLineType.character => baseStyle.copyWith(fontWeight: FontWeight.bold),
-      FountainLineType.parenthetical ||
-      FountainLineType.lyrics => baseStyle.copyWith(fontStyle: FontStyle.italic),
-      _ => baseStyle,
-    };
-    final isUppercase = ocptFountainBlockPrintsUppercase(block);
-    final runs = ocptFountainWordDisplayRuns(block).expand((word) => word);
     final textAlign = switch (block.type) {
       FountainLineType.transition => TextAlign.end,
       FountainLineType.centeredText => TextAlign.center,
@@ -450,16 +514,7 @@ class _OcptOnSetScriptBlock extends StatelessWidget {
                     Padding(
                       padding: EdgeInsets.only(left: item.indentColumns * glyphWidth),
                       child: Text.rich(
-                        TextSpan(
-                          children: [
-                            for (final run in runs)
-                              TextSpan(
-                                text: isUppercase ? run.text.toUpperCase() : run.text,
-                                style: ocptBreakdownRunStyleOf(run.style, base),
-                              ),
-                          ],
-                          style: base,
-                        ),
+                        _ocptOnSetScriptSpanOf(item, baseStyle),
                         textAlign: textAlign,
                         textScaler: TextScaler.noScaling,
                       ),

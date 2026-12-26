@@ -92,8 +92,8 @@ double _leftOf(WidgetTester tester, String text) =>
 void main() {
   setUpAll(_loadFont);
 
-  // 1.69 is the largest size of the mode on a system set to 1.3.
-  for (final (width, textScale) in [(390.0, 1.0), (390.0, 1.3), (390.0, 1.69), (1200.0, 1.0)]) {
+  // The sizes of the mode replace the scale of the system: 1.3 is the largest.
+  for (final (width, textScale) in [(390.0, 1.0), (390.0, 1.15), (390.0, 1.3), (1200.0, 1.0)]) {
     testWidgets("indents a speech at $width px, text scale $textScale", (tester) async {
       await _pumpReader(tester, width: width, textScale: textScale);
 
