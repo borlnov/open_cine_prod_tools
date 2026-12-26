@@ -119,13 +119,23 @@ OcptSceneShotSequence _buildSequence({
 
 /// One picker: how to open it, something it shows, what to tap and what it answers.
 class _Case {
-  const _Case(this.name, this.open, {required this.shows, required this.tap, required this.answer});
-
+  /// The name of the picker.
   final String name;
+
+  /// Opens the picker and answers what it popped.
   final Future<Object?> Function(BuildContext context) open;
+
+  /// A text the picker shows.
   final String shows;
+
+  /// The text to tap.
   final String tap;
+
+  /// The answer the tap gives.
   final Object? answer;
+
+  /// Class constructor
+  const _Case(this.name, this.open, {required this.shows, required this.tap, required this.answer});
 }
 
 /// Run the tests of the pickers that are sheets on a phone.

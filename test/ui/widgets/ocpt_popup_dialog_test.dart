@@ -114,16 +114,20 @@ void main() {
 
 /// A picker holding a field and one row.
 class _Picker extends StatefulWidget {
+  /// Class constructor
   const _Picker();
 
+  /// Create the state holding the field.
   @override
   State<_Picker> createState() => _PickerState();
 }
 
 /// The state of [_Picker].
 class _PickerState extends State<_Picker> {
+  /// The controller of the field.
   final _controller = TextEditingController();
 
+  /// Build the picker.
   @override
   Widget build(BuildContext context) => OcptPopupDialog(
     title: const Text('Title'),
@@ -137,6 +141,7 @@ class _PickerState extends State<_Picker> {
     actions: [TextButton(onPressed: () {}, child: const Text('Cancel'))],
   );
 
+  /// Release the controller.
   @override
   void dispose() {
     _controller.dispose();

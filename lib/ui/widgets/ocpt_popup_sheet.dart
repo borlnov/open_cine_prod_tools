@@ -30,13 +30,6 @@ class OcptPopupSheet extends StatefulWidget {
   /// The number of sheets drawn in an overlay at the moment.
   static int _openOverlays = 0;
 
-  /// Tell whether a sheet drawn in an overlay is open, which takes the system back first.
-  static bool get isOverlayOpen => _openOverlays > 0;
-
-  /// Tell whether [context] is inside a sheet.
-  static bool isIn(BuildContext context) =>
-      context.findAncestorWidgetOfExactType<OcptPopupSheet>() != null;
-
   /// The content, which scrolls itself when it may not fit.
   final Widget child;
 
@@ -48,6 +41,9 @@ class OcptPopupSheet extends StatefulWidget {
 
   /// Whether the sheet is drawn in an overlay rather than in a route of its own.
   final bool isOverlay;
+
+  /// Tell whether a sheet drawn in an overlay is open, which takes the system back first.
+  static bool get isOverlayOpen => _openOverlays > 0;
 
   /// Class constructor
   const OcptPopupSheet({
@@ -61,6 +57,10 @@ class OcptPopupSheet extends StatefulWidget {
   /// Create the state holding the closer.
   @override
   State<OcptPopupSheet> createState() => _OcptPopupSheetState();
+
+  /// Tell whether [context] is inside a sheet.
+  static bool isIn(BuildContext context) =>
+      context.findAncestorWidgetOfExactType<OcptPopupSheet>() != null;
 }
 
 /// The state of [OcptPopupSheet]: the closer its handle and header reach.
@@ -81,13 +81,13 @@ class _OcptPopupSheetState extends State<OcptPopupSheet> {
   @override
   Widget build(BuildContext context) {
     if (!widget.isOverlay) {
-      return Builder(builder: _buildAnchored);
+      return _AnchoredSheet(closer: _closer, header: widget.header, content: widget.child);
     }
 
     // Read from the view: a `Scaffold` above hides the keyboard from what an overlay inherits.
     final content = MediaQuery.fromView(
       view: View.of(context),
-      child: Builder(builder: _buildAnchored),
+      child: _AnchoredSheet(closer: _closer, header: widget.header, content: widget.child),
     );
 
     return PopScope(
@@ -112,8 +112,34 @@ class _OcptPopupSheetState extends State<OcptPopupSheet> {
     );
   }
 
-  /// Build the sheet anchored to the bottom, above the keyboard.
-  Widget _buildAnchored(BuildContext context) {
+  /// Count the overlay sheet out, and release the closer.
+  @override
+  void dispose() {
+    if (widget.isOverlay) {
+      OcptPopupSheet._openOverlays--;
+    }
+    _closer.dispose();
+    super.dispose();
+  }
+}
+
+/// The sheet itself, anchored to the bottom above the keyboard.
+class _AnchoredSheet extends StatelessWidget {
+  /// What the handle and the header call to close.
+  final OcptSheetCloser closer;
+
+  /// What is drawn over [content] and dragged like the handle, or null for none.
+  final Widget? header;
+
+  /// The content of the sheet.
+  final Widget content;
+
+  /// Class constructor
+  const _AnchoredSheet({required this.closer, required this.header, required this.content});
+
+  /// Build the sheet as a [Padding] keeping it above the keyboard.
+  @override
+  Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final scheme = Theme.of(context).colorScheme;
     final keyboard = media.viewInsets.bottom;
@@ -128,8 +154,6 @@ class _OcptPopupSheetState extends State<OcptPopupSheet> {
       borderRadius: const BorderRadius.vertical(top: Radius.circular(OcptPopupSheet.cornerRadius)),
       side: BorderSide(color: scheme.outlineVariant),
     );
-    final header = widget.header;
-
     return Padding(
       padding: EdgeInsets.only(bottom: keyboard),
       child: Align(
@@ -142,7 +166,7 @@ class _OcptPopupSheetState extends State<OcptPopupSheet> {
             shape: shape,
             clipBehavior: Clip.antiAlias,
             child: OcptSheetScope(
-              closer: _closer,
+              closer: closer,
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: maxHeight.toDouble()),
                 child: Column(
@@ -164,8 +188,8 @@ class _OcptPopupSheetState extends State<OcptPopupSheet> {
                         ),
                       ),
                     ),
-                    if (header != null) OcptSheetDragZone(child: header),
-                    Flexible(child: widget.child),
+                    if (header case final header?) OcptSheetDragZone(child: header),
+                    Flexible(child: content),
                     SizedBox(height: media.padding.bottom),
                   ],
                 ),
@@ -175,15 +199,5 @@ class _OcptPopupSheetState extends State<OcptPopupSheet> {
         ),
       ),
     );
-  }
-
-  /// Count the overlay sheet out, and release the closer.
-  @override
-  void dispose() {
-    if (widget.isOverlay) {
-      OcptPopupSheet._openOverlays--;
-    }
-    _closer.dispose();
-    super.dispose();
   }
 }

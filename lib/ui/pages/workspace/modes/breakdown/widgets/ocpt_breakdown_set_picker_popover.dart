@@ -138,7 +138,40 @@ class _OcptBreakdownSetPickerPopoverState extends State<OcptBreakdownSetPickerPo
       link: _link,
       child: OverlayPortal(
         controller: _controller,
-        overlayChildBuilder: _buildOverlay,
+        // A sheet on a phone, else the panel next to the chip.
+        overlayChildBuilder: (overlayContext) {
+          final isPhone = ocptIsPhoneWidth(MediaQuery.sizeOf(overlayContext).width);
+          final placement = isPhone ? null : _placementIn(overlayContext);
+          final panel = Focus(
+            onKeyEvent: (node, event) {
+              if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.escape) {
+                _hide();
+                return KeyEventResult.handled;
+              }
+              return KeyEventResult.ignored;
+            },
+            child: _Panel(
+              textController: _textController,
+              fieldFocusNode: _fieldFocusNode,
+              maxHeight: placement?.maxHeight,
+              sets: widget.sets,
+              locationNameById: widget.locationNameById,
+              sceneId: widget.sceneId,
+              suggestedSetId: widget.suggestedSetId,
+              locations: widget.locations,
+              onSetLinked: widget.onSetLinked,
+              onSetCreationRequested: widget.onSetCreationRequested,
+              onTextChanged: () => setState(() {}),
+              onClose: _hide,
+            ),
+          );
+
+          if (placement == null) {
+            return OcptPopupSheet(isOverlay: true, onClose: _hide, child: panel);
+          }
+
+          return _OverlayChild(link: _link, placement: placement, onClose: _hide, child: panel);
+        },
         child: InkWell(
           onTap: _show,
           mouseCursor: ocpt_theme.ocptClickableCursor,
@@ -162,41 +195,6 @@ class _OcptBreakdownSetPickerPopoverState extends State<OcptBreakdownSetPickerPo
   void _hide() {
     _controller.hide();
     updateKeepAlive();
-  }
-
-  /// Build what the overlay shows: a sheet on a phone, else the panel next to the chip.
-  Widget _buildOverlay(BuildContext overlayContext) {
-    final isPhone = ocptIsPhoneWidth(MediaQuery.sizeOf(overlayContext).width);
-    final placement = isPhone ? null : _placementIn(overlayContext);
-    final panel = Focus(
-      onKeyEvent: (node, event) {
-        if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.escape) {
-          _hide();
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
-      },
-      child: _Panel(
-        textController: _textController,
-        fieldFocusNode: _fieldFocusNode,
-        maxHeight: placement?.maxHeight,
-        sets: widget.sets,
-        locationNameById: widget.locationNameById,
-        sceneId: widget.sceneId,
-        suggestedSetId: widget.suggestedSetId,
-        locations: widget.locations,
-        onSetLinked: widget.onSetLinked,
-        onSetCreationRequested: widget.onSetCreationRequested,
-        onTextChanged: () => setState(() {}),
-        onClose: _hide,
-      ),
-    );
-
-    if (placement == null) {
-      return OcptPopupSheet(isOverlay: true, onClose: _hide, child: panel);
-    }
-
-    return _OverlayChild(link: _link, placement: placement, onClose: _hide, child: panel);
   }
 
   /// Tell where the panel goes: under the chip while there is room for it, else above, and inside
