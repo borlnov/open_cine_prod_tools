@@ -18,6 +18,10 @@ const _second = "EXT. GARDEN - NIGHT\n\nAction two.\n";
 /// The whole screenplay.
 const _text = "$_first\n$_second";
 
+/// Count the lines of [block] in [columns], cutting its text every [columns] characters.
+int _lineCountOf(OcptOnSetScriptBlockItem block, int columns) =>
+    (block.printed.length / columns).ceil();
+
 /// Run the tests of the rules recomposing an episode for the text reader.
 void main() {
   final secondStart = _first.length + 1;
@@ -162,17 +166,6 @@ void main() {
     expect(result.items.whereType<OcptOnSetScriptBlockItem>(), isNotEmpty);
   });
 
-  group("ocptOnSetScriptLineCount", () {
-    test("wraps at spaces and cuts a word longer than the column", () {
-      expect(ocptOnSetScriptLineCount("", 10), 1);
-      expect(ocptOnSetScriptLineCount("one two", 10), 1);
-      expect(ocptOnSetScriptLineCount("one two three", 10), 2);
-      expect(ocptOnSetScriptLineCount("abcdefghijklmnopqrst", 10), 2);
-      expect(ocptOnSetScriptLineCount("abcdefghijk", 10), 2);
-      expect(ocptOnSetScriptLineCount("a\nb", 10), 2);
-    });
-  });
-
   group("OcptOnSetScriptGeometry", () {
     test("gives every item an offset that starts where the one before ends", () {
       final result = script();
@@ -182,6 +175,7 @@ void main() {
         lineHeight: 10,
         blockGap: 4,
         headingHeight: 48,
+        lineCountOf: _lineCountOf,
       );
 
       expect(geometry.offsetOf(0), 0);
@@ -201,6 +195,7 @@ void main() {
         lineHeight: 10,
         blockGap: 4,
         headingHeight: 48,
+        lineCountOf: _lineCountOf,
       ).totalHeight;
 
       expect(total(6), greaterThan(total(40)));

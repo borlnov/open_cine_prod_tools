@@ -40,6 +40,7 @@ class OcptBudgetDashboardView extends StatelessWidget {
       offQuotePaidTotal: state.offQuotePaidTotal,
       committedByAccountId: state.committedByAccountId,
       alerts: state.alerts,
+      hasAddButton: !state.isPreviewingVersion,
       resources: state.resources,
       onAccountOpened: (accountId) => _handleAccountOpened(bloc, accountId),
       onCashAlertActionRequested: () => _handleCashAlertActionRequested(bloc),

@@ -85,6 +85,7 @@ void main() {
                   onOpenInResourcesRequested: () {},
                   onClose: () {},
                 ),
+                onClose: () {},
                 child: const Text("crown", key: _anchorWordKey),
               ),
               const SizedBox(height: 40),

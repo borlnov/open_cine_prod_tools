@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:act_platform_manager/act_platform_manager.dart';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_cine_prod_tools/managers/export/services/ocpt_device_save_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_export_write_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_save_location_service.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_share_service.dart';
@@ -62,6 +63,10 @@ void main() {
     logger: const SilentLogger(),
     saveLocationService: saveLocation ?? FakeSaveLocationService(),
     shareService: share ?? const OcptShareService(logger: SilentLogger()),
+    deviceSaveService: OcptDeviceSaveService(
+      logger: const SilentLogger(),
+      platformManager: _StubPlatformManager(isMobile: isMobile),
+    ),
     platformManager: _StubPlatformManager(isMobile: isMobile),
   );
 
@@ -167,6 +172,60 @@ void main() {
       final service = serviceOfResult((params) async => throw StateError("no sheet"));
 
       expect(await service.shareFiles(paths: paths), OcptShareStatus.failed);
+    });
+  });
+
+  group("the staged files once shared", () {
+    late Directory root;
+    late String path;
+
+    setUp(() async {
+      root = await Directory.systemTemp.createTemp("ocpt_share_test");
+      path = p.join(root.path, "ocpt_exports", "run", "a.pdf");
+      await File(path).create(recursive: true);
+    });
+
+    tearDown(() => root.delete(recursive: true));
+
+    Future<bool> isKeptAfter(
+      ShareResultStatus status, {
+      required bool isAndroid,
+      bool throws = false,
+    }) async {
+      var wasThereForTheCall = false;
+      final service = OcptShareService(
+        logger: const SilentLogger(),
+        isAndroid: isAndroid,
+        share: (params) async {
+          wasThereForTheCall = File(path).existsSync();
+
+          return throws ? throw StateError("no sheet") : ShareResult("", status);
+        },
+      );
+      await service.shareFiles(paths: [path]);
+      expect(wasThereForTheCall, isTrue);
+
+      return Directory(p.dirname(path)).existsSync();
+    }
+
+    test("are discarded on Android, which copied them, whatever the answer", () async {
+      for (final status in ShareResultStatus.values) {
+        await File(path).create(recursive: true);
+        expect(await isKeptAfter(status, isAndroid: true), isFalse, reason: "$status");
+      }
+      await File(path).create(recursive: true);
+      expect(await isKeptAfter(ShareResultStatus.success, isAndroid: true, throws: true), isFalse);
+    });
+
+    test("are kept elsewhere for the application reading them later", () async {
+      expect(await isKeptAfter(ShareResultStatus.success, isAndroid: false), isTrue);
+    });
+
+    test("leave alone a folder which is no staging folder", () async {
+      path = p.join(root.path, "projects", "a.pdf");
+      await File(path).create(recursive: true);
+
+      expect(await isKeptAfter(ShareResultStatus.success, isAndroid: true), isTrue);
     });
   });
 }

@@ -107,6 +107,7 @@ class OcptShotListExportBloc
                 kind: OcptShotListIoNoticeKind.xlsxExportSucceeded,
                 path: outcome.savedPath,
                 wasShared: outcome.wasShared,
+                wasSavedOnDevice: outcome.wasSavedOnDevice,
               ),
             ),
           );
@@ -282,6 +283,7 @@ class OcptShotListExportBloc
               kind: succeededKind,
               path: outcome.savedPath,
               wasShared: outcome.wasShared,
+              wasSavedOnDevice: outcome.wasSavedOnDevice,
             ),
           ),
         );

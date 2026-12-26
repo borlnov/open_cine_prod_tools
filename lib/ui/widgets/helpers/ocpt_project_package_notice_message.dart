@@ -28,6 +28,11 @@ String ocptProjectPackageNoticeMessage(BuildContext context, OcptProjectPackageN
           : tr.projectPackageExportSuccessMessage(notice.path ?? ""),
     OcptProjectPackageNoticeKind.exportFailed => tr.projectPackageExportError,
     OcptProjectPackageNoticeKind.exportShared => tr.projectPackageExportShared,
+    OcptProjectPackageNoticeKind.exportSavedOnDevice =>
+      notice.skippedAssetCount > 0
+          ? tr.projectPackageExportSavedOnDeviceWithSkippedMessage(notice.skippedAssetCount)
+          : tr.projectPackageExportSavedOnDevice,
+    OcptProjectPackageNoticeKind.alreadyOnDevice => tr.homeProjectAlreadyOnDevice,
     OcptProjectPackageNoticeKind.importedInto => tr.homeProjectPackageImportedInto(
       notice.path ?? "",
     ),

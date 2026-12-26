@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_sides_pdf_service.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/models/ocpt_call_sheet_export_result.dart';
 import 'package:open_cine_prod_tools/models/ocpt_export_outcome.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
@@ -103,21 +104,9 @@ class OcptScheduleExportBloc
         confirmButtonText: event.confirmButtonText,
         shareAnchor: event.shareAnchor,
       );
-      // The user cancelled the folder dialog (a null result): nothing is reported.
+      // A cancelled folder dialog or a closed share (a null result): nothing is reported.
       if (result != null) {
-        emitter(
-          state.copyWithIoNotice(
-            ioNotice: OcptScheduleIoNotice(
-              kind: result.isComplete
-                  ? OcptScheduleIoNoticeKind.folderExportSucceeded
-                  : OcptScheduleIoNoticeKind.folderExportPartiallySucceeded,
-              folderPath: result.folderPath,
-              writtenCount: result.writtenFileNames.length,
-              failedCount: result.failedFileNames.length,
-              wasShared: result.wasShared,
-            ),
-          ),
-        );
+        emitter(state.copyWithIoNotice(ioNotice: _callSheetsNoticeOf(result)));
       }
     } catch (error, stackTrace) {
       _logger.e(
@@ -132,6 +121,24 @@ class OcptScheduleExportBloc
         ),
       );
     }
+  }
+
+  /// Get the notice reporting the outcome of a call sheet run.
+  OcptScheduleIoNotice _callSheetsNoticeOf(OcptCallSheetExportResult result) {
+    if (result.hasShareFailed) {
+      return const OcptScheduleIoNotice(kind: OcptScheduleIoNoticeKind.exportFailed);
+    }
+
+    return OcptScheduleIoNotice(
+      kind: result.isComplete
+          ? OcptScheduleIoNoticeKind.folderExportSucceeded
+          : OcptScheduleIoNoticeKind.folderExportPartiallySucceeded,
+      folderPath: result.folderPath,
+      writtenCount: result.writtenFileNames.length,
+      failedCount: result.failedFileNames.length,
+      wasShared: result.wasShared,
+      wasSavedOnDevice: result.wasSavedOnDevice,
+    );
   }
 
   /// Export the named call sheets of `event.options.dayIds`, one PDF per (selected convocation ×
@@ -161,21 +168,9 @@ class OcptScheduleExportBloc
         confirmButtonText: event.confirmButtonText,
         shareAnchor: event.shareAnchor,
       );
-      // The user cancelled the folder dialog (a null result): nothing is reported.
+      // A cancelled folder dialog or a closed share (a null result): nothing is reported.
       if (result != null) {
-        emitter(
-          state.copyWithIoNotice(
-            ioNotice: OcptScheduleIoNotice(
-              kind: result.isComplete
-                  ? OcptScheduleIoNoticeKind.folderExportSucceeded
-                  : OcptScheduleIoNoticeKind.folderExportPartiallySucceeded,
-              folderPath: result.folderPath,
-              writtenCount: result.writtenFileNames.length,
-              failedCount: result.failedFileNames.length,
-              wasShared: result.wasShared,
-            ),
-          ),
-        );
+        emitter(state.copyWithIoNotice(ioNotice: _callSheetsNoticeOf(result)));
       }
     } catch (error, stackTrace) {
       _logger.e(
@@ -243,6 +238,7 @@ class OcptScheduleExportBloc
               kind: OcptScheduleIoNoticeKind.fileExportSucceeded,
               path: outcome.savedPath,
               wasShared: outcome.wasShared,
+              wasSavedOnDevice: outcome.wasSavedOnDevice,
             ),
           ),
         );
@@ -304,6 +300,7 @@ class OcptScheduleExportBloc
                 kind: OcptScheduleIoNoticeKind.fileExportSucceeded,
                 path: outcome.savedPath,
                 wasShared: outcome.wasShared,
+                wasSavedOnDevice: outcome.wasSavedOnDevice,
               ),
             ),
           );
@@ -367,6 +364,7 @@ class OcptScheduleExportBloc
               kind: OcptScheduleIoNoticeKind.fileExportSucceeded,
               path: outcome.savedPath,
               wasShared: outcome.wasShared,
+              wasSavedOnDevice: outcome.wasSavedOnDevice,
             ),
           ),
         );
@@ -429,6 +427,7 @@ class OcptScheduleExportBloc
               kind: OcptScheduleIoNoticeKind.fileExportSucceeded,
               path: outcome.savedPath,
               wasShared: outcome.wasShared,
+              wasSavedOnDevice: outcome.wasSavedOnDevice,
             ),
           ),
         );
@@ -516,6 +515,7 @@ class OcptScheduleExportBloc
                 kind: OcptScheduleIoNoticeKind.fileExportSucceeded,
                 path: outcome.savedPath,
                 wasShared: outcome.wasShared,
+                wasSavedOnDevice: outcome.wasSavedOnDevice,
               ),
             ),
           );

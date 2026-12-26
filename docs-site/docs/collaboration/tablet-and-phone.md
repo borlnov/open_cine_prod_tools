@@ -32,27 +32,65 @@ touch screen than on a desktop.
 
 A phone's screen is too narrow for the same layout side by side, so the workspace switches to a
 **compact layout**: the side panels are no longer shown docked next to the centre but tucked away
-behind their own toolbar controls, opened one at a time over the content rather than beside it —
-on a phone, an opened panel fills the whole width. The toolbar also drops the project title and
-mode name, and on a phone it folds **Export**, the project settings and **Help** into its **⋮**
-menu.
-The screenplay mode in particular reflows its page to the narrower width rather than shrinking the
-whole layout down to an unreadable size. The mode switcher, the toolbar's essential controls and
-the [sync status and presence](how-collaboration-works.md#the-sync-status-indicator) indicators
-all stay reachable — nothing on a phone is a reduced feature set,
-only a rearranged one.
+behind their own toolbar controls, opened one at a time over the content rather than beside it — on
+a phone, an opened left panel fills the whole width, and the right panel rises from the bottom as a
+sheet. The toolbar also drops the project title and mode name, and on a phone it folds **Export**,
+the project settings and **Help** into its **⋮** menu. The screenplay mode in particular reflows its
+page to the narrower width rather than shrinking the whole layout down to an unreadable size. The
+mode switcher, the toolbar's essential controls and the [sync status and
+presence](how-collaboration-works.md#the-sync-status-indicator) indicators all stay reachable.
 
-![The compact phone-width workspace](/img/screenshots/collab-phone.png)
+On a phone, the right panel (inspector, versions, help) is a **sheet** at the bottom of the screen:
+
+- Selecting something in the centre opens it on the **lower half**, so what you selected stays in
+  view above; select something else and the sheet follows without moving. The panel button of the
+  toolbar opens it over the **whole** screen, and so does **Help** in the Budget mode, whose help is
+  a tab of that panel. The other modes show their help in a window of its own.
+- Drag its **handle** or its row of tabs to change its height, or tap the handle to go from half to
+  whole and back. Drag it well below the middle, or flick it down, to close it; scrolling inside it
+  does not move it.
+- Touching a text field of the sheet raises it over the whole screen. While you type somewhere else,
+  the sheet steps aside and comes back when the keyboard leaves.
+- While the keyboard is up, the mode switcher and the status bar are hidden to leave room.
+
+A panel that covers the screen also gets out of your way:
+
+- Choosing something in the left panel (a sequence, a shot, a shooting day, a record), or creating
+  a record, a shot or a day from it, **closes the panel** and shows what you chose.
+- The **Resources** mode opens on its lists, and comes back to them once no record is chosen.
+- The **back** button or gesture of an Android phone closes the open panel before it leaves the
+  project. In Resources it returns to the lists, and leaves the project from there. The back
+  button of the toolbar always leaves the project.
+
+Some windows rise from the bottom as sheets too: tagging a passage, picking a set, a shot, a crew
+position, a camera or a lens, a note, a conflict, and choosing what to export or import. Drag one
+down, tap above it or use the back button to close it. The others, an export's options included,
+stay in the middle of the screen.
+
+A few things are not on a phone: the screenplay is written in the styled editor only (there is no
+raw Fountain mode), and the shot list shows its table only, without the **Board** and
+**Floor plans** views, which are also missing from a tablet held upright.
+
+![The breakdown on a phone, with the inspector open on the lower half](/img/screenshots/phone-inspector-sheet.png)
 
 ## Exporting from a phone
 
-Exporting on a phone goes through the platform's own **share sheet** rather than a save-to-disk
-dialogue: choosing **Export** (in the ⋮ menu on a phone) offers the exported file (a PDF, a
-spreadsheet, a Fountain file, a portable project package) to whichever app or destination you pick
-from the system's own sharing menu — sending it by email, dropping it into a cloud-storage app,
-printing it, or handing it to any other app installed on the device. This is the same set of export
-formats the desktop Export panel offers, described in [Exporting your
-work](../exports/exporting-your-work.md); only how you receive the file differs.
+Choose **Export** (in the ⋮ menu on a phone) and pick what to export: a PDF, a spreadsheet, a
+Fountain file or a portable project package. These are the same formats as on desktop, described
+in [Exporting your work](../exports/exporting-your-work.md); only where the file goes differs.
+
+On an **Android** phone or tablet, the application then asks where the export goes:
+
+- **Save on this device**: the system asks where to put the file, in the phone's own storage or
+  in a cloud-storage app it offers. An export made of several files, such as call sheets, asks for
+  a folder once and writes all of them there. A file of the same name already in it is replaced.
+- **Share**: the system's sharing menu sends the file to another app or another person, by email
+  for instance.
+
+Closing the question, or the system's own screen, exports nothing.
+
+On an **iPhone or iPad**, the export goes straight to the **share sheet**, which also offers to save
+it in Files.
 
 ## Joining and sharing on a small screen
 

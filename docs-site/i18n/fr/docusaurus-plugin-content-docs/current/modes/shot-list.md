@@ -75,6 +75,10 @@ la fermer** (une plage peut traverser plusieurs blocs) ; cliquer un texte déjà
 cette plage. La couverture de votre plan apparaît en surbrillance forte, celle des autres plans
 en léger lavis. **`Tout effacer`** retire toutes les plages.
 
+Sur un téléphone, la fenêtre occupe tout l'écran : les marges de la page disparaissent, les
+retraits sont réduits de moitié et deux répliques dites en même temps se suivent au lieu d'être
+côte à côte. Le clic sur les mots fonctionne de la même façon.
+
 Si le scénario change ensuite, les extraits touchés reçoivent un badge **Modifié** et le plan
 est signalé à vérifier — vous levez le drapeau avec **Marquer comme vérifié**.
 

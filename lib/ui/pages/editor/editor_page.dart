@@ -46,11 +46,11 @@ import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_dock_ta
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_format_controls.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_format_overflow_menu.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_help_pages.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_left_dock_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_mode_toggle.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_passage_notice.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_read_only_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_right_dock_view.dart';
-import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_scene_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_status_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_width_reporter.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_zoom_intent.dart';
@@ -418,7 +418,9 @@ class _EditorViewState extends State<_EditorView> {
                                 tooltip: Tr.of(context).editorToggleSyntaxGuideTooltip,
                               ),
                             ],
-                            OcptEditorModeToggle(mode: state.mode, onPressed: _toggleMode),
+                            // A phone has the styled editor only: there is nothing to switch to.
+                            if (!_isPhoneWidth)
+                              OcptEditorModeToggle(mode: state.mode, onPressed: _toggleMode),
                           ],
                     modeLabel: Tr.of(context).workspaceModeLabelScreenplay,
                     onExportRequested: (anchor) =>
@@ -448,20 +450,9 @@ class _EditorViewState extends State<_EditorView> {
                         ? null
                         : OcptEditorReadOnlyBanner(version: state.previewedVersion!),
                     leftPanel: state.isScenePanelVisible
-                        ? OcptConflictsBuilder(
-                            builder: (context, conflicts) => OcptEditorScenePanel(
-                              scenes: state.scenes,
-                              currentLine: state.currentLine,
-                              conflictedSceneIndexes: {
-                                for (final group in conflicts.openGroupsOfScreenplay(
-                                  workspaceState.selectedEpisodeId,
-                                ))
-                                  if (group.sceneNumber > 0) group.sceneNumber - 1,
-                              },
-                              onSceneSelected: (charOffset) => context.read<OcptEditorBloc>().add(
-                                OcptEditorSceneJumpRequestedEvent(charOffset: charOffset),
-                              ),
-                            ),
+                        ? OcptEditorLeftDockView(
+                            state: state,
+                            selectedEpisodeId: workspaceState.selectedEpisodeId,
                           )
                         : null,
                     rightPanel: state.rightDockTab == null
@@ -661,6 +652,12 @@ class _EditorViewState extends State<_EditorView> {
 
   /// Send the mode toggle request (toolbar button or Ctrl+Shift+M).
   void _toggleMode() {
+    // A phone shows the styled editor whatever the stored mode is, which a switch made there would
+    // change for the wider windows unseen.
+    if (_isPhoneWidth) {
+      return;
+    }
+
     context.read<OcptEditorBloc>().add(const OcptEditorModeToggledEvent());
   }
 

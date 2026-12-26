@@ -112,7 +112,7 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets("the ＋ Add affordance is withheld while read-only", (tester) async {
+  testWidgets("the Add affordance is withheld while read-only", (tester) async {
     await tester.pumpWidget(
       _wrapInApp(
         OcptShotCharacterChips(
@@ -127,7 +127,7 @@ void main() {
     expect(find.byType(ActionChip), findsNothing);
   });
 
-  testWidgets("clicking ＋ Add opens an inline field, and submitting reports the typed name", (
+  testWidgets("clicking Add opens an inline field, and submitting reports the typed name", (
     tester,
   ) async {
     final added = <String>[];
@@ -185,5 +185,22 @@ void main() {
 
     expect(added, isEmpty);
     expect(find.byType(ActionChip), findsOneWidget);
+  });
+
+  testWidgets("the add chip shows one plus sign, its icon, beside the bare word", (tester) async {
+    await tester.pumpWidget(
+      _wrapInApp(
+        OcptShotCharacterChips(
+          roles: const [],
+          attachedRoleIds: const [],
+          onToggled: (_) {},
+          onCharacterAdded: (_) {},
+        ),
+      ),
+    );
+
+    final chip = tester.widget<ActionChip>(find.byType(ActionChip));
+    expect((chip.avatar! as Icon).icon, Icons.add);
+    expect((chip.label as Text).data, "Add");
   });
 }

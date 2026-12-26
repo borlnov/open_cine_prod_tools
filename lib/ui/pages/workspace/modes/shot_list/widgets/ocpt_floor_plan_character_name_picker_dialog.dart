@@ -6,6 +6,7 @@ import 'package:act_global_manager/act_global_manager.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_popup_dialog.dart';
 
 /// The dialog opened the moment a character symbol is placed on the floor plans canvas, setting or
 /// changing its own free-text `label`.
@@ -61,8 +62,8 @@ class OcptFloorPlanCharacterNamePickerDialog extends StatefulWidget {
     required List<String> suggestedNames,
     String? title,
     String? fieldHint,
-  }) => showDialog<String>(
-    context: context,
+  }) => ocptShowPopupDialog<String>(
+    context,
     builder: (context) => OcptFloorPlanCharacterNamePickerDialog(
       initialValue: initialValue,
       suggestedNames: suggestedNames,
@@ -79,62 +80,67 @@ class _OcptFloorPlanCharacterNamePickerDialogState
   /// .initialValue].
   late final TextEditingController _controller = TextEditingController(text: widget.initialValue);
 
-  /// Build the floor plan character name picker dialog as an [AlertDialog].
+  /// Build the name picker dialog, an [OcptPopupDialog] when it proposes names.
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
     final theme = Theme.of(context);
 
-    return AlertDialog(
-      title: Text(widget.title ?? tr.shotListFloorPlanCharacterNamePickerTitle),
-      content: SizedBox(
-        width: 360,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              controller: _controller,
-              autofocus: true,
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: widget.fieldHint ?? tr.shotListFloorPlanCharacterNamePickerFieldHint,
-              ),
-              onSubmitted: _submit,
+    final title = Text(widget.title ?? tr.shotListFloorPlanCharacterNamePickerTitle);
+    final content = SizedBox(
+      width: 360,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: widget.fieldHint ?? tr.shotListFloorPlanCharacterNamePickerFieldHint,
             ),
-            if (widget.suggestedNames.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(
-                tr.shotListFloorPlanCharacterNamePickerSuggestionsTitle,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
-                ),
+            onSubmitted: _submit,
+          ),
+          if (widget.suggestedNames.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              tr.shotListFloorPlanCharacterNamePickerSuggestionsTitle,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
               ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final name in widget.suggestedNames)
-                    ActionChip(label: Text(name), onPressed: () => _submit(name)),
-                ],
-              ),
-            ],
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final name in widget.suggestedNames)
+                  ActionChip(label: Text(name), onPressed: () => _submit(name)),
+              ],
+            ),
           ],
-        ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => globalGetIt().get<OcptRouterManager>().pop(),
-          child: Text(tr.shotListFloorPlanCharacterNamePickerCancelAction),
-        ),
-        FilledButton(
-          onPressed: () => _submit(_controller.text),
-          child: Text(tr.shotListFloorPlanCharacterNamePickerSetAction),
-        ),
-      ],
     );
+
+    final actions = [
+      TextButton(
+        onPressed: () => globalGetIt().get<OcptRouterManager>().pop(),
+        child: Text(tr.shotListFloorPlanCharacterNamePickerCancelAction),
+      ),
+      FilledButton(
+        onPressed: () => _submit(_controller.text),
+        child: Text(tr.shotListFloorPlanCharacterNamePickerSetAction),
+      ),
+    ];
+
+    // With names proposed this is a list to pick from, a sheet on a phone; else a one-field
+    // prompt, which stays a dialog.
+    return widget.suggestedNames.isEmpty
+        ? AlertDialog(scrollable: true, title: title, content: content, actions: actions)
+        : OcptPopupDialog(isScrollable: true, title: title, content: content, actions: actions);
   }
 
   /// Pop the dialog with [value], trimmed.

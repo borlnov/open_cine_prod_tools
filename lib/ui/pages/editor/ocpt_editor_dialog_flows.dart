@@ -211,7 +211,9 @@ class OcptEditorDialogFlows {
 
     return switch (notice.kind) {
       OcptEditorIoNoticeKind.exportSucceeded =>
-        notice.wasShared
+        notice.wasSavedOnDevice
+            ? tr.exportSavedOnDeviceMessage
+            : notice.wasShared
             ? tr.exportSharedMessage
             : tr.editorExportSuccessMessage(notice.path ?? ""),
       OcptEditorIoNoticeKind.exportFailed => tr.editorExportError,
@@ -219,7 +221,9 @@ class OcptEditorDialogFlows {
       OcptEditorIoNoticeKind.importFailed => tr.editorImportError,
       OcptEditorIoNoticeKind.importUnreadable => tr.editorImportUnreadableError,
       OcptEditorIoNoticeKind.pdfExportSucceeded =>
-        notice.wasShared
+        notice.wasSavedOnDevice
+            ? tr.exportSavedOnDeviceMessage
+            : notice.wasShared
             ? tr.exportSharedMessage
             : tr.editorExportPdfSuccessMessage(notice.path ?? ""),
       OcptEditorIoNoticeKind.pdfExportFailed => tr.editorExportPdfError,

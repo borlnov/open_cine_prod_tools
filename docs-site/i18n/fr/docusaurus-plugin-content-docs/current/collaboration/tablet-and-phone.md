@@ -32,31 +32,75 @@ grandes sur un écran tactile que sur un ordinateur.
 
 ## Sur téléphone
 
-L'écran d'un téléphone est trop étroit pour la même disposition côte à côte, si bien que l'espace
-de travail bascule vers une **disposition compacte** : les panneaux latéraux ne sont plus affichés
-en dock à côté de la zone centrale mais rangés derrière leurs propres commandes de barre d'outils,
-ouverts un par un par-dessus le contenu plutôt qu'à côté — sur un téléphone, un panneau ouvert
-occupe toute la largeur. La barre d'outils abandonne aussi le titre du projet et le nom du mode,
-et, sur un téléphone, range **Exporter**, les réglages du projet et l'**Aide** dans son menu
-**⋮**. Le mode Scénario en particulier redispose
-sa page à la largeur plus étroite plutôt que de réduire toute la mise en page à une taille
-illisible. Le sélecteur de mode, les commandes essentielles de la barre d'outils, ainsi que les
-[indicateurs de synchronisation et de présence](how-collaboration-works.md), restent tous
-accessibles — rien sur téléphone n'est
-une fonctionnalité amputée, seulement réorganisée.
+L'écran d'un téléphone est trop étroit pour la même disposition côte à côte, si bien que l'espace de
+travail bascule vers une **disposition compacte** : les panneaux latéraux ne sont plus affichés en
+dock à côté de la zone centrale mais rangés derrière leurs propres commandes de barre d'outils,
+ouverts un par un par-dessus le contenu plutôt qu'à côté — sur un téléphone, le panneau de gauche
+ouvert occupe toute la largeur, et le panneau de droite monte du bas de l'écran en feuille. La barre
+d'outils abandonne aussi le titre du projet et le nom du mode, et, sur un téléphone, range
+**Exporter**, les réglages du projet et l'**Aide** dans son menu **⋮**. Le mode Scénario en
+particulier redispose sa page à la largeur plus étroite plutôt que de réduire toute la mise en page
+à une taille illisible. Le sélecteur de mode, les commandes essentielles de la barre d'outils, ainsi
+que les [indicateurs de synchronisation et de présence](how-collaboration-works.md), restent tous
+accessibles.
 
-![L'espace de travail en disposition compacte, largeur téléphone](/img/screenshots/collab-phone.png)
+Sur un téléphone, le panneau de droite (inspecteur, versions, aide) est une **feuille** en bas de
+l'écran :
+
+- Sélectionner quelque chose au centre l'ouvre sur la **moitié basse**, ce que vous avez
+  sélectionné restant visible au-dessus ; sélectionnez autre chose et la feuille suit sans bouger.
+  Le bouton de panneau de la barre d'outils l'ouvre sur **tout** l'écran, comme l'**Aide** du mode
+  Budget, dont l'aide est un onglet de ce panneau. Les autres modes affichent leur aide dans une
+  fenêtre à part.
+- Glissez sa **poignée** ou sa rangée d'onglets pour changer sa hauteur, ou touchez la poignée pour
+  passer de la moitié à la totalité et inversement. Glissez-la nettement sous le milieu, ou d'un
+  geste vif vers le bas, pour la fermer ; faire défiler son contenu ne la déplace pas.
+- Toucher un champ de texte de la feuille la déploie sur tout l'écran. Pendant que vous saisissez
+  ailleurs, la feuille s'efface et revient au départ du clavier.
+- Clavier ouvert, le sélecteur de mode et la barre d'état sont masqués pour laisser de la place.
+
+Un panneau qui couvre l'écran s'efface aussi de lui-même :
+
+- Choisir quelque chose dans le panneau de gauche (une séquence, un plan, un jour de tournage, une
+  fiche), ou y créer une fiche, un plan ou un jour, **ferme le panneau** et montre ce que vous
+  avez choisi.
+- Le mode **Ressources** s'ouvre sur ses listes, et y revient dès qu'aucune fiche n'est choisie.
+- Le bouton ou le geste **retour** d'un téléphone Android ferme le panneau ouvert avant de quitter
+  le projet. Dans Ressources, il revient aux listes, puis quitte le projet depuis celles-ci. Le
+  bouton retour de la barre d'outils quitte toujours le projet.
+
+Certaines fenêtres montent elles aussi du bas de l'écran en feuilles : étiqueter un passage,
+choisir un décor, un plan, un poste de l'équipe, une caméra ou un objectif, une note, un conflit, et
+choisir quoi exporter ou importer. Glissez-en une vers le bas, touchez au-dessus ou utilisez le
+bouton retour pour la fermer. Les autres, dont les options d'un export, restent au milieu de
+l'écran.
+
+Quelques éléments n'existent pas sur téléphone : le scénario s'écrit dans l'éditeur stylé
+seulement (pas de mode Fountain brut), et le découpage ne montre que son tableau, sans les vues
+**Storyboard** et **Plans au sol**, absentes aussi d'une tablette tenue à la verticale.
+
+![Le dépouillement sur un téléphone, l'inspecteur ouvert sur la moitié basse](/img/screenshots/phone-inspector-sheet.png)
 
 ## Exporter depuis un téléphone
 
-Exporter depuis un téléphone passe par le **menu de partage** de la plateforme plutôt que par une
-boîte de dialogue d'enregistrement sur disque : choisir **Exporter** (dans le menu ⋮ sur un
-téléphone) propose le fichier exporté (un PDF, un tableur, un fichier Fountain, un paquet de projet
-portable) à n'importe quelle application ou destination choisie dans le menu de partage du système —
-l'envoyer par courriel, le déposer dans une application de stockage en ligne, l'imprimer, ou le
-transmettre à n'importe quelle autre application installée sur l'appareil. Ce sont les mêmes formats
-d'export que ceux proposés par le panneau Exporter sur ordinateur, décrits dans [Exporter votre
-travail](../exports/exporting-your-work.md) ; seule la façon dont vous recevez le fichier diffère.
+Choisissez **Exporter** (dans le menu ⋮ sur un téléphone), puis le document : un PDF, un tableur,
+un fichier Fountain ou un paquet de projet portable. Ce sont les mêmes formats que sur ordinateur,
+décrits dans [Exporter votre travail](../exports/exporting-your-work.md) ; seule la destination du
+fichier diffère.
+
+Sur un téléphone ou une tablette **Android**, l'application demande ensuite où va l'export :
+
+- **Enregistrer sur l'appareil** : le système demande où ranger le fichier, dans la mémoire du
+  téléphone ou dans une application de stockage en ligne qu'il propose. Un export en plusieurs
+  fichiers, comme les feuilles de service, demande un dossier une seule fois et les y écrit tous.
+  Un fichier de même nom déjà présent est remplacé.
+- **Partager** : le menu de partage du système envoie le fichier à une autre application ou à une
+  autre personne, par courriel par exemple.
+
+Refermer la question, ou l'écran du système, n'exporte rien.
+
+Sur un **iPhone ou un iPad**, l'export passe directement par le **menu de partage**, qui propose
+aussi de l'enregistrer dans Fichiers.
 
 ## Rejoindre et partager sur petit écran
 

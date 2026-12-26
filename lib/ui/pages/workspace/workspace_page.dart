@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/editor_page.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_bloc.dart';
@@ -23,6 +24,8 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_co
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_notice_message.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency_confirmation.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_keyboard_meter.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_keyboard_scope.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_mode_switcher.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
@@ -50,7 +53,7 @@ class OcptWorkspacePage extends StatelessWidget {
       BlocProvider(create: (context) => OcptConflictsBloc()),
       BlocProvider(create: (context) => OcptConsistencyBloc()),
     ],
-    child: const _WorkspaceView(),
+    child: const OcptWorkspaceKeyboardMeter(child: _WorkspaceView()),
   );
 }
 
@@ -95,17 +98,21 @@ class _WorkspaceView extends StatelessWidget {
           return Column(
             children: [
               Expanded(child: _WorkspaceActiveMode(state: state)),
-              OcptConflictsBuilder(
-                builder: (context, conflicts) => OcptWorkspaceModeSwitcher(
-                  activeMode: state.mode,
-                  openConflictCounts: {
-                    for (final mode in OcptWorkspaceMode.values) mode: conflicts.openCountOf(mode),
-                  },
-                  onModeSelected: (mode) => context.read<OcptWorkspaceBloc>().add(
-                    OcptWorkspaceModeSelectedEvent(mode: mode),
+              // A phone leaves the bar out while the keyboard is up, for want of room.
+              if (!(OcptWorkspaceKeyboardScope.isOpenOf(context) &&
+                  ocptIsPhoneWidth(MediaQuery.sizeOf(context).width)))
+                OcptConflictsBuilder(
+                  builder: (context, conflicts) => OcptWorkspaceModeSwitcher(
+                    activeMode: state.mode,
+                    openConflictCounts: {
+                      for (final mode in OcptWorkspaceMode.values)
+                        mode: conflicts.openCountOf(mode),
+                    },
+                    onModeSelected: (mode) => context.read<OcptWorkspaceBloc>().add(
+                      OcptWorkspaceModeSelectedEvent(mode: mode),
+                    ),
                   ),
                 ),
-              ),
             ],
           );
         },

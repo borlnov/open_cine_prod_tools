@@ -73,7 +73,7 @@ detail:
   the changes (run one on a laptop on set, or host it in-app from the app itself), with pairing by
   QR code or invite link, live presence, and a sync status indicator.
 - Responsive layouts for tablets and phones: resizable docks and a compact workspace that follow
-  the window down to a phone, with a mobile share sheet for exports.
+  the window down to a phone, where exports are shared, or saved on the device on Android.
 - Imports from Fountain, Final Draft (`.fdx`) and Celtx (`.celtx`), and exports to PDF, Fountain
   and XLSX - including a scenario coverage export that shows what the shot list still leaves out.
 - Autosave, a system-following light/dark theme, and English (`en_GB`) and French interfaces.

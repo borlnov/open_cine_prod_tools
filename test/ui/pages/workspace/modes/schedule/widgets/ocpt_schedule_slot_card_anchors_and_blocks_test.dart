@@ -2,9 +2,14 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:io';
+
 import 'package:act_global_manager/act_global_manager.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
@@ -42,14 +47,28 @@ OcptShootingSlotGuest _buildGuest({
   notes: notes,
 );
 
+/// Load the app's own font, the test font being far wider than the one the app draws with.
+Future<void> _loadFont() async {
+  final loader = FontLoader("Roboto");
+  for (final weight in ["Regular", "Medium", "SemiBold", "Bold"]) {
+    loader.addFont(
+      Future.value(
+        ByteData.sublistView(File("assets/fonts/roboto/Roboto-$weight.ttf").readAsBytesSync()),
+      ),
+    );
+  }
+  await loader.load();
+}
+
 /// Run the tests of the schedule slot card anchors and blocks.
 void main() {
   final person = buildPerson(id: "person-1", firstName: "Léa");
 
   final role = buildRole(id: "role-1", name: "Marie");
 
-  setUpAll(() {
+  setUpAll(() async {
     OcptGlobalManager.instance;
+    await _loadFont();
   });
 
   setUp(() async {
@@ -186,6 +205,34 @@ void main() {
       find.byWidgetPredicate((widget) => widget is PopupMenuItem && !widget.enabled),
       findsNWidgets(2),
     );
+  });
+
+  testWidgets("the header fits a narrow phone with large text in French", (tester) async {
+    tester.view.physicalSize = const Size(320, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale("fr"),
+        theme: ocpt_theme.ocptTheme.lightThemeData,
+        localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
+        supportedLocales: Tr.delegate.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: buildCard(isReadOnly: false, onMovedUp: () {}, onMovedDown: () {}),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets("every writing affordance is withheld when the mode is read-only", (tester) async {

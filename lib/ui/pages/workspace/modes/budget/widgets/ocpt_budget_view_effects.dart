@@ -51,7 +51,9 @@ class OcptBudgetViewEffects extends StatelessWidget {
 
     return switch (notice.kind) {
       OcptBudgetIoNoticeKind.fileExportSucceeded =>
-        notice.wasShared
+        notice.wasSavedOnDevice
+            ? tr.exportSavedOnDeviceMessage
+            : notice.wasShared
             ? tr.exportSharedMessage
             : tr.budgetExportFileSuccessMessage(notice.path ?? ""),
       OcptBudgetIoNoticeKind.exportFailed => tr.budgetExportError,

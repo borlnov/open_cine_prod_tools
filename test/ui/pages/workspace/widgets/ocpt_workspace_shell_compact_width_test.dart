@@ -162,7 +162,9 @@ void main() {
       expect(lastReported?.left, isNull);
     });
 
-    testWidgets("a phone-width drawer fills the whole row once opened", (tester) async {
+    testWidgets("a phone-width right panel is a sheet over the whole row once opened", (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -194,6 +196,10 @@ void main() {
 
       expect(find.byType(OcptWorkspaceDockDivider), findsNothing);
       expect(tester.getSize(find.byType(OcptWorkspaceDock)).width, 390);
+      // Opened by the toolbar, it covers the row from under the toolbar to the bottom.
+      final surface = tester.getRect(find.byKey(const Key("workspace-sheet")));
+      expect(surface.top, tester.getRect(find.text("centre")).top);
+      expect(surface.bottom, 844);
     });
 
     testWidgets(

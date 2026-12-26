@@ -2,7 +2,11 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_popup_sheet.dart';
 
 /// The tallest the tag popover's own panel is ever drawn before its middle (the matches and the
 /// creation grid) starts scrolling, in logical pixels. Shared with the popover itself, which caps
@@ -11,6 +15,10 @@ const double ocptBreakdownTagPopoverMaxHeight = 480;
 
 /// The gap kept between the anchoring word and the popover, in logical pixels.
 const double _ocptBreakdownTagPopoverGap = 6;
+
+/// The widest the popover's own panel is ever drawn, in logical pixels — the mock-up's own
+/// figure.
+const double ocptBreakdownTagPopoverWidth = 340;
 
 /// The margin kept between the popover and the overlay's own edges, in logical pixels.
 const double _ocptBreakdownTagPopoverOverlayMargin = 12;
@@ -38,6 +46,9 @@ const double _ocptBreakdownTagPopoverMinHeight = 160;
 /// capping it is enough. The anchoring word rides the script sheet's own scroll view, so the
 /// decision is taken again whenever that scroll offset moves.
 ///
+/// The popover stays inside the window on every edge. On a phone it is not anchored at all: it is
+/// an [OcptPopupSheet], which [onClose] closes.
+///
 /// A fresh instance is what opens the popover: `OcptBreakdownScriptView` only ever builds this
 /// wrapper around the one word `OcptBreakdownState.pendingTagRange` closed on, replacing the plain
 /// word widget for as long as that range stays open. The moment it is cleared — linked, an element
@@ -51,8 +62,16 @@ class OcptBreakdownTagPopoverAnchor extends StatefulWidget {
   /// The popover's own content.
   final Widget popover;
 
+  /// Called to close the popover from the sheet it is on a phone.
+  final VoidCallback onClose;
+
   /// Class constructor
-  const OcptBreakdownTagPopoverAnchor({super.key, required this.child, required this.popover});
+  const OcptBreakdownTagPopoverAnchor({
+    super.key,
+    required this.child,
+    required this.popover,
+    required this.onClose,
+  });
 
   /// Create the [_OcptBreakdownTagPopoverAnchorState] holding the state of the breakdown tag
   /// popover anchor.
@@ -65,6 +84,9 @@ class OcptBreakdownTagPopoverAnchor extends StatefulWidget {
 class _OcptBreakdownTagPopoverAnchorState extends State<OcptBreakdownTagPopoverAnchor> {
   /// Owns whether the overlay entry is currently inserted.
   final OverlayPortalController _controller = OverlayPortalController();
+
+  /// Keeps the popover's state while it moves between the word and the sheet.
+  final GlobalKey _popoverKey = GlobalKey(debugLabel: 'breakdownTagPopover');
 
   /// Links this word's own geometry to the popover's `CompositedTransformFollower`.
   final LayerLink _link = LayerLink();
@@ -102,6 +124,10 @@ class _OcptBreakdownTagPopoverAnchorState extends State<OcptBreakdownTagPopoverA
       _scrollPosition = position;
       position?.addListener(_handleGeometryChanged);
     }
+
+    // A resized window moves the word only once laid out again: place the popover after that.
+    MediaQuery.sizeOf(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handleGeometryChanged());
   }
 
   /// Build the breakdown tag popover anchor as a [CompositedTransformTarget].
@@ -111,14 +137,14 @@ class _OcptBreakdownTagPopoverAnchorState extends State<OcptBreakdownTagPopoverA
     child: OverlayPortal(
       controller: _controller,
       overlayChildBuilder: (overlayContext) {
+        final popover = KeyedSubtree(key: _popoverKey, child: widget.popover);
+        if (ocptIsPhoneWidth(MediaQuery.sizeOf(overlayContext).width)) {
+          return OcptPopupSheet(isOverlay: true, onClose: widget.onClose, child: popover);
+        }
+
         final placement = _placementIn(overlayContext);
 
-        return _PopoverFollower(
-          link: _link,
-          isAbove: placement.isAbove,
-          maxHeight: placement.maxHeight,
-          popover: widget.popover,
-        );
+        return _PopoverFollower(link: _link, placement: placement, popover: popover);
       },
       child: widget.child,
     ),
@@ -146,20 +172,39 @@ class _OcptBreakdownTagPopoverAnchorState extends State<OcptBreakdownTagPopoverA
       );
     }
 
-    final overlayTop = overlayBox.localToGlobal(Offset.zero).dy;
-    final overlayBottom = overlayTop + overlayBox.size.height;
-    final anchorTop = anchorBox.localToGlobal(Offset.zero).dy;
-    final anchorBottom = anchorTop + anchorBox.size.height;
+    final anchor = anchorBox.localToGlobal(Offset.zero, ancestor: overlayBox) & anchorBox.size;
+    final bounds = overlayBox.size;
 
-    const inset = _ocptBreakdownTagPopoverGap + _ocptBreakdownTagPopoverOverlayMargin;
-    final roomBelow = overlayBottom - anchorBottom - inset;
-    final roomAbove = anchorTop - overlayTop - inset;
+    const margin = _ocptBreakdownTagPopoverOverlayMargin;
+    const inset = _ocptBreakdownTagPopoverGap + margin;
+    final roomBelow = bounds.height - anchor.bottom - inset;
+    final roomAbove = anchor.top - inset;
     final isAbove = roomBelow < _ocptBreakdownTagPopoverPreferredHeight && roomAbove > roomBelow;
     final room = isAbove ? roomAbove : roomBelow;
+    final maxHeight = math
+        .min(
+          room.clamp(_ocptBreakdownTagPopoverMinHeight, ocptBreakdownTagPopoverMaxHeight),
+          math.max(0, bounds.height - 2 * margin),
+        )
+        .toDouble();
+
+    // The follower hangs from the middle of the word: shift it back inside the window.
+    final width = math.min(ocptBreakdownTagPopoverWidth, bounds.width - 2 * margin);
+    final left = anchor.center.dx - width / 2;
+    final dx = math.max(margin, math.min(left, bounds.width - margin - width)) - left;
+    final double dy;
+    if (isAbove) {
+      final bottom = anchor.top - _ocptBreakdownTagPopoverGap;
+      dy = math.max(margin + maxHeight, math.min(bottom, bounds.height - margin)) - bottom;
+    } else {
+      final top = anchor.bottom + _ocptBreakdownTagPopoverGap;
+      dy = math.max(margin, math.min(top, bounds.height - margin - maxHeight)) - top;
+    }
 
     return _OcptBreakdownTagPopoverPlacement(
       isAbove: isAbove,
-      maxHeight: room.clamp(_ocptBreakdownTagPopoverMinHeight, ocptBreakdownTagPopoverMaxHeight),
+      maxHeight: maxHeight,
+      shift: Offset(dx, dy),
     );
   }
 
@@ -187,8 +232,15 @@ class _OcptBreakdownTagPopoverPlacement {
   /// The tallest the popover may be drawn on that side, its own middle scrolling past that.
   final double maxHeight;
 
+  /// How far the popover is moved off the word to stay inside the window.
+  final Offset shift;
+
   /// Class constructor
-  const _OcptBreakdownTagPopoverPlacement({required this.isAbove, required this.maxHeight});
+  const _OcptBreakdownTagPopoverPlacement({
+    required this.isAbove,
+    required this.maxHeight,
+    this.shift = Offset.zero,
+  });
 }
 
 /// The popover, followed onto the word and placed on whichever side of it the overlay has the room
@@ -197,36 +249,33 @@ class _PopoverFollower extends StatelessWidget {
   /// The link tying the popover to the anchoring word.
   final LayerLink link;
 
-  /// Whether the popover is drawn above the word rather than under it.
-  final bool isAbove;
-
-  /// The tallest the popover may be drawn on that side.
-  final double maxHeight;
+  /// Where the popover goes.
+  final _OcptBreakdownTagPopoverPlacement placement;
 
   /// The popover's own content.
   final Widget popover;
 
   /// Class constructor
-  const _PopoverFollower({
-    required this.link,
-    required this.isAbove,
-    required this.maxHeight,
-    required this.popover,
-  });
+  const _PopoverFollower({required this.link, required this.placement, required this.popover});
 
   /// Build the popover follower as a [CompositedTransformFollower].
   @override
-  Widget build(BuildContext context) => CompositedTransformFollower(
-    link: link,
-    targetAnchor: isAbove ? Alignment.topCenter : Alignment.bottomCenter,
-    followerAnchor: isAbove ? Alignment.bottomCenter : Alignment.topCenter,
-    offset: Offset(0, isAbove ? -_ocptBreakdownTagPopoverGap : _ocptBreakdownTagPopoverGap),
-    child: Align(
-      alignment: isAbove ? Alignment.bottomCenter : Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight),
-        child: popover,
+  Widget build(BuildContext context) {
+    final isAbove = placement.isAbove;
+    final gap = isAbove ? -_ocptBreakdownTagPopoverGap : _ocptBreakdownTagPopoverGap;
+
+    return CompositedTransformFollower(
+      link: link,
+      targetAnchor: isAbove ? Alignment.topCenter : Alignment.bottomCenter,
+      followerAnchor: isAbove ? Alignment.bottomCenter : Alignment.topCenter,
+      offset: placement.shift + Offset(0, gap),
+      child: Align(
+        alignment: isAbove ? Alignment.bottomCenter : Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: placement.maxHeight),
+          child: popover,
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

@@ -20,9 +20,9 @@ const double _summaryMaxWidth = 240;
 /// `Export XLSX` for the table, `Panel size ▾` for the board), built by the mode.
 ///
 /// Purely presentational, like the breakdown mode's own header: every click is reported upward,
-/// nothing here reads a manager. On a **compact width** the switch offers the table only
-/// ([isBoardAvailable]/[isFloorPlansAvailable] both false) — the board and the floor plans are
-/// large-screen views in v1.
+/// nothing here reads a manager. On a **compact width** the table is the only view
+/// ([isBoardAvailable]/[isFloorPlansAvailable] both false), the board and the floor plans being
+/// large-screen views in v1, and no switch is drawn at all.
 class OcptShotListCentreHeader extends StatelessWidget {
   /// The sequence currently shown, whose title and summary this header prints.
   final OcptShotSequence sequence;
@@ -84,28 +84,28 @@ class OcptShotListCentreHeader extends StatelessWidget {
       spacing: 16,
       runSpacing: 8,
       children: [
-        OcptViewSwitch<OcptShotListCentreView>(
-          value: isBoardAvailable || isFloorPlansAvailable
-              ? centreView
-              : OcptShotListCentreView.table,
-          onChanged: onCentreViewSelected,
-          segments: [
-            OcptViewSwitchSegment(
-              value: OcptShotListCentreView.table,
-              label: tr.shotListBoardTableSegmentLabel,
-            ),
-            if (isBoardAvailable)
+        // A switch with a single segment would be a control that does nothing.
+        if (isBoardAvailable || isFloorPlansAvailable)
+          OcptViewSwitch<OcptShotListCentreView>(
+            value: centreView,
+            onChanged: onCentreViewSelected,
+            segments: [
               OcptViewSwitchSegment(
-                value: OcptShotListCentreView.board,
-                label: tr.shotListBoardBoardSegmentLabel,
+                value: OcptShotListCentreView.table,
+                label: tr.shotListBoardTableSegmentLabel,
               ),
-            if (isFloorPlansAvailable)
-              OcptViewSwitchSegment(
-                value: OcptShotListCentreView.floorPlans,
-                label: tr.shotListFloorPlanSegmentLabel,
-              ),
-          ],
-        ),
+              if (isBoardAvailable)
+                OcptViewSwitchSegment(
+                  value: OcptShotListCentreView.board,
+                  label: tr.shotListBoardBoardSegmentLabel,
+                ),
+              if (isFloorPlansAvailable)
+                OcptViewSwitchSegment(
+                  value: OcptShotListCentreView.floorPlans,
+                  label: tr.shotListFloorPlanSegmentLabel,
+                ),
+            ],
+          ),
         SizedBox(
           width: _summaryMaxWidth,
           child: _SequenceSummary(sequence: sequence, boardPanelCount: _summaryPanelCount),

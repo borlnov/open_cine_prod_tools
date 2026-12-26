@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_medi
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_line.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_frame.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_drag_zone.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
 import 'on_set_scenarios_test_doubles.dart';
@@ -246,10 +247,10 @@ void main() {
 
     // No handle drawn, and the scrim, a drag, the back and Escape leave the question where it is.
     expect(
-      find.descendant(of: find.byType(OcptOnSetSheetDragZone), matching: find.byType(DecoratedBox)),
+      find.descendant(of: find.byType(OcptSheetDragZone), matching: find.byType(DecoratedBox)),
       findsNothing,
     );
-    await tester.drag(find.byType(OcptOnSetSheetDragZone), const Offset(0, 300));
+    await tester.drag(find.byType(OcptSheetDragZone), const Offset(0, 300));
     await tester.pumpAndSettle();
     expect(find.text(tr.onSetShiftQuestion(2)), findsOneWidget);
     final scrim = tester.getRect(find.byKey(const ValueKey('on-set-sheet-scrim')));

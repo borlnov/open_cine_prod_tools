@@ -658,16 +658,21 @@ when the push at once stops working and never because the machine was slow.
   (`lib/models/rules/ocpt_on_set_script.dart`): one 48 high heading per sequence, the shot's passage
   marked by a 4 wide accent rule, a tint and a "Shot 2/3" label, and opens on that passage through
   fixed-pitch geometry (`OcptOnSetScriptGeometry`) so a lazy list can jump to it without laying out
-  what precedes, with room left under the text so that the passage reaches the top even near the
-  end. A "back to the passage" chip shows only when it is out of view. "Note a text
-  change" opens the notes sheet of the reviewed take (else the last) on the dialogue lines that
-  concern the text, then asks "Who?"; on a first take shown ready it is a first gesture, which
-  saves the take, and it is withheld when the shot shown has none. A shot with no coverage opens at
-  the start of its sequence and says so; with no shot shown nothing is said of a passage. The
-  reader is keyed by the shot shown: it opens again on the passage when the shot changes, and
-  stays where it was scrolled to when only the text does. When the text size or the width changes,
-  the line being read stays at the top, the offset being worked out again before the list is laid
-  out. The text view has no bloc: it only reads, and writes through the tags bloc.
+  what precedes. A cue, a parenthetical, a speech and a lyric are set in by half of what the
+  screenplay page sets them in from its action (11, 8, 5 and 5 columns), at every width. The lines
+  of a block that does not fit on one are counted by laying out the very span it draws (cached),
+  since a line breaks after a hyphen as well as at a space, and the text takes no style from around
+  it, so that no letter spacing makes it wider than measured. Room is left under the text so that
+  the passage reaches the top even near the end. A "back to the passage" chip shows only when it
+  is out of view. "Note a text change" opens the notes sheet of the reviewed take (else the last)
+  on the dialogue lines that concern the text, then asks "Who?"; on a first take shown ready it is
+  a first gesture, which saves the take, and it is withheld when the shot shown has none. A shot
+  with no coverage opens at the start of its sequence and says so; with no shot shown nothing is
+  said of a passage. The reader is keyed by the shot shown: it opens again on the passage when the
+  shot changes, and stays where it was scrolled to when only the text does. When the text size or
+  the width changes, the line being read stays at the top, the offset being worked out again
+  before the list is laid out. The text view has no bloc: it only reads, and writes through the
+  tags bloc.
   The continuity sheet (`OcptOnSetNotesBloc`) lists the notes of
   the sequence of the shot shown by topic, narrowed by character chips; a note about a shot shows
   that shot's code in grey; the "Note" sheet defaults to the shot shown and can be about the whole
@@ -767,7 +772,7 @@ when the push at once stops working and never because the machine was slow.
   motion). The banner stays visible under the scrim and the bar stays usable. The sheet closes by
   its cross, the scrim, a drag down, the system back, the Escape key and a tap on its access (a
   toggle event for that panel, which closes it while it is open): all but the last call what the
-  cross does, which the header registers in `OcptOnSetSheetScope`, so nothing typed is lost
+  cross does, which the header registers in `OcptSheetScope`, so nothing typed is lost
   whichever way. The back and Escape are `OcptOnSetSheetExits`, shared by the phone frame, the
   drawer and, through `OcptOnSetClosableSheet`, the window and the viewers. Escape is left to a
   menu or a dialog open over the sheet, but not to a text field, which would swallow it. The frame

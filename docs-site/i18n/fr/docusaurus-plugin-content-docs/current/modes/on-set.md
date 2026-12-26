@@ -231,7 +231,8 @@ et propose **Garder les deux** ou **Supprimer le mien**.
 
 La barre du bas donne aussi accès à :
 
-- **Texte** — l'épisode entier, avec le passage du plan marqué et la vue ouverte dessus.
+- **Texte** — l'épisode entier, noms, didascalies et répliques en retrait, avec le passage du plan
+  marqué et la vue ouverte dessus.
   **Noter un changement de texte** ouvre les notes de la prise, prêtes pour une note de texte.
 - **Raccords** — ce qui doit être identique d'un plan au suivant, rangé par **sujet** : Raccord,
   Costume, Coiffure et maquillage, Accessoires, Décor, Axe et regards, Texte, Pour le montage.

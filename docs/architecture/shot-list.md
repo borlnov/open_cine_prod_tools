@@ -223,7 +223,8 @@ Two columns of `shots` (schema v7, payload format 5) record what a recording wit
   table, `OcptStoryboardPanelsGroup` on the board, `OcptFloorPlanPlacementsGroup` on the floor
   plans, drawn under the panel's header and above the shared découpage every view keeps underneath.
   A **compact width offers the table alone** — the board and the floor plans stay large-screen
-  views, the switch dropping their two segments rather than drawing them disabled.
+  views, and the centre header then draws no view switch at all, a switch of one segment being a
+  control that does nothing.
   **One selection is shared by all three.** `selectedShotId` is the single truth every view reads
   and writes; the board layers `selectedPanelId` on top of it and the floor plans layer
   `selectedSetId`, `selectedFloorPlanSymbolId` and `selectedFloorPlanArrowId`, each cleared the
@@ -451,6 +452,14 @@ Two columns of `shots` (schema v7, payload format 5) record what a recording wit
   page-building method rather than drawing a second copy of them, so the two documents can travel
   together without ever disagreeing about what a plan looks like. Both share the app's other PDF
   services' own `OcptCourierPrimeFontsLoader` — fourteen services in all now (`exports.md`).
+
+## The coverage dialog on a phone
+
+At a phone width the dialog is full screen (`Dialog.fullscreen` under a `SafeArea`) and sets the
+sheet without its printed margins: every indent from the action is scaled by
+`OcptEditorPreviewLayout.compactLayoutScale`, a box keeps its printed width as far as the screen
+allows (so that a speech has room for more than 25 characters at 390 px), a dual dialogue is
+stacked, and the footer's counter is on a line of its own above the two actions.
 
 ## Dual dialogue in the coverage dialog
 

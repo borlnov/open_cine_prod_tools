@@ -63,10 +63,7 @@ class OcptOnSetScriptBlockItem extends OcptOnSetScriptItem {
   final bool isPassageStart;
 
   /// Get how many columns the block is indented by, from the left edge of the text.
-  int get indentColumns => switch (block.type) {
-    FountainLineType.dialogue || FountainLineType.parenthetical => _ocptOnSetScriptIndentColumns,
-    _ => 0,
-  };
+  int get indentColumns => _ocptOnSetScriptIndentColumnsOf(block.type);
 
   /// Class constructor
   const OcptOnSetScriptBlockItem({
@@ -82,8 +79,21 @@ class OcptOnSetScriptBlockItem extends OcptOnSetScriptItem {
   List<Object?> get props => [sequenceIndex, block, printed, isPassage, isPassageStart];
 }
 
-/// The columns a speech and its parentheticals are set in from the left edge of the text.
-const _ocptOnSetScriptIndentColumns = 2;
+/// Get the columns a line of [type] is set in from the left edge of the text: half of what the
+/// screenplay page sets it in from its action, which keeps names, parentheticals, speeches and
+/// lyrics apart in the same order on a narrow screen. Every other line starts at the edge.
+int _ocptOnSetScriptIndentColumnsOf(FountainLineType type) {
+  final metrics = FountainLayoutMetrics.usLetter();
+
+  return switch (type) {
+    FountainLineType.character ||
+    FountainLineType.parenthetical ||
+    FountainLineType.dialogue ||
+    FountainLineType.lyrics =>
+      (metrics.elementOf(type).leftIndentColumns - metrics.action.leftIndentColumns) ~/ 2,
+    _ => 0,
+  };
+}
 
 /// A sequence of the episode, as the reader lists it.
 class OcptOnSetScriptSequence extends Equatable {
@@ -322,7 +332,8 @@ bool _ocptOnSetScriptSkips(FountainLineType type) =>
 /// lets a lazy list know the offset of any item without laying the others out.
 ///
 /// The font is fixed-pitch, so how many lines a block wraps to depends on the width of the text in
-/// columns only.
+/// columns only. The count itself is the caller's to answer, since only the engine drawing the text
+/// knows everywhere it breaks a line.
 class OcptOnSetScriptGeometry extends Equatable {
   /// The height of each item, in order.
   final List<double> heights;
@@ -341,7 +352,8 @@ class OcptOnSetScriptGeometry extends Equatable {
   });
 
   /// Compute the geometry of [script] for a text [columns] wide, whose line is [lineHeight] high,
-  /// with [blockGap] left under each block, a heading line [headingHeight] high, and
+  /// with [blockGap] left under each block, [lineCountOf] telling how many lines a block wraps to
+  /// in the columns its indent leaves it, a heading line [headingHeight] high, and
   /// [startLabelHeight] more over the block that starts the passage, for its label.
   factory OcptOnSetScriptGeometry.of({
     required OcptOnSetScript script,
@@ -349,6 +361,7 @@ class OcptOnSetScriptGeometry extends Equatable {
     required double lineHeight,
     required double blockGap,
     required double headingHeight,
+    required int Function(OcptOnSetScriptBlockItem block, int columns) lineCountOf,
     double startLabelHeight = 0,
   }) {
     final heights = <double>[];
@@ -358,7 +371,7 @@ class OcptOnSetScriptGeometry extends Equatable {
       final height = switch (item) {
         OcptOnSetScriptHeadingItem() => headingHeight,
         final OcptOnSetScriptBlockItem block =>
-          ocptOnSetScriptLineCount(block.printed, columns - block.indentColumns) * lineHeight +
+          lineCountOf(block, columns - block.indentColumns) * lineHeight +
               blockGap +
               (block.isPassageStart ? startLabelHeight : 0),
       };
@@ -379,42 +392,4 @@ class OcptOnSetScriptGeometry extends Equatable {
   /// List the fields that decide equality.
   @override
   List<Object?> get props => [heights, offsets, totalHeight];
-}
-
-/// Get how many lines [text] wraps to in a column [columns] wide, breaking at spaces and cutting a
-/// word longer than the column; a text with nothing in it is one line.
-int ocptOnSetScriptLineCount(String text, int columns) {
-  final width = columns < 1 ? 1 : columns;
-  var lines = 0;
-  for (final paragraph in text.split("\n")) {
-    lines += _ocptOnSetScriptParagraphLines(paragraph, width);
-  }
-
-  return lines < 1 ? 1 : lines;
-}
-
-/// Get how many lines the single line of text [paragraph] wraps to in [width] columns.
-int _ocptOnSetScriptParagraphLines(String paragraph, int width) {
-  var lines = 1;
-  var used = 0;
-  for (final word in paragraph.split(" ")) {
-    var remaining = word.length;
-    if (used > 0 && used + 1 + remaining <= width) {
-      used += 1 + remaining;
-      continue;
-    }
-
-    if (used > 0) {
-      lines++;
-      used = 0;
-    }
-
-    while (remaining > width) {
-      lines++;
-      remaining -= width;
-    }
-    used = remaining;
-  }
-
-  return lines;
 }

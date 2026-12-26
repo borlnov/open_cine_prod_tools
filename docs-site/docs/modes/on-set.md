@@ -215,8 +215,9 @@ them**: an amber banner says **Name also added a shot to sequence N** and offers
 
 The bottom bar also reaches:
 
-- **Text** — the whole episode, with the shot's passage marked and the view opened on it. **Note
-  a text change** opens the notes on the take, ready for a dialogue note.
+- **Text** — the whole episode, names, parentheticals and speeches indented, with the shot's
+  passage marked and the view opened on it. **Note a text change** opens the notes on the take,
+  ready for a dialogue note.
 - **Continuity** — what must match from one shot to the next, grouped by **topic**: Continuity,
   Costume, Hair and make-up, Props, Set dressing, Axis and eyelines, Text, For the edit. A note
   belongs to the shot or to the whole sequence, and may name a character.

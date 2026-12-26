@@ -24,10 +24,18 @@ class OcptShotListIoNotice extends Equatable {
   /// {@macro open_cine_prod_tools.ioNoticeSharedFlag}
   final bool wasShared;
 
+  /// Whether the export was saved on the device, where there is no path to name.
+  final bool wasSavedOnDevice;
+
   /// Class constructor
-  const OcptShotListIoNotice({required this.kind, this.path, this.wasShared = false});
+  const OcptShotListIoNotice({
+    required this.kind,
+    this.path,
+    this.wasShared = false,
+    this.wasSavedOnDevice = false,
+  });
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [kind, path, wasShared];
+  List<Object?> get props => [kind, path, wasShared, wasSavedOnDevice];
 }

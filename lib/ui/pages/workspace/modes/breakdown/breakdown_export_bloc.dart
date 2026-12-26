@@ -113,6 +113,7 @@ class OcptBreakdownExportBloc
               kind: OcptBreakdownIoNoticeKind.sheetsExportSucceeded,
               path: outcome.savedPath,
               wasShared: outcome.wasShared,
+              wasSavedOnDevice: outcome.wasSavedOnDevice,
             ),
           ),
         );
@@ -178,6 +179,7 @@ class OcptBreakdownExportBloc
                 kind: OcptBreakdownIoNoticeKind.xlsxExportSucceeded,
                 path: outcome.savedPath,
                 wasShared: outcome.wasShared,
+                wasSavedOnDevice: outcome.wasSavedOnDevice,
               ),
             ),
           );

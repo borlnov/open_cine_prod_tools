@@ -288,7 +288,9 @@ class OcptOnSetMode extends StatelessWidget {
               final tr = Tr.of(context);
               ocptShowNotice(context, switch (notice.kind) {
                 OcptOnSetIoNoticeKind.scriptReportExportSucceeded =>
-                  notice.wasShared
+                  notice.wasSavedOnDevice
+                      ? tr.exportSavedOnDeviceMessage
+                      : notice.wasShared
                       ? tr.exportSharedMessage
                       : tr.scriptReportExportSuccess(notice.path ?? ""),
                 OcptOnSetIoNoticeKind.scriptReportExportFailed => tr.scriptReportExportFailed,

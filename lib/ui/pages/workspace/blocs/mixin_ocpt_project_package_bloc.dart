@@ -16,6 +16,8 @@ import 'package:open_cine_prod_tools/models/ocpt_project_package_export_report.d
 import 'package:open_cine_prod_tools/models/ocpt_project_package_manifest.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_notice.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_target.dart';
+import 'package:open_cine_prod_tools/types/ocpt_device_save_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_export_destination.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_share_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_project_package_state.dart';
@@ -211,10 +213,10 @@ mixin MixinOcptProjectPackageBloc<S extends MixinOcptProjectPackageState<S>> on 
   }
 
   /// Write the package and report what travelled — on desktop through the native save dialog
-  /// ([_writeAndSavePackage]), on mobile through the OS share sheet ([_writeAndSharePackage]),
-  /// [OcptExportManager.isMobile] telling the two apart exactly as every other export of this app's
-  /// write funnel does: `file_selector`'s `getSaveLocation` has no Android or iOS implementation at
-  /// all.
+  /// ([_writeAndSavePackage]), on mobile through the OS share sheet or the device picker
+  /// ([_writeMobilePackage]), [OcptExportManager.isMobile] telling the two apart exactly as every
+  /// other export of this app's write funnel does: `file_selector`'s `getSaveLocation` has no
+  /// Android or iOS implementation at all.
   ///
   /// Any exception either branch throws is caught here rather than in each of them, so both answer
   /// a failure the very same way.
@@ -226,7 +228,7 @@ mixin MixinOcptProjectPackageBloc<S extends MixinOcptProjectPackageState<S>> on 
     _isWritingProjectPackage = true;
     try {
       if (exportManager.isMobile) {
-        await _writeAndSharePackage(emitter, target: target);
+        await _writeMobilePackage(emitter, target: target);
       } else {
         await _writeAndSavePackage(emitter, fileTypeLabel: fileTypeLabel, target: target);
       }
@@ -285,11 +287,66 @@ mixin MixinOcptProjectPackageBloc<S extends MixinOcptProjectPackageState<S>> on 
     );
   }
 
-  /// Share the package on mobile: there is no save dialog to show at all, so this writes the
-  /// package into a
-  /// `path_provider` temporary directory and hands it to [OcptExportManager.shareService]'s OS
-  /// share sheet instead — the very same door [OcptExportManager]'s own write funnel already takes
-  /// for every other export on mobile.
+  /// Ask where the package goes, before writing it, then save it on the device or share it. A
+  /// closed question writes nothing.
+  Future<void> _writeMobilePackage(
+    Emitter<S> emitter, {
+    required OcptProjectPackageTarget target,
+  }) async {
+    switch (await exportManager.deviceSaveService.askDestination()) {
+      case null:
+        return;
+      case OcptExportDestination.save:
+        await _writeAndSavePackageOnDevice(emitter, target: target);
+      case OcptExportDestination.share:
+        await _writeAndSharePackage(emitter, target: target);
+    }
+  }
+
+  /// Get a path of its own where a package of [target] is staged before it leaves the app.
+  Future<String> _stagedPackagePath(OcptProjectPackageTarget target) async {
+    final dir = await exportManager.shareService.stagingDirectory();
+
+    return p.join(
+      dir.path,
+      ocptExportFileNameOf(projectName: target.name, extension: ocptPackageFileExtension),
+    );
+  }
+
+  /// Write the package into a temporary directory and save it on the device, where the person
+  /// chooses. A cancelled picker is a silent no-op.
+  Future<void> _writeAndSavePackageOnDevice(
+    Emitter<S> emitter, {
+    required OcptProjectPackageTarget target,
+  }) async {
+    final packagePath = await _stagedPackagePath(target);
+    final OcptProjectPackageExportReport? report;
+    var status = OcptDeviceSaveStatus.failed;
+    try {
+      report = await _writePackageAt(emitter, target: target, packagePath: packagePath);
+      if (report != null) {
+        status = await exportManager.deviceSaveService.saveStagedFile(report.packagePath);
+      }
+    } finally {
+      await exportManager.shareService.discardStagingDirectory(p.dirname(packagePath));
+    }
+    if (report == null || status == OcptDeviceSaveStatus.cancelled) {
+      return;
+    }
+
+    _emitNotice(
+      emitter,
+      status == OcptDeviceSaveStatus.failed
+          ? const OcptProjectPackageNotice(kind: OcptProjectPackageNoticeKind.exportFailed)
+          : OcptProjectPackageNotice(
+              kind: OcptProjectPackageNoticeKind.exportSavedOnDevice,
+              skippedAssetCount: report.skippedAssets.length,
+            ),
+    );
+  }
+
+  /// Share the package on mobile: write it into a `path_provider` temporary directory and hand it
+  /// to [OcptExportManager.shareService]'s OS share sheet.
   ///
   /// No `sharePositionOrigin` is passed: Android needs none, and anchoring the popover this opens
   /// as on an iPad is a concern this export does not resolve yet. A share that could not be shown
@@ -300,11 +357,7 @@ mixin MixinOcptProjectPackageBloc<S extends MixinOcptProjectPackageState<S>> on 
     Emitter<S> emitter, {
     required OcptProjectPackageTarget target,
   }) async {
-    final dir = await exportManager.shareService.temporaryDirectory();
-    final packagePath = p.join(
-      dir.path,
-      ocptExportFileNameOf(projectName: target.name, extension: ocptPackageFileExtension),
-    );
+    final packagePath = await _stagedPackagePath(target);
 
     final report = await _writePackageAt(emitter, target: target, packagePath: packagePath);
     if (report == null) {

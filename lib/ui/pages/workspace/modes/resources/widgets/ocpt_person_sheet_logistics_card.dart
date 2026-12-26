@@ -186,8 +186,8 @@ class _OcptTransportAutonomyControl extends StatelessWidget {
         color: theme.colorScheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusMedium),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      // A wrap, for the narrow phone with large text the three do not fit on one line of.
+      child: Wrap(
         children: [
           _Option(control: this, optionValue: null, label: tr.resourcesTransportAutonomyUnknown),
           _Option(control: this, optionValue: false, label: tr.resourcesTransportAutonomyNo),

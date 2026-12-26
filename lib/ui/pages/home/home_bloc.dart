@@ -8,9 +8,11 @@ import 'dart:io';
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:act_global_manager/act_global_manager.dart';
+import 'package:act_logger_manager/act_logger_manager.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
+import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_file_selector_extension.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
@@ -22,6 +24,7 @@ import 'package:open_cine_prod_tools/models/ocpt_project_package_manifest.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recent_project_model.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_host_state.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_file_verdict.dart';
+import 'package:open_cine_prod_tools/types/ocpt_project_package_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
 import 'package:open_cine_prod_tools/types/ocpt_screenplay_import_status.dart';
@@ -61,6 +64,12 @@ import 'package:path/path.dart' as p;
 /// file through.
 class OcptHomeBloc extends BlocForMixin<OcptHomeState>
     with MixinOcptProjectPackageBloc<OcptHomeState>, MixinAsyncInitBloc<OcptHomeState> {
+  /// The logger category linked to this BLoC.
+  static const _loggerCategory = "home_bloc";
+
+  /// The logger this BLoC writes to.
+  final LogsHelper _logger;
+
   /// The properties manager used to read/update the recent projects list.
   final OcptPropertiesManager _propertiesManager;
 
@@ -119,7 +128,8 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
     OcptExportManager? exportManager,
     OcptSyncManager? syncManager,
     OcptRelayHostManager? relayHostManager,
-  }) : _propertiesManager = propertiesManager ?? globalGetIt().get<OcptPropertiesManager>(),
+  }) : _logger = buildOcptLogsHelper(_loggerCategory),
+       _propertiesManager = propertiesManager ?? globalGetIt().get<OcptPropertiesManager>(),
        _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
        _routerManager = routerManager ?? globalGetIt().get<OcptRouterManager>(),
        _fileSelectorManager = fileSelectorManager ?? globalGetIt().get<FileSelectorManager>(),
@@ -321,30 +331,26 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
     // folder its import named and the screen it was going to; any other open forgets them.
     final destination =
         event.destination ?? (event.allowMigration ? state.openDestination : OcptRoute.workspace);
+    // On a phone or a tablet a package lands in the app's own folder, which nobody chose and whose
+    // path says nothing: it is not stated there.
+    final importedFolder = _exportManager.isMobile
+        ? null
+        : event.importedFolder ?? (event.allowMigration ? state.importedFolder : null);
+    // There it is the project itself which is remembered, to be taken back if it does not open.
+    final broughtProjectPath = event.importedFolder != null && _exportManager.isMobile
+        ? event.filePath
+        : (event.allowMigration ? state.broughtProjectPath : null);
     emitter(
       state.copyWithOpening(
-        importedFolder:
-            event.importedFolder ?? (event.allowMigration ? state.importedFolder : null),
+        importedFolder: importedFolder,
+        broughtProjectPath: broughtProjectPath,
         destination: destination,
       ),
     );
 
-    var filePath = event.filePath;
+    final filePath = event.filePath ?? await _pickProjectFile(event.fileTypeLabel, emitter);
     if (filePath == null) {
-      final selection = await _fileSelectorManager.openSelectorIgnoringCase(
-        allowedExtensions: [OcptProjectsManager.projectFileExtension],
-        label: event.fileTypeLabel,
-      );
-
-      final selectedFile = selection.value;
-      if (!selection.status.isSuccess || selectedFile == null) {
-        // The user cancelled the dialog, or the selection failed; the latter is a soft failure
-        // deliberately not surfaced as an error, since the OS dialog itself already reported it.
-        emitter(state.copyWithIdle());
-        return;
-      }
-
-      filePath = selectedFile.path;
+      return;
     }
 
     if (!event.allowMigration && _stopsOnFileFormat(filePath, emitter)) {
@@ -356,6 +362,7 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
       allowMigration: event.allowMigration,
     );
     if (!result.status.isSuccess) {
+      await _takeBackBroughtProject(emitter);
       emitter(state.copyWithFailure(error: result.status));
       return;
     }
@@ -363,6 +370,128 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
     await _refreshRecentProjects(emitter);
     emitter(state.copyWithOpened());
     await _pushRouteAndRefreshOnReturn(destination, emitter);
+  }
+
+  /// Show the open-file dialog, and get the path of the project file to open, or null when there is
+  /// none: the dialog was cancelled, or a failure was raised through the state.
+  ///
+  /// On a phone or a tablet, the picked file is a copy in the app's cache whose extension the
+  /// platform may have changed. A file this build can open is first copied into the app's own
+  /// folder ([OcptProjectsManager.copyIntoNewProjectsDirectory]); one it refuses is not, and a
+  /// shared project the device already has opens from there instead of being copied.
+  Future<String?> _pickProjectFile(String fileTypeLabel, Emitter<OcptHomeState> emitter) async {
+    final isMobile = _exportManager.isMobile;
+    final selection = await _fileSelectorManager.openSelectorIgnoringCase(
+      allowedExtensions: [OcptProjectsManager.projectFileExtension],
+      label: fileTypeLabel,
+      isExtensionReliable: !isMobile,
+    );
+    if (!selection.status.isSuccess) {
+      emitter(state.copyWithFailure(error: OcptProjectStatus.ioError));
+      return null;
+    }
+
+    final pickedPath = selection.value?.path;
+    if (pickedPath == null) {
+      // The user cancelled the dialog.
+      emitter(state.copyWithIdle());
+      return null;
+    }
+    if (!isMobile) {
+      return pickedPath;
+    }
+
+    switch (_projectsManager.probeProjectFile(filePath: pickedPath).verdict) {
+      case OcptProjectFileVerdict.newer:
+      case OcptProjectFileVerdict.foreignDevBuild:
+        return pickedPath;
+      case OcptProjectFileVerdict.unreadable:
+        emitter(state.copyWithFailure(error: OcptProjectStatus.corruptedFile));
+        return null;
+      case OcptProjectFileVerdict.current:
+      case OcptProjectFileVerdict.older:
+        final existingPath = await _sameSharedProjectPath(pickedPath);
+        if (existingPath != null) {
+          emitter(state.copyWithAlreadyOnDevice());
+          return existingPath;
+        }
+
+        final copyPath = await _copyOntoDevice(pickedPath);
+        emitter(
+          copyPath == null
+              ? state.copyWithFailure(error: OcptProjectStatus.ioError)
+              : state.copyWithBroughtProject(path: copyPath),
+        );
+
+        return copyPath;
+    }
+  }
+
+  /// Copy the picked project file at [pickedPath] into the app's own folder, and get the path of
+  /// the copy, or null when that failed, which is logged.
+  Future<String?> _copyOntoDevice(String pickedPath) async {
+    String? copyPath;
+    try {
+      copyPath = await _projectsManager.copyIntoNewProjectsDirectory(pickedPath);
+    } catch (error, stackTrace) {
+      _logger.e(
+        "The picked project file can't be copied into the app's own folder: ${error.runtimeType}",
+        null,
+        stackTrace,
+      );
+    }
+
+    return copyPath;
+  }
+
+  /// Get the path of the recent project which is the very shared project the file at [filePath]
+  /// holds, or null when that project is not shared or not on this device.
+  ///
+  /// Two copies of one shared project must not live on one device: both would number their edits
+  /// under its one identity, and the other devices could not tell them apart.
+  Future<String?> _sameSharedProjectPath(String filePath) async {
+    final relayProjectId = _syncManager
+        .probeProjectSharing(projectFilePath: filePath)
+        .relayProjectId;
+    if (relayProjectId == null) {
+      return null;
+    }
+
+    final recentProjects = await _propertiesManager.recentProjects.loadOrNull() ?? const [];
+    for (final recentProject in recentProjects) {
+      final probe = _syncManager.probeProjectSharing(projectFilePath: recentProject.path);
+      if (probe.relayProjectId == relayProjectId) {
+        return recentProject.path;
+      }
+    }
+
+    return null;
+  }
+
+  /// Take the project an open or an import has just brought onto this phone or tablet back off it,
+  /// if there is one: it is not going to be opened (see [OcptHomeState.broughtProjectPath]).
+  Future<void> _takeBackBroughtProject(Emitter<OcptHomeState> emitter) async {
+    final path = state.broughtProjectPath;
+    if (path == null) {
+      return;
+    }
+
+    await _deleteUnopenedProject(path);
+    emitter(state.copyWithBroughtProjectForgotten());
+  }
+
+  /// Delete the project at [path], which was brought onto the device and never opened, logging a
+  /// failure rather than raising it.
+  Future<void> _deleteUnopenedProject(String path) async {
+    try {
+      await _projectsManager.deleteProjectCopy(path);
+    } catch (error, stackTrace) {
+      _logger.w(
+        "A project that was not opened can't be taken off the device: ${error.runtimeType}",
+        null,
+        stackTrace,
+      );
+    }
   }
 
   /// Open the project at [OcptHomeShareProjectRequestedEvent.filePath], then navigate to its
@@ -433,11 +562,12 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
   }
 
   /// State the folder an import landed in, once the dialog that stood between it and the user has
-  /// closed.
+  /// closed without the project being opened; on a phone or a tablet, take that project back.
   Future<void> _onImportedFolderStated(
     OcptHomeImportedFolderStatedEvent event,
     Emitter<OcptHomeState> emitter,
   ) async {
+    await _takeBackBroughtProject(emitter);
     emitter(state.copyWithImportedFolderStated());
   }
 
@@ -486,9 +616,8 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
     );
     final imported = read.value;
     if (!read.status.isSuccess || imported == null) {
-      // A cancelled dialog, or a selection that failed, is a silent no-op: the OS dialog itself
-      // already reported the latter. A file that could not be read as a screenplay is the one
-      // outcome worth stating.
+      // A cancelled dialog is a silent no-op; a file that could not be picked or read as a
+      // screenplay is stated.
       emitter(
         state.copyWithScreenplayImportRead(
           screenplayImportError: read.status == OcptScreenplayImportStatus.cancelled
@@ -552,33 +681,53 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
   /// Pick a `.ocptz` file, then a parent folder to unpack it into, and raise what landed through
   /// the state.
   ///
+  /// On a phone or a tablet no folder is asked for: the app may write in its own folder only, which
+  /// is where the package lands, numbered when one of its name is already there. The extension of
+  /// the picked file, which the platform may have changed, is not looked at there either: a file
+  /// that is no package is refused for its content.
+  ///
+  /// A shared project the device already has is not brought a second time: the package just
+  /// unpacked is dropped, and the one already there opens.
+  ///
   /// A cancelled open dialog or a cancelled folder picker are both silent no-ops, exactly as every
-  /// other import/export of this app treats one. **This does not open the project it unpacks, and
-  /// does not navigate anywhere** — see [OcptHomeImportProjectPackageRequestedEvent]'s own doc
-  /// comment for why: the page is what finishes the landing, once it has stated the skipped files
-  /// (if any) from the report this raises.
+  /// other import/export of this app treats one; a selection that failed is stated. **This does not
+  /// open the project it unpacks, and does not navigate anywhere** — see
+  /// [OcptHomeImportProjectPackageRequestedEvent]'s own doc comment for why: the page is what
+  /// finishes the landing, once it has stated the skipped files (if any) from the report this
+  /// raises.
   Future<void> _onImportProjectPackageRequested(
     OcptHomeImportProjectPackageRequestedEvent event,
     Emitter<OcptHomeState> emitter,
   ) async {
     emitter(state.copyWithProjectPackageImportStarted());
 
+    final isMobile = _exportManager.isMobile;
     final selection = await _fileSelectorManager.openSelectorIgnoringCase(
       allowedExtensions: [ocptPackageFileExtension],
       label: event.packageFileTypeLabel,
+      isExtensionReliable: !isMobile,
     );
+    if (!selection.status.isSuccess) {
+      emitter(
+        state.copyWithProjectPackageImportFailed(
+          projectPackageImportError: OcptProjectPackageStatus.unreadableArchive,
+        ),
+      );
+      return;
+    }
 
     final selectedFile = selection.value;
-    if (!selection.status.isSuccess || selectedFile == null) {
-      // The user cancelled the dialog, or the selection failed; the latter is a soft failure
-      // deliberately not surfaced as an error, since the OS dialog itself already reported it.
+    if (selectedFile == null) {
+      // The user cancelled the dialog.
       emitter(state.copyWithIdle());
       return;
     }
 
-    final parentDirectoryPath = await _exportManager.saveLocationService.pickDirectory(
-      confirmButtonText: event.destinationConfirmButtonText,
-    );
+    final parentDirectoryPath = isMobile
+        ? (await _projectsManager.newProjectsDirectory()).path
+        : await _exportManager.saveLocationService.pickDirectory(
+            confirmButtonText: event.destinationConfirmButtonText,
+          );
     if (parentDirectoryPath == null) {
       // The user cancelled the folder picker.
       emitter(state.copyWithIdle());
@@ -588,11 +737,25 @@ class OcptHomeBloc extends BlocForMixin<OcptHomeState>
     final result = await _projectsManager.importProjectPackage(
       packageFilePath: selectedFile.path,
       parentDirectoryPath: parentDirectoryPath,
+      numberIfTaken: isMobile,
     );
 
     final report = result.value;
     if (!result.status.isSuccess || report == null) {
       emitter(state.copyWithProjectPackageImportFailed(projectPackageImportError: result.status));
+      return;
+    }
+
+    final existingPath = isMobile ? await _sameSharedProjectPath(report.projectFilePath) : null;
+    if (existingPath != null) {
+      await _deleteUnopenedProject(report.projectFilePath);
+      emitter(state.copyWithIdle().copyWithAlreadyOnDevice());
+      add(
+        OcptHomeOpenProjectRequestedEvent(
+          filePath: existingPath,
+          fileTypeLabel: event.packageFileTypeLabel,
+        ),
+      );
       return;
     }
 

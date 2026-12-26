@@ -39,34 +39,40 @@ class OcptScheduleViewEffects extends StatelessWidget {
       return;
     }
 
-    ocptShowNotice(context, _ioNoticeMessage(context, ioNotice), isError: ioNotice.kind.isFailure);
+    ocptShowNotice(context, ioNoticeMessage(context, ioNotice), isError: ioNotice.kind.isFailure);
     context.read<OcptScheduleExportBloc>().add(const OcptScheduleIoNoticeDismissedEvent());
   }
 
   /// Map [notice] to its localized, user-facing message.
   ///
-  /// The two full-success kinds degrade to the generic "shared" message on mobile
-  /// ([OcptScheduleIoNotice.wasShared]): there is no path or folder to name, the run having been
-  /// handed to the OS share sheet rather than written to a location the user picked. A **partial**
-  /// folder failure keeps naming [OcptScheduleIoNotice.folderPath] even then — a temporary
+  /// The two full-success kinds degrade to a generic message on mobile
+  /// ([OcptScheduleIoNotice.wasShared], [OcptScheduleIoNotice.wasSavedOnDevice]): there is no path
+  /// or folder to name. A partial save on the device names no folder either. A **partial** share
+  /// failure keeps naming [OcptScheduleIoNotice.folderPath] — a temporary
   /// directory rather than one the user picked — since which files failed still matters more than
   /// where they sat, and that case is rare enough on mobile (a share sheet's own temp storage
   /// failing to write) not to warrant its own wording.
-  String _ioNoticeMessage(BuildContext context, OcptScheduleIoNotice notice) {
+  static String ioNoticeMessage(BuildContext context, OcptScheduleIoNotice notice) {
     final tr = Tr.of(context);
 
     return switch (notice.kind) {
       OcptScheduleIoNoticeKind.fileExportSucceeded =>
-        notice.wasShared
+        notice.wasSavedOnDevice
+            ? tr.exportSavedOnDeviceMessage
+            : notice.wasShared
             ? tr.exportSharedMessage
             : tr.scheduleExportFileSuccessMessage(notice.path ?? ""),
       OcptScheduleIoNoticeKind.folderExportSucceeded =>
-        notice.wasShared
+        notice.wasSavedOnDevice
+            ? tr.exportSavedOnDeviceMessage
+            : notice.wasShared
             ? tr.exportSharedMessage
             : tr.scheduleExportFolderSuccessMessage(
                 notice.writtenCount ?? 0,
                 notice.folderPath ?? "",
               ),
+      OcptScheduleIoNoticeKind.folderExportPartiallySucceeded when notice.wasSavedOnDevice =>
+        tr.exportPartiallySavedOnDeviceMessage(notice.writtenCount ?? 0, notice.failedCount ?? 0),
       OcptScheduleIoNoticeKind.folderExportPartiallySucceeded =>
         tr.scheduleExportFolderPartialMessage(
           notice.writtenCount ?? 0,

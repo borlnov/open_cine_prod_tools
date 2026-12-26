@@ -68,12 +68,16 @@ class OcptBreakdownViewEffects extends StatelessWidget {
 
     return switch (notice.kind) {
       OcptBreakdownIoNoticeKind.sheetsExportSucceeded =>
-        notice.wasShared
+        notice.wasSavedOnDevice
+            ? tr.exportSavedOnDeviceMessage
+            : notice.wasShared
             ? tr.exportSharedMessage
             : tr.breakdownExportSheetsSuccessMessage(notice.path ?? ""),
       OcptBreakdownIoNoticeKind.sheetsExportFailed => tr.breakdownExportSheetsError,
       OcptBreakdownIoNoticeKind.xlsxExportSucceeded =>
-        notice.wasShared
+        notice.wasSavedOnDevice
+            ? tr.exportSavedOnDeviceMessage
+            : notice.wasShared
             ? tr.exportSharedMessage
             : tr.breakdownExportXlsxSuccessMessage(notice.path ?? ""),
       OcptBreakdownIoNoticeKind.xlsxExportFailed => tr.breakdownExportXlsxError,

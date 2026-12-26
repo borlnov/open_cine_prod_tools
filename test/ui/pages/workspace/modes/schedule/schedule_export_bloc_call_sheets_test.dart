@@ -161,6 +161,41 @@ void main() {
   }
 
   group("exporting the general call sheets", () {
+    test("states a share which failed as a failed export", () async {
+      final fixture = await writePlacedShot();
+      final bloc = buildBloc();
+      await waitForState(bloc, (state) => !state.isLoading);
+      final exportBloc = buildExportBloc(
+        bloc,
+        exportManager: FakeScheduleExportManager(
+          generalCallSheetsResult: const OcptCallSheetExportResult(
+            folderPath: "/tmp/call-sheets",
+            writtenFileNames: ["FDS-D1.pdf"],
+            failedFileNames: [],
+            hasShareFailed: true,
+          ),
+        ),
+      );
+
+      exportBloc.add(
+        OcptScheduleCallSheetsExportRequestedEvent(
+          options: OcptCallSheetExportOptions(
+            format: OcptPageFormat.a4,
+            margins: const FountainPageMargins.standard(),
+            dayIds: [fixture.dayId],
+          ),
+          labels: callSheetLabels,
+          confirmButtonText: "Choose",
+        ),
+      );
+      final state = await waitForExportState(exportBloc, (state) => state.ioNotice != null);
+
+      expect(state.ioNotice?.kind, OcptScheduleIoNoticeKind.exportFailed);
+
+      await exportBloc.close();
+      await bloc.close();
+    });
+
     test("hands the plan and the options to the manager and raises the succeeded notice", () async {
       final fixture = await writePlacedShot();
       final exportManager = FakeScheduleExportManager(

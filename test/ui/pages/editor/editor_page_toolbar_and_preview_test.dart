@@ -673,12 +673,11 @@ void main() {
         expect(styledEditor.isPageSimulationEnabled, isFalse);
         expect(styledEditor.isCompact, isTrue);
 
-        // The toolbar's own toggle still states the persisted preference (raw, so "switch to
-        // styled" is what it offers) rather than the compact-width override: widening the window
-        // back out is what would actually apply it.
+        // The toolbar offers no toggle, there being nothing to switch to, and the persisted
+        // preference stays what a wider window will apply.
         final context = tester.element(find.byType(OcptEditorPage));
         final tr = Tr.of(context);
-        expect(find.byTooltip(tr.editorSwitchToStyledModeTooltip), findsOneWidget);
+        expect(find.byTooltip(tr.editorSwitchToStyledModeTooltip), findsNothing);
         expect(await propertiesManager.editorMode.loadOrNull(), OcptEditorMode.raw);
         expect(await propertiesManager.isPageSimulationEnabled.loadOrNull(), isTrue);
       } finally {

@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_lis
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_sequence_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_drawer_scope.dart';
 
 /// The sequence tree, the shell's `leftPanel`: an [OcptShotListSequencePanel] wired to the mode
 /// bloc, which the mode only draws while the panel is visible.
@@ -41,20 +42,25 @@ class OcptShotListSequenceDock extends StatelessWidget {
     totalShotCount: state.totalShotCount,
     selectedSequenceId: state.selectedSequenceId,
     selectedShotId: state.selectedShotId,
-    onSequenceSelected: (sequenceId) => context.read<OcptShotListBloc>().add(
-      OcptShotListSequenceSelectedEvent(sequenceId: sequenceId),
-    ),
-    onShotSelected: (shotId) =>
-        context.read<OcptShotListBloc>().add(OcptShotListShotSelectedEvent(shotId: shotId)),
+    onSequenceSelected: (sequenceId) =>
+        _pick(context, OcptShotListSequenceSelectedEvent(sequenceId: sequenceId)),
+    onShotSelected: (shotId) => _pick(context, OcptShotListShotSelectedEvent(shotId: shotId)),
     onShotCreated: state.selectedSequence is OcptSceneShotSequence && !state.isPreviewingVersion
-        ? () => context.read<OcptShotListBloc>().add(const OcptShotListShotCreationRequestedEvent())
+        ? () => _pick(context, const OcptShotListShotCreationRequestedEvent())
         : null,
     onSoundOnlyCreated:
         state.selectedSequence is OcptSceneShotSequence && !state.isPreviewingVersion
-        ? () => context.read<OcptShotListBloc>().add(
+        ? () => _pick(
+            context,
             const OcptShotListShotCreationRequestedEvent(soundOnlyKind: OcptSoundOnlyKind.ambience),
           )
         : null,
     onOrphanedShotDeleted: state.isPreviewingVersion ? null : onOrphanedShotDeleteRequested,
   );
+
+  /// Dispatch [event], a choice made in the tree, then close the phone drawer the tree is in.
+  void _pick(BuildContext context, OcptShotListEvent event) {
+    context.read<OcptShotListBloc>().add(event);
+    OcptWorkspaceDrawerScope.entryPicked(context);
+  }
 }

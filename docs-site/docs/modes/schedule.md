@@ -33,7 +33,9 @@ left panel button of the toolbar. The days list and its **+** button are only th
   to place** in the left panel are not dragged. Once placed, a block has two drags: its handle
   reorders it within the slot, and the rest of its row moves it to another slot of the day (only a
   day with several slots has one to move it to; the **Move to…** control does the same). Its
-  duration moves in five-minute steps.
+  duration moves in five-minute steps. On a phone a block takes two lines, its times and title over
+  its controls, a swipe over it scrolls the list, and moving it to another slot starts with a long
+  press.
 - **The time model, in plain terms.** You never fill in a column of hours. You pin **one** edge
   of a slot — "we have the location until 22:00" or "start at first light" — and everything else
   is computed by chaining the blocks' durations. Nights past midnight are handled. Each block

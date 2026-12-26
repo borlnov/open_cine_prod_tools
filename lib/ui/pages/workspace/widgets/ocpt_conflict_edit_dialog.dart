@@ -249,14 +249,15 @@ class OcptConflictEditVersion extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        // Wrapped: in a narrow dialog the button goes under the authorship.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Expanded(
-              child: Text(
-                tr.conflictVersionAuthorship(label, who, when),
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+            Text(
+              tr.conflictVersionAuthorship(label, who, when),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             TextButton(onPressed: onCopyRequested, child: Text(tr.conflictEditCopyToResult)),

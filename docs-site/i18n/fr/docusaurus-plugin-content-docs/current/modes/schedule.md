@@ -38,7 +38,9 @@ bouton **+** ne se trouvent que là.
   bloc a deux glissements : sa poignée le réordonne dans le créneau, et le reste de sa ligne le
   déplace vers un autre créneau de la journée (seule une journée de plusieurs créneaux en a un où
   l'envoyer ; la commande **Déplacer vers…** fait de même). Sa durée se règle par pas de cinq
-  minutes.
+  minutes. Sur un téléphone, un bloc tient sur deux lignes, les horaires et le titre au-dessus des
+  commandes, un glissement du doigt fait défiler la liste, et le déplacer vers un autre créneau
+  commence par un appui long.
 - **Le modèle horaire, en clair.** Vous ne remplissez jamais une colonne d'heures. Vous épinglez
   **un seul** bord d'un créneau — « on a le lieu jusqu'à 22:00 » ou « départ au lever du jour » —
   et tout le reste se calcule en enchaînant les durées des blocs. Les nuits qui passent minuit

@@ -5,7 +5,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_frame.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_closer.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_scope.dart';
 
 /// The two ways out of a sheet of the on-set mode that no widget shows: the system back and the
 /// Escape key, each of them closing the sheet the way the cross of its header does.
@@ -15,7 +16,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 /// otherwise swallow the key with nothing to do of it.
 class OcptOnSetSheetExits extends StatefulWidget {
   /// What closes the sheet.
-  final OcptOnSetSheetCloser closer;
+  final OcptSheetCloser closer;
 
   /// The sheet.
   final Widget child;
@@ -117,9 +118,7 @@ class OcptOnSetClosableSheet extends StatefulWidget {
 /// The state of [OcptOnSetClosableSheet]: the closer the header of the sheet registers with.
 class _OcptOnSetClosableSheetState extends State<OcptOnSetClosableSheet> {
   /// What every way of closing the sheet calls.
-  late final OcptOnSetSheetCloser _closer = OcptOnSetSheetCloser(
-    fallback: () => widget.onClosedFallback(),
-  );
+  late final OcptSheetCloser _closer = OcptSheetCloser(fallback: () => widget.onClosedFallback());
 
   /// Forget what the sheet that is gone registered when the panel changes.
   @override
@@ -134,7 +133,7 @@ class _OcptOnSetClosableSheetState extends State<OcptOnSetClosableSheet> {
   @override
   Widget build(BuildContext context) => OcptOnSetSheetExits(
     closer: _closer,
-    child: OcptOnSetSheetScope(closer: _closer, child: widget.child),
+    child: OcptSheetScope(closer: _closer, child: widget.child),
   );
 
   /// Release the closer.

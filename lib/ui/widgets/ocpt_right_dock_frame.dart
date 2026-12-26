@@ -4,9 +4,13 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_right_dock_tab_label.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_drag_zone.dart';
 
 /// The chrome every tabbed right dock shares: a compact tab row of [tabs], a trailing × close
 /// button, a divider, and the active tab's [body] below.
+///
+/// In the sheet a phone shows the dock in, dragging the tab row moves the sheet; it does nothing
+/// elsewhere.
 ///
 /// It knows nothing of the tabs a dock hosts: the caller resolves each label and decides which tab
 /// is active, so that no tab enum is shared between the docks.
@@ -40,25 +44,27 @@ class OcptRightDockFrame extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            // The tab cluster scrolls horizontally rather than overflowing: the dock can be
-            // resized (and squeezed by the centre floor, see
-            // `OcptWorkspaceDock.resolveDockWidths`) down to widths narrower than every tab label
-            // plus the close button combined.
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(children: tabs),
+        OcptSheetDragZone(
+          child: Row(
+            children: [
+              // The tab cluster scrolls horizontally rather than overflowing: the dock can be
+              // resized (and squeezed by the centre floor, see
+              // `OcptWorkspaceDock.resolveDockWidths`) down to widths narrower than every tab label
+              // plus the close button combined.
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(children: tabs),
+                ),
               ),
-            ),
-            IconButton(
-              icon: const Icon(Icons.close, size: 18),
-              tooltip: closeTooltip,
-              visualDensity: VisualDensity.compact,
-              onPressed: onClose,
-            ),
-          ],
+              IconButton(
+                icon: const Icon(Icons.close, size: 18),
+                tooltip: closeTooltip,
+                visualDensity: VisualDensity.compact,
+                onPressed: onClose,
+              ),
+            ],
+          ),
         ),
         Divider(height: 1, thickness: 1, color: theme.colorScheme.outlineVariant),
         Expanded(child: body),

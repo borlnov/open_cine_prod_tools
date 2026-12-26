@@ -12,7 +12,9 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_script.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_script_reader.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_footer.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_frame.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_drag.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_drag_zone.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_scope.dart';
 
 /// The height of the sheet when it opens, in logical pixels: its header, its text and its footer.
 const double ocptOnSetTextSheetShortHeight = 360;
@@ -109,9 +111,9 @@ class _OcptOnSetTextSheetState extends State<OcptOnSetTextSheet> {
         : script.sequences[math.min(_sequenceIndex, script.sequences.length - 1)].heading;
     final label = widget.shotLabel;
     final hasChip = script.passageItemIndex != null && !_isPassageInView && label != null;
-    OcptOnSetSheetScope.maybeOf(context)
+    OcptSheetScope.maybeOf(context)
       ?..register(widget.onClosed)
-      ..drag = OcptOnSetSheetDrag(onUpdated: _dragUpdated, onEnded: _dragEnded);
+      ..drag = OcptSheetDrag(onUpdated: _dragUpdated, onEnded: _dragEnded);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -261,11 +263,9 @@ class _OcptOnSetTextSheetState extends State<OcptOnSetTextSheet> {
   /// short height is put away.
   void _dragEnded(double dragged, double velocity) {
     final isShort = _height <= ocptOnSetTextSheetShortHeight;
-    final isFast = velocity >= OcptOnSetSheetDragZone.closeVelocity;
-    if (!widget.isFilling &&
-        isShort &&
-        (dragged >= OcptOnSetSheetDragZone.closeDistance || isFast)) {
-      OcptOnSetSheetScope.maybeOf(context)?.close();
+    final isFast = velocity >= OcptSheetDragZone.closeVelocity;
+    if (!widget.isFilling && isShort && (dragged >= OcptSheetDragZone.closeDistance || isFast)) {
+      OcptSheetScope.maybeOf(context)?.close();
     }
     _dragged = 0;
   }

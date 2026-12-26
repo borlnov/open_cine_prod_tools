@@ -19,11 +19,15 @@ sealed class OcptExportOutcome {
   String? get savedPath => switch (this) {
     OcptExportSaved(:final path) => path,
     OcptExportShared() => null,
+    OcptExportSavedOnDevice() => null,
     OcptExportFailed() => null,
   };
 
   /// Tell whether the bytes were handed to the OS share sheet rather than a picked save location.
   bool get wasShared => this is OcptExportShared;
+
+  /// Tell whether the file was saved on the device, where no path means anything to the person.
+  bool get wasSavedOnDevice => this is OcptExportSavedOnDevice;
 
   /// Class constructor
   const OcptExportOutcome();
@@ -46,6 +50,16 @@ final class OcptExportSaved extends OcptExportOutcome with Equatable {
 final class OcptExportShared extends OcptExportOutcome with Equatable {
   /// Class constructor
   const OcptExportShared();
+
+  /// List the fields that decide equality.
+  @override
+  List<Object?> get props => const [];
+}
+
+/// The file was saved on the device, where the person chose.
+final class OcptExportSavedOnDevice extends OcptExportOutcome with Equatable {
+  /// Class constructor
+  const OcptExportSavedOnDevice();
 
   /// List the fields that decide equality.
   @override

@@ -17,12 +17,10 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_tag_popover_anchor.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_breakdown_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_popup_sheet.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_drag_zone.dart';
 
 export 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_tag_popover_anchor.dart';
-
-/// The widest the tag popover's own panel is ever drawn, in logical pixels — the mock-up's own
-/// figure.
-const double _ocptBreakdownTagPopoverWidth = 340;
 
 /// The popover a range closes on: the passage in quotes, a search field pre-filled with it and
 /// focused, the matches from [candidates] grouped `Roles`/`Sets`/`Elements`, the
@@ -131,14 +129,16 @@ class _OcptBreakdownTagPopoverState extends State<OcptBreakdownTagPopover> {
     });
   }
 
-  /// Build the breakdown tag popover as a [TapRegion].
+  /// Build the breakdown tag popover as a [TapRegion]. In a sheet, the sheet gives it its width,
+  /// height and ground, and closes it on a tap outside.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tr = Tr.of(context);
+    final isInSheet = OcptPopupSheet.isIn(context);
 
     return TapRegion(
-      onTapOutside: (_) => widget.onClose(),
+      onTapOutside: isInSheet ? null : (_) => widget.onClose(),
       child: Focus(
         onKeyEvent: (node, event) {
           if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.escape) {
@@ -148,19 +148,23 @@ class _OcptBreakdownTagPopoverState extends State<OcptBreakdownTagPopover> {
           return KeyEventResult.ignored;
         },
         child: Material(
-          elevation: 8,
+          elevation: isInSheet ? 0 : 8,
           color: theme.colorScheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusMedium),
+          borderRadius: isInSheet ? null : BorderRadius.circular(ocpt_theme.ocptRadiusMedium),
           clipBehavior: Clip.antiAlias,
           child: SizedBox(
-            width: _ocptBreakdownTagPopoverWidth,
+            width: isInSheet ? double.infinity : ocptBreakdownTagPopoverWidth,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: ocptBreakdownTagPopoverMaxHeight),
+              constraints: BoxConstraints(
+                maxHeight: isInSheet ? double.infinity : ocptBreakdownTagPopoverMaxHeight,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _Header(taggedText: widget.taggedText, onClose: widget.onClose),
+                  OcptSheetDragZone(
+                    child: _Header(taggedText: widget.taggedText, onClose: widget.onClose),
+                  ),
                   Divider(height: 1, color: theme.colorScheme.outlineVariant),
                   Flexible(
                     child: SingleChildScrollView(

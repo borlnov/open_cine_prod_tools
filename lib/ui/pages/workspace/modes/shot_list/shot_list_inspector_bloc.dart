@@ -562,7 +562,7 @@ class OcptShotListInspectorBloc
 
   /// Resolve `event.characterName` to a live role, or **creates** a hand-added silent one linked to
   /// the selected episode (decision 1), then attach it to shot `event.shotId`: the inspector's
-  /// `＋ Add` field, dispatched once submitted. Written immediately, and reads both the shot list
+  /// `Add` field, dispatched once submitted. Written immediately, and reads both the shot list
   /// and the whole cast again, since this is the one shot list action that can mint a fresh role.
   Future<void> _onCharacterAddRequested(
     OcptShotListCharacterAddRequestedEvent event,

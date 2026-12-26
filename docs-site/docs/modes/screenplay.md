@@ -21,9 +21,8 @@ you write on a formatted page, or you edit the raw Fountain text with a preview 
   **paper-simulated preview side by side** that shows the formatted result as you go.
 
 To switch between the two: **Ctrl+Shift+M**, or the button of the toolbar that names the other
-mode. On a phone the styled editor is the only one: the button is there but changes nothing you
-see. Undo history belongs to the surface you are on: switching starts a fresh history, so finish
-an edit before you toggle.
+mode. On a phone the styled editor is the only one, and there is no button. Undo history belongs to
+the surface you are on: switching starts a fresh history, so finish an edit before you toggle.
 
 ## Zooming the page
 
@@ -97,8 +96,9 @@ In the styled editor, a note is a small **speech bubble** in the line, and its t
   menu.
 
 When the window is too narrow for the margin, the cards are hidden and a click on a bubble opens
-the note in a **popover** under it, where you write the same way. A click outside closes it. The
-margin comes back as soon as there is room again.
+the note in a **popover** under it, where you write the same way. A click outside closes it. On a
+phone the note opens in a **sheet** at the bottom of the screen: a tap above it, a drag down or the
+back button closes it. The margin comes back as soon as there is room again.
 
 Find and replace (**Ctrl+F**, **Ctrl+H**) also looks inside the notes: the bubble of a note holding
 a match is tinted, and when the current match is inside a note, its card or its popover opens with

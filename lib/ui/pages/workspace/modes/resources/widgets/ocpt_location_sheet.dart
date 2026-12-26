@@ -20,6 +20,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_location_sheet_permit_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_location_sheet_photos_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_location_sheet_sets_card.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_card_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_inspector_group.dart';
@@ -251,40 +252,33 @@ class OcptLocationSheet extends StatelessWidget {
             onPermitStatusChanged: isReadOnly ? null : onPermitStatusChanged,
           ),
           const SizedBox(height: 16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          OcptResourcesCardRow(
+            flexes: const [_addressCardFlex, _permitCardFlex],
             children: [
-              Expanded(
-                flex: _addressCardFlex,
-                child: OcptLocationSheetAddressCard(
-                  locationId: location.id,
-                  contact: contact,
-                  people: people,
-                  fieldValueOf: fieldValueOf,
-                  onFieldChanged: isReadOnly ? null : onFieldChanged,
-                  onContactChanged: isReadOnly ? null : onContactChanged,
-                  onPersonSheetOpenRequested: onPersonSheetOpenRequested,
-                ),
+              OcptLocationSheetAddressCard(
+                locationId: location.id,
+                contact: contact,
+                people: people,
+                fieldValueOf: fieldValueOf,
+                onFieldChanged: isReadOnly ? null : onFieldChanged,
+                onContactChanged: isReadOnly ? null : onContactChanged,
+                onPersonSheetOpenRequested: onPersonSheetOpenRequested,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: _permitCardFlex,
-                child: OcptLocationSheetPermitCard(
-                  locationId: location.id,
-                  permitDate: location.permitDate,
-                  permitDocument: location.permitDocument,
-                  fieldValueOf: fieldValueOf,
-                  onFieldChanged: isReadOnly ? null : onFieldChanged,
-                  onPermitDateChanged: isReadOnly ? null : onPermitDateChanged,
-                  onPermitDocumentPickRequested: isReadOnly ? null : onPermitDocumentPickRequested,
-                  onPermitDocumentCleared: isReadOnly ? null : onPermitDocumentCleared,
-                  onPermitDocumentValidFromChanged: isReadOnly
-                      ? null
-                      : onPermitDocumentValidFromChanged,
-                  onPermitDocumentValidUntilChanged: isReadOnly
-                      ? null
-                      : onPermitDocumentValidUntilChanged,
-                ),
+              OcptLocationSheetPermitCard(
+                locationId: location.id,
+                permitDate: location.permitDate,
+                permitDocument: location.permitDocument,
+                fieldValueOf: fieldValueOf,
+                onFieldChanged: isReadOnly ? null : onFieldChanged,
+                onPermitDateChanged: isReadOnly ? null : onPermitDateChanged,
+                onPermitDocumentPickRequested: isReadOnly ? null : onPermitDocumentPickRequested,
+                onPermitDocumentCleared: isReadOnly ? null : onPermitDocumentCleared,
+                onPermitDocumentValidFromChanged: isReadOnly
+                    ? null
+                    : onPermitDocumentValidFromChanged,
+                onPermitDocumentValidUntilChanged: isReadOnly
+                    ? null
+                    : onPermitDocumentValidUntilChanged,
               ),
             ],
           ),
@@ -371,50 +365,41 @@ class _LogisticsRow extends StatelessWidget {
     required this.onFieldChanged,
   });
 
-  /// Build the logistics row as a [Row].
+  /// Build the logistics cards, side by side or one under the other on a phone.
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return OcptResourcesCardRow(
       children: [
-        Expanded(
-          child: OcptResourcesSheetCard(
-            title: tr.resourcesLocationParkingTitle,
-            child: _NotesField(
-              location: location,
-              field: OcptLocationField.parkingNotes,
-              hintText: tr.resourcesLocationParkingHint,
-              fieldValueOf: fieldValueOf,
-              onFieldChanged: onFieldChanged,
-            ),
+        OcptResourcesSheetCard(
+          title: tr.resourcesLocationParkingTitle,
+          child: _NotesField(
+            location: location,
+            field: OcptLocationField.parkingNotes,
+            hintText: tr.resourcesLocationParkingHint,
+            fieldValueOf: fieldValueOf,
+            onFieldChanged: onFieldChanged,
           ),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: OcptResourcesSheetCard(
-            title: tr.resourcesLocationPowerTitle,
-            child: _NotesField(
-              location: location,
-              field: OcptLocationField.powerNotes,
-              hintText: tr.resourcesLocationPowerHint,
-              fieldValueOf: fieldValueOf,
-              onFieldChanged: onFieldChanged,
-            ),
+        OcptResourcesSheetCard(
+          title: tr.resourcesLocationPowerTitle,
+          child: _NotesField(
+            location: location,
+            field: OcptLocationField.powerNotes,
+            hintText: tr.resourcesLocationPowerHint,
+            fieldValueOf: fieldValueOf,
+            onFieldChanged: onFieldChanged,
           ),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: OcptResourcesSheetCard(
-            title: tr.resourcesLocationFacilitiesTitle,
-            child: _NotesField(
-              location: location,
-              field: OcptLocationField.facilitiesNotes,
-              hintText: tr.resourcesLocationFacilitiesHint,
-              fieldValueOf: fieldValueOf,
-              onFieldChanged: onFieldChanged,
-            ),
+        OcptResourcesSheetCard(
+          title: tr.resourcesLocationFacilitiesTitle,
+          child: _NotesField(
+            location: location,
+            field: OcptLocationField.facilitiesNotes,
+            hintText: tr.resourcesLocationFacilitiesHint,
+            fieldValueOf: fieldValueOf,
+            onFieldChanged: onFieldChanged,
           ),
         ),
       ],

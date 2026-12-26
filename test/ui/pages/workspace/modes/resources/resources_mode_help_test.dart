@@ -190,23 +190,26 @@ void main() {
       }
     });
 
-    for (final size in const [_compact, _phone]) {
-      testWidgets(
-        'a compact window shows them only once the left panel is open, at ${size.width}',
-        (tester) async {
-          await harness.mount(tester, size: size);
-          final tr = harness.trOf(tester);
-          expect(ocptIsCompactWidth(size.width), isTrue);
-          expect(find.byType(OcptResourcesTabBar), findsNothing);
-          expect(find.text(tr.resourcesAddPersonAction), findsNothing);
+    testWidgets('a tablet window shows them only once the left panel is open', (tester) async {
+      await harness.mount(tester, size: _compact);
+      final tr = harness.trOf(tester);
+      expect(ocptIsCompactWidth(_compact.width), isTrue);
+      expect(find.byType(OcptResourcesTabBar), findsNothing);
+      expect(find.text(tr.resourcesAddPersonAction), findsNothing);
 
-          await toggleLeftPanel(tester);
+      await toggleLeftPanel(tester);
 
-          expect(find.byType(OcptResourcesTabBar), findsOneWidget);
-          expect(find.text(tr.resourcesAddPersonAction), findsOneWidget);
-        },
-      );
-    }
+      expect(find.byType(OcptResourcesTabBar), findsOneWidget);
+      expect(find.text(tr.resourcesAddPersonAction), findsOneWidget);
+    });
+
+    testWidgets('a phone opens on them', (tester) async {
+      await harness.mount(tester, size: _phone);
+      final tr = harness.trOf(tester);
+
+      expect(find.byType(OcptResourcesTabBar), findsOneWidget);
+      expect(find.text(tr.resourcesAddPersonAction), findsOneWidget);
+    });
   });
 
   group('page 2: the roles come from the screenplay', () {

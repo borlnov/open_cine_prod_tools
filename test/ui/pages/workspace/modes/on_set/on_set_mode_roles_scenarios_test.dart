@@ -24,6 +24,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_new_shot_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_notes_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_storyboard_strip.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_popup_dialog.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_referenced_image.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
@@ -338,7 +339,7 @@ void main() {
       // The chips are the lenses of the project: the one mounted, then the one only planned.
       await harness.tap(tester, find.textContaining('35 mm'));
       final chips = find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(OcptPopupDialog),
         matching: find.byType(OcptOnSetControl),
       );
       expect(chips, findsNWidgets(2));
@@ -346,7 +347,7 @@ void main() {
       await harness.tap(tester, chips.last);
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
 
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(OcptPopupDialog), findsNothing);
       final line = (await tester.runAsync(readLines))!
           .singleWhere((line) => line.deviceId == cameraId);
       expect(line.lens, '50 mm');

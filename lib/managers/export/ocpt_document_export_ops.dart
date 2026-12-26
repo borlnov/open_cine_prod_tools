@@ -457,23 +457,30 @@ abstract final class OcptDocumentExportOps {
   ///
   /// The outcome is a status rather than a nullable model: a file that is not the screenplay its
   /// name claims has to be told apart from a cancelled dialog. [fileTypeLabel] is the localized
-  /// label of the dialog's type filter, and failures are logged to [logger].
+  /// label of the dialog's type filter, and failures are logged to [logger]. With
+  /// [isExtensionReliable] false, the platform may have changed the picked file's extension: any is
+  /// accepted, and the format is recognised from the content.
   static Future<ResultWithStatus<OcptScreenplayImportStatus, OcptImportedFountainModel>>
   pickAndReadScreenplay({
     required String fileTypeLabel,
     required FileSelectorManager fileSelectorManager,
     required OcptScriptImportService scriptImportService,
     required LogsHelper logger,
+    required bool isExtensionReliable,
   }) async {
     final selection = await fileSelectorManager.openSelectorIgnoringCase(
       allowedExtensions: OcptScriptImportService.importableExtensions,
       label: fileTypeLabel,
+      isExtensionReliable: isExtensionReliable,
     );
 
+    if (!selection.status.isSuccess) {
+      // The selector has logged why.
+      return const ResultWithStatus(status: OcptScreenplayImportStatus.ioError);
+    }
+
     final selectedFile = selection.value;
-    if (!selection.status.isSuccess || selectedFile == null) {
-      // The user cancelled the dialog, or the selection failed; the latter is a soft failure
-      // deliberately not surfaced as an error, since the OS dialog itself already reported it.
+    if (selectedFile == null) {
       return const ResultWithStatus(status: OcptScreenplayImportStatus.cancelled);
     }
 
@@ -483,7 +490,11 @@ abstract final class OcptDocumentExportOps {
       return const ResultWithStatus(status: OcptScreenplayImportStatus.ioError);
     }
 
-    final read = scriptImportService.readScreenplay(bytes: bytes, fileName: selectedFile.name);
+    final read = scriptImportService.readScreenplay(
+      bytes: bytes,
+      fileName: selectedFile.name,
+      isExtensionReliable: isExtensionReliable,
+    );
     final fountainText = read.value;
     if (!read.status.isSuccess || fountainText == null) {
       logger.w("The picked file could not be read as a screenplay: ${read.status}");

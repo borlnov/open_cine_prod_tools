@@ -50,12 +50,16 @@ class OcptResourcesViewEffects extends StatelessWidget {
 
     return switch (notice.kind) {
       OcptResourcesIoNoticeKind.xlsxExportSucceeded =>
-        notice.wasShared
+        notice.wasSavedOnDevice
+            ? tr.exportSavedOnDeviceMessage
+            : notice.wasShared
             ? tr.exportSharedMessage
             : tr.resourcesExportXlsxSuccessMessage(notice.path ?? ""),
       OcptResourcesIoNoticeKind.xlsxExportFailed => tr.resourcesExportXlsxError,
       OcptResourcesIoNoticeKind.contactListExportSucceeded =>
-        notice.wasShared
+        notice.wasSavedOnDevice
+            ? tr.exportSavedOnDeviceMessage
+            : notice.wasShared
             ? tr.exportSharedMessage
             : tr.resourcesExportContactListSuccessMessage(notice.path ?? ""),
       OcptResourcesIoNoticeKind.contactListExportFailed => tr.resourcesExportContactListError,

@@ -129,7 +129,7 @@ class OcptShotListShotCharacterToggledEvent extends OcptShotListInspectorEvent {
   List<Object?> get props => [...super.props, shotId, roleId];
 }
 
-/// Request attaching a character typed into the inspector's `＋ Add` field to shot [shotId],
+/// Request attaching a character typed into the inspector's `Add` field to shot [shotId],
 /// dispatched once the field is submitted.
 ///
 /// [characterName] resolves to a live role of that name, or **creates** a hand-added silent role

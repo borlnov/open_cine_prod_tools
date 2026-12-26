@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/breakdow
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/breakdown_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/breakdown_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/widgets/ocpt_breakdown_scene_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_drawer_scope.dart';
 
 /// The breakdown mode's left dock, the shell's `leftPanel`: the scene list and, under it, the
 /// category legend, wired to the mode bloc.
@@ -30,11 +31,16 @@ class OcptBreakdownLeftDockView extends StatelessWidget {
     scenes: state.scenes,
     targetById: ocptBreakdownTargetsById(state.targets),
     selectedSceneId: state.selectedSceneId,
-    onSceneSelected: (sceneId) =>
-        context.read<OcptBreakdownBloc>().add(OcptBreakdownSceneSelectedEvent(sceneId: sceneId)),
-    onWarningTapped: (sceneId) => context.read<OcptBreakdownBloc>().add(
-      OcptBreakdownSceneHeadingSelectedEvent(sceneId: sceneId),
-    ),
+    onSceneSelected: (sceneId) {
+      context.read<OcptBreakdownBloc>().add(OcptBreakdownSceneSelectedEvent(sceneId: sceneId));
+      OcptWorkspaceDrawerScope.entryPicked(context);
+    },
+    onWarningTapped: (sceneId) {
+      context.read<OcptBreakdownBloc>().add(
+        OcptBreakdownSceneHeadingSelectedEvent(sceneId: sceneId),
+      );
+      OcptWorkspaceDrawerScope.entryPicked(context);
+    },
     legendEntries: ocptBreakdownLegendEntriesOf(state.targets),
     hiddenLegendKeys: state.hiddenLegendKeys,
     onLegendEntryToggled: (key) =>

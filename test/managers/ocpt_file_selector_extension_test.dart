@@ -104,6 +104,19 @@ void main() {
       expect(result.status.isSuccess, isFalse);
     });
 
+    test('accepts any extension when the platform may have changed it', () async {
+      final manager = _StubFileSelectorManager(directory: tempDir, pickedName: 'movie.bin');
+
+      final result = await manager.openSelectorIgnoringCase(
+        allowedExtensions: ['ocptz'],
+        label: 'Project package',
+        isExtensionReliable: false,
+      );
+
+      expect(result.status.isSuccess, isTrue);
+      expect(result.value?.name, 'movie.bin');
+    });
+
     test('answers a success holding no file when the dialog is cancelled', () async {
       final manager = _StubFileSelectorManager(directory: tempDir, pickedName: null);
 

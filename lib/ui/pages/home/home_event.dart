@@ -133,7 +133,8 @@ class OcptHomeFileCompatibilityStatedEvent extends OcptHomeEvent {
 
 /// Report that the project an import landed is not going to be opened, or has been refused or
 /// failed, and that the dialog stating it is closed: the folder the import landed it in is then
-/// stated, once.
+/// stated, once. On a phone or a tablet, a project just brought onto the device by an import or by
+/// `Open…` is taken back off it instead.
 class OcptHomeImportedFolderStatedEvent extends OcptHomeEvent {
   /// Class constructor
   const OcptHomeImportedFolderStatedEvent();
@@ -211,7 +212,8 @@ class OcptHomeScreenplayImportErrorDismissedEvent extends OcptHomeEvent {
 ///
 /// Picks the package through an open-file dialog, then a **parent folder** to create
 /// `<project name>/` inside — never a single file, since a package unpacks into a folder holding
-/// the `.ocpt` and its `assets/`. It does not open the project it unpacks, and does not navigate
+/// the `.ocpt` and its `assets/`. A phone or a tablet asks for no folder: the package goes into
+/// the app's own. It does not open the project it unpacks, and does not navigate
 /// anywhere: the outcome lands in the state, either
 /// `OcptHomeState.projectPackageImportError` (a status the page words) or
 /// `OcptHomeState.projectPackageImportReport` (for the page to state the skipped files, if any,

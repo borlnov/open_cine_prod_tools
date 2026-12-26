@@ -521,7 +521,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final tr = Tr.of(tester.element(find.byType(OcptShotListMode)));
-      expect(find.text(tr.shotListBoardTableSegmentLabel), findsOneWidget);
+      expect(find.text(tr.shotListBoardTableSegmentLabel), findsNothing);
       expect(find.text(tr.shotListBoardBoardSegmentLabel), findsNothing);
       expect(find.byType(OcptStoryboardBoard), findsNothing);
     });

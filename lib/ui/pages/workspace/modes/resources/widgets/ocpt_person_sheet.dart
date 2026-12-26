@@ -19,6 +19,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_sheet_minor_callout.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_sheet_positions_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_sheet_unavailabilities_card.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_card_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_notes_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_inspector_group.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_delete_action.dart';
@@ -209,27 +210,20 @@ class OcptPersonSheet extends StatelessWidget {
             onAdded: isReadOnly ? null : onPositionAdded,
           ),
           const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          OcptResourcesCardRow(
             children: [
-              if (isMinor) ...[
-                Expanded(
-                  child: OcptPersonSheetMinorCallout(
-                    personId: person.id,
-                    value: fieldValueOf(OcptPersonField.minorNotes),
-                    onChanged: isReadOnly
-                        ? null
-                        : (value) => onFieldChanged(OcptPersonField.minorNotes, value),
-                  ),
-                ),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: OcptPersonSheetMaxPresenceCard(
+              if (isMinor)
+                OcptPersonSheetMinorCallout(
                   personId: person.id,
-                  fieldValueOf: fieldValueOf,
-                  onFieldChanged: isReadOnly ? null : onFieldChanged,
+                  value: fieldValueOf(OcptPersonField.minorNotes),
+                  onChanged: isReadOnly
+                      ? null
+                      : (value) => onFieldChanged(OcptPersonField.minorNotes, value),
                 ),
+              OcptPersonSheetMaxPresenceCard(
+                personId: person.id,
+                fieldValueOf: fieldValueOf,
+                onFieldChanged: isReadOnly ? null : onFieldChanged,
               ),
             ],
           ),
@@ -264,8 +258,8 @@ class OcptPersonSheet extends StatelessWidget {
   }
 }
 
-/// The two-column grid of cards: meals/health/skills beside logistics, then image rights beside
-/// hair, make-up and costume.
+/// The grid of cards: meals/health/skills beside logistics, then image rights beside hair,
+/// make-up and costume, each pair one under the other on a phone.
 class _CardGrid extends StatelessWidget {
   /// The widget this one belongs to.
   final OcptPersonSheet sheet;
@@ -278,60 +272,46 @@ class _CardGrid extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      OcptResourcesCardRow(
         children: [
-          Expanded(
-            child: OcptPersonSheetMealsHealthCard(
-              personId: sheet.person.id,
-              skills: sheet.person.skills,
-              fieldValueOf: sheet.fieldValueOf,
-              onFieldChanged: sheet.isReadOnly ? null : sheet.onFieldChanged,
-              onSkillAdded: sheet.isReadOnly ? null : sheet.onSkillAdded,
-              onSkillRemoved: sheet.isReadOnly ? null : sheet.onSkillRemoved,
-            ),
+          OcptPersonSheetMealsHealthCard(
+            personId: sheet.person.id,
+            skills: sheet.person.skills,
+            fieldValueOf: sheet.fieldValueOf,
+            onFieldChanged: sheet.isReadOnly ? null : sheet.onFieldChanged,
+            onSkillAdded: sheet.isReadOnly ? null : sheet.onSkillAdded,
+            onSkillRemoved: sheet.isReadOnly ? null : sheet.onSkillRemoved,
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: OcptPersonSheetLogisticsCard(
-              personId: sheet.person.id,
-              isTransportAutonomous: sheet.person.isTransportAutonomous,
-              fieldValueOf: sheet.fieldValueOf,
-              onFieldChanged: sheet.isReadOnly ? null : sheet.onFieldChanged,
-              onTransportAutonomyChanged: sheet.isReadOnly
-                  ? null
-                  : sheet.onTransportAutonomyChanged,
-              mileageRates: sheet.mileageRates,
-              mileageRateId: sheet.person.mileageRateId,
-              onMileageRateChanged: sheet.isReadOnly ? null : sheet.onMileageRateChanged,
-            ),
+          OcptPersonSheetLogisticsCard(
+            personId: sheet.person.id,
+            isTransportAutonomous: sheet.person.isTransportAutonomous,
+            fieldValueOf: sheet.fieldValueOf,
+            onFieldChanged: sheet.isReadOnly ? null : sheet.onFieldChanged,
+            onTransportAutonomyChanged: sheet.isReadOnly ? null : sheet.onTransportAutonomyChanged,
+            mileageRates: sheet.mileageRates,
+            mileageRateId: sheet.person.mileageRateId,
+            onMileageRateChanged: sheet.isReadOnly ? null : sheet.onMileageRateChanged,
           ),
         ],
       ),
       const SizedBox(height: 12),
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      OcptResourcesCardRow(
         children: [
-          Expanded(
-            child: OcptPersonSheetImageRightsCard(
-              status: sheet.person.imageRightsStatus,
-              date: sheet.person.imageRightsDate,
-              onStatusChanged: sheet.isReadOnly ? null : sheet.onImageRightsStatusChanged,
-              onDateChanged: sheet.isReadOnly ? null : sheet.onImageRightsDateChanged,
-              document: sheet.person.imageRightsDocument,
-              onDocumentPickRequested: sheet.isReadOnly
-                  ? null
-                  : sheet.onImageRightsDocumentPickRequested,
-              onDocumentCleared: sheet.isReadOnly ? null : sheet.onImageRightsDocumentCleared,
-            ),
+          OcptPersonSheetImageRightsCard(
+            status: sheet.person.imageRightsStatus,
+            date: sheet.person.imageRightsDate,
+            onStatusChanged: sheet.isReadOnly ? null : sheet.onImageRightsStatusChanged,
+            onDateChanged: sheet.isReadOnly ? null : sheet.onImageRightsDateChanged,
+            document: sheet.person.imageRightsDocument,
+            onDocumentPickRequested: sheet.isReadOnly
+                ? null
+                : sheet.onImageRightsDocumentPickRequested,
+            onDocumentCleared: sheet.isReadOnly ? null : sheet.onImageRightsDocumentCleared,
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: OcptPersonSheetHmcCard(
-              personId: sheet.person.id,
-              fieldValueOf: sheet.fieldValueOf,
-              onFieldChanged: sheet.isReadOnly ? null : sheet.onFieldChanged,
-            ),
+          OcptPersonSheetHmcCard(
+            personId: sheet.person.id,
+            fieldValueOf: sheet.fieldValueOf,
+            onFieldChanged: sheet.isReadOnly ? null : sheet.onFieldChanged,
           ),
         ],
       ),

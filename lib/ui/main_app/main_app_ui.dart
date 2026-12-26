@@ -21,6 +21,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/ui/main_app/main_app_bloc.dart';
 import 'package:open_cine_prod_tools/ui/main_app/main_app_state.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_export_destination_asker.dart';
 
 /// The extra factor the mobile UI is scaled up by, on top of `flutter_screenutil`'s own
 /// design-size scaling.
@@ -112,7 +113,9 @@ class _MainAppView extends StatelessWidget {
           builder: (context, child) {
             OcptGlobalManager.instance.initInFirstView(context);
 
-            return _EdgeToEdgeShell(child: child ?? const SizedBox.shrink());
+            return OcptExportDestinationAsker(
+              child: _EdgeToEdgeShell(child: child ?? const SizedBox.shrink()),
+            );
           },
         );
       },

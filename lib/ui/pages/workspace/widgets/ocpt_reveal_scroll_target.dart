@@ -194,6 +194,7 @@ class _OcptRevealScrollTargetState extends State<OcptRevealScrollTarget> {
       final render = anchor.findRenderObject();
       if (position != null && render != null) {
         _scrollTo(position, render);
+        _revealAround(anchor);
 
         return true;
       }
@@ -246,6 +247,32 @@ class _OcptRevealScrollTargetState extends State<OcptRevealScrollTarget> {
     if (offset != null) {
       position.jumpTo(offset);
     }
+  }
+
+  /// Bring the row at [anchor] into view in what scrolls around its list too, such as a whole view
+  /// scrolling on a phone: one scrollable after each frame, the next one reading the layout the
+  /// one before it led to.
+  void _revealAround(BuildContext anchor, [BuildContext? from]) {
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !anchor.mounted) {
+        return;
+      }
+
+      final inner = from ?? Scrollable.maybeOf(anchor, axis: Axis.vertical)?.context;
+      if (inner == null || !inner.mounted) {
+        return;
+      }
+
+      final outer = Scrollable.maybeOf(inner, axis: Axis.vertical);
+      final render = anchor.findRenderObject();
+      if (outer == null || render == null) {
+        return;
+      }
+
+      _scrollTo(outer.position, render);
+      _revealAround(anchor, outer.context);
+    });
+    SchedulerBinding.instance.ensureVisualUpdate();
   }
 
   /// Release the controller the target owns.

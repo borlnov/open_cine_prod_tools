@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resource
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_roles_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_list_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_drawer_scope.dart';
 
 /// The resources mode's left dock, the shell's `leftPanel`: an [OcptResourcesListPanel] wired to
 /// the mode bloc and to the view blocs that create records.
@@ -52,35 +53,66 @@ class OcptResourcesListPanelView extends StatelessWidget {
         context.read<OcptResourcesBloc>().add(OcptResourcesTabSelectedEvent(tab: tab)),
     onSearchQueryChanged: (query) =>
         context.read<OcptResourcesBloc>().add(OcptResourcesSearchQueryChangedEvent(query: query)),
-    onPersonSelected: (personId) =>
-        context.read<OcptResourcesBloc>().add(OcptResourcesPersonSelectedEvent(personId: personId)),
-    onRoleSelected: (roleId) =>
-        context.read<OcptResourcesBloc>().add(OcptResourcesRoleSelectedEvent(roleId: roleId)),
-    onLocationSelected: (locationId) => context.read<OcptResourcesBloc>().add(
-      OcptResourcesLocationSelectedEvent(locationId: locationId),
+    onPersonSelected: (personId) => _pick(
+      context,
+      () => context.read<OcptResourcesBloc>().add(
+        OcptResourcesPersonSelectedEvent(personId: personId),
+      ),
     ),
-    onElementSelected: (elementId) => context.read<OcptResourcesBloc>().add(
-      OcptResourcesElementSelectedEvent(elementId: elementId),
+    onRoleSelected: (roleId) => _pick(
+      context,
+      () => context.read<OcptResourcesBloc>().add(OcptResourcesRoleSelectedEvent(roleId: roleId)),
+    ),
+    onLocationSelected: (locationId) => _pick(
+      context,
+      () => context.read<OcptResourcesBloc>().add(
+        OcptResourcesLocationSelectedEvent(locationId: locationId),
+      ),
+    ),
+    onElementSelected: (elementId) => _pick(
+      context,
+      () => context.read<OcptResourcesBloc>().add(
+        OcptResourcesElementSelectedEvent(elementId: elementId),
+      ),
     ),
     onAddPersonRequested: state.isPreviewingVersion
         ? null
-        : () => context.read<OcptResourcesPeopleBloc>().add(
-            const OcptResourcesPersonCreationRequestedEvent(),
+        : () => _pick(
+            context,
+            () => context.read<OcptResourcesPeopleBloc>().add(
+              const OcptResourcesPersonCreationRequestedEvent(),
+            ),
           ),
     onAddRoleRequested: state.isPreviewingVersion
         ? null
-        : (kind) => context.read<OcptResourcesRolesBloc>().add(
-            OcptResourcesRoleCreationRequestedEvent(kind: kind),
+        : (kind) => _pick(
+            context,
+            () => context.read<OcptResourcesRolesBloc>().add(
+              OcptResourcesRoleCreationRequestedEvent(kind: kind),
+            ),
           ),
     onAddLocationRequested: state.isPreviewingVersion
         ? null
-        : () => context.read<OcptResourcesLocationsBloc>().add(
-            const OcptResourcesLocationCreationRequestedEvent(),
+        : () => _pick(
+            context,
+            () => context.read<OcptResourcesLocationsBloc>().add(
+              const OcptResourcesLocationCreationRequestedEvent(),
+            ),
           ),
     onAddElementRequested: state.isPreviewingVersion
         ? null
-        : (category) => context.read<OcptResourcesElementsBloc>().add(
-            OcptResourcesElementCreationRequestedEvent(category: category),
+        : (category) => _pick(
+            context,
+            () => context.read<OcptResourcesElementsBloc>().add(
+              OcptResourcesElementCreationRequestedEvent(category: category),
+            ),
           ),
   );
+
+  /// Dispatch a choice made in the list through [dispatch], then close the phone drawer the list
+  /// is in.
+  void _pick(BuildContext context, VoidCallback dispatch) {
+    dispatch();
+    OcptWorkspaceDrawerScope.entryPicked(context);
+  }
 }

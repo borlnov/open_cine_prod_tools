@@ -1426,6 +1426,12 @@
       }
     }
   },
+  "homeProjectAlreadyOnDevice": "This shared project is already on this device: it is the one that opens, and the file you picked is left aside.",
+  "@homeProjectAlreadyOnDevice": {
+    "description": "Notice shown on a phone or a tablet when the picked project file or package holds a shared project the device already has",
+    "context": "Shown on the home page as the project already there opens",
+    "type": "text"
+  },
   "homeImportFileTypeLabel": "Screenplay",
   "@homeImportFileTypeLabel": {
     "description": "Label of the screenplay file types shown in the native open-file dialog",
@@ -2025,6 +2031,20 @@
   "@workspaceToggleLeftDockTooltip": {
     "description": "Tooltip of the workspace toolbar's left dock toggle",
     "context": "Shown on hover over the left dock toggle of the workspace toolbar",
+    "type": "text",
+    "placeholders": {}
+  },
+  "workspaceSheetExpandLabel": "Expand the panel",
+  "@workspaceSheetExpandLabel": {
+    "description": "Accessibility label of the handle of a half-height panel sheet",
+    "context": "Read by a screen reader on the handle of the phone panel sheet",
+    "type": "text",
+    "placeholders": {}
+  },
+  "workspaceSheetReduceLabel": "Reduce the panel",
+  "@workspaceSheetReduceLabel": {
+    "description": "Accessibility label of the handle of a full-height panel sheet",
+    "context": "Read by a screen reader on the handle of the phone panel sheet",
     "type": "text",
     "placeholders": {}
   },
@@ -2669,7 +2689,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "shotListAddCharacterAction": "＋ Add",
+  "shotListAddCharacterAction": "Add",
   "@shotListAddCharacterAction": {
     "description": "Action opening the inline field adding a character to the shot, by name",
     "context": "Displayed after the last character chip in the shot inspector's characters section",
@@ -8466,6 +8486,55 @@
     "type": "text",
     "placeholders": {}
   },
+  "exportSavedOnDeviceMessage": "Saved on this device",
+  "@exportSavedOnDeviceMessage": {
+    "description": "Message shown when an export was saved on the device",
+    "context": "Shown on Android, where a saved file has no path worth naming",
+    "type": "text",
+    "placeholders": {}
+  },
+  "exportPartiallySavedOnDeviceMessage": "{savedCount, plural, one{{savedCount} file saved on this device.} other{{savedCount} files saved on this device.}} {failedCount, plural, one{{failedCount} file could not be saved.} other{{failedCount} files could not be saved.}}",
+  "@exportPartiallySavedOnDeviceMessage": {
+    "description": "Message shown when only some files of an export were saved on the device",
+    "context": "Shown on Android, where a saved file has no path worth naming",
+    "type": "text",
+    "placeholders": {
+      "savedCount": {
+        "type": "int"
+      },
+      "failedCount": {
+        "type": "int"
+      }
+    }
+  },
+  "exportDestinationSaveTitle": "Save on this device",
+  "@exportDestinationSaveTitle": {
+    "description": "Title of the choice saving an export on the device",
+    "context": "Shown in the bottom sheet asking where an export goes, on Android",
+    "type": "text",
+    "placeholders": {}
+  },
+  "exportDestinationSaveDescription": "Choose where the export goes on this device.",
+  "@exportDestinationSaveDescription": {
+    "description": "Explanation of the choice saving an export on the device",
+    "context": "Shown in the bottom sheet asking where an export goes, on Android",
+    "type": "text",
+    "placeholders": {}
+  },
+  "exportDestinationShareTitle": "Share",
+  "@exportDestinationShareTitle": {
+    "description": "Title of the choice sharing an export",
+    "context": "Shown in the bottom sheet asking where an export goes, on Android",
+    "type": "text",
+    "placeholders": {}
+  },
+  "exportDestinationShareDescription": "Send the file to another app or another person.",
+  "@exportDestinationShareDescription": {
+    "description": "Explanation of the choice sharing an export",
+    "context": "Shown in the bottom sheet asking where an export goes, on Android",
+    "type": "text",
+    "placeholders": {}
+  },
   "projectSettingsPageTitle": "Project settings",
   "@projectSettingsPageTitle": {
     "description": "Title of the project settings page",
@@ -12720,6 +12789,24 @@
     "context": "Displayed as a SnackBar over whichever production mode the Export panel was opened from",
     "type": "text",
     "placeholders": {}
+  },
+  "projectPackageExportSavedOnDevice": "Project saved on this device.",
+  "@projectPackageExportSavedOnDevice": {
+    "description": "Message shown when the project package was saved on the device",
+    "context": "Shown on Android, where a saved file has no path worth naming",
+    "type": "text",
+    "placeholders": {}
+  },
+  "projectPackageExportSavedOnDeviceWithSkippedMessage": "Project saved on this device. {count, plural, one{{count} missing file could not be included.} other{{count} missing files could not be included.}}",
+  "@projectPackageExportSavedOnDeviceWithSkippedMessage": {
+    "description": "Message shown when the package was saved on the device without some missing files",
+    "context": "Shown on Android, where a saved file has no path worth naming",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "projectSettingsBudgetSectionTitle": "Budget defaults",
   "@projectSettingsBudgetSectionTitle": {
@@ -25369,6 +25456,13 @@
     "type": "text",
     "placeholders": {}
   },
+  "resourcesHelpListsPhoneBody": "The mode opens on its four lists. Pick a tab, then an entry to open its sheet, or use the add button at the foot of the list. To come back to the list, press the left panel button of the toolbar.",
+  "@resourcesHelpListsPhoneBody": {
+    "description": "Text of the first page of the resources help on a phone, where the lists are the first screen of the mode",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
   "resourcesHelpRolesTitle": "Roles come from the screenplay",
   "@resourcesHelpRolesTitle": {
     "description": "Title of the second page of the resources help",
@@ -25500,7 +25594,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "scheduleHelpPlaceBody": "In a slot, “{block}” then “{shot}” opens a window to choose the shot. The handle of a row reorders it within the slot; if the day has several slots, drag the rest of the row to another one.",
+  "scheduleHelpPlaceBody": "In a slot, “{block}” then “{shot}” opens a window to choose the shot. The handle of a row reorders it within the slot; if the day has several slots, drag the rest of the row (on a phone, after a long press) to another one.",
   "@scheduleHelpPlaceBody": {
     "description": "Text of the second page of the schedule help; the placeholders are the label of the block button and of the shot kind",
     "context": "Help of the schedule mode",
@@ -25542,7 +25636,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "scheduleHelpPeopleBody": "In a slot, under “{assign}”, add the crew, cast and guests already created in “{resources}”. The “{convocations}” tab of the right panel works out when each one arrives; “{alerts}” flags a person who is unavailable or booked twice at the same time.",
+  "scheduleHelpPeopleBody": "In a slot, under “{assign}”, add the crew, cast and guests already created in “{resources}”. The panel’s “{convocations}” tab works out when each one arrives; “{alerts}” flags a person who is unavailable or booked twice at the same time.",
   "@scheduleHelpPeopleBody": {
     "description": "Text of the fourth page of the schedule help; the placeholders are the label of the people section of a slot, the label of the resources mode and the labels of the two tabs of the right panel",
     "context": "Help of the schedule mode",
@@ -25612,7 +25706,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "budgetModeHelpFiguresBody": "A poste reads in three figures: what the quote plans, what is committed (promised, not yet settled) and what is paid (out of the account). Tap a poste in “{expenses}”: its figures open in the right panel.",
+  "budgetModeHelpFiguresBody": "A poste reads in three figures: what the quote plans, what is committed (promised, not yet settled) and what is paid (out of the account). Tap a poste in “{expenses}”: its figures open in the panel.",
   "@budgetModeHelpFiguresBody": {
     "description": "Text of the second page of the budget help; the placeholder is the label of the expenses view",
     "context": "Help of the budget mode",

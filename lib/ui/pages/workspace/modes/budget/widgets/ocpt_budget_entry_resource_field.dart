@@ -33,6 +33,7 @@ class OcptBudgetEntryResourceField extends StatelessWidget {
     final tr = Tr.of(context);
 
     return DropdownButtonFormField<String?>(
+      isExpanded: true,
       key: const Key("ocptBudgetEntryWizardResourceField"),
       initialValue: resourceId,
       decoration: InputDecoration(labelText: tr.budgetEntryDialogResourceFieldLabel),

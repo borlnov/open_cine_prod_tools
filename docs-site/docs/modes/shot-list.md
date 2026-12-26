@@ -70,6 +70,10 @@ open a range, click again to close it** (a range can span several blocks); click
 covered text removes that range. Your shot's coverage shows as a strong highlight, other shots'
 coverage as a faint wash. **`Clear all`** removes every range.
 
+On a phone the dialog fills the screen: the page margins are gone, the indents are halved and two
+speeches said at the same time follow each other instead of sitting side by side. Clicking words
+works the same.
+
 If the screenplay later changes, affected extracts get a **Modified** badge and the shot is
 flagged for checking — you clear the flag with **Mark as checked**.
 

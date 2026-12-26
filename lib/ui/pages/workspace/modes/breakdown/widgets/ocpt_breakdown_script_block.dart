@@ -385,7 +385,7 @@ class _OcptBreakdownWordSlot extends StatelessWidget {
       return word;
     }
 
-    return OcptBreakdownTagPopoverAnchor(popover: popover, child: word);
+    return OcptBreakdownTagPopoverAnchor(popover: popover, onClose: popover.onClose, child: word);
   }
 }
 
