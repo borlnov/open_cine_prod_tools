@@ -3423,7 +3423,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "shotListFloorPlanCompactEmptyHint": "No floor plan for this sequence yet. Link a set to it on a wider window.",
+  "shotListFloorPlanCompactEmptyHint": "No floor plan for this sequence yet. Link a set to it in the breakdown, or here on a wider window.",
   "@shotListFloorPlanCompactEmptyHint": {
     "description": "Hint shown in place of the floor plans view on a narrow window",
     "context": "Displayed in the centre of the shot list mode on a narrow window",
