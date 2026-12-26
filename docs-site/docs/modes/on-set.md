@@ -240,7 +240,8 @@ Each role has its own body under the shot banner, driven by the same takes:
   the shot's **storyboard** panels and a read-only **floor plan** of the set. A take set without
   sound says so in its title.
 - **Director / 1st AD** — the verdict and the circle, the notes with their crosses, **Validate
-  shot** and **New shot**.
+  shot** and **New shot**, then the shot's [storyboard panels and floor
+  plan](#the-pictures-of-the-shot).
 - **Sound** — the **With sound** / **MOS (no sound)** control, one row per recorder, the sound
   notes, the state of the cards, **Sound only of the day**, with the folder, the file number and the
   microphones of each recorder under its row.
@@ -253,11 +254,25 @@ Each role has its own body under the shot banner, driven by the same takes:
   prepare** and **Continuity**: the elements of the breakdown for the sequence being shot (listed
   first, marked **Now**) and the **next two sequences** (costumes and make-up per character, with
   that character's latest photo; or props, set dressing, vehicles, animals and special equipment),
-  and the continuity view narrowed to the role's topics.
+  and the continuity view narrowed to the role's topics. **Set, props and effects** also finds the
+  shot's [storyboard panels and floor plan](#the-pictures-of-the-shot) at the top of **To
+  prepare**.
 
 Before the first take the verdict rows give way to **No take for this shot**; what depends on no
 take (the storyboard, the notes about the sequence, the preparation) stays. The roles that
 prepare the next shots do not need a current shot.
+
+### The pictures of the shot
+
+The director of photography, the director and the set, props and effects role find the shot's
+**storyboard** panels, side by side, and its **floor plan**, when it has some. The arrows and labels
+of the panels are drawn on the thumbnails, in full screen and on the shot's sheet.
+
+Tap a thumbnail to read the panels full screen: swipe from one to the next, or use the **Previous
+image** and **Next image** arrows, and pinch to zoom (a zoomed image moves with your finger instead
+of turning the page). Tap the floor plan to open it full screen.
+
+![The director's screen on a phone, with the panels and the floor plan of the shot](/img/screenshots/on-set-director.png)
 
 ## Three layouts, by width
 
@@ -274,10 +289,11 @@ the gestures are the same in all three.
 
 ![The script supervisor's three-column layout on a wide window](/img/screenshots/on-set-wide.png)
 
-In the wide layout, the DoP's centre shows a larger floor plan. When the shot has one and the
-window is large enough (about 1380 px with the columns at their default width), the centre splits
-in two halves: the cameras on one side, the storyboard panels and the floor plan on the other.
-Otherwise, as on a tablet, everything follows in one column over the whole width of the centre.
+In the wide layout, the centre of the DoP, the director and the set, props and effects role shows a
+larger floor plan. When the shot has one and the window is large enough (about 1380 px with the
+columns at their default width), the centre splits in two halves: the rest of the role's screen on
+one side, the storyboard panels and the floor plan on the other. Otherwise, as on a tablet,
+everything follows in one column over the whole width of the centre.
 
 ![The director of photography's layout on a wide window](/img/screenshots/on-set-dop.png)
 

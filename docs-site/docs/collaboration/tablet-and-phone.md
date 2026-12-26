@@ -68,8 +68,9 @@ down, tap above it or use the back button to close it. The others, an export's o
 stay in the middle of the screen.
 
 A few things are not on a phone: the screenplay is written in the styled editor only (there is no
-raw Fountain mode), and the shot list shows its table only, without the **Board** and
-**Floor plans** views, which are also missing from a tablet held upright.
+raw Fountain mode), and the shot list's **Board** and **Floor plans** views are [read
+only](../modes/shot-list.md#reading-on-a-narrow-window), as on a tablet held upright: drawing and
+editing them take a wide window.
 
 ![The breakdown on a phone, with the inspector open on the lower half](/img/screenshots/phone-inspector-sheet.png)
 

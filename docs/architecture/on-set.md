@@ -542,7 +542,8 @@ are rows) and 0043 (files travel through the relay as blobs).
   planned or added on set, through `OcptShotListService`: the shot size, the framing, the camera
   move, the characters (chips over the roles the project's shots hold), a `With sound` switch (on
   unless the shot is planned without sound, `isMos` staying the stored flag) and a note, plus the
-  first storyboard image, read only; a planned sound-only take shows its nature, title, characters
+  first storyboard image with its marks, in the frame of the shot, read only; a planned sound-only
+  take shows its nature, title, characters
   and sound note instead. A text field is written once the typing pauses (600 ms) and its text
   waits in the bloc's `pendingFields`, which the flusher writes when the sheet closes or the mode
   is left; the switch, a character, the nature and the completion are gestures, written at once
@@ -641,12 +642,12 @@ when the push at once stops working and never because the machine was slow.
     segment, in `OcptOnSetSideColumn`, which the mode keys by role. Every sheet the columns do
     not hold opens as an `OcptOnSetWindow`, 480 px wide, centred over the mode over a scrim,
     drawn from `state.panel` inside the mode with no dialog route. The viewers cover the area.
-  - *The seven roles share the landscape frame.* The cinematographer's centre is one column over
-    its whole width, with a larger floor plan. When the shot has a floor plan and the centre is
-    720 px wide or more, it splits in two halves (the cameras, the notes and the lines opening a
-    sheet on the left; the storyboard strip and the floor plan on the right): without a floor plan
-    the right half would stay all but empty, and under that width, a tablet's, each half would be narrower
-    than a phone. Production, hair, make-up and costume and set and
+  - *The seven roles share the landscape frame.* The centre of the cinematographer, the director
+    and set and props is one column over its whole width, with a larger floor plan. When the shot
+    has a floor plan and the centre is 720 px wide or more, it splits in two halves (the rest of
+    the body on the left; the storyboard strip and the floor plan on the right): without a floor
+    plan the right half would stay all but empty, and under that width, a tablet's, each half would
+    be narrower than a phone. Production, hair, make-up and costume and set and
     props show what to prepare in the centre (the body drops its segments, as the continuity is
     in the right column) and open the right column on `Continuity`, narrowed to the topics the
     role reads (`ocptOnSetTopicsOf`); the other four open it on `Text`. A panel the columns hold
@@ -893,10 +894,8 @@ when the push at once stops working and never because the machine was slow.
   role has its own body in the shot area, fed by the same state and writing through the same blocs:
   - the director of photography (`OcptOnSetCinematographerBody`) shows one 64 high row per camera
     of the take (opinion through the media bloc), a note button opening the notes sheet on the
-    image family with that camera already known, the take's image tags, a 96 high strip of the
-    shot's storyboard panels in order (each opening full screen, read only, in the `storyboard`
-    panel; absent when the shot has none), a 200 high read-only floor plan opening full screen
-    (the `floorPlan` panel) and "Next shot" (shot sheet). The central gesture is the photo flow.
+    image family with that camera already known, the take's image tags, the shot's pictures
+    (below) and "Next shot" (shot sheet). The central gesture is the photo flow.
     Under each camera's row the **equipment line** (`OcptOnSetDeviceStrip`) puts side by side, or
     the first two over the third when the room is narrow, the camera body, the mounted lens (a
     dashed `Lens…` while none is typed, `50 mm planned` while only the shot list plans one, a grey
@@ -907,7 +906,7 @@ when the push at once stops working and never because the machine was slow.
     Add` row, which opens the devices sheet scoped to the cameras, where `Add a camera` stands.
   - the director (`OcptOnSetDirectorBody`) shows the read-only verdict and device squares, the
     circled toggle, the take's notes with their crosses or "No note", "Validate shot" and "New
-    shot". The central gesture is the script supervisor's.
+    shot", then the shot's pictures (below). The central gesture is the script supervisor's.
   - the sound mixer (`OcptOnSetSoundBody`) shows the with/without sound control, one row per
     recorder, a note button on the sound family, the take's sound tags, the cards row, the shot's
     sound note and "Sound only of the day" (the takes sheet opened on its sound-only segment).
@@ -932,9 +931,20 @@ when the push at once stops working and never because the machine was slow.
     opening the photo viewer), one grey line saying so when a sequence has none; the second is the
     continuity view embedded (`OcptOnSetContinuityPanel` with `isEmbedded` and `topics`: no
     header, no footer), narrowed to costume and hair and make-up, or to props and set dressing.
-    The chosen segment is `OcptOnSetState.prepSegment`, never stored and never written.
+    The chosen segment is `OcptOnSetState.prepSegment`, never stored and never written. The set
+    and props body opens "To prepare" on the pictures of the shot shown (below).
   Before the first take the verdict rows give way to "No take for this shot"; what depends on no
-  take stays. The equipment lines need a take, as the devices sheet is a take's, so they are
+  take stays.
+  **The pictures of a shot** are one body, `OcptOnSetPicturesBody`, for the three roles that frame
+  or dress it: a 96 high strip of its storyboard panels in order, each opening full screen, read
+  only, in the `storyboard` panel, and a 200 high read-only floor plan opening full screen (the
+  `floorPlan` panel). Each role gives it the blocks that stand before and after: the director of
+  photography keeps them between the cameras and "Next shot", the director under the decisions and
+  "New shot", where they do not push a gesture down, and set and props at the top of "To prepare",
+  where they are what is looked at first. A shot with no panel or no floor plan leaves no room for
+  it. The panels carry their arrows and labels, on the strip, full screen and on the shot sheet
+  (`OcptStoryboardPicture`), and full screen is `OcptStoryboardPager`, both described in
+  `shot-list.md`. The equipment lines need a take, as the devices sheet is a take's, so they are
   withheld without one. Each body follows the latest take of the shot, or the past one reviewed.
   The floor plan is the shared painter of `lib/ui/widgets/`, read only, for the set linked to the
   sequence that holds a symbol of the shot itself (its cameras, characters or lights), else the
@@ -1036,17 +1046,19 @@ them, `OcptOnSetDeviceStrip`) and the trades (production,
 hair-make-up-costume, set-and-props: no verdict, the one gesture of their big button). The first
 page says that a tap in `Next up` only shows a shot and names `Make it the current shot` only for
 the roles that `ocptOnSetRoleDesignates` allows; the third page names the big button of the role
-(`ocptOnSetCentralGestureOf`). Production's second page adds a sentence on the rented or borrowed
-gear listed under `To return`. `on_set_mode_help_roles_test.dart` ties each claim to what the
-mounted mode offers, role by role. The drawings are the mode's real widgets (`OcptOnSetShotBanner`,
-`OcptOnSetVerdictRow`, `OcptOnSetBottomBar`, `OcptOnSetHead` (the banner and the big gesture),
-`OcptOnSetBarAccess`, `OcptOnSetDayChip` and `OcptOnSetTextSizeChoice`, which the mode and the help
-both build (the last stacks its buttons in a column when a word does not fit, so none is cut), a
-`SegmentedButton` of the side column) inside an `OcptOnSetHelpScope`, which installs the metrics,
-typography and text scaler the mode itself uses; the title and the words take the text size chosen
-for the mode too, unless the system asks for a larger one. The wide layout has no bottom bar, so
-there the third page is "the three columns", drawn as such, and the first page's words say where
-`Next up` is. The pages are built in the dialog's context, so a rotation changes them.
+(`ocptOnSetCentralGestureOf`). The first page ends, for the director and set and props, by saying
+where the shot's storyboard panels and floor plan are, when it has some. Production's second page
+adds a sentence on the rented or borrowed gear listed under `To return`.
+`on_set_mode_help_roles_test.dart` ties each claim to what the mounted mode offers, role by role.
+The drawings are the mode's real widgets (`OcptOnSetShotBanner`, `OcptOnSetVerdictRow`,
+`OcptOnSetBottomBar`, `OcptOnSetHead` (the banner and the big gesture), `OcptOnSetBarAccess`,
+`OcptOnSetDayChip` and `OcptOnSetTextSizeChoice`, which the mode and the help both build (the last
+stacks its buttons in a column when a word does not fit, so none is cut), a `SegmentedButton` of the
+side column) inside an `OcptOnSetHelpScope`, which installs the metrics, typography and text scaler
+the mode itself uses; the title and the words take the text size chosen for the mode too, unless the
+system asks for a larger one. The wide layout has no bottom bar, so there the third page is "the
+three columns", drawn as such, and the first page's words say where `Next up` is. The pages are
+built in the dialog's context, so a rotation changes them.
 
 `_OnSetShell` sends `ocptOnSetCanOpenHelp`: the help does not open by itself under a read-only
 preview, while a sheet is open, or on a project with no shooting day (the screen then shows none of

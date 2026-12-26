@@ -37,8 +37,8 @@ restaure les réglages) :
   valeur de plan, cadre, mouvement de caméra, difficulté. Le menu **`Colonnes ▾`** en ajoute
   d'autres (décor, optique, format, durée, prises, son, jour de tournage, état). Cliquer une
   ligne sélectionne le plan et ouvre l'inspecteur — pas d'édition dans le tableau.
-- **Une fenêtre étroite** (téléphone, petite tablette) n'affiche que le tableau des plans : le
-  **Storyboard** et les **Plans au sol** n'existent que sur une fenêtre large.
+- **Une fenêtre étroite** (téléphone, tablette tenue à la verticale) a aussi les trois vues, le
+  **Storyboard** et les **Plans au sol** s'y [lisant seulement](#lire-sur-une-fenêtre-étroite).
 - **Panneau de droite — le dock à onglets** : **Inspecteur** (éditer le plan), **Métadonnées**
   (résumé en lecture seule) et **Versions**.
 - **Barre d'état** : nombre de séquences, total de plans, plans tournés, plans à vérifier.
@@ -47,7 +47,7 @@ restaure les réglages) :
 
 - **Ajouter** : sélectionnez une vraie séquence (pas le groupe des orphelins), puis **`+ Ajouter`**
   et **Plan** (ou **Son seul**, pour une prise prévue sans image). Un plan est créé à la fin de la
-  séquence et sélectionné. Sur une fenêtre étroite, le même bouton flotte en bas à droite.
+  séquence et sélectionné. Sur une fenêtre étroite, le même bouton flotte en bas à droite du tableau.
 - **Éditer** : cliquez un plan pour ouvrir l'**inspecteur**, puis modifiez les champs sur place.
   Les champs texte s'enregistrent seuls quelques secondes après que vous cessez de taper.
 - **Réordonner** : les codes de plan sont `séquence/rang` et se déduisent automatiquement ;
@@ -256,6 +256,38 @@ La carte d'un décor dans la fiche d'un lieu, dans [Resources](resources.md), af
 sol · N séquences`** (ou **`Pas de plan au sol`**) et une action **Ouvrir dans le découpage** qui
 amène ici, directement sur le plan du décor à sa première séquence liée.
 
+## Lire sur une fenêtre étroite
+
+Sur un téléphone ou une tablette tenue à la verticale, le sélecteur **Tableau · Storyboard · Plans
+au sol** reste dans l'en-tête central. Le storyboard et les plans au sol y sont faits pour être
+lus : pour les dessiner et les modifier, il faut une fenêtre large.
+
+### Le storyboard
+
+Les plans de la séquence se suivent, chacun sous un en-tête d'une ligne : son code, son état, puis
+la valeur de plan et le mouvement de caméra. Touchez un en-tête pour ouvrir le plan dans
+l'inspecteur. Les panneaux d'un plan sont côte à côte en dessous, avec leurs flèches et leurs
+étiquettes.
+
+![Le storyboard sur un téléphone, l'en-tête de chaque plan au-dessus de ses panneaux](/img/screenshots/phone-board.png)
+
+Touchez une image pour la voir en plein écran. Un balayage, ou les flèches **Image précédente** et
+**Image suivante**, parcourt toutes les images de la séquence, le plan et le rang de l'image se
+lisant en haut (`12/2 · 1/1`). Pincez pour zoomer ; une image zoomée se déplace sous le doigt au
+lieu de changer de page.
+
+### Les plans au sol
+
+L'écran montre le nom du décor (un menu quand la séquence en a plusieurs), le plan au sol et une
+puce par plan. Touchez une puce pour changer le plan affiché. Déplacez le plan au sol avec un doigt,
+zoomez avec deux, et touchez **Recentrer** pour le recadrer.
+
+**Affichage** choisit ce qui est dessiné : les calques, chaque caméra, la pelure d'oignon et son
+opacité, le champ de vision et le fond. Une séquence sans décor lié le dit ; liez-en un depuis une
+fenêtre large.
+
+![Un plan au sol sur un téléphone, avec les puces des plans](/img/screenshots/phone-floor-plan.png)
+
 ## Ce que ce mode exporte
 
 - **Classeur du découpage (XLSX)** — une feuille, une ligne par plan portant tous ses champs
@@ -285,9 +317,9 @@ travail qui les possède : le découpage ne fait que les afficher.
 La première fois que vous ouvrez le mode Découpage sur un appareil, une courte aide s'ouvre
 d'elle-même : quatre pages que l'on fait défiler (ou que l'on parcourt avec **Précédent** /
 **Suivant**, ou les flèches du clavier), sur l'ajout d'un plan, l'ouverture d'un plan depuis sa
-ligne, la couverture du texte du scénario et, sur une fenêtre large, le storyboard et les plans au
-sol. Sur une fenêtre étroite, elle n'a que les trois premières pages. **Passer** ou **Terminer**,
-ou Échap, la ferme, et le mode ne montre alors plus l'aide de lui-même.
+ligne, la couverture du texte du scénario, puis le storyboard et les plans au sol, qu'une fenêtre
+étroite permet seulement de lire. **Passer** ou **Terminer**, ou Échap, la ferme, et le mode ne
+montre alors plus l'aide de lui-même.
 
 - Cochez **Ne plus afficher l'aide à l'ouverture des modes** pour couper l'aide automatique de tous
   les modes.

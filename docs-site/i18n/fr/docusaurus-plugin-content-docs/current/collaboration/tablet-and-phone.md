@@ -76,8 +76,9 @@ bouton retour pour la fermer. Les autres, dont les options d'un export, restent 
 l'écran.
 
 Quelques éléments n'existent pas sur téléphone : le scénario s'écrit dans l'éditeur stylé
-seulement (pas de mode Fountain brut), et le découpage ne montre que son tableau, sans les vues
-**Storyboard** et **Plans au sol**, absentes aussi d'une tablette tenue à la verticale.
+seulement (pas de mode Fountain brut), et les vues **Storyboard** et **Plans au sol** du découpage
+s'y [lisent seulement](../modes/shot-list.md#lire-sur-une-fenêtre-étroite), comme sur une tablette
+tenue à la verticale : pour les dessiner et les modifier, il faut une fenêtre large.
 
 ![Le dépouillement sur un téléphone, l'inspecteur ouvert sur la moitié basse](/img/screenshots/phone-inspector-sheet.png)
 

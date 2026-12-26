@@ -257,7 +257,8 @@ Chaque rôle a son propre corps sous la bannière du plan, alimenté par les mê
   des cartes, les vignettes du **storyboard** du plan et un **plan au sol** en lecture seule du
   décor. Une prise réglée sans son le dit dans son titre.
 - **Réalisation / 1er assistant** — le verdict et le cercle, les notes avec leurs croix, **Valider
-  le plan** et **Nouveau plan**.
+  le plan** et **Nouveau plan**, puis les [vignettes et le plan au sol](#les-images-du-plan) du
+  plan.
 - **Son** — le réglage **Avec son** / **Sans son**, une ligne par enregistreur, les notes de son,
   l'état des cartes, **Sons seuls du jour**, avec le dossier, le numéro de fichier et les micros
   de chaque enregistreur sous sa ligne.
@@ -270,11 +271,25 @@ Chaque rôle a son propre corps sous la bannière du plan, alimenté par les mê
   les éléments du dépouillement pour la séquence en cours (en tête, marquée **En cours**) et les
   **deux séquences suivantes** (costumes et maquillage par personnage, avec la dernière photo de
   ce personnage ; ou accessoires, décor, véhicules, animaux et matériel spécial), et la vue des
-  raccords restreinte aux sujets du rôle.
+  raccords restreinte aux sujets du rôle. **Décor / accessoires / effets** trouve aussi les
+  [vignettes et le plan au sol](#les-images-du-plan) du plan en haut de **À préparer**.
 
 Avant la première prise, les lignes de verdict laissent place à **Aucune prise pour ce plan** ;
 ce qui ne dépend d'aucune prise reste (le storyboard, les notes sur la séquence, la
 préparation). Les rôles qui préparent la suite n'ont pas besoin de plan en cours.
+
+### Les images du plan
+
+Le chef opérateur, la réalisation et le rôle Décor / accessoires / effets trouvent les vignettes du
+**storyboard** du plan, côte à côte, et son **plan au sol**, quand il en a. Les flèches et les
+étiquettes des panneaux sont dessinées sur les vignettes, en plein écran et sur la fiche du plan.
+
+Touchez une vignette pour lire les panneaux en plein écran : balayez de l'un à l'autre, ou utilisez
+les flèches **Image précédente** et **Image suivante**, et pincez pour zoomer (une image zoomée se
+déplace sous le doigt au lieu de changer de page). Touchez le plan au sol pour l'ouvrir en plein
+écran.
+
+![L'écran de la réalisation sur un téléphone, avec les vignettes et le plan au sol du plan](/img/screenshots/on-set-director.png)
 
 ## Trois dispositions, selon la largeur
 
@@ -293,11 +308,12 @@ données et les gestes sont les mêmes dans les trois.
 
 ![Les trois colonnes de la scripte sur une fenêtre large](/img/screenshots/on-set-wide.png)
 
-Dans la disposition large, le centre du chef opérateur montre un plan au sol plus grand. Quand le
-plan en a un et que la fenêtre est assez grande (environ 1380 px avec les colonnes à leur largeur
-d'origine), le centre se partage en deux moitiés : les caméras d'un côté, les vignettes du
-storyboard et le plan au sol de l'autre. Sinon, comme sur une tablette, tout se suit dans une seule
-colonne, sur toute la largeur du centre.
+Dans la disposition large, le centre du chef opérateur, de la réalisation et du rôle Décor /
+accessoires / effets montre un plan au sol plus grand. Quand le plan en a un et que la fenêtre est
+assez grande (environ 1380 px avec les colonnes à leur largeur d'origine), le centre se partage en
+deux moitiés : le reste de l'écran du rôle d'un côté, les vignettes du storyboard et le plan au sol
+de l'autre. Sinon, comme sur une tablette, tout se suit dans une seule colonne, sur toute la largeur
+du centre.
 
 ![La disposition du chef opérateur sur une fenêtre large](/img/screenshots/on-set-dop.png)
 
