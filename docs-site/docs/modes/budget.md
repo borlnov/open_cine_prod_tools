@@ -56,8 +56,8 @@ To build a quote:
 add, a spend to commit, something you paid, a financing payment you received...), then shows the
 matching form. Opened from a view, it only offers what belongs there, and **Show all** brings the
 whole list back. On a narrow window or a phone it is the **+** button at the bottom of the
-screen, and the form takes the whole screen. On a phone, scroll on at the foot of a view (drag its total or
-its note upwards) to bring an amount out from under that button.
+screen, and the form takes the whole screen. On a phone, scroll on at the
+foot of a view (drag its total or its note upwards) to bring an amount out from under that button.
 
 ## The cash journal and commitments
 

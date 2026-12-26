@@ -663,15 +663,16 @@ when the push at once stops working and never because the machine was slow.
   of a block that does not fit on one are counted by laying out the very span it draws (cached),
   since a line breaks after a hyphen as well as at a space, and the text takes no style from around
   it, so that no letter spacing makes it wider than measured. Room is left under the text so that
-  the passage reaches the top even near the end. A "back to the passage" chip shows only when it is out of view. "Note a text
-  change" opens the notes sheet of the reviewed take (else the last) on the dialogue lines that
-  concern the text, then asks "Who?"; on a first take shown ready it is a first gesture, which
-  saves the take, and it is withheld when the shot shown has none. A shot with no coverage opens at
-  the start of its sequence and says so; with no shot shown nothing is said of a passage. The
-  reader is keyed by the shot shown: it opens again on the passage when the shot changes, and
-  stays where it was scrolled to when only the text does. When the text size or the width changes,
-  the line being read stays at the top, the offset being worked out again before the list is laid
-  out. The text view has no bloc: it only reads, and writes through the tags bloc.
+  the passage reaches the top even near the end. A "back to the passage" chip shows only when it
+  is out of view. "Note a text change" opens the notes sheet of the reviewed take (else the last)
+  on the dialogue lines that concern the text, then asks "Who?"; on a first take shown ready it is
+  a first gesture, which saves the take, and it is withheld when the shot shown has none. A shot
+  with no coverage opens at the start of its sequence and says so; with no shot shown nothing is
+  said of a passage. The reader is keyed by the shot shown: it opens again on the passage when the
+  shot changes, and stays where it was scrolled to when only the text does. When the text size or
+  the width changes, the line being read stays at the top, the offset being worked out again
+  before the list is laid out. The text view has no bloc: it only reads, and writes through the
+  tags bloc.
   The continuity sheet (`OcptOnSetNotesBloc`) lists the notes of
   the sequence of the shot shown by topic, narrowed by character chips; a note about a shot shows
   that shot's code in grey; the "Note" sheet defaults to the shot shown and can be about the whole
