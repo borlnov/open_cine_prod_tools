@@ -127,6 +127,14 @@ void main() {
     });
   }
 
+  testWidgets("nothing overflows on a narrow phone with large text", (tester) async {
+    tester.platformDispatcher.localesTestValue = const [Locale("fr")];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    await _pumpSheet(tester, width: 320, textScale: 2);
+
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets("keeps photo and cards side by side on a wide window", (tester) async {
     await _pumpSheet(tester, width: 700);
 

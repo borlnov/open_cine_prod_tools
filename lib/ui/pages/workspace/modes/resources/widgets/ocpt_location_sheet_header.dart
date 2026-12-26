@@ -196,9 +196,15 @@ class _OcptPermitStatusBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            ocptPermitStatusLabel(tr, status),
-            style: theme.textTheme.labelSmall?.copyWith(color: color, fontWeight: FontWeight.w600),
+          Flexible(
+            child: Text(
+              ocptPermitStatusLabel(tr, status),
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
           if (onChanged != null) ...[
             const SizedBox(width: 4),
