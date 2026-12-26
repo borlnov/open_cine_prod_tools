@@ -116,7 +116,7 @@ class _OcptStoryboardViewerDialogState extends State<OcptStoryboardViewerDialog>
                       )
                     : OcptStoryboardPager(
                         pages: pages,
-                        initialIndex: widget.initialIndex,
+                        initialIndex: _page,
                         onPageChanged: (page) => setState(() => _page = page),
                       ),
               ),

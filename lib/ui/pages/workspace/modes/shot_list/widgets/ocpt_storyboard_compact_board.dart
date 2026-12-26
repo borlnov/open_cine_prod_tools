@@ -127,45 +127,50 @@ class _OcptStoryboardCompactShot extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        InkWell(
-          key: ValueKey("shot-list-compact-board-header-${shot.code}"),
-          onTap: onSelected,
-          mouseCursor: ocpt_theme.ocptClickableCursor,
-          borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusMedium),
-          child: Ink(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? theme.colorScheme.primary.withValues(alpha: ocpt_theme.ocptSelectedStateAlpha)
-                  : null,
-              borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusMedium),
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: _headerMinHeight),
-              child: Row(
-                children: [
-                  Text(
-                    shot.code,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontFamily: ocptMonospaceFontFamily,
-                      fontWeight: FontWeight.w700,
+        // The header's own material, which the list clips: the highlight and the splash would
+        // otherwise be painted on the workspace's, over what is around the board.
+        Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            key: ValueKey("shot-list-compact-board-header-${shot.code}"),
+            onTap: onSelected,
+            mouseCursor: ocpt_theme.ocptClickableCursor,
+            borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusMedium),
+            child: Ink(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? theme.colorScheme.primary.withValues(alpha: ocpt_theme.ocptSelectedStateAlpha)
+                    : null,
+                borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusMedium),
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: _headerMinHeight),
+                child: Row(
+                  children: [
+                    Text(
+                      shot.code,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontFamily: ocptMonospaceFontFamily,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  OcptShotStatusPill(status: shot.status),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      [
-                        shot.shotSize,
-                        shot.cameraMove,
-                      ].where((value) => value.isNotEmpty).join(" · "),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: mutedStyle,
+                    const SizedBox(width: 8),
+                    OcptShotStatusPill(status: shot.status),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        [
+                          shot.shotSize,
+                          shot.cameraMove,
+                        ].where((value) => value.isNotEmpty).join(" · "),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: mutedStyle,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
