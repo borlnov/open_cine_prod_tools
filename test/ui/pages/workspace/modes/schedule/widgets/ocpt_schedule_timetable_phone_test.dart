@@ -173,6 +173,76 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets("a mouse moves a row at once on a phone width", (tester) async {
+    final controller = await _pumpTimetable(tester, width: 390, count: 20);
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.textContaining("Block 2")),
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.moveBy(const Offset(0, -80));
+    await tester.pump();
+
+    expect(find.textContaining("Block 2"), findsNWidgets(2));
+    expect(controller.offset, 0);
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets("a long-pressed row is dropped into another slot", (tester) async {
+    final moves = <(String, String)>[];
+    final blocks = _blocks(2);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      wrapInApp(
+        SingleChildScrollView(
+          child: Column(
+            children: [
+              for (final slotId in ["slot-1", "slot-2"])
+                OcptScheduleTimetable(
+                  slotId: slotId,
+                  blocks: slotId == "slot-1" ? blocks : const [],
+                  roles: const [],
+                  roleCandidateById: const {},
+                  timeline: slotId == "slot-1" ? _timelineOf(blocks) : null,
+                  shotOf: noShot,
+                  selectedBlockId: null,
+                  sequences: const [],
+                  otherSlots: [(slotId == "slot-1" ? "slot-2" : "slot-1", "Evening")],
+                  onBlockSelected: ignoreString,
+                  onReordered: (_, __) {},
+                  onDurationChanged: (_, __) {},
+                  onAnchorChanged: (_, __) {},
+                  onShotStatusChanged: (_, __) {},
+                  onHoldSequenceChanged: (_, __) {},
+                  onCandidateAdded: (_, __) {},
+                  onCandidateRemoved: ignoreString,
+                  onDeletionRequested: ignoreString,
+                  onBlockAdded: (_) {},
+                  onShotBlockRequested: () {},
+                  onBlockMovedToSlot: (blockId, target) => moves.add((blockId, target)),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final gesture = await tester.startGesture(tester.getCenter(find.textContaining("Block 1")));
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+    final target = tester.getRect(find.byType(OcptScheduleTimetable).last);
+    await gesture.moveTo(target.center);
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(moves, [("block-1", "slot-2")]);
+  });
+
   testWidgets("the handle reorders a row on a phone", (tester) async {
     final reorders = <(String, int)>[];
     await _pumpTimetable(

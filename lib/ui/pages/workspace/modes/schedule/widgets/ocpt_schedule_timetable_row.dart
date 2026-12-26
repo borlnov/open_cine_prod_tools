@@ -18,9 +18,14 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_dragged_block.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_minute_field.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_phone_draggable.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
+
+/// The width under which a phone's row sets its title under its hours, in logical pixels at the
+/// default text size.
+const double _ocptPhoneOneLineWidth = 160;
 
 /// The width of a row under which its block-kind icon is left out: the row's other controls take
 /// the room it would need.
@@ -255,34 +260,42 @@ class OcptScheduleTimetableRow extends StatelessWidget {
         ),
     ];
 
+    final phoneTitle = Text(
+      // No kind icon on a phone: a labelled block says its kind in its title.
+      !isShot && block.label.isNotEmpty
+          ? "${ocptShootingBlockKindLabel(tr, block.kind)} · $title"
+          : title,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: theme.textTheme.bodySmall,
+    );
     final rowTail = isPhone
         // A phone's row has no room for the title and every control side by side: the controls go
         // on a line of their own, which wraps rather than overflowing.
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  timeLabel,
-                  const SizedBox(width: 8),
-                  ?sequencePicker,
-                  Expanded(
-                    child: Text(
-                      // No kind icon on a phone: a labelled block says its kind in its title.
-                      !isShot && block.label.isNotEmpty
-                          ? "${ocptShootingBlockKindLabel(tr, block.kind)} · $title"
-                          : title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ),
-                ],
+              LayoutBuilder(
+                builder: (context, constraints) =>
+                    // Large text leaves the title no room beside the hours: it goes under them.
+                    constraints.maxWidth <
+                        MediaQuery.textScalerOf(context).scale(_ocptPhoneOneLineWidth)
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [timeLabel, phoneTitle],
+                      )
+                    : Row(
+                        children: [
+                          timeLabel,
+                          const SizedBox(width: 8),
+                          Expanded(child: phoneTitle),
+                        ],
+                      ),
               ),
               Wrap(
                 alignment: WrapAlignment.end,
                 crossAxisAlignment: WrapCrossAlignment.center,
-                children: controls,
+                children: [?sequencePicker, ...controls],
               ),
             ],
           )
@@ -317,11 +330,12 @@ class OcptScheduleTimetableRow extends StatelessWidget {
     final dragData = OcptScheduleDraggedBlock(blockId: block.id, sourceSlotId: block.slotId);
     final dragFeedback = _OcptScheduleDragFeedback(title: title);
     final dragPlaceholder = Opacity(opacity: 0.35, child: rowTail);
-    // On a phone a swipe on the row scrolls the list, so moving it starts with a long press.
+    // On a phone a swipe on the row scrolls the list, so a finger moving it starts with a long
+    // press.
     final rowBody = !canMove
         ? rowTail
         : isPhone
-        ? LongPressDraggable<OcptScheduleDraggedBlock>(
+        ? OcptSchedulePhoneDraggable<OcptScheduleDraggedBlock>(
             data: dragData,
             feedback: dragFeedback,
             childWhenDragging: dragPlaceholder,
@@ -510,7 +524,14 @@ class _OcptScheduleSequencePicker extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(currentLabel, maxLines: 1, overflow: TextOverflow.ellipsis, style: labelStyle),
+          Flexible(
+            child: Text(
+              currentLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: labelStyle,
+            ),
+          ),
           Icon(Icons.arrow_drop_down, size: 14, color: theme.colorScheme.onSurfaceVariant),
         ],
       ),
