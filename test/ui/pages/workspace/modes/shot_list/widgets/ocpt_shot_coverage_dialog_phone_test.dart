@@ -167,6 +167,29 @@ void main() {
     });
   }
 
+  testWidgets("gives a speech twenty-five characters a line or more on a phone", (tester) async {
+    await _pumpDialog(tester, size: const Size(390, 844));
+
+    final speech = _layout.blocks.firstWhere(
+      (block) => block.words.isNotEmpty && block.words.first.text == "I",
+    );
+    final start = tester.getTopLeft(find.text("I "));
+    var end = start.dx;
+    for (final word in speech.words) {
+      // The last word of the block carries no space after it.
+      for (final text in [word.text, "${word.text} "]) {
+        for (var i = 0; i < find.text(text).evaluate().length; i++) {
+          final rect = tester.getRect(find.text(text).at(i));
+          if ((rect.top - start.dy).abs() < 1 && rect.right > end) {
+            end = rect.right;
+          }
+        }
+      }
+    }
+    final glyph = tester.getSize(find.text("I ")).width / 2;
+    expect(end - start.dx, greaterThan(glyph * 25));
+  });
+
   testWidgets("still reports the clicked word and closes on a phone", (tester) async {
     final clicks = <(int, int)>[];
     await _pumpDialog(

@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:math' as math;
+
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:flutter/services.dart';
 import 'package:fountain_kit/fountain_kit.dart';
@@ -37,9 +39,9 @@ const double _ocptOtherCoverageAlpha = 0.10;
 /// their two bands.
 const double _ocptWordVerticalPadding = 2;
 
-/// The space kept above and below the sequence on a phone, where the printed page's own margins
-/// are dropped, in logical pixels.
-const double _ocptCompactSheetVerticalPadding = 16;
+/// The space kept around the sequence on a phone, where the printed page's own margins are
+/// dropped, in logical pixels.
+const double _ocptCompactSheetPadding = 16;
 
 /// The colour of the dual-dialogue `^` a cue shows after its name when its speech is not set
 /// beside another: dimmed, and no click target, since it is no word.
@@ -48,9 +50,10 @@ const Color _ocptDualMarkerColor = Colors.black38;
 /// The dialog a shot's scenario coverage is selected in: the sequence typeset on a simulated paper
 /// sheet, in Courier Prime at its true screenplay indents, every word clickable.
 ///
-/// On a phone the dialog fills the screen, the sheet drops its printed margins, every indent and
-/// box width is scaled by `OcptEditorPreviewLayout.compactLayoutScale` and a dual dialogue is
-/// stacked, as the breakdown script does.
+/// On a phone the dialog fills the screen, the sheet drops its printed margins, every indent from
+/// the action is scaled by `OcptEditorPreviewLayout.compactLayoutScale`, a box takes what is left
+/// of the line up to its printed width and a dual dialogue is stacked, as the breakdown script
+/// does.
 ///
 /// The right dock only ever *shows* what a shot covers (`OcptShotCoverageSummary`); the selecting
 /// happens here, where there is room to read the sequence and to click comfortably. The
@@ -329,9 +332,6 @@ class _OcptShotCoverageSheet extends StatelessWidget {
   /// Whether the sheet is laid out for a phone.
   final bool isPhone;
 
-  /// Get the multiplier every indent and box width is scaled by.
-  double get layoutScale => isPhone ? OcptEditorPreviewLayout.compactLayoutScale : 1;
-
   /// Class constructor
   const _OcptShotCoverageSheet({
     required this.layout,
@@ -342,6 +342,20 @@ class _OcptShotCoverageSheet extends StatelessWidget {
     required this.pendingAnchor,
     required this.onWordTapped,
   });
+
+  /// Get the distance from the sheet's left edge to where [element]'s text starts: the printed
+  /// page's own, or on a phone, where the margins are dropped, the reduced indent from the action.
+  double indentOf(FountainElementLayout element) {
+    if (!isPhone) {
+      return previewLayout.indentOf(element);
+    }
+    final fromAction = element.leftIndentColumns - previewLayout.metrics.action.leftIndentColumns;
+
+    return _ocptCompactSheetPadding +
+        math.max(0, fromAction) *
+            previewLayout.glyphWidth *
+            OcptEditorPreviewLayout.compactLayoutScale;
+  }
 
   /// Get the codes of the other shots covering part of the blocks at [indices], in shot order.
   List<String> otherCodesOf(Iterable<int> indices) => [
@@ -360,8 +374,8 @@ class _OcptShotCoverageSheet extends StatelessWidget {
       width: isPhone ? double.infinity : previewLayout.pageWidth,
       child: Padding(
         padding: EdgeInsets.only(
-          top: isPhone ? _ocptCompactSheetVerticalPadding : previewLayout.marginTop,
-          bottom: isPhone ? _ocptCompactSheetVerticalPadding : previewLayout.marginBottom,
+          top: isPhone ? _ocptCompactSheetPadding : previewLayout.marginTop,
+          bottom: isPhone ? _ocptCompactSheetPadding : previewLayout.marginBottom,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -541,9 +555,12 @@ class _OcptShotCoverageSheetBlock extends StatelessWidget {
       child: Align(
         alignment: Alignment.topLeft,
         child: Padding(
-          padding: EdgeInsets.only(left: previewLayout.indentOf(element) * sheet.layoutScale),
+          padding: EdgeInsets.only(
+            left: sheet.indentOf(element),
+            right: sheet.isPhone ? _ocptCompactSheetPadding : 0,
+          ),
           child: SizedBox(
-            width: previewLayout.widthOf(element) * sheet.layoutScale,
+            width: previewLayout.widthOf(element),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

@@ -456,9 +456,10 @@ Two columns of `shots` (schema v7, payload format 5) record what a recording wit
 ## The coverage dialog on a phone
 
 At a phone width the dialog is full screen (`Dialog.fullscreen` under a `SafeArea`) and sets the
-sheet as the breakdown script does: no printed margins, every indent and box width scaled by
-`OcptEditorPreviewLayout.compactLayoutScale`, a dual dialogue stacked, and the footer's counter on a
-line of its own above the two actions.
+sheet without its printed margins: every indent from the action is scaled by
+`OcptEditorPreviewLayout.compactLayoutScale`, a box keeps its printed width as far as the screen
+allows (so that a speech has room for more than 25 characters at 390 px), a dual dialogue is
+stacked, and the footer's counter is on a line of its own above the two actions.
 
 ## Dual dialogue in the coverage dialog
 
