@@ -144,6 +144,29 @@ OcptSceneRef _scene({required String id, required int position, required String 
       episodeNumber: null,
     );
 
+/// Type into the field [finder] finds, turn the screen from [from] px wide to [to], and tell
+/// that the field kept its focus and its state.
+Future<void> _expectTypingSurvives(
+  WidgetTester tester,
+  Finder finder, {
+  required double from,
+  required double to,
+}) async {
+  tester.view.physicalSize = Size(from, 4000);
+  await tester.pumpAndSettle();
+  await tester.enterText(finder, "12");
+  await tester.pump();
+  final editableFinder = find.descendant(of: finder, matching: find.byType(EditableText));
+  final state = tester.state(editableFinder);
+
+  tester.view.physicalSize = Size(to, 4000);
+  await tester.pumpAndSettle();
+
+  // The very same field, still focused: what it holds that was not reported yet is still there.
+  expect(tester.state(editableFinder), same(state));
+  expect(tester.widget<EditableText>(editableFinder).focusNode.hasFocus, isTrue);
+}
+
 /// Run the tests of [OcptElementSheet].
 void main() {
   /// Pumps the sheet over [element], returning the [Tr] its own context resolves.
@@ -211,6 +234,35 @@ void main() {
     await tester.pumpAndSettle();
 
     return Tr.of(tester.element(find.byType(OcptElementSheet)));
+  }
+
+  for (final (from, to) in [(390.0, 780.0), (780.0, 390.0)]) {
+    testWidgets("keeps what is being typed from $from px to $to px", (tester) async {
+      tester.view.physicalSize = Size(from, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final tr = await pumpSheet(tester);
+
+      // The header's name, its two shorter fields, then a field of a card.
+      for (final label in [
+        null,
+        tr.resourcesElementSubCategoryLabel,
+        tr.resourcesElementQuantityLabel,
+      ]) {
+        final field = label == null
+            ? find.widgetWithText(TextField, tr.resourcesElementNameHint)
+            : find.descendant(
+                of: find.widgetWithText(OcptResourcesSheetField, label.toUpperCase()),
+                matching: find.byType(TextField),
+              );
+        await _expectTypingSurvives(tester, field, from: from, to: to);
+      }
+      final card = find.descendant(
+        of: find.byType(OcptElementSheetSourcingCard),
+        matching: find.byType(TextField),
+      );
+      await _expectTypingSurvives(tester, card.first, from: from, to: to);
+    });
   }
 
   for (final textScale in [1.0, 1.3]) {

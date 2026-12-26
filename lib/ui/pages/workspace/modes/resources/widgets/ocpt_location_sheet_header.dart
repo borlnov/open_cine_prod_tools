@@ -84,18 +84,17 @@ class OcptLocationSheetHeader extends StatelessWidget {
       onChanged: onPermitStatusChanged,
     );
 
-    // A phone has no room for the name beside the permit's status.
-    if (ocptIsPhoneWidth(MediaQuery.sizeOf(context).width)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [name, const SizedBox(height: 8), badge],
-      );
-    }
+    // A phone has no room for the name beside the permit's status, which goes under it. The tree
+    // stays the same, so that the name keeps the focus when the phone is turned.
+    final isPhone = ocptIsPhoneWidth(MediaQuery.sizeOf(context).width);
 
-    return Row(
+    return Flex(
+      direction: isPhone ? Axis.vertical : Axis.horizontal,
+      mainAxisSize: isPhone ? MainAxisSize.min : MainAxisSize.max,
+      crossAxisAlignment: isPhone ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
-        Expanded(child: name),
-        const SizedBox(width: 12),
+        Flexible(flex: isPhone ? 0 : 1, fit: isPhone ? FlexFit.loose : FlexFit.tight, child: name),
+        SizedBox.square(dimension: isPhone ? 8 : 12),
         badge,
       ],
     );

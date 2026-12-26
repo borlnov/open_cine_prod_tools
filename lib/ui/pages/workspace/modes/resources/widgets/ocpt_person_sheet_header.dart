@@ -113,20 +113,22 @@ class OcptPersonSheetHeader extends StatelessWidget {
       ],
     );
 
-    // A phone has no room for the photo beside the fields.
-    if (ocptIsPhoneWidth(MediaQuery.sizeOf(context).width)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [avatar, const SizedBox(height: 16), fields],
-      );
-    }
+    // A phone has no room for the photo beside the fields, which go under it. The tree stays the
+    // same, so that the fields keep the focus and their text when the phone is turned.
+    final isPhone = ocptIsPhoneWidth(MediaQuery.sizeOf(context).width);
 
-    return Row(
+    return Flex(
+      direction: isPhone ? Axis.vertical : Axis.horizontal,
+      mainAxisSize: isPhone ? MainAxisSize.min : MainAxisSize.max,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         avatar,
-        const SizedBox(width: 16),
-        Expanded(child: fields),
+        const SizedBox.square(dimension: 16),
+        Flexible(
+          flex: isPhone ? 0 : 1,
+          fit: isPhone ? FlexFit.loose : FlexFit.tight,
+          child: fields,
+        ),
       ],
     );
   }

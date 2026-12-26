@@ -21,23 +21,26 @@ class OcptResourcesCardRow extends StatelessWidget {
   /// Class constructor
   const OcptResourcesCardRow({super.key, required this.children, this.flexes});
 
-  /// Build the cards as a [Row], or as a [Column] on a phone.
+  /// Build the cards as a [Flex]: a row, or a column on a phone.
+  ///
+  /// The tree is the same both ways, only its direction changing, so that a phone turned on its
+  /// side keeps what its cards hold: the focus, and what is typed but not yet submitted.
   @override
   Widget build(BuildContext context) {
-    if (ocptIsPhoneWidth(MediaQuery.sizeOf(context).width)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: _ocptCardGap,
-        children: children,
-      );
-    }
+    final isPhone = ocptIsPhoneWidth(MediaQuery.sizeOf(context).width);
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Flex(
+      direction: isPhone ? Axis.vertical : Axis.horizontal,
+      mainAxisSize: isPhone ? MainAxisSize.min : MainAxisSize.max,
+      crossAxisAlignment: isPhone ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
       spacing: _ocptCardGap,
       children: [
         for (final (index, child) in children.indexed)
-          Expanded(flex: flexes?[index] ?? 1, child: child),
+          Flexible(
+            flex: isPhone ? 0 : flexes?[index] ?? 1,
+            fit: isPhone ? FlexFit.loose : FlexFit.tight,
+            child: child,
+          ),
       ],
     );
   }

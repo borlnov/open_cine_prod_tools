@@ -94,19 +94,22 @@ class OcptElementSheetHeader extends StatelessWidget {
       onCategoryChanged: onCategoryChanged,
     );
 
-    if (ocptIsPhoneWidth(MediaQuery.sizeOf(context).width)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [photo, const SizedBox(height: 16), fields],
-      );
-    }
+    // A phone has no room for the photo beside the fields, which go under it. The tree stays the
+    // same, so that the fields keep the focus and their text when the phone is turned.
+    final isPhone = ocptIsPhoneWidth(MediaQuery.sizeOf(context).width);
 
-    return Row(
+    return Flex(
+      direction: isPhone ? Axis.vertical : Axis.horizontal,
+      mainAxisSize: isPhone ? MainAxisSize.min : MainAxisSize.max,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         photo,
-        const SizedBox(width: 16),
-        Expanded(child: fields),
+        const SizedBox.square(dimension: 16),
+        Flexible(
+          flex: isPhone ? 0 : 1,
+          fit: isPhone ? FlexFit.loose : FlexFit.tight,
+          child: fields,
+        ),
       ],
     );
   }
@@ -135,7 +138,7 @@ class _PhotoPlaceholder extends StatelessWidget {
 }
 
 /// The header's own rows of fields, beside the photo slot, or under it on a phone.
-class _Fields extends StatelessWidget {
+class _Fields extends StatefulWidget {
   /// The element the rows show.
   final OcptElement element;
 
@@ -156,6 +159,34 @@ class _Fields extends StatelessWidget {
     required this.onCategoryChanged,
   });
 
+  /// Create the state holding the keys of the typed fields.
+  @override
+  State<_Fields> createState() => _FieldsState();
+
+  /// Get the `onChanged` [field] is given: the one reporting to [onFieldChanged], or null while the
+  /// sheet may not be written to, which is what makes the field read its value out instead.
+  ValueChanged<String>? _onChangedOf(OcptElementField field) {
+    final onFieldChanged = this.onFieldChanged;
+    if (onFieldChanged == null) {
+      return null;
+    }
+
+    return (value) => onFieldChanged(field, value);
+  }
+}
+
+/// The state of [_Fields]: the keys that let a typed field move from one line to another, when a
+/// phone is turned, without losing its focus and its text.
+class _FieldsState extends State<_Fields> {
+  /// The key of the name field.
+  final GlobalKey _nameKey = GlobalKey();
+
+  /// The key of the sub-category field.
+  final GlobalKey _subCategoryKey = GlobalKey();
+
+  /// The key of the quantity field.
+  final GlobalKey _quantityKey = GlobalKey();
+
   /// Build the fields as a [Column].
   @override
   Widget build(BuildContext context) {
@@ -165,33 +196,42 @@ class _Fields extends StatelessWidget {
 
     final code = SizedBox(
       width: _codeFieldWidth,
-      child: OcptResourcesCodeReadOut(label: tr.resourcesElementCodeLabel, code: element.code),
+      child: OcptResourcesCodeReadOut(
+        label: tr.resourcesElementCodeLabel,
+        code: widget.element.code,
+      ),
     );
     final name = OcptResourcesSheetField(
-      ownerId: element.id,
+      key: _nameKey,
+      ownerId: widget.element.id,
       label: "",
-      value: fieldValueOf(OcptElementField.name),
+      value: widget.fieldValueOf(OcptElementField.name),
       hintText: tr.resourcesElementNameHint,
       textStyle: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-      onChanged: _onChangedOf(OcptElementField.name),
+      onChanged: widget._onChangedOf(OcptElementField.name),
     );
     final badge = Padding(
       padding: const EdgeInsets.only(bottom: _trackingBadgeBottomInset),
-      child: _TrackingBadge(element: element),
+      child: _TrackingBadge(element: widget.element),
     );
-    final category = _CategoryPicker(element: element, onCategoryChanged: onCategoryChanged);
+    final category = _CategoryPicker(
+      element: widget.element,
+      onCategoryChanged: widget.onCategoryChanged,
+    );
     final subCategory = _OcptElementSheetHeaderField(
-      fields: this,
+      key: _subCategoryKey,
+      fields: widget,
       field: OcptElementField.subCategory,
       label: tr.resourcesElementSubCategoryLabel,
     );
     final quantity = OcptResourcesSheetField(
-      ownerId: element.id,
+      key: _quantityKey,
+      ownerId: widget.element.id,
       label: tr.resourcesElementQuantityLabel,
-      value: fieldValueOf(OcptElementField.quantity),
+      value: widget.fieldValueOf(OcptElementField.quantity),
       inputFormatters: ocptDecimalInputFormatters,
       keyboardType: ocptDecimalKeyboardType,
-      onChanged: _onChangedOf(OcptElementField.quantity),
+      onChanged: widget._onChangedOf(OcptElementField.quantity),
     );
 
     return Column(
@@ -242,17 +282,6 @@ class _Fields extends StatelessWidget {
       ],
     );
   }
-
-  /// Get the `onChanged` [field] is given: the one reporting to [onFieldChanged], or null while the
-  /// sheet may not be written to, which is what makes the field read its value out instead.
-  ValueChanged<String>? _onChangedOf(OcptElementField field) {
-    final onFieldChanged = this.onFieldChanged;
-    if (onFieldChanged == null) {
-      return null;
-    }
-
-    return (value) => onFieldChanged(field, value);
-  }
 }
 
 /// One text field of the header, labelled `label` and writing `field`.
@@ -268,6 +297,7 @@ class _OcptElementSheetHeaderField extends StatelessWidget {
 
   /// Class constructor
   const _OcptElementSheetHeaderField({
+    super.key,
     required this.fields,
     required this.field,
     required this.label,

@@ -170,6 +170,29 @@ OcptLocationAvailability _availability({
 );
 
 /// Run the tests of [OcptLocationSheet].
+/// Type into the field [finder] finds, turn the screen from [from] px wide to [to], and tell
+/// that the field kept its focus and its state.
+Future<void> _expectTypingSurvives(
+  WidgetTester tester,
+  Finder finder, {
+  required double from,
+  required double to,
+}) async {
+  tester.view.physicalSize = Size(from, 4000);
+  await tester.pumpAndSettle();
+  await tester.enterText(finder, "12");
+  await tester.pump();
+  final editableFinder = find.descendant(of: finder, matching: find.byType(EditableText));
+  final state = tester.state(editableFinder);
+
+  tester.view.physicalSize = Size(to, 4000);
+  await tester.pumpAndSettle();
+
+  // The very same field, still focused: what it holds that was not reported yet is still there.
+  expect(tester.state(editableFinder), same(state));
+  expect(tester.widget<EditableText>(editableFinder).focusNode.hasFocus, isTrue);
+}
+
 void main() {
   /// The values the pumped sheet answers `fieldValueOf` with, and the edits it records.
   late Map<OcptLocationField, String> fieldValues;
@@ -313,6 +336,23 @@ void main() {
       tester.getRect(find.byType(OcptLocationSheetAddressCard)).top,
     );
   });
+
+  for (final (from, to) in [(390.0, 780.0), (780.0, 390.0)]) {
+    testWidgets("keeps what is being typed from $from px to $to px", (tester) async {
+      tester.view.physicalSize = Size(from, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpSheet(tester, location: _location());
+
+      // The name in the header, then a field of the first card.
+      await _expectTypingSurvives(tester, find.byType(TextField).first, from: from, to: to);
+      final address = find.descendant(
+        of: find.byType(OcptLocationSheetAddressCard),
+        matching: find.byType(TextField),
+      );
+      await _expectTypingSurvives(tester, address.first, from: from, to: to);
+    });
+  }
 
   testWidgets("the header reads the location's name and its permit status", (tester) async {
     fieldValues[OcptLocationField.name] = "La maison des Pains";

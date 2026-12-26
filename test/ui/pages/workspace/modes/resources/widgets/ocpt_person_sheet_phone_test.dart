@@ -66,6 +66,29 @@ Future<void> _pumpSheet(WidgetTester tester, {required double width, double text
   await tester.pumpAndSettle();
 }
 
+/// Type into the field [finder] finds, turn the screen from [from] px wide to [to], and tell
+/// that the field kept its focus and its state.
+Future<void> _expectTypingSurvives(
+  WidgetTester tester,
+  Finder finder, {
+  required double from,
+  required double to,
+}) async {
+  tester.view.physicalSize = Size(from, 4000);
+  await tester.pumpAndSettle();
+  await tester.enterText(finder, "12");
+  await tester.pump();
+  final editableFinder = find.descendant(of: finder, matching: find.byType(EditableText));
+  final state = tester.state(editableFinder);
+
+  tester.view.physicalSize = Size(to, 4000);
+  await tester.pumpAndSettle();
+
+  // The very same field, still focused: what it holds that was not reported yet is still there.
+  expect(tester.state(editableFinder), same(state));
+  expect(tester.widget<EditableText>(editableFinder).focusNode.hasFocus, isTrue);
+}
+
 /// Run the tests of the person sheet on a phone.
 void main() {
   setUpAll(() async {
@@ -117,4 +140,19 @@ void main() {
       tester.getRect(find.byType(OcptPersonSheetMealsHealthCard)).top,
     );
   });
+
+  for (final (from, to) in [(390.0, 780.0), (780.0, 390.0)]) {
+    testWidgets("keeps what is being typed from $from px to $to px", (tester) async {
+      await _pumpSheet(tester, width: from);
+      final tr = Tr.of(tester.element(find.byType(OcptPersonSheetLogisticsCard)));
+      final chip = find.widgetWithText(ActionChip, "+");
+      await tester.tap(chip.first);
+      await tester.pumpAndSettle();
+      final skill = find.widgetWithText(TextField, tr.resourcesAddSkillHint);
+
+      await _expectTypingSurvives(tester, skill, from: from, to: to);
+      expect(tester.widget<TextField>(skill).controller!.text, "12");
+      await _expectTypingSurvives(tester, find.byType(TextField).first, from: from, to: to);
+    });
+  }
 }
