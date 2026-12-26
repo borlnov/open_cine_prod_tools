@@ -80,14 +80,15 @@ class _OcptPopupSheetState extends State<OcptPopupSheet> {
   /// Build the sheet, and in an overlay its scrim and its back.
   @override
   Widget build(BuildContext context) {
+    if (!widget.isOverlay) {
+      return Builder(builder: _buildAnchored);
+    }
+
     // Read from the view: a `Scaffold` above hides the keyboard from what an overlay inherits.
     final content = MediaQuery.fromView(
       view: View.of(context),
       child: Builder(builder: _buildAnchored),
     );
-    if (!widget.isOverlay) {
-      return content;
-    }
 
     return PopScope(
       canPop: false,
