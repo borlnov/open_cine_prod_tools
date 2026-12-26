@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_storyboard_aspect_ratio.d
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_missing_image.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_picture.dart';
 
 /// The strip of the storyboard panels of a shot, in their order: the frame of the shot each, with
@@ -56,7 +57,7 @@ class OcptOnSetStoryboardStrip extends StatelessWidget {
             child: OcptStoryboardPicture(
               panel: panels[index],
               aspectRatio: aspectRatio,
-              fallbackBuilder: (context) => const ColoredBox(color: Colors.black26),
+              fallbackBuilder: (context) => const OcptStoryboardMissingImage(),
             ),
           ),
         ),

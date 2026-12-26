@@ -22782,6 +22782,13 @@
     "type": "text",
     "placeholders": {}
   },
+  "storyboardImageMissing": "Image not on this device",
+  "@storyboardImageMissing": {
+    "description": "Shown full screen in place of a storyboard image whose file is not on this device",
+    "context": "Storyboard read in full",
+    "type": "text",
+    "placeholders": {}
+  },
   "storyboardPagerPrevious": "Previous image",
   "@storyboardPagerPrevious": {
     "description": "Tooltip of the button going back to the image before, in the full screen storyboard",

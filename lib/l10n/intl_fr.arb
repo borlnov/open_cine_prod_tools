@@ -3035,6 +3035,7 @@
   "onSetShotSheetWithoutSound": "Sans son",
   "onSetShotSheetNote": "Note",
   "onSetShotSheetStoryboard": "Storyboard",
+  "storyboardImageMissing": "Image absente de cet appareil",
   "storyboardPagerPrevious": "Image précédente",
   "storyboardPagerNext": "Image suivante",
   "onSetShotSheetCharacters": "Personnages",

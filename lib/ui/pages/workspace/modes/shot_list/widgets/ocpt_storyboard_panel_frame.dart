@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_annotation_overlay.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_referenced_image.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_missing_image.dart';
 
 /// One imported frame of a shot's storyboard: its image (or the placeholder, at the same aspect
 /// ratio, while the file is missing), the `rank/total` badge, its free comment and its ratio label
@@ -139,14 +140,7 @@ class OcptStoryboardPanelFrame extends StatelessWidget {
               children: [
                 OcptReferencedImage(
                   path: panel.imagePath,
-                  fallbackBuilder: (context) => Container(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    alignment: Alignment.center,
-                    child: Icon(
-                      Icons.image_not_supported_outlined,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+                  fallbackBuilder: (context) => const OcptStoryboardMissingImage(),
                 ),
                 Positioned.fill(
                   child: OcptStoryboardAnnotationOverlay(

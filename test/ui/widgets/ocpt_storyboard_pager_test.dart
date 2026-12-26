@@ -292,4 +292,12 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets("a picture whose file is not there says so", (tester) async {
+    await _mount(tester, [_page(0)], <int>[]);
+
+    expect(find.byIcon(Icons.image_not_supported_outlined), findsOneWidget);
+    expect(find.text("Image not on this device"), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_new_shot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_check_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
@@ -75,11 +76,16 @@ Future<void> _mount(WidgetTester tester, Widget child) async {
 }
 
 /// Build a shot sheet over [shot], every write reporting to [log] unless [isReadOnly].
-Widget _sheet(OcptShot shot, List<String> log, {bool isReadOnly = false}) => OcptOnSetShotSheet(
+Widget _sheet(
+  OcptShot shot,
+  List<String> log, {
+  bool isReadOnly = false,
+  OcptStoryboardPanel? panel,
+}) => OcptOnSetShotSheet(
   shot: shot,
   title: "Shot 1/1",
   characters: const [(roleId: "role-anna", name: "ANNA"), (roleId: "role-bob", name: "BOB")],
-  storyboardPanel: null,
+  storyboardPanel: panel,
   storyboardAspectRatio: 16 / 9,
   onFieldChanged: isReadOnly ? null : (field, value) => log.add("${field.name}=$value"),
   onMosToggled: isReadOnly ? null : () => log.add("mos"),
@@ -91,6 +97,27 @@ Widget _sheet(OcptShot shot, List<String> log, {bool isReadOnly = false}) => Ocp
 
 /// Run the widget tests of the sheets of the shot added on set and of the shot.
 void main() {
+  testWidgets("a storyboard image whose file is not there is told by its icon", (tester) async {
+    await _mount(
+      tester,
+      _sheet(
+        _shot(),
+        <String>[],
+        panel: const OcptStoryboardPanel(
+          id: "panel",
+          shotId: "shot",
+          sortKey: "a",
+          imageAssetId: "asset",
+          imagePath: "/missing/panel.png",
+          comment: "",
+          annotations: [],
+        ),
+      ),
+    );
+
+    expect(find.byIcon(Icons.image_not_supported_outlined), findsOneWidget);
+  });
+
   testWidgets("the sound switch is on for a shot with sound and off for a shot planned without", (
     tester,
   ) async {

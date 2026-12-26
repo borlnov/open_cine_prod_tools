@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_footer.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_missing_image.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_picture.dart';
 
 /// The sheet of a shot of the day: its fields, editable from the set, whether the shot was planned
@@ -347,7 +348,7 @@ class _OcptOnSetShotSheetStoryboard extends StatelessWidget {
                 child: OcptStoryboardPicture(
                   panel: panel,
                   aspectRatio: aspectRatio,
-                  fallbackBuilder: (context) => const SizedBox.shrink(),
+                  fallbackBuilder: (context) => const OcptStoryboardMissingImage(),
                 ),
               ),
             ),

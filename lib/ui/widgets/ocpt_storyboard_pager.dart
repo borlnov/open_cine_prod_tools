@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_page.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_missing_image.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_picture.dart';
 
 /// How long a chevron takes to bring the neighbouring page.
@@ -280,7 +281,7 @@ class _OcptStoryboardPagerPageState extends State<_OcptStoryboardPagerPage> {
         panel: widget.page.panel,
         aspectRatio: widget.page.aspectRatio,
         isWhole: true,
-        fallbackBuilder: (context) => const _OcptStoryboardPagerMissingImage(),
+        fallbackBuilder: (context) => const OcptStoryboardMissingImage(isDescribed: true),
       ),
     ),
   );
@@ -293,23 +294,5 @@ class _OcptStoryboardPagerPageState extends State<_OcptStoryboardPagerPage> {
   void dispose() {
     _transformation.dispose();
     super.dispose();
-  }
-}
-
-/// The filled frame standing for an image whose file is missing, so that its marks keep a ground.
-class _OcptStoryboardPagerMissingImage extends StatelessWidget {
-  /// Class constructor
-  const _OcptStoryboardPagerMissingImage();
-
-  /// Build the frame as a filled [Container] around an icon.
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Container(
-      color: colorScheme.surfaceContainerHighest,
-      alignment: Alignment.center,
-      child: Icon(Icons.image_not_supported_outlined, color: colorScheme.onSurfaceVariant),
-    );
   }
 }
