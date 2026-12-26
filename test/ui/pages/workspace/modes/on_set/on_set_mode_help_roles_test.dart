@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_help_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bottom_bar.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_floor_plan.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_row_frame.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_storyboard_strip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_verdict_button.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_dialog.dart';
 
@@ -86,6 +88,8 @@ void main() {
           final shotIds = await harness.seedShots(2);
           final dayId = await harness.seedDayWithShots(_day, shotIds);
           await harness.designate(dayId, shotIds.first);
+          await harness.seedPanel(shotIds.first);
+          await harness.seedFloorPlan(shotIds.first);
           await harness.mount(tester, size: size);
           final tr = harness.trOf(tester);
           final isWide = size.width > 1000;
@@ -95,7 +99,13 @@ void main() {
               tr.onSetPrepSegmentPrepare,
             ),
           };
-          final expected = sentences.containsKey(role)
+          // What the mounted mode itself shows the role.
+          final shows = find.byType(OcptOnSetStoryboardStrip).evaluate().isNotEmpty;
+          expect(find.byType(OcptOnSetFloorPlan).evaluate().isNotEmpty, shows);
+          // The director of photography is shown them too, which page 1 of the help of the roles
+          // that judge a take does not tell.
+          expect(shows, sentences.containsKey(role) || role == OcptOnSetRole.cinematographer);
+          final expected = shows && role != OcptOnSetRole.cinematographer
               ? (isWide ? tr.onSetHelpShotPicturesWide : sentences[role])
               : null;
 
