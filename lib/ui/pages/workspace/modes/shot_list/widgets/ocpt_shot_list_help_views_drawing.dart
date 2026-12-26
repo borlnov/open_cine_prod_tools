@@ -22,23 +22,27 @@ class OcptShotListHelpViewsDrawing extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        OcptViewSwitch<OcptShotListCentreView>(
-          value: OcptShotListCentreView.board,
-          onChanged: (_) {},
-          segments: [
-            OcptViewSwitchSegment(
-              value: OcptShotListCentreView.table,
-              label: tr.shotListBoardTableSegmentLabel,
-            ),
-            OcptViewSwitchSegment(
-              value: OcptShotListCentreView.board,
-              label: tr.shotListBoardBoardSegmentLabel,
-            ),
-            OcptViewSwitchSegment(
-              value: OcptShotListCentreView.floorPlans,
-              label: tr.shotListFloorPlanSegmentLabel,
-            ),
-          ],
+        // The segments cannot wrap: they are scaled down where a phone is too narrow for them.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: OcptViewSwitch<OcptShotListCentreView>(
+            value: OcptShotListCentreView.board,
+            onChanged: (_) {},
+            segments: [
+              OcptViewSwitchSegment(
+                value: OcptShotListCentreView.table,
+                label: tr.shotListBoardTableSegmentLabel,
+              ),
+              OcptViewSwitchSegment(
+                value: OcptShotListCentreView.board,
+                label: tr.shotListBoardBoardSegmentLabel,
+              ),
+              OcptViewSwitchSegment(
+                value: OcptShotListCentreView.floorPlans,
+                label: tr.shotListFloorPlanSegmentLabel,
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 10),
         const Row(

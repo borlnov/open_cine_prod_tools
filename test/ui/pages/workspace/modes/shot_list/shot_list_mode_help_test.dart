@@ -11,16 +11,17 @@ import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/models/ocpt_conflict_go_to_request.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_object_place.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_compact_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_coverage_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_inspector_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_floor_plan_centre.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_help_pages.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_table.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_compact_board.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_shot_leader_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_dialog.dart';
 
@@ -391,7 +392,7 @@ void main() {
   });
 
   group('the pages follow a window resized with the help open', () {
-    testWidgets('a wide window narrowed has three pages and the compact words', (tester) async {
+    testWidgets('a wide window narrowed keeps four pages, with the compact words', (tester) async {
       await harness.seedShots(1);
       await harness.mount(tester);
       final tr = harness.trOf(tester);
@@ -425,10 +426,19 @@ void main() {
         ),
         findsOneWidget,
       );
-      for (var turn = 0; turn < 2; turn++) {
+      for (var turn = 0; turn < 3; turn++) {
         await tester.tap(find.text(tr.modeHelpNextAction));
         await tester.pumpAndSettle();
       }
+      expect(
+        find.text(
+          tr.shotListHelpViewsCompactBody(
+            tr.shotListBoardBoardSegmentLabel,
+            tr.shotListFloorPlanSegmentLabel,
+          ),
+        ),
+        findsOneWidget,
+      );
       expect(find.text(tr.modeHelpDoneAction), findsOneWidget);
     });
   });
@@ -447,7 +457,7 @@ void main() {
       expect(find.byType(OcptShotListFloorPlanCentre), findsWidgets);
     });
 
-    testWidgets('a compact window offers both too, and its help has three pages', (tester) async {
+    testWidgets('a compact window reads both too, and its help has four pages', (tester) async {
       await harness.seedShots(1);
       await harness.mount(tester, size: _compact);
       final tr = harness.trOf(tester);
@@ -456,10 +466,21 @@ void main() {
       expect(find.text(tr.shotListFloorPlanSegmentLabel), findsOneWidget);
       expect(find.byType(OcptShotListTable), findsOneWidget);
       final context = tester.element(find.byType(OcptShotListTable));
-      expect(ocptShotListHelpPagesOf(context), hasLength(3));
+      final pages = ocptShotListHelpPagesOf(context);
+      expect(pages, hasLength(4));
+      expect(
+        pages.last.body,
+        tr.shotListHelpViewsCompactBody(
+          tr.shotListBoardBoardSegmentLabel,
+          tr.shotListFloorPlanSegmentLabel,
+        ),
+      );
 
-      await harness.mount(tester);
-      expect(ocptShotListHelpPagesOf(tester.element(find.byType(OcptShotListTable))), hasLength(4));
+      await harness.switchView(tester, tr.shotListBoardBoardSegmentLabel);
+      expect(find.byType(OcptStoryboardCompactBoard), findsOneWidget);
+
+      await harness.switchView(tester, tr.shotListFloorPlanSegmentLabel);
+      expect(find.byType(OcptFloorPlanCompactView), findsOneWidget);
     });
   });
 
@@ -480,7 +501,6 @@ void main() {
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
-          final isCompact = ocptIsCompactWidth(entry.value.width);
           await tester.pumpWidget(
             MaterialApp(
               theme: ocpt_theme.ocptTheme.darkThemeData,
@@ -507,7 +527,7 @@ void main() {
           await tester.tap(find.text('open'));
           await tester.pumpAndSettle();
           final tr = Tr.of(tester.element(find.byType(OcptModeHelpDialog)));
-          final pageCount = isCompact ? 3 : 4;
+          const pageCount = 4;
 
           for (var page = 0; page < pageCount; page++) {
             expect(tester.takeException(), isNull);

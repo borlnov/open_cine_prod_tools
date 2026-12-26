@@ -76,6 +76,43 @@ void main() {
     }
   });
 
+  group('the pictures of the shot', () {
+    for (final size in const [Size(390, 844), Size(1400, 900)]) {
+      for (final role in OcptOnSetRole.values) {
+        testWidgets('${role.name} at ${size.width}: page 1 says where the panels are', (
+          tester,
+        ) async {
+          await harness.propertiesManager.onSetRole.store(role);
+          final shotIds = await harness.seedShots(2);
+          final dayId = await harness.seedDayWithShots(_day, shotIds);
+          await harness.designate(dayId, shotIds.first);
+          await harness.mount(tester, size: size);
+          final tr = harness.trOf(tester);
+          final isWide = size.width > 1000;
+          final sentences = {
+            OcptOnSetRole.director: tr.onSetHelpShotPicturesDirector,
+            OcptOnSetRole.setAndProps: tr.onSetHelpShotPicturesSetAndProps(
+              tr.onSetPrepSegmentPrepare,
+            ),
+          };
+          final expected = sentences.containsKey(role)
+              ? (isWide ? tr.onSetHelpShotPicturesWide : sentences[role])
+              : null;
+
+          await openHelp(tester);
+
+          for (final sentence in [...sentences.values, tr.onSetHelpShotPicturesWide]) {
+            expect(
+              find.descendant(of: dialog, matching: find.textContaining(sentence)),
+              sentence == expected ? findsOneWidget : findsNothing,
+            );
+          }
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  });
+
   group('the pages follow the role', () {
     for (final role in OcptOnSetRole.values) {
       testWidgets('${role.name}: the take page and the bar page match the screen', (tester) async {
