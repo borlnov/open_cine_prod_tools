@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_email_format.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/types/ocpt_person_editable_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_sheet_avatar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_sheet_date_field.dart';
@@ -61,65 +62,72 @@ class OcptPersonSheetHeader extends StatelessWidget {
     required this.onBirthDateChanged,
   });
 
-  /// Build the person sheet header as a [Row].
+  /// Build the person sheet header, the photo beside the fields, or above them on a phone.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tr = Tr.of(context);
     final age = person.age;
 
-    return Row(
+    final avatar = OcptPersonSheetAvatar(
+      person: person,
+      onColorChanged: onColorChanged,
+      onPhotoPickRequested: onPhotoPickRequested,
+      onPhotoCleared: onPhotoCleared,
+    );
+    final fields = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        OcptPersonSheetAvatar(
-          person: person,
-          onColorChanged: onColorChanged,
-          onPhotoPickRequested: onPhotoPickRequested,
-          onPhotoCleared: onPhotoCleared,
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: OcptResourcesSheetField(
-                      ownerId: person.id,
-                      label: "",
-                      value: fieldValueOf(OcptPersonField.firstName),
-                      hintText: tr.resourcesFirstNameHint,
-                      textStyle: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                      onChanged: _onFieldChangedOrNull(OcptPersonField.firstName),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OcptResourcesSheetField(
-                      ownerId: person.id,
-                      label: "",
-                      value: fieldValueOf(OcptPersonField.lastName),
-                      hintText: tr.resourcesLastNameHint,
-                      textStyle: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                      onChanged: _onFieldChangedOrNull(OcptPersonField.lastName),
-                    ),
-                  ),
-                  if (person.isMinor == true && age != null) ...[
-                    const SizedBox(width: 8),
-                    _MinorBadge(age: age),
-                  ],
-                ],
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: OcptResourcesSheetField(
+                ownerId: person.id,
+                label: "",
+                value: fieldValueOf(OcptPersonField.firstName),
+                hintText: tr.resourcesFirstNameHint,
+                textStyle: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                onChanged: _onFieldChangedOrNull(OcptPersonField.firstName),
               ),
-              const SizedBox(height: 14),
-              _ContactGrid(header: this),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OcptResourcesSheetField(
+                ownerId: person.id,
+                label: "",
+                value: fieldValueOf(OcptPersonField.lastName),
+                hintText: tr.resourcesLastNameHint,
+                textStyle: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                onChanged: _onFieldChangedOrNull(OcptPersonField.lastName),
+              ),
+            ),
+            if (person.isMinor == true && age != null) ...[
+              const SizedBox(width: 8),
+              _MinorBadge(age: age),
             ],
-          ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        _ContactGrid(header: this),
+      ],
+    );
+
+    // A phone has no room for the photo beside the fields, which go under it. The tree stays the
+    // same, so that the fields keep the focus and their text when the phone is turned.
+    final isPhone = ocptIsPhoneWidth(MediaQuery.sizeOf(context).width);
+
+    return Flex(
+      direction: isPhone ? Axis.vertical : Axis.horizontal,
+      mainAxisSize: isPhone ? MainAxisSize.min : MainAxisSize.max,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        avatar,
+        const SizedBox.square(dimension: 16),
+        Flexible(
+          flex: isPhone ? 0 : 1,
+          fit: isPhone ? FlexFit.loose : FlexFit.tight,
+          child: fields,
         ),
       ],
     );

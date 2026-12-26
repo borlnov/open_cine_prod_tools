@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_budget_needs_resources_ba
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_totals.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_resource_group_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_tax_basis.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_add_button_clearance.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_detail_badge.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_empty_mode.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
@@ -100,6 +101,10 @@ class OcptBudgetDashboard extends StatelessWidget {
   /// `Flux de trésorerie` page — the statement is what answers a cash question.
   final VoidCallback onCashAlertActionRequested;
 
+  /// Whether the workspace draws its floating add button over the page, which then leaves room
+  /// under it on a phone.
+  final bool hasAddButton;
+
   /// Class constructor
   const OcptBudgetDashboard({
     super.key,
@@ -115,6 +120,7 @@ class OcptBudgetDashboard extends StatelessWidget {
     required this.resources,
     required this.onAccountOpened,
     required this.onCashAlertActionRequested,
+    this.hasAddButton = true,
   });
 
   /// Build the budget dashboard as a [ListView].
@@ -182,6 +188,9 @@ class OcptBudgetDashboard extends StatelessWidget {
     }
 
     return ListView(
+      padding: EdgeInsets.only(
+        bottom: ocptBudgetAddButtonClearanceOf(context, isButtonShown: hasAddButton),
+      ),
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),

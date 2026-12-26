@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// A row taller than the viewport counts as in view as soon as it fills it.
 double? ocptRevealOffsetFor(RenderObject target, ScrollPosition position) {
-  final viewport = RenderAbstractViewport.maybeOf(target);
+  final viewport = _viewportOf(target, position);
   if (viewport == null) {
     return null;
   }
@@ -30,6 +30,33 @@ double? ocptRevealOffsetFor(RenderObject target, ScrollPosition position) {
   final clamped = centred.clamp(position.minScrollExtent, position.maxScrollExtent);
 
   return clamped == pixels ? null : clamped;
+}
+
+/// Get the viewport [position] scrolls around [target], or null when there is none.
+///
+/// A row may sit in a viewport of its own, such as a table scrolling sideways inside a list, so
+/// this is the outermost viewport under the scrollable of [position], not the nearest one.
+RenderAbstractViewport? _viewportOf(RenderObject target, ScrollPosition position) {
+  final scrollable = position.context.storageContext.findRenderObject();
+  var viewport = RenderAbstractViewport.maybeOf(target);
+  var outer = RenderAbstractViewport.maybeOf(viewport?.parent);
+  while (outer != null && _isUnder(outer, scrollable)) {
+    viewport = outer;
+    outer = RenderAbstractViewport.maybeOf(outer.parent);
+  }
+
+  return viewport;
+}
+
+/// Tell whether [object] sits below [ancestor] in the render tree.
+bool _isUnder(RenderObject object, RenderObject? ancestor) {
+  for (var parent = object.parent; parent != null; parent = parent.parent) {
+    if (identical(parent, ancestor)) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 /// Find the [nth] lazy sliver below [root], in tree order, or null when there are fewer.

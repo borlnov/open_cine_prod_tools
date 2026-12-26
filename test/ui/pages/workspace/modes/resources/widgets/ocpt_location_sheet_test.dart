@@ -21,6 +21,8 @@ import 'package:open_cine_prod_tools/types/ocpt_location_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_permit_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_set_editable_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_location_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_location_sheet_address_card.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_location_sheet_permit_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_sheet_date_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_color_swatches.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_time_window_control.dart';
@@ -283,6 +285,34 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  for (final textScale in [1.0, 1.3]) {
+    testWidgets("stacks its cards on a phone, at text scale $textScale", (tester) async {
+      tester.view.physicalSize = const Size(390, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpSheet(tester, location: _location());
+
+      final address = tester.getRect(find.byType(OcptLocationSheetAddressCard));
+      final permit = tester.getRect(find.byType(OcptLocationSheetPermitCard));
+      expect(permit.top, greaterThan(address.bottom));
+      expect(permit.width, address.width);
+    });
+  }
+
+  testWidgets("keeps its cards side by side on a tablet", (tester) async {
+    tester.view.physicalSize = const Size(700, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpSheet(tester, location: _location());
+
+    expect(
+      tester.getRect(find.byType(OcptLocationSheetPermitCard)).top,
+      tester.getRect(find.byType(OcptLocationSheetAddressCard)).top,
+    );
+  });
 
   testWidgets("the header reads the location's name and its permit status", (tester) async {
     fieldValues[OcptLocationField.name] = "La maison des Pains";

@@ -215,7 +215,7 @@ void main() {
             .valueOrFail;
         await harness.mount(tester, size: Size(size.width, 1400));
         final tr = harness.trOf(tester);
-        // The time of the row: on a phone the title has no room left.
+        // The time of the row, which every block has.
         final block = harness.inTimetable('→');
         expect(find.byType(OcptScheduleInspector), findsNothing);
 

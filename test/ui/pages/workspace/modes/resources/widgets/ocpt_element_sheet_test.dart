@@ -22,6 +22,9 @@ import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_header.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_sourcing_card.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_tracking_card.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_photo_slot.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_field.dart';
 
 /// Wraps [child] with the localization delegates so [Tr.of] lookups resolve, inside a centre-sized
@@ -141,6 +144,29 @@ OcptSceneRef _scene({required String id, required int position, required String 
       episodeNumber: null,
     );
 
+/// Type into the field [finder] finds, turn the screen from [from] px wide to [to], and tell
+/// that the field kept its focus and its state.
+Future<void> _expectTypingSurvives(
+  WidgetTester tester,
+  Finder finder, {
+  required double from,
+  required double to,
+}) async {
+  tester.view.physicalSize = Size(from, 4000);
+  await tester.pumpAndSettle();
+  await tester.enterText(finder, "12");
+  await tester.pump();
+  final editableFinder = find.descendant(of: finder, matching: find.byType(EditableText));
+  final state = tester.state(editableFinder);
+
+  tester.view.physicalSize = Size(to, 4000);
+  await tester.pumpAndSettle();
+
+  // The very same field, still focused: what it holds that was not reported yet is still there.
+  expect(tester.state(editableFinder), same(state));
+  expect(tester.widget<EditableText>(editableFinder).focusNode.hasFocus, isTrue);
+}
+
 /// Run the tests of [OcptElementSheet].
 void main() {
   /// Pumps the sheet over [element], returning the [Tr] its own context resolves.
@@ -209,6 +235,69 @@ void main() {
 
     return Tr.of(tester.element(find.byType(OcptElementSheet)));
   }
+
+  for (final (from, to) in [(390.0, 780.0), (780.0, 390.0)]) {
+    testWidgets("keeps what is being typed from $from px to $to px", (tester) async {
+      tester.view.physicalSize = Size(from, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final tr = await pumpSheet(tester);
+
+      // The header's name, its two shorter fields, then a field of a card.
+      for (final label in [
+        null,
+        tr.resourcesElementSubCategoryLabel,
+        tr.resourcesElementQuantityLabel,
+      ]) {
+        final field = label == null
+            ? find.widgetWithText(TextField, tr.resourcesElementNameHint)
+            : find.descendant(
+                of: find.widgetWithText(OcptResourcesSheetField, label.toUpperCase()),
+                matching: find.byType(TextField),
+              );
+        await _expectTypingSurvives(tester, field, from: from, to: to);
+      }
+      final card = find.descendant(
+        of: find.byType(OcptElementSheetSourcingCard),
+        matching: find.byType(TextField),
+      );
+      await _expectTypingSurvives(tester, card.first, from: from, to: to);
+    });
+  }
+
+  for (final textScale in [1.0, 1.3]) {
+    testWidgets("stacks photo and cards on a phone, at text scale $textScale", (tester) async {
+      tester.view.physicalSize = const Size(390, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final tr = await pumpSheet(tester);
+
+      final photo = tester.getRect(find.byType(OcptResourcesPhotoSlot));
+      final code = tester.getRect(find.text(tr.resourcesElementCodeLabel.toUpperCase()));
+      expect(code.top, greaterThan(photo.bottom));
+      final sourcing = tester.getRect(find.byType(OcptElementSheetSourcingCard));
+      final tracking = tester.getRect(find.byType(OcptElementSheetTrackingCard));
+      expect(tracking.top, greaterThan(sourcing.bottom));
+    });
+  }
+
+  testWidgets("keeps photo and cards side by side on a tablet", (tester) async {
+    tester.view.physicalSize = const Size(700, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final tr = await pumpSheet(tester);
+
+    expect(
+      tester.getRect(find.text(tr.resourcesElementCodeLabel.toUpperCase())).left,
+      greaterThan(tester.getRect(find.byType(OcptResourcesPhotoSlot)).right),
+    );
+    expect(
+      tester.getRect(find.byType(OcptElementSheetTrackingCard)).top,
+      tester.getRect(find.byType(OcptElementSheetSourcingCard)).top,
+    );
+  });
 
   testWidgets("the header reads how far along the element is", (tester) async {
     final tr = await pumpSheet(tester, element: _element(isSecured: true));

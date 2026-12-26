@@ -25580,7 +25580,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "scheduleHelpPlaceBody": "In a slot, “{block}” then “{shot}” opens a window to choose the shot. The handle of a row reorders it within the slot; if the day has several slots, drag the rest of the row to another one.",
+  "scheduleHelpPlaceBody": "In a slot, “{block}” then “{shot}” opens a window to choose the shot. The handle of a row reorders it within the slot; if the day has several slots, drag the rest of the row (on a phone, after a long press) to another one.",
   "@scheduleHelpPlaceBody": {
     "description": "Text of the second page of the schedule help; the placeholders are the label of the block button and of the shot kind",
     "context": "Help of the schedule mode",

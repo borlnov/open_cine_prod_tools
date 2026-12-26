@@ -9,9 +9,11 @@ import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_repayment_line.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_sharing_pot.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_sharing.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_sharing_metrics.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_sharing_pot_line.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_sharing_repayment_header_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_sharing_repayment_lender_row.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_sharing_table.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
 
 /// The left column: `Repaying the contributions`, the whole of it — the takings themselves are
@@ -76,26 +78,33 @@ class OcptBudgetSharingLeftColumn extends StatelessWidget {
                       ),
                     ),
                   )
-                else ...[
-                  const OcptBudgetSharingRepaymentHeaderRow(),
-                  for (final line in repaymentLines)
-                    OcptBudgetSharingRepaymentLenderRow(
-                      line: line,
-                      person: line.personId == null
-                          ? null
-                          : people.where((person) => person.id == line.personId).firstOrNull,
-                      sharePermille: line.personId == null
-                          ? null
-                          : shares
-                                .where((share) => share.personId == line.personId)
-                                .fold<int?>(null, (sum, share) => (sum ?? 0) + share.sharePermille),
-                      currencyCode: currencyCode,
-                      onRepaymentRequested:
-                          onRepaymentRequested == null || line.outstandingCents == 0
-                          ? null
-                          : () => onRepaymentRequested?.call(line),
-                    ),
-                ],
+                else
+                  OcptBudgetSharingTable(
+                    minWidth: ocptBudgetSharingRepaymentTableMinWidth,
+                    children: [
+                      const OcptBudgetSharingRepaymentHeaderRow(),
+                      for (final line in repaymentLines)
+                        OcptBudgetSharingRepaymentLenderRow(
+                          line: line,
+                          person: line.personId == null
+                              ? null
+                              : people.where((person) => person.id == line.personId).firstOrNull,
+                          sharePermille: line.personId == null
+                              ? null
+                              : shares
+                                    .where((share) => share.personId == line.personId)
+                                    .fold<int?>(
+                                      null,
+                                      (sum, share) => (sum ?? 0) + share.sharePermille,
+                                    ),
+                          currencyCode: currencyCode,
+                          onRepaymentRequested:
+                              onRepaymentRequested == null || line.outstandingCents == 0
+                              ? null
+                              : () => onRepaymentRequested?.call(line),
+                        ),
+                    ],
+                  ),
                 const SizedBox(height: 4),
                 const Divider(height: 1),
                 const SizedBox(height: 4),

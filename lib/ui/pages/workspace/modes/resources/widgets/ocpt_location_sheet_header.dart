@@ -7,6 +7,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_coverage_palette.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_location.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/types/ocpt_location_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_permit_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_color_swatches.dart';
@@ -62,7 +63,7 @@ class OcptLocationSheetHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final tr = Tr.of(context);
 
-    return Row(
+    final name = Row(
       children: [
         _OcptLocationColorBar(colorIndex: location.colorIndex, onColorChanged: onColorChanged),
         const SizedBox(width: 12),
@@ -76,8 +77,25 @@ class OcptLocationSheetHeader extends StatelessWidget {
             onChanged: _onNameChangedOrNull(),
           ),
         ),
-        const SizedBox(width: 12),
-        _OcptPermitStatusBadge(status: location.permitStatus, onChanged: onPermitStatusChanged),
+      ],
+    );
+    final badge = _OcptPermitStatusBadge(
+      status: location.permitStatus,
+      onChanged: onPermitStatusChanged,
+    );
+
+    // A phone has no room for the name beside the permit's status, which goes under it. The tree
+    // stays the same, so that the name keeps the focus when the phone is turned.
+    final isPhone = ocptIsPhoneWidth(MediaQuery.sizeOf(context).width);
+
+    return Flex(
+      direction: isPhone ? Axis.vertical : Axis.horizontal,
+      mainAxisSize: isPhone ? MainAxisSize.min : MainAxisSize.max,
+      crossAxisAlignment: isPhone ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      children: [
+        Flexible(flex: isPhone ? 0 : 1, fit: isPhone ? FlexFit.loose : FlexFit.tight, child: name),
+        SizedBox.square(dimension: isPhone ? 8 : 12),
+        badge,
       ],
     );
   }
@@ -178,9 +196,15 @@ class _OcptPermitStatusBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            ocptPermitStatusLabel(tr, status),
-            style: theme.textTheme.labelSmall?.copyWith(color: color, fontWeight: FontWeight.w600),
+          Flexible(
+            child: Text(
+              ocptPermitStatusLabel(tr, status),
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
           if (onChanged != null) ...[
             const SizedBox(width: 4),

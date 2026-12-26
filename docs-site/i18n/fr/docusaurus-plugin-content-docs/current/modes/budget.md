@@ -61,7 +61,8 @@ passé (une ligne de devis à ajouter, une dépense à engager, quelque chose qu
 financement encaissé...), puis affiche le formulaire correspondant. Ouvert depuis une vue, il ne
 propose que ce qui s'y rapporte, et **Tout afficher** rend la liste entière. Sur une fenêtre
 étroite ou un téléphone, c'est le bouton **+** en bas de l'écran, et le formulaire prend tout
-l'écran.
+l'écran. Sur un téléphone, faites encore défiler le pied d'une vue (glissez son total
+ou sa note vers le haut) pour sortir un montant de sous ce bouton.
 
 ## Le journal de caisse et les engagements
 

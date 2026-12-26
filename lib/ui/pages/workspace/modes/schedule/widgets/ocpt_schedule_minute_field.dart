@@ -2,8 +2,14 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_day_minute.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
+
+/// The widest the field gets on a phone, in logical pixels.
+const double _ocptPhoneMaxWidth = 96;
 
 /// A compact `HH:mm` field editing one of the schedule's own minute-from-midnight columns
 /// (`shooting_slots.anchorMinute`, a block's own anchor), shared by the slot cards, the timetable
@@ -127,8 +133,15 @@ class _OcptScheduleMinuteFieldState extends State<OcptScheduleMinuteField> {
       );
     }
 
+    // A phone's system text size is often larger than the default, which the field's fixed width
+    // would clip the reading at. Widened no further than the reading needs at the largest sizes,
+    // which would push a header off a narrow phone.
+    final isPhone = ocptIsPhoneWidth(MediaQuery.sizeOf(context).width);
+
     return SizedBox(
-      width: 64,
+      width: isPhone
+          ? math.min(MediaQuery.textScalerOf(context).scale(64), _ocptPhoneMaxWidth)
+          : 64,
       child: TextField(
         controller: _controller,
         focusNode: _focusNode,

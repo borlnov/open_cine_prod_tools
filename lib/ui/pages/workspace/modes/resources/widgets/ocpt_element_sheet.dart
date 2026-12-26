@@ -19,6 +19,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_scenes_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_sourcing_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_element_sheet_tracking_card.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_card_row.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_notes_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_field.dart';
@@ -211,33 +212,27 @@ class OcptElementSheet extends StatelessWidget {
             onPhotoCleared: isReadOnly ? null : onPhotoCleared,
           ),
           const SizedBox(height: 16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          OcptResourcesCardRow(
             children: [
-              Expanded(
-                child: OcptElementSheetSourcingCard(
-                  element: element,
-                  owner: owner,
-                  bringer: bringer,
-                  people: people,
-                  currencyCode: currencyCode,
-                  fieldValueOf: fieldValueOf,
-                  onFieldChanged: isReadOnly ? null : onFieldChanged,
-                  onSourceKindChanged: isReadOnly ? null : onSourceKindChanged,
-                  onOwnerChanged: isReadOnly ? null : onOwnerChanged,
-                  onBringerChanged: isReadOnly ? null : onBringerChanged,
-                  onPersonSheetOpenRequested: onPersonSheetOpenRequested,
-                ),
+              OcptElementSheetSourcingCard(
+                element: element,
+                owner: owner,
+                bringer: bringer,
+                people: people,
+                currencyCode: currencyCode,
+                fieldValueOf: fieldValueOf,
+                onFieldChanged: isReadOnly ? null : onFieldChanged,
+                onSourceKindChanged: isReadOnly ? null : onSourceKindChanged,
+                onOwnerChanged: isReadOnly ? null : onOwnerChanged,
+                onBringerChanged: isReadOnly ? null : onBringerChanged,
+                onPersonSheetOpenRequested: onPersonSheetOpenRequested,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OcptElementSheetTrackingCard(
-                  element: element,
-                  fieldValueOf: fieldValueOf,
-                  onFieldChanged: isReadOnly ? null : onFieldChanged,
-                  onTrackingFlagChanged: isReadOnly ? null : onTrackingFlagChanged,
-                  onReturnChanged: isReadOnly ? null : onReturnChanged,
-                ),
+              OcptElementSheetTrackingCard(
+                element: element,
+                fieldValueOf: fieldValueOf,
+                onFieldChanged: isReadOnly ? null : onFieldChanged,
+                onTrackingFlagChanged: isReadOnly ? null : onTrackingFlagChanged,
+                onReturnChanged: isReadOnly ? null : onReturnChanged,
               ),
             ],
           ),
