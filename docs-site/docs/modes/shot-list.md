@@ -244,9 +244,10 @@ switch stays in the centre header. The board and the floor plans are there to be
 editing them take a wide window.
 
 Storyboard images and a floor plan's underlay are files of the device that added them, and syncing a
-shared project does not send them. Beyond those that came with its copy of the project, another
-device shows a panel's frame, comment and marks over a missing image (**Image not on this device**
-in full screen), and a plain rectangle in place of an underlay. A project opened from an [`.ocptz`
+shared project does not send them. A device that joins receives the images that were there when the
+project was shared (or last moved to another relay); one added afterwards stays on the device that
+added it. Where an image is missing, the panel shows its frame, comment and marks (**Image not on
+this device** in full screen), and an underlay a plain rectangle. A project opened from an [`.ocptz`
 package](../concepts/exporting-overview.md) exported where the images are holds them.
 
 ### The board

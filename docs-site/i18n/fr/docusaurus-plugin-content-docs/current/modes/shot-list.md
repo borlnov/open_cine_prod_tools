@@ -264,10 +264,11 @@ Storyboard · Plans au sol** reste dans l'en-tête central. Le storyboard et les
 faits pour être lus : pour les dessiner et les modifier, il faut une fenêtre large.
 
 Les images du storyboard et le fond d'un plan au sol sont des fichiers de l'appareil qui les a
-ajoutés, et la synchronisation d'un projet partagé ne les envoie pas. En dehors de celles arrivées
-avec sa copie du projet, un autre appareil montre le cadre d'un panneau, son commentaire et ses
-marques sur une image absente (**Image absente de cet appareil** en plein écran), et un rectangle
-uni à la place d'un fond. Un projet ouvert depuis un [paquet
+ajoutés, et la synchronisation d'un projet partagé ne les envoie pas. Un appareil qui rejoint le
+projet reçoit les images présentes au moment du partage (ou du dernier changement de relais) ; une
+image ajoutée ensuite reste sur l'appareil qui l'a ajoutée. Là où une image manque, le panneau
+montre son cadre, son commentaire et ses marques (**Image absente de cet appareil** en plein écran),
+et un fond un rectangle uni. Un projet ouvert depuis un [paquet
 `.ocptz`](../concepts/exporting-overview.md) exporté là où sont les images les contient.
 
 ### Le storyboard
