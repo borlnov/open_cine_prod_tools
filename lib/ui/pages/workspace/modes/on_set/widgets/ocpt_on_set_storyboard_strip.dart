@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
+import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_storyboard_pages.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
@@ -46,6 +47,7 @@ class OcptOnSetStoryboardStrip extends StatelessWidget {
     }
 
     final bloc = context.read<OcptOnSetBloc>();
+    final tr = Tr.of(context);
     final gap = OcptOnSetMetrics.of(context).gap;
 
     return SizedBox(
@@ -57,16 +59,21 @@ class OcptOnSetStoryboardStrip extends StatelessWidget {
         itemBuilder: (context, index) {
           final page = pages[index];
 
-          return InkWell(
-            onTap: () => bloc.add(OcptOnSetStoryboardViewedEvent(index: index)),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(ocptRadiusSmall),
-              child: AspectRatio(
-                aspectRatio: page.aspectRatio,
-                child: OcptStoryboardPicture(
-                  panel: page.panel,
+          return Semantics(
+            container: true,
+            button: true,
+            label: "${tr.onSetShotSheetStoryboard} ${page.rank}/${page.total}",
+            child: InkWell(
+              onTap: () => bloc.add(OcptOnSetStoryboardViewedEvent(index: index)),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(ocptRadiusSmall),
+                child: AspectRatio(
                   aspectRatio: page.aspectRatio,
-                  fallbackBuilder: (context) => const OcptStoryboardMissingImage(),
+                  child: OcptStoryboardPicture(
+                    panel: page.panel,
+                    aspectRatio: page.aspectRatio,
+                    fallbackBuilder: (context) => const OcptStoryboardMissingImage(),
+                  ),
                 ),
               ),
             ),

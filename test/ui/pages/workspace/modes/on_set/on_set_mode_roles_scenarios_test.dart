@@ -311,6 +311,26 @@ void main() {
       await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
       expect(find.byType(OcptOnSetStoryboardPanel), findsNothing);
     });
+
+    testWidgets('and the floor plan are buttons with a name for a screen reader', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await openPanels(tester, [false, true], hasFloorPlan: true);
+      final tr = harness.trOf(tester);
+
+      for (final label in ['${tr.onSetShotSheetStoryboard} 2/2', tr.conflictKindFloorPlan]) {
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(label)),
+          matchesSemantics(
+            label: label,
+            isButton: true,
+            hasTapAction: true,
+            hasFocusAction: true,
+            isFocusable: true,
+          ),
+        );
+      }
+      semantics.dispose();
+    });
   });
 
   group('the role', () {
