@@ -43,6 +43,10 @@ class _OcptFloorPlanCompactViewState extends State<OcptFloorPlanCompactView> {
   /// The zoom, pan and field-of-view preference of the plan, which only this view holds.
   final OcptFloorPlanViewportController _viewport = OcptFloorPlanViewportController(zoom: 1);
 
+  /// Whether this view left the tree, which the view options it opened close on. Never disposed:
+  /// the popup still listens to it while it closes.
+  final ValueNotifier<bool> _isGone = ValueNotifier(false);
+
   /// The number of times `Recentre` was pressed.
   int _recentreEpoch = 0;
 
@@ -85,6 +89,7 @@ class _OcptFloorPlanCompactViewState extends State<OcptFloorPlanCompactView> {
               onPressed: () => OcptFloorPlanViewOptionsDialog.show(
                 context,
                 viewport: _viewport,
+                isOwnerGone: _isGone,
                 onShowFieldOfViewToggled: _toggleFieldOfView,
               ),
               child: Text(tr.shotListFloorPlanPaletteViewGroupTitle),
@@ -137,8 +142,8 @@ class _OcptFloorPlanCompactViewState extends State<OcptFloorPlanCompactView> {
     );
   }
 
-  /// Show or hide the field of view of the cameras. The view options may still be open once this
-  /// view left the tree, hence the guard.
+  /// Show or hide the field of view of the cameras. The view options close a frame after this view
+  /// left the tree, hence the guard.
   void _toggleFieldOfView() {
     if (!mounted) {
       return;
@@ -146,9 +151,10 @@ class _OcptFloorPlanCompactViewState extends State<OcptFloorPlanCompactView> {
     _viewport.setShowFieldOfView(value: !_viewport.showFieldOfView);
   }
 
-  /// Dispose [_viewport].
+  /// Close the view options, then dispose [_viewport].
   @override
   void dispose() {
+    _isGone.value = true;
     _viewport.dispose();
     super.dispose();
   }

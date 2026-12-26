@@ -347,9 +347,7 @@ class _ShowFieldOfViewToggle extends StatelessWidget {
 
 /// One layer row: a leading colour swatch, the label with its own
 /// [OcptFloorPlanViewOptions.layerElementCounts] count, and a trailing eye toggling its visibility.
-/// No radio dot: every remaining layer places through its own palette entry or tool, not through an
-/// "active layer" pick — the set layer having merged into one (`OcptFloorPlanLayer.set`) is the
-/// only sequence layer left, and every shot layer already has its own dedicated entry above.
+/// No radio dot: there is no "active layer" to pick, here or anywhere.
 ///
 /// The eye is withheld (disabled, not hidden) while the layer's own count is `0` and it isn't
 /// already hidden — nothing to hide — but stays enabled while hidden regardless of the count, so

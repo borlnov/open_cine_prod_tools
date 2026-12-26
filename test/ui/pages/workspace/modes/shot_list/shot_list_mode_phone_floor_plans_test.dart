@@ -314,24 +314,28 @@ void main() {
     expect(tester.widget<CheckboxListTile>(toggle).value, isFalse);
   });
 
-  testWidgets("View left open while the window widens still closes", (tester) async {
+  testWidgets("View closes when the window widens past the narrow view", (tester) async {
     await seedPlan();
     await mountPlans(tester);
-    final tr = harness.trOf(tester);
     await openViewOptions(tester);
 
     tester.view.physicalSize = const Size(1400, 900);
     await tester.pumpAndSettle();
-    final toggle = find.descendant(
-      of: viewOptions.last,
-      matching: find.text(tr.shotListFloorPlanFieldOfViewToggleLabel),
-    );
-    await tester.ensureVisible(toggle);
-    await tap(tester, toggle);
-    await tap(tester, find.text(tr.shotListFloorPlanViewOptionsCloseAction));
 
     expect(find.byType(OcptFloorPlanViewOptionsDialog), findsNothing);
     expect(find.byType(OcptFloorPlanView), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("View stays open while the window stays narrow", (tester) async {
+    await seedPlan();
+    await mountPlans(tester);
+    await openViewOptions(tester);
+
+    tester.view.physicalSize = narrowSizes.last;
+    await tester.pumpAndSettle();
+
+    expect(viewOptions, findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -594,5 +598,124 @@ void main() {
     expect(mode.state.selectedSetId, ids.last);
     expect(canvas.state.selectedFloorPlanSymbolId, isNull);
     expect(tester.takeException(), isNull);
+  });
+
+  /// Turn the wheel by [delta] over [position].
+  Future<void> scrollAt(WidgetTester tester, Offset position, Offset delta) async {
+    final pointer = TestPointer(1, PointerDeviceKind.mouse)..hover(position);
+    await tester.sendEventToBinding(pointer.scroll(delta));
+    await tester.pump();
+  }
+
+  /// Get the point of the plan drawn under [position], in pixels at zoom 1.
+  Offset planPointAt(WidgetTester tester, Offset position) {
+    final plan = drawn(tester);
+    final local = position - tester.getTopLeft(paintLayer);
+    return (local - plan.canvasSize.center(Offset.zero) - plan.pan) / plan.zoom;
+  }
+
+  testWidgets("the wheel keeps the point under the pointer where it is", (tester) async {
+    await seedPlan();
+    await mountPlans(tester);
+    final position = tester.getCenter(paintLayer) + const Offset(90, -70);
+    final before = planPointAt(tester, position);
+    final zoom = drawn(tester).zoom;
+
+    await scrollAt(tester, position, const Offset(0, 100));
+
+    expect(drawn(tester).zoom, closeTo(zoom * 0.92, 1e-9));
+    expect((planPointAt(tester, position) - before).distance, closeTo(0, 1e-6));
+  });
+
+  testWidgets("a wheel turned sideways does not zoom", (tester) async {
+    await seedPlan();
+    await mountPlans(tester);
+    final zoom = drawn(tester).zoom;
+
+    await scrollAt(tester, tester.getCenter(paintLayer), const Offset(100, 0));
+
+    expect(drawn(tester).zoom, zoom);
+  });
+
+  testWidgets("a pinch keeps the point between the fingers where it is", (tester) async {
+    await seedPlan();
+    await mountPlans(tester);
+    final middle = tester.getCenter(paintLayer) + const Offset(40, -90);
+    final first = await tester.startGesture(middle - const Offset(100, 0));
+    final second = await tester.startGesture(middle + const Offset(100, 0));
+
+    /// Move the fingers to [halfSpan] on each side of the middle.
+    Future<void> spread(double halfSpan) async {
+      await first.moveTo(middle - Offset(halfSpan, 0));
+      await second.moveTo(middle + Offset(halfSpan, 0));
+      await tester.pump();
+    }
+
+    await spread(80);
+    final before = planPointAt(tester, middle);
+    final zoom = drawn(tester).zoom;
+
+    await spread(60);
+    await spread(40);
+
+    expect(drawn(tester).zoom, lessThan(zoom * 0.6));
+    expect((planPointAt(tester, middle) - before).distance, closeTo(0, 1e-6));
+    await first.up();
+    await second.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets("a shot with nothing drawn keeps the zoom and the pan", (tester) async {
+    final shotIds = await harness.seedShots(2);
+    final setId = await harness.seedLinkedSet("KITCHEN");
+    await harness.projectsManager.floorPlanService
+        .placeSymbol(
+          database: harness.database,
+          setId: setId,
+          sceneId: null,
+          shotId: shotIds.first,
+          layer: OcptFloorPlanLayer.cameras,
+          xM: 1,
+          yM: 1,
+        )
+        .maybeValueOrFail;
+    await mountPlans(tester);
+    await scrollAt(tester, tester.getCenter(paintLayer), const Offset(0, 100));
+    await tester.drag(paintLayer, const Offset(50, 30));
+    await tester.pumpAndSettle();
+    final left = drawn(tester);
+
+    for (final code in ["1/2", "1/1"]) {
+      await tap(
+        tester,
+        find.descendant(of: find.byType(OcptFloorPlanFocusStrip), matching: find.text(code)),
+      );
+
+      expect(drawn(tester).zoom, left.zoom);
+      expect(drawn(tester).pan, left.pan);
+    }
+  });
+
+  testWidgets("the first symbol a set gets is framed, the next ones leave the view", (
+    tester,
+  ) async {
+    await harness.seedShots(1);
+    final setId = await harness.seedLinkedSet("KITCHEN");
+    await mountPlans(tester);
+    final empty = drawn(tester);
+
+    await seedFurniture(setId, xM: 5);
+    await applySync(tester);
+
+    expect(drawn(tester).pan, isNot(empty.pan));
+    await scrollAt(tester, tester.getCenter(paintLayer), const Offset(0, 100));
+    final zoomed = drawn(tester);
+
+    await seedFurniture(setId, xM: -5);
+    await applySync(tester);
+
+    expect(drawn(tester).sheet.symbols, hasLength(2));
+    expect(drawn(tester).zoom, zoomed.zoom);
+    expect(drawn(tester).pan, zoomed.pan);
   });
 }

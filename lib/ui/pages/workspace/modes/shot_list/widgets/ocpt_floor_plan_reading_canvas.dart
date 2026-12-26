@@ -9,20 +9,19 @@ import 'package:open_cine_prod_tools/models/ocpt_floor_plan_sheet.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_floor_plan_fit.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_floor_plan_zoom.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_canvas_constants.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_canvas_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_paint_layer.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_underlay_visual.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_viewport_controller.dart';
-
-/// How much one notch of the wheel zooms the plan.
-const double _wheelZoomStep = 0.1;
 
 /// A set's floor plan that is only read: the underlay and the shapes of the focused shot, with no
 /// selection, no handle and no tool. One finger pans it, two zoom around the point between them
 /// and the wheel zooms around the pointer.
 ///
 /// The plan is framed on its content when it opens, when the set or the room it is given changes,
-/// and each time [recentreEpoch] does. The zoom stays in [viewportController].
+/// each time [recentreEpoch] does and when a set with nothing drawn gets its first content. A shot
+/// with nothing drawn keeps the view as it is. The zoom stays in [viewportController].
 class OcptFloorPlanReadingCanvas extends StatefulWidget {
   /// The set whose plan is drawn.
   final OcptFloorPlanSet floorPlanSet;
@@ -93,9 +92,11 @@ class OcptFloorPlanReadingCanvas extends StatefulWidget {
 /// The state of [OcptFloorPlanReadingCanvas]: what it last framed, and where the gesture in
 /// progress was at its previous update.
 class _OcptFloorPlanReadingCanvasState extends State<OcptFloorPlanReadingCanvas> {
-  /// What the plan was last framed for: the set, the room, the request and whether there was
-  /// anything to frame.
-  (String, Size, int, bool)? _framedFor;
+  /// What the plan was last asked to frame: the set, the room and the request.
+  (String, Size, int)? _framedFor;
+
+  /// Whether content of the set in [_framedFor] has been framed.
+  bool _hasFramedContent = false;
 
   /// The scale of the gesture at its previous update.
   double _lastScale = 1;
@@ -111,27 +112,14 @@ class _OcptFloorPlanReadingCanvasState extends State<OcptFloorPlanReadingCanvas>
     shotRankByShotId: widget.shotRankByShotId,
   );
 
-  /// Build the plan, framing it after the frame when what it shows or its room changed.
+  /// Build the plan, framing it when asked to.
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final canvasSize = constraints.biggest;
       final floorPlanSet = widget.floorPlanSet;
 
-      final framing = (
-        floorPlanSet.id,
-        canvasSize,
-        widget.recentreEpoch,
-        ocptFloorPlanContentBoundsOf(_fittedSheet) != null,
-      );
-      if (framing != _framedFor) {
-        _framedFor = framing;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            _fit(canvasSize);
-          }
-        });
-      }
+      _frameIfAsked(canvasSize);
 
       return Listener(
         onPointerSignal: (event) => _onPointerSignal(event, canvasSize),
@@ -209,6 +197,31 @@ class _OcptFloorPlanReadingCanvasState extends State<OcptFloorPlanReadingCanvas>
     },
   );
 
+  /// Frame the plan after this frame when the set, the room or the request changed, or when the
+  /// set gets its first content. Nothing drawn frames nothing, but a new set starts afresh.
+  void _frameIfAsked(Size canvasSize) {
+    final asked = (widget.floorPlanSet.id, canvasSize, widget.recentreEpoch);
+    final isNewSet = asked.$1 != _framedFor?.$1;
+    if (isNewSet) {
+      _hasFramedContent = false;
+    }
+    final hasContent = ocptFloorPlanContentBoundsOf(_fittedSheet) != null;
+    final isFirstContent = hasContent && !_hasFramedContent;
+    if (asked == _framedFor && !isFirstContent) {
+      return;
+    }
+
+    _framedFor = asked;
+    _hasFramedContent = _hasFramedContent || hasContent;
+    if (isNewSet || hasContent) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _fit(canvasSize);
+        }
+      });
+    }
+  }
+
   /// Frame the content of the plan in a canvas of [canvasSize].
   void _fit(Size canvasSize) {
     final fit = ocptFloorPlanFitOf(
@@ -247,14 +260,16 @@ class _OcptFloorPlanReadingCanvasState extends State<OcptFloorPlanReadingCanvas>
 
   /// Zoom one step around the pointer for a notch of the wheel.
   void _onPointerSignal(PointerSignalEvent event, Size canvasSize) {
-    if (event is! PointerScrollEvent) {
+    if (event is! PointerScrollEvent || event.scrollDelta.dy == 0) {
       return;
     }
     _zoomAround(
       canvasSize: canvasSize,
       focalPoint: event.localPosition,
       newFocalPoint: event.localPosition,
-      factor: event.scrollDelta.dy > 0 ? 1 - _wheelZoomStep : 1 + _wheelZoomStep,
+      factor: event.scrollDelta.dy > 0
+          ? 1 - ocptFloorPlanWheelZoomStep
+          : 1 + ocptFloorPlanWheelZoomStep,
     );
   }
 }
