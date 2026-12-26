@@ -37,8 +37,9 @@ restaure les réglages) :
   valeur de plan, cadre, mouvement de caméra, difficulté. Le menu **`Colonnes ▾`** en ajoute
   d'autres (décor, optique, format, durée, prises, son, jour de tournage, état). Cliquer une
   ligne sélectionne le plan et ouvre l'inspecteur — pas d'édition dans le tableau.
-- **Une fenêtre étroite** (téléphone, tablette tenue à la verticale) a aussi les trois vues, le
-  **Storyboard** et les **Plans au sol** s'y [lisant seulement](#lire-sur-une-fenêtre-étroite).
+- **Une fenêtre étroite** (téléphone, petite tablette tenue à la verticale) a aussi les trois vues,
+  mais le **Storyboard** et les **Plans au sol** y sont [en lecture
+  seule](#lire-sur-une-fenêtre-étroite).
 - **Panneau de droite — le dock à onglets** : **Inspecteur** (éditer le plan), **Métadonnées**
   (résumé en lecture seule) et **Versions**.
 - **Barre d'état** : nombre de séquences, total de plans, plans tournés, plans à vérifier.
@@ -258,9 +259,16 @@ amène ici, directement sur le plan du décor à sa première séquence liée.
 
 ## Lire sur une fenêtre étroite
 
-Sur un téléphone ou une tablette tenue à la verticale, le sélecteur **Tableau · Storyboard · Plans
-au sol** reste dans l'en-tête central. Le storyboard et les plans au sol y sont faits pour être
-lus : pour les dessiner et les modifier, il faut une fenêtre large.
+Sur un téléphone, ou une tablette tenue plus étroite qu'environ 800 pixels, le sélecteur **Tableau ·
+Storyboard · Plans au sol** reste dans l'en-tête central. Le storyboard et les plans au sol y sont
+faits pour être lus : pour les dessiner et les modifier, il faut une fenêtre large.
+
+Les images du storyboard et le fond d'un plan au sol sont des fichiers de l'appareil qui les a
+ajoutés, et la synchronisation d'un projet partagé ne les envoie pas. En dehors de celles arrivées
+avec sa copie du projet, un autre appareil montre le cadre d'un panneau, son commentaire et ses
+marques sur une image absente (**Image absente de cet appareil** en plein écran), et un rectangle
+uni à la place d'un fond. Un projet ouvert depuis un [paquet
+`.ocptz`](../concepts/exporting-overview.md) exporté là où sont les images les contient.
 
 ### Le storyboard
 
@@ -279,12 +287,13 @@ lieu de changer de page.
 ### Les plans au sol
 
 L'écran montre le nom du décor (un menu quand la séquence en a plusieurs), le plan au sol et une
-puce par plan. Touchez une puce pour changer le plan affiché. Déplacez le plan au sol avec un doigt,
-zoomez avec deux, et touchez **Recentrer** pour le recadrer.
+puce par plan. Touchez une puce pour passer à un autre plan du découpage ; l'inspecteur ne s'ouvre
+pas par-dessus le plan au sol. Déplacez le plan au sol avec un doigt, zoomez avec deux, et touchez
+**Recentrer** (l'icône de cible à côté d'**Affichage**) pour le recadrer.
 
 **Affichage** choisit ce qui est dessiné : les calques, chaque caméra, la pelure d'oignon et son
-opacité, le champ de vision et le fond. Une séquence sans décor lié le dit ; liez-en un depuis une
-fenêtre large.
+opacité, le champ de vision et le fond. Une séquence sans décor lié le dit ; liez-en un dans le
+[dépouillement](breakdown.md), ou ici sur une fenêtre large.
 
 ![Un plan au sol sur un téléphone, avec les puces des plans](/img/screenshots/phone-floor-plan.png)
 

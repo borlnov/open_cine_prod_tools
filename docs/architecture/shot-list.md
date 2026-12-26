@@ -274,9 +274,14 @@ of the two views, which only dispatches selections and view preferences: what wr
   `OcptStoryboardPage`s, a panel with no image giving no page yet counting in the ranks.
   `OcptStoryboardPicture` draws a panel's image with its marks, in the frame of the shot's ratio,
   and `OcptStoryboardPager` (both in `lib/ui/widgets/`) shows one page at a time over its comment,
-  turned by a swipe or a chevron and zoomed by a pinch. A zoomed picture is moved by the drag
-  rather than turned, and a second finger holds the pages still. When the list changes under it,
-  the pager stays on the panel it shows, or takes the page at its index once that panel is gone.
+  turned by a swipe or a chevron and zoomed by a pinch; full screen, a panel with no mark shows its
+  whole image, uncropped, since no mark has to be placed on it. An image whose file is not on this
+  device is drawn by `OcptStoryboardMissingImage`, which the pager words ("Image not on this
+  device") and the board, the strip and the shot sheet show as its icon alone: the sync transfers
+  only the files the app owns, so these reach another device in a snapshot or a package alone. A
+  zoomed picture is moved by the drag rather than turned, and a second finger holds the pages still.
+  When the list changes under it, the pager stays on the panel it shows, or takes the page at its
+  index once that panel is gone.
 - **A shot holds 0..N ordered panels**, `storyboard_panels` (`shotId`, `sortKey`, a nullable
   `imageAssetId` and a free `comment`) — a shot's action rarely fits one drawing, and a panel
   **outlives its image**: replacing it tombstones the old `assets` row and mints a fresh one

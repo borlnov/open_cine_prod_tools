@@ -34,8 +34,8 @@ Three zones, all resizable (the **⋮** menu → **Reset panel layout** restores
   difficulty. The **`Columns ▾`** menu adds others (set, lens, format, duration, takes, sound,
   shooting day, status). Clicking a row selects the shot and opens the inspector — no editing in
   the table.
-- **A narrow window** (a phone, a tablet held upright) has the three views too, the **Board** and
-  the **Floor plans** being [read only](#reading-on-a-narrow-window) there.
+- **A narrow window** (a phone, a small tablet held upright) has the three views too, the **Board**
+  and the **Floor plans** being [read only](#reading-on-a-narrow-window) there.
 - **Right panel — the tabbed dock**: **Inspector** (edit the shot), **Metadata** (a read-only
   summary) and **Versions**.
 - **Status bar**: number of scenes, total shots, filmed shots, shots to check.
@@ -239,9 +239,15 @@ here, straight to the set's plan on its first linked sequence.
 
 ## Reading on a narrow window
 
-On a phone or a tablet held upright, the **Table · Board · Floor plans** switch stays in the centre
-header. The board and the floor plans are there to be read: drawing and editing them take a wide
-window.
+On a phone, or a tablet held narrower than about 800 pixels, the **Table · Board · Floor plans**
+switch stays in the centre header. The board and the floor plans are there to be read: drawing and
+editing them take a wide window.
+
+Storyboard images and a floor plan's underlay are files of the device that added them, and syncing a
+shared project does not send them. Beyond those that came with its copy of the project, another
+device shows a panel's frame, comment and marks over a missing image (**Image not on this device**
+in full screen), and a plain rectangle in place of an underlay. A project opened from an [`.ocptz`
+package](../concepts/exporting-overview.md) exported where the images are holds them.
 
 ### The board
 
@@ -252,17 +258,19 @@ of a shot sit side by side below, with their arrows and labels.
 ![The board on a phone, each shot's header over its panels](/img/screenshots/phone-board.png)
 
 Tap an image to see it full screen. A swipe, or the **Previous image** and **Next image** arrows,
-goes through every image of the whole scene, the shot and the rank of the image reading at the top
+goes through every image of the scene; the top line gives the shot and the rank of the image
 (`12/2 · 1/1`). Pinch to zoom; a zoomed image moves with your finger instead of turning the page.
 
 ### The floor plans
 
-The screen shows the set's name (a menu when the scene has several sets), the plan, and one chip
-per shot. Tap a chip to change the shot shown. Move the plan with one finger, zoom with two, and
-press **Recenter** to frame it again.
+The screen shows the set's name (a menu when the scene has several sets), the plan, and one chip per
+shot. Tap a chip to change the shot shown; the inspector does not open over the plan. Move the plan
+with one finger, zoom with two, and press **Recenter** (the target icon beside **View**) to frame it
+again.
 
 **View** chooses what is drawn: the layers, each camera, the onion skin with its opacity, the field
-of view and the underlay. A scene with no linked set says so; link one from a wide window.
+of view and the underlay. A scene with no linked set says so; link one in the
+[breakdown](breakdown.md), or here on a wide window.
 
 ![A floor plan on a phone, with its shot chips](/img/screenshots/phone-floor-plan.png)
 

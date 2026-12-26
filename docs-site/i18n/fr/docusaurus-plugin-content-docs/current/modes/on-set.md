@@ -282,12 +282,14 @@ préparation). Les rôles qui préparent la suite n'ont pas besoin de plan en co
 
 Le chef opérateur, la réalisation et le rôle Décor / accessoires / effets trouvent les vignettes du
 **storyboard** du plan, côte à côte, et son **plan au sol**, quand il en a. Les flèches et les
-étiquettes des panneaux sont dessinées sur les vignettes, en plein écran et sur la fiche du plan.
+étiquettes des panneaux sont dessinées sur les vignettes, en plein écran et sur la fiche du plan. La
+synchronisation d'un projet partagé n'envoie pas les images : voir [Lire sur une fenêtre
+étroite](shot-list.md#lire-sur-une-fenêtre-étroite).
 
 Touchez une vignette pour lire les panneaux en plein écran : balayez de l'un à l'autre, ou utilisez
 les flèches **Image précédente** et **Image suivante**, et pincez pour zoomer (une image zoomée se
-déplace sous le doigt au lieu de changer de page). Touchez le plan au sol pour l'ouvrir en plein
-écran.
+déplace sous le doigt au lieu de changer de page). La ligne du haut donne le plan et le rang du
+panneau parmi ceux du plan. Touchez le plan au sol pour l'ouvrir en plein écran.
 
 ![L'écran de la réalisation sur un téléphone, avec les vignettes et le plan au sol du plan](/img/screenshots/on-set-director.png)
 

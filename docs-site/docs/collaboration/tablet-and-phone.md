@@ -63,14 +63,14 @@ A panel that covers the screen also gets out of your way:
   button of the toolbar always leaves the project.
 
 Some windows rise from the bottom as sheets too: tagging a passage, picking a set, a shot, a crew
-position, a camera or a lens, a note, a conflict, and choosing what to export or import. Drag one
-down, tap above it or use the back button to close it. The others, an export's options included,
-stay in the middle of the screen.
+position, a camera or a lens, a note, a conflict, what a floor plan shows (**View**), and choosing
+what to export or import. Drag one down, tap above it or use the back button to close it. The
+others, an export's options included, stay in the middle of the screen.
 
 A few things are not on a phone: the screenplay is written in the styled editor only (there is no
 raw Fountain mode), and the shot list's **Board** and **Floor plans** views are [read
-only](../modes/shot-list.md#reading-on-a-narrow-window), as on a tablet held upright: drawing and
-editing them take a wide window.
+only](../modes/shot-list.md#reading-on-a-narrow-window), as on a tablet in the compact layout:
+drawing and editing them take a wide window.
 
 ![The breakdown on a phone, with the inspector open on the lower half](/img/screenshots/phone-inspector-sheet.png)
 

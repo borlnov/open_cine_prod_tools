@@ -266,11 +266,14 @@ prepare the next shots do not need a current shot.
 
 The director of photography, the director and the set, props and effects role find the shot's
 **storyboard** panels, side by side, and its **floor plan**, when it has some. The arrows and labels
-of the panels are drawn on the thumbnails, in full screen and on the shot's sheet.
+of the panels are drawn on the thumbnails, in full screen and on the shot's sheet. Syncing a shared
+project does not send the images: see [reading on a narrow
+window](shot-list.md#reading-on-a-narrow-window).
 
 Tap a thumbnail to read the panels full screen: swipe from one to the next, or use the **Previous
 image** and **Next image** arrows, and pinch to zoom (a zoomed image moves with your finger instead
-of turning the page). Tap the floor plan to open it full screen.
+of turning the page). The top line gives the shot and the rank of the panel among those of the shot.
+Tap the floor plan to open it full screen.
 
 ![The director's screen on a phone, with the panels and the floor plan of the shot](/img/screenshots/on-set-director.png)
 

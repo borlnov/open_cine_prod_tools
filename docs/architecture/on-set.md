@@ -935,20 +935,24 @@ when the push at once stops working and never because the machine was slow.
     and props body opens "To prepare" on the pictures of the shot shown (below).
   Before the first take the verdict rows give way to "No take for this shot"; what depends on no
   take stays.
+  The equipment lines need a take, as the devices sheet is a take's, so they are withheld without
+  one. Each body follows the latest take of the shot, or the past one reviewed.
   **The pictures of a shot** are one body, `OcptOnSetPicturesBody`, for the three roles that frame
-  or dress it: a 96 high strip of its storyboard panels in order, each opening full screen, read
-  only, in the `storyboard` panel, and a 200 high read-only floor plan opening full screen (the
-  `floorPlan` panel). Each role gives it the blocks that stand before and after: the director of
-  photography keeps them between the cameras and "Next shot", the director under the decisions and
-  "New shot", where they do not push a gesture down, and set and props at the top of "To prepare",
-  where they are what is looked at first. A shot with no panel or no floor plan leaves no room for
-  it. The panels carry their arrows and labels, on the strip, full screen and on the shot sheet
-  (`OcptStoryboardPicture`), and full screen is `OcptStoryboardPager`, both described in
-  `shot-list.md`. The equipment lines need a take, as the devices sheet is a take's, so they are
-  withheld without one. Each body follows the latest take of the shot, or the past one reviewed.
-  The floor plan is the shared painter of `lib/ui/widgets/`, read only, for the set linked to the
-  sequence that holds a symbol of the shot itself (its cameras, characters or lights), else the
-  first one that holds any drawing (`ocptOnSetFloorPlanSheetOf`).
+  or dress it: a 96 high strip of its storyboard panels that have an image, in order, each a button
+  opening full screen, read only, in the `storyboard` panel, titled with the shot's code and the
+  panel's rank and total among all the shot's panels (`Storyboard · 12/2 · 2/3`, as in the shot
+  list's viewer; once no image is left it says there is no panel yet), and a 200 high read-only
+  floor plan opening full screen (the `floorPlan` panel). Each role gives it the blocks that stand
+  before and after: the director of photography keeps them between the cameras and "Next shot", the
+  director under the decisions and "New shot", where they do not push a gesture down, and set and
+  props at the top of "To prepare", where they are what is looked at first. A shot with no panel or
+  no floor plan leaves no room for it. The panels carry their arrows and labels, on the strip, full
+  screen and on the shot sheet (`OcptStoryboardPicture`), and full screen is `OcptStoryboardPager`,
+  both described in `shot-list.md`; a file that is not on this device shows the missing image icon
+  on the strip and the sheet, under the marks, and says so full screen. The floor plan is the shared
+  painter of `lib/ui/widgets/`, read only, for the set linked to the sequence that holds a symbol of
+  the shot itself (its cameras, characters or lights), else the first one that holds any drawing
+  (`ocptOnSetFloorPlanSheetOf`).
 - **The two readings behind these bodies are pure rules.** `ocpt_on_set_progress.dart` says a shot
   was *shot this day* when it is validated and the latest of its takes carries that day (or, with
   no take, the schedule placed it there), *retaken this day* when it has takes that day and on an
