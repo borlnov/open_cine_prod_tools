@@ -19174,12 +19174,15 @@
       }
     }
   },
-  "onSetStoryboardTitle": "Storyboard · {index}/{count}",
+  "onSetStoryboardTitle": "Storyboard · {code} · {index}/{count}",
   "@onSetStoryboardTitle": {
-    "description": "Title of the sheet showing a storyboard panel in full: its rank among the shot's panels",
+    "description": "Title of the sheet showing a storyboard panel in full: the code of its shot, then its rank among the shot's panels",
     "context": "Body of the on-set mode",
     "type": "text",
     "placeholders": {
+      "code": {
+        "type": "String"
+      },
       "index": {
         "type": "int"
       },

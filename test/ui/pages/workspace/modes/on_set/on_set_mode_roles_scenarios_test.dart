@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +12,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_tag_vocabulary.dart';
+import 'package:open_cine_prod_tools/types/ocpt_on_set_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
@@ -27,11 +30,13 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_notes_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_storyboard_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_storyboard_strip.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_popup_dialog.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_referenced_image.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_annotation_painter.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_pager.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_picture.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
 import 'on_set_scenarios_test_doubles.dart';
@@ -194,6 +199,118 @@ void main() {
         );
       });
     }
+  });
+
+  group('the storyboard pictures', () {
+    /// Seed a day of two shots, the first one being shot, then give the shot [index] one panel per
+    /// entry of [withImage], holding an image where it is true.
+    Future<List<String>> openPanels(
+      WidgetTester tester,
+      List<bool> withImage, {
+      int index = 0,
+      bool hasFloorPlan = false,
+    }) async {
+      await harness.propertiesManager.onSetRole.store(OcptOnSetRole.cinematographer);
+      final shotIds = await harness.seedShots(2);
+      final dayId = await harness.seedDayWithShots(_day, shotIds);
+      await harness.designate(dayId, shotIds.first);
+      await harness.seedTake(dayId, shotIds.first);
+      final panelIds = [
+        for (final hasImage in withImage)
+          await harness.seedPanel(shotIds[index], hasImage: hasImage),
+      ];
+      if (hasFloorPlan) {
+        await harness.seedFloorPlan(shotIds.first);
+      }
+      await harness.mount(tester);
+
+      return panelIds;
+    }
+
+    /// Get the pictures of the strip.
+    final pictures = find.descendant(
+      of: find.byType(OcptOnSetStoryboardStrip),
+      matching: find.byType(OcptReferencedImage),
+    );
+
+    testWidgets('show that the file is missing on the strip', (tester) async {
+      await openPanels(tester, [true]);
+
+      expect(
+        find.descendant(
+          of: find.byType(OcptOnSetStoryboardStrip),
+          matching: find.byIcon(Icons.image_not_supported_outlined),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('name the shot and the rank of the panel among all of them, full screen', (
+      tester,
+    ) async {
+      await openPanels(tester, [false, true, true]);
+      final tr = harness.trOf(tester);
+      final code = (await harness.readShots()).first.code;
+
+      expect(pictures, findsNWidgets(2));
+      for (final (index, rank) in [(0, 2), (1, 3)]) {
+        await harness.tap(tester, pictures.at(index));
+        expect(find.text('Storyboard · $code · $rank/3'), findsOneWidget);
+        await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
+      }
+    });
+
+    testWidgets('leave no strip when no panel holds an image', (tester) async {
+      await openPanels(tester, [false]);
+
+      expect(find.byType(OcptOnSetStoryboardStrip), findsNothing);
+    });
+
+    testWidgets('are shown on the sheet of a shot from its first panel holding one', (
+      tester,
+    ) async {
+      final panelIds = await openPanels(tester, [false, true], index: 1);
+      final tr = harness.trOf(tester);
+
+      await harness.tap(tester, find.textContaining(_nextShotWords(tr)));
+
+      expect(
+        tester
+            .widget<OcptStoryboardPicture>(
+              find.descendant(
+                of: find.byType(OcptOnSetShotSheet),
+                matching: find.byType(OcptStoryboardPicture),
+              ),
+            )
+            .panel
+            .id,
+        panelIds.last,
+      );
+    });
+
+    testWidgets('say there is no panel once the last one is deleted elsewhere', (tester) async {
+      final panelIds = await openPanels(tester, [true]);
+      final tr = harness.trOf(tester);
+      await harness.tap(tester, pictures);
+      final modeBloc = tester.element(find.byType(OcptOnSetStoryboardPanel)).read<OcptOnSetBloc>();
+
+      await tester.runAsync(
+        () => harness.projectsManager.storyboardService
+            .deletePanel(database: harness.database, panelId: panelIds.single)
+            .okOrFail,
+      );
+      var isReloaded = false;
+      unawaited(
+        modeBloc.reload(OcptOnSetReloadScope.values.toSet()).then((_) => isReloaded = true),
+      );
+      await harness.pumpUntil(tester, () => isReloaded);
+
+      expect(find.text(tr.shotListBoardNoPanelYetHint), findsOneWidget);
+      expect(find.textContaining('0/0'), findsNothing);
+      expect(find.text(tr.onSetShotSheetStoryboard), findsOneWidget);
+      await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
+      expect(find.byType(OcptOnSetStoryboardPanel), findsNothing);
+    });
   });
 
   group('the role', () {
@@ -462,9 +579,9 @@ void main() {
       expect(tester.getSize(find.byType(OcptOnSetStoryboardStrip)).height, 96);
 
       await harness.tap(tester, find.byType(OcptReferencedImage).last);
-      expect(find.text(tr.onSetStoryboardTitle(2, 2)), findsOneWidget);
+      expect(find.text(tr.onSetStoryboardTitle('1/1', 2, 2)), findsOneWidget);
       await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
-      expect(find.text(tr.onSetStoryboardTitle(2, 2)), findsNothing);
+      expect(find.text(tr.onSetStoryboardTitle('1/1', 2, 2)), findsNothing);
       expect(find.byType(OcptOnSetStoryboardStrip), findsOneWidget);
     });
 
@@ -551,7 +668,7 @@ void main() {
 
       await tester.ensureVisible(strip);
       await harness.tap(tester, find.byType(OcptReferencedImage));
-      expect(find.text(tr.onSetStoryboardTitle(1, 1)), findsOneWidget);
+      expect(find.text(tr.onSetStoryboardTitle('1/1', 1, 1)), findsOneWidget);
       await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
       expect(find.byType(OcptStoryboardPager), findsNothing);
 

@@ -44,21 +44,27 @@ class _OcptOnSetStoryboardPanelState extends State<OcptOnSetStoryboardPanel> {
       panelsByShotId: widget.state.storyboardPanelsByShotId,
     );
 
+    final page = pages.isEmpty ? null : pages[math.min(_page, pages.length - 1)];
+    final tr = Tr.of(context);
+
     return Column(
       children: [
         OcptOnSetSheetHeader(
-          title: Tr.of(context)
-              .onSetStoryboardTitle(math.min(_page + 1, pages.length), pages.length),
+          title: page == null
+              ? tr.onSetShotSheetStoryboard
+              : tr.onSetStoryboardTitle(page.shotCode, page.rank, page.total),
           onClosed: () => context.read<OcptOnSetBloc>().add(const OcptOnSetPanelClosedEvent()),
         ),
         Expanded(
           child: Padding(
             padding: const EdgeInsets.only(bottom: 4),
-            child: OcptStoryboardPager(
-              pages: pages,
-              initialIndex: widget.state.viewedStoryboardIndex,
-              onPageChanged: (page) => setState(() => _page = page),
-            ),
+            child: page == null
+                ? Center(child: Text(tr.shotListBoardNoPanelYetHint, textAlign: TextAlign.center))
+                : OcptStoryboardPager(
+                    pages: pages,
+                    initialIndex: widget.state.viewedStoryboardIndex,
+                    onPageChanged: (index) => setState(() => _page = index),
+                  ),
           ),
         ),
       ],

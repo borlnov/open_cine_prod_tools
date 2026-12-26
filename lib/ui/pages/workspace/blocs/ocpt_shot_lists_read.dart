@@ -16,7 +16,7 @@ import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 /// What a mode that reads the whole project's shots reads in one go: the project's live episodes,
 /// each one's own shot list in the same order, and the image path of every shot's first storyboard
 /// panel, keyed by shot id (a shot whose first panel has no image has no entry), and all of a
-/// shot's panels that have an image, in their order (a shot with none has no entry).
+/// shot's panels, with or without an image, in their order (a shot with none has no entry).
 typedef OcptShotListsRead = ({
   List<OcptEpisode> episodes,
   List<OcptShotListSnapshot> shotLists,
@@ -78,12 +78,8 @@ Future<OcptDatabaseResult<OcptShotListsRead>> ocptReadShotLists({
         thumbnailPathByShotId[entry.key] = imagePath;
       }
 
-      final panels = [
-        for (final panel in entry.value)
-          if (panel.imagePath != null) panel,
-      ];
-      if (panels.isNotEmpty) {
-        panelsByShotId[entry.key] = panels;
+      if (entry.value.isNotEmpty) {
+        panelsByShotId[entry.key] = entry.value;
       }
     }
   }

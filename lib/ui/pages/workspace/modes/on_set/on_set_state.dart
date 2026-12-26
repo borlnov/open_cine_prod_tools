@@ -586,6 +586,12 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
         state,
   ].length;
 
+  /// Get the panels of the shot [shotId] that hold an image, in their order: those the mode shows.
+  List<OcptStoryboardPanel> storyboardPicturesOf(String shotId) => [
+    for (final panel in storyboardPanelsByShotId[shotId] ?? const <OcptStoryboardPanel>[])
+      if (panel.imagePath != null) panel,
+  ];
+
   /// Copy this state, replacing the given fields. A nullable field is cleared by its `force…Value`
   /// flag, since null alone means "keep".
   @override

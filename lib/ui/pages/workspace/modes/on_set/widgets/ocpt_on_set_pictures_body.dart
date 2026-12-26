@@ -64,7 +64,7 @@ class OcptOnSetPicturesBody extends StatelessWidget {
     final sheet = current == null ? null : state.floorPlanSheetOf(current.id);
     final modeBloc = context.read<OcptOnSetBloc>();
     final pictures = <Widget>[
-      if (current != null && state.storyboardPanelsByShotId.containsKey(current.id))
+      if (current != null && state.storyboardPicturesOf(current.id).isNotEmpty)
         OcptOnSetStoryboardStrip(state: state, shot: current),
       if (sheet != null)
         SizedBox(

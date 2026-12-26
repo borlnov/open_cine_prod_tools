@@ -327,15 +327,17 @@ class OnSetScenarioHarness {
         .valueOrFail;
   }
 
-  /// Add to [shotId] a storyboard panel whose image file is missing, with one arrow drawn over it
-  /// when [isMarked].
-  Future<void> seedPanel(String shotId, {bool isMarked = false}) async {
+  /// Add to [shotId] a storyboard panel whose image file is missing, or which holds no image at
+  /// all unless [hasImage], with one arrow drawn over it when [isMarked], returning its id.
+  Future<String> seedPanel(String shotId, {bool isMarked = false, bool hasImage = true}) async {
     final panelId = await projectsManager.storyboardService
         .addPanel(database: database, shotId: shotId)
         .valueOrFail;
-    await projectsManager.storyboardService
-        .replacePanelImage(database: database, panelId: panelId, path: '/missing/$panelId.png')
-        .okOrFail;
+    if (hasImage) {
+      await projectsManager.storyboardService
+          .replacePanelImage(database: database, panelId: panelId, path: '/missing/$panelId.png')
+          .okOrFail;
+    }
     if (isMarked) {
       await projectsManager.storyboardService
           .addAnnotation(
@@ -349,6 +351,8 @@ class OnSetScenarioHarness {
           )
           .valueOrFail;
     }
+
+    return panelId;
   }
 
   /// Make [shotId] the shot being shot on [dayId], straight in the database.

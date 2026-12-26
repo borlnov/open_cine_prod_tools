@@ -43,7 +43,7 @@ class OcptOnSetShotSheetPanel extends StatelessWidget {
             shot: shot,
             title: tr.shotListInspectorHeaderTitle(ocptShotCodeLabelOf(tr, shot)),
             characters: ocptOnSetKnownCharacters(state.shotLists),
-            storyboardPanel: state.storyboardPanelsByShotId[shot.id]?.firstOrNull,
+            storyboardPanel: state.storyboardPicturesOf(shot.id).firstOrNull,
             storyboardAspectRatio: ocptAspectRatioOf(shot.recordingFormat),
             onFieldChanged: isReadOnly
                 ? null
