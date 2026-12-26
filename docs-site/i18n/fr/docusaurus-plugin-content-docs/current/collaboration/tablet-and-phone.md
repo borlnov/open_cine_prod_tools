@@ -79,7 +79,7 @@ Quelques éléments n'existent pas sur téléphone : le scénario s'écrit dans 
 seulement (pas de mode Fountain brut), et le découpage ne montre que son tableau, sans les vues
 **Storyboard** et **Plans au sol**, absentes aussi d'une tablette tenue à la verticale.
 
-![L'espace de travail en disposition compacte, largeur téléphone](/img/screenshots/collab-phone.png)
+![Le dépouillement sur un téléphone, l'inspecteur ouvert sur la moitié basse](/img/screenshots/phone-inspector-sheet.png)
 
 ## Exporter depuis un téléphone
 

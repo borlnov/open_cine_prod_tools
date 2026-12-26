@@ -71,7 +71,7 @@ A few things are not on a phone: the screenplay is written in the styled editor 
 raw Fountain mode), and the shot list shows its table only, without the **Board** and
 **Floor plans** views, which are also missing from a tablet held upright.
 
-![The compact phone-width workspace](/img/screenshots/collab-phone.png)
+![The breakdown on a phone, with the inspector open on the lower half](/img/screenshots/phone-inspector-sheet.png)
 
 ## Exporting from a phone
 
