@@ -84,10 +84,18 @@ class _OcptPopupSheetState extends State<OcptPopupSheet> {
       return _AnchoredSheet(closer: _closer, header: widget.header, content: widget.child);
     }
 
-    // Read from the view: a `Scaffold` above hides the keyboard from what an overlay inherits.
+    // The keyboard is read from the view, a `Scaffold` above hiding it from what an overlay
+    // inherits. The rest stays inherited: the system bars the app already keeps clear of must not
+    // be counted again.
+    final inherited = MediaQuery.of(context);
     final content = MediaQuery.fromView(
       view: View.of(context),
-      child: _AnchoredSheet(closer: _closer, header: widget.header, content: widget.child),
+      child: Builder(
+        builder: (context) => MediaQuery(
+          data: inherited.copyWith(viewInsets: MediaQuery.viewInsetsOf(context)),
+          child: _AnchoredSheet(closer: _closer, header: widget.header, content: widget.child),
+        ),
+      ),
     );
 
     return PopScope(

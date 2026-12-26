@@ -330,8 +330,9 @@ model, the title page, the spell-checking, the docks and the syntax guide.
   that nothing clips it. `OcptNotePopoverPlacement`, pure, places it: under the bubble, above it
   when there is no room below, kept inside the visible area, its pointer centred on the bubble.
   Escape, Enter and a click outside close it, and it gives way to the card when the column comes
-  back. There is no setting choosing between the two: the room alone decides, and compact always
-  uses the popover.
+  back. There is no setting choosing between the two: the room alone decides, and compact never
+  has the column. On a phone the popover is a sheet (`OcptPopupSheet`), except for a note the
+  search selects, which keeps the anchored card so that the search bar stays usable.
 - **A note is written in its card**: the selected card, in the column or the popover, swaps its
   text for `OcptNoteCardField` (`lib/ui/pages/editor/widgets/`), a multi-line field reporting every
   change. Enter and Escape give the focus back to the text, the caret just after the bubble;

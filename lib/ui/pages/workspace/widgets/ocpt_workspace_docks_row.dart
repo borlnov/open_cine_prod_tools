@@ -50,6 +50,10 @@ class OcptWorkspaceDocksRow extends StatelessWidget {
   /// Called with the height the phone sheet is to rest at.
   final ValueChanged<OcptWorkspaceSheetDetent> onSheetDetentChanged;
 
+  /// The key keeping the right panel's state while it moves between the column, the drawer and the
+  /// sheet.
+  final GlobalKey rightPanelKey;
+
   /// Class constructor
   const OcptWorkspaceDocksRow({
     super.key,
@@ -60,6 +64,7 @@ class OcptWorkspaceDocksRow extends StatelessWidget {
     required this.onEntryPicked,
     required this.sheetDetent,
     required this.onSheetDetentChanged,
+    required this.rightPanelKey,
   });
 
   /// Build the workspace docks row as a [LayoutBuilder].
@@ -83,6 +88,7 @@ class OcptWorkspaceDocksRow extends StatelessWidget {
             onEntryPicked: onEntryPicked,
             sheetDetent: sheetDetent,
             onSheetDetentChanged: onSheetDetentChanged,
+            rightPanelKey: rightPanelKey,
           );
         }
 
@@ -129,7 +135,10 @@ class OcptWorkspaceDocksRow extends StatelessWidget {
                       right: controller.rightFraction,
                     )),
                   ),
-                  OcptWorkspaceDock(width: widths.right, child: shell.rightPanel!),
+                  OcptWorkspaceDock(
+                    width: widths.right,
+                    child: KeyedSubtree(key: rightPanelKey, child: shell.rightPanel!),
+                  ),
                 ],
               ],
             );
@@ -188,6 +197,10 @@ class _OcptWorkspaceCompactDrawers extends StatelessWidget {
   /// Called with the height the phone sheet is to rest at.
   final ValueChanged<OcptWorkspaceSheetDetent> onSheetDetentChanged;
 
+  /// The key keeping the right panel's state while it moves between the column, the drawer and the
+  /// sheet.
+  final GlobalKey rightPanelKey;
+
   /// Class constructor
   const _OcptWorkspaceCompactDrawers({
     required this.shell,
@@ -197,6 +210,7 @@ class _OcptWorkspaceCompactDrawers extends StatelessWidget {
     required this.onEntryPicked,
     required this.sheetDetent,
     required this.onSheetDetentChanged,
+    required this.rightPanelKey,
   });
 
   /// Build the workspace compact drawers as a [ListenableBuilder].
@@ -206,7 +220,9 @@ class _OcptWorkspaceCompactDrawers extends StatelessWidget {
     // is null.
     final controller = shell.dockLayoutController!;
     final leftPanel = shell.leftPanel;
-    final rightPanel = shell.rightPanel;
+    final rightPanel = shell.rightPanel == null
+        ? null
+        : KeyedSubtree(key: rightPanelKey, child: shell.rightPanel!);
 
     return ListenableBuilder(
       listenable: controller,

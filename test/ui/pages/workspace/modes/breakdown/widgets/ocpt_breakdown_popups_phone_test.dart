@@ -223,6 +223,108 @@ void main() {
     });
   }
 
+  testWidgets('the tag popover is placed again inside a resized window', (tester) async {
+    _setWindow(tester, const Size(390, 844));
+    await tester.pumpWidget(
+      _wrap(
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: OcptBreakdownTagPopoverAnchor(
+            onClose: () {},
+            popover: OcptBreakdownTagPopover(
+              taggedText: 'crown',
+              candidates: const [],
+              onCandidateSelected: (_) {},
+              onCategorySelected: (_, _) {},
+              locations: const [],
+              onSetCreationSelected: (_, _) {},
+              onOpenInResourcesRequested: () {},
+              onClose: () {},
+            ),
+            child: const Text('crown'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    _setWindow(tester, const Size(844, 390));
+    await tester.pumpAndSettle();
+
+    final rect = tester.getRect(find.byType(OcptBreakdownTagPopover));
+    expect(rect.top, greaterThanOrEqualTo(0));
+    expect(rect.bottom, lessThanOrEqualTo(390));
+  });
+
+  testWidgets('the open set picker comes back with its chip scrolled back', (tester) async {
+    _setWindow(tester, const Size(390, 844));
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      _wrap(
+        ListView(
+          controller: scroll,
+          children: [_setPicker(), for (var i = 0; i < 100; i++) const SizedBox(height: 100)],
+        ),
+      ),
+    );
+    await tester.tap(find.byType(Chip));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Cellar');
+
+    // A focused field keeps its row alive by itself: leave it, as closing the keyboard does.
+    FocusManager.instance.primaryFocus!.unfocus();
+    await tester.pumpAndSettle();
+
+    scroll.jumpTo(5000);
+    await tester.pumpAndSettle();
+    scroll.jumpTo(0);
+    await tester.pumpAndSettle();
+
+    expect(sheet, findsOneWidget);
+    expect(find.text('Cellar'), findsOneWidget);
+  });
+
+  testWidgets('the set picker of the inspector keeps its text across the phone width', (
+    tester,
+  ) async {
+    _setWindow(tester, const Size(390, 844));
+    var isRightOpen = false;
+    final controller = OcptWorkspaceDockLayoutController(
+      leftFraction: OcptWorkspaceDock.leftDefaultFraction,
+      rightFraction: OcptWorkspaceDock.rightDefaultFraction,
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _wrap(
+        StatefulBuilder(
+          builder: (context, setState) => OcptWorkspaceShell(
+            title: 'Movie',
+            isDirty: false,
+            onBack: () {},
+            isRightDockOpen: isRightOpen,
+            onToggleRightDock: () => setState(() => isRightOpen = !isRightOpen),
+            rightPanel: isRightOpen ? ListView(children: [_setPicker()]) : null,
+            dockLayoutController: controller,
+            centre: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip(trOf(tester).workspaceToggleRightDockTooltip));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Chip));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Cellar');
+
+    for (final size in const [Size(700, 844), Size(390, 844), Size(1200, 844)]) {
+      _setWindow(tester, size);
+      await tester.pumpAndSettle();
+      expect(find.text('Cellar'), findsOneWidget, reason: '$size');
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('over the inspector sheet, the back closes the picker only', (tester) async {
     _setWindow(tester, const Size(390, 844));
     var isRightOpen = false;
