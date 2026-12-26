@@ -28,8 +28,11 @@ class OcptShareService extends AbsOcptService {
   /// The call showing the share sheet, or null for `share_plus`'s own (a test hands another in).
   final Future<ShareResult> Function(ShareParams params)? _share;
 
+  /// Whether the files are shared on Android, or null to ask the platform (a test says).
+  final bool? _isAndroid;
+
   /// Class constructor
-  const OcptShareService({required super.logger, this._share});
+  const OcptShareService({required super.logger, this._share, this._isAndroid});
 
   /// Resolve a writable, per-run temporary directory the share sheet's own files are staged into.
   Future<Directory> temporaryDirectory() => getTemporaryDirectory();
@@ -66,6 +69,10 @@ class OcptShareService extends AbsOcptService {
   /// one down from the tapped `Export` control's own `RenderBox` (a manager sees no
   /// `BuildContext`). It is ignored, and safe to leave null, on every other platform.
   ///
+  /// On Android, where `share_plus` copies the files to a cache of its own before it opens the
+  /// sheet, the staging folder of each is removed once the call has answered. Elsewhere it is left
+  /// for the application reading it later (see [stagingDirectory]).
+  ///
   /// Answers [OcptShareStatus.shared] when the platform says the share went through or cannot say
   /// (`unavailable`), [OcptShareStatus.dismissed] when the user closed the sheet, and
   /// [OcptShareStatus.failed] when the call raised — logged, exactly like the manager's own writes.
@@ -94,7 +101,20 @@ class OcptShareService extends AbsOcptService {
       status = OcptShareStatus.failed;
     }
 
+    if (_isAndroid ?? Platform.isAndroid) {
+      await _discardStagingOf(paths);
+    }
+
     return status;
+  }
+
+  /// Remove the staging folders holding the files at [paths], and nothing else.
+  Future<void> _discardStagingOf(List<String> paths) async {
+    for (final folder in {for (final path in paths) p.dirname(path)}) {
+      if (p.basename(p.dirname(folder)) == _stagingRootName) {
+        await discardStagingDirectory(folder);
+      }
+    }
   }
 
   /// Remove the staging folders under [root] which are older than [_stagingLifetime].

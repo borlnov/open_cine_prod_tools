@@ -198,8 +198,8 @@ sit.
   every export event, is the popover source the OS share sheet needs on an iPad or a Mac; the phone
   toolbar's folded overflow entry hands down null, having no control of its own to anchor from.
   On **Android, every export asks "Save on this device" or "Share"** (iOS keeps the share sheet,
-  which already offers saving to Files). `OcptDeviceSaveService` asks through `destinationAsker`,
-  a callback the app root registers, since no manager sees a `Tr`: it shows
+  which already offers saving to Files). `OcptDeviceSaveService` asks through `destinationAsker`, a
+  callback the app root registers, since no manager sees a `Tr`: it shows
   `OcptExportDestinationSheet` over whatever route is on top. With no asker the export is shared,
   and a closed question is a silent cancellation. A call sheet run and the project package ask
   before they are produced, a single document once it is built. Saving goes through the app's own
@@ -210,11 +210,12 @@ sit.
   streaming the staged file to the document on a background thread. A file of the same name in the
   chosen folder is rewritten in place, as desktop replaces it; only a document the call created is
   deleted when left empty or half written. Each export is staged in a folder of its own
-  (`OcptShareService.stagingDirectory`), removed once saved; a shared one stays for the target
-  application until a later export finds it more than a day old. A call sheet share the person
-  closed is silent, and one which failed is a failed export. The outcome is
-  `OcptExportSavedOnDevice`, which names no path: the notices say "Saved on this device", and a
-  call sheet file that could not be saved is reported as a failed one.
+  (`OcptShareService.stagingDirectory`), removed once saved. A shared one is removed once the share
+  call has answered on Android, where `share_plus` has copied the files to a cache of its own;
+  elsewhere it stays for the target application until a later export finds it more than a day old.
+  A call sheet share the person closed is silent, and one which failed is a failed export. The
+  outcome is `OcptExportSavedOnDevice`, which names no path: the notices say "Saved on this
+  device", and a call sheet file that could not be saved is reported as a failed one.
   The five XLSX services answer their workbook as a `ResultWithStatus<OcptXlsxExportStatus,
   Uint8List>` rather than throwing when `excel_community` cannot encode it; the manager logs that
   and answers another outcome, `OcptExportFailed`, before any save dialog opens, and the write
