@@ -300,16 +300,16 @@ seven documents a production runs on.
   the gesture arena — or through its row's own `Move to…` entry, the pointerless path. On a phone
   (`ocptIsPhoneWidth`) the row is two lines, the controls wrapping on the second, and the body drag
   (`OcptSchedulePhoneDraggable`) starts after a long press for a finger, since a plain one took a
-  vertical swipe away from the list, and at once for a mouse; an agenda card stacks its three columns
-  there too, and a slot header too narrow for large text puts its anchor control under its fields. A shot block
-  carries a **status control writing `shots.status`**, the same column the shot list edits — one
-  truth, two places to change it — so a day reads as a checklist on set. **A shot is placed from the
-  slot it is shot in**: the timetable's own `+ Block` menu opens on `Shot`, which opens
-  `OcptScheduleShotPickerDialog` — the whole shot list, searched and grouped by sequence, every row
-  selectable including a shot already placed, which merely carries the day tags it sits on so a
-  second placement reads as a choice rather than an accident. The search reads the code, the shot
-  size, the framing, the camera move, the lens and each character, besides the sequence's heading.
-  The picker is the mode's to open, never the timetable's: the widget only asks
+  vertical swipe away from the list, and at once for a mouse; an agenda card stacks its three
+  columns there too, and a slot header too narrow for large text puts its anchor control under its
+  fields. A shot block carries a **status control writing `shots.status`**, the same column the
+  shot list edits — one truth, two places to change it — so a day reads as a checklist on set. **A
+  shot is placed from the slot it is shot in**: the timetable's own `+ Block` menu opens on `Shot`,
+  which opens `OcptScheduleShotPickerDialog` — the whole shot list, searched and grouped by
+  sequence, every row selectable including a shot already placed, which merely carries the day tags
+  it sits on so a second placement reads as a choice rather than an accident. The search reads the
+  code, the shot size, the framing, the camera move, the lens and each character, besides the
+  sequence's heading. The picker is the mode's to open, never the timetable's: the widget only asks
   (`onShotBlockRequested`).
   **Both lists draw a shot with the one `OcptScheduleShotRow`**: a 16:9 thumbnail (the shot's first
   storyboard panel, or a dashed frame while it has none), then three levels of text — the code, the

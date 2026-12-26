@@ -79,6 +79,12 @@ class OcptBudgetCentre extends StatelessWidget {
   /// Asks the mode to confirm, then delete, the share with this id.
   final ValueChanged<String> onShareDeletionRequested;
 
+  /// Tell whether the view shown scrolls from its top to its foot, rather than keeping a foot in
+  /// place under a list.
+  bool get _scrollsWhole =>
+      state.view == OcptBudgetView.dashboard ||
+      (state.view == OcptBudgetView.tools && state.toolsView == OcptBudgetToolsView.sharing);
+
   /// Class constructor
   const OcptBudgetCentre({
     super.key,
@@ -190,12 +196,6 @@ class OcptBudgetCentre extends StatelessWidget {
       ),
     );
   }
-
-  /// Tell whether the view shown scrolls from its top to its foot, rather than keeping a foot in
-  /// place under a list.
-  bool get _scrollsWhole =>
-      state.view == OcptBudgetView.dashboard ||
-      (state.view == OcptBudgetView.tools && state.toolsView == OcptBudgetToolsView.sharing);
 
   /// Get the header band's own trailing button, `+ Nouveau` — offered on all five routes, including
   /// [OcptBudgetView.dashboard] and `tools › cashFlow`. Opens the capture wizard's own step 1, the
