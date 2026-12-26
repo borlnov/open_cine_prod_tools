@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_take_tag_vocabulary.dart'
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_add_device_sheet.dart';
@@ -23,9 +24,13 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_devices_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_new_shot_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_notes_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_banner.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_storyboard_strip.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_popup_dialog.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_referenced_image.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_annotation_painter.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_pager.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
 import 'on_set_scenarios_test_doubles.dart';
@@ -35,6 +40,11 @@ final _day = DateTime(2099, 3);
 
 /// Get the words every row going to the shot that follows starts with.
 String _nextShotWords(Tr tr) => tr.onSetRoleNextShot('').trim();
+
+/// Find the painters of the marks of a storyboard panel.
+final Finder _marks = find.byWidgetPredicate(
+  (widget) => widget is CustomPaint && widget.painter is OcptStoryboardAnnotationOverlayPainter,
+);
 
 /// Get the open or closed lock of the support control inside [strip].
 Finder _lockOf(Finder strip) => find.descendant(
@@ -75,6 +85,7 @@ void main() {
     String soundNote = '',
     List<String> tagKeys = const [],
     int panels = 0,
+    bool isMarked = false,
     String plannedLens = '',
     bool isWithoutSound = false,
     bool isWithoutCamera = false,
@@ -136,6 +147,19 @@ void main() {
             path: '/missing/panel-$index.png',
           )
           .okOrFail;
+      if (isMarked) {
+        await harness.projectsManager.storyboardService
+            .addAnnotation(
+              database: harness.database,
+              panelId: panelId,
+              kind: OcptStoryboardAnnotationKind.movementArrow,
+              x1: 0.1,
+              y1: 0.1,
+              x2: 0.6,
+              y2: 0.6,
+            )
+            .valueOrFail;
+      }
     }
     if (isPreviewed) {
       final version = await harness.projectsManager
@@ -438,6 +462,39 @@ void main() {
       await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
       expect(find.text(tr.onSetStoryboardTitle(2, 2)), findsNothing);
       expect(find.byType(OcptOnSetStoryboardStrip), findsOneWidget);
+    });
+
+    testWidgets('draws the marks on the strip, in full screen and on the shot sheet', (
+      tester,
+    ) async {
+      await open(tester, role: OcptOnSetRole.cinematographer, panels: 1, isMarked: true);
+      final tr = harness.trOf(tester);
+
+      expect(_marks, findsOneWidget);
+
+      // The banner's left part opens the sheet; its middle is under the status pill on a phone.
+      await tester.tapAt(
+        tester.getTopLeft(find.byType(OcptOnSetShotBanner)) + const Offset(40, 24),
+      );
+      await harness.pumpUntil(tester, () => find.byType(OcptOnSetShotSheet).evaluate().isNotEmpty);
+      await tester.scrollUntilVisible(
+        find.text(tr.onSetShotSheetStoryboard),
+        200,
+        scrollable: find
+            .descendant(of: find.byType(OcptOnSetShotSheet), matching: find.byType(Scrollable))
+            .first,
+      );
+      expect(
+        find.descendant(of: find.byType(OcptOnSetShotSheet), matching: _marks),
+        findsOneWidget,
+      );
+      await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip));
+
+      await harness.tap(tester, find.byType(OcptReferencedImage));
+      expect(
+        find.descendant(of: find.byType(OcptStoryboardPager), matching: _marks),
+        findsOneWidget,
+      );
     });
 
     testWidgets('has no strip when the shot has no storyboard panel', (tester) async {

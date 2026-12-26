@@ -140,7 +140,7 @@ class OcptOnSetCinematographerBody extends StatelessWidget {
       OcptOnSetCardsRoleRow(state: state, kind: OcptRecordingDeviceKind.camera),
     ];
     final pictureBlocks = <Widget>[
-      OcptOnSetStoryboardStrip(state: state, shotId: shot.id),
+      OcptOnSetStoryboardStrip(state: state, shot: shot),
       if (sheet != null)
         SizedBox(
           height: isWide ? wideFloorPlanHeight : floorPlanHeight,

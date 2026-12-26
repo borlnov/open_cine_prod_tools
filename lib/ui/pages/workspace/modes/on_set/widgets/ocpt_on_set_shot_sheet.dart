@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_on_set_typography.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_new_shot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
@@ -15,7 +16,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_footer.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_header.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
-import 'package:open_cine_prod_tools/ui/widgets/ocpt_referenced_image.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_picture.dart';
 
 /// The sheet of a shot of the day: its fields, editable from the set, whether the shot was planned
 /// or added during the shoot.
@@ -33,8 +34,11 @@ class OcptOnSetShotSheet extends StatefulWidget {
   /// The characters the shot can be given.
   final List<OcptOnSetCharacter> characters;
 
-  /// The path of the first storyboard image of the shot, or null.
-  final String? storyboardPath;
+  /// The first storyboard panel of the shot that has an image, or null.
+  final OcptStoryboardPanel? storyboardPanel;
+
+  /// The aspect ratio (width / height) of the frame of the shot.
+  final double storyboardAspectRatio;
 
   /// Called with the field and the text typed, or null to withhold the text fields.
   final void Function(OcptShotListEditableField field, String value)? onFieldChanged;
@@ -60,7 +64,8 @@ class OcptOnSetShotSheet extends StatefulWidget {
     required this.shot,
     required this.title,
     required this.characters,
-    required this.storyboardPath,
+    required this.storyboardPanel,
+    required this.storyboardAspectRatio,
     required this.onFieldChanged,
     required this.onMosToggled,
     required this.onCharacterToggled,
@@ -177,8 +182,11 @@ class _OcptOnSetShotSheetState extends State<OcptOnSetShotSheet> {
                   onChanged: widget.onFieldChanged,
                   maxLines: 4,
                 ),
-                if (widget.storyboardPath != null)
-                  _OcptOnSetShotSheetStoryboard(path: widget.storyboardPath),
+                if (widget.storyboardPanel case final panel?)
+                  _OcptOnSetShotSheetStoryboard(
+                    panel: panel,
+                    aspectRatio: widget.storyboardAspectRatio,
+                  ),
               ],
             ],
           ),
@@ -306,13 +314,16 @@ class _OcptOnSetShotSheetCharacters extends StatelessWidget {
   }
 }
 
-/// The first storyboard image of a shot, read only.
+/// The first storyboard image of a shot, with its marks, read only.
 class _OcptOnSetShotSheetStoryboard extends StatelessWidget {
-  /// The path of the image.
-  final String? path;
+  /// The panel shown.
+  final OcptStoryboardPanel panel;
+
+  /// The aspect ratio (width / height) of the frame of the shot.
+  final double aspectRatio;
 
   /// Class constructor
-  const _OcptOnSetShotSheetStoryboard({required this.path});
+  const _OcptOnSetShotSheetStoryboard({required this.panel, required this.aspectRatio});
 
   /// Build the image under its title.
   @override
@@ -330,11 +341,12 @@ class _OcptOnSetShotSheetStoryboard extends StatelessWidget {
           SizedBox(
             height: 96,
             child: AspectRatio(
-              aspectRatio: 16 / 9,
+              aspectRatio: aspectRatio,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(ocptRadiusSmall),
-                child: OcptReferencedImage(
-                  path: path,
+                child: OcptStoryboardPicture(
+                  panel: panel,
+                  aspectRatio: aspectRatio,
                   fallbackBuilder: (context) => const SizedBox.shrink(),
                 ),
               ),

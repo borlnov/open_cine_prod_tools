@@ -22768,6 +22768,20 @@
     "type": "text",
     "placeholders": {}
   },
+  "storyboardPagerPrevious": "Previous image",
+  "@storyboardPagerPrevious": {
+    "description": "Tooltip of the button going back to the image before, in the full screen storyboard",
+    "context": "Full screen storyboard",
+    "type": "text",
+    "placeholders": {}
+  },
+  "storyboardPagerNext": "Next image",
+  "@storyboardPagerNext": {
+    "description": "Tooltip of the button going to the image after, in the full screen storyboard",
+    "context": "Full screen storyboard",
+    "type": "text",
+    "placeholders": {}
+  },
   "onSetShotSheetCharacters": "Characters",
   "@onSetShotSheetCharacters": {
     "description": "Title of the characters of the shot on its sheet",

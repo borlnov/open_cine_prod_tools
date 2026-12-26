@@ -3033,6 +3033,8 @@
   "onSetShotSheetWithoutSound": "Sans son",
   "onSetShotSheetNote": "Note",
   "onSetShotSheetStoryboard": "Storyboard",
+  "storyboardPagerPrevious": "Image précédente",
+  "storyboardPagerNext": "Image suivante",
   "onSetShotSheetCharacters": "Personnages",
   "conflictKindOnSetNote": "Note de raccord",
   "conflictFieldTopic": "Sujet",

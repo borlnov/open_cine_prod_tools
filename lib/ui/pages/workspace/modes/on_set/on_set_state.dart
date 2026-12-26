@@ -28,6 +28,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shooting_slot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
+import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_tag.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_media_card_rules.dart';
@@ -79,12 +80,9 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
   /// The project's live episodes.
   final List<OcptEpisode> episodes;
 
-  /// The path of the image of the first storyboard panel of each shot that has one, by shot id.
-  final Map<String, String> storyboardThumbnailPathByShotId;
-
-  /// The paths of the images of the storyboard panels of each shot that has some, in the panels'
-  /// order, by shot id.
-  final Map<String, List<String>> storyboardPanelPathsByShotId;
+  /// The storyboard panels that have an image, of each shot that has some, in their order, by shot
+  /// id.
+  final Map<String, List<OcptStoryboardPanel>> storyboardPanelsByShotId;
 
   /// The floor plan sets of each episode's sequences, in the order of [episodes].
   final List<OcptFloorPlanSnapshot> floorPlans;
@@ -401,8 +399,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     required this.schedule,
     required this.shotLists,
     required this.episodes,
-    this.storyboardThumbnailPathByShotId = const {},
-    this.storyboardPanelPathsByShotId = const {},
+    this.storyboardPanelsByShotId = const {},
     this.floorPlans = const [],
     this.elements = const [],
     required this.activeShots,
@@ -443,8 +440,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
       schedule = null,
       shotLists = const [],
       episodes = const [],
-      storyboardThumbnailPathByShotId = const {},
-      storyboardPanelPathsByShotId = const {},
+      storyboardPanelsByShotId = const {},
       floorPlans = const [],
       elements = const [],
       activeShots = const {},
@@ -600,8 +596,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     OcptScheduleSnapshot? schedule,
     List<OcptShotListSnapshot>? shotLists,
     List<OcptEpisode>? episodes,
-    Map<String, String>? storyboardThumbnailPathByShotId,
-    Map<String, List<String>>? storyboardPanelPathsByShotId,
+    Map<String, List<OcptStoryboardPanel>>? storyboardPanelsByShotId,
     List<OcptFloorPlanSnapshot>? floorPlans,
     List<OcptElement>? elements,
     Map<String, OcptActiveShot>? activeShots,
@@ -645,9 +640,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     schedule: schedule ?? this.schedule,
     shotLists: shotLists ?? this.shotLists,
     episodes: episodes ?? this.episodes,
-    storyboardThumbnailPathByShotId:
-        storyboardThumbnailPathByShotId ?? this.storyboardThumbnailPathByShotId,
-    storyboardPanelPathsByShotId: storyboardPanelPathsByShotId ?? this.storyboardPanelPathsByShotId,
+    storyboardPanelsByShotId: storyboardPanelsByShotId ?? this.storyboardPanelsByShotId,
     floorPlans: floorPlans ?? this.floorPlans,
     elements: elements ?? this.elements,
     activeShots: activeShots ?? this.activeShots,
@@ -789,8 +782,7 @@ class OcptOnSetState extends BlocStateForMixin<OcptOnSetState>
     schedule,
     shotLists,
     episodes,
-    storyboardThumbnailPathByShotId,
-    storyboardPanelPathsByShotId,
+    storyboardPanelsByShotId,
     floorPlans,
     elements,
     activeShots,
