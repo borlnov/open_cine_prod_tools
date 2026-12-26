@@ -2,13 +2,27 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_centre_view.dart';
+import 'package:open_cine_prod_tools/types/ocpt_storyboard_panel_size.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_storyboard_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_inspector_dock.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_read_only_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_sequence_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_compact_board.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_panel_size_menu.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_panel_strip.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_panels_group.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_viewer_dialog.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_pager.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_view_switch.dart';
 
+import '../../../../../ocpt_result_expectations.dart';
 import 'shot_list_mode_scenarios_test_doubles.dart';
 
 /// Run the tests of the shot list mode on a phone.
@@ -106,17 +120,198 @@ void main() {
     expect((await harness.readShotList()).sequences.first.shots.single.framing, "Wide shot");
   });
 
-  testWidgets("the centre header offers no view switch when the table is the only view", (
-    tester,
-  ) async {
-    await harness.mount(tester, size: phone);
+  /// The narrow surfaces the board is read on: a phone, then a window wider than one.
+  const narrowSizes = [Size(390, 844), Size(700, 900)];
+  final viewer = find.byType(OcptStoryboardViewerDialog);
+  final board = find.byType(OcptStoryboardCompactBoard);
 
-    expect(find.byType(OcptViewSwitch<OcptShotListCentreView>), findsNothing);
+  /// Give the shot [shotId] one more panel, with an image unless [hasImage] is false, and return
+  /// its id.
+  Future<String> seedPanel(String shotId, {bool hasImage = true}) async {
+    final service = harness.projectsManager.storyboardService;
+    final panelId = (await service
+        .addPanel(database: harness.database, shotId: shotId)
+        .maybeValueOrFail)!;
+    if (hasImage) {
+      await service
+          .replacePanelImage(database: harness.database, panelId: panelId, path: "/frames/a.png")
+          .okOrFail;
+    }
+    return panelId;
+  }
+
+  /// Mount the mode on [size], opening on the board.
+  Future<void> mountBoard(WidgetTester tester, Size size) async {
+    await harness.propertiesManager.shotListLastCentreView.store(OcptShotListCentreView.board);
+    await harness.mount(tester, size: size);
+  }
+
+  /// Seed two shots holding one image each, then open the board on [size].
+  Future<List<String>> mountTwoPictures(WidgetTester tester, Size size) async {
+    final shotIds = await harness.seedShots(2);
+    for (final shotId in shotIds) {
+      await seedPanel(shotId);
+    }
+    await mountBoard(tester, size);
+    return shotIds;
+  }
+
+  /// Find the title [title] of the full screen viewer.
+  Finder viewerTitle(String title) => find.descendant(of: viewer, matching: find.text(title));
+
+  /// Check that the board on screen offers nothing that writes.
+  void expectNothingWrites(WidgetTester tester) {
+    final tr = harness.trOf(tester);
+    expect(find.text(tr.shotListBoardImportFrameAction), findsNothing);
+    expect(find.byTooltip(tr.shotListBoardReplaceImageAction), findsNothing);
+    expect(find.byTooltip(tr.shotListBoardDeletePanelAction), findsNothing);
+    expect(find.byType(OcptStoryboardPanelSizeMenu), findsNothing);
+    expect(find.byType(OcptStoryboardPanelStrip), findsNothing);
+    expect(find.text(tr.shotListAddAction), findsNothing);
+  }
+
+  for (final size in narrowSizes) {
+    group("at ${size.width.toInt()} px", () {
+      testWidgets("the view switch offers the three views", (tester) async {
+        await mountBoard(tester, size);
+        final tr = harness.trOf(tester);
+
+        final viewSwitch = tester.widget<OcptViewSwitch<OcptShotListCentreView>>(
+          find.byType(OcptViewSwitch<OcptShotListCentreView>),
+        );
+        expect(viewSwitch.segments.map((segment) => segment.value), OcptShotListCentreView.values);
+        expect(viewSwitch.value, OcptShotListCentreView.board);
+
+        await harness.switchView(tester, tr.shotListFloorPlanSegmentLabel);
+
+        expect(find.text(tr.shotListFloorPlanCompactEmptyHint), findsOneWidget);
+        expect(board, findsNothing);
+        expect(find.text(tr.shotListAddAction), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets("the board only reads, and a shot with no panel says so", (tester) async {
+        final shotIds = await harness.seedShots(2);
+        await seedPanel(shotIds.first);
+        await mountBoard(tester, size);
+        final tr = harness.trOf(tester);
+
+        expect(board, findsOneWidget);
+        expect(find.byType(OcptStoryboardPanelFrame), findsOneWidget);
+        expect(
+          tester.getSize(find.byType(OcptStoryboardPanelFrame)).height,
+          greaterThan(OcptStoryboardPanelSize.small.height),
+        );
+        expect(find.text(tr.shotListBoardNoPanelYetHint), findsOneWidget);
+        expectNothingWrites(tester);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets("pressing a header opens the inspector, with no group of panels", (tester) async {
+        await mountTwoPictures(tester, size);
+        final tr = harness.trOf(tester);
+        final header = find.byKey(const ValueKey("shot-list-compact-board-header-1/1"));
+        expect(tester.getSize(header).height, greaterThanOrEqualTo(48));
+
+        await tap(tester, header);
+
+        expect(harness.inspectorHeader(tr, "1/1"), findsOneWidget);
+        expect(find.byType(OcptStoryboardPanelsGroup), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets("an image opens full screen, swipes through the sequence and closes on back", (
+        tester,
+      ) async {
+        await mountTwoPictures(tester, size);
+
+        await tap(tester, find.byType(OcptStoryboardPanelFrame).at(1));
+
+        expect(viewerTitle("1/2 · 1/1"), findsOneWidget);
+        await tester.fling(find.byType(OcptStoryboardPager), const Offset(300, 0), 2000);
+        await tester.pumpAndSettle();
+        expect(viewerTitle("1/1 · 1/1"), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        expect(viewer, findsNothing);
+        expect(board, findsOneWidget);
+      });
+    });
+  }
+
+  testWidgets("the close button of the viewer closes it", (tester) async {
+    await mountTwoPictures(tester, narrowSizes.first);
+    await tap(tester, find.byType(OcptStoryboardPanelFrame).first);
+
+    await tap(tester, find.descendant(of: viewer, matching: find.byIcon(Icons.close)));
+
+    expect(viewer, findsNothing);
   });
 
-  testWidgets("a wide window keeps the view switch", (tester) async {
+  testWidgets("a panel with no image is no page and takes no tap", (tester) async {
+    final shotId = (await harness.seedShots(1)).single;
+    await seedPanel(shotId, hasImage: false);
+    await seedPanel(shotId);
+    await mountBoard(tester, narrowSizes.first);
+
+    await tap(tester, find.byType(OcptStoryboardPanelFrame).first);
+    expect(viewer, findsNothing);
+
+    await tap(tester, find.byType(OcptStoryboardPanelFrame).at(1));
+    expect(viewerTitle("1/1 · 1/1"), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("the viewer follows a panel deleted while it is open", (tester) async {
+    final shotIds = await harness.seedShots(2);
+    await seedPanel(shotIds.first);
+    final panelId = await seedPanel(shotIds.last);
+    await mountBoard(tester, narrowSizes.first);
+    await tap(tester, find.byType(OcptStoryboardPanelFrame).at(1));
+    expect(viewerTitle("1/2 · 1/1"), findsOneWidget);
+
+    tester
+        .element(board)
+        .read<OcptShotListStoryboardBloc>()
+        .add(OcptShotListPanelDeletionRequestedEvent(panelId: panelId));
+    await tester.pumpAndSettle();
+
+    expect(viewerTitle("1/1 · 1/1"), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("a previewed version reads the same way", (tester) async {
+    final shotId = (await harness.seedShots(1)).single;
+    await seedPanel(shotId);
+    final version = await harness.projectsManager.createProjectVersion(name: "v1", note: "");
+    await mountBoard(tester, narrowSizes.first);
+
+    tester
+        .element(board)
+        .read<OcptShotListBloc>()
+        .add(OcptProjectVersionPreviewRequestedEvent(versionId: version.value!.id));
+    await harness.pumpUntil(
+      tester,
+      () => harness.isShown(find.byType(OcptShotListReadOnlyBanner)) && harness.isShown(board),
+    );
+
+    expect(find.byType(OcptShotListReadOnlyBanner), findsOneWidget);
+    expectNothingWrites(tester);
+    await tap(tester, find.byType(OcptStoryboardPanelFrame));
+    expect(viewerTitle("1/1 · 1/1"), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("a wide window keeps the view switch and its own board", (tester) async {
+    await harness.propertiesManager.shotListLastCentreView.store(OcptShotListCentreView.board);
+    await harness.seedShots(1);
     await harness.mount(tester);
 
     expect(find.byType(OcptViewSwitch<OcptShotListCentreView>), findsOneWidget);
+    expect(find.byType(OcptStoryboardPanelStrip), findsOneWidget);
+    expect(board, findsNothing);
   });
 }

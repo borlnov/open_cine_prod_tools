@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_floor_plan_centre.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_floor_plan_set_tabs_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_table.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_compact_board.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_panel_size_menu.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_empty_mode.dart';
@@ -27,9 +28,9 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.da
 /// the sequence's own title/summary and whatever the active view needs), then the table, the board
 /// or the floor plans, or the empty state while no sequence is selected.
 ///
-/// A compact width ([isCompact]) shows the table regardless of `state.centreView`: the board and
-/// the floor plans are large-screen views in v1, so the switch itself offers the table only and
-/// this stays in lock-step with it rather than reading a second predicate.
+/// A compact width ([isCompact]) offers the same three views, read only for the last two: the board
+/// is an [OcptStoryboardCompactBoard] and the floor plans a hint, with nothing on the header's
+/// trailing edge.
 ///
 /// Everything irreversible the views offer is only *asked*, through the `on…Requested` callbacks
 /// below: the mode owns the confirmation dialogs and the export request, and hands each its answer
@@ -38,7 +39,7 @@ class OcptShotListSequenceBody extends StatelessWidget {
   /// The mode's state, which the selected sequence and the active view are read from.
   final OcptShotListState state;
 
-  /// Whether the window is at a compact width, which forces the table.
+  /// Whether the window is at a compact width, where the board and the floor plans only read.
   final bool isCompact;
 
   /// Called with the id of the panel the user asked to delete.
@@ -90,8 +91,8 @@ class OcptShotListSequenceBody extends StatelessWidget {
       );
     }
 
-    final isBoardShown = !isCompact && state.centreView == OcptShotListCentreView.board;
-    final isFloorPlansShown = !isCompact && state.centreView == OcptShotListCentreView.floorPlans;
+    final isBoardShown = state.centreView == OcptShotListCentreView.board;
+    final isFloorPlansShown = state.centreView == OcptShotListCentreView.floorPlans;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -101,13 +102,12 @@ class OcptShotListSequenceBody extends StatelessWidget {
           child: OcptShotListCentreHeader(
             sequence: sequence,
             centreView: state.centreView,
-            isBoardAvailable: !isCompact,
-            isFloorPlansAvailable: !isCompact,
             boardPanelCount: state.boardPanelCountOfSelectedSequence,
             onCentreViewSelected: (view) => context.read<OcptShotListBloc>().add(
               OcptShotListCentreViewSelectedEvent(view: view),
             ),
             trailing: switch ((isBoardShown, isFloorPlansShown)) {
+              (true, _) || (_, true) when isCompact => null,
               (true, _) => BlocBuilder<OcptShotListStoryboardBloc, OcptShotListStoryboardState>(
                 builder: (context, board) => OcptStoryboardPanelSizeMenu(
                   value: board.boardPanelSize,
@@ -133,6 +133,10 @@ class OcptShotListSequenceBody extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 14, 24, 20),
             child: switch ((isBoardShown, isFloorPlansShown)) {
+              (true, _) when isCompact => OcptStoryboardCompactBoard(sequence: sequence),
+              (_, true) when isCompact => Center(
+                child: Text(tr.shotListFloorPlanCompactEmptyHint, textAlign: TextAlign.center),
+              ),
               (true, _) => OcptStoryboardView(
                 sequence: sequence,
                 onPanelDeleteRequested: onPanelDeleteRequested,

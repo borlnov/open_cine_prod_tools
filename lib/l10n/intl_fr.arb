@@ -451,6 +451,7 @@
   "shotListFloorPlanSegmentLabel": "Plans au sol",
   "shotListFloorPlanGalleryTitle": "Lier un décor à cette séquence",
   "shotListFloorPlanGalleryCreateSetAction": "Créer un décor…",
+  "shotListFloorPlanCompactEmptyHint": "Cette séquence n'a aucun décor à planifier. Liez-en un sur une fenêtre plus large.",
   "shotListFloorPlanGalleryEmptyPlanLabel": "Vide",
   "shotListFloorPlanGallerySuggestedTooltip": "Suggéré par l'intitulé",
   "shotListFloorPlanDeleteSetConfirmTitle": "Retirer ce décor de la séquence ?",

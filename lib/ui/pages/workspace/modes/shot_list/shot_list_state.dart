@@ -81,9 +81,8 @@ class OcptShotListState extends BlocStateForMixin<OcptShotListState>
 
   /// Which of the mode's centre views is currently shown, persisted through
   /// `OcptPropertiesManager.shotListLastCentreView`. The switch offering it is
-  /// `OcptShotListCentreHeader`; a compact width shows the table regardless of this value (see
-  /// `OcptShotListState.isBoardShown` on the mode side — the mode itself decides that, this state
-  /// only ever carries what the user last picked).
+  /// `OcptShotListCentreHeader`; a compact width shows the same views, read only for the board and
+  /// the floor plans.
   final OcptShotListCentreView centreView;
 
   /// The whole storyboard of the selected episode's screenplay, as last read by

@@ -447,13 +447,13 @@ void main() {
       expect(find.byType(OcptShotListFloorPlanCentre), findsWidgets);
     });
 
-    testWidgets('a compact window has neither, and its help has three pages', (tester) async {
+    testWidgets('a compact window offers both too, and its help has three pages', (tester) async {
       await harness.seedShots(1);
       await harness.mount(tester, size: _compact);
       final tr = harness.trOf(tester);
 
-      expect(find.text(tr.shotListBoardBoardSegmentLabel), findsNothing);
-      expect(find.text(tr.shotListFloorPlanSegmentLabel), findsNothing);
+      expect(find.text(tr.shotListBoardBoardSegmentLabel), findsOneWidget);
+      expect(find.text(tr.shotListFloorPlanSegmentLabel), findsOneWidget);
       expect(find.byType(OcptShotListTable), findsOneWidget);
       final context = tester.element(find.byType(OcptShotListTable));
       expect(ocptShotListHelpPagesOf(context), hasLength(3));

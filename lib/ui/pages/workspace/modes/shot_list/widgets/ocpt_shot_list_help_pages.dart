@@ -27,8 +27,8 @@ bool ocptShotListCanOpenHelp({
 /// screenplay text, and, on a wide layout only, the board and the floor plans.
 ///
 /// [context] is the context of the dialog, whose width is the one of the window: it says whether
-/// the mode is laid out compactly, where the add button floats and the board and the floor plans do
-/// not exist.
+/// the mode is laid out compactly, where the add button floats and the help says nothing of the
+/// board and the floor plans.
 List<OcptModeHelpPage> ocptShotListHelpPagesOf(BuildContext context) {
   final tr = Tr.of(context);
   final isCompact = ocptIsCompactWidth(MediaQuery.sizeOf(context).width);

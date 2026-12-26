@@ -31,6 +31,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_inspector_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_status_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_board.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_compact_board.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_panel_frame.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_panels_group.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_shot_leader_card.dart';
@@ -509,7 +510,7 @@ void main() {
       expect(bloc.state.selectedShotId, shotId);
     });
 
-    testWidgets("a compact width offers the table only, the Board segment never shown", (
+    testWidgets("a compact width offers the Board segment, with a board of its own", (
       tester,
     ) async {
       tester.view.physicalSize = const Size(700, 1000);
@@ -521,8 +522,10 @@ void main() {
       await tester.pumpAndSettle();
 
       final tr = Tr.of(tester.element(find.byType(OcptShotListMode)));
-      expect(find.text(tr.shotListBoardTableSegmentLabel), findsNothing);
-      expect(find.text(tr.shotListBoardBoardSegmentLabel), findsNothing);
+      await tester.tap(find.text(tr.shotListBoardBoardSegmentLabel));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(OcptStoryboardCompactBoard), findsOneWidget);
       expect(find.byType(OcptStoryboardBoard), findsNothing);
     });
 

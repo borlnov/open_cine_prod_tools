@@ -26,8 +26,8 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.da
 ///
 /// The inspector's `leadingGroup` follows the active centre view exactly as the centre itself
 /// does: `OcptStoryboardPanelsView` while the board is shown, `OcptShotListPlacementsView` on the
-/// floor plans, null on the table — a compact width forces the table regardless of
-/// `state.centreView`, so [isCompact] is read the same way here as the centre reads it.
+/// floor plans, null on the table. At a compact width it is always null: the board and the floor
+/// plans only read there, so the inspector stays the table's.
 ///
 /// Everything irreversible the views offer is only *asked*, through the `on…Requested` callbacks
 /// below: the mode owns the confirmation dialogs.
@@ -35,7 +35,7 @@ class OcptShotListInspectorDock extends StatelessWidget {
   /// The mode's state, which the dock's tab, the selected shot and the active view are read from.
   final OcptShotListState state;
 
-  /// Whether the window is at a compact width, which forces the table.
+  /// Whether the window is at a compact width, where the inspector stays the table's.
   final bool isCompact;
 
   /// Called with the id of the panel the user asked to delete.

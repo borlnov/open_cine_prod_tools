@@ -52,8 +52,9 @@ class OcptStoryboardPanelFrame extends StatelessWidget {
   /// Whether the mode shows a project version being previewed read-only.
   final bool isReadOnly;
 
-  /// Called when the frame is clicked, selecting this panel.
-  final VoidCallback onTap;
+  /// Called when the frame is clicked (the board selects the panel, the narrow one opens its
+  /// image), or null while a click does nothing.
+  final VoidCallback? onTap;
 
   /// Called when this frame's own `Replace image` action is clicked, or null while withheld.
   final VoidCallback? onReplaceRequested;
@@ -116,7 +117,7 @@ class OcptStoryboardPanelFrame extends StatelessWidget {
 
     return InkWell(
       onTap: annotationsLive ? null : onTap,
-      mouseCursor: ocpt_theme.ocptClickableCursor,
+      mouseCursor: onTap == null ? MouseCursor.defer : ocpt_theme.ocptClickableCursor,
       borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusMedium),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

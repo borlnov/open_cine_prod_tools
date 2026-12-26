@@ -3423,6 +3423,13 @@
     "type": "text",
     "placeholders": {}
   },
+  "shotListFloorPlanCompactEmptyHint": "This sequence has no set to plan. Link one to it on a wider window.",
+  "@shotListFloorPlanCompactEmptyHint": {
+    "description": "Hint shown in place of the floor plans view on a narrow window",
+    "context": "Displayed in the centre of the shot list mode on a narrow window",
+    "type": "text",
+    "placeholders": {}
+  },
   "shotListFloorPlanGalleryEmptyPlanLabel": "Empty",
   "@shotListFloorPlanGalleryEmptyPlanLabel": {
     "description": "Placeholder shown on a gallery card's own thumbnail when the set's plan has nothing drawn on it yet",
