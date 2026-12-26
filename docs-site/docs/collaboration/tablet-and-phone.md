@@ -62,13 +62,10 @@ A panel that covers the screen also gets out of your way:
   project. In Resources it returns to the lists, and leaves the project from there. The back
   button of the toolbar always leaves the project.
 
-The windows holding a form or a list to pick from (tagging a passage, picking a set or a shot, a
-note, a conflict, an export's options) rise from the bottom as sheets too. Drag one down, tap above
-it or use the back button to close it. Short menus and confirmations stay as they are.
-
-The windows holding a form or a list to pick from (tagging a passage, picking a set or a shot, a
-note, a conflict, an export's options) rise from the bottom as sheets too. Drag one down, tap above
-it or use the back button to close it. Short menus and confirmations stay as they are.
+Some windows rise from the bottom as sheets too: tagging a passage, picking a set, a shot, a crew
+position, a camera or a lens, a note, a conflict, and choosing what to export or import. Drag one
+down, tap above it or use the back button to close it. The others, an export's options included,
+stay in the middle of the screen.
 
 A few things are not on a phone: the screenplay is written in the styled editor only (there is no
 raw Fountain mode), and the shot list shows its table only, without the **Board** and

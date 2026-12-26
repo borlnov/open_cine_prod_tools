@@ -5,6 +5,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_editor_search.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/ocpt_styled_editor_controller.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_fountain_note.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_fountain_note_marker.dart';
 import 'package:open_cine_prod_tools/ui/pages/editor/super_editor/ocpt_styled_screenplay_editor.dart';
@@ -28,12 +30,17 @@ Future<void> _openNote(WidgetTester tester) async {
 }
 
 /// Build the editor over [text].
-Widget _editor(String text, {bool isCompact = false}) => testWrap(
+Widget _editor(
+  String text, {
+  bool isCompact = false,
+  OcptStyledEditorController? styledController,
+}) => testWrap(
   OcptStyledScreenplayEditor(
     text: text,
     pageSetup: const OcptPageSetup.standard(),
     isPageSimulationEnabled: false,
     isCompact: isCompact,
+    styledController: styledController,
     areSceneNumbersVisible: false,
     isSpellCheckVisible: false,
     onTextChanged: (_) {},
@@ -119,5 +126,38 @@ void main() {
     expect(find.byType(OcptNoteCard), findsOneWidget);
     expect(_notes().single.text, 'kept');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('crossing the phone width keeps the caret where it was', (tester) async {
+    await _openNote(tester);
+    await tester.enterText(_field(), 'one two three');
+    tester.widget<TextField>(_field()).controller!.selection = const TextSelection.collapsed(
+      offset: 3,
+    );
+    await tester.pump();
+
+    tester.view.physicalSize = const Size(844, 390);
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<TextField>(_field()).controller!.selection.baseOffset, 3);
+  });
+
+  testWidgets('a note the search selects does not open the sheet', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final controller = OcptStyledEditorController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_editor(_source, isCompact: true, styledController: controller));
+    await tester.pumpAndSettle();
+
+    controller.updateSearch(
+      query: const OcptEditorSearchQuery(query: 'old', isCaseSensitive: false, isWholeWord: false),
+      currentMatchIndex: 0,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(OcptNoteCard), findsOneWidget);
+    expect(sheet, findsNothing);
   });
 }

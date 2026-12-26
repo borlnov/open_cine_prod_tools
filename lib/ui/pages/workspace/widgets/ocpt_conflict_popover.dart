@@ -133,9 +133,6 @@ class OcptConflictPopoverHostState extends State<OcptConflictPopoverHost> {
   /// and would keep the keys, Escape included.
   final FocusNode _focusNode = FocusNode(debugLabel: 'OcptConflictPopover');
 
-  /// Keeps the popover's state while it moves between the passage and the sheet.
-  final GlobalKey _popoverKey = GlobalKey(debugLabel: 'conflictPopover');
-
   /// What held the focus when the popover opened, given it back when it closes.
   FocusNode? _previousFocus;
 
@@ -194,7 +191,6 @@ class OcptConflictPopoverHostState extends State<OcptConflictPopoverHost> {
       overlayChildBuilder: (context) => switch (_groupId) {
         null => const SizedBox.shrink(),
         final groupId => _OcptConflictPopoverSurface(
-          popoverKey: _popoverKey,
           groupId: groupId,
           anchor: _anchor,
           isSuspended: _isSuspended,
@@ -219,9 +215,6 @@ class OcptConflictPopoverHostState extends State<OcptConflictPopoverHost> {
 /// The popover over the whole overlay: the strip a click outside closes it on, and the card itself
 /// placed around the passage.
 class _OcptConflictPopoverSurface extends StatelessWidget {
-  /// The key of the popover's content.
-  final GlobalKey popoverKey;
-
   /// The card the popover is about.
   final String groupId;
 
@@ -245,7 +238,6 @@ class _OcptConflictPopoverSurface extends StatelessWidget {
 
   /// Class constructor
   const _OcptConflictPopoverSurface({
-    required this.popoverKey,
     required this.groupId,
     required this.anchor,
     required this.isSuspended,
@@ -267,7 +259,6 @@ class _OcptConflictPopoverSurface extends StatelessWidget {
         child: Builder(
           builder: (context) {
             final popover = SingleChildScrollView(
-              key: popoverKey,
               child: OcptConflictPopover(
                 groupId: groupId,
                 onClose: onClose,

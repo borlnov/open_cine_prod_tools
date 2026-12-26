@@ -336,6 +336,9 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
   /// is what "starts closed" means in practice — there is no reset to write by hand.
   OcptWorkspaceDrawerSide _compactDrawer = OcptWorkspaceDrawerSide.none;
 
+  /// The key of the right panel, wherever the width puts it.
+  final GlobalKey _rightPanelKey = GlobalKey(debugLabel: 'workspaceRightPanel');
+
   /// The sides whose dock flag the shell turned off because no drawer showed them at a compact
   /// width, and which it turns back on once the layout is wide again.
   ///
@@ -505,6 +508,7 @@ class _OcptWorkspaceShellState extends State<OcptWorkspaceShell> {
               shell: widget,
               isCompact: isCompact,
               compactDrawer: _compactDrawer,
+              rightPanelKey: _rightPanelKey,
               onCompactDrawerClosed: _closeCompactDrawer,
               onEntryPicked: _onEntryPicked,
               sheetDetent: _sheetDetent,

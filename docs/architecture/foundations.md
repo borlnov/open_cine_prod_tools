@@ -656,9 +656,10 @@ the persistence, the project versions, the sync-ready data model and the read-on
   sheet is dragged or whole. Closing it goes through the shell's own closing of a drawer.
   `Scaffold` hides the keyboard's inset from its body, so `OcptWorkspaceKeyboardMeter` measures it
   above the page and `OcptWorkspaceKeyboardScope` tells it below; while it is up a phone leaves the
-  mode switcher and the status bar out. The sheet core (`OcptSheetCloser`, `OcptSheetDrag`,
-  `OcptSheetScope`, `OcptSheetDragZone`, `OcptSheetEntrance`, in `lib/ui/widgets/`) is shared with
-  the on-set mode's sheets.
+  mode switcher and the status bar out. The shell holds one `GlobalKey` for the right panel, so
+  the panel keeps its state between the column, the drawer and the sheet. The sheet core
+  (`OcptSheetCloser`, `OcptSheetDrag`, `OcptSheetScope`, `OcptSheetDragZone`, `OcptSheetEntrance`,
+  in `lib/ui/widgets/`) is shared with the on-set mode's sheets.
 - On a phone a popup with content of its own, or a list to pick from, is a sheet as well
   (`OcptPopupSheet`, `lib/ui/widgets/`): as high as its content up to 85 % of the screen, the
   content scrolling, above the keyboard and the bottom safe area, closed by a drag on its handle or
@@ -668,7 +669,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   its own overlay (`isOverlay`) and keeps its state under a `GlobalKey`, so that crossing the phone
   width loses nothing typed. While such an overlay sheet is open the shell's own back does nothing
   (`OcptPopupSheet.isOverlayOpen`), and a field focused inside a popup does not hide the panel's
-  sheet. Short menus, dropdowns, confirmations and one-field prompts stay as they are.
+  sheet. Short menus, dropdowns, confirmations and one-field prompts stay as they are. The export
+  option dialogs stay dialogs.
 - On a phone a left drawer covers the whole centre, so the shell wraps the left panel there in an
   `OcptWorkspaceDrawerScope` (`lib/ui/pages/workspace/widgets/`): a panel view calls
   `OcptWorkspaceDrawerScope.entryPicked` once it has dispatched the event of a choice (a scene, a

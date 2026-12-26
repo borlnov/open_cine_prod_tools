@@ -124,6 +124,10 @@ class _OcptBreakdownTagPopoverAnchorState extends State<OcptBreakdownTagPopoverA
       _scrollPosition = position;
       position?.addListener(_handleGeometryChanged);
     }
+
+    // A resized window moves the word only once laid out again: place the popover after that.
+    MediaQuery.sizeOf(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handleGeometryChanged());
   }
 
   /// Build the breakdown tag popover anchor as a [CompositedTransformTarget].

@@ -31,6 +31,41 @@ void main() {
     ),
   );
 
+  for (final (name, keyboard, bottom) in const [
+    ('closed', 0.0, 844.0 - 48),
+    ('open', 336.0, 844.0 - 336),
+  ]) {
+    testWidgets('an overlay sheet counts the system bar once, keyboard $name', (tester) async {
+      setWindow(tester, phoneSize);
+      tester.view.viewPadding = const FakeViewPadding(bottom: 48);
+      tester.view.padding = FakeViewPadding(bottom: keyboard == 0 ? 48 : 0);
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+      final portal = OverlayPortalController();
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => SafeArea(child: child!),
+          home: Scaffold(
+            body: OverlayPortal(
+              controller: portal,
+              overlayChildBuilder: (context) => OcptPopupSheet(
+                isOverlay: true,
+                onClose: () {},
+                child: const SizedBox(key: ValueKey('content'), height: 100),
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      portal.show();
+      await tester.pumpAndSettle();
+
+      final sheet = tester.getRect(find.byKey(const ValueKey('popup-sheet')));
+      expect(sheet.bottom, bottom);
+      expect(tester.getRect(find.byKey(const ValueKey('content'))).bottom, bottom);
+    });
+  }
+
   testWidgets('is an alert dialog on a wide window', (tester) async {
     await open(tester, desktopSize);
 

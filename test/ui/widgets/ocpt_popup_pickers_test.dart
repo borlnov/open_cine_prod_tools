@@ -300,4 +300,52 @@ void main() {
     expect(find.byType(AlertDialog), findsOneWidget);
     expect(find.byType(OcptPopupSheet), findsNothing);
   });
+
+  testWidgets('a name prompt proposing nothing stays a dialog on a phone', (tester) async {
+    await openFromButton(
+      tester,
+      size: phoneSize,
+      router: router,
+      onPressed: (context) async => answers.add(
+        await OcptFloorPlanCharacterNamePickerDialog.show(
+          context,
+          initialValue: '',
+          suggestedNames: const [],
+        ),
+      ),
+    );
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(OcptPopupSheet), findsNothing);
+  });
+
+  testWidgets('a long list of shots scrolls in the sheet above the keyboard', (tester) async {
+    await openFromButton(
+      tester,
+      size: phoneSize,
+      router: router,
+      onPressed: (context) async => OcptScheduleShotPickerDialog.show(
+        context,
+        shotListSnapshots: [
+          OcptShotListSnapshot.build(
+            screenplayId: 'screenplay-1',
+            sequences: [
+              _buildSequence(
+                sceneId: 'scene-1',
+                displaySceneNumber: '4',
+                shots: [for (var i = 1; i <= 30; i++) _buildShot(id: 'shot-$i', code: '4/$i')],
+              ),
+            ],
+          ),
+        ],
+        episodes: const [],
+        placedDayNumbersByShotId: const {},
+        storyboardThumbnailPathByShotId: const {},
+      ),
+    );
+    tester.view.viewInsets = const FakeViewPadding(bottom: 336);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
 }
