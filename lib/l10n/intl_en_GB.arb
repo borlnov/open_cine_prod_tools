@@ -3423,10 +3423,17 @@
     "type": "text",
     "placeholders": {}
   },
-  "shotListFloorPlanCompactEmptyHint": "This sequence has no set to plan. Link one to it on a wider window.",
+  "shotListFloorPlanCompactEmptyHint": "No floor plan for this sequence yet. Link a set to it on a wider window.",
   "@shotListFloorPlanCompactEmptyHint": {
     "description": "Hint shown in place of the floor plans view on a narrow window",
     "context": "Displayed in the centre of the shot list mode on a narrow window",
+    "type": "text",
+    "placeholders": {}
+  },
+  "shotListFloorPlanViewOptionsCloseAction": "Close",
+  "@shotListFloorPlanViewOptionsCloseAction": {
+    "description": "Button closing the view options of the floor plan on a narrow window",
+    "context": "Displayed under the view options popup of the floor plans view",
     "type": "text",
     "placeholders": {}
   },

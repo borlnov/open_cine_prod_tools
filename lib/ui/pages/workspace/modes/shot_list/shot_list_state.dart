@@ -641,16 +641,19 @@ class OcptShotListState extends BlocStateForMixin<OcptShotListState>
   );
 
   /// Copy this state with shot [shotId] of sequence [sequenceId] selected, the inspector tab
-  /// showing.
-  OcptShotListState copyWithSelectedShot({required String sequenceId, required String shotId}) =>
-      copyWith(
-        selectedSequenceId: sequenceId,
-        selectedShotId: shotId,
-        rightDockTab: OcptShotListRightDockTab.inspector,
-        lastRightDockTab: OcptShotListRightDockTab.inspector,
-        selectionEpoch: selectionEpoch + 1,
-        selectionCause: OcptShotListSelectionCause.shot,
-      );
+  /// showing when [isInspectorOpened], the right dock left as it is otherwise.
+  OcptShotListState copyWithSelectedShot({
+    required String sequenceId,
+    required String shotId,
+    required bool isInspectorOpened,
+  }) => copyWith(
+    selectedSequenceId: sequenceId,
+    selectedShotId: shotId,
+    rightDockTab: isInspectorOpened ? OcptShotListRightDockTab.inspector : null,
+    lastRightDockTab: isInspectorOpened ? OcptShotListRightDockTab.inspector : null,
+    selectionEpoch: selectionEpoch + 1,
+    selectionCause: OcptShotListSelectionCause.shot,
+  );
 
   /// Copy this state with [snapshot] as the shot list that holds the freshly created [shotId] of
   /// sequence [sequenceId], selected with the inspector tab showing.

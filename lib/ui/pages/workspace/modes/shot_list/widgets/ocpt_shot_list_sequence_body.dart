@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_lis
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_storyboard_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_storyboard_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_compact_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_centre_header.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_columns_menu.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_floor_plan_centre.dart';
@@ -29,8 +30,8 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.da
 /// or the floor plans, or the empty state while no sequence is selected.
 ///
 /// A compact width ([isCompact]) offers the same three views, read only for the last two: the board
-/// is an [OcptStoryboardCompactBoard] and the floor plans a hint, with nothing on the header's
-/// trailing edge.
+/// is an [OcptStoryboardCompactBoard] and the floor plans an [OcptFloorPlanCompactView], with
+/// nothing on the header's trailing edge.
 ///
 /// Everything irreversible the views offer is only *asked*, through the `on…Requested` callbacks
 /// below: the mode owns the confirmation dialogs and the export request, and hands each its answer
@@ -134,8 +135,9 @@ class OcptShotListSequenceBody extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(24, 14, 24, 20),
             child: switch ((isBoardShown, isFloorPlansShown)) {
               (true, _) when isCompact => OcptStoryboardCompactBoard(sequence: sequence),
-              (_, true) when isCompact => Center(
-                child: Text(tr.shotListFloorPlanCompactEmptyHint, textAlign: TextAlign.center),
+              (_, true) when isCompact => OcptFloorPlanCompactView(
+                state: state,
+                sequence: sequence,
               ),
               (true, _) => OcptStoryboardView(
                 sequence: sequence,

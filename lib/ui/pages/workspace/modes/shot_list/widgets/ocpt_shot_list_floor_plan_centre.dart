@@ -88,16 +88,9 @@ class OcptShotListFloorPlanCentre extends StatelessWidget {
     final isReadOnly = state.isPreviewingVersion;
     final selectedSet = state.selectedSet;
     final selectedSetId = state.selectedSetId;
-    // A planned sound-only take has no camera to focus: selecting one leaves the floor plan on the
-    // `Sequence` focus.
-    final focusShotId = state.selectedShot?.isSoundOnly ?? false ? null : state.selectedShotId;
-
-    // A planned sound-only take has no camera: the floor plan only knows the image shots, and a
-    // camera is numbered by its shot's rank among them.
+    final focusShotId = state.floorPlanFocusShotId;
     final imageShots = sequence.imageShots;
-    final shotRankByShotId = <String, int>{
-      for (var i = 0; i < imageShots.length; i++) imageShots[i].id: i + 1,
-    };
+    final shotRankByShotId = state.floorPlanShotRankByShotId;
 
     return OcptFloorPlanView(
       floorPlanSet: selectedSet,

@@ -103,6 +103,17 @@ extension OcptShotListStateDerivedExtension on OcptShotListState {
   /// floor plan set can ever belong to it) — the onion skin's own previous-shot ghost.
   OcptShot? get previousShotOfSelectedShot => _neighbourShotOf(-1);
 
+  /// Get the id of the shot the floor plan focuses, or null for the whole sequence: a planned
+  /// sound-only take has no camera to focus.
+  String? get floorPlanFocusShotId => selectedShot?.isSoundOnly ?? false ? null : selectedShotId;
+
+  /// Get the 1-based rank of each image shot of the selected sequence, keyed by shot id: a camera
+  /// is numbered by it, and a sound-only take has none.
+  Map<String, int> get floorPlanShotRankByShotId {
+    final imageShots = selectedSequence?.imageShots ?? const <OcptShot>[];
+    return {for (var i = 0; i < imageShots.length; i++) imageShots[i].id: i + 1};
+  }
+
   /// Get the selected sequence's own shot immediately after [selectedShotId]. See
   /// [previousShotOfSelectedShot].
   OcptShot? get nextShotOfSelectedShot => _neighbourShotOf(1);

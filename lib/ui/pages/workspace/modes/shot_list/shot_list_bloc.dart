@@ -550,7 +550,7 @@ class OcptShotListBloc extends BlocForMixin<OcptShotListState>
   }
 
   /// Select a shot, together with the sequence holding it, and open the right dock on its
-  /// inspector tab.
+  /// inspector tab unless the event keeps the dock as it is.
   ///
   /// Flushes any pending field edit first, so switching shots right after typing never loses it.
   /// A shot id that no longer exists in the current snapshot (a stale click on a list rebuilt
@@ -566,9 +566,17 @@ class OcptShotListBloc extends BlocForMixin<OcptShotListState>
       return;
     }
 
-    await _persistLastRightDockTab(OcptShotListRightDockTab.inspector);
+    if (event.isInspectorOpened) {
+      await _persistLastRightDockTab(OcptShotListRightDockTab.inspector);
+    }
 
-    emitter(state.copyWithSelectedShot(sequenceId: sequence.id, shotId: event.shotId));
+    emitter(
+      state.copyWithSelectedShot(
+        sequenceId: sequence.id,
+        shotId: event.shotId,
+        isInspectorOpened: event.isInspectorOpened,
+      ),
+    );
   }
 
   /// Create a shot at the end of the selected scene sequence, reload the shot list and select
