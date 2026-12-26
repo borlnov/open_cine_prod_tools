@@ -19,6 +19,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_area.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_side_column.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_storyboard_strip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_takes_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_takes_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_wide_day.dart';
@@ -78,11 +79,15 @@ void main() {
     OcptOnSetRole role,
     Size size, {
     bool hasFloorPlan = false,
+    bool hasPanel = false,
   }) async {
     await harness.propertiesManager.onSetRole.store(role);
     final shotIds = await harness.seedShots(2);
     if (hasFloorPlan) {
       await harness.seedFloorPlan(shotIds.first);
+    }
+    if (hasPanel) {
+      await harness.seedPanel(shotIds.first);
     }
     final dayId = await harness.seedDayWithShots(_day, shotIds);
     await harness.designate(dayId, shotIds.first);
@@ -309,45 +314,66 @@ void main() {
     }
   });
 
-  group('the centre of the director of photography', () {
+  group('the centre of the roles that see the pictures of the shot', () {
     /// Get the columns of the body, from left to right.
     Finder columns() => find.descendant(
       of: find.byType(OcptOnSetShotArea),
       matching: find.byType(OcptOnSetRoleColumn),
     );
 
-    for (final size in [_landscape, _desktop]) {
-      testWidgets('takes the whole width with no floor plan at ${size.width}', (tester) async {
-        await open(tester, OcptOnSetRole.cinematographer, size);
+    for (final role in [
+      OcptOnSetRole.cinematographer,
+      OcptOnSetRole.director,
+      OcptOnSetRole.setAndProps,
+    ]) {
+      for (final size in [_landscape, _desktop]) {
+        testWidgets('${role.name} takes the whole width with no floor plan at ${size.width}', (
+          tester,
+        ) async {
+          await open(tester, role, size, hasPanel: true);
+
+          final centre = tester.getRect(find.byType(OcptOnSetShotArea));
+          expect(columns(), findsOneWidget);
+          expect(tester.getSize(columns()).width, centre.width);
+        });
+      }
+
+      testWidgets('${role.name} keeps the whole width at 1180, the floor plan in the column', (
+        tester,
+      ) async {
+        await open(tester, role, _landscape, hasFloorPlan: true, hasPanel: true);
 
         final centre = tester.getRect(find.byType(OcptOnSetShotArea));
         expect(columns(), findsOneWidget);
         expect(tester.getSize(columns()).width, centre.width);
+        expect(tester.getSize(find.byType(OcptOnSetFloorPlan)).height, 360);
+      });
+
+      testWidgets('${role.name} splits in two at 1920, the pictures in the right half', (
+        tester,
+      ) async {
+        await open(tester, role, _desktop, hasFloorPlan: true, hasPanel: true);
+
+        final centre = tester.getRect(find.byType(OcptOnSetShotArea));
+        expect(columns(), findsNWidgets(2));
+        expect(tester.getRect(columns().first).right, lessThanOrEqualTo(centre.center.dx));
+        expect(tester.getRect(find.byType(OcptOnSetFloorPlan)).left, greaterThan(centre.center.dx));
+        expect(
+          tester.getRect(find.byType(OcptOnSetStoryboardStrip)).left,
+          greaterThan(centre.center.dx),
+        );
       });
     }
 
-    testWidgets('keeps the whole width at 1180, the floor plan under the cameras', (tester) async {
+    testWidgets('keeps the floor plan under the cameras of the cinematographer at 1180', (
+      tester,
+    ) async {
       await open(tester, OcptOnSetRole.cinematographer, _landscape, hasFloorPlan: true);
 
-      final centre = tester.getRect(find.byType(OcptOnSetShotArea));
-      expect(columns(), findsOneWidget);
-      expect(tester.getSize(columns()).width, centre.width);
       expect(
         tester.getTopLeft(find.byType(OcptOnSetFloorPlan)).dy,
         greaterThan(tester.getBottomLeft(find.byType(OcptOnSetDeviceVerdictRow).first).dy),
       );
-    });
-
-    testWidgets('splits in two at 1920, the floor plan beside the cameras', (tester) async {
-      await open(tester, OcptOnSetRole.cinematographer, _desktop, hasFloorPlan: true);
-
-      final centre = tester.getRect(find.byType(OcptOnSetShotArea));
-      expect(columns(), findsNWidgets(2));
-      expect(
-        tester.getRect(find.byType(OcptOnSetDeviceVerdictRow).first).right,
-        lessThan(centre.center.dx),
-      );
-      expect(tester.getRect(find.byType(OcptOnSetFloorPlan)).left, greaterThan(centre.center.dx));
     });
   });
 }

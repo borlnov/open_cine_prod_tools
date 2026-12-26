@@ -41,6 +41,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_head.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_live_band.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_no_current_shot.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_pictures_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_production_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_set_props_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_shot_banner.dart';
@@ -90,8 +91,8 @@ class _OcptOnSetPreparationBody extends StatelessWidget {
 /// The shot area: the live band while another shot is viewed, the banner and the body.
 ///
 /// In the [isWide] layout the banner shares its row with [headGesture], the central gesture of the
-/// role that the bottom bar holds elsewhere, the body of the cinematographer has a larger floor
-/// plan and splits around it where there is room ([OcptOnSetCinematographerBody.isWide]), a body
+/// role that the bottom bar holds elsewhere, the bodies reading the pictures of the shot have a
+/// larger floor plan and split around it where there is room ([OcptOnSetPicturesBody]), a body
 /// of the preparing roles shows what to prepare alone, and the script supervisor and the director
 /// have the log of the takes of the shot under their body.
 class OcptOnSetShotArea extends StatelessWidget {
@@ -407,6 +408,7 @@ class OcptOnSetShotArea extends StatelessWidget {
                       onRedoRequested: onRedo,
                       onMakeCurrentRequested: onMakeCurrent,
                       hasNoLiveShot: liveShot == null,
+                      isWide: isWide,
                       onNewShotRequested:
                           isReadOnly || ocptOnSetDaySequences(state.shotLists, state.lines).isEmpty
                           ? null

@@ -18,9 +18,11 @@ import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_bottom_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_continuity_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_floor_plan.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_tile.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_viewer.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_prep_parts.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_storyboard_strip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_view.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
@@ -490,6 +492,16 @@ void main() {
     });
   });
 
+  testWidgets('costume, hair and make-up have no picture of the shot', (tester) async {
+    final ids = await seed(OcptOnSetRole.hairMakeUpCostume);
+    await harness.seedPanel(ids.shotIds.first);
+    await harness.seedFloorPlan(ids.shotIds.first);
+    await harness.mount(tester);
+
+    expect(find.byType(OcptOnSetStoryboardStrip), findsNothing);
+    expect(find.byType(OcptOnSetFloorPlan), findsNothing);
+  });
+
   group('set, props and effects', () {
     testWidgets('lists the props, the set dressing, the vehicles, the animals and the equipment', (
       tester,
@@ -510,6 +522,34 @@ void main() {
       expect(find.text('Horse'), findsOneWidget);
       expect(find.text('Cravat'), findsNothing);
       expect(find.text(tr.onSetContinuityPhoto), findsOneWidget);
+    });
+
+    testWidgets('shows the pictures of the shot above the sequence being shot', (tester) async {
+      final ids = await seed(OcptOnSetRole.setAndProps);
+      await harness.seedPanel(ids.shotIds.first);
+      await harness.seedFloorPlan(ids.shotIds.first);
+      await harness.mount(tester);
+      final tr = harness.trOf(tester);
+
+      final now = tester.getTopLeft(find.text(tr.onSetPrepCurrentSequence)).dy;
+      final strip = find.byType(OcptOnSetStoryboardStrip);
+      final plan = find.byType(OcptOnSetFloorPlan);
+      expect(tester.getBottomLeft(strip).dy, lessThan(tester.getTopLeft(plan).dy));
+      expect(tester.getBottomLeft(plan).dy, lessThan(now));
+
+      await harness.tap(tester, _segment(tr.onSetPrepSegmentContinuity));
+      expect(strip, findsNothing);
+      expect(plan, findsNothing);
+    });
+
+    testWidgets('has no picture while no shot is being shot', (tester) async {
+      final ids = await seed(OcptOnSetRole.setAndProps, liveIndex: null);
+      await harness.seedPanel(ids.shotIds.first);
+      await harness.seedFloorPlan(ids.shotIds.first);
+      await harness.mount(tester);
+
+      expect(find.byType(OcptOnSetStoryboardStrip), findsNothing);
+      expect(find.byType(OcptOnSetFloorPlan), findsNothing);
     });
 
     testWidgets('lists the prop of the sequence being shot first, marked as current', (

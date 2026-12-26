@@ -14,12 +14,9 @@ import 'package:open_cine_prod_tools/models/ocpt_recording_device.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
-import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_recording_device_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_tag_family.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_media_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_sheet_bloc.dart';
@@ -31,10 +28,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_cards_rows.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_strip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_device_verdict_row.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_floor_plan.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_lens_dialog.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_pictures_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_role_parts.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_storyboard_strip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_take_tag_chips.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
 
@@ -49,17 +45,6 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.da
 /// take yet says so and keeps what depends on no take. Whatever writes is withheld, not disabled,
 /// under a read-only preview.
 class OcptOnSetCinematographerBody extends StatelessWidget {
-  /// The height of the floor plan, in logical pixels.
-  static const double floorPlanHeight = 200;
-
-  /// The height of the floor plan when the body is [isWide] and the picture has the room, in
-  /// logical pixels.
-  static const double wideFloorPlanHeight = 360;
-
-  /// The width of the body from which a wide one is split in two halves around a floor plan, in
-  /// logical pixels: under it, each half would be narrower than a phone.
-  static const double splitFrom = 720;
-
   /// The mode's state.
   final OcptOnSetState state;
 
@@ -75,10 +60,9 @@ class OcptOnSetCinematographerBody extends StatelessWidget {
   /// Called to go to the take after the one looked at, or null to withhold the button.
   final VoidCallback? onNextRequested;
 
-  /// Whether the body is the centre of the wide layout, whose floor plan is larger. From
-  /// [splitFrom] on, a shot with a floor plan has it split in two halves: the cameras, the notes
-  /// and the lines opening a sheet on the left, the storyboard strip and the floor plan on the
-  /// right. Without a floor plan it stays one column, since half of it would be left all but empty.
+  /// Whether the body is the centre of the wide layout, where its pictures can have a half of
+  /// their own ([OcptOnSetPicturesBody]), the cameras, the notes and the lines opening a sheet
+  /// keeping the other.
   final bool isWide;
 
   /// Class constructor
@@ -92,14 +76,12 @@ class OcptOnSetCinematographerBody extends StatelessWidget {
     this.isWide = false,
   });
 
-  /// Build the body as a scrolling [OcptOnSetRoleColumn].
+  /// Build the body as an [OcptOnSetPicturesBody].
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
     final current = take;
     final following = ocptOnSetShotAfter(state.lines, shot.id);
-    final sheet = state.floorPlanSheetOf(shot.id);
-    final modeBloc = context.read<OcptOnSetBloc>();
 
     final cameras = current == null
         ? const <OcptRecordingDevice>[]
@@ -139,18 +121,6 @@ class OcptOnSetCinematographerBody extends StatelessWidget {
       ],
       OcptOnSetCardsRoleRow(state: state, kind: OcptRecordingDeviceKind.camera),
     ];
-    final pictureBlocks = <Widget>[
-      OcptOnSetStoryboardStrip(state: state, shot: shot),
-      if (sheet != null)
-        SizedBox(
-          height: isWide ? wideFloorPlanHeight : floorPlanHeight,
-          child: OcptOnSetFloorPlan(
-            sheet: sheet,
-            onTapped: () =>
-                modeBloc.add(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.floorPlan)),
-          ),
-        ),
-    ];
     final lineBlocks = <Widget>[
       if (following != null)
         OcptOnSetRoleRow(
@@ -161,23 +131,12 @@ class OcptOnSetCinematographerBody extends StatelessWidget {
         ),
     ];
 
-    final column = OcptOnSetRoleColumn(
-      children: [...cameraBlocks, ...pictureBlocks, ...lineBlocks],
-    );
-    if (!isWide || sheet == null) {
-      return column;
-    }
-
-    return LayoutBuilder(
-      builder: (context, constraints) => constraints.maxWidth < splitFrom
-          ? column
-          : Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: OcptOnSetRoleColumn(children: [...cameraBlocks, ...lineBlocks])),
-                Expanded(child: OcptOnSetRoleColumn(children: pictureBlocks)),
-              ],
-            ),
+    return OcptOnSetPicturesBody(
+      state: state,
+      shot: shot,
+      isWide: isWide,
+      before: cameraBlocks,
+      after: lineBlocks,
     );
   }
 

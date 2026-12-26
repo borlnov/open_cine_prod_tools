@@ -33,6 +33,7 @@ import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
+import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 import 'package:path/path.dart' as p;
@@ -324,6 +325,30 @@ class OnSetScenarioHarness {
           yM: 0,
         )
         .valueOrFail;
+  }
+
+  /// Add to [shotId] a storyboard panel whose image file is missing, with one arrow drawn over it
+  /// when [isMarked].
+  Future<void> seedPanel(String shotId, {bool isMarked = false}) async {
+    final panelId = await projectsManager.storyboardService
+        .addPanel(database: database, shotId: shotId)
+        .valueOrFail;
+    await projectsManager.storyboardService
+        .replacePanelImage(database: database, panelId: panelId, path: '/missing/$panelId.png')
+        .okOrFail;
+    if (isMarked) {
+      await projectsManager.storyboardService
+          .addAnnotation(
+            database: database,
+            panelId: panelId,
+            kind: OcptStoryboardAnnotationKind.movementArrow,
+            x1: 0.1,
+            y1: 0.1,
+            x2: 0.6,
+            y2: 0.6,
+          )
+          .valueOrFail;
+    }
   }
 
   /// Make [shotId] the shot being shot on [dayId], straight in the database.
