@@ -215,10 +215,10 @@ class _Fields extends StatelessWidget {
             ],
           ),
         ] else ...[
-          // Aligned by the bottom rather than by the top: the code carries a label and the name does
-          // not, and the name is a title-sized field, so the two have neither the same height nor
-          // the same first line. What has to line up is the bottom of them — the badge follows them
-          // instead of the top of the row it used to hang from.
+          // Aligned by the bottom rather than by the top: the code carries a label and the name
+          // does not, and the name is a title-sized field, so the two have neither the same height
+          // nor the same first line. What has to line up is the bottom of them — the badge follows
+          // them instead of the top of the row it used to hang from.
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             spacing: 12,

@@ -152,7 +152,7 @@ void main() {
   testWidgets("a vertical swipe over a row scrolls the list on a phone", (tester) async {
     final controller = await _pumpTimetable(tester, width: 390, count: 20);
 
-    await tester.drag(find.textContaining("Block 2"), const Offset(0, -200), kind: PointerDeviceKind.touch);
+    await tester.drag(find.textContaining("Block 2"), const Offset(0, -200));
     await tester.pumpAndSettle();
 
     expect(controller.offset, greaterThan(100));

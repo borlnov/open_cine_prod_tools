@@ -122,7 +122,11 @@ class OcptShotCoverageDialog extends StatelessWidget {
     final previewLayout = OcptEditorPreviewLayout(metrics: pageSetup.toMetrics());
     final media = MediaQuery.sizeOf(context);
     final isPhone = ocptIsPhoneWidth(media.width);
-    final content = _buildContent(context, previewLayout: previewLayout, isPhone: isPhone);
+    final content = _OcptShotCoverageContent(
+      dialog: this,
+      previewLayout: previewLayout,
+      isPhone: isPhone,
+    );
 
     return Focus(
       // Nothing in the dialog otherwise requests focus (there is no text field to autofocus, as
@@ -153,21 +157,37 @@ class OcptShotCoverageDialog extends StatelessWidget {
             ),
     );
   }
+}
 
-  /// Build the dialog's header, sheet and footer, laid out for a phone when [isPhone].
-  Widget _buildContent(
-    BuildContext context, {
-    required OcptEditorPreviewLayout previewLayout,
-    required bool isPhone,
-  }) {
+/// The dialog's header, sheet and footer.
+class _OcptShotCoverageContent extends StatelessWidget {
+  /// The dialog this content is drawn for.
+  final OcptShotCoverageDialog dialog;
+
+  /// The pixel geometry the sheet is typeset with.
+  final OcptEditorPreviewLayout previewLayout;
+
+  /// Whether the content is laid out for a phone.
+  final bool isPhone;
+
+  /// Class constructor
+  const _OcptShotCoverageContent({
+    required this.dialog,
+    required this.previewLayout,
+    required this.isPhone,
+  });
+
+  /// Build the header, the sheet and the footer as a [Column].
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tr = Tr.of(context);
     final wordsCovered = tr.shotListCoverageWordsCovered(
-      layout.countCoveredWords(ownRanges),
-      _totalWordCount,
+      dialog.layout.countCoveredWords(dialog.ownRanges),
+      dialog._totalWordCount,
     );
     final rangesCount = tr.shotListCoverageRangesCount(
-      layout.rangesInReadingOrder(ownRanges).length,
+      dialog.layout.rangesInReadingOrder(dialog.ownRanges).length,
     );
 
     return Column(
@@ -182,11 +202,11 @@ class OcptShotCoverageDialog extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      tr.shotListCoverageDialogTitle(shotCode),
+                      tr.shotListCoverageDialogTitle(dialog.shotCode),
                       style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     Text(
-                      sequenceHeading,
+                      dialog.sequenceHeading,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -211,19 +231,19 @@ class OcptShotCoverageDialog extends StatelessWidget {
               // A tap that lands on a word is claimed by that word's own, nested
               // `GestureDetector` first (hit-tested, and so added to the gesture arena,
               // before this one): this only ever sees a tap on the sheet's empty space.
-              onTap: pendingAnchor == null ? null : onAnchorCancelled,
+              onTap: dialog.pendingAnchor == null ? null : dialog.onAnchorCancelled,
               behavior: HitTestBehavior.opaque,
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Center(
                   child: _OcptShotCoverageSheet(
-                    layout: layout,
+                    layout: dialog.layout,
                     previewLayout: previewLayout,
                     isPhone: isPhone,
-                    ownRanges: ownRanges,
-                    otherShotsRanges: otherShotsRanges,
-                    pendingAnchor: pendingAnchor,
-                    onWordTapped: onWordTapped,
+                    ownRanges: dialog.ownRanges,
+                    otherShotsRanges: dialog.otherShotsRanges,
+                    pendingAnchor: dialog.pendingAnchor,
+                    onWordTapped: dialog.onWordTapped,
                   ),
                 ),
               ),
@@ -236,7 +256,7 @@ class OcptShotCoverageDialog extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                pendingAnchor == null
+                dialog.pendingAnchor == null
                     ? tr.shotListCoverageHintNoAnchor
                     : tr.shotListCoverageHintPendingAnchor,
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -266,7 +286,7 @@ class OcptShotCoverageDialog extends StatelessWidget {
 
   /// Get the footer's two actions.
   List<Widget> _buildActions(Tr tr) => [
-    TextButton(onPressed: onClearAll, child: Text(tr.shotListCoverageClearAllAction)),
+    TextButton(onPressed: dialog.onClearAll, child: Text(tr.shotListCoverageClearAllAction)),
     const SizedBox(width: 8),
     FilledButton(
       onPressed: _cancelAnchorAndClose,
@@ -274,11 +294,11 @@ class OcptShotCoverageDialog extends StatelessWidget {
     ),
   ];
 
-  /// Cancel [pendingAnchor], if one is pending, then close the dialog through
+  /// Cancel the pending anchor, if there is one, then close the dialog through
   /// `OcptRouterManager` — what the × close button and the footer's own close button both do.
   void _cancelAnchorAndClose() {
-    if (pendingAnchor != null) {
-      onAnchorCancelled();
+    if (dialog.pendingAnchor != null) {
+      dialog.onAnchorCancelled();
     }
     globalGetIt().get<OcptRouterManager>().pop();
   }
