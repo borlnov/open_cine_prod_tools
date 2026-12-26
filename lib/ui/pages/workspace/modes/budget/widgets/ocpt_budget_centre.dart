@@ -154,6 +154,7 @@ class OcptBudgetCentre extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: OcptBudgetViewScroller(
                 // The dashboard and the sharing scroll as a whole, and make their own room.
+                keepsFoot: !_scrollsWhole,
                 clearance: newButton == null || _scrollsWhole
                     ? 0
                     : ocptBudgetAddButtonClearanceOf(context, isButtonShown: true),

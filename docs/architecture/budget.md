@@ -659,8 +659,11 @@ tables and the version codec pin on purpose.
   never height taken from a view. The dashboard and the sharing scroll as a whole and add it to the
   end of their scroll. The other views keep a foot in place (a total, a creation row, a note):
   `OcptBudgetViewScroller` lets the whole view scroll on by that room, and keeps it at least tall
-  enough for its fixed parts on a short screen. The two tables of the sharing page scroll sideways
-  where their columns leave no room for a name. A preview draws no button and gets no room.
+  enough for its fixed parts on a short screen. Flutter leaves a drag to the innermost list, so the
+  scroller passes on what that list cannot take, drag or fling, and one gesture reaches both ends;
+  a revealed row is brought into view in the list and in the view around it. The two tables of the
+  sharing page scroll sideways on a phone where their columns leave no room for a name. A preview
+  draws no button and gets no room.
 
 ## The resources tree folds the takings in
 

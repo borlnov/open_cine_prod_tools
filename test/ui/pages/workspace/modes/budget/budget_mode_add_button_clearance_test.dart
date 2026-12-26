@@ -10,20 +10,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_centre.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_dashboard.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_financing_total_row.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_view_scroller.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_project_version_card.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
 import 'budget_mode_scenarios_test_doubles.dart';
 
-/// Scroll every scrollable of [within] to its end.
-Future<void> _scrollToEnd(WidgetTester tester, Finder within) async {
-  for (final element in find.descendant(of: within, matching: find.byType(Scrollable)).evaluate()) {
-    final position = ((element as StatefulElement).state as ScrollableState).position;
-    if (position.axis == Axis.vertical) {
-      position.jumpTo(position.maxScrollExtent);
-    }
+/// Drag the list of the view shown up, as a finger does, until nothing moves any more.
+Future<void> _dragToEnd(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    // The middle of the view is on its list, whichever it is.
+    await tester.dragFrom(
+      tester.getCenter(find.byType(OcptBudgetViewScroller)),
+      const Offset(0, -300),
+    );
+    await tester.pumpAndSettle();
   }
-  await tester.pumpAndSettle();
 }
 
 /// Get the lowest edge of any words of [within].
@@ -74,7 +76,7 @@ void main() {
       await seed();
       await harness.mount(tester, size: const Size(390, 844));
 
-      await _scrollToEnd(tester, find.byType(OcptBudgetDashboard));
+      await _dragToEnd(tester);
 
       expect(
         _lowestTextOf(tester, find.byType(OcptBudgetDashboard)),
@@ -91,7 +93,7 @@ void main() {
     final tr = harness.trOf(tester);
     await harness.tapHeader(tester, tr.budgetHeaderExpensesSegmentLabel);
 
-    await _scrollToEnd(tester, find.byType(OcptBudgetCentre));
+    await _dragToEnd(tester);
 
     expect(
       tester.getRect(find.text(tr.budgetAccountCreationAction)).bottom,
@@ -105,7 +107,7 @@ void main() {
     final tr = harness.trOf(tester);
     await harness.tapHeader(tester, tr.budgetHeaderResourcesSegmentLabel);
 
-    await _scrollToEnd(tester, find.byType(OcptBudgetCentre));
+    await _dragToEnd(tester);
 
     expect(
       tester.getRect(find.byType(OcptBudgetFinancingTotalRow)).bottom,
