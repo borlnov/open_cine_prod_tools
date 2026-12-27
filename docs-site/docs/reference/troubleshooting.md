@@ -37,7 +37,8 @@ place, or reference it again from the record.
 
 Storyboard images and floor plan underlays are different: the project keeps [its own
 copy](../modes/shot-list.md#the-images-of-the-project). One marked as not on this device has not
-arrived yet, or was copied without its `assets` folder.
+arrived yet, or was copied without its `assets` folder. An old image of a shared project may also
+never have been copied: replace it.
 
 ## Spell check underlines nothing
 

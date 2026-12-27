@@ -253,12 +253,15 @@ itself, in the background, when you open the project (or restore a version) on a
 them. The project then shows as changed since its last version. If no device has a file any more,
 replace the image.
 
+In a shared project, your computer only copies the images you added on it, or the ones that are
+inside the project's folder. It never sends one of your files because someone else pointed at it.
+So after you reinstall the application, or on a new computer, some old images are not copied:
+replace them by hand.
+
 In a [shared project](../collaboration/how-collaboration-works.md), the images go to every device
 through the relay, all of them in advance, as soon as the device is connected. They then show
 offline, and appear in an open view as they arrive, a small version first. This needs every device
 to run a version of the application that does this, and a relay recent enough to carry set photos.
-If two people have different files in exactly the same place on their computers, one of the two
-copies is kept for everyone.
 
 Until an image has arrived, the panel shows its frame, comment and marks (**Image not on this
 device** in full screen), and an underlay a plain rectangle.

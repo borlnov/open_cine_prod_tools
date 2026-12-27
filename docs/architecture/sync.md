@@ -960,6 +960,9 @@ the relay routes above, telling the `404` of a relay that knows blobs and does n
 no such route (`unsupported`); `OcptFolderRemoteStorage` keeps them in a `blobs/` folder, checking
 the digest as the relay does.
 
+Only a path of the owned shape (`ocptIsOwnedAssetPath`, `foundations.md`) is moved: a row naming
+anything else is passed over, and the others travel.
+
 `OcptAssetTransferService` (`lib/managers/sync/services/`) moves them and knows nothing of what a
 file shows. `OcptSyncManager.startSyncSession` builds one beside the session and the presence
 service when it is given the project file path, and stops it with them.

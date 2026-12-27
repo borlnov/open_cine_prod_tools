@@ -275,13 +275,16 @@ copie toute seule, en arrière-plan, à l'ouverture du projet (ou à la restaura
 un appareil qui les a. Le projet s'affiche alors comme modifié depuis sa dernière version. Si plus
 aucun appareil n'a un fichier, remplacez l'image.
 
+Dans un projet partagé, votre ordinateur ne copie que les images que vous y avez ajoutées, ou celles
+qui se trouvent dans le dossier du projet. Il n'envoie jamais un de vos fichiers parce que quelqu'un
+d'autre l'a désigné. Après une réinstallation de l'application, ou sur un nouvel ordinateur,
+certaines anciennes images ne sont donc pas copiées : remplacez-les à la main.
+
 Dans un [projet partagé](../collaboration/how-collaboration-works.md), les images vont sur tous les
 appareils par le relais, toutes d'avance, dès que l'appareil est connecté. Elles s'affichent ensuite
 hors ligne, et apparaissent dans une vue ouverte à mesure qu'elles arrivent, en petite version
 d'abord. Il faut pour cela que tous les appareils aient une version de l'application qui le fait, et
-un relais assez récent pour porter les photos de plateau. Si deux personnes ont des fichiers
-différents exactement au même emplacement sur leurs ordinateurs, une seule des deux copies est
-gardée pour tout le monde.
+un relais assez récent pour porter les photos de plateau.
 
 Tant qu'une image n'est pas arrivée, le panneau montre son cadre, son commentaire et ses marques
 (**Image absente de cet appareil** en plein écran), et un fond un rectangle uni.

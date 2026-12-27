@@ -974,6 +974,12 @@ the persistence, the project versions, the sync-ready data model and the read-on
   that **relative** path. `ocptAssetLocalPathOf(projectFilePath, path)`
   (`lib/models/rules/ocpt_asset_local_path.dart`) is the one rule that resolves a path: an absolute
   one comes back as it is, a relative one is resolved against the folder of the project file.
+  A row comes from another device, so **a relative path is a file only as exactly
+  `assets/<folder>/<name>.jpg`** (`ocptIsOwnedAssetPath`, either separator, no `.`, `..`, `:`,
+  control character or name Windows reads otherwise); any other resolves to the empty path, a
+  missing file. `OcptOwnedImageStore` refuses to read or write such a path, and a folder of owned
+  files is deleted only through `OcptProjectMoveOps.deleteOwnedAssetFolders`, which refuses
+  anything else.
   `OcptOwnedImageEncoder` makes the two files, sized per kind by `OcptOwnedImageSpec`
   (`ocpt_owned_image_spec.dart`), in an isolate: the picture is turned upright, laid on white where
   it is transparent, resized and encoded. An image heavier than 2 MiB, what a relay accepts for one
@@ -987,9 +993,13 @@ the persistence, the project versions, the sync-ready data model and the read-on
   in a version, never the files.
   **A storyboard image or an underlay may still be a reference**, on a row made before the app kept
   its own copy. `OcptReferencedImageAdoptionService` turns such rows into owned ones, on any device
-  that can: from the files already in `assets/<assetId>/` (only an image whose bytes are the ones
+  that may: from the files already in `assets/<assetId>/` (only an image whose bytes are the ones
   its name stands for, with its thumbnail), else from the original when this device has it, else the
-  row is left alone. The same row is updated in place (`path`, the two digests, `byteLength`, and
+  row is left alone. In a project paired to a relay (a `sync_pairings` row), the original is read
+  only when the `path` stamp of `row_field_versions` is this device's own, when the path has no
+  stamp, or when the file lies inside the project's folder, both resolved: what is read is sent to
+  everyone, and a row may name any file of this device. A new installation is a new device id. The
+  same row is updated in place (`path`, the two digests, `byteLength`, and
   `label` with the original's name when empty); `id`, `kind`, `addedAt` and `sortKey` do not move,
   and the user's file is only read. `ocptAdoptReferencedImages` runs it, never awaited, when the
   workspace opens a project (after its sync session started) and after a version restore, since a
@@ -1003,7 +1013,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   project file.
   The copy is nobody's edit: its tick is recorded as the engine's (`sync_quiet_ticks`, `sync.md`),
   without which a device replacing or removing the picture meanwhile would be shown an edit meeting
-  a delete, and two different files under one path an overwritten `path`. It does change the rows a
+  a delete, and two different files under one path (rows with no stamp of their writer, or files of
+  the project folder) an overwritten `path`. It does change the rows a
   version holds, so a project reads as modified since its base version once its pictures are
   copied.
 
