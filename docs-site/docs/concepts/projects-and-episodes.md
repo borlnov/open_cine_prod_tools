@@ -10,8 +10,9 @@ SPDX-License-Identifier: CC-BY-4.0
 
 An Open Cine Prod Tools project fits in a **single `.ocpt` file** on your disk. It holds
 everything: the screenplay, the breakdown, the shot list, the resources, the schedule and the
-budget. To back up or share a project, you just copy that file — or export it as a portable
-package (see [Exporting, in short](exporting-overview.md)).
+budget. Photos, storyboard images and documents stay outside that file: to back up or send a
+project with them, export it as a portable package (see [Exporting, in
+short](exporting-overview.md)).
 
 ## One project, several episodes
 

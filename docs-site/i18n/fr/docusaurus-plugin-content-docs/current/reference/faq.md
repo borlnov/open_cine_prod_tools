@@ -22,8 +22,9 @@ avec l'application.
 
 ## Comment sauvegarder un projet ?
 
-Copiez son fichier `.ocpt`, tout simplement. Pour envoyer un projet complet à quelqu'un,
-exportez-le en paquet **`.ocptz`** (voir [Exporter votre travail](../exports/exporting-your-work.md)).
+Exportez-le en paquet **`.ocptz`** (voir [Exporter votre
+travail](../exports/exporting-your-work.md)) : il contient le projet avec ses images et ses
+documents, et sert aussi à l'envoyer à quelqu'un. Copier le seul fichier `.ocpt` les laisse de côté.
 Pensez aussi aux [versions de projet](../concepts/project-versions.md) pour poser des jalons à
 l'intérieur d'un projet.
 

@@ -266,9 +266,9 @@ prepare the next shots do not need a current shot.
 
 The director of photography, the director and the set, props and effects role find the shot's
 **storyboard** panels, side by side, and its **floor plan**, when it has some. The arrows and labels
-of the panels are drawn on the thumbnails, in full screen and on the shot's sheet. Syncing a shared
-project does not send the images: see [reading on a narrow
-window](shot-list.md#reading-on-a-narrow-window).
+of the panels are drawn on the thumbnails, in full screen and on the shot's sheet. In a shared
+project the images are downloaded in advance, so they show offline: see [the images of the
+project](shot-list.md#the-images-of-the-project).
 
 Tap a thumbnail to read the panels full screen: swipe from one to the next, or use the **Previous
 image** and **Next image** arrows, and pinch to zoom (a zoomed image moves with your finger instead

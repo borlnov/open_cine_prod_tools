@@ -88,12 +88,11 @@ views — picking a shot here is the same selection the table and the floor plan
 ### Panels
 
 A shot can hold **several panels** — its start and how it ends, or one per distinct set-up —
-each a small card in the shot's own strip. **Import frame** brings in a JPEG or PNG from disk;
-the image is **referenced by its path**, like every photo and document in the project, never
-copied in. **Replace image** swaps a panel's frame without touching its comment or its
-annotations. A panel's own ratio follows the shot's recording format, falling back to 16:9 when
-none is set, so a board mixing formats reads honestly instead of forcing every panel to the same
-shape.
+each a small card in the shot's own strip. **Import frame** brings in a JPEG or PNG from disk.
+The project keeps [its own copy of the image](#the-images-of-the-project). **Replace image** swaps
+a panel's frame without touching its comment or its annotations. A panel's own ratio follows the
+shot's recording format, falling back to 16:9 when none is set, so a board mixing formats reads
+honestly instead of forcing every panel to the same shape.
 
 Drag a panel to reorder it within the strip, or use **Move earlier** / **Move later**. The
 **Panel size** menu (Small / Medium / Large) controls how much room the strip gives each one. The
@@ -182,10 +181,10 @@ it by aiming its handle at where it should point.
 
 Placing a **character** asks its name on the spot, suggesting the shot's own characters first —
 naming it never edits the shot's characters field, since anyone can physically stand in the room.
-An **underlay** — a photographed floor plan or a location photo, JPEG or PNG, referenced by its
-path — sits behind everything else; **Import underlay** brings one in, and you resize and move it
-freely to line it up against the scale bar. **Replace underlay** and **Clear underlay** (which
-asks first) manage it afterwards.
+An **underlay** — a photographed floor plan or a location photo, JPEG or PNG — sits behind
+everything else; **Import underlay** brings one in, and you resize and move it freely to line it up
+against the scale bar. The project keeps [its own copy](#the-images-of-the-project) of it.
+**Replace underlay** and **Clear underlay** (which asks first) manage it afterwards.
 
 Nothing here is drawn to a grid: the plan is schematic, and its geometry is stored in metres. A
 standard-sized character silhouette and a scale bar, always visible along the bottom, read off
@@ -237,18 +236,41 @@ A set's own card in a [location's sheet](resources.md#locations-and-their-sets) 
 plan · N sequences`** (or **`No floor plan yet`**) and an **Open in shot list** action that jumps
 here, straight to the set's plan on its first linked sequence.
 
+## The images of the project
+
+When you import a storyboard image or an underlay, the project keeps **its own copy**, made smaller
+(2048 pixels on the long side for a storyboard image, 3072 for an underlay, 2 MB at most; a
+transparent background turns white). Your file is never changed or moved, and the project does not
+follow it: to take a newer version, use **Replace image** or **Replace underlay**. A file that
+cannot be read as an image is refused with a message, and nothing is added.
+
+The copies sit in an `assets` folder beside the `.ocpt` file. To copy or send the project with
+them, export it as an [`.ocptz` package](../concepts/exporting-overview.md) rather than copying the
+`.ocpt` file alone.
+
+A project made with an earlier version only pointed at your files. The application copies them by
+itself, in the background, when you open the project (or restore a version) on a device that has
+them. The project then shows as changed since its last version. If no device has a file any more,
+replace the image.
+
+In a [shared project](../collaboration/how-collaboration-works.md), the images go to every device
+through the relay, all of them in advance, as soon as the device is connected. They then show
+offline, and appear in an open view as they arrive, a small version first. This needs every device
+to run a version of the application that does this, and a relay recent enough to carry set photos.
+If two people have different files in exactly the same place on their computers, one of the two
+copies is kept for everyone.
+
+Until an image has arrived, the panel shows its frame, comment and marks (**Image not on this
+device** in full screen), and an underlay a plain rectangle.
+
 ## Reading on a narrow window
 
 On a phone, or a tablet held narrower than about 800 pixels, the **Table · Board · Floor plans**
 switch stays in the centre header. The board and the floor plans are there to be read: drawing and
 editing them take a wide window.
 
-Storyboard images and a floor plan's underlay are files of the device that added them, and syncing a
-shared project does not send them. A device that joins receives the images that were there when the
-project was shared (or last moved to another relay); one added afterwards stays on the device that
-added it. Where an image is missing, the panel shows its frame, comment and marks (**Image not on
-this device** in full screen), and an underlay a plain rectangle. A project opened from an [`.ocptz`
-package](../concepts/exporting-overview.md) exported where the images are holds them.
+In a shared project, the images of the storyboard and the underlays of the floor plans reach the
+phone: see [the images of the project](#the-images-of-the-project).
 
 ### The board
 
