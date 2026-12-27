@@ -16,10 +16,10 @@ enum OcptAssetFetchOutcome {
   /// The relay does not hold it.
   absent,
 
-  /// What the relay holds is not to be kept, or it refused to hand it out.
+  /// What the relay holds is not to be kept: it does not hash to its digest.
   refused,
 
-  /// The relay could not be reached.
+  /// The relay could not be reached, or answered an error.
   unreachable,
 
   /// The file could not be written, as on a full disk.
@@ -120,15 +120,25 @@ class _Pause {
 
 /// Decide when each file a device wants and lacks is fetched.
 ///
-/// - The files wanted are read again ([scan]) one reading at a time, one more being queued behind
-///   the one running.
-/// - At most [parallelism] are fetched at once, in the order of their [OcptAssetFetchRank]; a file
-///   the user asked for ([fetchNow]) does not wait behind them.
-/// - A file is left alone for one of three reasons. The relay does not hold it: it is tried again
-///   after [retryDelays], then only once the relay lists it ([onListing]). The relay cannot be
-///   reached, or a file cannot be written: nothing is fetched until a growing delay has passed,
-///   after which one file is tried and the rest follows if it arrives.
-/// - One timer wakes the queue for all of them.
+/// The files wanted are read again ([scan]) one reading at a time, one more being queued behind the
+/// one running. At most [parallelism] are fetched at once, those that failed last, then in the
+/// order of their [OcptAssetFetchRank]; a file the user asked for ([fetchNow]) does not wait behind
+/// them. One timer wakes the queue for every wait below.
+///
+/// | A wanted file is | because | and is woken by |
+/// | --- | --- | --- |
+/// | queued | it waits its turn | a fetch ending, a reading |
+/// | being fetched | | its own answer |
+/// | absent, with tries left | the relay does not hold it | the timer, after [retryDelays] |
+/// | absent, with none left | the same | a listing naming it, which a ping asks for |
+/// | refused | its bytes are wrong | a new connection ([onListing]) |
+/// | failed | its fetch threw | the timer |
+/// | held by an unreachable pause | the relay failed | the timer, a listing naming an absent file |
+/// | held by a write pause | a file could not be written | the timer |
+/// | unread | the files wanted could not be read | the timer, after [readRetryDelay] |
+///
+/// A request wakes a file from any of these. A pause lasts longer at each failure; once it is over
+/// one file is tried, and the rest follows if it arrives.
 class OcptAssetFetchQueue {
   /// What this logs through.
   final MixinActLogger logger;
@@ -151,6 +161,9 @@ class OcptAssetFetchQueue {
   /// How many files are fetched at once.
   final int parallelism;
 
+  /// How long to wait before reading again the files wanted when they could not be read.
+  final Duration readRetryDelay;
+
   /// How long a burst of calls to [scheduleScan] is gathered into one reading.
   final Duration scanDelay;
 
@@ -159,6 +172,12 @@ class OcptAssetFetchQueue {
 
   /// The files the relay did not hand out, by path.
   final Map<String, _Absence> _absences = {};
+
+  /// How many times each file failed for the relay or the disk, by path.
+  final Map<String, int> _failures = {};
+
+  /// When the files are due to be read again, the last reading having failed, or null.
+  DateTime? _readRetryAt;
 
   /// The files waiting to be fetched, the first one first.
   final List<OcptWantedAssetFile> _queue = [];
@@ -232,6 +251,7 @@ class OcptAssetFetchQueue {
     ],
     this.parallelism = 4,
     this.scanDelay = const Duration(milliseconds: 200),
+    this.readRetryDelay = const Duration(seconds: 5),
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
@@ -328,6 +348,7 @@ class OcptAssetFetchQueue {
     try {
       do {
         _isScanQueued = false;
+        _readRetryAt = null;
         final wanted = await loadWanted();
         if (_isStopped) {
           break;
@@ -335,6 +356,7 @@ class OcptAssetFetchQueue {
 
         final paths = {for (final file in wanted) file.path};
         _absences.removeWhere((path, _) => !paths.contains(path));
+        _failures.removeWhere((path, _) => !paths.contains(path));
         final eligible = [
           for (final file in wanted)
             if (!_running.containsKey(file.path) && _isDue(file.path)) file,
@@ -343,18 +365,25 @@ class OcptAssetFetchQueue {
         if (pause != null && !pause.until.isAfter(_now())) {
           pause.isWoken = true;
         }
+        // The files that failed go last, so that one that always does holds none of the others back.
+        final ranked = [
+          for (final rank in OcptAssetFetchRank.values)
+            ...eligible.where((file) => file.rank == rank),
+        ];
+        final counts = {for (final file in ranked) _failures[file.path] ?? 0}.toList()..sort();
         _queue
           ..clear()
           ..addAll([
-            for (final rank in OcptAssetFetchRank.values)
-              ...eligible.where((file) => file.rank == rank),
+            for (final count in counts)
+              ...ranked.where((file) => (_failures[file.path] ?? 0) == count),
           ]);
         _pump();
       } while (_isScanQueued && !_isStopped);
       _armRetry();
     } catch (error, stackTrace) {
-      // No timer is set: a project that cannot be read would be read again and again.
       logger.w('The files to fetch could not be read: ${error.runtimeType}', null, stackTrace);
+      _readRetryAt = _now().add(readRetryDelay);
+      _armRetry();
     } finally {
       _scanRun = null;
       _settleIdle();
@@ -420,7 +449,7 @@ class OcptAssetFetchQueue {
     required bool isProbe,
   }) async {
     final listingsBefore = _listingCount;
-    var outcome = OcptAssetFetchOutcome.dropped;
+    OcptAssetFetchOutcome? outcome;
     try {
       outcome = await fetch(file);
     } catch (error, stackTrace) {
@@ -428,8 +457,18 @@ class OcptAssetFetchQueue {
     }
 
     switch (outcome) {
+      case null:
+        // The fetch threw: the file is planned again, so that it is not forgotten.
+        final attempts = (_absences[file.path]?.attempts ?? 0) + 1;
+        _absences[file.path] = _Absence(
+          digest: file.digest,
+          attempts: attempts,
+          dueAt: _now().add(_delayOf(unreachableDelays, attempts - 1)),
+          isRefused: false,
+        );
       case OcptAssetFetchOutcome.arrived:
         _absences.remove(file.path);
+        _failures.remove(file.path);
         _resume();
       case OcptAssetFetchOutcome.absent:
         // The relay answered, so it is reachable.
@@ -448,15 +487,21 @@ class OcptAssetFetchQueue {
           isRefused: true,
         );
       case OcptAssetFetchOutcome.unreachable:
+        _failures[file.path] = (_failures[file.path] ?? 0) + 1;
         _raisePause(isWriteFailure: false, isProbe: isProbe);
       case OcptAssetFetchOutcome.writeFailed:
+        _failures[file.path] = (_failures[file.path] ?? 0) + 1;
         _raisePause(isWriteFailure: true, isProbe: isProbe);
       case OcptAssetFetchOutcome.dropped:
         break;
     }
 
-    return outcome;
+    return outcome ?? OcptAssetFetchOutcome.dropped;
   }
+
+  /// Get the delay of [delays] for the failure number [step], the last one repeating.
+  Duration _delayOf(List<Duration> delays, int step) =>
+      delays[step < delays.length ? step : delays.length - 1];
 
   /// Plan the next try of [file], which the relay does not hold; at once when it listed it while
   /// it was being asked for ([isListedSince]).
@@ -481,10 +526,14 @@ class OcptAssetFetchQueue {
   }
 
   /// Stop fetching for a while. Fetches that were running together and fail together count as one
-  /// failure: only the try made after a pause ([isProbe]) makes the next one longer.
+  /// failure: only the try made after a pause ([isProbe]), or a failure once the pause is over,
+  /// makes the next one longer.
   void _raisePause({required bool isWriteFailure, required bool isProbe}) {
     final current = _pause;
-    if (current != null && !isProbe && (current.isWriteFailure || !isWriteFailure)) {
+    if (current != null &&
+        !isProbe &&
+        current.until.isAfter(_now()) &&
+        (current.isWriteFailure || !isWriteFailure)) {
       return;
     }
 
@@ -493,7 +542,7 @@ class OcptAssetFetchQueue {
     _pause = _Pause(
       isWriteFailure: isWriteFailure,
       step: step,
-      until: _now().add(delays[step < delays.length ? step : delays.length - 1]),
+      until: _now().add(_delayOf(delays, step)),
     );
   }
 
@@ -522,6 +571,7 @@ class OcptAssetFetchQueue {
     DateTime? next;
     for (final time in [
       if (pause != null && !pause.isWoken) pause.until,
+      _readRetryAt,
       for (final MapEntry(key: path, value: absence) in _absences.entries)
         if (!held.contains(path)) absence.dueAt,
     ]) {

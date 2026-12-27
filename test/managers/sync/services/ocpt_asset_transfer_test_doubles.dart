@@ -130,6 +130,12 @@ class BlobMemoryStorage implements OcptRemoteStorage {
   /// Whether the relay cannot be reached.
   bool isOffline = false;
 
+  /// Whether the relay answers an error, as a proxy or a busy relay does.
+  bool isRefusing = false;
+
+  /// How many bytes of listings were handed out.
+  int listBytes = 0;
+
   /// How many times each blob was sent, by id.
   final Map<String, int> putCounts = {};
 
@@ -249,6 +255,7 @@ class BlobMemoryStorage implements OcptRemoteStorage {
   /// Tell whether the blob is held.
   @override
   Future<StatusWithExtraInfo<OcptBlobStatus>> hasBlob(String blobId) async {
+    log.add('has:$blobId');
     final refusal = _refusal();
     if (refusal != null) {
       return StatusWithExtraInfo(status: refusal);
@@ -269,6 +276,8 @@ class BlobMemoryStorage implements OcptRemoteStorage {
       return ResultWithStatus(status: refusal);
     }
 
+    listBytes += blobs.keys.fold(0, (total, id) => total + id.length + 3);
+
     return ResultWithStatus(status: OcptBlobStatus.ok, value: blobs.keys.toList()..sort());
   }
 
@@ -276,6 +285,10 @@ class BlobMemoryStorage implements OcptRemoteStorage {
   OcptBlobStatus? _refusal() {
     if (isOld) {
       return OcptBlobStatus.unsupported;
+    }
+
+    if (isRefusing) {
+      return OcptBlobStatus.rejected;
     }
 
     return isOffline ? OcptBlobStatus.unreachable : null;

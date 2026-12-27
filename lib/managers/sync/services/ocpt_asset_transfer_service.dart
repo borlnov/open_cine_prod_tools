@@ -455,7 +455,10 @@ class OcptAssetTransferService extends AbsOcptService {
     }
 
     for (final copyPath in file.copyPaths.where(_exists)) {
-      final bytes = await File(ocptAssetLocalPathOf(projectFilePath, copyPath)).readAsBytes();
+      final bytes = await _readCopy(copyPath);
+      if (bytes == null) {
+        continue;
+      }
       final copied = await _write(file, bytes);
       // A damaged copy is refused, and the file is then asked of the relay.
       if (copied != OcptAssetFetchOutcome.refused) {
@@ -494,9 +497,10 @@ class OcptAssetTransferService extends AbsOcptService {
 
           return OcptAssetFetchOutcome.dropped;
         case OcptBlobStatus.rejected:
+          // Any error of the relay or of a proxy, a busy one included: it is tried again.
           await _recordFailure(file.digest, OcptAssetTransferFailure.rejected);
 
-          return OcptAssetFetchOutcome.refused;
+          return OcptAssetFetchOutcome.unreachable;
         default:
           await _recordFailure(file.digest, OcptAssetTransferFailure.unreachable);
 
@@ -506,6 +510,18 @@ class OcptAssetTransferService extends AbsOcptService {
       _downloadingImages.remove(file.digest);
       _signalChange();
     }
+  }
+
+  /// Read the file at [relativePath], or null when it cannot be read.
+  Future<Uint8List?> _readCopy(String relativePath) async {
+    Uint8List? bytes;
+    try {
+      bytes = await File(ocptAssetLocalPathOf(projectFilePath, relativePath)).readAsBytes();
+    } on FileSystemException catch (error) {
+      logger.w('A file could not be read: ${error.runtimeType}');
+    }
+
+    return bytes;
   }
 
   /// Write [bytes] as [file], unless the transfers stopped, and tell how it came out.

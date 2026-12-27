@@ -35,9 +35,19 @@ class _Files {
   /// How many times the missing files were read.
   int reads = 0;
 
+  /// The files whose fetch throws.
+  final Set<String> throwing = {};
+
+  /// How many of the next readings throw.
+  int failingReads = 0;
+
   /// Read the missing files.
   Future<List<OcptWantedAssetFile>> load() async {
     reads++;
+    if (failingReads > 0) {
+      failingReads--;
+      throw StateError('the project could not be read');
+    }
 
     return List.of(missing);
   }
@@ -45,6 +55,9 @@ class _Files {
   /// Answer a fetch of [file].
   Future<OcptAssetFetchOutcome> fetch(OcptWantedAssetFile file) async {
     asked.add(file.path);
+    if (throwing.contains(file.path)) {
+      throw StateError('the fetch broke');
+    }
     final outcome = outcomes[file.path] ?? otherwise;
     if (outcome == OcptAssetFetchOutcome.arrived) {
       missing.removeWhere((wanted) => wanted.path == file.path);
@@ -171,6 +184,64 @@ void main() {
     await wait(tester, const Duration(seconds: 1));
     expect(files.asked, hasLength(4 * 300 + 1));
     expect(files.asked.last, 'f7');
+    queue.stop();
+  });
+
+  testWidgets('a file that can never be written does not hold the others back', (tester) async {
+    files
+      ..missing.addAll([for (var i = 0; i < 6; i++) _file('f$i')])
+      ..outcomes['f0'] = OcptAssetFetchOutcome.writeFailed;
+    files.otherwise = OcptAssetFetchOutcome.writeFailed;
+    await start(tester);
+
+    // The disk takes every file but the first one again.
+    files.otherwise = OcptAssetFetchOutcome.arrived;
+    await wait(tester, const Duration(minutes: 2));
+
+    expect(files.missing.map((file) => file.path), ['f0']);
+    queue.stop();
+  });
+
+  testWidgets('a fetch that throws is planned again', (tester) async {
+    files
+      ..missing.add(_file('a'))
+      ..throwing.add('a');
+    await start(tester);
+
+    files.throwing.clear();
+    await wait(tester, const Duration(seconds: 5));
+
+    expect(files.missing, isEmpty);
+    queue.stop();
+  });
+
+  testWidgets('a request failing once a pause is over is planned again', (tester) async {
+    files
+      ..missing.add(_file('a'))
+      ..otherwise = OcptAssetFetchOutcome.unreachable;
+    await start(tester);
+    // The pause is over, its one try finds nothing left to read.
+    files.missing.clear();
+    await wait(tester, const Duration(seconds: 3));
+
+    files.missing.add(_file('b'));
+    await queue.fetchNow(_file('b'));
+    files.otherwise = OcptAssetFetchOutcome.arrived;
+    await wait(tester, const Duration(minutes: 2));
+
+    expect(files.missing, isEmpty);
+    queue.stop();
+  });
+
+  testWidgets('a reading that fails is made again', (tester) async {
+    files
+      ..missing.add(_file('a'))
+      ..failingReads = 1;
+    await start(tester);
+
+    await wait(tester, const Duration(seconds: 10));
+
+    expect(files.missing, isEmpty);
     queue.stop();
   });
 
