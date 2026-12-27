@@ -135,9 +135,13 @@ void main() {
       ..isOffline = true
       ..log.clear();
     final service = serviceOf(device)..start();
+    // As the on-set mode does: what is named is named again at each change.
+    service.changes.listen((_) => service.prefetch({'a1'}));
 
     await service.catchUp();
     await service.requestImage('a1');
+    // The reading the new rows call for is over.
+    await Future<void>.delayed(const Duration(milliseconds: 300));
     final asked = storage.log.length;
     await Future<void>.delayed(const Duration(milliseconds: 300));
     expect(storage.log, hasLength(asked));
