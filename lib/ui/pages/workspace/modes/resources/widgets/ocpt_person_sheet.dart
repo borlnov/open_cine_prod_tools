@@ -147,6 +147,12 @@ class OcptPersonSheet extends StatelessWidget {
   /// Called when `Delete this person` is clicked, opening the deletion confirmation.
   final VoidCallback onDeleteRequested;
 
+  /// Whether a photo is being added to this person.
+  final bool isImportingPhoto;
+
+  /// Whether a document is being added to this person.
+  final bool isImportingDocument;
+
   /// Class constructor
   const OcptPersonSheet({
     super.key,
@@ -174,6 +180,8 @@ class OcptPersonSheet extends StatelessWidget {
     required this.onUnavailabilityUpdated,
     required this.onUnavailabilityRemoved,
     required this.onDeleteRequested,
+    this.isImportingPhoto = false,
+    this.isImportingDocument = false,
   });
 
   /// Build the person sheet as a [SingleChildScrollView].
@@ -200,6 +208,7 @@ class OcptPersonSheet extends StatelessWidget {
             onPhotoPickRequested: isReadOnly ? null : onPhotoPickRequested,
             onPhotoCleared: isReadOnly ? null : onPhotoCleared,
             onBirthDateChanged: isReadOnly ? null : onBirthDateChanged,
+            isImportingPhoto: isImportingPhoto,
           ),
           const SizedBox(height: 16),
           OcptPersonSheetPositionsCard(
@@ -307,6 +316,7 @@ class _CardGrid extends StatelessWidget {
                 ? null
                 : sheet.onImageRightsDocumentPickRequested,
             onDocumentCleared: sheet.isReadOnly ? null : sheet.onImageRightsDocumentCleared,
+            isImporting: sheet.isImportingDocument,
           ),
           OcptPersonSheetHmcCard(
             personId: sheet.person.id,

@@ -55,6 +55,8 @@ class OcptResourcesPersonSheetView extends StatelessWidget {
         key: ValueKey(selectedPerson.id),
         person: selectedPerson,
         isReadOnly: state.isPreviewingVersion,
+        isImportingPhoto: peopleState.importingPhotoPersonIds.contains(selectedPerson.id),
+        isImportingDocument: peopleState.importingDocumentPersonIds.contains(selectedPerson.id),
         fieldValueOf: (field) => _fieldValueOf(peopleState, selectedPerson, field),
         onFieldChanged: (field, rawValue) => peopleBloc.add(
           OcptResourcesPersonFieldChangedEvent(

@@ -7,12 +7,15 @@ import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erasure_scrub.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_asset_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_detail_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
+import 'package:open_cine_prod_tools/models/ocpt_owned_document.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person_position.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person_skill.dart';
@@ -51,12 +54,16 @@ class OcptPeopleService extends AbsOcptService {
   /// {@macro open_cine_prod_tools.serviceDeviceIdGetter}
   final OcptDeviceIdGetter deviceId;
 
+  /// What writes the files of a person's photo and documents beside the project.
+  final OcptOwnedImageStore store;
+
   /// Class constructor
   const OcptPeopleService({
     required super.logger,
     required this.deviceId,
     required this.assetsService,
     required this.roleCandidatesService,
+    this.store = const OcptOwnedImageStore(),
   });
 
   /// {@macro act_life_cycle.MixinWithLifeCycle.initLifeCycle}
@@ -489,17 +496,20 @@ class OcptPeopleService extends AbsOcptService {
   Future<OcptDatabaseResult<String>> setPersonPhoto({
     required OcptProjectDatabase database,
     required String personId,
-    required String path,
-    String label = "",
+    required String projectFilePath,
+    required OcptEncodedImage image,
+    required String label,
   }) => guardResult(
     "setPersonPhoto",
     () => OcptPeopleAssetOps.setPersonPhoto(
       database: database,
       personId: personId,
-      path: path,
+      projectFilePath: projectFilePath,
+      image: image,
       label: label,
       deviceId: deviceId,
       assetsService: assetsService,
+      store: store,
     ),
   );
 
@@ -523,17 +533,20 @@ class OcptPeopleService extends AbsOcptService {
   Future<OcptDatabaseResult<String>> setImageRightsDocument({
     required OcptProjectDatabase database,
     required String personId,
-    required String path,
+    required String projectFilePath,
+    required OcptOwnedDocument document,
     String label = "",
   }) => guardResult(
     "setImageRightsDocument",
     () => OcptPeopleAssetOps.setImageRightsDocument(
       database: database,
       personId: personId,
-      path: path,
+      projectFilePath: projectFilePath,
+      document: document,
       label: label,
       deviceId: deviceId,
       assetsService: assetsService,
+      store: store,
     ),
   );
 

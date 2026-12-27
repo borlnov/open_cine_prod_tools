@@ -31,6 +31,9 @@ class OcptPersonSheetAvatar extends StatelessWidget {
   /// Called with the palette index picked, or null while the colour may not be changed.
   final ValueChanged<int>? onColorChanged;
 
+  /// Whether a photo is being added to this person.
+  final bool isImportingPhoto;
+
   /// Class constructor
   const OcptPersonSheetAvatar({
     super.key,
@@ -38,6 +41,7 @@ class OcptPersonSheetAvatar extends StatelessWidget {
     required this.onPhotoPickRequested,
     required this.onPhotoCleared,
     required this.onColorChanged,
+    this.isImportingPhoto = false,
   });
 
   /// Build the person sheet avatar as an [OcptResourcesPhotoSlot].
@@ -51,5 +55,6 @@ class OcptPersonSheetAvatar extends StatelessWidget {
     onPhotoPickRequested: onPhotoPickRequested,
     onPhotoCleared: onPhotoCleared,
     onColorChanged: onColorChanged,
+    isImporting: isImportingPhoto,
   );
 }

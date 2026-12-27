@@ -59,6 +59,9 @@ class OcptPersonSheetImageRightsCard extends StatelessWidget {
   /// used.
   final VoidCallback? onDocumentCleared;
 
+  /// Whether a document is being added: the card then says so in place of its file line.
+  final bool isImporting;
+
   /// Class constructor
   const OcptPersonSheetImageRightsCard({
     super.key,
@@ -69,6 +72,7 @@ class OcptPersonSheetImageRightsCard extends StatelessWidget {
     required this.document,
     required this.onDocumentPickRequested,
     required this.onDocumentCleared,
+    this.isImporting = false,
   });
 
   /// Build the person sheet image rights card as an [OcptResourcesSheetCard].
@@ -90,7 +94,12 @@ class OcptPersonSheetImageRightsCard extends StatelessWidget {
             OcptPersonSheetDateField(label: dateLabel, value: date, onChanged: onDateChanged),
           ],
           const SizedBox(height: 10),
-          if (document != null)
+          if (isImporting)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: LinearProgressIndicator(),
+            )
+          else if (document != null)
             OcptAssetFileLine(asset: document, onRemoved: onDocumentCleared)
           else if (onDocumentPickRequested != null)
             Align(

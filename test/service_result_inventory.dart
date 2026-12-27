@@ -95,6 +95,7 @@ const permanentServiceExceptions = <String, String>{
 const serviceStampParticipants = <String>{
   'OcptAssetsService.erasePersonAssets',
   'OcptAssetsService.insertAsset',
+  'OcptAssetsService.insertOwnedAsset',
   'OcptAssetsService.tombstoneAsset',
   'OcptBreakdownService.reconcileTags',
   'OcptBreakdownService.tombstoneBreakdownOfScenes',

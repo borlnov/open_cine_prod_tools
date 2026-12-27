@@ -50,6 +50,9 @@ class OcptPersonSheetHeader extends StatelessWidget {
   /// changed.
   final ValueChanged<DateTime?>? onBirthDateChanged;
 
+  /// Whether a photo is being added to this person.
+  final bool isImportingPhoto;
+
   /// Class constructor
   const OcptPersonSheetHeader({
     super.key,
@@ -60,6 +63,7 @@ class OcptPersonSheetHeader extends StatelessWidget {
     required this.onPhotoPickRequested,
     required this.onPhotoCleared,
     required this.onBirthDateChanged,
+    this.isImportingPhoto = false,
   });
 
   /// Build the person sheet header, the photo beside the fields, or above them on a phone.
@@ -74,6 +78,7 @@ class OcptPersonSheetHeader extends StatelessWidget {
       onColorChanged: onColorChanged,
       onPhotoPickRequested: onPhotoPickRequested,
       onPhotoCleared: onPhotoCleared,
+      isImportingPhoto: isImportingPhoto,
     );
     final fields = Column(
       crossAxisAlignment: CrossAxisAlignment.start,

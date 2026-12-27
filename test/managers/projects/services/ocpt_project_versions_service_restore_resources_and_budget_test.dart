@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_test_utility/act_test_utility.dart';
@@ -35,6 +36,7 @@ import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_screenplay_language.dart';
 
 import '../../../ocpt_result_expectations.dart';
+import '../../../owned_file_test_doubles.dart';
 
 /// Run the tests of `restoreVersion`.
 void main() {
@@ -146,9 +148,13 @@ void main() {
   );
 
   late OcptProjectDatabase database;
+  late Directory directory;
+  late String projectFile;
 
   setUp(() async {
     database = OcptProjectDatabase.memory();
+    directory = Directory.systemTemp.createTempSync("ocpt_restore_resources_");
+    projectFile = '${directory.path}/movie.ocpt';
 
     await database
         .into(database.ocptProjectInfoTable)
@@ -175,6 +181,7 @@ void main() {
   });
 
   tearDown(() async {
+    directory.deleteSync(recursive: true);
     await database.close();
   });
 
@@ -844,7 +851,9 @@ void main() {
           .setPersonPhoto(
             database: database,
             personId: "person-1",
-            path: "/photos/clara-martin.jpg",
+            projectFilePath: projectFile,
+            image: testOwnedImage("clara-martin.jpg"),
+            label: "clara-martin.jpg",
           )
           .valueOrFail);
 

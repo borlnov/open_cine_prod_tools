@@ -5,6 +5,7 @@
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_file_content.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
@@ -123,6 +124,38 @@ class OcptAssetsService extends AbsOcptService {
 
     return assetId;
   }
+
+  /// Insert the `assets` row of the file the app owns holding [content], whose files the caller has
+  /// written at `content.relativePathOf(assetId)`, and return [assetId].
+  ///
+  /// The subject is named as [insertAsset] names it, and the same rules apply: unguarded, inside
+  /// the caller's transaction, stamping through [stamps].
+  Future<String> insertOwnedAsset({
+    required OcptProjectDatabase database,
+    required String assetId,
+    required OcptAssetKind kind,
+    required OcptOwnedFileContent content,
+    required String label,
+    String? personId,
+    String? locationId,
+    String? elementId,
+    String? budgetEntryId,
+    required OcptRowStampService? stamps,
+  }) => insertAsset(
+    database: database,
+    id: assetId,
+    kind: kind,
+    path: content.relativePathOf(assetId),
+    label: label,
+    personId: personId,
+    locationId: locationId,
+    elementId: elementId,
+    budgetEntryId: budgetEntryId,
+    contentDigest: content.contentDigest,
+    thumbnailDigest: content.thumbnailDigest,
+    byteLength: content.byteLength,
+    stamps: stamps,
+  );
 
   /// Tombstone the `assets` row [assetId], if there is one.
   ///

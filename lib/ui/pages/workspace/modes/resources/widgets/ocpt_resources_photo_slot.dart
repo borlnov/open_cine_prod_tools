@@ -58,6 +58,9 @@ class OcptResourcesPhotoSlot extends StatelessWidget {
   /// changed — the grid is then not rendered at all, as it isn't for a null [currentColorIndex].
   final ValueChanged<int>? onColorChanged;
 
+  /// Whether a photo is being added: the slot then says so, and offers no other pick meanwhile.
+  final bool isImporting;
+
   /// Class constructor
   const OcptResourcesPhotoSlot({
     super.key,
@@ -67,6 +70,7 @@ class OcptResourcesPhotoSlot extends StatelessWidget {
     required this.onPhotoPickRequested,
     required this.onPhotoCleared,
     required this.onColorChanged,
+    this.isImporting = false,
   });
 
   /// Build the resources photo slot.
@@ -74,7 +78,7 @@ class OcptResourcesPhotoSlot extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final photo = this.photo;
-    final onPhotoPickRequested = this.onPhotoPickRequested;
+    final onPhotoPickRequested = isImporting ? null : this.onPhotoPickRequested;
     final onColorChanged = this.onColorChanged;
 
     final content = ClipRRect(
@@ -84,7 +88,9 @@ class OcptResourcesPhotoSlot extends StatelessWidget {
         height: ocptPhotoSlotSize.height,
         child: ColoredBox(
           color: theme.colorScheme.surfaceContainer,
-          child: OcptReferencedImage(path: photo?.localPath, fallbackBuilder: placeholderBuilder),
+          child: isImporting
+              ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+              : OcptReferencedImage(path: photo?.localPath, fallbackBuilder: placeholderBuilder),
         ),
       ),
     );
@@ -109,7 +115,7 @@ class OcptResourcesPhotoSlot extends StatelessWidget {
       // read-only preview, and a callback with no index names no record's colour to ring.
       showsColors: currentColorIndex != null && onColorChanged != null,
       onPhotoPickRequested: onPhotoPickRequested,
-      onPhotoCleared: onPhotoCleared,
+      onPhotoCleared: isImporting ? null : onPhotoCleared,
       onColorChanged: onColorChanged,
       slot: slot,
     );

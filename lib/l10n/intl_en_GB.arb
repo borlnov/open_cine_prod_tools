@@ -7295,6 +7295,22 @@
   "@resourcesAssetUnnamedDocument": {
     "description": "Name shown for a document of the project that has none"
   },
+  "ownedFileImageUnreadable": "This image can't be read.",
+  "@ownedFileImageUnreadable": {
+    "description": "Message when a picked photo cannot be read"
+  },
+  "ownedFileDocumentUnreadable": "This file can't be read.",
+  "@ownedFileDocumentUnreadable": {
+    "description": "Message when a picked document cannot be read"
+  },
+  "ownedFileDocumentTooLarge": "This file is too large: 20 MB at most.",
+  "@ownedFileDocumentTooLarge": {
+    "description": "Message when a picked document is over the size limit"
+  },
+  "ownedFileDocumentRefused": "This type of file can't be added. Choose a PDF or an image.",
+  "@ownedFileDocumentRefused": {
+    "description": "Message when a picked document is of a type the project does not take"
+  },
   "resourcesAssetFileMissing": "File not found",
   "@resourcesAssetFileMissing": {
     "description": "Marker shown for a referenced file whose path no longer resolves to anything",

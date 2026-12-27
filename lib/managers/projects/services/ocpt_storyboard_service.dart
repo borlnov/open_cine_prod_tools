@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_file_content.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
@@ -194,7 +195,6 @@ class OcptStoryboardService extends AbsOcptService {
       await _insertImageAsset(
         database: database,
         assetId: assetId,
-        path: path,
         label: label,
         image: image,
         stamps: stamps,
@@ -260,7 +260,6 @@ class OcptStoryboardService extends AbsOcptService {
       writtenId = await _insertImageAsset(
         database: database,
         assetId: assetId,
-        path: path,
         label: label,
         image: image,
         stamps: stamps,
@@ -619,24 +618,20 @@ class OcptStoryboardService extends AbsOcptService {
     );
   }
 
-  /// Insert the `assets` row [assetId] of the owned panel image [image], written at [path] and
-  /// labelled [label], stamped through [stamps], and return its id.
+  /// Insert the `assets` row [assetId] of the owned panel image [image], whose files are already
+  /// written, labelled [label], stamped through [stamps], and return its id.
   Future<String> _insertImageAsset({
     required OcptProjectDatabase database,
     required String assetId,
-    required String path,
     required String label,
     required OcptEncodedImage image,
     required OcptRowStampService stamps,
-  }) => assetsService.insertAsset(
+  }) => assetsService.insertOwnedAsset(
     database: database,
-    id: assetId,
+    assetId: assetId,
     kind: OcptAssetKind.storyboardPanelImage,
-    path: path,
+    content: OcptOwnedPictureContent(image),
     label: label,
-    contentDigest: image.contentDigest,
-    thumbnailDigest: image.thumbnailDigest,
-    byteLength: image.byteLength,
     stamps: stamps,
   );
 

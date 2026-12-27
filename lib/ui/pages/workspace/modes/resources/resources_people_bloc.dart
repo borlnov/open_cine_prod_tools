@@ -9,9 +9,11 @@ import 'package:drift/drift.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_asset_file_types.dart';
-import 'package:open_cine_prod_tools/managers/ocpt_file_selector_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_document_reader.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
@@ -19,12 +21,16 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_max_daily_presence.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_pending_edits.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_owned_file_import_error.dart';
 import 'package:open_cine_prod_tools/types/ocpt_pending_writes_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_person_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_tab.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_announce_asset_added.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_announce_picture_rows.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_picked_owned_file.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_event.dart';
@@ -43,9 +49,10 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart'
 /// the mode flushes them ahead of anything that needs the database to be up to date.
 ///
 /// A person's discrete fields (colour, birth date, transport autonomy, mileage rate, image rights
-/// status and date), every sub-list (positions, skills, unavailabilities) and the photo and signed
-/// release it references are written the moment they change. Referencing a file is a native dialog
-/// and a path, with no bytes to read: see [_pickFilePath].
+/// status and date), every sub-list (positions, skills, unavailabilities) are written the moment
+/// they change. A photo or a signed release picked is copied into the project: it is read (and a
+/// photo reduced), which takes long enough for the sheet to say so, written with its row, then
+/// announced to the other devices. A file that cannot be taken is told why and writes nothing.
 ///
 /// **Failing.** A write that fails raises the mode's write error (`OcptResourcesWriteFailedEvent`).
 /// A flush that fails answers `failed` and keeps this view's edits pending, the mode showing the
@@ -58,9 +65,18 @@ class OcptResourcesPeopleBloc
   /// The service used to read and write the address book.
   final OcptPeopleService _peopleService;
 
-  /// The manager used to show the native "open" dialog when a photo or a document is referenced,
-  /// or null to resolve it through [globalGetIt] the first time one actually is.
+  /// The manager used to show the native "open" dialog when a photo or a document is added, or null
+  /// to resolve it through [globalGetIt] the first time one actually is.
   final FileSelectorManager? _fileSelectorManager;
+
+  /// What reduces a picked picture to the files of a photo.
+  final OcptOwnedImageEncoder _encoder;
+
+  /// What reads a picked document.
+  final OcptOwnedDocumentReader _documentReader;
+
+  /// The sync manager a new file is announced to, or null for the registered one.
+  final OcptSyncManager? _syncManager;
 
   /// The delay between the last field edit and its autosave write.
   final Duration _fieldEditDebounce;
@@ -71,8 +87,13 @@ class OcptResourcesPeopleBloc
     OcptProjectsManager? projectsManager,
     OcptPeopleService? peopleService,
     this._fileSelectorManager,
+    OcptOwnedImageEncoder? encoder,
+    OcptOwnedDocumentReader? documentReader,
+    this._syncManager,
     this._fieldEditDebounce = OcptResourcesBloc.defaultFieldEditDebounce,
-  }) : _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
+  }) : _encoder = encoder ?? const OcptOwnedImageEncoder(),
+       _documentReader = documentReader ?? const OcptOwnedDocumentReader(),
+       _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
        _peopleService =
            peopleService ??
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).peopleService,
@@ -105,6 +126,7 @@ class OcptResourcesPeopleBloc
     on<OcptResourcesPersonPhotoClearedEvent>(_onPersonPhotoCleared);
     on<OcptResourcesImageRightsDocumentPickRequestedEvent>(_onImageRightsDocumentPickRequested);
     on<OcptResourcesImageRightsDocumentClearedEvent>(_onImageRightsDocumentCleared);
+    on<OcptResourcesPersonFileImportErrorDismissedEvent>(_onFileImportErrorDismissed);
   }
 
   /// Write every pending field edit immediately: cancels the debounce timer (a no-op if it already
@@ -358,34 +380,6 @@ class OcptResourcesPeopleBloc
     await modeBloc.reload({OcptResourcesReloadScope.snapshot});
   }
 
-  /// Show the native "open" dialog and return the path of the file picked, or null when the user
-  /// cancelled it, when it failed, or when the platform gave a file with no path at all.
-  ///
-  /// **The file itself is never read here** (see
-  /// `docs/adr/0013-binary-assets-referenced-by-path.md`) — unlike an import, which is exactly why
-  /// this goes to [FileSelectorManager] directly rather than through `OcptExportManager`: there is
-  /// nothing to decode, only a path to keep.
-  Future<String?> _pickFilePath({
-    required List<String> allowedExtensions,
-    required String fileTypeLabel,
-  }) async {
-    final fileSelectorManager = _fileSelectorManager ?? globalGetIt().get<FileSelectorManager>();
-
-    final selection = await fileSelectorManager.openSelectorIgnoringCase(
-      allowedExtensions: allowedExtensions,
-      label: fileTypeLabel,
-    );
-
-    final file = selection.value;
-    if (!selection.status.isSuccess || file == null) {
-      // The user cancelled the dialog, or the selection failed; the latter is a soft failure
-      // deliberately not surfaced as an error, since the OS dialog itself already reported it.
-      return null;
-    }
-
-    return file.path.isEmpty ? null : file.path;
-  }
-
   /// Set person `event.personId`'s avatar colour index, written immediately.
   Future<void> _onPersonColorChanged(
     OcptResourcesPersonColorChangedEvent event,
@@ -579,31 +573,53 @@ class OcptResourcesPeopleBloc
         _peopleService.removeUnavailability(database: project.database, id: event.id),
   );
 
-  /// Ask for person `event.personId`'s photo through the native picker and reference the file
-  /// picked, written immediately. A cancelled dialog leaves the photo already referenced alone.
+  /// Ask for a picture through the native picker and make it person `event.personId`'s photo,
+  /// copied into the project. A cancelled dialog, or a picture that cannot be read, leaves the
+  /// photo they have alone. Nothing is picked for a photo already being added.
   Future<void> _onPersonPhotoPickRequested(
     OcptResourcesPersonPhotoPickRequestedEvent event,
     Emitter<OcptResourcesPeopleState> emitter,
   ) async {
-    final path = await _pickFilePath(
-      allowedExtensions: ocptImageFileExtensions,
-      fileTypeLabel: event.fileTypeLabel,
-    );
-    if (path == null) {
+    final personId = event.personId;
+    final project = _projectsManager.currentProject;
+    if (project == null || state.importingPhotoPersonIds.contains(personId)) {
       return;
     }
 
-    await _writeCatalogueChange(
-      editBases: _basesOfPerson(event.personId, {'photoAssetId': (person) => person.photoAssetId}),
-      action: (project) async {
-        final added = await _peopleService.setPersonPhoto(
-          database: project.database,
-          personId: event.personId,
-          path: path,
-        );
+    // What the user saw when asking: the photo another device may change meanwhile.
+    final editBases = _basesOfPerson(personId, {'photoAssetId': (person) => person.photoAssetId});
+    final file = await ocptPickFile(
+      fileSelectorManager: _fileSelectorManager,
+      allowedExtensions: ocptImageFileExtensions,
+      label: event.fileTypeLabel,
+      isExtensionChecked: false,
+    );
+    if (file == null || state.importingPhotoPersonIds.contains(personId)) {
+      return;
+    }
 
-        return OcptDatabaseOutcome(status: added.status, extraInfo: added.extraInfo);
-      },
+    emitter(state.copyWithPhotoImport(personId: personId, isImporting: true));
+    final read = await ocptReadPickedPhoto(file, encoder: _encoder);
+    final image = read.image;
+    if (image != null) {
+      await _addPersonFile(
+        project: project,
+        editBases: editBases,
+        action: () => _peopleService.setPersonPhoto(
+          database: project.database,
+          personId: personId,
+          projectFilePath: project.path,
+          image: image,
+          label: file.name,
+        ),
+      );
+    }
+
+    // One emit, so that what listens for an error sees it once.
+    emitter(
+      state
+          .copyWithPhotoImport(personId: personId, isImporting: false)
+          .copyWithImportError(_errorIfOpen(project, read.error)),
     );
   }
 
@@ -618,34 +634,111 @@ class OcptResourcesPeopleBloc
   );
 
   /// Ask for person `event.personId`'s signed image rights release through the native picker and
-  /// reference the file picked, written immediately. A cancelled dialog leaves the document
-  /// already referenced alone, and neither outcome touches `imageRightsStatus`.
+  /// copy the file picked into the project. A cancelled dialog, or a file that cannot be taken,
+  /// leaves the document they have alone, and neither outcome touches `imageRightsStatus`.
   Future<void> _onImageRightsDocumentPickRequested(
     OcptResourcesImageRightsDocumentPickRequestedEvent event,
     Emitter<OcptResourcesPeopleState> emitter,
   ) async {
-    final path = await _pickFilePath(
-      allowedExtensions: ocptDocumentFileExtensions,
-      fileTypeLabel: event.fileTypeLabel,
-    );
-    if (path == null) {
+    final personId = event.personId;
+    final project = _projectsManager.currentProject;
+    if (project == null || state.importingDocumentPersonIds.contains(personId)) {
       return;
     }
 
-    await _writeCatalogueChange(
-      editBases: _basesOfPerson(event.personId, {
-        'imageRightsAssetId': (person) => person.imageRightsAssetId,
-      }),
-      action: (project) async {
-        final added = await _peopleService.setImageRightsDocument(
+    final editBases = _basesOfPerson(personId, {
+      'imageRightsAssetId': (person) => person.imageRightsAssetId,
+    });
+    final file = await ocptPickFile(
+      fileSelectorManager: _fileSelectorManager,
+      allowedExtensions: ocptDocumentFileExtensions,
+      label: event.fileTypeLabel,
+      isExtensionChecked: false,
+    );
+    if (file == null || state.importingDocumentPersonIds.contains(personId)) {
+      return;
+    }
+
+    emitter(state.copyWithDocumentImport(personId: personId, isImporting: true));
+    final read = await ocptReadPickedDocument(file, reader: _documentReader);
+    final document = read.document;
+    if (document != null) {
+      await _addPersonFile(
+        project: project,
+        editBases: editBases,
+        action: () => _peopleService.setImageRightsDocument(
           database: project.database,
-          personId: event.personId,
-          path: path,
-        );
+          personId: personId,
+          projectFilePath: project.path,
+          document: document,
+        ),
+      );
+    }
+
+    emitter(
+      state
+          .copyWithDocumentImport(personId: personId, isImporting: false)
+          .copyWithImportError(_errorIfOpen(project, read.error)),
+    );
+  }
+
+  /// Write through [action] a file read for [project], unless the project is no longer the one
+  /// open (reading takes long enough to close it, or to start previewing one of its versions),
+  /// then announce it to the other devices and have the mode read the catalogue again.
+  Future<void> _addPersonFile({
+    required OcptOpenProjectModel project,
+    required OcptEditBases editBases,
+    required Future<OcptDatabaseResult<String>> Function() action,
+  }) async {
+    if (!_isStillOpen(project)) {
+      return;
+    }
+
+    String? assetId;
+    final written = await writeImmediately(
+      () => ocptRunWithEditBases(editBases, () async {
+        final added = await action();
+        assetId = added.value;
 
         return OcptDatabaseOutcome(status: added.status, extraInfo: added.extraInfo);
-      },
+      }),
     );
+    if (written.isError) {
+      addToMode(const OcptResourcesWriteFailedEvent());
+      return;
+    }
+
+    final newAssetId = assetId;
+    if (newAssetId == null) {
+      return;
+    }
+    ocptAnnounceAssetAdded(newAssetId, syncManager: _syncManager);
+
+    if (!isClosing && !modeBloc.isClosing) {
+      await modeBloc.reload({OcptResourcesReloadScope.snapshot});
+    }
+    // Left meanwhile: the mode that opened since may have read before the write landed.
+    if (isClosing || modeBloc.isClosing) {
+      ocptAnnouncePictureRows(const {'people'}, syncManager: _syncManager);
+    }
+  }
+
+  /// Tell whether [project] is still the one open, its database included.
+  bool _isStillOpen(OcptOpenProjectModel project) =>
+      identical(_projectsManager.currentProject?.database, project.database);
+
+  /// Get [error] while [project] is still the one open: nobody is left to tell otherwise.
+  OcptOwnedFileImportError? _errorIfOpen(
+    OcptOpenProjectModel project,
+    OcptOwnedFileImportError? error,
+  ) => _isStillOpen(project) ? error : null;
+
+  /// Forget the reason a picked file was not added, once it was shown.
+  Future<void> _onFileImportErrorDismissed(
+    OcptResourcesPersonFileImportErrorDismissedEvent event,
+    Emitter<OcptResourcesPeopleState> emitter,
+  ) async {
+    emitter(state.copyWithImportErrorDismissed());
   }
 
   /// Drop person `event.personId`'s reference to their signed image rights release, written
