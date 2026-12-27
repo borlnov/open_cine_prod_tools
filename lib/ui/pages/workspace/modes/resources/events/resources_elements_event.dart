@@ -359,3 +359,9 @@ class OcptResourcesElementsFieldEditFlushRequestedEvent extends OcptResourcesEle
   /// Class constructor
   const OcptResourcesElementsFieldEditFlushRequestedEvent();
 }
+
+/// Request to forget the reason a picked file was not added to an element, once it was shown.
+class OcptResourcesElementFileImportErrorDismissedEvent extends OcptResourcesElementsEvent {
+  /// Class constructor
+  const OcptResourcesElementFileImportErrorDismissedEvent();
+}

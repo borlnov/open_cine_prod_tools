@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:io';
+
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -15,8 +17,10 @@ import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../ocpt_result_expectations.dart';
+import '../../../owned_file_test_doubles.dart';
 
 /// The project file the rows are read for.
 const _projectFile = '/p.ocpt';
@@ -36,13 +40,18 @@ void main() {
   );
 
   late OcptProjectDatabase database;
+  late Directory projectDir;
+  late String projectFilePath;
 
-  setUp(() {
+  setUp(() async {
+    projectDir = await Directory.systemTemp.createTemp("ocpt_elements_photo_test_");
+    projectFilePath = p.join(projectDir.path, "movie.ocpt");
     database = OcptProjectDatabase.memory();
   });
 
   tearDown(() async {
     await database.close();
+    await projectDir.delete(recursive: true);
   });
 
   /// Every live element row, in `sortKey` order.
@@ -248,8 +257,8 @@ void main() {
     });
   });
 
-  group("referenced photo", () {
-    test("setElementPhoto references the file and points the element at it", () async {
+  group("photo", () {
+    test("setElementPhoto copies the picture and points the element at it", () async {
       final id = (await elementsService
           .createElement(
             database: database,
@@ -260,11 +269,18 @@ void main() {
           .valueOrFail);
 
       await elementsService
-          .setElementPhoto(database: database, elementId: id, path: "/photos/velo.jpg")
+          .setElementPhoto(
+            database: database,
+            elementId: id,
+            projectFilePath: projectFilePath,
+            image: testOwnedImage("velo.jpg"),
+            label: "velo.jpg",
+          )
           .maybeValueOrFail;
 
       final elements = await loadElements();
-      expect(elements.single.photo?.path, "/photos/velo.jpg");
+      expect(elements.single.photo?.label, "velo.jpg");
+      expect(File(p.join(projectDir.path, elements.single.photo!.path)).existsSync(), isTrue);
       expect(elements.single.photo?.kind, OcptAssetKind.elementPhoto);
     });
 
@@ -278,7 +294,13 @@ void main() {
           )
           .valueOrFail);
       await elementsService
-          .setElementPhoto(database: database, elementId: id, path: "/photos/velo.jpg")
+          .setElementPhoto(
+            database: database,
+            elementId: id,
+            projectFilePath: projectFilePath,
+            image: testOwnedImage("velo.jpg"),
+            label: "velo.jpg",
+          )
           .maybeValueOrFail;
 
       await elementsService.clearElementPhoto(database: database, elementId: id).okOrFail;
@@ -297,7 +319,13 @@ void main() {
           )
           .valueOrFail);
       final assetId = (await elementsService
-          .setElementPhoto(database: database, elementId: id, path: "/photos/velo.jpg")
+          .setElementPhoto(
+            database: database,
+            elementId: id,
+            projectFilePath: projectFilePath,
+            image: testOwnedImage("velo.jpg"),
+            label: "velo.jpg",
+          )
           .valueOrFail);
 
       await elementsService.deleteElement(database: database, elementId: id).okOrFail;

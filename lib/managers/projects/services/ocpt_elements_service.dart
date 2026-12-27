@@ -8,6 +8,9 @@ import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_role_link_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_scene_link_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_file_content.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
@@ -54,11 +57,15 @@ class OcptElementsService extends AbsOcptService {
   /// {@macro open_cine_prod_tools.serviceDeviceIdGetter}
   final OcptDeviceIdGetter deviceId;
 
+  /// What writes the files of an element's photo beside the project.
+  final OcptOwnedImageStore store;
+
   /// Class constructor
   const OcptElementsService({
     required super.logger,
     required this.assetsService,
     required this.deviceId,
+    this.store = const OcptOwnedImageStore(),
   });
 
   /// {@macro act_life_cycle.MixinWithLifeCycle.initLifeCycle}
@@ -344,58 +351,73 @@ class OcptElementsService extends AbsOcptService {
     });
   });
 
-  /// Reference the file at [path] as element [elementId]'s photo, replacing whichever file it
-  /// referenced before, and return the freshly generated id of the `assets` row.
+  /// Copy [image] into the project whose file is [projectFilePath] as element [elementId]'s
+  /// photo, labelled [label], replacing whichever file it had, and return the freshly generated id
+  /// of the `assets` row, or null when nothing was written, which is the case of an element that is
+  /// gone.
   ///
   /// The replaced photo's row is tombstoned in the same transaction, for the reason
   /// `OcptPeopleService.setPersonPhoto` gives: an element has one photo, so a row nothing points at
-  /// any more is an orphan rather than history. **No byte of the file is read, copied or written**
-  /// — see `docs/adr/0013-binary-assets-referenced-by-path.md`.
+  /// any more is an orphan rather than history. The files are written first, so a failure never
+  /// leaves a row without its file (see
+  /// `docs/adr/0045-storyboard-images-and-underlays-are-owned.md`).
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   @useResult
   Future<OcptDatabaseResult<String>> setElementPhoto({
     required OcptProjectDatabase database,
     required String elementId,
-    required String path,
+    required String projectFilePath,
+    required OcptEncodedImage image,
     String label = "",
   }) => guardResult("setElementPhoto", () async {
-    if (database.refusesUserWrite("setElementPhoto")) {
+    if (database.refusesUserWrite("setElementPhoto") ||
+        await _liveElementRowOrNull(database: database, elementId: elementId) == null) {
       return null;
     }
 
-    return database.transaction(() async {
+    final assetId = const Uuid().v4();
+    final content = OcptOwnedPictureContent(image);
+    await content.write(
+      store: store,
+      projectFilePath: projectFilePath,
+      relativePath: content.relativePathOf(assetId),
+    );
+
+    String? writtenId;
+    await database.transaction(() async {
+      final current = await _liveElementRowOrNull(database: database, elementId: elementId);
+      if (current == null) {
+        return;
+      }
+
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
 
       await _tombstoneElementPhoto(database: database, elementId: elementId, stamps: stamps);
 
-      final id = await assetsService.insertAsset(
+      writtenId = await assetsService.insertOwnedAsset(
         database: database,
+        assetId: assetId,
         kind: OcptAssetKind.elementPhoto,
-        elementId: elementId,
-        path: path,
+        content: content,
         label: label,
+        elementId: elementId,
         stamps: stamps,
       );
 
-      final current = await (database.select(
-        database.ocptElementsTable,
-      )..where((table) => table.id.equals(elementId))).getSingleOrNull();
-      if (current != null) {
-        await OcptRowStampService.writeAndStamp(
-          database: database,
-          table: database.ocptElementsTable,
-          rowId: elementId,
-          current: current,
-          next: current.copyWith(photoAssetId: Value(id)),
-          stamps: stamps,
-        );
-      }
+      await OcptRowStampService.writeAndStamp(
+        database: database,
+        table: database.ocptElementsTable,
+        rowId: elementId,
+        current: current,
+        next: current.copyWith(photoAssetId: Value(writtenId)),
+        stamps: stamps,
+      );
 
       await stamps.flush(database);
-
-      return id;
     });
+
+    return writtenId;
   });
 
   /// Drop element [elementId]'s reference to its photo: the `assets` row is tombstoned and
@@ -655,6 +677,14 @@ class OcptElementsService extends AbsOcptService {
       ),
     );
   }
+
+  /// Get the row of element [elementId], or null when there is none or it is deleted.
+  Future<OcptElementRow?> _liveElementRowOrNull({
+    required OcptProjectDatabase database,
+    required String elementId,
+  }) => (database.select(
+    database.ocptElementsTable,
+  )..where((table) => table.id.equals(elementId) & table.isDeleted.not())).getSingleOrNull();
 
   /// Tombstone whichever `assets` row element [elementId] currently names as its photo, if any.
   /// Leaves `photoAssetId` alone: both callers write it themselves. Stamps through [stamps] — the

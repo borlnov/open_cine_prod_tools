@@ -100,6 +100,9 @@ class OcptElementSheet extends StatelessWidget {
   /// Called when the photo slot's remove entry is picked.
   final VoidCallback onPhotoCleared;
 
+  /// Whether a photo is being added.
+  final bool isImportingPhoto;
+
   /// Called with the newly picked provenance.
   final ValueChanged<OcptElementSourceKind> onSourceKindChanged;
 
@@ -175,6 +178,7 @@ class OcptElementSheet extends StatelessWidget {
     required this.onCategoryChanged,
     required this.onPhotoPickRequested,
     required this.onPhotoCleared,
+    this.isImportingPhoto = false,
     required this.onSourceKindChanged,
     required this.onOwnerChanged,
     required this.onBringerChanged,
@@ -210,6 +214,7 @@ class OcptElementSheet extends StatelessWidget {
             onCategoryChanged: isReadOnly ? null : onCategoryChanged,
             onPhotoPickRequested: isReadOnly ? null : onPhotoPickRequested,
             onPhotoCleared: isReadOnly ? null : onPhotoCleared,
+            isImportingPhoto: isImportingPhoto,
           ),
           const SizedBox(height: 16),
           OcptResourcesCardRow(

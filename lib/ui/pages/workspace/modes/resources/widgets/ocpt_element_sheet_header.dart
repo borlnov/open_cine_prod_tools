@@ -65,6 +65,9 @@ class OcptElementSheetHeader extends StatelessWidget {
   /// Called when the photo slot's remove entry is picked, or null while it may not be used.
   final VoidCallback? onPhotoCleared;
 
+  /// Whether a photo is being added.
+  final bool isImportingPhoto;
+
   /// Class constructor
   const OcptElementSheetHeader({
     super.key,
@@ -74,6 +77,7 @@ class OcptElementSheetHeader extends StatelessWidget {
     required this.onCategoryChanged,
     required this.onPhotoPickRequested,
     required this.onPhotoCleared,
+    this.isImportingPhoto = false,
   });
 
   /// Build the element sheet header, the photo beside the fields, or above them on a phone.
@@ -86,6 +90,7 @@ class OcptElementSheetHeader extends StatelessWidget {
       onPhotoPickRequested: onPhotoPickRequested,
       onPhotoCleared: onPhotoCleared,
       onColorChanged: null,
+      isImporting: isImportingPhoto,
     );
     final fields = _Fields(
       element: element,

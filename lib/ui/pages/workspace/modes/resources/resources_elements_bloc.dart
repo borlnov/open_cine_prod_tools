@@ -9,9 +9,10 @@ import 'package:drift/drift.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart' show useResult;
 import 'package:open_cine_prod_tools/constants/ocpt_asset_file_types.dart';
-import 'package:open_cine_prod_tools/managers/ocpt_file_selector_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_element.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
@@ -27,6 +28,9 @@ import 'package:open_cine_prod_tools/types/ocpt_resources_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_tab.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_announce_asset_added.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_announce_picture_rows.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_picked_owned_file.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_elements_state.dart';
@@ -47,8 +51,8 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resource
 /// An element's category, provenance, owner, bringer, tracking flags, return, photo, scene links
 /// and role links are written the moment they change. The role links are written here although the
 /// role sheet is where they are added: the row is a link onto an element, written by
-/// `OcptElementsService`, and the sheets only ever read it back. Referencing a file is a native
-/// dialog and a path, with no bytes to read: see [_pickFilePath].
+/// `OcptElementsService`, and the sheets only ever read it back. A photo is picked
+/// through a native dialog, read, and copied into the project.
 ///
 /// **Failing.** A write that fails raises the mode's write error (`OcptResourcesWriteFailedEvent`).
 /// A flush that fails answers `failed` and keeps this view's edits pending, the mode showing the
@@ -61,9 +65,15 @@ class OcptResourcesElementsBloc
   /// The service used to read, and write, the physical elements catalogue.
   final OcptElementsService _elementsService;
 
-  /// The manager used to show the native "open" dialog when a photo is referenced, or null to
+  /// The manager used to show the native "open" dialog when a photo is added, or null to
   /// resolve it through [globalGetIt] the first time one actually is.
   final FileSelectorManager? _fileSelectorManager;
+
+  /// What reduces the picture picked for a photo.
+  final OcptOwnedImageEncoder _encoder;
+
+  /// What the files of a new asset are sent through, or null for the registered sync manager.
+  final OcptSyncManager? _syncManager;
 
   /// The delay between the last field edit and its autosave write.
   final Duration _fieldEditDebounce;
@@ -74,11 +84,14 @@ class OcptResourcesElementsBloc
     OcptProjectsManager? projectsManager,
     OcptElementsService? elementsService,
     this._fileSelectorManager,
+    OcptOwnedImageEncoder? encoder,
+    this._syncManager,
     this._fieldEditDebounce = OcptResourcesBloc.defaultFieldEditDebounce,
   }) : _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
        _elementsService =
            elementsService ??
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).elementsService,
+       _encoder = encoder ?? const OcptOwnedImageEncoder(),
        super(const OcptResourcesElementsState.init());
 
   /// {@macro act_flutter_utility.BlocForMixin.registerMixinEvents}
@@ -103,6 +116,7 @@ class OcptResourcesElementsBloc
     on<OcptResourcesRoleElementRemovedEvent>(_onRoleElementRemoved);
     on<OcptResourcesElementPhotoPickRequestedEvent>(_onElementPhotoPickRequested);
     on<OcptResourcesElementPhotoClearedEvent>(_onElementPhotoCleared);
+    on<OcptResourcesElementFileImportErrorDismissedEvent>(_onFileImportErrorDismissed);
   }
 
   /// Write every pending field edit immediately: cancels the debounce timer (a no-op if it already
@@ -369,34 +383,6 @@ class OcptResourcesElementsBloc
   OcptDatabaseOutcome _outcomeOf(OcptDatabaseResult<Object> result) =>
       OcptDatabaseOutcome(status: result.status, extraInfo: result.extraInfo);
 
-  /// Show the native "open" dialog and return the path of the file picked, or null when the user
-  /// cancelled it, when it failed, or when the platform gave a file with no path at all.
-  ///
-  /// **The file itself is never read here** (see
-  /// `docs/adr/0013-binary-assets-referenced-by-path.md`) — unlike an import, which is exactly why
-  /// this goes to [FileSelectorManager] directly rather than through `OcptExportManager`: there is
-  /// nothing to decode, only a path to keep.
-  Future<String?> _pickFilePath({
-    required List<String> allowedExtensions,
-    required String fileTypeLabel,
-  }) async {
-    final fileSelectorManager = _fileSelectorManager ?? globalGetIt().get<FileSelectorManager>();
-
-    final selection = await fileSelectorManager.openSelectorIgnoringCase(
-      allowedExtensions: allowedExtensions,
-      label: fileTypeLabel,
-    );
-
-    final file = selection.value;
-    if (!selection.status.isSuccess || file == null) {
-      // The user cancelled the dialog, or the selection failed; the latter is a soft failure
-      // deliberately not surfaced as an error, since the OS dialog itself already reported it.
-      return null;
-    }
-
-    return file.path.isEmpty ? null : file.path;
-  }
-
   /// Set element `event.elementId`'s category, written immediately.
   Future<void> _onElementCategoryChanged(
     OcptResourcesElementCategoryChangedEvent event,
@@ -575,32 +561,108 @@ class OcptResourcesElementsBloc
         _elementsService.removeRoleElement(database: project.database, id: event.id),
   );
 
-  /// Ask for element `event.elementId`'s photo through the native picker and reference the file
-  /// picked, written immediately. A cancelled dialog leaves the photo already referenced alone.
+  /// Ask for a picture through the native picker and make it element `event.elementId`'s photo,
+  /// copied into the project. A cancelled dialog, or a picture that cannot be read, leaves the
+  /// photo it has alone. Nothing is picked for a photo already being added.
   Future<void> _onElementPhotoPickRequested(
     OcptResourcesElementPhotoPickRequestedEvent event,
     Emitter<OcptResourcesElementsState> emitter,
   ) async {
-    final path = await _pickFilePath(
-      allowedExtensions: ocptImageFileExtensions,
-      fileTypeLabel: event.fileTypeLabel,
-    );
-    if (path == null) {
+    final elementId = event.elementId;
+    final project = _projectsManager.currentProject;
+    if (project == null || state.importingPhotoElementIds.contains(elementId)) {
       return;
     }
 
-    await _writeCatalogueChange(
-      editBases: _basesOfElement(event.elementId, {
-        'photoAssetId': (element) => element.photoAssetId,
-      }),
-      action: (project) async => _outcomeOf(
-        await _elementsService.setElementPhoto(
-          database: project.database,
-          elementId: event.elementId,
-          path: path,
-        ),
-      ),
+    // What the user saw when asking: the photo another device may change meanwhile.
+    final editBases = _basesOfElement(elementId, {
+      'photoAssetId': (element) => element.photoAssetId,
+    });
+    final file = await ocptPickFile(
+      fileSelectorManager: _fileSelectorManager,
+      allowedExtensions: ocptImageFileExtensions,
+      label: event.fileTypeLabel,
     );
+    if (file == null || state.importingPhotoElementIds.contains(elementId)) {
+      return;
+    }
+
+    emitter(state.copyWithPhotoImport(elementId: elementId, isImporting: true));
+    final read = await ocptReadPickedPhoto(file, encoder: _encoder);
+    final image = read.image;
+    if (image != null) {
+      await _addElementFile(
+        project: project,
+        editBases: editBases,
+        action: () => _elementsService.setElementPhoto(
+          database: project.database,
+          elementId: elementId,
+          projectFilePath: project.path,
+          image: image,
+          label: file.name,
+        ),
+      );
+    }
+
+    // One emit, so that what listens for an error sees it once.
+    emitter(
+      state
+          .copyWithPhotoImport(elementId: elementId, isImporting: false)
+          .copyWithImportError(_isStillOpen(project) ? read.error : null),
+    );
+  }
+
+  /// Write through [action] a file read for [project], unless the project is no longer the one
+  /// open (reading takes long enough to close it, or to start previewing one of its versions),
+  /// then announce it to the other devices and have the mode read the catalogue again.
+  Future<void> _addElementFile({
+    required OcptOpenProjectModel project,
+    required OcptEditBases editBases,
+    required Future<OcptDatabaseResult<String>> Function() action,
+  }) async {
+    if (!_isStillOpen(project)) {
+      return;
+    }
+
+    String? assetId;
+    final written = await writeImmediately(
+      () => ocptRunWithEditBases(editBases, () async {
+        final added = await action();
+        assetId = added.value;
+
+        return OcptDatabaseOutcome(status: added.status, extraInfo: added.extraInfo);
+      }),
+    );
+    if (written.isError) {
+      addToMode(const OcptResourcesWriteFailedEvent());
+      return;
+    }
+
+    final newAssetId = assetId;
+    if (newAssetId == null) {
+      return;
+    }
+    ocptAnnounceAssetAdded(newAssetId, syncManager: _syncManager);
+
+    if (!isClosing && !modeBloc.isClosing) {
+      await modeBloc.reload({OcptResourcesReloadScope.snapshot});
+    }
+    // Left meanwhile: the mode that opened since may have read before the write landed.
+    if (isClosing || modeBloc.isClosing) {
+      ocptAnnouncePictureRows(const {'elements'}, syncManager: _syncManager);
+    }
+  }
+
+  /// Tell whether [project] is still the one open, its database included.
+  bool _isStillOpen(OcptOpenProjectModel project) =>
+      identical(_projectsManager.currentProject?.database, project.database);
+
+  /// Forget the reason a picked file was not added, once it was shown.
+  Future<void> _onFileImportErrorDismissed(
+    OcptResourcesElementFileImportErrorDismissedEvent event,
+    Emitter<OcptResourcesElementsState> emitter,
+  ) async {
+    emitter(state.copyWithImportErrorDismissed());
   }
 
   /// Drop element `event.elementId`'s reference to its photo, written immediately.

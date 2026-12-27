@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:io';
+
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show Value;
@@ -26,8 +28,10 @@ import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../ocpt_result_expectations.dart';
+import '../../../owned_file_test_doubles.dart';
 
 /// The fixed device id every stamp this file's writes carry.
 const _deviceId = "device-1";
@@ -110,6 +114,8 @@ void main() {
   const screenplayId = "screenplay-1";
 
   late OcptProjectDatabase database;
+  late Directory projectDir;
+  late String projectFilePath;
   late _Fixture rows;
 
   const tables = ["elements", "scene_elements", "role_elements", "assets"];
@@ -161,7 +167,13 @@ void main() {
         .addRoleElement(database: database, roleId: roleId, elementId: first)
         .valueOrFail;
     await elementsService
-        .setElementPhoto(database: database, elementId: first, path: "/photos/old.jpg")
+        .setElementPhoto(
+          database: database,
+          elementId: first,
+          projectFilePath: projectFilePath,
+          image: testOwnedImage("old.jpg"),
+          label: "old.jpg",
+        )
         .valueOrFail;
 
     return (
@@ -175,12 +187,15 @@ void main() {
   }
 
   setUp(() async {
+    projectDir = await Directory.systemTemp.createTemp("ocpt_elements_photo_test_");
+    projectFilePath = p.join(projectDir.path, "movie.ocpt");
     database = OcptProjectDatabase.memory();
     rows = await seed();
   });
 
   tearDown(() async {
     await database.close();
+    await projectDir.delete(recursive: true);
   });
 
   /// Every write of the service, with an input that changes a row.
@@ -201,7 +216,9 @@ void main() {
     "setElementPhoto": (r) async => (await elementsService.setElementPhoto(
       database: database,
       elementId: r.element,
-      path: "/photos/new.jpg",
+      projectFilePath: projectFilePath,
+      image: testOwnedImage("new.jpg"),
+      label: "new.jpg",
     )).status,
     "clearElementPhoto": (r) async =>
         (await elementsService.clearElementPhoto(database: database, elementId: r.element)).status,
@@ -341,10 +358,36 @@ void main() {
           .addRoleElement(database: preview, roleId: rows.roleId, elementId: rows.freeElement)
           .maybeValueOrFail;
       final photo = await elementsService
-          .setElementPhoto(database: preview, elementId: rows.element, path: "/photos/new.jpg")
+          .setElementPhoto(
+            database: preview,
+            elementId: rows.element,
+            projectFilePath: projectFilePath,
+            image: testOwnedImage("new.jpg"),
+            label: "new.jpg",
+          )
           .maybeValueOrFail;
 
       expect([element, sceneLink, roleLink, photo], everyElement(isNull));
+    });
+
+    test("no photo is written for an element that is gone", () async {
+      await elementsService.deleteElement(database: database, elementId: rows.element).okOrFail;
+      final before = await database.select(database.ocptAssetsTable).get();
+      final files = projectDir.listSync(recursive: true).length;
+
+      expect(
+        await elementsService
+            .setElementPhoto(
+              database: database,
+              elementId: rows.element,
+              projectFilePath: projectFilePath,
+              image: testOwnedImage("gone.jpg"),
+            )
+            .maybeValueOrFail,
+        isNull,
+      );
+      expect(await database.select(database.ocptAssetsTable).get(), before);
+      expect(projectDir.listSync(recursive: true), hasLength(files));
     });
 
     test("a read is not refused", () async {
@@ -378,7 +421,9 @@ void main() {
       final replaced = await elementsService.setElementPhoto(
         database: database,
         elementId: rows.element,
-        path: "/photos/new.jpg",
+        projectFilePath: projectFilePath,
+        image: testOwnedImage("new.jpg"),
+        label: "new.jpg",
       );
 
       expect(replaced.status, OcptDatabaseStatus.databaseError);

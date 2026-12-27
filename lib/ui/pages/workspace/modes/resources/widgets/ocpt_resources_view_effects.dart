@@ -5,6 +5,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_elements_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_elements_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_export_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_export_state.dart';
@@ -40,7 +42,11 @@ class OcptResourcesViewEffects extends StatelessWidget {
           child: BlocListener<OcptResourcesLocationsBloc, OcptResourcesLocationsState>(
             listenWhen: (previous, current) => previous.importError != current.importError,
             listener: _onLocationsStateChanged,
-            child: child,
+            child: BlocListener<OcptResourcesElementsBloc, OcptResourcesElementsState>(
+              listenWhen: (previous, current) => previous.importError != current.importError,
+              listener: _onElementsStateChanged,
+              child: child,
+            ),
           ),
         ),
       );
@@ -55,6 +61,19 @@ class OcptResourcesViewEffects extends StatelessWidget {
     ocptShowNotice(context, ocptOwnedFileImportErrorMessage(Tr.of(context), error), isError: true);
     context.read<OcptResourcesPeopleBloc>().add(
       const OcptResourcesPersonFileImportErrorDismissedEvent(),
+    );
+  }
+
+  /// Tell why a file picked for an element was not added.
+  void _onElementsStateChanged(BuildContext context, OcptResourcesElementsState state) {
+    final error = state.importError;
+    if (error == null) {
+      return;
+    }
+
+    ocptShowNotice(context, ocptOwnedFileImportErrorMessage(Tr.of(context), error), isError: true);
+    context.read<OcptResourcesElementsBloc>().add(
+      const OcptResourcesElementFileImportErrorDismissedEvent(),
     );
   }
 

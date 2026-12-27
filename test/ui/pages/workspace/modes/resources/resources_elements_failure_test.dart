@@ -28,6 +28,8 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+import '../../../../../on_set_photo_test_doubles.dart';
+import '../../../../../owned_file_test_doubles.dart';
 
 /// A router manager whose [pop] does nothing: these bloc tests don't build a real GoRouter.
 class _SilentRouterManager extends OcptRouterManager {
@@ -36,18 +38,21 @@ class _SilentRouterManager extends OcptRouterManager {
   void pop<Y extends Object?>([Y? result]) {}
 }
 
-/// A file selector manager answering the picker with a file of its own.
+/// A file selector manager answering the picker with the picture at [path].
 class _StubFileSelectorManager extends FileSelectorManager {
-  /// Class constructor
-  _StubFileSelectorManager();
+  /// The path the picker answers with.
+  final String path;
 
-  /// Answer with a file instead of opening the platform's own dialog.
+  /// Class constructor
+  _StubFileSelectorManager(this.path);
+
+  /// Answer with [path] instead of opening the platform's own dialog.
   @override
   Future<ResultWithBoolStatus<XFile>> openSelector({
     required List<String> allowedExtensions,
     required String label,
     bool strictOnExtensions = true,
-  }) async => ResultWithBoolStatus(status: BoolResultStatus.success, value: XFile("/photos/a.jpg"));
+  }) async => ResultWithBoolStatus(status: BoolResultStatus.success, value: XFile(path));
 }
 
 /// The ids of what the handlers work on.
@@ -80,8 +85,15 @@ void main() {
     await propertiesManager.initLifeCycle();
   });
 
-  /// Give the blocs time to handle whatever was dispatched.
-  Future<void> settle() => pumpEventQueue(times: 200);
+  /// Give the blocs time to handle whatever was dispatched, the photo being added included: it is
+  /// read and written for real.
+  Future<void> settle() async {
+    await pumpEventQueue(times: 200);
+    while (view.state.importingPhotoElementIds.isNotEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    await pumpEventQueue(times: 200);
+  }
 
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp("ocpt_resources_elements_failure_test_");
@@ -141,7 +153,12 @@ void main() {
         .addRoleElement(database: project.database, roleId: roleId, elementId: elementId)
         .valueOrFail;
     await elements
-        .setElementPhoto(database: project.database, elementId: elementId, path: "/photos/old.jpg")
+        .setElementPhoto(
+          database: project.database,
+          elementId: elementId,
+          projectFilePath: project.path,
+          image: testOwnedImage("old.jpg"),
+        )
         .valueOrFail;
 
     mode = OcptResourcesBloc(
@@ -153,7 +170,10 @@ void main() {
     view = OcptResourcesElementsBloc(
       modeBloc: mode,
       projectsManager: projectsManager,
-      fileSelectorManager: _StubFileSelectorManager(),
+      fileSelectorManager: _StubFileSelectorManager(
+        (File(p.join(tempDir.path, "pick.jpg"))..writeAsBytesSync(testJpegBytes())).path,
+      ),
+      encoder: FakeOwnedImageEncoder(),
       fieldEditDebounce: const Duration(days: 1),
     );
     await mode.stream.firstWhere((state) => !state.isLoading).timeout(const Duration(seconds: 5));

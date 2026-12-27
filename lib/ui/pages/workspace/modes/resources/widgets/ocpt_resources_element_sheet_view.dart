@@ -68,6 +68,7 @@ class OcptResourcesElementSheetView extends StatelessWidget {
         cameraBodyUse: state.snapshot?.cameraBodyUses[selectedElement.id],
         isReadOnly: state.isPreviewingVersion,
         fieldValueOf: (field) => _elementFieldValueOf(elementsState, selectedElement, field),
+        isImportingPhoto: elementsState.importingPhotoElementIds.contains(selectedElement.id),
         onPhotoPickRequested: () => elementsBloc.add(
           OcptResourcesElementPhotoPickRequestedEvent(
             elementId: selectedElement.id,
