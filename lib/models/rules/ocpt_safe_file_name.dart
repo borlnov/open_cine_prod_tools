@@ -14,6 +14,9 @@
 /// enforce.
 final RegExp _ocptForbiddenFileNameCharacters = RegExp(r'[\\/:*?"<>|\x00-\x1F\x7F]');
 
+/// The separators of either system and the control characters.
+final RegExp _ocptSeparatorsAndControls = RegExp(r'[\\/\x00-\x1F\x7F]');
+
 /// Runs of whitespace **or** of the placeholder [_ocptForbiddenFileNameCharacters] were just
 /// replaced with, collapsed to one space: `Les Vagues : acte 2` loses its colon to a space, and
 /// this is what stops it becoming `Les Vagues   acte 2`.
@@ -73,3 +76,10 @@ String ocptSafeFileNameOf(String name, {required String fallback}) {
 
   return result.isEmpty ? fallback : result;
 }
+
+/// Get [fileName] with its separators and control characters turned into spaces, so that joining
+/// it to a folder names a file of that folder. Unlike [ocptSafeFileNameOf], the name is otherwise
+/// left as it is, extension included: what a suggested file name asks before the app writes it
+/// itself, the project's name in it coming from the project's rows.
+String ocptFileNameWithoutFolders(String fileName) =>
+    fileName.replaceAll(_ocptSeparatorsAndControls, ' ');

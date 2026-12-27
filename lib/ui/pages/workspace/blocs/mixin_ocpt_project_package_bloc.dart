@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/models/ocpt_project_package_export_report.d
 import 'package:open_cine_prod_tools/models/ocpt_project_package_manifest.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_notice.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_target.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_safe_file_name.dart';
 import 'package:open_cine_prod_tools/types/ocpt_device_save_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_export_destination.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
@@ -309,7 +310,9 @@ mixin MixinOcptProjectPackageBloc<S extends MixinOcptProjectPackageState<S>> on 
 
     return p.join(
       dir.path,
-      ocptExportFileNameOf(projectName: target.name, extension: ocptPackageFileExtension),
+      ocptFileNameWithoutFolders(
+        ocptExportFileNameOf(projectName: target.name, extension: ocptPackageFileExtension),
+      ),
     );
   }
 
