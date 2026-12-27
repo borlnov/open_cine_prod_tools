@@ -27,12 +27,12 @@ class RecordingSyncManager extends Fake implements OcptSyncManager {
   /// The ids announced so far.
   final announcedIds = <String>[];
 
+  /// The changes this replica announced so far.
+  final localChanges = <OcptAppliedChanges>[];
+
   /// Record [assetId] instead of sending its files.
   @override
   Future<void> announceAssetAdded(String assetId) async => announcedIds.add(assetId);
-
-  /// The changes this replica announced so far.
-  final localChanges = <OcptAppliedChanges>[];
 
   /// Record [changes] instead of publishing them.
   @override
