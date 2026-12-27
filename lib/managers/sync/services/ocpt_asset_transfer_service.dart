@@ -511,10 +511,16 @@ class OcptAssetTransferService extends AbsOcptService {
       }
     }
 
+    // Only the continuity photos show how their files travel. A storyboard image or an underlay is
+    // told by [arrivals], and a signal for each would have the on-set mode read everything again
+    // for the whole of a download.
+    final isStateShown = file.kind == OcptAssetKind.onSetPhoto;
     final isImage = file.rank != OcptAssetFetchRank.thumbnail;
     if (isImage) {
       _downloadingImages.add(file.digest);
-      _signalChange();
+      if (isStateShown) {
+        _signalChange();
+      }
     }
     try {
       final got = await storage.getBlob(file.digest);
@@ -539,6 +545,7 @@ class OcptAssetTransferService extends AbsOcptService {
           return OcptAssetFetchOutcome.absent;
         case OcptBlobStatus.unsupported:
           _isRelaySupported = false;
+          _signalChange();
 
           return OcptAssetFetchOutcome.dropped;
         case OcptBlobStatus.rejected:
@@ -553,7 +560,9 @@ class OcptAssetTransferService extends AbsOcptService {
       }
     } finally {
       _downloadingImages.remove(file.digest);
-      _signalChange();
+      if (isStateShown) {
+        _signalChange();
+      }
     }
   }
 

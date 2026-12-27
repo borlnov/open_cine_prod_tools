@@ -181,6 +181,24 @@ void main() {
     expect(device.has(photos.first.imagePath), isFalse);
   });
 
+  test('only a continuity photo being fetched moves the changes told', () async {
+    for (final kind in [..._fetchedAhead, OcptAssetKind.onSetPhoto]) {
+      final photo = TestPhoto('a-${kind.name}', kind.name);
+      storage.blobs[photo.imageDigest] = photo.image;
+      storage.blobs[photo.thumbnailDigest] = photo.thumbnail;
+      final service = serviceOf(device)..start();
+      var told = 0;
+      service.changes.listen((_) => told++);
+
+      await device.addPhoto(photo, withFiles: false, kind: kind);
+      await eventually(() => device.has(photo.thumbnailPath));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+
+      expect(told > 0, kind == OcptAssetKind.onSetPhoto, reason: kind.name);
+      await service.stop();
+    }
+  });
+
   test('each file that arrives is told with its kind, a send or a failure is not', () async {
     final photo = TestPhoto('a1', 'kitchen');
     await sharer.addPhoto(photo, kind: OcptAssetKind.floorPlanUnderlay);
