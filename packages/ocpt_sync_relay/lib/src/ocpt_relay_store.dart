@@ -281,6 +281,22 @@ class OcptRelayStore {
     return true;
   }
 
+  /// Apply [deletion], recorded by another relay: delete the blob it names when [projectId] holds
+  /// it, and record it either way. Tell whether it was new: one already recorded is never applied
+  /// again, so a blob put back since stays.
+  bool applyBlobDeletion(String projectId, OcptBlobDeletion deletion) {
+    final known = _db.select(
+      'SELECT 1 FROM blob_deletions WHERE projectId = ? AND deletionId = ?',
+      [projectId, deletion.deletionId],
+    );
+    if (known.isNotEmpty) {
+      return false;
+    }
+    _recordDeletion(projectId, deletion);
+
+    return true;
+  }
+
   /// Get every deletion [projectId] has recorded, oldest first.
   List<OcptBlobDeletion> listBlobDeletions(String projectId) {
     final rows = _db.select(
@@ -290,10 +306,7 @@ class OcptRelayStore {
 
     return [
       for (final row in rows)
-        OcptBlobDeletion(
-          deletionId: row['deletionId'] as String,
-          blobId: row['blobId'] as String,
-        ),
+        OcptBlobDeletion(deletionId: row['deletionId'] as String, blobId: row['blobId'] as String),
     ];
   }
 

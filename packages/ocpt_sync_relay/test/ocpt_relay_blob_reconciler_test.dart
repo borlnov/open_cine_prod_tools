@@ -51,9 +51,11 @@ void main() {
     late OcptRelayUpstreamClient client;
     late OcptRelayReconciler reconciler;
     var oldRelay = false;
+    var cannotDelete = false;
 
     setUp(() async {
       oldRelay = false;
+      cannotDelete = false;
       upstreamStore = OcptRelayStore(':memory:');
       localStore = OcptRelayStore(':memory:');
       upstreamStore.createProject(
@@ -63,7 +65,8 @@ void main() {
       final server = OcptRelayServer(store: upstreamStore, enrolmentSecret: _enrolmentSecret);
       httpServer = await shelf_io.serve(
         (request) {
-          if (oldRelay && request.url.path.contains('/blobs')) {
+          if (oldRelay && request.url.path.contains('/blobs') ||
+              cannotDelete && request.url.path.contains('/blob-deletions')) {
             return shelf.Response.notFound('Route not found');
           }
 
@@ -104,6 +107,67 @@ void main() {
       expect(localStore.getBlob('project-1', theirs), [2, 2]);
       expect(second.blobsPushed, 0);
       expect(second.blobsPulled, 0);
+    }, timeout: _timeout);
+
+    test('a blob deleted here is deleted upstream and comes back to neither', () async {
+      final id = _hold(localStore, [1, 1]);
+      await reconciler.reconcileProject(projectId: 'project-1');
+      localStore.deleteBlob('project-1', id);
+
+      final first = await reconciler.reconcileProject(projectId: 'project-1');
+      final second = await reconciler.reconcileProject(projectId: 'project-1');
+
+      expect((first.deletionsPushed, first.deletionsPulled), (1, 0));
+      expect((first.blobsPushed, first.blobsPulled), (0, 0));
+      expect((second.deletionsPushed, second.deletionsPulled), (0, 0));
+      expect(localStore.hasBlob('project-1', id), isFalse);
+      expect(upstreamStore.hasBlob('project-1', id), isFalse);
+      expect(
+        upstreamStore.listBlobDeletions('project-1'),
+        localStore.listBlobDeletions('project-1'),
+      );
+    }, timeout: _timeout);
+
+    test('a blob deleted upstream is deleted here', () async {
+      final id = _hold(upstreamStore, [2, 2]);
+      await reconciler.reconcileProject(projectId: 'project-1');
+      upstreamStore.deleteBlob('project-1', id);
+
+      final result = await reconciler.reconcileProject(projectId: 'project-1');
+
+      expect((result.deletionsPushed, result.deletionsPulled), (0, 1));
+      expect(localStore.hasBlob('project-1', id), isFalse);
+      expect(upstreamStore.hasBlob('project-1', id), isFalse);
+    }, timeout: _timeout);
+
+    test('a blob put again after a deletion both know of travels again', () async {
+      final id = _hold(localStore, [1, 1]);
+      await reconciler.reconcileProject(projectId: 'project-1');
+      localStore.deleteBlob('project-1', id);
+      await reconciler.reconcileProject(projectId: 'project-1');
+      _hold(localStore, [1, 1]);
+
+      final result = await reconciler.reconcileProject(projectId: 'project-1');
+
+      expect((result.deletionsPushed, result.deletionsPulled), (0, 0));
+      expect(result.blobsPushed, 1);
+      expect(localStore.hasBlob('project-1', id), isTrue);
+      expect(upstreamStore.hasBlob('project-1', id), isTrue);
+    }, timeout: _timeout);
+
+    test('an upstream that cannot delete still reconciles blobs, and is reported', () async {
+      cannotDelete = true;
+      final deleted = _hold(localStore, [1, 1]);
+      _hold(upstreamStore, [1, 1]);
+      localStore.deleteBlob('project-1', deleted);
+      _hold(localStore, [2, 2]);
+
+      final result = await reconciler.reconcileProject(projectId: 'project-1');
+
+      expect(result.deletionsSupported, isFalse);
+      expect(result.blobsSupported, isTrue);
+      expect((result.blobsPushed, result.blobsPulled), (1, 1));
+      expect(localStore.hasBlob('project-1', deleted), isTrue);
     }, timeout: _timeout);
 
     test('changesets and blobs reconcile in the same run', () async {

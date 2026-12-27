@@ -19,8 +19,8 @@ enum OcptRelayBlobStatus {
   /// The relay understood the call and does not hold the blob (`unknownBlob`).
   unknownBlob,
 
-  /// The relay does not know the blob routes at all: an older relay, whose router answers `404`
-  /// for them. Distinct from [unknownBlob], which only a relay that knows blobs ever sends.
+  /// The relay does not know the route: an older relay, whose router answers `404` for it.
+  /// Distinct from [unknownBlob], which only a relay that knows blobs ever sends.
   unsupported,
 
   /// The relay refused the upload as over its per-blob cap (`payloadTooLarge`).
@@ -31,10 +31,11 @@ enum OcptRelayBlobStatus {
 }
 
 /// A slim, pure-Dart transport speaking some of `OcptRelayServer`'s own routes against an
-/// **upstream** relay — the ones a set relay needs to reconcile a project with a prep relay
-/// (see `OcptRelayReconciler`): appending a changeset, reading the tail of the log since a cursor,
-/// and moving blobs (put, get, has, list). Snapshot routes are deliberately not spoken here —
-/// reconciliation never exchanges snapshots, see the reconciler's own doc comment for why.
+/// **upstream** relay — the ones a set relay needs to reconcile a project with a prep relay (see
+/// `OcptRelayReconciler`): appending a changeset, reading the tail of the log since a cursor,
+/// moving blobs (put, get, has, list) and exchanging blob deletions (list, apply). Snapshot routes
+/// are deliberately not spoken here — reconciliation never exchanges snapshots, see the
+/// reconciler's own doc comment for why.
 ///
 /// This class is a standalone client, not a shared implementation with the app's
 /// `OcptRelayRemoteStorage` transport: the two mirror the same wire shapes
@@ -220,6 +221,49 @@ class OcptRelayUpstreamClient {
     return (status: OcptRelayBlobStatus.ok, blobIds: const <String>[]);
   }
 
+  /// List the deletions the upstream has recorded for [projectId] —
+  /// `GET <baseUri>/projects/<projectId>/blob-deletions` — with [OcptRelayBlobStatus.ok], or an
+  /// empty list with [OcptRelayBlobStatus.unsupported] for a relay that cannot delete. Any other
+  /// answer throws [StateError].
+  Future<({OcptRelayBlobStatus status, List<OcptBlobDeletion> deletions})> listBlobDeletions(
+    String projectId,
+  ) async {
+    final response = await _httpClient.get(_blobDeletionsUri(projectId), headers: _authHeaders());
+    if (_isRouteNotFound(response)) {
+      return (status: OcptRelayBlobStatus.unsupported, deletions: const <OcptBlobDeletion>[]);
+    }
+    _throwIfFailed(response, action: 'list blob deletions for project $projectId');
+    final decoded = jsonDecode(response.body) as List<dynamic>;
+
+    return (
+      status: OcptRelayBlobStatus.ok,
+      deletions: [
+        for (final entry in decoded) OcptBlobDeletion.fromJson(entry as Map<String, dynamic>),
+      ],
+    );
+  }
+
+  /// Have the upstream apply [deletion] to [projectId] —
+  /// `POST <baseUri>/projects/<projectId>/blob-deletions` — answering [OcptRelayBlobStatus.ok]
+  /// (also when it already knew it) or [OcptRelayBlobStatus.unsupported] for a relay that cannot
+  /// delete. Any other answer throws [StateError].
+  Future<OcptRelayBlobStatus> applyBlobDeletion(String projectId, OcptBlobDeletion deletion) async {
+    final response = await _httpClient.post(
+      _blobDeletionsUri(projectId),
+      headers: {..._authHeaders(), _contentTypeHeader: _contentTypeJson},
+      body: jsonEncode(deletion.toJson()),
+    );
+    if (response.statusCode == 204) {
+      return OcptRelayBlobStatus.ok;
+    }
+    if (_isRouteNotFound(response)) {
+      return OcptRelayBlobStatus.unsupported;
+    }
+    _throwIfFailed(response, action: 'apply a blob deletion to project $projectId');
+
+    return OcptRelayBlobStatus.ok;
+  }
+
   /// Get the status a `404`, `413` or `507` answer to an upload means, or null for any other
   /// answer.
   OcptRelayBlobStatus? _refusedBlobStatus(http.Response response) {
@@ -288,6 +332,9 @@ class OcptRelayUpstreamClient {
 
     return code;
   }
+
+  /// Build `<baseUri>/projects/<projectId>/blob-deletions`, joined like [_changesetsUri].
+  Uri _blobDeletionsUri(String projectId) => _projectUri(projectId, 'blob-deletions');
 
   /// Build `<baseUri>/projects/<projectId>/blobs`, joined like [_changesetsUri].
   Uri _blobsUri(String projectId) => _projectUri(projectId, 'blobs');

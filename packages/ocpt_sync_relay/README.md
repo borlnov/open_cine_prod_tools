@@ -77,6 +77,9 @@ token as every other route:
 
 A delete overwrites the bytes in the database file, gives the room back to the quota and records
 the deletion, so that reconciliation carries it to another relay. The same blob may be put again.
+Two routes serve that exchange: `GET /projects/<id>/blob-deletions` lists the recorded deletions,
+and `POST` to the same path applies one recorded elsewhere (`204`, and nothing happens when its id
+is already known).
 
 A relay older than blobs answers `404` to all five; the app and the reconciliation below then carry
 on without photos. One older than the delete route answers `404` to it alone, and keeps what it was
@@ -128,8 +131,9 @@ dart run bin/ocpt_sync_relay.dart reconcile --invite '<ocpt://join…>'
 `<ocpt://join…>` is the upstream relay's own invite link for the project (the same one a crew
 member's own joining screen would use); `--upstream/--project/--token` accepts the same three values
 given directly instead. It prints `pushed N, pulled M`, then the blobs it copied the same way (or
-that the upstream relay does not carry blobs yet), and exits. Blobs are reconciled too: each
-side's missing ones are copied to the other. See `docs/on-set-server.md` for
+that the upstream relay does not carry blobs yet), and exits. Blobs are reconciled too: what either
+side deleted is first deleted on the other (an upstream that cannot delete is reported and keeps
+it), then each side's missing ones are copied to the other. See `docs/on-set-server.md` for
 the full "day on set" runbook this subcommand is one half of — the app's own "Héberger sur ce poste"
 panel offers the same reconciliation in place, for whoever has the app open rather than a terminal.
 

@@ -14,7 +14,8 @@ import 'package:ocpt_sync_relay/src/ocpt_relay_upstream_client.dart';
 /// The changeset counts are what each side lacked of the other's log. The blob figures are the
 /// same for blobs: what was copied each way, what a side refused (past a cap or a quota), and
 /// whether the upstream knows blobs at all — an older upstream does not, and the run then skips
-/// blobs and says so in [blobsSupported], leaving the changeset reconciliation untouched.
+/// blobs and says so in [blobsSupported], leaving the changeset reconciliation untouched. The
+/// deletion figures count the blob deletions each side learnt from the other.
 class OcptRelayReconcileResult {
   /// How many changesets were genuinely new to the upstream.
   final int pushed;
@@ -36,6 +37,16 @@ class OcptRelayReconcileResult {
   /// then skipped.
   final bool blobsSupported;
 
+  /// How many blob deletions the upstream did not know and was given.
+  final int deletionsPushed;
+
+  /// How many blob deletions this relay did not know and applied.
+  final int deletionsPulled;
+
+  /// Whether the upstream can delete blobs; false when it is an older relay, which then keeps what
+  /// was deleted here and hands it back.
+  final bool deletionsSupported;
+
   /// Create a result of the given counts.
   const OcptRelayReconcileResult({
     required this.pushed,
@@ -44,6 +55,9 @@ class OcptRelayReconcileResult {
     this.blobsPulled = 0,
     this.blobsRefused = 0,
     this.blobsSupported = true,
+    this.deletionsPushed = 0,
+    this.deletionsPulled = 0,
+    this.deletionsSupported = true,
   });
 }
 
@@ -60,7 +74,12 @@ class OcptRelayReconcileResult {
 /// either relay replicates with any of its own replicas — the app's existing per-column merge is
 /// what makes the two crews' edits converge, once each side has read the other's log.
 ///
-/// Blobs follow the changesets: each side lists the blob ids it holds, and the ones the other lacks
+/// Blob deletions follow the changesets: the two sides end up with the union of the deletions they
+/// recorded, by deletion id, each applying the ones it did not know. A deletion already known is
+/// never applied again, so a blob put back after it stays. An upstream that cannot delete is
+/// skipped for deletions only and reported.
+///
+/// Blobs come last: each side lists the blob ids it holds, and the ones the other lacks
 /// are copied across (get, then put), the bytes re-hashed on the way in so a corrupt copy is never
 /// stored under an id that is not its digest. An upstream that does not know the blob routes is
 /// skipped for blobs and reported, never failing the changesets.
@@ -161,6 +180,8 @@ class OcptRelayReconciler {
       pull: pullCursor,
     );
 
+    // Before the blobs, or what one side deleted would be copied back from the other.
+    final deletions = await _reconcileDeletions(projectId);
     final blobs = await _reconcileBlobs(projectId);
 
     return OcptRelayReconcileResult(
@@ -170,7 +191,41 @@ class OcptRelayReconciler {
       blobsPulled: blobs.pulled,
       blobsRefused: blobs.refused,
       blobsSupported: blobs.supported,
+      deletionsPushed: deletions.pushed,
+      deletionsPulled: deletions.pulled,
+      deletionsSupported: deletions.supported,
     );
+  }
+
+  /// Give [upstream] the blob deletions of [projectId] it does not know, and apply to [store] the
+  /// ones it does not know.
+  Future<({int pushed, int pulled, bool supported})> _reconcileDeletions(String projectId) async {
+    final remote = await upstream.listBlobDeletions(projectId);
+    if (remote.status == OcptRelayBlobStatus.unsupported) {
+      return (pushed: 0, pulled: 0, supported: false);
+    }
+
+    final remoteIds = {for (final deletion in remote.deletions) deletion.deletionId};
+    var pushed = 0;
+    for (final deletion in store.listBlobDeletions(projectId)) {
+      if (remoteIds.contains(deletion.deletionId)) {
+        continue;
+      }
+      if (await upstream.applyBlobDeletion(projectId, deletion) ==
+          OcptRelayBlobStatus.unsupported) {
+        return (pushed: pushed, pulled: 0, supported: false);
+      }
+      pushed += 1;
+    }
+
+    var pulled = 0;
+    for (final deletion in remote.deletions) {
+      if (store.applyBlobDeletion(projectId, deletion)) {
+        pulled += 1;
+      }
+    }
+
+    return (pushed: pushed, pulled: pulled, supported: true);
   }
 
   /// Copy to [upstream] the blobs of [projectId] it lacks, and from it the ones [store] lacks.

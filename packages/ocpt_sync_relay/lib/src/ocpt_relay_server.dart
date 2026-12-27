@@ -12,6 +12,7 @@ import 'package:ocpt_sync_relay/src/ocpt_relay_store.dart';
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_router/shelf_router.dart' as shelf_router;
 import 'package:shelf_web_socket/shelf_web_socket.dart' as shelf_web_socket;
+import 'package:uuid/uuid.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 /// The relay's HTTP surface over an [OcptRelayStore]: the routes a replica's
@@ -72,6 +73,12 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 ///   notifies nobody, and the same blob may be put again.
 /// - `GET /projects/<projectId>/blobs` — answers `200` with the JSON list of the blob ids the
 ///   project holds, as plain strings in ascending order, for reconciliation.
+/// - `GET /projects/<projectId>/blob-deletions` — answers `200` with the JSON list of
+///   [OcptBlobDeletion.toJson] the project has recorded, oldest first, for reconciliation.
+/// - `POST /projects/<projectId>/blob-deletions` — body is one [OcptBlobDeletion.toJson], recorded
+///   by another relay. Applies it ([OcptRelayStore.applyBlobDeletion]), which does nothing when
+///   its `deletionId` is already known, and answers `204`; `400` [OcptSyncErrorCode.malformed] for
+///   a body that is not a deletion under a UUID.
 ///
 /// The blob routes never look inside a blob: it is bytes under an id, whatever the app keeps in it.
 ///
@@ -178,7 +185,9 @@ class OcptRelayServer {
       ..head('/projects/<projectId>/blobs/<blobId>', _headBlob)
       ..get('/projects/<projectId>/blobs/<blobId>', _getBlob)
       ..delete('/projects/<projectId>/blobs/<blobId>', _deleteBlob)
-      ..get('/projects/<projectId>/blobs', _getBlobs);
+      ..get('/projects/<projectId>/blobs', _getBlobs)
+      ..get('/projects/<projectId>/blob-deletions', _getBlobDeletions)
+      ..post('/projects/<projectId>/blob-deletions', _postBlobDeletion);
 
     return router.call;
   }
@@ -455,6 +464,53 @@ class OcptRelayServer {
     }
 
     return _jsonResponse(200, store.listBlobIds(projectId));
+  }
+
+  /// Handle `GET /projects/<projectId>/blob-deletions`: authenticate and answer with the
+  /// deletions the project has recorded.
+  Future<shelf.Response> _getBlobDeletions(shelf.Request request) async {
+    final projectId = request.params['projectId']!;
+    final rejection = _authenticate(request, projectId: projectId, allowCreate: false);
+    if (rejection != null) {
+      return rejection;
+    }
+
+    return _jsonResponse(200, [
+      for (final deletion in store.listBlobDeletions(projectId)) deletion.toJson(),
+    ]);
+  }
+
+  /// Handle `POST /projects/<projectId>/blob-deletions`: authenticate and apply the deletion sent
+  /// as body.
+  Future<shelf.Response> _postBlobDeletion(shelf.Request request) async {
+    final projectId = request.params['projectId']!;
+    final rejection = _authenticate(request, projectId: projectId, allowCreate: false);
+    if (rejection != null) {
+      return rejection;
+    }
+
+    // Assigned by the read below whenever no refusal was recorded.
+    late final OcptBlobDeletion deletion;
+    shelf.Response? refusal;
+    try {
+      deletion = OcptBlobDeletion.fromJson(_decodeJsonObject(await request.readAsString()));
+      if (!Uuid.isValidUUID(fromString: deletion.deletionId)) {
+        refusal = _errorResponse(400, OcptSyncErrorCode.malformed, 'bad deletion id');
+      }
+    } on FormatException catch (error) {
+      refusal = _errorResponse(400, OcptSyncErrorCode.malformed, 'bad blob deletion: $error');
+    } on OcptSyncMalformedDataError catch (error) {
+      refusal = _errorResponse(400, OcptSyncErrorCode.malformed, error.reason);
+    }
+    if (refusal != null) {
+      return refusal;
+    }
+
+    if (store.applyBlobDeletion(projectId, deletion)) {
+      onEvent?.call('blob deletion applied: project=$projectId');
+    }
+
+    return shelf.Response(204);
   }
 
   /// Read [request]'s body, stopping as soon as it passes [limit] bytes, and return null in that

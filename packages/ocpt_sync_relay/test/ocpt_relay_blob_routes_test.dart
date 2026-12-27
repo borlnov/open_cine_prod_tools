@@ -118,6 +118,54 @@ void main() {
       expect(store.hasBlob('project-1', id), isTrue);
     });
 
+    test('a deletion posted is applied and listed', () async {
+      final bytes = [1, 2];
+      final id = _idOf(bytes);
+      await _put(handler, id, bytes);
+      final deletion = OcptBlobDeletion(
+        deletionId: '0f0e0d0c-0b0a-4908-8706-050403020100',
+        blobId: id,
+      );
+
+      final post = await _send(
+        handler,
+        'POST',
+        '/projects/project-1/blob-deletions',
+        body: Stream.value(utf8.encode(jsonEncode(deletion.toJson()))),
+      );
+      final list = await _send(handler, 'GET', '/projects/project-1/blob-deletions');
+
+      expect(post.statusCode, 204);
+      expect(store.hasBlob('project-1', id), isFalse);
+      expect(jsonDecode(await list.readAsString()), [deletion.toJson()]);
+    });
+
+    test('a deletion that is not one is 400 malformed', () async {
+      for (final body in [
+        'nonsense',
+        jsonEncode({'deletionId': 'x', 'blobId': 'a' * 64}),
+      ]) {
+        final response = await _send(
+          handler,
+          'POST',
+          '/projects/project-1/blob-deletions',
+          body: Stream.value(utf8.encode(body)),
+        );
+
+        expect(response.statusCode, 400);
+        expect(await _errorCodeOf(response), OcptSyncErrorCode.malformed);
+      }
+      expect(store.listBlobDeletions('project-1'), isEmpty);
+    });
+
+    test('the deletion routes need the token of the project', () async {
+      final list = await _send(handler, 'GET', '/projects/project-1/blob-deletions', token: null);
+      final post = await _send(handler, 'POST', '/projects/project-1/blob-deletions', token: null);
+
+      expect(list.statusCode, 401);
+      expect(post.statusCode, 401);
+    });
+
     test('a put is stored, answers 204 and is read back raw', () async {
       final bytes = [1, 2, 3, 4];
       final id = _idOf(bytes);

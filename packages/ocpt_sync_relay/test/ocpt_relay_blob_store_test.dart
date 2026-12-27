@@ -5,6 +5,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:ocpt_sync_relay/ocpt_sync_relay.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:test/test.dart';
@@ -134,6 +135,31 @@ void main() {
 
       final ids = store.listBlobDeletions('project-1').map((deletion) => deletion.deletionId);
       expect(ids.toSet(), hasLength(2));
+    });
+
+    test('a deletion received deletes the blob, once', () {
+      final deletion = OcptBlobDeletion(
+        deletionId: '0f0e0d0c-0b0a-4908-8706-050403020100',
+        blobId: _id(1),
+      );
+      store.putBlob('project-1', _id(1), _bytes(10));
+
+      expect(store.applyBlobDeletion('project-1', deletion), isTrue);
+      store.putBlob('project-1', _id(1), _bytes(10));
+
+      expect(store.applyBlobDeletion('project-1', deletion), isFalse);
+      expect(store.hasBlob('project-1', _id(1)), isTrue);
+      expect(store.listBlobDeletions('project-1'), [deletion]);
+    });
+
+    test('a deletion of a blob not held is still recorded', () {
+      final deletion = OcptBlobDeletion(
+        deletionId: '0f0e0d0c-0b0a-4908-8706-050403020100',
+        blobId: _id(1),
+      );
+
+      expect(store.applyBlobDeletion('project-1', deletion), isTrue);
+      expect(store.listBlobDeletions('project-1'), [deletion]);
     });
 
     test('a deletion stays within its project', () {
