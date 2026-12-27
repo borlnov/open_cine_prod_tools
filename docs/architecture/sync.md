@@ -976,20 +976,26 @@ service when it is given the project file path, and stops it with them.
   ones again asks for nothing) and on demand (`requestAssetImage`: opening the viewer). Two assets
   holding one picture share its digest: the second copies the file of the first.
 - **When each file is asked for** (`OcptAssetFetchQueue`) — the missing files are read one reading
-  at a time, one more queued behind it, and fetched four at once at most: thumbnails, then the
-  images named or asked for, then the images fetched ahead. An explicit request does not wait. A
-  file is left alone for one of three reasons:
+  at a time, one more queued behind it, and fetched four at once at most: those that failed last,
+  otherwise thumbnails, then the images named or asked for, then the images fetched ahead. An
+  explicit request does not wait. A file is left alone for one of these reasons:
   - *the relay does not hold it* (`unknownBlob`): tried again after 2, 5 and 15 s, then only once
-    the relay lists it. A ping of new work (a stored blob pings the relay's subscribers) makes the
-    service call `listBlobs`, at most every 3 s and with the last ping answered, when something is
-    missing, and only what is listed is asked for;
-  - *the relay cannot be reached*: nothing is fetched for 2, 5, 15, 30 s then every minute, after
-    which one file is tried and the rest follows if it arrives. A listing ends the wait;
+    the relay is found to hold it;
+  - *the relay cannot be reached or answers an error* (a proxy's 502, a busy relay's 429
+    included): nothing is fetched for 2, 5, 15, 30 s then every minute, after which one file is
+    tried and the rest follows if it arrives;
   - *a file cannot be written* (a full disk): the same, after 30 s, 1, 2, 5 then every 10 minutes,
-    and only a written file ends it. The half-written `.part` file is removed.
+    and only a written file ends it. The half-written `.part` file is removed;
+  - *what the relay hands out is not the file* (a wrong digest): asked again at the next
+    connection.
 
-  What the relay hands out and is not kept (a wrong digest, a refusal) is asked for again at the
-  next connection.
+  A fetch that throws is planned again, and so is a reading of the files that fails.
+- **What a ping asks** (`OcptAssetRelayPoll`) — a stored blob pings the relay's subscribers. When a
+  file is awaited, the service then asks the relay what it holds: `hasBlob` on each when they are
+  four or fewer, `listBlobs` otherwise, and only what is held is fetched. One question at a time,
+  at most every 3 s, with the last ping answered; the interval doubles up to 5 minutes while the
+  answers bring nothing, and goes back to 3 s when one does or a new file is wanted. A question
+  that fails is asked again after a growing delay, and none is asked during a write pause.
 - **On connection** — the transfers run `catchUp` each time the session reaches "in sync" after
   not being so, and again at the first in-sync status after a return to the foreground (the
   manager re-arms them, see above). One catch-up runs at a time: asked for again meanwhile, one
@@ -1000,7 +1006,8 @@ service when it is given the project file path, and stops it with them.
   holds them), and what is wanted and missing here is fetched, a file the relay was known to lack
   waiting for the listing to hold it. A listing
   that is `unsupported` marks the relay as carrying no photos and stops every transfer until the
-  next catch-up.
+  next catch-up. A listing that fails runs the catch-up again after 2, 5, 15, 30 s then every
+  minute.
 
 A downloaded file is kept only if it hashes to its digest (`OcptOwnedImageStore.writeDownloaded`:
 temporary name, then rename). Nothing blocks the interface and nothing is thrown: a failure is a

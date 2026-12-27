@@ -10,6 +10,7 @@ import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_fetch_queue.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_relay_poll.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -42,9 +43,9 @@ const ocptDefaultAssetRetryDelays = [
 /// - **On receive**: a thumbnail is fetched as soon as the row of its asset is on this device (the
 ///   table of assets is watched). An image is fetched ahead for the assets whose kind calls for it
 ///   ([ocptIsAssetFetchedAhead]) and those [prefetch] names, and on demand for [requestImage]. An
-///   [OcptAssetFetchQueue] decides when each file is asked for; a ping of
-///   [OcptRemoteStorage.newWorkStream] makes the relay list what it holds, so that only that is
-///   asked for again.
+///   [OcptAssetFetchQueue] decides when each file is asked for; an [OcptAssetRelayPoll] decides
+///   when a ping of [OcptRemoteStorage.newWorkStream] asks the relay what it holds, so that only
+///   that is asked for again.
 /// - **On connection** ([catchUp]): the blobs the relay lacks are uploaded, and what is wanted and
 ///   missing here is fetched.
 ///
@@ -56,6 +57,18 @@ const ocptDefaultAssetRetryDelays = [
 class OcptAssetTransferService extends AbsOcptService {
   /// How many files are uploaded at once.
   static const _parallelism = 4;
+
+  /// Up to how many awaited files the relay is asked about one by one rather than for its list.
+  static const _askedOneByOne = 4;
+
+  /// How long to wait after each listing that failed, the last one repeating.
+  static const _listingRetryDelays = [
+    Duration(seconds: 2),
+    Duration(seconds: 5),
+    Duration(seconds: 15),
+    Duration(seconds: 30),
+    Duration(minutes: 1),
+  ];
 
   /// How long a burst of changes waits before [changes] announces it.
   static const _announceDelay = Duration(milliseconds: 100);
@@ -128,11 +141,14 @@ class OcptAssetTransferService extends AbsOcptService {
   /// The subscription to the writes made to the table of assets.
   StreamSubscription<Object?>? _assetsSubscription;
 
-  /// The timer holding back the next listing a ping may ask for, or null.
-  Timer? _pingTimer;
+  /// What decides when a ping asks the relay what it holds.
+  late final OcptAssetRelayPoll _poll;
 
-  /// Whether a ping came while [_pingTimer] ran.
-  bool _isPingPending = false;
+  /// The timer that runs again a catch-up whose listing failed, or null.
+  Timer? _catchUpRetryTimer;
+
+  /// How many listings of the catch-up failed in a row.
+  int _catchUpFailures = 0;
 
   /// The timer that announces a burst of changes.
   Timer? _announceTimer;
@@ -176,6 +192,12 @@ class OcptAssetTransferService extends AbsOcptService {
       retryDelays: retryDelays,
       now: _now,
     );
+    _poll = OcptAssetRelayPoll(
+      ask: _askRelay,
+      interval: pingListingInterval,
+      failureDelays: _listingRetryDelays,
+    );
+    _queue.onNewWanted = _poll.reset;
   }
 
   /// Start reacting to the assets that arrive and to the new work the relay announces. Does
@@ -187,7 +209,7 @@ class OcptAssetTransferService extends AbsOcptService {
     }
     _isRunning = true;
 
-    _newWorkSubscription = storage.newWorkStream.listen((_) => _onPing());
+    _newWorkSubscription = storage.newWorkStream.listen((_) => _poll.ping());
     _assetsSubscription = database
         .tableUpdates(TableUpdateQuery.onTable(database.ocptAssetsTable))
         .listen((_) => _queue.scheduleScan());
@@ -202,8 +224,9 @@ class OcptAssetTransferService extends AbsOcptService {
     await _assetsSubscription?.cancel();
     _assetsSubscription = null;
     _queue.stop();
-    _pingTimer?.cancel();
-    _pingTimer = null;
+    _poll.stop();
+    _catchUpRetryTimer?.cancel();
+    _catchUpRetryTimer = null;
     _announceTimer?.cancel();
     _announceTimer = null;
     // A file half written would outlive a project closed and deleted at once.
@@ -343,6 +366,8 @@ class OcptAssetTransferService extends AbsOcptService {
       return;
     }
 
+    _catchUpRetryTimer?.cancel();
+    _catchUpRetryTimer = null;
     final listed = await storage.listBlobs();
     final ids = listed.value;
     if (listed.status == OcptBlobStatus.unsupported) {
@@ -351,8 +376,10 @@ class OcptAssetTransferService extends AbsOcptService {
       return;
     }
     if (!listed.status.isSuccess || ids == null) {
+      _retryCatchUp();
       return;
     }
+    _catchUpFailures = 0;
     _isRelaySupported = true;
 
     final onRelay = ids.toSet();
@@ -386,6 +413,21 @@ class OcptAssetTransferService extends AbsOcptService {
     _queue.onListing(onRelay, isReconnection: true);
     await _queue.drain();
     _signalChange();
+  }
+
+  /// Run the catch-up again after a delay that grows while its listing keeps failing: without it
+  /// nothing is sent until the next connection.
+  void _retryCatchUp() {
+    if (!_isRunning) {
+      return;
+    }
+
+    final last = _listingRetryDelays.length - 1;
+    _catchUpRetryTimer = Timer(
+      _listingRetryDelays[_catchUpFailures < last ? _catchUpFailures : last],
+      () => unawaited(catchUp()),
+    );
+    _catchUpFailures++;
   }
 
   /// Send the file at [relativePath] as the blob [digest], once at a time for a digest, unless it
@@ -633,34 +675,52 @@ class OcptAssetTransferService extends AbsOcptService {
     }
   }
 
-  /// Ask the relay what it holds, when something is missing, at most once per
-  /// [pingListingInterval], the last ping of a burst always answered.
-  void _onPing() {
-    if (_pingTimer != null) {
-      _isPingPending = true;
-      return;
+  /// Ask the relay which of the files awaited it holds, one by one when they are few, and tell the
+  /// queue. Never while nothing can be written.
+  Future<OcptAssetRelayAnswer> _askRelay() async {
+    var answer = OcptAssetRelayAnswer.failed;
+    await _guarded('ping', () async {
+      final awaited = _queue.awaitedDigests;
+      if (!_isRunning || !_isRelaySupported || awaited.isEmpty) {
+        answer = OcptAssetRelayAnswer.nothingAwaited;
+        return;
+      }
+      if (_queue.isWritePaused || _catchUpRun != null) {
+        answer = OcptAssetRelayAnswer.held;
+        return;
+      }
+
+      final held = await _heldAmong(awaited);
+      if (held == null || !_isRunning) {
+        return;
+      }
+
+      answer = _queue.onListing(held) ? OcptAssetRelayAnswer.brought : OcptAssetRelayAnswer.nothing;
+    });
+
+    return answer;
+  }
+
+  /// Get what the relay holds among [awaited] at least, or null when it could not tell.
+  Future<Set<String>?> _heldAmong(Set<String> awaited) async {
+    if (awaited.length > _askedOneByOne) {
+      final listed = await storage.listBlobs();
+
+      return listed.status.isSuccess ? listed.value?.toSet() : null;
     }
 
-    _pingTimer = Timer(pingListingInterval, () {
-      _pingTimer = null;
-      if (_isPingPending) {
-        _isPingPending = false;
-        _onPing();
+    final held = <String>{};
+    var hasFailed = false;
+    for (final digest in awaited) {
+      final status = (await storage.hasBlob(digest)).status;
+      if (status == OcptBlobStatus.ok) {
+        held.add(digest);
+      } else if (status != OcptBlobStatus.unknownBlob) {
+        hasFailed = true;
       }
-    });
-    unawaited(
-      _guarded('ping', () async {
-        if (!_isRunning || !_isRelaySupported || !_queue.isWaiting) {
-          return;
-        }
+    }
 
-        final listed = await storage.listBlobs();
-        final ids = listed.value;
-        if (listed.status.isSuccess && ids != null && _isRunning) {
-          _queue.onListing(ids.toSet());
-        }
-      }),
-    );
+    return hasFailed && held.isEmpty ? null : held;
   }
 
   /// Record that a try of [digest] failed for [failure].

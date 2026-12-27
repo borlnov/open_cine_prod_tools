@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:act_test_utility/act_test_utility.dart';
@@ -18,12 +19,14 @@ void main() {
   late OcptAssetTransferService service;
 
   /// Create the service of [device].
-  OcptAssetTransferService build() => OcptAssetTransferService(
-    logger: const SilentLogger(),
-    database: device.database,
-    projectFilePath: device.projectFilePath,
-    storage: storage,
-  )..start();
+  OcptAssetTransferService build({Duration pingListingInterval = const Duration(seconds: 3)}) =>
+      OcptAssetTransferService(
+        logger: const SilentLogger(),
+        database: device.database,
+        projectFilePath: device.projectFilePath,
+        storage: storage,
+        pingListingInterval: pingListingInterval,
+      )..start();
 
   /// Write the rows of [count] photos, their files being on the relay when [isHeld].
   Future<List<TestPhoto>> addPhotos(int count, {bool isHeld = true}) async {
@@ -60,6 +63,55 @@ void main() {
     await eventually(
       () => photos.every((photo) => device.has(photo.thumbnailPath)),
       timeout: const Duration(seconds: 15),
+    );
+  });
+
+  test('pings for a file the relay never gets ask it less and less often', () async {
+    service = build(pingListingInterval: const Duration(milliseconds: 20));
+    for (var i = 0; i < 600; i++) {
+      storage.blobs['other $i'] = TestPhoto('o$i', 'other $i').thumbnail;
+    }
+    final photos = await addPhotos(1, isHeld: false);
+    await eventually(() => storage.getCount > 0);
+
+    for (var i = 0; i < 200; i++) {
+      storage.pings.add(null);
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+
+    final asked = storage.log.where(
+      (line) => line == 'list' || line == 'has:${photos.single.thumbnailDigest}',
+    );
+    expect(asked.length, lessThanOrEqualTo(8));
+    expect(storage.listBytes, 0);
+  });
+
+  test('a slow listing is not asked over another one', () async {
+    service = build(pingListingInterval: const Duration(milliseconds: 20));
+    await addPhotos(6, isHeld: false);
+    await eventually(() => storage.getCount >= 6);
+    storage.listGate = Completer<void>();
+
+    for (var i = 0; i < 40; i++) {
+      storage.pings.add(null);
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+
+    expect(storage.log.where((line) => line == 'list'), hasLength(1));
+    storage.listGate!.complete();
+  });
+
+  test('a first listing that fails is asked again', () async {
+    final photos = await addPhotos(2);
+    storage.isOffline = true;
+    service = build();
+    await service.catchUp();
+
+    storage.isOffline = false;
+
+    await eventually(
+      () => photos.every((photo) => device.has(photo.thumbnailPath)),
+      timeout: const Duration(seconds: 10),
     );
   });
 

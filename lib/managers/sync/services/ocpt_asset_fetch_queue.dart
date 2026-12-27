@@ -164,6 +164,9 @@ class OcptAssetFetchQueue {
   /// How long to wait before reading again the files wanted when they could not be read.
   final Duration readRetryDelay;
 
+  /// Called when a reading finds a file that was not wanted before.
+  void Function()? onNewWanted;
+
   /// How long a burst of calls to [scheduleScan] is gathered into one reading.
   final Duration scanDelay;
 
@@ -175,6 +178,9 @@ class OcptAssetFetchQueue {
 
   /// How many times each file failed for the relay or the disk, by path.
   final Map<String, int> _failures = {};
+
+  /// The paths of the files of the last reading.
+  Set<String> _wantedPaths = const {};
 
   /// When the files are due to be read again, the last reading having failed, or null.
   DateTime? _readRetryAt;
@@ -218,12 +224,20 @@ class OcptAssetFetchQueue {
   /// Whether [stop] was called.
   bool _isStopped = false;
 
-  /// Tell whether something is missing that the relay listing what it holds could bring.
-  bool get isWaiting =>
-      _active > 0 ||
-      _queue.isNotEmpty ||
-      (_pause != null && !_pause!.isWriteFailure) ||
-      _absences.values.any((absence) => !absence.isRefused);
+  /// Get the digests a listing of the relay could bring: those of the files it did not hold, and
+  /// of the files being fetched.
+  Set<String> get awaitedDigests => {
+    for (final absence in _absences.values)
+      if (!absence.isRefused) absence.digest,
+    ..._runningDigests.keys,
+  };
+
+  /// Tell whether nothing is fetched because a file could not be written.
+  bool get isWritePaused {
+    final pause = _pause;
+
+    return pause != null && pause.isWriteFailure && pause.until.isAfter(_now());
+  }
 
   /// Tell whether nothing is running and nothing queued may start now.
   bool get _isIdle =>
@@ -308,7 +322,9 @@ class OcptAssetFetchQueue {
 
   /// Take note that the relay holds [digests]: the files among them may be tried again at once, and
   /// the relay is reachable. A new connection ([isReconnection]) also tries again what was refused.
-  void onListing(Set<String> digests, {bool isReconnection = false}) {
+  /// Tell whether a file the relay did not hold is among them.
+  bool onListing(Set<String> digests, {bool isReconnection = false}) {
+    var hasBrought = false;
     _listingCount++;
     _listed = digests;
     if (_pause != null && !_pause!.isWriteFailure) {
@@ -321,6 +337,7 @@ class OcptAssetFetchQueue {
           _absences.remove(entry.key);
         }
       } else if (digests.contains(absence.digest)) {
+        hasBrought = true;
         _absences[entry.key] = _Absence(
           digest: absence.digest,
           attempts: absence.attempts,
@@ -330,6 +347,8 @@ class OcptAssetFetchQueue {
       }
     }
     scheduleScan();
+
+    return hasBrought;
   }
 
   /// Fetch nothing more, and release the timers and whoever waits.
@@ -357,6 +376,11 @@ class OcptAssetFetchQueue {
         final paths = {for (final file in wanted) file.path};
         _absences.removeWhere((path, _) => !paths.contains(path));
         _failures.removeWhere((path, _) => !paths.contains(path));
+        final hasNew = !_wantedPaths.containsAll(paths);
+        _wantedPaths = paths;
+        if (hasNew) {
+          onNewWanted?.call();
+        }
         final eligible = [
           for (final file in wanted)
             if (!_running.containsKey(file.path) && _isDue(file.path)) file,
@@ -365,7 +389,7 @@ class OcptAssetFetchQueue {
         if (pause != null && !pause.until.isAfter(_now())) {
           pause.isWoken = true;
         }
-        // The files that failed go last, so that one that always does holds none of the others back.
+        // Those that failed go last, so that one that always does holds none of the others back.
         final ranked = [
           for (final rank in OcptAssetFetchRank.values)
             ...eligible.where((file) => file.rank == rank),
